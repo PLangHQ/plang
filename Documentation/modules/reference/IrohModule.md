@@ -3,7 +3,7 @@
 Hint: `[iroh]`  
 Type: `PLang.Modules.IrohModule.Program`
 
-Talk to other plang apps over iroh, peer to peer by key and not by ip. Create and print the endpoint key (`create iroh key`), listen for signed commands (`start listening`), connect to a peer by its key (`connect to`) and tell it to run a goal (`tell %peer% to Update`). Listen and connect can bind a fixed UDP port (`on udp port 7000`)
+Talk to other plang apps over iroh, peer to peer by key and not by ip. Get, or create when missing, the endpoint key to print or share (`get iroh key`), listen for signed commands (`start listening`), connect to a peer by its key (`connect to`) and tell it to run a goal (`tell %peer% to Update`). Listen and connect can bind a fixed UDP port (`on udp port 7000`)
 
 ## Methods
 
@@ -63,12 +63,12 @@ Examples:
 CreateKey(String name = default, Boolean replace = False) : PLang.Modules.IrohModule.Program+IrohKey
 ```
 
-Create the iroh endpoint key with a name, saved in settings, and return its endpoint id to print or share. When the key exists it is returned unchanged, unless replace is true. The secret is never returned
+Create a new iroh endpoint key with a name, saved in settings, and return its endpoint id to print or share. When the key exists it is an error (key IrohKeyExists, 409), unless replace is true; a new key changes the endpoint id peers dial. To read the key, or create it only when it is missing, use `get iroh key`. The secret is never returned
 
 
 Examples:
 
-- create iroh key, write to %key% => name="default"
+- create iroh key 'kiosk', write to %key% => name="kiosk"
 - create iroh key 'kiosk', replace, write to %key% => name="kiosk", replace=true
 
 ### Disconnect
@@ -111,6 +111,7 @@ Get the endpoint id of a named iroh key. The key is created when it does not exi
 Examples:
 
 - get iroh key, write to %key% => name="default"
+- get iroh key 'kiosk', write to %key% => name="kiosk"
 
 ### Listen
 

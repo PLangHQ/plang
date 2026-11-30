@@ -40,7 +40,7 @@ the column spells out the ambiguous ones.
 | [ImageModule](./ImageModule.md) | `[image]` | 4 | Image generation and manipulation including QR codes, barcodes, and image processing |
 | [InjectModule](./InjectModule.md) | `[inject]` | 1 | Dependancy injection |
 | [InstallModule](./InstallModule.md) | `[install]` | 1 | Install external utility from url |
-| [IrohModule](./IrohModule.md) | `[iroh]` | 10 | Talk to other plang apps over iroh, peer to peer by key and not by ip. Create and print the endpoint key (`create iroh key`), listen for signed commands (`start... |
+| [IrohModule](./IrohModule.md) | `[iroh]` | 10 | Talk to other plang apps over iroh, peer to peer by key and not by ip. Get, or create when missing, the endpoint key to print or share (`get iroh key`), listen ... |
 | [ListDictionaryModule](./ListDictionaryModule.md) | `[listdictionary]` | 13 | get first\|last\|random\|position\| item from list or dictionary, when the step asks for it in words, e.g. `get first item of %rows%, write to %row%`. Add, upda... |
 | [LlmModule](./LlmModule.md) | `[llmmodule]` | 9 | Ask LLM a question and recieve and answer. Also decide: when a step says decide, or picks one option out of a list of options (kind, status, yes or no) for a te... |
 | [LoggerModule](./LoggerModule.md) | `[logger]` | 1 |  |
