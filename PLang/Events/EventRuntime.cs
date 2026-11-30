@@ -430,8 +430,8 @@ namespace PLang.Events
 				var result = await Run(eve, error.Goal, step, error);
 
 				Console.WriteLine("\n\n\n---------- error (EventRuntime.debug.output) | start -------------");
-				Console.WriteLine($@"Type:{error.GetType()} | Message:{error.Message}");
-				Console.WriteLine(error.ToString());
+				Console.WriteLine(SensitiveValues.Redact($@"Type:{error.GetType()} | Message:{error.Message}"));
+				Console.WriteLine(SensitiveValues.Redact(error.ToString()));
 
 				if (context?.HttpContext != null)
 				{

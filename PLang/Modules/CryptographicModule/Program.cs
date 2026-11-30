@@ -85,14 +85,49 @@ namespace PLang.Modules.CryptographicModule
 
 
 
+		[Description("Encrypt with the app's own key from settings. A step that says `with key` uses EncryptWithKey")]
 		public async Task<string> Encrypt(object content)
 		{
 			return encryption.Encrypt(content);
 		}
 
+		[Description("Decrypt with the app's own key from settings. A step that says `with key` uses DecryptWithKey")]
 		public async Task<object> Decrypt(string content)
 		{
 			return encryption.Decrypt<object>(content);
+		}
+
+		[Description("Encrypt with a key (password) the app gives, not the app's own key: `encrypt %x% with key %key%`. AES-256-GCM, the key derived with PBKDF2. Returns one text that fits a TEXT column. The key is hidden in every error and log. A text is encrypted as it is, anything else as json")]
+		[Example("encrypt %password% with key %key%, write to %enc%", "content=%password%, key=%key%")]
+		public async Task<(string?, IError?)> EncryptWithKey(object content, string key)
+		{
+			SensitiveValues.AddSecret(key);
+			if (string.IsNullOrEmpty(key))
+			{
+				return (null, new ProgramError("The key to encrypt with is empty", goalStep, function, Key: "EncryptionKeyMissing", StatusCode: 400,
+					FixSuggestion: "Give the key a value before this step. An empty key is never replaced by the app's own key"));
+			}
+			var text = content as string ?? Newtonsoft.Json.JsonConvert.SerializeObject(content);
+			return (KeyEncryption.Encrypt(text, key), null);
+		}
+
+		[Description("Decrypt a text made by `encrypt ... with key`, with the same key: `decrypt %enc% with key %key%`. Returns the text that was encrypted. A wrong key or a changed text is the error DecryptFailed (400). The key is hidden in every error and log")]
+		[Example("decrypt %row.value% with key %key%, write to %password%", "content=%row.value%, key=%key%")]
+		public async Task<(string?, IError?)> DecryptWithKey(string content, string key)
+		{
+			SensitiveValues.AddSecret(key);
+			if (string.IsNullOrEmpty(key))
+			{
+				return (null, new ProgramError("The key to decrypt with is empty", goalStep, function, Key: "EncryptionKeyMissing", StatusCode: 400,
+					FixSuggestion: "Give the key a value before this step. An empty key is never replaced by the app's own key"));
+			}
+			var plaintext = KeyEncryption.Decrypt(content, key);
+			if (plaintext == null)
+			{
+				return (null, new ProgramError("The text could not be decrypted: the key is wrong, or the text is not from `encrypt ... with key` or was changed",
+					goalStep, function, Key: "DecryptFailed", StatusCode: 400));
+			}
+			return (plaintext, null);
 		}
 
 		public async Task<string?> ConvertToBase64(string content)

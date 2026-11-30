@@ -827,6 +827,10 @@ namespace PLang.Modules.IrohModule
 		}
 
 		public record TellRequest(string Signature, string Payload);
-		public record TellAnswer(bool Ok, object? Result, string? Error, int StatusCode);
+		public record TellAnswer(bool Ok, object? Result, string? Error, int StatusCode)
+		{
+			// The error goes to another app, so sensitive values in it are hidden as in every other error that leaves the step.
+			public string? Error { get; init; } = SensitiveValues.Redact(Error);
+		}
 	}
 }

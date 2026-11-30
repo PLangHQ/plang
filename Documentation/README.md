@@ -82,6 +82,7 @@ Explore plang's features and capabilities:
         - **[Identity](https://github.com/PLangHQ/plang/blob/main/Documentation/Identity.md)**: What is Identity and why is it so important
         - **[Private keys](https://github.com/PLangHQ/plang/blob/main/Documentation/PrivateKeys.md)**: What private keys are in the system and where are they stored.
         - **[Settings](https://github.com/PLangHQ/plang/blob/main/Documentation/Settings.md)**: How to store and use settings in your app such as API keys and other sensitive data.
+        - **[Encryption](https://github.com/PLangHQ/plang/blob/main/Documentation/Encryption.md)**: Encrypt values with a key the app is given (`encrypt %x% with key %key%`), or with the app's own key.
         - **[Error Handling](https://github.com/PLangHQ/plang/blob/main/Documentation/ErrorHandler.md)**: How to handle errors in Plang
         - **[Cache Handling](https://github.com/PLangHQ/plang/blob/main/Documentation/CachingHandler.md)**: How to cache in Plang 
         - **[Events](https://github.com/PLangHQ/plang/blob/main/Documentation/Events.md)**: Learn about event-driven programming in plang. 

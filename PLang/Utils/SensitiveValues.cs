@@ -13,7 +13,24 @@ namespace PLang.Utils
 	public static class SensitiveValues
 	{
 		private const int MinimumLength = 6;
+		private const int MinimumSecretLength = 4;
+		private const byte ShowLast4 = 0;
+		private const byte HideAll = 1;
 		private static readonly ConcurrentDictionary<string, byte> values = new();
+
+		/// <summary>
+		/// A password or key: hidden as **** with nothing of it shown, and kept from 4 characters, since a short
+		/// password is still a password.
+		/// </summary>
+		public static void AddSecret(string? value)
+		{
+			if (string.IsNullOrEmpty(value) || value.Length < MinimumSecretLength) return;
+			values[value] = HideAll;
+			lock (orderLock)
+			{
+				ordered = values.Keys.OrderByDescending(p => p.Length).ToArray();
+			}
+		}
 		private static string[] ordered = [];
 		private static readonly object orderLock = new();
 
@@ -30,7 +47,7 @@ namespace PLang.Utils
 				_ => null
 			};
 			if (string.IsNullOrEmpty(text) || text.Length < MinimumLength) return;
-			if (!values.TryAdd(text, 0)) return;
+			if (!values.TryAdd(text, ShowLast4)) return;
 			lock (orderLock)
 			{
 				// longest first, so a value that contains another is hidden whole
@@ -57,6 +74,7 @@ namespace PLang.Utils
 
 		public static string Mask(string value)
 		{
+			if (values.TryGetValue(value, out var kind) && kind == HideAll) return "****";
 			return value.Length >= 12 ? "****" + value[^4..] : "****";
 		}
 	}
