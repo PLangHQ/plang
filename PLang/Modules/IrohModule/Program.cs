@@ -458,7 +458,8 @@ namespace PLang.Modules.IrohModule
 
 			var answer = JsonConvert.DeserializeObject<TellAnswer>(Encoding.UTF8.GetString(answerBytes));
 			if (answer == null) return (null, new ProgramError("The peer sent an answer that could not be read", goalStep, function));
-			if (!answer.Ok) return (null, new ProgramError(answer.Error ?? "The peer declined", goalStep, function, StatusCode: answer.StatusCode));
+			if (!answer.Ok) return (null, new ProgramError(answer.Error ?? "The peer declined", goalStep, function,
+				Key: string.IsNullOrEmpty(answer.ErrorKey) ? "ProgramError" : answer.ErrorKey, StatusCode: answer.StatusCode));
 
 			return (answer.Result, null);
 		}
@@ -675,7 +676,7 @@ namespace PLang.Modules.IrohModule
 			{
 				return (new TellAnswer(true, ReturnValue(ret), null, 200), receivedFolder);
 			}
-			if (run.Error != null) return (new TellAnswer(false, null, run.Error.Message, run.Error.StatusCode), receivedFolder);
+			if (run.Error != null) return (TellAnswer.Failed(run.Error), receivedFolder);
 
 			return (new TellAnswer(true, null, null, 200), receivedFolder);
 		}
@@ -702,7 +703,7 @@ namespace PLang.Modules.IrohModule
 						[ReservedKeywords.Identity] = identity
 					};
 					var run = await pseudoRuntime.RunGoal(engineRef, accessorRef, rootPath, new GoalToCallInfo(peerHandlers.OnOutput.Name, call));
-					if (run.Error != null && run.Error is not Return && run.Error is not EndGoal) return new TellAnswer(false, null, run.Error.Message, run.Error.StatusCode);
+					if (run.Error != null && run.Error is not Return && run.Error is not EndGoal) return TellAnswer.Failed(run.Error);
 					return new TellAnswer(true, null, null, 200);
 				}
 				case AskCommand:
@@ -718,7 +719,7 @@ namespace PLang.Modules.IrohModule
 						[ReservedKeywords.Identity] = identity
 					};
 					var (_, _, error) = await pseudoRuntime.RunGoal(engineRef, accessorRef, rootPath, new GoalToCallInfo(peerHandlers.OnAsk.Name, call), waitForExecution: false);
-					if (error != null) return new TellAnswer(false, null, error.Message, error.StatusCode);
+					if (error != null) return TellAnswer.Failed(error);
 					return new TellAnswer(true, null, null, 200);
 				}
 				case AnswerCommand:
@@ -761,7 +762,7 @@ namespace PLang.Modules.IrohModule
 			using var origin = RunOrigin.App();
 			var (_, _, runError) = await pseudoRuntime.RunGoal(engineRef, accessorRef, rootPath,
 				new GoalToCallInfo(goal.GoalName) { Path = goal.RelativePrPath }, goal, waitForExecution: false);
-			if (runError != null) return new TellAnswer(false, null, runError.Message, runError.StatusCode);
+			if (runError != null) return TellAnswer.Failed(runError);
 			return new TellAnswer(true, null, null, 200);
 		}
 
@@ -827,10 +828,13 @@ namespace PLang.Modules.IrohModule
 		}
 
 		public record TellRequest(string Signature, string Payload);
-		public record TellAnswer(bool Ok, object? Result, string? Error, int StatusCode)
+		public record TellAnswer(bool Ok, object? Result, string? Error, int StatusCode, string? ErrorKey = null)
 		{
 			// The error goes to another app, so sensitive values in it are hidden as in every other error that leaves the step.
 			public string? Error { get; init; } = SensitiveValues.Redact(Error);
+
+			/// <summary>A goal that failed: its message, status code and key go back, so the caller can handle it by key.</summary>
+			public static TellAnswer Failed(IError error) => new(false, null, error.Message, error.StatusCode, error.Key);
 		}
 	}
 }
