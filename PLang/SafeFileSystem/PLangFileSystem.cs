@@ -53,7 +53,30 @@ namespace PLang.SafeFileSystem
 			set { rootPath = value; }
 		}
 
-		public string SharedPath { get; private set; }
+		// Resolved on each read, so a --sharedpath given on the command line applies to file systems that were
+		// created before the arguments were read.
+		public string SharedPath
+		{
+			get
+			{
+				var fromArgs = AppContext.GetData("sharedPath")?.ToString();
+				if (!string.IsNullOrEmpty(fromArgs)) return fromArgs;
+
+				var fromEnv = Environment.GetEnvironmentVariable("sharedpath");
+				if (!string.IsNullOrEmpty(fromEnv)) return fromEnv;
+
+				var sharedPath = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "plang");
+				if (string.IsNullOrEmpty(sharedPath) || sharedPath == "plang")
+				{
+					sharedPath = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Personal), "plang");
+					if (string.IsNullOrEmpty(sharedPath) || sharedPath == "plang")
+					{
+						sharedPath = AppDomain.CurrentDomain.BaseDirectory;
+					}
+				}
+				return sharedPath;
+			}
+		}
 		public string GoalsPath { get; private set; }
 		public string BuildPath { get; private set; }
 		public string DbPath { get; private set; }
@@ -89,26 +112,6 @@ namespace PLang.SafeFileSystem
 			fileAccesses.Add(new SafeFileSystem.FileAccessControl(appStartupPath, SystemDirectory, ProcessId: Id));
 
 			this.IsRootApp = (relativeAppPath == Path.DirectorySeparatorChar.ToString());
-			if (AppContext.GetData("sharedPath") != null)
-			{
-				this.SharedPath = AppContext.GetData("sharedPath")!.ToString()!;
-			}
-			else if (Environment.GetEnvironmentVariable("sharedpath") != null)
-			{
-				this.SharedPath = Environment.GetEnvironmentVariable("sharedpath")!;
-			}
-			else
-			{
-				this.SharedPath = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "plang");
-				if (string.IsNullOrEmpty(SharedPath) || SharedPath == "plang")
-				{
-					SharedPath = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Personal), "plang");
-					if (string.IsNullOrEmpty(SharedPath) || SharedPath == "plang")
-					{
-						SharedPath = AppDomain.CurrentDomain.BaseDirectory;
-					}
-				}
-			}
 			this.GoalsPath = this.RootDirectory;
 			this.BuildPath = Path.Join(this.GoalsPath, ".build");
 			this.DbPath = Path.Join(this.GoalsPath, ".db");

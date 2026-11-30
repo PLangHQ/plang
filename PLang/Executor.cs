@@ -169,7 +169,12 @@ namespace PLang
 			var sharedPath = args.FirstOrDefault(p => p.ToLower().StartsWith("--sharedpath"));
 			if (sharedPath != null)
 			{
-				AppContext.SetData("sharedPath", sharedPath);
+				var value = sharedPath.Contains('=') ? sharedPath[(sharedPath.IndexOf('=') + 1)..].Trim('"') : "";
+				if (string.IsNullOrEmpty(value))
+				{
+					throw new PLang.Exceptions.RuntimeException("--sharedpath needs a path, e.g. --sharedpath=/var/lib/plang");
+				}
+				AppContext.SetData("sharedPath", value);
 				var fileAccessHandler = container.GetInstance<IFileAccessHandler>();
 				fileAccessHandler.GiveAccess(Environment.CurrentDirectory, fileSystem.Path.Join(AppContext.BaseDirectory, "os"));
 			}
