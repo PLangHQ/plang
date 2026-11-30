@@ -8,11 +8,13 @@ An endpoint key is the address of this app. It is created once, saved in the app
 
 ```plang
 PrintKey
-- create iroh key, write to %key%
+- get iroh key, write to %key%
 - write out "Send commands to %key.EndpointId%"
 ```
 
-`create iroh key` returns the existing key unchanged, add `replace` to make a new one. `create iroh key 'kiosk'` makes a second, named key. The secret is never returned.
+`get iroh key` returns the key and creates it when it is missing; it never fails. `get iroh key 'kiosk'` is a second, named key. `start listening` creates the key the same way and prints ` - Listening on iroh 'default' <endpoint id>`.
+
+`create iroh key` is for making a new key on purpose. When the key exists it fails with `IrohKeyExists` (409); add `replace` to make a new one, which changes the endpoint id peers dial. A key that this app is listening or connected on cannot be replaced: `stop iroh, key 'kiosk'` first. The secret is never returned.
 
 ## Listen
 

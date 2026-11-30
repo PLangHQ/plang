@@ -16,7 +16,7 @@ using System.Text;
 
 namespace PLang.Modules.IrohModule
 {
-	[Description("Talk to other plang apps over iroh, peer to peer by key and not by ip. Create and print the endpoint key (`create iroh key`), listen for signed commands (`start listening`), connect to a peer by its key (`connect to`) and tell it to run a goal (`tell %peer% to Update`). Listen and connect can bind a fixed UDP port (`on udp port 7000`)")]
+	[Description("Talk to other plang apps over iroh, peer to peer by key and not by ip. Get, or create when missing, the endpoint key to print or share (`get iroh key`), listen for signed commands (`start listening`), connect to a peer by its key (`connect to`) and tell it to run a goal (`tell %peer% to Update`). Listen and connect can bind a fixed UDP port (`on udp port 7000`)")]
 	public class Program(IPseudoRuntime pseudoRuntime, IPLangSigningService signingService) : BaseProgram
 	{
 		public const string Alpn = "plang/tell/1";
@@ -129,26 +129,49 @@ namespace PLang.Modules.IrohModule
 			RemoveKeepAlive(connection, PeerKeepAliveKind + connection.Id);
 		}
 
-		[Description("Create the iroh endpoint key with a name, saved in settings, and return its endpoint id to print or share. When the key exists it is returned unchanged, unless replace is true. The secret is never returned")]
-		[Example("create iroh key, write to %key%", "name=\"default\"")]
+		[Description("Create a new iroh endpoint key with a name, saved in settings, and return its endpoint id to print or share. When the key exists it is an error (key IrohKeyExists, 409), unless replace is true; a new key changes the endpoint id peers dial. To read the key, or create it only when it is missing, use `get iroh key`. The secret is never returned")]
+		[Example("create iroh key 'kiosk', write to %key%", "name=\"kiosk\"")]
 		[Example("create iroh key 'kiosk', replace, write to %key%", "name=\"kiosk\", replace=true")]
-		public async Task<IrohKey> CreateKey(string name = "default", bool replace = false)
+		public async Task<(IrohKey?, IError?)> CreateKey(string name = "default", bool replace = false)
 		{
 			string settingKey = SecretKeyPrefix + name;
 			string? secret = settings.GetOrDefault<string?>(typeof(Program), settingKey, null);
-			if (replace || string.IsNullOrEmpty(secret))
+			if (!string.IsNullOrEmpty(secret) && !replace)
 			{
-				secret = IrohKeys.Generate().Secret;
-				settings.Set(typeof(Program), settingKey, secret);
+				return (null, new ProgramError($"Iroh key '{name}' exists. Add `replace` to make a new one; it changes the endpoint id peers dial.",
+					goalStep, function, Key: "IrohKeyExists", StatusCode: 409,
+					FixSuggestion: $"Use `get iroh key '{name}'` to read the key, or `create iroh key '{name}', replace` to make a new one"));
 			}
-			return new IrohKey(name, IrohKeys.IdFromSecret(secret));
+			if (Endpoints.ContainsKey(name))
+			{
+				return (null, new ProgramError($"Iroh key '{name}' is in use by an endpoint in this app, so it cannot be replaced while it runs",
+					goalStep, function, Key: "IrohKeyInUse", StatusCode: 409,
+					FixSuggestion: $"stop iroh, key '{name}' first"));
+			}
+
+			secret = IrohKeys.Generate().Secret;
+			settings.Set(typeof(Program), settingKey, secret);
+			return (new IrohKey(name, IrohKeys.IdFromSecret(secret)), null);
 		}
 
 		[Description("Get the endpoint id of a named iroh key. The key is created when it does not exist")]
 		[Example("get iroh key, write to %key%", "name=\"default\"")]
+		[Example("get iroh key 'kiosk', write to %key%", "name=\"kiosk\"")]
 		public async Task<IrohKey> GetKey(string name = "default")
 		{
-			return await CreateKey(name, false);
+			return new IrohKey(name, IrohKeys.IdFromSecret(GetOrCreateSecret(name)));
+		}
+
+		private string GetOrCreateSecret(string keyName)
+		{
+			string settingKey = SecretKeyPrefix + keyName;
+			string? secret = settings.GetOrDefault<string?>(typeof(Program), settingKey, null);
+			if (string.IsNullOrEmpty(secret))
+			{
+				secret = IrohKeys.Generate().Secret;
+				settings.Set(typeof(Program), settingKey, secret);
+			}
+			return secret;
 		}
 
 		[Description("Start listening for iroh peers. Every incoming command must be signed, an unsigned or badly signed one is declined and its connection closed. The goal in onIncoming is called first with %Identity% (the signer), %goalName%, %parameters%, %EndpointId% and %peer% (the connection the command came on) (and %fileName% and %fileSize% when a file comes with the command, the file is not received until this goal has not failed), and it decides if the identity is allowed by throwing an error to decline. When it does not fail the requested goal runs, also with %peer% and %Identity%, and what it returns goes back to the caller. An allowed peer's connection is kept under its %Identity% (one connection per identity), so any run can tell it on that connection while it is open: `tell %watcherIdentity% to Ingest`. onClosed is called with %peer% when the peer or the network closes a connection. onIncoming is required")]
@@ -193,6 +216,7 @@ namespace PLang.Modules.IrohModule
 				ex => logger?.LogWarning("iroh: {Message}", ex.Message), connectionClosed), TaskCreationOptions.LongRunning);
 
 			KeepAlive(endpoint, "iroh-listen-" + keyName);
+			Console.WriteLine($" - Listening on iroh '{keyName}' {endpoint.Id}");
 			return (listener, null);
 		}
 
@@ -477,17 +501,7 @@ namespace PLang.Modules.IrohModule
 			}
 			try
 			{
-				var endpoint = Endpoints.GetOrAdd(keyName, _ =>
-				{
-					string settingKey = SecretKeyPrefix + keyName;
-					string? secret = settings.GetOrDefault<string?>(typeof(Program), settingKey, null);
-					if (string.IsNullOrEmpty(secret))
-					{
-						secret = IrohKeys.Generate().Secret;
-						settings.Set(typeof(Program), settingKey, secret);
-					}
-					return IrohEndpoint.Bind(secret, Alpn, useRelay, port);
-				});
+				var endpoint = Endpoints.GetOrAdd(keyName, _ => IrohEndpoint.Bind(GetOrCreateSecret(keyName), Alpn, useRelay, port));
 				return (endpoint, null);
 			}
 			catch (Exception ex)
