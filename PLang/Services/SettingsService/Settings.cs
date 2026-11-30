@@ -263,17 +263,18 @@ namespace PLang.Services.SettingsService
         public static readonly string SaltKey = "__Salt__";
         public string GetSalt()
         {
-            var salt = GetOrDefault<string>(GetType(), SaltKey, null); 
-            if (salt != null)
+            // One salt for the app, the same in every environment, so it is read by its plain key and not through
+            // GetOrDefault, which looks under "<environment>.<key>".
+            var repository = settingsRepositoryFactory.CreateHandler();
+            var stored = repository.Get(GetType().FullName, typeof(string).ToString(), SaltKey);
+            if (!string.IsNullOrEmpty(stored?.Value))
             {
-                return salt;
+                return JsonConvert.DeserializeObject<string>(stored.Value)!;
             }
 
-            salt = GenerateSalt(32);
-            var setting = new Setting("1", GetType().FullName, salt.GetType().ToString(), SaltKey, JsonConvert.SerializeObject(salt));
-            settingsRepositoryFactory.CreateHandler().Set(setting);
-
-            return setting.Value;
+            var salt = GenerateSalt(32);
+            repository.Set(new Setting("1", GetType().FullName, typeof(string).ToString(), SaltKey, JsonConvert.SerializeObject(salt)));
+            return salt;
         }
 
         private string GenerateSalt(int length)

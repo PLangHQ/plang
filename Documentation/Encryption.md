@@ -45,5 +45,23 @@ Get
 ## With the app's own key
 
 `encrypt %x%` and `decrypt %x%` without `with key` use a key plang creates on first use and keeps in
-`.db/system.sqlite`, unencrypted. Anyone with that file can decrypt, so use it only for values the app itself writes
-and reads, not for values that come back from a user.
+`.db/system.sqlite`, unencrypted. Anyone with that file can decrypt.
+
+- AES-256-GCM: `v2:` and base64 of nonce, ciphertext and tag. A value that was changed does not decrypt.
+- Values encrypted by a runtime before 0.1.19.162 (AES-CBC, no `v2:`) still decrypt. A runtime before .162 cannot
+  read a `v2:` value, so do not go back to an older runtime once new values are written, and give every app that
+  shares encrypted values (event sync, tcp) the same runtime.
+- Every failure is the same error, "Could not decrypt data", whatever the cause.
+
+## Passwords
+
+```plang
+- hash password %password%, write to %hash%
+- verify password %password% against hash %user.hash%, write to %ok%
+```
+
+`hash password` is bcrypt: slow on purpose, with its own salt in each hash, so the same password gives a different
+hash each time. Compare with `verify`, never with `=` or in a `where`. Verify reads the kind of hash from the hash:
+a bcrypt hash, or a keccak256/sha256 hash with the app's salt made by an older runtime, both verify.
+
+`hash %x%` with keccak256 or sha256 is a fast hash, for ids and checksums, not for passwords.

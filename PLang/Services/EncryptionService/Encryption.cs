@@ -75,63 +75,76 @@ namespace PLang.Services.EncryptionService
 			throw new Exception("Key to decrypt could not be found");
 		}
 
+		// AES-256-GCM: "v2:" + base64(nonce | ciphertext | tag), with "v2:" as associated data. Text without the prefix
+		// is the earlier AES-CBC format, which is still read.
+		public const string V2Prefix = "v2:";
+		private const int NonceSize = 12;
+		private const int TagSize = 16;
+		private static readonly byte[] V2AssociatedData = Encoding.ASCII.GetBytes(V2Prefix);
+
 		public string Encrypt(object data, string? keyHash = null)
 		{
 			var json = JsonConvert.SerializeObject(data);
-			byte[] dataBytes = Encoding.UTF8.GetBytes(json);
-			var key = GetKey(keyHash);
-			using (var aes = Aes.Create())
+			byte[] plain = Encoding.UTF8.GetBytes(json);
+			var key = Convert.FromBase64String(GetKey(keyHash).PrivateKey);
+
+			var nonce = RandomNumberGenerator.GetBytes(NonceSize);
+			var result = new byte[NonceSize + plain.Length + TagSize];
+			using (var aes = new AesGcm(key, TagSize))
 			{
-				aes.Key = Convert.FromBase64String(key.PrivateKey);
-				aes.GenerateIV(); 
-
-				byte[] encryptedData;
-				using (var encryptor = aes.CreateEncryptor())
-				{
-					encryptedData = encryptor.TransformFinalBlock(dataBytes, 0, dataBytes.Length);
-				}
-
-				// Combine IV and encrypted data for decryption later
-				byte[] result = new byte[aes.IV.Length + encryptedData.Length];
-				Buffer.BlockCopy(aes.IV, 0, result, 0, aes.IV.Length);
-				Buffer.BlockCopy(encryptedData, 0, result, aes.IV.Length, encryptedData.Length);
-				key = null;
-
-				return Convert.ToBase64String(result);
+				aes.Encrypt(nonce, plain, result.AsSpan(NonceSize, plain.Length), result.AsSpan(NonceSize + plain.Length, TagSize), V2AssociatedData);
 			}
+			Buffer.BlockCopy(nonce, 0, result, 0, NonceSize);
+			CryptographicOperations.ZeroMemory(key);
+
+			return V2Prefix + Convert.ToBase64String(result);
 		}
 
-
+		/// <summary>
+		/// Every failure (a wrong key, a changed or broken text, bad padding, text that is not json) throws the same
+		/// exception with the same message, so a caller cannot tell them apart. Telling bad padding apart is what makes
+		/// a padding oracle on the earlier CBC format.
+		/// </summary>
 		public T Decrypt<T>(string data, string? keyHash = null)
 		{
-			byte[] allBytes = Convert.FromBase64String(data);
-
-			// Extract the IV and encrypted data
-			byte[] iv = new byte[16]; // AES IV is always 16 bytes regardless of the key size
-			Buffer.BlockCopy(allBytes, 0, iv, 0, iv.Length);
-			byte[] encryptedData = new byte[allBytes.Length - iv.Length];
-			Buffer.BlockCopy(allBytes, iv.Length, encryptedData, 0, encryptedData.Length);
-			var key = GetKey(keyHash);
-			using (var aes = Aes.Create())
+			var key = Convert.FromBase64String(GetKey(keyHash).PrivateKey);
+			try
 			{
-				aes.Key = Convert.FromBase64String(key.PrivateKey);
-				aes.IV = iv;
-
-				byte[] decryptedData;
-				using (var decryptor = aes.CreateDecryptor())
-				{
-					decryptedData = decryptor.TransformFinalBlock(encryptedData, 0, encryptedData.Length);
-				}
-
-				var decryptedJson = Encoding.UTF8.GetString(decryptedData);
-				var result = JsonConvert.DeserializeObject<T>(decryptedJson);
+				var plain = data.StartsWith(V2Prefix, StringComparison.Ordinal) ? DecryptV2(data, key) : DecryptCbc(data, key);
+				var result = JsonConvert.DeserializeObject<T>(Encoding.UTF8.GetString(plain));
 				if (result != null) return result;
-
-				throw new Exception("Could not decrypt data");
-
 			}
+			catch
+			{
+			}
+			finally
+			{
+				CryptographicOperations.ZeroMemory(key);
+			}
+			throw new CryptographicException("Could not decrypt data");
+		}
 
+		private static byte[] DecryptV2(string data, byte[] key)
+		{
+			var all = Convert.FromBase64String(data.Substring(V2Prefix.Length));
+			if (all.Length < NonceSize + TagSize) throw new CryptographicException();
+			int cipherLength = all.Length - NonceSize - TagSize;
+			var plain = new byte[cipherLength];
+			using var aes = new AesGcm(key, TagSize);
+			aes.Decrypt(all.AsSpan(0, NonceSize), all.AsSpan(NonceSize, cipherLength), all.AsSpan(NonceSize + cipherLength, TagSize), plain, V2AssociatedData);
+			return plain;
+		}
 
+		private static byte[] DecryptCbc(string data, byte[] key)
+		{
+			byte[] allBytes = Convert.FromBase64String(data);
+			const int ivSize = 16;
+			if (allBytes.Length <= ivSize) throw new CryptographicException();
+			using var aes = Aes.Create();
+			aes.Key = key;
+			aes.IV = allBytes[..ivSize];
+			using var decryptor = aes.CreateDecryptor();
+			return decryptor.TransformFinalBlock(allBytes, ivSize, allBytes.Length - ivSize);
 		}
 
 		public string GetPrivateKey(string? keyHash = null)

@@ -161,8 +161,8 @@ namespace PLang.Modules.CryptographicModule
 
 			return (input.ComputeHmacSha256(secretKey, hashSize), null);
 		}
-		[Description("Hash input, useSalt = true for passwords. Salt is provided by language when use does not provide. hashAlgorithm: keccak256 | sha256 | bcrypt")]
-		public async Task<(object?, IError?)> HashPassword(object? variable, bool returnAsString = false, bool useSalt = true, string? salt = null, string type = "keccak256")
+		[Description("Hash a password. bcrypt by default: slow on purpose, with its own salt in each hash. keccak256 and sha256 are fast hashes with the app's salt and are not for passwords. hashAlgorithm: bcrypt | keccak256 | sha256")]
+		public async Task<(object?, IError?)> HashPassword(object? variable, bool returnAsString = false, bool useSalt = true, string? salt = null, string type = "bcrypt")
 		{
 			return await Hash(variable, returnAsString, useSalt, salt, type);
 		}
@@ -225,14 +225,15 @@ namespace PLang.Modules.CryptographicModule
 			throw new NotImplementedException($"{type} is not implemented.");
 		}
 
-		[Description("Hash input with salt, such as password. hashAlgorithm: keccak256 | sha256 | bcrypt")]
+		[Description("Hash input with salt. For a password use HashPassword (bcrypt). hashAlgorithm: keccak256 | sha256 | bcrypt")]
 		public async Task<(string Hash, IError? Error)> HashInput(object variable, bool useSalt = true, string? salt = null, string hashAlgorithm = "keccak256")
 		{
 			string input = variable.ToString();
 
-			if (hashAlgorithm == "bcrypt")
+			if (hashAlgorithm.Equals("bcrypt", StringComparison.OrdinalIgnoreCase))
 			{
-				if (salt == null)
+				// bcrypt makes its own salt for each hash; a salt that is not a bcrypt salt (the app salt, a text) is not used.
+				if (salt == null || !salt.StartsWith("$2"))
 				{
 					salt = BCrypt.Net.BCrypt.GenerateSalt();
 				}
@@ -259,26 +260,54 @@ namespace PLang.Modules.CryptographicModule
 			return identity.ComputeHash(mode: "keccak256", salt: settings.GetSalt());
 		}
 
-		[Description("Used to verify hash. hashAlgorithm: keccak256 | sha256 | bcrypt")]
-		public async Task<bool> VerifyHashedValues(string text, string hash, string hashAlgorithm = "keccak256", bool useSalt = true, string? salt = null)
+		[Description("Verify a text, such as a password, against a hash. The kind of hash is read from the hash itself: a bcrypt hash is verified as bcrypt whatever hashAlgorithm says, and an older keccak256 or sha256 hash with the app's salt still verifies. hashAlgorithm: bcrypt | keccak256 | sha256")]
+		public async Task<bool> VerifyHashedValues(string text, string hash, string hashAlgorithm = "bcrypt", bool useSalt = true, string? salt = null)
 		{
 			if (text == null)
 			{
 				throw new RuntimeStepException("text is null. It cannot be null for verifying hash", goalStep);
 			}
+			if (string.IsNullOrEmpty(hash)) return false;
 
-			if (hashAlgorithm == "bcrypt")
+			if (hash.StartsWith("$2"))
 			{
-				return BCrypt.Net.BCrypt.Verify(text, hash);
+				try
+				{
+					return BCrypt.Net.BCrypt.Verify(text, hash);
+				}
+				catch (BCrypt.Net.SaltParseException)
+				{
+					return false;
+				}
+			}
+
+			var algorithms = hashAlgorithm.Equals("bcrypt", StringComparison.OrdinalIgnoreCase)
+				? new[] { "keccak256", "sha256" }
+				: new[] { hashAlgorithm };
+
+			var salts = new List<string?>();
+			if (useSalt && salt == null)
+			{
+				var appSalt = settings.GetSalt();
+				salts.Add(appSalt);
+				// The first hash made in a new app used the salt with json quotes around it.
+				salts.Add("\"" + appSalt + "\"");
 			}
 			else
 			{
-				if (useSalt && salt == null)
-				{
-					salt = settings.GetSalt();
-				}
-				return text.ComputeHash(hashAlgorithm, salt).Hash.Equals(hash);
+				salts.Add(salt);
 			}
+
+			var expected = Encoding.UTF8.GetBytes(hash);
+			foreach (var algorithm in algorithms)
+			{
+				foreach (var s in salts)
+				{
+					var computed = text.ComputeHash(algorithm, s).Hash;
+					if (computed != null && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(computed), expected)) return true;
+				}
+			}
+			return false;
 		}
 
 		[Description("Used to verify hash comparing file and a hash. hashAlgorithm: md5 | sha1 | sha256 | sha512. encoding: base64|hex")]
@@ -313,7 +342,8 @@ namespace PLang.Modules.CryptographicModule
 				expectedHash = expectedHash.Substring(idx + 1);
 			}
 
-			return (fileHash.Equals(expectedHash.ToLowerInvariant()), null);
+			// base64 is case sensitive, so it is compared as it is.
+			return (fileHash.Equals(expectedHash, StringComparison.Ordinal), null);
 
 		}
 
