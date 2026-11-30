@@ -162,16 +162,16 @@ Hashes Identity string to standard hash
 HashInput(Object variable, Boolean useSalt = True, String salt = null, String hashAlgorithm = keccak256) : String
 ```
 
-Hash input with salt, such as password. hashAlgorithm: keccak256 | sha256 | bcrypt
+Hash input with salt. For a password use HashPassword (bcrypt). hashAlgorithm: keccak256 | sha256 | bcrypt
 
 
 ### HashPassword
 
 ```
-HashPassword(Object variable, Boolean returnAsString = False, Boolean useSalt = True, String salt = null, String type = keccak256) : Object
+HashPassword(Object variable, Boolean returnAsString = False, Boolean useSalt = True, String salt = null, String type = bcrypt) : Object
 ```
 
-Hash input, useSalt = true for passwords. Salt is provided by language when use does not provide. hashAlgorithm: keccak256 | sha256 | bcrypt
+Hash a password. bcrypt by default: slow on purpose, with its own salt in each hash. keccak256 and sha256 are fast hashes with the app's salt and are not for passwords. hashAlgorithm: bcrypt | keccak256 | sha256
 
 
 ### SetCurrentBearerToken
@@ -204,10 +204,10 @@ Examples:
 ### VerifyHashedValues
 
 ```
-VerifyHashedValues(String text, String hash, String hashAlgorithm = keccak256, Boolean useSalt = True, String salt = null) : Boolean
+VerifyHashedValues(String text, String hash, String hashAlgorithm = bcrypt, Boolean useSalt = True, String salt = null) : Boolean
 ```
 
-Used to verify hash. hashAlgorithm: keccak256 | sha256 | bcrypt
+Verify a text, such as a password, against a hash. The kind of hash is read from the hash itself: a bcrypt hash is verified as bcrypt whatever hashAlgorithm says, and an older keccak256 or sha256 hash with the app's salt still verifies. hashAlgorithm: bcrypt | keccak256 | sha256
 
 
 ### VerifyHashOfFile

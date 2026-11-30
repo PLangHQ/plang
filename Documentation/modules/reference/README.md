@@ -308,7 +308,7 @@ the column spells out the ambiguous ones.
 | HashHmacShaInput | [CryptographicModule](./CryptographicModule.md) | `HashHmacShaInput(String input, String secretKey = null, Int32 hashSize = 256) : String` |
 | HashIdentityString | [CryptographicModule](./CryptographicModule.md) | `HashIdentityString(String identity) : String` |
 | HashInput | [CryptographicModule](./CryptographicModule.md) | `HashInput(Object variable, Boolean useSalt = True, String salt = null, String hashAlgorithm = keccak256) : String` |
-| HashPassword | [CryptographicModule](./CryptographicModule.md) | `HashPassword(Object variable, Boolean returnAsString = False, Boolean useSalt = True, String salt = null, String type = keccak256) : Object` |
+| HashPassword | [CryptographicModule](./CryptographicModule.md) | `HashPassword(Object variable, Boolean returnAsString = False, Boolean useSalt = True, String salt = null, String type = bcrypt) : Object` |
 | HasPattern | [ValidateModule](./ValidateModule.md) | `HasPattern(String[] variables, String pattern, String errorMessage, Int32 statusCode = 400) : object` |
 | Head | [HttpModule](./HttpModule.md) | `Head(String url, Object data = null, Boolean doNotSignRequest = False, Dictionary<String, Object> headers = null, String encoding = utf-8, String contentType = application/json, Int32 timeoutInSeconds = 30) : Object` |
 | HideErrorDetails | [EnvironmentModule](./EnvironmentModule.md) | `HideErrorDetails() : object` |
@@ -566,7 +566,7 @@ the column spells out the ambiguous ones.
 | ValidateToken | [CryptographicModule](./CryptographicModule.md) | `ValidateToken(String token, String password = null, String secretKeyName = null) : object` |
 | ValidateType | [ValidateModule](./ValidateModule.md) | `ValidateType(PLang.Modules.ValidateModule.Program+TypeValidation validation) : object` |
 | VerifyFile | [IdentityModule](./IdentityModule.md) | `VerifyFile(String path, List<String> contracts = null) : PLang.Models.SignedMessage` |
-| VerifyHashedValues | [CryptographicModule](./CryptographicModule.md) | `VerifyHashedValues(String text, String hash, String hashAlgorithm = keccak256, Boolean useSalt = True, String salt = null) : Boolean` |
+| VerifyHashedValues | [CryptographicModule](./CryptographicModule.md) | `VerifyHashedValues(String text, String hash, String hashAlgorithm = bcrypt, Boolean useSalt = True, String salt = null) : Boolean` |
 | VerifyHashOfFile | [CryptographicModule](./CryptographicModule.md) | `VerifyHashOfFile(String filePath, String expectedHash, String hashAlgorithm = sha256, String encoding = base64) : Boolean` |
 | VerifySignature | [IdentityModule](./IdentityModule.md) | `VerifySignature(Object signatureFromUser = null, Dictionary<String, Object> headers = null, Object body = null, List<String> contracts = null, Boolean requireData = False) : PLang.Models.SignedMessage` |
 | VerifySignatureOnProperties | [IdentityModule](./IdentityModule.md) | `VerifySignatureOnProperties(Object signatureFromUser, List<String> properties = null) : PLang.Models.SignedMessage` |
