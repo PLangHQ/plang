@@ -50,6 +50,21 @@ Creates a simple token that is valid for x seconds using HMACSHA256. When passwo
 Decrypt(String content) : Object
 ```
 
+Decrypt with the app's own key from settings. A step that says `with key` uses DecryptWithKey
+
+
+### DecryptWithKey
+
+```
+DecryptWithKey(String content, String key) : String
+```
+
+Decrypt a text made by `encrypt ... with key`, with the same key: `decrypt %enc% with key %key%`. Returns the text that was encrypted. A wrong key or a changed text is the error DecryptFailed (400). The key is hidden in every error and log
+
+
+Examples:
+
+- decrypt %row.value% with key %key%, write to %password% => content=%row.value%, key=%key%
 
 ### Encrypt
 
@@ -57,6 +72,21 @@ Decrypt(String content) : Object
 Encrypt(Object content) : String
 ```
 
+Encrypt with the app's own key from settings. A step that says `with key` uses EncryptWithKey
+
+
+### EncryptWithKey
+
+```
+EncryptWithKey(Object content, String key) : String
+```
+
+Encrypt with a key (password) the app gives, not the app's own key: `encrypt %x% with key %key%`. AES-256-GCM, the key derived with PBKDF2. Returns one text that fits a TEXT column. The key is hidden in every error and log. A text is encrypted as it is, anything else as json
+
+
+Examples:
+
+- encrypt %password% with key %key%, write to %enc% => content=%password%, key=%key%
 
 ### GenerateBearerToken
 

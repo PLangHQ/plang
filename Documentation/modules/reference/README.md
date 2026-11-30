@@ -26,7 +26,7 @@ the column spells out the ambiguous ones.
 | [CompressionModule](./CompressionModule.md) | `[compression]` | 4 | compress and decompress(extract) a file or folder. This can be various of file formats, zip, gz, or other custom formats. Example usage: `zip file.txt to file.z... |
 | [ConditionalModule](./ConditionalModule.md) | `[conditional]` | 24 | if statement for the user intent. Example 1:'if %isValid% is true then call SomeGoal, else call OtherGoal', this condition would return true if %isValid% is tru... |
 | [ConvertModule](./ConvertModule.md) | `[convert]` | 4 | Convert object from one to another. html => md, md => html, string => keyvalue list |
-| [CryptographicModule](./CryptographicModule.md) | `[cryptographic]` | 22 | Encrypt, descryption and hashing & verify using bcrypt, compute Sha256Hash, generate & validate Bearer token |
+| [CryptographicModule](./CryptographicModule.md) | `[cryptographic]` | 24 | Encrypt, descryption and hashing & verify using bcrypt, compute Sha256Hash, generate & validate Bearer token |
 | [DbModule](./DbModule.md) | `[db]` | 34 | Database access, select, insert, update, delete and execute raw sql, on a table of any name. A step naming a datasource, e.g. `ds: "dev"`, is database access, e... |
 | [DesktopModule](./DesktopModule.md) | `[desktop]` | 1 | Get information about what windows are open on the operating system |
 | [EnvironmentModule](./EnvironmentModule.md) | `[environment]` | 33 | Information about the environment that the software is running, such as machine name, os user name, process id, settings, debug modes (`set debug mode = true`, ... |
@@ -149,6 +149,7 @@ the column spells out the ambiguous ones.
 | Decide | [LlmModule](./LlmModule.md) | `Decide(Object state, String question, Dictionary<String, String> options = null) : String` |
 | DecompressFile | [CompressionModule](./CompressionModule.md) | `DecompressFile(String sourceArchiveFileName, String destinationDirectoryName, Boolean overwrite = False) : object` |
 | Decrypt | [CryptographicModule](./CryptographicModule.md) | `Decrypt(String content) : Object` |
+| DecryptWithKey | [CryptographicModule](./CryptographicModule.md) | `DecryptWithKey(String content, String key) : String` |
 | Delete | [DbModule](./DbModule.md) | `Delete(String dataSourceName, String sql, List<PLang.Modules.DbModule.Program+ParameterInfo> sqlParameters = null, Boolean validateAffectedRows = True) : Int64` |
 | Delete | [HttpModule](./HttpModule.md) | `Delete(String url, Object data = null, Boolean doNotSignRequest = False, Dictionary<String, Object> headers = null, String encoding = utf-8, String contentType = application/json, Int32 timeoutInSeconds = 30) : Object` |
 | DeleteCookie | [WebserverModule](./WebserverModule.md) | `DeleteCookie(String name) : object` |
@@ -165,6 +166,7 @@ the column spells out the ambiguous ones.
 | DrainApp | [EnvironmentModule](./EnvironmentModule.md) | `DrainApp(Int32 timeoutInSeconds = 0, Boolean exitWhenDone = True) : PLang.Runtime.DrainResult` |
 | EnableScheduler | [ScheduleModule](./ScheduleModule.md) | `EnableScheduler() : object` |
 | Encrypt | [CryptographicModule](./CryptographicModule.md) | `Encrypt(Object content) : String` |
+| EncryptWithKey | [CryptographicModule](./CryptographicModule.md) | `EncryptWithKey(Object content, String key) : String` |
 | EndApp | [EnvironmentModule](./EnvironmentModule.md) | `EndApp(Int32 exitCode = 0) : object` |
 | EndApp | [ThrowErrorModule](./ThrowErrorModule.md) | `EndApp(Int32 exitCode = 0) : object` |
 | EndGoalExecution | [ThrowErrorModule](./ThrowErrorModule.md) | `EndGoalExecution(String message = null, Int32 levels = 0) : object` |
@@ -589,7 +591,7 @@ the column spells out the ambiguous ones.
 
 ## Gaps
 
-6 modules and 254 of 512 methods carry no
+6 modules and 252 of 514 methods carry no
 `[Description]`, so the builder has nothing but the name to match a step against. Those are the
 ones the llm guesses at, and the ones worth writing first.
 
@@ -669,8 +671,6 @@ Modules: AiModule, LoggerModule, SerializerModule, WebSocketModule, WindowAppMod
 - CryptographicModule.ConvertFromBase64
 - CryptographicModule.ConvertToBase64
 - CryptographicModule.CreateSalt
-- CryptographicModule.Decrypt
-- CryptographicModule.Encrypt
 - CryptographicModule.GenerateBearerToken
 - CryptographicModule.GetBearerSecret
 - CryptographicModule.GetPrivateKey
