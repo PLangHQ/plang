@@ -1,4 +1,5 @@
 ﻿using Dapper;
+using Microsoft.Extensions.Logging;
 using Microsoft.Data.Sqlite;
 using Newtonsoft.Json;
 using PLang.Interfaces;
@@ -8,8 +9,24 @@ using System.Data;
 
 namespace PLang.Services.LlmService
 {
-	public class LlmCaching(IPLangFileSystem fileSystem, ISettings settings)
+	public class LlmCaching
 	{
+		private readonly IPLangFileSystem fileSystem;
+		private readonly ISettings settings;
+		private readonly ILogger? logger;
+		private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> unusableCaches = new();
+
+		public LlmCaching(IPLangFileSystem fileSystem, ISettings settings, ILogger logger) : this(fileSystem, settings)
+		{
+			this.logger = logger;
+		}
+
+		public LlmCaching(IPLangFileSystem fileSystem, ISettings settings)
+		{
+			this.fileSystem = fileSystem;
+			this.settings = settings;
+		}
+
 		private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> tablesCreated = new();
 		private static readonly object createLock = new();
 
@@ -61,9 +78,27 @@ namespace PLang.Services.LlmService
 		public LlmRequest? GetCachedQuestion(string appId, LlmRequest question)
 		{
 			var hash = GetStringToHash(question).ComputeHash().Hash;
+			try
+			{
+				return GetLlmRequestCache(appId, hash);
+			}
+			catch (Exception ex)
+			{
+				WarnCacheUnusable(appId, ex);
+				return null;
+			}
+		}
 
-			return GetLlmRequestCache(appId, hash);
+		// The cache only saves llm calls; a cache that cannot be read or written never stops the call itself.
+		private void WarnCacheUnusable(string? appId, Exception ex)
+		{
+			var dataSource = GetSharedDataSourcePath(appId);
+			if (!unusableCaches.TryAdd(dataSource, true)) return;
 
+			var message = $"The llm cache at {dataSource.Between("=", ";")} cannot be used, so llm answers are not cached: {ex.Message.TrimEnd('.')}. " +
+				$"Give the user running plang write access to {fileSystem.SharedPath}, or point the environment variable sharedpath to a folder it can write to.";
+			if (logger != null) logger.LogWarning(message);
+			else Console.Error.WriteLine(message);
 		}
 		public string GetSharedDataSourcePath(string? appId)
 		{
@@ -77,7 +112,14 @@ namespace PLang.Services.LlmService
 		public void SetCachedQuestion(string appId, LlmRequest question)
 		{
 			var hash = GetStringToHash(question).ComputeHash().Hash;
-			SetLlmRequestCache(appId, hash, question);
+			try
+			{
+				SetLlmRequestCache(appId, hash, question);
+			}
+			catch (Exception ex)
+			{
+				WarnCacheUnusable(appId, ex);
+			}
 		}
 
 		public LlmRequest? GetLlmRequestCache(string appId, string hash)

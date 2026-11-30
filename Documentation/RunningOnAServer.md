@@ -109,6 +109,29 @@ Three things earn their place:
   the line that breaks things, so restart and make one request immediately after adding it.
 - Memory limits, because a runaway app on a small box takes ssh down with it.
 
+### The shared folder
+
+Besides each app's own `.db` folder, plang keeps data shared by the apps on the machine in one
+folder, a subfolder per app id: the llm cache and shared settings. It is:
+
+1. the environment variable `sharedpath`, or `--sharedpath=<folder>`, when given;
+2. otherwise `/var/lib/plang` when it exists and the user running plang can write to it;
+3. otherwise `~/.local/share/plang` (`$XDG_DATA_HOME/plang` when that is set).
+
+On Windows the two defaults are `C:\ProgramData\plang` and `%LOCALAPPDATA%\plang`, on macOS
+`/Library/Application Support/plang` and `~/Library/Application Support/plang`. The folder is
+never inside the runtime, so it survives a runtime upgrade.
+
+plang does not create `/var/lib/plang`; it needs root. For several service users sharing it:
+
+```bash
+sudo install -d -m 2775 -g plang /var/lib/plang    # members of the plang group can write
+```
+
+and add `/var/lib/plang` to `ReadWritePaths`, since `ProtectSystem=strict` makes it read only
+otherwise and plang then falls back to the home folder. An llm cache that cannot be written never
+stops an llm call: the build logs one warning naming the folder and carries on without caching.
+
 `--llmservice=...` does **not** belong in `ExecStart`. Nothing on the web server should be able to
 call an llm.
 

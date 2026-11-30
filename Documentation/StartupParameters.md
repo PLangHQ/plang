@@ -49,6 +49,11 @@ Plang supports several optional parameters that enhance its functionality and de
   anything else outside the app still asks "is trying to access ... Do you accept that?". It holds for that run only, is
   never stored, and is never on unless given. `..` cannot leave the folder: `/tmp/../etc/hostname` still asks.
 
+- **`--sharedpath`**: The folder for data shared by the apps on the machine, such as the llm cache:
+  `--sharedpath=/srv/plang-shared`. The environment variable `sharedpath` does the same. Without either, plang uses
+  `/var/lib/plang` when it can write there and `~/.local/share/plang` otherwise; see
+  [Running on a server](RunningOnAServer.md#the-shared-folder).
+
 - **`--strictbuild`**: Ensures that every line number in goal files matches exactly. If they do not match, the step is rebuilt.
 
 - **`--buildparallel`**: Builds goals, and the steps inside a goal, at the same time instead of one after another. **This is on by default at 6**, so you do not need the flag. Pass a number to change it, `--buildparallel=10`, or `--buildparallel=1` to go back to building one step at a time, which is what an llm account with a tight rate limit wants.

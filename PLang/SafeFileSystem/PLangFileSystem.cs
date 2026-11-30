@@ -65,16 +65,55 @@ namespace PLang.SafeFileSystem
 				var fromEnv = Environment.GetEnvironmentVariable("sharedpath");
 				if (!string.IsNullOrEmpty(fromEnv)) return fromEnv;
 
-				var sharedPath = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "plang");
-				if (string.IsNullOrEmpty(sharedPath) || sharedPath == "plang")
-				{
-					sharedPath = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Personal), "plang");
-					if (string.IsNullOrEmpty(sharedPath) || sharedPath == "plang")
-					{
-						sharedPath = AppDomain.CurrentDomain.BaseDirectory;
-					}
-				}
-				return sharedPath;
+				return defaultSharedPath.Value;
+			}
+		}
+
+		private static readonly Lazy<string> defaultSharedPath = new(ResolveDefaultSharedPath);
+
+		// The machine-wide folder when it exists and this user can write to it; the user's own data folder
+		// otherwise. The machine-wide folder is created by whoever installs plang on the machine, since it needs admin rights.
+		private static string ResolveDefaultSharedPath()
+		{
+			string machinePath;
+			string userPath;
+			string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+			if (OperatingSystem.IsWindows())
+			{
+				machinePath = System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "plang");
+				userPath = System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "plang");
+			}
+			else if (OperatingSystem.IsMacOS())
+			{
+				machinePath = "/Library/Application Support/plang";
+				userPath = System.IO.Path.Join(home, "Library", "Application Support", "plang");
+			}
+			else
+			{
+				machinePath = "/var/lib/plang";
+				var xdgDataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+				userPath = System.IO.Path.IsPathRooted(xdgDataHome)
+					? System.IO.Path.Join(xdgDataHome, "plang")
+					: System.IO.Path.Join(home, ".local", "share", "plang");
+			}
+
+			if (IsWritableDirectory(machinePath)) return machinePath;
+			return userPath;
+		}
+
+		private static bool IsWritableDirectory(string path)
+		{
+			if (!System.IO.Directory.Exists(path)) return false;
+			try
+			{
+				var probe = System.IO.Path.Join(path, ".plang-write-probe-" + Environment.ProcessId);
+				System.IO.File.WriteAllText(probe, "");
+				System.IO.File.Delete(probe);
+				return true;
+			}
+			catch
+			{
+				return false;
 			}
 		}
 		public string GoalsPath { get; private set; }
