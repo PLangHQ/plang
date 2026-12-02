@@ -73,8 +73,8 @@ OnExit
 
 ## Steps built before 0.1.19.164
 
-They keep what they were built as until they are rebuilt (`plang build --rebuild`): `terminal ..., write to %out%`
-wrote the output itself to `%out%`, `terminal ..., %line%` put each line in `%line%`, and `start process` kept the
-program running until it was stopped or the app ended. A rebuild makes them `terminal` / `start terminal` as above:
-`%out%` becomes the process (write `%out.output%` where the output is used), and a started program lives as long as
-its goal, unless returned.
+A step keeps what it was built as, also on a newer runtime, and runs as before: `terminal ..., write to %out%` writes
+the output itself to `%out%`, `terminal ..., %line%` puts each line in `%line%`, and `start process` keeps the program
+running until it is stopped or the app ends. A step built (or changed) on 0.1.19.164 or later is `terminal` /
+`start terminal` as above: `%out%` is the process (write `%out.output%` where the output is used), and a started
+program lives as long as its goal, unless returned.
