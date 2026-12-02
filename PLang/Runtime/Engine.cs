@@ -303,16 +303,6 @@ namespace PLang.Runtime
 				fileSystem.ClearFileAccess();
 			}
 
-			/*
-			foreach (var listofDisp in listOfDisposables)
-			{
-				foreach (var disposable in listofDisp.Value)
-				{
-					disposable.Dispose();
-				}
-			}
-			listOfDisposables.Clear();*/
-			
 			contextAccessor.Current = null;
 			var msa = container.GetInstance<IMemoryStackAccessor>();
 			msa.Current = null;

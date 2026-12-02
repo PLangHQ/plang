@@ -241,21 +241,10 @@ namespace PLang.Runtime
 			}
 			finally
 			{
-				IError? disposeError = null;
-				if (goalToRun != null && !isRented)
-				{
-					//disposeError = await context.CallStack.CurrentFrame.DisposeVariables(context.MemoryStack);
-								
-				}
 				// A "dont wait" call that failed before its task started still holds the engine it rented.
 				if (isRented && (waitForExecution || !taskReturnsEngine))
 				{
 					engine.Return(runtimeEngine);
-				}
-
-				if (disposeError != null)
-				{ 
-					throw new ExceptionWrapper(disposeError);
 				}
 			}
 		}
