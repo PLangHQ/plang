@@ -41,7 +41,7 @@ Start(String appExecutableName, List<String> parameters = null, String pathToWor
 ```
 
 Start a program and go on while it runs, e.g. `start terminal claude -p, write to %bot%`. It returns the process at once: write to its standard input with `write out %text% to %bot%`, end it with `stop process %bot%`, read %bot.output%, %bot.error% and, once it has ended, %bot.exitcode%.
-It is stopped when the goal that started it ends, unless the step hands its lines to goals (on output line, on error line, on exit): then it runs beside the app until it is stopped or the app ends.
+It is stopped when the goal that started it ends, unless that goal returns it (`return %bot%`): then the goal it is returned to owns it, and so on.
 For a step that waits for the program and uses what it wrote (`terminal ...`) use Run.
 
 - `appExecutableName` *String* — The program to run, e.g. claude, or a full path such as /usr/bin/node
