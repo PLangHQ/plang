@@ -24,7 +24,7 @@ the column spells out the ambiguous ones.
 | [CallGoalModule](./CallGoalModule.md) | `[callgoal]` | 1 | Call a Goal, e.g. `call goal Process`, `call Visits`. A step that starts with `call goal X` or `call X` belongs here whatever the goal X is named: `call goal Sh... |
 | [CodeModule](./CodeModule.md) | `[code]` | 2 | Generate or Run existing c# code from user description. Only use if no other module is found or if [code] is defined. |
 | [CompressionModule](./CompressionModule.md) | `[compression]` | 4 | compress and decompress(extract) a file or folder. This can be various of file formats, zip, gz, or other custom formats. Example usage: `zip file.txt to file.z... |
-| [ConditionalModule](./ConditionalModule.md) | `[conditional]` | 24 | if statement for the user intent. Example 1:'if %isValid% is true then call SomeGoal, else call OtherGoal', this condition would return true if %isValid% is tru... |
+| [ConditionalModule](./ConditionalModule.md) | `[conditional]` | 26 | if statement for the user intent. Example 1:'if %isValid% is true then call SomeGoal, else call OtherGoal', this condition would return true if %isValid% is tru... |
 | [ConvertModule](./ConvertModule.md) | `[convert]` | 4 | Convert object from one to another. html => md, md => html, string => keyvalue list |
 | [CryptographicModule](./CryptographicModule.md) | `[cryptographic]` | 24 | Encrypt, descryption and hashing & verify using bcrypt, compute Sha256Hash, generate & validate Bearer token |
 | [DbModule](./DbModule.md) | `[db]` | 34 | Database access, select, insert, update, delete and execute raw sql, on a table of any name. A step naming a datasource, e.g. `ds: "dev"`, is database access, e... |
@@ -160,6 +160,7 @@ the column spells out the ambiguous ones.
 | Deserialize | [SerializerModule](./SerializerModule.md) | `Deserialize(IO.Stream stream, String serializer = json) : Object` |
 | Deserialize | [SerializerModule](./SerializerModule.md) | `Deserialize(Byte[] data, String serializer = json) : Object` |
 | DirectoryExists | [ConditionalModule](./ConditionalModule.md) | `DirectoryExists(String dirPathOrVariableName, PLang.Models.GoalToCallInfo goalToCallIfTrue = null, PLang.Models.GoalToCallInfo goalToCallIfFalse = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnTrue = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnFalse = null) : Object` |
+| DirectoryNotExists | [ConditionalModule](./ConditionalModule.md) | `DirectoryNotExists(String dirPathOrVariableName, PLang.Models.GoalToCallInfo goalToCallIfTrue = null, PLang.Models.GoalToCallInfo goalToCallIfFalse = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnTrue = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnFalse = null) : Object` |
 | Disconnect | [IrohModule](./IrohModule.md) | `Disconnect(PLang.Modules.IrohModule.Program+IrohPeer peer) : object` |
 | DisconnectById | [IrohModule](./IrohModule.md) | `DisconnectById(String peerId) : object` |
 | DownloadFile | [HttpModule](./HttpModule.md) | `DownloadFile(String url, String pathToSaveTo, Boolean overwriteFile = False, Dictionary<String, Object> headers = null, Boolean createPathToSaveTo = True, Boolean doNotDownloadIfFileExists = False) : String` |
@@ -193,6 +194,7 @@ the column spells out the ambiguous ones.
 | Fibonacci | [MathModule](./MathModule.md) | `Fibonacci(Int32 variable) : Nullable<Int32>` |
 | FileExists | [ConditionalModule](./ConditionalModule.md) | `FileExists(String filePathOrVariableName, PLang.Models.GoalToCallInfo goalToCallIfTrue = null, PLang.Models.GoalToCallInfo goalToCallIfFalse = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnTrue = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnFalse = null) : Object` |
 | FileExists | [FileModule](./FileModule.md) | `FileExists(String filePathOrVariableName, PLang.Models.GoalToCallInfo goalToCallIfTrue = null, PLang.Models.GoalToCallInfo goalToCallIfFalse = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnTrue = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnFalse = null) : Object` |
+| FileNotExists | [ConditionalModule](./ConditionalModule.md) | `FileNotExists(String filePathOrVariableName, PLang.Models.GoalToCallInfo goalToCallIfTrue = null, PLang.Models.GoalToCallInfo goalToCallIfFalse = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnTrue = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnFalse = null) : Object` |
 | FilterOnProperty | [FilterModule](./FilterModule.md) | `FilterOnProperty(Object variableToExtractFrom, String propertyToFilterOn, String operatorOnPropertyToFilterOn = =, String retrieveOneItem = null, String operatorToFilterOnValueComparer = insensitive, Boolean throwErrorOnEmptyResult = False, Object defaultValue = null) : Object` |
 | FilterOnPropertyAndValue | [FilterModule](./FilterModule.md) | `FilterOnPropertyAndValue(PLang.Runtime.ObjectValue variableToExtractFrom, String propertyToFilterOn, Object valueToFilterBy, String operatorToFilterOnValue = =, String operatorOnPropertyToFilter = =, String propertyToExtract = null, String retrieveOneItem = null, String operatorToFilterOnValueComparer = insensitive, Boolean throwErrorOnEmptyResult = False, Object defaultValue = null) : Object` |
 | FindElementAndExtractAttribute | [WebCrawlerModule](./WebCrawlerModule.md) | `FindElementAndExtractAttribute(String attribute, String cssSelector = null, PLang.Modules.WebCrawlerModule.PlangWebElement element = null) : String` |
@@ -591,7 +593,7 @@ the column spells out the ambiguous ones.
 
 ## Gaps
 
-6 modules and 252 of 514 methods carry no
+6 modules and 250 of 516 methods carry no
 `[Description]`, so the builder has nothing but the name to match a step against. Those are the
 ones the llm guesses at, and the ones worth writing first.
 
@@ -653,8 +655,6 @@ Modules: AiModule, LoggerModule, SerializerModule, WebSocketModule, WindowAppMod
 - CompressionModule.CompressDirectory
 - CompressionModule.CompressFiles
 - CompressionModule.DecompressFile
-- ConditionalModule.DirectoryExists
-- ConditionalModule.FileExists
 - ConditionalModule.HasAccessToPath
 - ConditionalModule.IsBase64
 - ConditionalModule.IsFalse
