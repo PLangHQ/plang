@@ -72,14 +72,9 @@ in how a kind of step is built reaches a step that is built after the fix.
 - **`load %x%, set as "y" if empty` replaces a value the caller passed in.** `load` reads `%x%` from the app's data store and sets
   what it finds, or the default, whatever the caller gave. For a
   default on a parameter, write `- set default value %model% = "haiku"`; it keeps a value that was given.
-- **Each call that comes in over iroh, and each line handed to `on output line`, starts with no variables.** What `Start`
-  set is not there, and what the goal sets is gone after it. Read what it needs in the goal itself
-  (`- get my identity, write to %me%`), and hand values on through the cache (`cache %x% to key "k"` / `get cache "k"`).
 - **A running program, a stream or a connection does not go in the cache.** The cache is for data, and these are not data:
   they cannot be serialized, and they belong to the goal that started them, which closes them when it ends. Return it
   (`- return %worker%`) and the caller owns it ([Variable lifetime](./VariableLifetime.md)).
-- **The identity an app starts with is named `MyIdentity`.** `- set current identity "MyIdentity"` goes back to it after
-  `- set current identity "other"`.
 - **`on error call goal X` goes on after the failed step.** X runs, then the next step. To stop, have X end the goal or throw
   ([Error handling](./ErrorHandler.md)).
 
