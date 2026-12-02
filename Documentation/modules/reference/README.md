@@ -56,7 +56,7 @@ the column spells out the ambiguous ones.
 | [SerializerModule](./SerializerModule.md) | `[serializer]` | 5 |  |
 | [SpeechModule](./SpeechModule.md) | `[speech]` | 1 | Text to speech with Google Gemini. Turns text into a spoken audio file, Icelandic and many other languages. The api key is read from the app settings by the mod... |
 | [TemplateEngineModule](./TemplateEngineModule.md) | `[templateengine]` | 2 | Run a template file or template text through the template engine and hand the result back to the goal. A render step belongs here when it captures the result in... |
-| [TerminalModule](./TerminalModule.md) | `[terminal]` | 5 | Terminal/Console access to run external applications |
+| [TerminalModule](./TerminalModule.md) | `[terminal]` | 3 | Terminal/Console access to run external applications |
 | [ThrowErrorModule](./ThrowErrorModule.md) | `[throwerror]` | 6 | Allows user to throw error or retry a step. Allows user to stop(end) running goal, leaving it early without sending anything back. Create payment request(status... |
 | [UiModule](./UiModule.md) | `[ui]` | 15 | Puts content into the page the user is looking at. A render step belongs here when it says where on the page the result goes, naming a cssSelector such as #main... |
 | [ValidateModule](./ValidateModule.md) | `[validate]` | 10 | DO NOT USE for if statements. Validates a variable, make sure it's not empty, follows a pattern, is a number, etc. |
@@ -383,7 +383,6 @@ the column spells out the ambiguous ones.
 | Put | [HttpModule](./HttpModule.md) | `Put(String url, Object data = null, Boolean doNotSignRequest = False, Dictionary<String, Object> headers = null, String encoding = utf-8, String contentType = application/json, Int32 timeoutInSeconds = 30) : Object` |
 | QueryDynamicSql | [DbModule](./DbModule.md) | `QueryDynamicSql(String sql, List<String> tableAllowList = null, List<String> dataSourceNames = null, List<PLang.Modules.DbModule.Program+ParameterInfo> parameters = null) : PLang.Modules.DbModule.Table` |
 | QuerySqlFile | [DbModule](./DbModule.md) | `QuerySqlFile(List<String> dataSourceNames = null, String fileName, List<String> tableAllowList = null, List<PLang.Modules.DbModule.Program+ParameterInfo> parameters = null, Nullable<Int32> rowsToReturn = null) : Object` |
-| Read | [TerminalModule](./TerminalModule.md) | `Read(String variableName) : object` |
 | ReadBinaryFileAndConvertToBase64 | [FileModule](./FileModule.md) | `ReadBinaryFileAndConvertToBase64(String path, String returnValueIfFileNotExisting = , Boolean throwErrorOnNotFound = False, Boolean includeDataUrl = False) : String` |
 | ReadCsvFile | [FileModule](./FileModule.md) | `ReadCsvFile(String path, Boolean hasHeaderRecord = True, String delimiter = ,, String newLine = 
 , String encoding = utf-8, Boolean ignoreBlankLines = True, Boolean allowComments = False, Char comment = #, PLang.Models.GoalToCallInfo goalToCallOnBadData = null) : Object` |
@@ -422,6 +421,7 @@ the column spells out the ambiguous ones.
 | Return | [VariableModule](./VariableModule.md) | `Return(Dictionary<String, Object> variables = null) : object` |
 | Rollback | [DbModule](./DbModule.md) | `Rollback() : object` |
 | Run | [PlangModule](./PlangModule.md) | `Run(String namespace, String class, String method, Dictionary<String, Object> Parameters = null) : Object` |
+| Run | [TerminalModule](./TerminalModule.md) | `Run(String appExecutableName, List<String> parameters = null, String pathToWorkingDirInTerminal = null, String input = null, Dictionary<String, Object> environment = null, PLang.Models.GoalToCallInfo onOutputLine = null, PLang.Models.GoalToCallInfo onErrorLine = null, Boolean hideTerminal = False, String parseWith = null) : PLang.Modules.TerminalModule.PlangProcess` |
 | RunAgent | [LlmModule](./LlmModule.md) | `RunAgent(String messages, List<PLang.Models.AgentTool> tools = null, String model = null, String reasoning = null, Int32 maxRounds = 30, PLang.Models.GoalToCallInfo onToolCall = null, PLang.Models.GoalToCallInfo onToolResult = null, PLang.Models.GoalToCallInfo onProgress = null, PLang.Models.GoalToCallInfo onRoundEnd = null, Int32 timeoutInSeconds = 600) : PLang.Modules.LlmModule.Program+AgentRun` |
 | RunAi | [AiModule](./AiModule.md) | `RunAi(PLang.Modules.AiModule.AiInfo aiInfo) : Object` |
 | RunApp | [AppModule](./AppModule.md) | `RunApp(PLang.Models.AppToCallInfo appToCall, Boolean waitForExecution = True, Int32 delayWhenNotWaitingInMilliseconds = 50, UInt32 waitForXMillisecondsBeforeRunningGoal = 0, Boolean keepMemoryStackOnAsync = False) : Object` |
@@ -436,8 +436,6 @@ the column spells out the ambiguous ones.
 | RunPythonScript | [PythonModule](./PythonModule.md) | `RunPythonScript(String fileName = main.py, String[] parameterValues = null, String[] parameterNames = null, String[] variablesToExtractFromPythonScript = null, Boolean useNamedArguments = False, String pythonPath = null, String stdOutVariableName = null, String stdErrorVariableName = null) : object` |
 | RunSetup | [EnvironmentModule](./EnvironmentModule.md) | `RunSetup() : object` |
 | RunStep | [PlangModule](./PlangModule.md) | `RunStep(PLang.Building.Model.GoalStep step, Dictionary<String, Object> parameters = null) : Object` |
-| RunTerminal | [TerminalModule](./TerminalModule.md) | `RunTerminal(String appExecutableName, List<String> parameters = null, String pathToWorkingDirInTerminal = null, Boolean hideTerminal = False, String parseWith = null) : Object` |
-| RunTerminalStreaming | [TerminalModule](./TerminalModule.md) | `RunTerminalStreaming(String appExecutableName, String variableNameForDeltaOnStandardStream, List<String> parameters = null, String pathToWorkingDirInTerminal = null, String variableNameForDeltaOnErrorStream = null, Boolean hideTerminal = False, String parseWith = null) : Object` |
 | RunWindowApp | [WindowAppModule](./WindowAppModule.md) | `RunWindowApp(PLang.Models.GoalToCallInfo goalName, Int32 width = 800, Int32 height = 450, String iconPath = null, String windowTitle = plang) : object` |
 | SafeBatchTransferFromSmartContract | [BlockchainModule](./BlockchainModule.md) | `SafeBatchTransferFromSmartContract(String contractAddressOrSymbol, String from, String to, Numerics.BigInteger value, Boolean waitForReceipt = False) : Object` |
 | SafeTransferFromErc1155SmartContract | [BlockchainModule](./BlockchainModule.md) | `SafeTransferFromErc1155SmartContract(String contractAddressOrSymbol, String from, String to, Numerics.BigInteger[] ids, Numerics.BigInteger[] amounts, Boolean waitForReceipt = False) : Object` |
@@ -525,9 +523,9 @@ the column spells out the ambiguous ones.
 | SimpleCondition | [ConditionalModule](./ConditionalModule.md) | `SimpleCondition(PLang.Modules.ConditionalModule.ConditionEvaluator+SimpleCondition condition, PLang.Models.GoalToCallInfo goalToCallIfTrue = null, PLang.Models.GoalToCallInfo goalToCallIfFalse = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnTrue = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnFalse = null) : Object` |
 | Sleep | [ScheduleModule](./ScheduleModule.md) | `Sleep(Int32 sleepTimeInMilliseconds) : object` |
 | SolveExpression | [MathModule](./MathModule.md) | `SolveExpression(String expression, Int32 decimalRound = 2, Nullable<MidpointRounding> midpointRounding = null) : Object` |
+| Start | [TerminalModule](./TerminalModule.md) | `Start(String appExecutableName, List<String> parameters = null, String pathToWorkingDirInTerminal = null, String input = null, Dictionary<String, Object> environment = null, PLang.Models.GoalToCallInfo onOutputLine = null, PLang.Models.GoalToCallInfo onErrorLine = null, PLang.Models.GoalToCallInfo onExit = null, Boolean hideTerminal = False, String name = null) : PLang.Modules.TerminalModule.PlangProcess` |
 | StartBrowser | [WebCrawlerModule](./WebCrawlerModule.md) | `StartBrowser(String browserType = Chrome, Boolean headless = False, String profileName = , Boolean kioskMode = False, Dictionary<String, Object> argumentOptions = null, Nullable<Int32> timoutInSeconds = null, Boolean hideTestingMode = False, PLang.Models.GoalToCallInfo onRequest = null, PLang.Models.GoalToCallInfo onResponse = null, Int32 closeAfterIdleMinutes = 10) : PLang.Modules.WebCrawlerModule.Models.BrowserInstance` |
 | StartCSharpDebugger | [PlangModule](./PlangModule.md) | `StartCSharpDebugger() : object` |
-| StartProcess | [TerminalModule](./TerminalModule.md) | `StartProcess(String appExecutableName, List<String> parameters = null, String pathToWorkingDirInTerminal = null, PLang.Models.GoalToCallInfo onOutputLine = null, PLang.Models.GoalToCallInfo onErrorLine = null, PLang.Models.GoalToCallInfo onExit = null, String name = null) : PLang.Modules.TerminalModule.PlangProcess` |
 | StartScheduler | [ScheduleModule](./ScheduleModule.md) | `StartScheduler(Boolean force = False) : object` |
 | StartsWith | [ConditionalModule](./ConditionalModule.md) | `StartsWith(Object item, String startsWith, Boolean isNot = False, Boolean ignoreCase = False, PLang.Models.GoalToCallInfo goalToCallIfTrue = null, PLang.Models.GoalToCallInfo goalToCallIfFalse = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnTrue = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnFalse = null) : Object` |
 | StartWebserver | [WebserverModule](./WebserverModule.md) | `StartWebserver(PLang.Modules.WebserverModule.Program+WebserverProperties webserverProperties) : PLang.Modules.WebserverModule.Program+WebserverProperties` |
@@ -593,7 +591,7 @@ the column spells out the ambiguous ones.
 
 ## Gaps
 
-6 modules and 250 of 516 methods carry no
+6 modules and 249 of 514 methods carry no
 `[Description]`, so the builder has nothing but the name to match a step against. Those are the
 ones the llm guesses at, and the ones worth writing first.
 
@@ -785,7 +783,6 @@ Modules: AiModule, LoggerModule, SerializerModule, WebSocketModule, WindowAppMod
 - SerializerModule.Deserialize
 - SerializerModule.Deserialize
 - TemplateEngineModule.RenderContent
-- TerminalModule.Read
 - UiModule.CloseWindow
 - UiModule.ExecuteJavascript
 - UiModule.Flush
