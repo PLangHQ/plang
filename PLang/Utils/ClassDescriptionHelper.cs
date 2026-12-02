@@ -52,6 +52,12 @@ namespace PLang.Utils
 				{
 					continue;
 				}
+				// A method kept only so steps built with it still run is not offered to the builder; asked for by name
+				// (a built step), it is described as any other.
+				if (methodName == null && method.IsDefined(typeof(PLang.Attributes.LlmIgnoreAttribute), false))
+				{
+					continue;
+				}
 
 				var (desc, error) = GetMethodDescription(type, method);
 				if (error != null) errors.Add(error);

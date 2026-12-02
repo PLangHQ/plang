@@ -65,6 +65,7 @@ A goal that ends in `throw error` makes plang exit with 1, so the deploy goal ca
 
 ## Running root commands from a goal
 
-`terminal` runs any program, for example `terminal ln -sfn <target> <link>` or `terminal readlink <link>, write to %target%`.
+`terminal` runs any program, for example `terminal ln -sfn <target> <link>` or `terminal readlink <link>, write to %link%`,
+then `%link.output%` is the target. More in [Process.md](Process.md).
 Do not run plang as root. Give the plang user a sudoers line for exactly the commands needed, then
 `- terminal sudo systemctl restart myapp`, and check each step's result before the next.

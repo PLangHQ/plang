@@ -1,11 +1,39 @@
-# Running a program beside the app
+# Running a program: `terminal` and `start terminal`
 
-`start process` starts a program that keeps running while the app runs, e.g. a bot that reads json lines on its
-standard input and writes json lines back. The step returns the process, so the step writes it to a variable.
+A program is one value, the process. `terminal X` runs it and waits until it has ended; `start terminal X` starts it and
+goes on while it runs. Either way the step writes the process to a variable:
+
+| | |
+|---|---|
+| `%t.output%` | What it wrote to standard output, without the line break after the last line (as `$(...)` in a shell). With `parse with`, the parsed value. While it runs, what it has written so far. |
+| `%t.error%` | What it wrote to standard error. |
+| `%t.exitcode%` | The exit code; empty while it runs. 137 after `stop process`. |
+
+```plang
+- terminal git status, write to %git%
+- write out %git.output%
+
+- terminal /bin/sh, parameters ["-c", "make"], write to %make%
+    on error ignore
+- if %make.exitcode% is not 0 then
+    - write out "make failed: %make.error%"
+```
+
+- **A step that waits fails when the exit code is not 0** (or one of a parse template's `okExitCodes`). The message has
+  the last 5 lines of standard error. Output on standard error with exit code 0 is not a failure. The variable is set
+  either way, so with `on error ignore` the step after it can read `%t.exitcode%`.
+- **Arguments go to the program as they are.** No shell reads them, so a value cannot run as a command. For a pipe or
+  `&&`, run a shell on purpose: `terminal /bin/sh, parameters ["-c", "a | b"]`.
+- **`input %text%`** is written to standard input, which is then closed, so a program that reads to the end
+  (`sha256sum -`, `tar -x`, `sudo -S`) gets it and ends. It is not on the command line, so it is not seen in `ps`.
+- **`environment {"LANG": "C"}`** adds environment variables to the app's own; `null` removes one.
+- **`working dir: "/srv"`** is the directory it runs in; the goal's folder when the step gives none.
+
+## A program that keeps running
 
 ```plang
 Start
-- start process "claude", parameters ["-p", "--input-format", "stream-json", "--output-format", "stream-json"],
+- start terminal "claude", parameters ["-p", "--input-format", "stream-json", "--output-format", "stream-json"],
     on output line call OnLine, on error line call OnErrLine, on exit call OnExit,
     write to %bot%
 - set cache "bot1" = %bot%, absolute expiration in 10 years
@@ -26,19 +54,26 @@ OnExit
 - write out "bot ended with %exitCode%"
 ```
 
-- **Each line, in order.** OnLine is called once for every line the program writes to standard output, one at a time
-  and in the order they were written: the next line waits until the goal for the last one has ended. Standard error
-  goes to OnErrLine the same way. The goals get `%line%` and `%process%`.
-- **OnExit** is called once, after both streams have ended, with `%exitCode%` (137 after `stop process`, -1 when
-  reading the output failed; `%process.Error%` then says why).
+- **How long it lives.** A program the step only starts is stopped when the goal that started it ends. When the step
+  hands its lines to goals (`on output line`, `on error line`, `on exit`), it runs beside the app until `stop process`,
+  `drain app` or the end of the app, and keeps the app alive (`Process` in "Keeping app alive, reasons").
+- **Each line, in order.** OnLine is called once for every line of standard output, one at a time and in the order
+  they were written: the next line waits until the goal for the last one has ended. Standard error goes to OnErrLine
+  the same way. The goals get `%line%` and `%process%`. A line handed to a goal is not kept in `%t.output%` /
+  `%t.error%`. `terminal X` (which waits) takes `on output line` and `on error line` too.
+- **OnExit** is called once, after both streams have ended, with `%exitCode%` (-1 when reading the output failed;
+  `%process.error%` then says why).
 - **`write out %x% to %bot%`** writes one line to the program's standard input and flushes it. Text is written as it
-  is, any other value as one line of json. Writing to a process that has ended is an error.
+  is, any other value as one line of json. Writing to a process that has ended is an error. With `input`, standard
+  input is written and closed at the start instead.
 - **`stop process %bot%`** ends the program and every process it started, then waits (at most 5 s) for OnExit.
-  Starting it again is `stop process` and then `start process`.
 - **Other goals reach it through the cache.** A route or an iroh handler has its own variables; `set cache` keeps the
   process itself (not a copy) and `get cache` in the other goal gives the same running process.
-- **It keeps the app alive** (`Process` in "Keeping app alive, reasons") until it ends. `drain app` and the end of the
-  app stop it.
 - The goals run as the app's own (`%Identity%` is `%MyIdentity%`), not as the request that started the process.
 
-`terminal ...` (RunTerminal) is still the step for a command whose output the step waits for.
+## Steps built before 0.1.19.164
+
+They keep what they were built as until they are rebuilt: `terminal ..., write to %out%` wrote the output itself to
+`%out%`, `terminal ..., %line%` put each line in `%line%`, and `start process` kept the program running whether or not
+it had goals for its lines. A rebuild makes them `terminal` / `start terminal` as above, so `%out%` becomes the
+process: change `%out%` to `%out.output%` where the output is used.

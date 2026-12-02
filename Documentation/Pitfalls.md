@@ -22,12 +22,14 @@ be a different module than you meant: an http get instead of a goal call, a math
 - **A method argument is a literal.** Write it in double quotes: `%s.Split(";")%`, `%lines.Split("\n")%` (a new line).
   In single quotes `'\n'` is not a new line. Calls can be chained: `%line.Trim().Split(" ")%`. A variable or another call
   cannot be an argument: `%p.Substring(p.LastIndexOf("/"))%` does not work; work it out in its own step first.
-- **Terminal output has one line per line.** The line break after the last line is not part of the value, so it can go into
-  a path, a name or a comparison as it is; `Split("\n")` gives the lines:
+- **`terminal ..., write to %t%` is the process; its output is `%t.output%`.** `%t.error%` is standard error and
+  `%t.exitcode%` the exit code. The line break after the last line is not part of the output, so it can go into a path,
+  a name or a comparison as it is; `Split("\n")` gives the lines:
   ```plang
-  - terminal ls /srv/app/releases, write to %out%
-  - go through %out.Split("\n")%, call Release name=%item%
+  - terminal ls /srv/app/releases, write to %ls%
+  - go through %ls.output.Split("\n")%, call Release name=%item%
   ```
+  A step built before 0.1.19.164 wrote the output itself to the variable; it keeps doing so until it is rebuilt.
 - **A select with one column and `return 1 row` gives the value itself.** `select task as name ..., return 1 row, write to %v%`:
   `%v%` is the task, `%v.name%` is empty. The same goes for `select count(*) as n`.
 - **A template does not escape html, and the `json` filter does not either.** `{{ x | json true }}` writes `<b>` as real html,
