@@ -47,6 +47,7 @@ A one line if that calls goals, `if %codeCount% >= 2 then call goal HandleOverLi
 			this.contextAccessor = contextAccessor;
 		}
 
+		[Description("For a step that says a file exists, e.g. `if file \"/data/x.json\" exists then`. For the negative form use FileNotExists.")]
 		public async Task<(object?, IError?)> FileExists(string filePathOrVariableName, GoalToCallInfo? goalToCallIfTrue = null, GoalToCallInfo? goalToCallIfFalse = null,
 			ErrorInfo? throwErrorOnTrue = null, ErrorInfo? throwErrorOnFalse = null)
 		{
@@ -54,7 +55,19 @@ A one line if that calls goals, `if %codeCount% >= 2 then call goal HandleOverLi
 			var result = fileSystem.File.Exists(path);
 			return await ExecuteResult(result, goalToCallIfTrue, goalToCallIfFalse, throwErrorOnTrue, throwErrorOnFalse);
 		}
-		
+
+		// The negative test has its own method, as NotContainsString does: FileExists has no way to turn its answer
+		// around, so a step saying `does not exist` that was built as FileExists ran its block when the file was there.
+		[Description("For a step that says a file does NOT exist, e.g. `if file \"/data/x.json\" does not exist then`, `if file %path% is missing then`. For the positive form use FileExists.")]
+		[Example("if file \"/config.json\" does not exist then", "filePathOrVariableName=\"/config.json\"")]
+		public async Task<(object?, IError?)> FileNotExists(string filePathOrVariableName, GoalToCallInfo? goalToCallIfTrue = null, GoalToCallInfo? goalToCallIfFalse = null,
+			ErrorInfo? throwErrorOnTrue = null, ErrorInfo? throwErrorOnFalse = null)
+		{
+			string path = GetPath(filePathOrVariableName);
+			var result = !fileSystem.File.Exists(path);
+			return await ExecuteResult(result, goalToCallIfTrue, goalToCallIfFalse, throwErrorOnTrue, throwErrorOnFalse);
+		}
+
 		public async Task<(object?, IError?)> IsBase64(string content, GoalToCallInfo? goalToCallIfTrue = null, GoalToCallInfo? goalToCallIfFalse = null,
 			ErrorInfo? throwErrorOnTrue = null, ErrorInfo? throwErrorOnFalse = null)
 		{
@@ -63,11 +76,22 @@ A one line if that calls goals, `if %codeCount% >= 2 then call goal HandleOverLi
 			return await ExecuteResult(result, goalToCallIfTrue, goalToCallIfFalse, throwErrorOnTrue, throwErrorOnFalse);
 		}
 
+		[Description("For a step that says a directory exists, e.g. `if directory \"/uploads\" exists then`. For the negative form use DirectoryNotExists.")]
 		public async Task<(object?, IError?)> DirectoryExists(string dirPathOrVariableName, GoalToCallInfo? goalToCallIfTrue = null, GoalToCallInfo? goalToCallIfFalse = null,
 			ErrorInfo? throwErrorOnTrue = null, ErrorInfo? throwErrorOnFalse = null)
 		{
 			var path = GetPath(dirPathOrVariableName);
 			var result = fileSystem.Directory.Exists(path);
+			return await ExecuteResult(result, goalToCallIfTrue, goalToCallIfFalse, throwErrorOnTrue, throwErrorOnFalse);
+		}
+
+		[Description("For a step that says a directory does NOT exist, e.g. `if directory \"/uploads\" does not exist then`, `if folder %dir% is missing then`. For the positive form use DirectoryExists.")]
+		[Example("if directory \"/uploads\" does not exist then", "dirPathOrVariableName=\"/uploads\"")]
+		public async Task<(object?, IError?)> DirectoryNotExists(string dirPathOrVariableName, GoalToCallInfo? goalToCallIfTrue = null, GoalToCallInfo? goalToCallIfFalse = null,
+			ErrorInfo? throwErrorOnTrue = null, ErrorInfo? throwErrorOnFalse = null)
+		{
+			var path = GetPath(dirPathOrVariableName);
+			var result = !fileSystem.Directory.Exists(path);
 			return await ExecuteResult(result, goalToCallIfTrue, goalToCallIfFalse, throwErrorOnTrue, throwErrorOnFalse);
 		}
 		public async Task<(object?, IError?)> HasAccessToPath(string dirOrFilePathOrVariableName, GoalToCallInfo? goalToCallIfTrue = null, GoalToCallInfo? goalToCallIfFalse = null,
