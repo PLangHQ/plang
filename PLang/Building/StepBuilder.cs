@@ -265,7 +265,7 @@ public class StepBuilder : IStepBuilder
 
 	private async Task<(bool IsBuilt, IBuilderError? Error)> StepHasBeenBuild(GoalStep step, int stepIndex, List<string> excludeModules)
 	{
-		// --rebuild builds every step again, so the .pr sitting next to it is not an answer.
+		// A step named by --rebuild is built again, so the .pr sitting next to it is not an answer.
 		if (GoalBuilder.ShouldRebuild(step)) return (false, null);
 
 		AppContext.TryGetSwitch(ReservedKeywords.StrictBuild, out bool isStrict);
@@ -927,7 +927,7 @@ Builder will continue on other steps but not this one: ({step.Text}).
 		llmRequest.Goal = goal;
 		llmRequest.scheme = stepPropertiesScheme;
 
-		if (step.PrFileName == null) llmRequest.Reload = true;
+		if (step.PrFileName == null || GoalBuilder.ShouldRebuild(step)) llmRequest.Reload = true;
 		return llmRequest;
 
 
@@ -1034,7 +1034,7 @@ Builder will continue on other steps but not this one: ({step.Text}).
 			llmRequest.Reload = true;
 		}
 
-		if (step.PrFileName == null || (excludeModules != null && excludeModules.Count > 0)) llmRequest.Reload = true;
+		if (step.PrFileName == null || (excludeModules != null && excludeModules.Count > 0) || GoalBuilder.ShouldRebuild(step)) llmRequest.Reload = true;
 		return llmRequest;
 	}
 

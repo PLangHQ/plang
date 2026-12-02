@@ -19,9 +19,21 @@ written rather than chosen.
 ```
 plang build --llmservice=openai              whole app
 plang build --goal=admin/crm/Vendor.goal     one file
-plang build --rebuild                        build again even if nothing changed
+plang build --rebuild=Start.goal:12          the step on line 12 again, asking the llm anew
 plang build --buildparallel=6                steps and goals at once, default 6
 ```
+
+A step keeps what it was built as until its text changes, also on a newer runtime. `--rebuild=<goal file>:<line>`
+builds one step again and skips the llm cache for it, e.g. after a fix in the builder, or when the build answer was
+wrong and the cached answer would come back:
+
+- The line is as in an error message (`/Start.goal:12`), the step's first line or a line it continues on. The goal
+  file is relative to the app, as with `--goal=`.
+- Only that step is built again. The other steps and goals build as they would without it, and a Setup goal is not
+  built again unless the step is in it.
+- Give it more than once for several steps: `--rebuild=Start.goal:12 --rebuild=Start.goal:20`.
+- A line that is not a step (a comment, an empty line, a goal name), a file that does not exist, or `--rebuild`
+  without `<goal file>:<line>` is an error and nothing is built.
 
 Build order is fixed: `events/`, then `Setup/`, then `Start.goal`, then everything else.
 

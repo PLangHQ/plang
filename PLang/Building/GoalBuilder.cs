@@ -140,20 +140,20 @@ namespace PLang.Building
 			// --buildparallel=6, so 4.1x. Measure this with a cold cache or the numbers lie: a warm
 			// cache serves the sequential run from disk and the gain looks like 2.8x instead.
 			var degreeOfParallelism = AppContext.GetData("buildparallel") as int? ?? RegisterStartupParameters.DefaultBuildParallel;
-			var rebuild = ShouldRebuild(goal);
-
 			// An unchanged step that only moved keeps its build under the name for its new position.
 			// It still goes through BuildStep below, which validates it and finds it built, but it is
 			// not asked about in the prefetch: it has its answer.
-			var moved = rebuild ? new List<int>() : StepPrFiles.MoveRenumberedSteps(goal, fileSystem, logger);
+			var moved = StepPrFiles.MoveRenumberedSteps(goal, fileSystem, logger);
 
 			var indexesToBuild = new List<int>();
 			for (int i = 0; i < goal.GoalSteps.Count; i++)
 			{
-				if (!rebuild && !goal.GoalSteps[i].HasChanged && goal.GoalSteps[i].IsValid) continue;
+				if (!ShouldRebuild(goal.GoalSteps[i]) && !goal.GoalSteps[i].HasChanged && goal.GoalSteps[i].IsValid) continue;
 				indexesToBuild.Add(i);
 			}
-			var indexesToPrefetch = indexesToBuild.Where(i => !moved.Contains(i)).ToList();
+			// A step built again with --rebuild asks on its own, so only its requests skip the llm cache, not the
+			// requests that answer several steps at once.
+			var indexesToPrefetch = indexesToBuild.Where(i => !moved.Contains(i) && !ShouldRebuild(goal.GoalSteps[i])).ToList();
 
 			// One request decides the module for every step about to be built, before any of them
 			// build. Each step then reads its answer. A failure here leaves the cache empty and every
@@ -248,34 +248,84 @@ namespace PLang.Building
 			return (groupedBuildErrors.Count > 0) ? groupedBuildErrors : null;
 		}
 
-		// Whether --rebuild applies to this goal. With --goal it is exactly the goals that were
-		// named; without it, everything except the setup goals. Setup goals are in a targeted build
-		// only to populate the anchor database the sql in the other goals is validated against, and
-		// rebuilding them runs their inserts before their own create-table steps have filled it, so
-		// Seed failed with 'no such table: errors' and the failing event handler ended the build
-		// before a single app goal was reached.
+		// --rebuild=<goal file>:<line> builds that one step again, asking the llm instead of reading its cache. Every
+		// other step and goal builds as it would without it. The steps are found by ResolveRebuildSteps.
+		private static HashSet<string> RebuildSteps => AppContext.GetData(RebuildStepsKey) as HashSet<string> ?? EmptySteps;
+		private static readonly HashSet<string> EmptySteps = new();
+		private const string RebuildStepsKey = "rebuildsteps";
+		private static string StepKey(string absoluteGoalPath, int lineNumber) => absoluteGoalPath.ToLowerInvariant() + ":" + lineNumber;
+
+		/// <summary>Whether a step of this goal is to be built again.</summary>
 		public static bool ShouldRebuild(Goal goal)
 		{
-			if (!AppContext.TryGetSwitch("Rebuild", out bool rebuild) || !rebuild) return false;
-			if (AppContext.GetData("rebuildpaths") is not HashSet<string> paths) return !goal.IsSetup;
-			return paths.Contains(goal.AbsoluteGoalPath);
+			if (RebuildSteps.Count == 0) return false;
+			return goal.GoalSteps.Any(ShouldRebuild);
 		}
 
+		/// <summary>Whether this step is to be built again.</summary>
 		public static bool ShouldRebuild(GoalStep step)
 		{
-			if (!AppContext.TryGetSwitch("Rebuild", out bool rebuild) || !rebuild) return false;
-			if (AppContext.GetData("rebuildpaths") is not HashSet<string> paths) return step.Goal == null || !step.Goal.IsSetup;
-			return step.Goal != null && paths.Contains(step.Goal.AbsoluteGoalPath);
+			if (RebuildSteps.Count == 0 || step.Goal == null) return false;
+			return RebuildSteps.Contains(StepKey(step.Goal.AbsoluteGoalPath, step.LineNumber));
+		}
+
+		/// <summary>
+		/// Finds the step each `--rebuild=<goal file>:<line>` names. The line is the step's first line, as in an error
+		/// (`/Start.goal:12`), or a line the step continues on. The goal file is relative to the app, as with --goal.
+		/// </summary>
+		public static IBuilderError? ResolveRebuildSteps(IReadOnlyList<string> targets, IEnumerable<Goal> goals, IPLangFileSystem fileSystem)
+		{
+			var steps = new HashSet<string>();
+			foreach (var target in targets)
+			{
+				var colon = target.LastIndexOf(':');
+				if (string.IsNullOrWhiteSpace(target) || colon <= 0 || !int.TryParse(target.Substring(colon + 1), out int line) || line < 1)
+				{
+					return new BuilderError($"--rebuild{(target.Length > 0 ? "=" + target : "")} does not name a step. Write --rebuild=<goal file>:<line>, e.g. --rebuild=Start.goal:12, the line as in an error message.",
+						Key: "RebuildNeedsStep", StatusCode: 400, ContinueBuild: false);
+				}
+
+				var relative = target.Substring(0, colon).Trim().Trim('"').Replace('\\', '/').TrimStart('/');
+				var goalsInFile = goals.Where(g => g.RelativeGoalPath.Replace('\\', '/').TrimStart('/').Equals(relative, StringComparison.OrdinalIgnoreCase)).ToList();
+				if (goalsInFile.Count == 0)
+				{
+					return new BuilderError($"--rebuild={target}: there is no goal file {relative} in this app.", Key: "RebuildGoalFileNotFound", StatusCode: 404, ContinueBuild: false);
+				}
+
+				var lines = fileSystem.File.ReadAllLines(goalsInFile[0].AbsoluteGoalPath);
+				var stepLine = StepLineAt(lines, line);
+				var step = stepLine == null ? null : goalsInFile.SelectMany(g => g.GoalSteps).FirstOrDefault(s => s.LineNumber == stepLine);
+				if (step == null)
+				{
+					var text = line <= lines.Length ? lines[line - 1].Trim() : "";
+					return new BuilderError($"--rebuild={target}: line {line} of {relative} is not a step{(text.Length > 0 ? $" ({text.MaxLength(60)})" : line > lines.Length ? $", the file has {lines.Length} lines" : ", it is empty")}. Give the line of a step, as in an error message.",
+						Key: "RebuildLineIsNotAStep", StatusCode: 400, ContinueBuild: false);
+				}
+				steps.Add(StepKey(goalsInFile[0].AbsoluteGoalPath, step.LineNumber));
+			}
+			AppContext.SetData(RebuildStepsKey, steps);
+			return null;
+		}
+
+		// The first line of the step that line (1 based) is part of: the line itself when it starts a step (`- ...`), the
+		// step above it when it is an indented line the step continues on. Null for a comment, an empty line or a goal name.
+		private static int? StepLineAt(string[] lines, int line)
+		{
+			if (line > lines.Length) return null;
+			for (int i = line - 1; i >= 0; i--)
+			{
+				var text = lines[i];
+				var trimmed = text.TrimStart();
+				if (trimmed.StartsWith("-")) return i + 1;
+				if (string.IsNullOrWhiteSpace(text) || trimmed.StartsWith("/") || !(text.StartsWith(" ") || text.StartsWith("\t"))) return null;
+			}
+			return null;
 		}
 
 		private async Task<(bool IsBuilt, IBuilderError? Error)> GoalIsBuilt(Goal goal, GroupedBuildErrors? validationError, IEngine engine, PLangContext context)
 		{
-			// --rebuild means build it again whatever the hashes say, so an unchanged goal must not
-			// report itself as already built: this returns before the step loop is ever reached.
-			// Never the setup goals. They are in the build to populate the anchor database the sql
-			// in every other goal is validated against, and rebuilding them runs their inserts
-			// against a database their own create-table steps have not filled yet, so Seed failed
-			// with 'no such table: errors' and took the build with it.
+			// A goal with a step named by --rebuild is not built yet, whatever the hashes say: this returns before the
+			// step loop, which builds that step again and finds the others built.
 			if (ShouldRebuild(goal)) return (false, null);
 
 			if (validationError == null) return (!goal.HasChanged, null);

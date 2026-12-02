@@ -44,6 +44,11 @@ Plang supports several optional parameters that enhance its functionality and de
 
 - **`--goal`**: Builds one goal file, or every goal file under a folder, and nothing else: `plang build --goal=tests/Demo.goal` or `plang build --goal=admin`. The path is relative to the project root, the working directory you start the build in. Without the flag the whole app is built, setup goals included; with it the setup loop is skipped, so use it for the goal you are working on, not for a schema change.
 
+- **`--rebuild`**: Builds one step again, without the llm cache: `plang build --rebuild=Start.goal:12`. The line is as in
+  an error message (the step's first line, or a line it continues on); the goal file is relative to the app, as with
+  `--goal`. Nothing else is built again. Give it more than once for several steps. A line that is not a step, or
+  `--rebuild` without `<goal file>:<line>`, is an error. More in [Building.md](Building.md).
+
 - **`--allowpath`**: Folders outside the app that this run may read and write without asking, comma separated:
   `plang RunActions actionsFile=//tmp/a.json --allowpath=/tmp,/workspace`. Everything in a folder and under it is open;
   anything else outside the app still asks "is trying to access ... Do you accept that?". It holds for that run only, is

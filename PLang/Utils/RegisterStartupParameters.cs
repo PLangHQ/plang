@@ -128,13 +128,14 @@ namespace PLang.Utils
 				AppContext.SetData("batchbuild", batchName);
 			}
 
-			// --rebuild builds every step again even when nothing in the goal file changed. The
-			// builder skips a step whose hash still matches its .pr, which is what makes a build
-			// incremental, so measuring what the decider can now answer, or picking up a change to
-			// the builder itself rather than to the app, otherwise means deleting .pr files by hand.
-			if (args.Any(p => p.Equals("--rebuild", StringComparison.OrdinalIgnoreCase)))
+			// --rebuild=<goal file>:<line> builds that one step again, asking the llm instead of reading its cache. It
+			// may be given more than once. The builder finds the steps, and refuses a --rebuild that names none
+			// (GoalBuilder.ResolveRebuildSteps).
+			var rebuild = args.Where(p => p.Equals("--rebuild", StringComparison.OrdinalIgnoreCase) || p.StartsWith("--rebuild=", StringComparison.OrdinalIgnoreCase))
+				.Select(p => p.Length > "--rebuild=".Length ? p.Substring("--rebuild=".Length) : "").ToList();
+			if (rebuild.Count > 0)
 			{
-				AppContext.SetSwitch("Rebuild", true);
+				AppContext.SetData("rebuild", (IReadOnlyList<string>)rebuild);
 			}
 
 			var parallel = args.FirstOrDefault(p => p.StartsWith("--buildparallel", StringComparison.OrdinalIgnoreCase));

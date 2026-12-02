@@ -113,10 +113,12 @@ namespace PLang.Building
 				{
 					var wanted = new HashSet<string>(absoluteGoalPaths!, StringComparer.OrdinalIgnoreCase);
 					goals = goals.Where(p => wanted.Contains(p.AbsoluteGoalPath) || (withSetupGoals && p.IsSetup)).ToList();
+				}
 
-					// --rebuild applies to the goals that were named and to nothing else. The setup
-					// goals above are carried along for the anchor database, not to be rebuilt.
-					AppContext.SetData("rebuildpaths", wanted);
+				if (AppContext.GetData("rebuild") is IReadOnlyList<string> rebuildTargets)
+				{
+					var rebuildError = GoalBuilder.ResolveRebuildSteps(rebuildTargets, goals, fileSystem);
+					if (rebuildError != null) return [rebuildError];
 				}
 
 				var setupGoals = goals.Where(p => p.IsSetup).OrderBy(p => !p.GoalName.Equals("setup", StringComparison.OrdinalIgnoreCase));
@@ -153,7 +155,7 @@ namespace PLang.Building
 				var goalsToBuild = goals.Where(p => !p.IsSetup && !p.IsEvent);
 				if (AppContext.TryGetSwitch("Validate", out bool isEnabled) && !isEnabled)
 				{
-					// --rebuild means an unchanged goal is still to be built, so it has to survive this
+					// A goal with a step named by --rebuild is still to be built, so it has to survive this
 					// filter: it runs before anything else asks whether the goal should be rebuilt.
 					goalsToBuild = goalsToBuild.Where(p => p.HasChanged || GoalBuilder.ShouldRebuild(p));
 				}
