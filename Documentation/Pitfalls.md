@@ -20,8 +20,8 @@ be a different module than you meant: an http get instead of a goal call, a math
 | `- sign %x%` / `- verify signature %s%` | can be built in the cryptography module (a token or a hash check), not as an identity signature | `- [identity] sign %x%, write to %s%` and `- [identity] verify signature %s%, body %x%, body is required, write to %v%` |
 | `- set %p% = {"html": %html%, "subject": "Hi %name%"}` | a field with text and a variable in it makes every text in the object be read again for variables, so a value holding `%3A%2F...` (an url encoded link) loses the parts between `%` signs | make the text first, then use whole variables: `- set %subject% = "Hi %name%"` and `- set %p% = {"html": %html%, "subject": %subject%}` |
 
-After a new runtime version, a plain `plang build` keeps what an unchanged step was built as. `plang build --rebuild`
-builds every step again with the current runtime.
+A step keeps what it was built as until its text changes, also after a new runtime version, and it runs as it did. A fix
+in how a kind of step is built reaches a step that is built after the fix.
 
 ## Values and methods
 
@@ -35,9 +35,8 @@ builds every step again with the current runtime.
   - terminal ls /srv/app/releases, write to %ls%
   - go through %ls.output.Split("\n")%, call Release name=%item%
   ```
-  A step built before 0.1.19.164 wrote the output itself to the variable; it keeps doing so until it is rebuilt
-  (`plang build --rebuild`). After the rebuild, `%t%` written as text is `process ls (1234), exited 0`: change it to
-  `%t.output%`.
+  A step built before 0.1.19.164 wrote the output itself to the variable and keeps doing so. When the step is built
+  again, `%t%` written as text is `process ls (1234), exited 0`: change it to `%t.output%`.
 - **A select with one column and `return 1 row` gives the value itself.** `select task as name ..., return 1 row, write to %v%`:
   `%v%` is the task, `%v.name%` is empty. The same goes for `select count(*) as n`.
 - **`==` ignores case.** `if %a% == "hello"` is true for `Hello`. Add `, case sensitive` when case matters:
