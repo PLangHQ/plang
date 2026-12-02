@@ -75,6 +75,9 @@ in how a kind of step is built reaches a step that is built after the fix.
 - **Each call that comes in over iroh, and each line handed to `on output line`, starts with no variables.** What `Start`
   set is not there, and what the goal sets is gone after it. Read what it needs in the goal itself
   (`- get my identity, write to %me%`), and hand values on through the cache (`cache %x% to key "k"` / `get cache "k"`).
+- **A program started with `start terminal` stops when the goal that started it ends.** Putting it in the cache does not keep
+  it alive: the cache then holds `process /bin/sleep (1234), exited 137`. Return it (`- return %worker%`) and the caller
+  owns it ([Variable lifetime](./VariableLifetime.md)).
 - **The identity an app starts with is named `MyIdentity`.** `- set current identity "MyIdentity"` goes back to it after
   `- set current identity "other"`.
 - **`on error call goal X` goes on after the failed step.** X runs, then the next step. To stop, have X end the goal or throw
