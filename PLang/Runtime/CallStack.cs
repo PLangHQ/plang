@@ -12,10 +12,36 @@ using System.Text;
 
 namespace PLang.Runtime;
 
+/// <summary>
+/// The goals a run is in, innermost on top.
+/// A value that must be disposed (a started program, a stream) belongs to the goal that first writes it to a variable.
+/// When that goal ends it is disposed, unless the goal returns it (`return %x%`): then the goal that called it owns it,
+/// and so on up. Documentation/VariableLifetime.md.
+/// </summary>
 public class CallStack
 {
 	private readonly ConcurrentStack<CallStackFrame> _frames = new();
 	private readonly object _peekActLock = new();
+
+	// The owner of every owned value, across all runs: a value handed on (a goal's parameter, a goal called without
+	// waiting, a cache) keeps the owner it has. The owner is a frame, or App for a value that lives until the app ends.
+	private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, object> owners = new();
+	private static readonly object App = new();
+
+	/// <summary>The current goal owns the value, when nothing owns it yet and it must be disposed.</summary>
+	public void Own(object? value)
+	{
+		if (value is not (IDisposable or IAsyncDisposable)) return;
+		var frame = CurrentFrameOrNull;
+		if (frame == null) return;
+		if (owners.TryAdd(value, frame)) frame.Owned.Add(value);
+	}
+
+	/// <summary>The value lives until the app ends, whatever goal holds it.</summary>
+	public static void OwnByApp(object value)
+	{
+		owners.AddOrUpdate(value, App);
+	}
 
 	private CallStackFrame? CurrentFrameOrNull
 	{
@@ -87,7 +113,8 @@ public class CallStack
 		return string.Join(", ", counts);
 	}
 
-	public CallStackFrame ExitGoal()
+	/// <summary>Ends the current goal. <paramref name="returned"/> are the values its `return` gave back.</summary>
+	public CallStackFrame ExitGoal(IReadOnlyCollection<object?>? returned = null)
 	{
 		if (!_frames.TryPop(out var frame))
 		{
@@ -96,7 +123,46 @@ public class CallStack
 
 		frame.Complete();
 		DisposeOfDisposables(frame);
+		DisposeOwned(frame, returned);
 		return frame;
+	}
+
+	private void DisposeOwned(CallStackFrame frame, IReadOnlyCollection<object?>? returned)
+	{
+		if (!frame.HasOwned) return;
+
+		_frames.TryPeek(out var caller);
+		foreach (var value in frame.Owned)
+		{
+			if (!owners.TryGetValue(value, out var owner) || owner != frame) continue;
+
+			if (returned != null && returned.Any(r => ReferenceEquals(r, value)))
+			{
+				if (caller != null)
+				{
+					owners.AddOrUpdate(value, caller);
+					caller.Owned.Add(value);
+				}
+				else
+				{
+					// Returned out of the run's first goal, e.g. to a goal of another run that called it: the variable
+					// it is written to there owns it.
+					owners.Remove(value);
+				}
+				continue;
+			}
+
+			owners.Remove(value);
+			try
+			{
+				if (value is IDisposable disposable) disposable.Dispose();
+				else if (value is IAsyncDisposable asyncDisposable) asyncDisposable.DisposeAsync().AsTask().GetAwaiter().GetResult();
+			}
+			catch (Exception)
+			{
+				// One value that fails to dispose must not keep the others of the goal alive.
+			}
+		}
 	}
 
 	public void SetCurrentStep(GoalStep step, int stepIndex)
@@ -285,7 +351,11 @@ public class CallStackFrame : VariableContainer
 	// created on first use. HasDisposables/HasErrors answer without creating them.
 	private ConcurrentBag<IDisposable>? _disposables;
 	private ConcurrentBag<IError>? _errors;
+	private ConcurrentBag<object>? _owned;
 	public ConcurrentBag<IDisposable> Disposables => LazyInitializer.EnsureInitialized(ref _disposables)!;
+	/// <summary>Values this goal owns: disposed when it ends, unless it returns them. See CallStack.Own.</summary>
+	public ConcurrentBag<object> Owned => LazyInitializer.EnsureInitialized(ref _owned)!;
+	public bool HasOwned => _owned != null && !_owned.IsEmpty;
 	public ConcurrentBag<IError> Errors => LazyInitializer.EnsureInitialized(ref _errors)!;
 	public bool HasDisposables => _disposables != null && !_disposables.IsEmpty;
 	public bool HasErrors => _errors != null && !_errors.IsEmpty;

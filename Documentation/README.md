@@ -63,6 +63,7 @@ Explore plang's features and capabilities:
     - **[Rules](https://github.com/PLangHQ/plang/blob/main/Documentation/Rules.md)**: The basic rules to follow when writing plang code.
 - **Basics for beginners to programming**
     - **[Variables](https://github.com/PLangHQ/plang/blob/main/Documentation/Variables.md)**: Learn about `%variables%` in plang and how to use them.
+    - **[How long a variable lives](https://github.com/PLangHQ/plang/blob/main/Documentation/VariableLifetime.md)**: a run, a called goal, `dont wait`, `return`, and when a started program or a stream is closed.
     - **[Conditions](https://github.com/PLangHQ/plang/blob/main/Documentation/Conditions.md)**: Understanding `if` statements and conditional logic in plang.
     - **[Loops](https://github.com/PLangHQ/plang/blob/main/Documentation/Loops.md)**: Explore how to go through a list of data
     - **[Date & Time](https://github.com/PLangHQ/plang/blob/main/Documentation/Time.md)**: How you work with `%Now%`, the date and time of the system

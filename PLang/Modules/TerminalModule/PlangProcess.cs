@@ -13,9 +13,8 @@ namespace PLang.Modules.TerminalModule
 	/// called once both streams are read to the end, with the exit code.
 	/// Every running process is listed here, so a drain and the end of the app stop them.
 	/// </summary>
-	// Not IDisposable: a process handed to a goal as %process% must not end when that goal ends. The goal that
-	// starts a process decides how long it lives, through CloseAtGoalEnd.
-	public sealed class PlangProcess : PLang.Models.ILiveValue
+	// Disposing it stops the program. It is disposed when the goal that owns it ends (Documentation/VariableLifetime.md).
+	public sealed class PlangProcess : PLang.Models.ILiveValue, IDisposable
 	{
 		private static readonly ConcurrentDictionary<int, PlangProcess> running = new();
 		private static int processExitHooked;
@@ -102,6 +101,8 @@ namespace PLang.Modules.TerminalModule
 				finally
 				{
 					running.TryRemove(Id, out _);
+					// Both streams are read to the end and the exit code is kept: the OS handle is no longer needed.
+					Process.Dispose();
 				}
 				if (onExit != null) await onExit(ExitCode ?? -1);
 			});
@@ -173,8 +174,9 @@ namespace PLang.Modules.TerminalModule
 				}
 				Process.StandardInput.Close();
 			}
-			catch (IOException)
+			catch (Exception ex) when (ex is IOException || ex is InvalidOperationException)
 			{
+				// The program has already ended (its handle may be disposed).
 			}
 			finally
 			{
@@ -192,13 +194,7 @@ namespace PLang.Modules.TerminalModule
 			catch (InvalidOperationException) { }
 		}
 
-		/// <summary>A handle for the call stack: the process is stopped when the goal that started it ends.</summary>
-		public IDisposable CloseAtGoalEnd() => new GoalEnd(this);
-
-		private sealed class GoalEnd(PlangProcess process) : IDisposable
-		{
-			public void Dispose() => process.Stop();
-		}
+		public void Dispose() => Stop();
 
 		/// <summary>Stops every running process; returns how many were stopped.</summary>
 		public static int StopAll()

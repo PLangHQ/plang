@@ -180,52 +180,6 @@ public abstract class VariableContainer
 		}
 	}
 
-	public async Task<IError?> DisposeVariables(MemoryStack memoryStack)
-	{
-		var parent = GetParent();
-		IError? error = null;
-		// Atomic swap - take ownership of old dictionary
-		var oldVariables = _variables;
-		_variables = new ConcurrentDictionary<string, Variable>(StringComparer.OrdinalIgnoreCase);
-
-		var toDispose = oldVariables.Values
-			.Where(v => !v.VariableName.StartsWith("!"))
-			.ToList();
-
-		foreach (var variable in toDispose)
-		{
-			if (parent != null && parent.Variables.Contains(variable))
-			{
-				continue;
-			}
-
-			if (memoryStack.ContainsObject(variable))
-			{
-				continue;
-			}
-
-			if (variable.DisposeFunc != null)
-			{
-				try
-				{
-					await variable.DisposeFunc();
-				}
-				catch (Exception ex)
-				{
-					if (error == null)
-					{
-						error = new ExceptionError(ex, ex.Message, memoryStack.Goal);
-					} else
-					{
-						error.ErrorChain.Add(new ExceptionError(ex, ex.Message, memoryStack.Goal));
-					}
-				}
-			}
-		}
-
-		return error;
-	}
-
 	protected abstract CallStackFrame? GetParent();
 	protected abstract GoalStep? GetStep();
 	protected abstract void SetVariableOnEvent(Variable goalVariable);

@@ -54,7 +54,7 @@ Arguments are handed to the program as they are; no shell reads them. For a step
 		}
 
 		[Description(@"Start a program and go on while it runs, e.g. `start terminal claude -p, write to %bot%`. It returns the process at once: write to its standard input with `write out %text% to %bot%`, end it with `stop process %bot%`, read %bot.output%, %bot.error% and, once it has ended, %bot.exitcode%.
-It is stopped when the goal that started it ends, unless the step hands its lines to goals (on output line, on error line, on exit): then it runs beside the app until it is stopped or the app ends.
+It is stopped when the goal that started it ends, unless that goal returns it (`return %bot%`): then the goal it is returned to owns it, and so on.
 For a step that waits for the program and uses what it wrote (`terminal ...`) use Run.")]
 		[Example("start terminal /bin/cat, write to %cat%", @"appExecutableName=""/bin/cat"", ReturnValues = %cat%")]
 		[Example("start terminal \"claude\", parameters [\"-p\"], on output line call OnLine, on exit call OnExit, write to %bot%", @"appExecutableName=""claude"", parameters=[""-p""], onOutputLine={Name=""OnLine""}, onExit={Name=""OnExit""}, ReturnValues = %bot%")]
@@ -70,10 +70,8 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 			[Description("true when the step says the terminal window should not be shown, e.g. `hide terminal`. false otherwise")] bool hideTerminal = false,
 			[Description("A name for the process, shown in runtime stats; the program name when the step gives none")] string? name = null)
 		{
-			bool handedToGoals = onOutputLine != null || onErrorLine != null || onExit != null;
 			var lines = GoalLines(onOutputLine, onErrorLine, onExit);
-			return await RunProcess(appExecutableName, parameters, pathToWorkingDirInTerminal, input, environment, hideTerminal, null, name, lines,
-				handedToGoals ? Lifetime.BesideApp : Lifetime.UntilGoalEnds);
+			return await RunProcess(appExecutableName, parameters, pathToWorkingDirInTerminal, input, environment, hideTerminal, null, name, lines, Lifetime.OwnedByGoal);
 		}
 
 		private LineHandlers GoalLines(GoalToCallInfo? onOutputLine, GoalToCallInfo? onErrorLine, GoalToCallInfo? onExit)
@@ -180,9 +178,9 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 			return (plangProcess, error);
 		}
 
-		/// <summary>How long a process lives: until it exits (the step waits), until the goal that started it ends, or
-		/// beside the app until it is stopped or the app ends.</summary>
-		private enum Lifetime { UntilExit, UntilGoalEnds, BesideApp }
+		/// <summary>How long a process lives: until it exits (the step waits), as long as the goal that owns it (Start),
+		/// or beside the app until it is stopped or the app ends (only steps built before Start).</summary>
+		private enum Lifetime { UntilExit, OwnedByGoal, BesideApp }
 
 		/// <summary>Where each line and the exit go. A stream with no handler keeps its lines in %t.output% / %t.error%.</summary>
 		private record LineHandlers(Func<PlangProcess, string, Task>? Output, Func<PlangProcess, string, Task>? Error, Func<PlangProcess, int, Task>? Exit);
@@ -227,6 +225,10 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 				return (null, new ProgramError($"Could not start {appExecutableName}: {ex.Message}", goalStep, function, Exception: ex), null);
 			}
 
+			// The goal of this step owns the process, also when the step writes it to no variable.
+			if (lifetime == Lifetime.BesideApp) CallStack.OwnByApp(process);
+			else context.CallStack.Own(process);
+
 			// The program reads standard input until it is closed. A step that waits, or gives input, closes it; a
 			// program the step only starts keeps it open for `write out ... to %t%`.
 			if (input != null || lifetime == Lifetime.UntilExit) await process.CloseInput(input);
@@ -236,7 +238,6 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 				var root = RootEngine();
 				root.KeepAliveRegistry.Add(ProcessKeepAliveKind, process.Name, process);
 				_ = process.Completion.ContinueWith(_ => root.KeepAliveRegistry.Remove(process, ProcessKeepAliveKind, dispose: false), TaskScheduler.Default);
-				if (lifetime == Lifetime.UntilGoalEnds) context.CallStack.AddDisposable(process.CloseAtGoalEnd());
 				return (process, null, null);
 			}
 

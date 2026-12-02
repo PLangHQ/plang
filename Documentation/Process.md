@@ -32,19 +32,17 @@ goes on while it runs. Either way the step writes the process to a variable:
 ## A program that keeps running
 
 ```plang
-Start
+Chat
+- call goal StartBot
+- write out %question% to %bot%
+- wait 10 seconds
+- stop process %bot%
+
+StartBot
 - start terminal "claude", parameters ["-p", "--input-format", "stream-json", "--output-format", "stream-json"],
     on output line call OnLine, on error line call OnErrLine, on exit call OnExit,
     write to %bot%
-- set cache "bot1" = %bot%, absolute expiration in 10 years
-
-Send
-- get cache "bot1", write to %bot%
-- write out %json% to %bot%
-
-Stop
-- get cache "bot1", write to %bot%
-- stop process %bot%
+- return %bot%
 
 OnLine
 / %line% is one line of standard output, %process% the process
@@ -54,9 +52,13 @@ OnExit
 - write out "bot ended with %exitCode%"
 ```
 
-- **How long it lives.** A program the step only starts is stopped when the goal that started it ends. When the step
-  hands its lines to goals (`on output line`, `on error line`, `on exit`), it runs beside the app until `stop process`,
-  `drain app` or the end of the app, and keeps the app alive (`Process` in "Keeping app alive, reasons").
+- **How long it lives.** As long as its variable: the goal that started it owns it, and it is stopped when that goal
+  ends. `return %bot%` hands it to the goal that called, which then owns it, and so on up. A program started with no
+  `write to` is stopped when its goal ends too. [VariableLifetime.md](VariableLifetime.md).
+- **It cannot go in the cache.** A running program is not data: an out-of-process cache cannot hold it, so it lives in
+  the goals that own it.
+- While it runs it keeps the app alive (`Process` in "Keeping app alive, reasons"). `drain app` and the end of the app
+  stop it.
 - **Each line, in order.** OnLine is called once for every line of standard output, one at a time and in the order
   they were written: the next line waits until the goal for the last one has ended. Standard error goes to OnErrLine
   the same way. The goals get `%line%` and `%process%`. A line handed to a goal is not kept in `%t.output%` /
@@ -67,13 +69,12 @@ OnExit
   is, any other value as one line of json. Writing to a process that has ended is an error. With `input`, standard
   input is written and closed at the start instead.
 - **`stop process %bot%`** ends the program and every process it started, then waits (at most 5 s) for OnExit.
-- **Other goals reach it through the cache.** A route or an iroh handler has its own variables; `set cache` keeps the
-  process itself (not a copy) and `get cache` in the other goal gives the same running process.
 - The goals run as the app's own (`%Identity%` is `%MyIdentity%`), not as the request that started the process.
 
 ## Steps built before 0.1.19.164
 
-They keep what they were built as until they are rebuilt: `terminal ..., write to %out%` wrote the output itself to
-`%out%`, `terminal ..., %line%` put each line in `%line%`, and `start process` kept the program running whether or not
-it had goals for its lines. A rebuild makes them `terminal` / `start terminal` as above, so `%out%` becomes the
-process: change `%out%` to `%out.output%` where the output is used.
+They keep what they were built as until they are rebuilt (`plang build --rebuild`): `terminal ..., write to %out%`
+wrote the output itself to `%out%`, `terminal ..., %line%` put each line in `%line%`, and `start process` kept the
+program running until it was stopped or the app ended. A rebuild makes them `terminal` / `start terminal` as above:
+`%out%` becomes the process (write `%out.output%` where the output is used), and a started program lives as long as
+its goal, unless returned.

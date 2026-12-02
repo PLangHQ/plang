@@ -1205,6 +1205,11 @@ namespace PLang.Runtime
 
 		private void AddOrReplaceObjectValue(ConcurrentDictionary<string, ObjectValue> variables, ObjectValue objectValue, GoalStep? goalStep = null, bool disableEvent = false)
 		{
+			// A value that must be disposed belongs to the goal that writes it; a system variable is computed on each read.
+			if (objectValue is not DynamicObjectValue && !objectValue.IsSystemVariable)
+			{
+				contextAccessor.Current?.CallStack?.Own(objectValue.Value);
+			}
 
 			if (variables.TryGetValue(objectValue.Name, out var prevObjectValue))
 			{
@@ -2049,15 +2054,6 @@ namespace PLang.Runtime
 			}
 		}
 
-		internal bool ContainsObject(Building.Model.Variable goalVariable)
-		{
-			foreach (var variable in variables)
-			{
-				if (variable.Key.StartsWith(ReservedKeywords.MemoryStack, StringComparison.OrdinalIgnoreCase)) continue;
-				if (variable.Value?.Value == goalVariable.Value) return true;
-			}
-			return false;
-		}
 
 		public object? LoadVariables(object? obj, bool emptyIfNotFound = true, object? defaultValue = null)
 		{

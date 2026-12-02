@@ -612,6 +612,7 @@ namespace PLang.Runtime
 			SetLogLevel(goal.Comment);
 
 			int stepIndex = -1;
+			IReadOnlyCollection<object?>? returned = null;
 			try
 			{
 				logger.LogTrace("RootDirectory:{0}", fileSystem.RootDirectory);
@@ -631,6 +632,7 @@ namespace PLang.Runtime
 
 				//if (await CachedGoal(goal)) return null;
 				(var returnValues, stepIndex, var stepError) = await RunSteps(goal, context, 0);
+				if (stepError is Return ret) returned = ret.ReturnVariables.Select(v => v.Value).ToList();
 
 				if (stepError != null && stepError is not IErrorHandled) return (returnValues, stepError);
 				//await CacheGoal(goal);
@@ -658,7 +660,7 @@ namespace PLang.Runtime
 				// AppContext.SetData("GoalLogLevelByUser", null) used to run here after every goal. The key is
 				// never read anywhere (AppContext.SetData takes a process wide lock), so the write is gone.
 				logger.LogDebug($"[End] Goal: {goal.GoalName} => {context.CallStack.CurrentFrame.Duration}");
-				context.CallStack.ExitGoal();
+				context.CallStack.ExitGoal(returned);
 
 
 			}
