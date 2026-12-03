@@ -129,8 +129,7 @@ namespace PLang.Runtime
 						}
 						else
 						{
-													
-							memoryStack.Put(param.Key, value, goalStep: context.CallingStep, disableEvent: true);
+							memoryStack.Put(param.Key, value, goalStep: context.CallingStep, disableEvent: true, own: false);
 						}
 					}
 				}

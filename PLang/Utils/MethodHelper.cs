@@ -630,6 +630,24 @@ public class MethodHelper
 	}
 
 
+	/// <summary>
+	/// A parameter of a goal call that is one whole variable holding a live value (`call goal X bot=%bot%`) gets the
+	/// value itself: in the json tree it became a copy of its properties, and a copy of a process or a connection is
+	/// not the process or the connection.
+	/// </summary>
+	private static void HandOnLiveValues(GoalToCallInfo goalToCall, JObjectPlan plan, MemoryStack memoryStack)
+	{
+		foreach (var entry in plan.Entries)
+		{
+			if (!entry.Single || entry.Path.Length != 2 || entry.Path[0] is not string property || entry.Path[1] is not string key) continue;
+			if (!property.Equals(nameof(GoalToCallInfo.Parameters), StringComparison.OrdinalIgnoreCase)) continue;
+
+			var value = memoryStack.Get(entry.Text.Trim('%'));
+			if (value is IObjectValue ov) value = ov.Value;
+			if (value is ILiveValue) goalToCall.Parameters[key] = value;
+		}
+	}
+
 	private void SetObjectParameter(ParameterInfo parameter, object variableValue, CustomAttributeData? handlesAttribute, Dictionary<string, object?> parameterValues, MemoryStack memoryStack)
 	{
 
@@ -682,6 +700,7 @@ public class MethodHelper
 					try
 					{
 						var obj = newJobj.ToObject(parameter.ParameterType);
+						if (obj is GoalToCallInfo goalToCall && plan != null) HandOnLiveValues(goalToCall, plan, memoryStack);
 						parameterValues.Add(parameter.Name!, obj);
 					}
 					catch (Exception ex)

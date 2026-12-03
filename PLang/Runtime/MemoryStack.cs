@@ -1094,7 +1094,7 @@ namespace PLang.Runtime
 
 		public void Put(string originalKey, object? value, bool staticVariable = false,
 			bool initialize = true, bool convertToJson = true,
-			Properties? properties = null, GoalStep? goalStep = null, bool disableEvent = false)
+			Properties? properties = null, GoalStep? goalStep = null, bool disableEvent = false, bool own = true)
 		{
 			if (string.IsNullOrEmpty(originalKey)) return;
 			string key = Clean(originalKey);
@@ -1143,7 +1143,7 @@ namespace PLang.Runtime
 				ov.Properties = properties;
 			}
 
-			AddOrReplaceObjectValue(variables, ov, goalStep, disableEvent);
+			AddOrReplaceObjectValue(variables, ov, goalStep, disableEvent, own);
 
 
 			return;
@@ -1203,10 +1203,11 @@ namespace PLang.Runtime
 			}
 		}
 
-		private void AddOrReplaceObjectValue(ConcurrentDictionary<string, ObjectValue> variables, ObjectValue objectValue, GoalStep? goalStep = null, bool disableEvent = false)
+		private void AddOrReplaceObjectValue(ConcurrentDictionary<string, ObjectValue> variables, ObjectValue objectValue, GoalStep? goalStep = null, bool disableEvent = false, bool own = true)
 		{
 			// A value that must be disposed belongs to the goal that writes it; a system variable is computed on each read.
-			if (objectValue is not DynamicObjectValue && !objectValue.IsSystemVariable)
+			// A value handed to a called goal as a parameter stays with its owner (own: false).
+			if (own && objectValue is not DynamicObjectValue && !objectValue.IsSystemVariable)
 			{
 				contextAccessor.Current?.CallStack?.Own(objectValue.Value);
 			}
