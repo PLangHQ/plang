@@ -64,7 +64,9 @@ OnExit
   the same way. The goals get `%line%` and `%process%`. A line handed to a goal is not kept in `%t.output%` /
   `%t.error%`. `terminal X` (which waits) takes `on output line` and `on error line` too.
 - **OnExit** is called once, after both streams have ended, with `%exitCode%` (-1 when reading the output failed;
-  `%process.error%` then says why).
+  `%process.error%` then says why). It is called when the program ends by itself or by `stop process`, not when plang
+  closes it: when the goal that owns it ends, when a new value replaces it in `%!app.name%` (VariableLifetime.md),
+  on `drain app`, or when the app ends.
 - **`write out %x% to %bot%`** writes one line to the program's standard input and flushes it. Text is written as it
   is, any other value as one line of json. Writing to a process that has ended is an error. With `input`, standard
   input is written and closed at the start instead.

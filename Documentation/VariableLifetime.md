@@ -29,7 +29,7 @@ Some values hold something open: a program started with `start terminal`, a file
   it closed after that.
 - **A parameter is read when its step runs.** `start listening, on incoming call Allow bot=%bot%` gives every call the
   program that `%bot%` held when the listening started. A new program written to `%bot%` later, in another run, is not
-  seen by the listener: listen again with the new one (`stop iroh`, then `start listening ... bot=%bot%`).
+  seen by the listener. To reach the newest one from every run, write it to an app variable (`%!app.bot%`, below).
 - What the incoming goal (Allow) sets is seen by the goal it lets in: they share the run.
 - **It cannot be cached.** A cache that runs in another process (redis) cannot hold a running program, so such a value
   lives in the goals that own it.
@@ -51,6 +51,33 @@ StartWorker
 / StartWorker ends: %helper% is stopped, %worker% goes to Start
 ```
 
+## App variables: `%!app.name%`
+
+A variable written as `%!app.name%` lives as long as the app. Every goal in every run reads and writes the same one:
+`plang` at the console, a web request, an iroh call, a goal started with `dont wait`.
+
+- **The app owns its value**, not the goal that wrote it: it is not closed when that goal ends, and it needs no
+  `return`.
+- **Writing a new value closes the old one.** The last write wins.
+- It works like any other variable: `%!app.bot.Id%` reads a member, `set %!app.user.name% = "x"` writes one.
+- It is in memory only: it is gone when the app ends, like any other variable. Store what must outlive the app.
+
+```plang
+StartClaude
+- start terminal "claude", parameters [...], on exit call OnExit, write to %!app.bot%
+
+OnExit
+/ claude ended: start a new one; writing it to %!app.bot% closes the old one
+- call goal StartClaude
+
+Message
+/ an iroh call: reaches the claude that runs now
+- write out %userLine% to %!app.bot%
+```
+
+A program that plang closes (a new value replaced it, or the goal that owns it ended) does not call its `on exit` goal.
+`on exit` runs when the program ends by itself or by `stop process`, so an OnExit that starts a new one cannot loop.
+
 ## For runtime (C#) developers
 
 - `MemoryStack` writes call `CallStack.Own(value)` for every value that is `IDisposable` or `IAsyncDisposable`. The first
@@ -58,8 +85,14 @@ StartWorker
   without writing it to a variable calls `context.CallStack.Own(value)` itself (TerminalModule's Start does).
 - `Engine.RunGoal` hands the values of the goal's `Return` to `CallStack.ExitGoal(returned)`. ExitGoal disposes what the
   frame owns, except a returned value, which moves to the calling frame.
-- `CallStack.OwnByApp(value)` keeps a value alive until the app ends; only steps built with `start process` before
-  0.1.19.164 use it.
+- `CallStack.OwnByApp(value)` keeps a value alive until the app ends: used by the app's memory stack and by steps built
+  with `start process` before 0.1.19.164.
+- `%!app.name%` is `name` in `Engine.AppMemoryStack`, a memory stack (`MemoryStack.NewApp`) that every engine, a
+  rented one too, takes from the root engine. `MemoryStack.GetObjectValue` reads `!app` there and `MemoryStack.Put`
+  writes `!app.name` there; it is never in a goal's variables, so the `dont wait` copy does not copy it. In the app's
+  memory stack a write owns by app and closes the value it replaces.
+- `PlangProcess.Dispose` (plang closes it) stops the program without calling its onExit goal; `Stop` (`stop process`)
+  calls it.
 - `CallStackFrame.Disposables` is a separate list, for the module instances a goal used (`BaseProgram`); they are
   disposed when the goal ends and are never returned.
 - `context.AddVariable(value, dispose)` keeps a hidden variable on the goal's frame. Its dispose function runs only when

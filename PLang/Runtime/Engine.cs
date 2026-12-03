@@ -55,6 +55,8 @@ namespace PLang.Runtime
 		/// The app's keep-alive registry. Every engine returns the root engine's instance.
 		/// </summary>
 		KeepAliveRegistry KeepAliveRegistry { get; }
+		/// <summary>The memory stack of the app's %!app.name% variables. Every engine returns the root engine's instance.</summary>
+		MemoryStack AppMemoryStack { get; }
 		/// <summary>The step that rented this engine from the EnginePool; null while it is in the pool and on the root engine.</summary>
 		GoalStep? RentedFrom { get; set; }
 		/// <summary>
@@ -174,6 +176,18 @@ namespace PLang.Runtime
 				IEngine engine = this;
 				while (engine.ParentEngine != null) engine = engine.ParentEngine;
 				return (engine == this) ? keepAliveRegistry : engine.KeepAliveRegistry;
+			}
+		}
+
+		private MemoryStack? appMemoryStack;
+		public MemoryStack AppMemoryStack
+		{
+			get
+			{
+				IEngine engine = this;
+				while (engine.ParentEngine != null) engine = engine.ParentEngine;
+				if (engine != this) return engine.AppMemoryStack;
+				return LazyInitializer.EnsureInitialized(ref appMemoryStack, () => MemoryStack.NewApp(Container, this));
 			}
 		}
 

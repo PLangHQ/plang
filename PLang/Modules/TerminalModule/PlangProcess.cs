@@ -10,7 +10,7 @@ namespace PLang.Modules.TerminalModule
 	/// %t.output%, %t.error% and %t.exitcode% from it. While it runs, `write out %line% to %t%` writes a line to its
 	/// standard input and `stop process %t%` ends it.
 	/// Each line it writes is handed to the onLine/onErrorLine given to Start, one at a time and in order; onExit is
-	/// called once both streams are read to the end, with the exit code.
+	/// called once both streams are read to the end, with the exit code, unless plang closed it (Dispose).
 	/// Every running process is listed here, so a drain and the end of the app stop them.
 	/// </summary>
 	// Disposing it stops the program. It is disposed when the goal that owns it ends (Documentation/VariableLifetime.md).
@@ -24,6 +24,7 @@ namespace PLang.Modules.TerminalModule
 		private readonly object gate = new();
 		private object? parsedOutput;
 		private readonly SemaphoreSlim writeGate = new(1, 1);
+		private volatile bool closed;
 
 		[JsonIgnore]
 		public Process Process { get; }
@@ -104,7 +105,7 @@ namespace PLang.Modules.TerminalModule
 					// Both streams are read to the end and the exit code is kept: the OS handle is no longer needed.
 					Process.Dispose();
 				}
-				if (onExit != null) await onExit(ExitCode ?? -1);
+				if (onExit != null && !closed) await onExit(ExitCode ?? -1);
 			});
 		}
 
@@ -194,15 +195,23 @@ namespace PLang.Modules.TerminalModule
 			catch (InvalidOperationException) { }
 		}
 
-		public void Dispose() => Stop();
+		/// <summary>
+		/// Closes the program because plang no longer holds it: its owning goal ended, or a new value replaced it in
+		/// %!app.name%. Its onExit goal is not called, so an onExit that starts a new program cannot loop.
+		/// </summary>
+		public void Dispose()
+		{
+			closed = true;
+			Stop();
+		}
 
-		/// <summary>Stops every running process; returns how many were stopped.</summary>
-		public static int StopAll()
+		/// <summary>Closes every running process when the app drains or ends; returns how many were closed.</summary>
+		public static int CloseAll()
 		{
 			int count = 0;
 			foreach (var process in running.Values)
 			{
-				process.Stop();
+				process.Dispose();
 				count++;
 			}
 			return count;
@@ -211,7 +220,7 @@ namespace PLang.Modules.TerminalModule
 		private static void HookProcessExit()
 		{
 			if (Interlocked.Exchange(ref processExitHooked, 1) == 1) return;
-			AppDomain.CurrentDomain.ProcessExit += (_, _) => StopAll();
+			AppDomain.CurrentDomain.ProcessExit += (_, _) => CloseAll();
 		}
 
 		public override string ToString() => $"process {Name} ({Id}){(IsRunning ? "" : $", exited {ExitCode}")}";

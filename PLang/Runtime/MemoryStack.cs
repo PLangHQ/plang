@@ -101,6 +101,22 @@ namespace PLang.Runtime
 			return new MemoryStack(container.GetInstance<IPseudoRuntime>(), engine, container.GetInstance<ISettings>(), container.GetInstance<VariableHelper>(), container.GetInstance<IPLangContextAccessor>());
 		}
 
+		/// <summary>The %!app.name% variables are written as `name` here: they live as long as the app.</summary>
+		public const string AppVariable = "!app";
+
+		/// <summary>
+		/// True for the memory stack of the app's variables (%!app.name%, held by the root engine). The app owns a value
+		/// written here, not the goal that wrote it, and a new value for a variable closes the one it replaces.
+		/// </summary>
+		private bool isApp;
+
+		public static MemoryStack NewApp(IServiceContainer container, IEngine engine)
+		{
+			var memoryStack = New(container, engine);
+			memoryStack.isApp = true;
+			return memoryStack;
+		}
+
 		public MemoryStack(IPseudoRuntime pseudoRuntime, IEngine engine, ISettings settings, VariableHelper variableHelper, IPLangContextAccessor contextAccessor)
 		{
 			this.pseudoRuntime = pseudoRuntime;
@@ -404,6 +420,7 @@ namespace PLang.Runtime
 			if (variableName == null) return ObjectValue.Nullable(variableName, initiate);
 
 			var keyPath = GetKeyPath(variableName);
+			if (keyPath.VariableName.Equals(AppVariable, StringComparison.OrdinalIgnoreCase)) return GetFromApp(keyPath, initiate);
 
 			var objectValue = GetFromVariables(keyPath);
 			if (objectValue != null) return objectValue;
@@ -424,6 +441,35 @@ namespace PLang.Runtime
 			}
 
 
+		}
+
+		/// <summary>%!app.bot% is `bot` in the app's memory stack; %!app% alone is all of them.</summary>
+		private ObjectValue GetFromApp(KeyPath keyPath, bool initiate)
+		{
+			var app = engine.AppMemoryStack;
+			var path = keyPath.Path?.TrimStart('.');
+			if (string.IsNullOrEmpty(path))
+			{
+				var all = app.GetMemoryStack().Where(p => !p.IsSystemVariable).ToDictionary(p => p.Name, p => p.Value);
+				return new ObjectValue(keyPath.VariableName, all);
+			}
+
+			int end = path.IndexOfAny(['.', '[', '!']);
+			string name = end < 0 ? path : path[..end];
+			var variable = app.GetObjectValue(name, initiate);
+			if (!variable.Initiated) return ObjectValue.Nullable(keyPath.FullPath, initiate);
+
+			// Named %!app.name%, so its path, and the path of a member read through it, is the one written in the step.
+			var ov = new ObjectValue(keyPath.VariableName + "." + name, variable.Value, properties: variable.Properties);
+			if (end < 0) return ov;
+			return ov.GetObjectValue(path[end..].TrimStart('.'), memoryStack: this);
+		}
+
+		/// <summary>The name in the app's memory stack that a write to %!app.name% goes to, or null when it is not one.</summary>
+		private static string? AppVariableName(string key)
+		{
+			if (!key.StartsWith(AppVariable + ".", StringComparison.OrdinalIgnoreCase)) return null;
+			return key[(AppVariable.Length + 1)..];
 		}
 
 		private ObjectValue GetNullObjectValueByKeyPath(KeyPath keyPath)
@@ -1079,11 +1125,6 @@ namespace PLang.Runtime
 			return Type.GetType(typeName) ?? typeof(MemoryStack).Assembly.GetType(typeName) ?? Type.GetType("System." + typeName);
 		}
 
-		public void PutStatic(string key, object? value)
-		{
-			Put(key, value, true);
-		}
-
 		public void Put(ObjectValue? value, GoalStep? goalStep = null, bool disableEvent = false)
 		{
 			if (value == null) return;
@@ -1135,18 +1176,44 @@ namespace PLang.Runtime
 
 
 
+			var appVariable = AppVariableName(key);
+			if (appVariable != null)
+			{
+				engine.AppMemoryStack.Put(appVariable, value, staticVariable, initialize, convertToJson, properties, goalStep, disableEvent, own);
+				return;
+			}
+
 			// The value is stored as it is. A string that looks like a variable, e.g. "%secret%", is text: it can come
 			// from a user (a request body, a file), and resolving it here would hand that user any variable or setting.
 			var ov = GetObjectValue(originalKey);
+			var replaced = ov.Value;
 			ov.Value = value;
-			if (properties != null) { 
+			if (properties != null) {
 				ov.Properties = properties;
 			}
 
 			AddOrReplaceObjectValue(variables, ov, goalStep, disableEvent, own);
-
+			CloseReplaced(replaced, value);
 
 			return;
+		}
+
+		/// <summary>
+		/// In the app's memory stack, a value replaced by a new one is closed: no goal ends that could close it.
+		/// In a goal's memory stack it is closed when the goal that owns it ends (Documentation/VariableLifetime.md).
+		/// </summary>
+		private void CloseReplaced(object? replaced, object? value)
+		{
+			if (!isApp || replaced == null || ReferenceEquals(replaced, value)) return;
+			try
+			{
+				if (replaced is IDisposable disposable) disposable.Dispose();
+				else if (replaced is IAsyncDisposable asyncDisposable) asyncDisposable.DisposeAsync().AsTask().GetAwaiter().GetResult();
+			}
+			catch (Exception)
+			{
+				// Closing the replaced value must not fail the write of the new one.
+			}
 		}
 
 		public static void SetJsonValue(JToken jToken, string jsonPath, Object value)
@@ -1209,13 +1276,15 @@ namespace PLang.Runtime
 			// A value handed to a called goal as a parameter stays with its owner (own: false).
 			if (own && objectValue is not DynamicObjectValue && !objectValue.IsSystemVariable)
 			{
-				contextAccessor.Current?.CallStack?.Own(objectValue.Value);
+				if (!isApp) contextAccessor.Current?.CallStack?.Own(objectValue.Value);
+				else if (objectValue.Value is IDisposable or IAsyncDisposable) CallStack.OwnByApp(objectValue.Value);
 			}
 
 			if (variables.TryGetValue(objectValue.Name, out var prevObjectValue))
 			{
 				objectValue.Events = prevObjectValue.Events;
 				variables[objectValue.Name] = objectValue;
+				if (!ReferenceEquals(prevObjectValue, objectValue)) CloseReplaced(prevObjectValue.Value, objectValue.Value);
 				ObjectValueChange(objectValue, prevObjectValue, goalStep, disableEvent);
 
 				return;
