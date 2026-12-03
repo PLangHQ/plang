@@ -207,14 +207,49 @@ namespace PLang.SafeFileSystem
 			}).Where(f => f.Length > 0).ToList();
 		}
 
-		private static bool IsInStartupAllowedFolder(string path)
+		private static bool IsInStartupAllowedFolder(string realPath)
 		{
-			foreach (var folder in startupAllowedFolders)
+			return startupAllowedFolders.Any(folder => IsInside(realPath, RealPath(folder)));
+		}
+
+		/// <summary>True when the path is the folder or something under it (not a sibling whose name starts the same).</summary>
+		private static bool IsInside(string path, string folder)
+		{
+			folder = folder.TrimEnd(System.IO.Path.DirectorySeparatorChar);
+			if (path.Equals(folder, StringComparison.OrdinalIgnoreCase)) return true;
+			return path.StartsWith(folder + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+		}
+
+		/// <summary>
+		/// The full path with every link in it followed to its target, as the OS will open it. The part that does not exist
+		/// yet (a file about to be written) is kept as written, under the real path of its existing parent.
+		/// </summary>
+		private static string RealPath(string path, int depth = 0)
+		{
+			path = System.IO.Path.GetFullPath(path);
+			// A link loop: the OS refuses to open it too.
+			if (depth > 40) return path;
+
+			var root = System.IO.Path.GetPathRoot(path) ?? "";
+			var parts = path[root.Length..].Split(System.IO.Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
+			var current = root;
+			for (int i = 0; i < parts.Length; i++)
 			{
-				if (path.Equals(folder, StringComparison.OrdinalIgnoreCase)) return true;
-				if (path.StartsWith(folder + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return true;
+				var next = System.IO.Path.Join(current, parts[i]);
+				var info = new System.IO.FileInfo(next);
+				if (info.LinkTarget != null)
+				{
+					var target = System.IO.Path.IsPathRooted(info.LinkTarget) ? info.LinkTarget : System.IO.Path.Join(current, info.LinkTarget);
+					var rest = string.Join(System.IO.Path.DirectorySeparatorChar, parts[(i + 1)..]);
+					return RealPath(rest.Length == 0 ? target : System.IO.Path.Join(target, rest), depth + 1);
+				}
+				if (!info.Exists && !System.IO.Directory.Exists(next))
+				{
+					return System.IO.Path.Join(next, string.Join(System.IO.Path.DirectorySeparatorChar, parts[(i + 1)..])).TrimEnd(System.IO.Path.DirectorySeparatorChar);
+				}
+				current = next;
 			}
-			return false;
+			return current;
 		}
 
 		public bool IsPlangRooted(string? path)
@@ -310,24 +345,27 @@ namespace PLang.SafeFileSystem
 			}
 
 		
-			if (!path.StartsWith(RootDirectory, StringComparison.OrdinalIgnoreCase))
+			// Where the path really leads, links followed: a link inside the app (or inside a folder it was given) must not
+			// reach outside it.
+			var realPath = RealPath(path);
+			if (!IsInside(realPath, RealPath(RootDirectory)))
 			{
 				var appName = RootDirectory ?? Path.DirectorySeparatorChar.ToString();
 
 				if (fileAccesses.Count > 0)
 				{
-					var hasAccess = fileAccesses.FirstOrDefault(p => p.appName.ToLower() == appName.ToLower() && path.ToLower().StartsWith(p.path.ToLower())
+					var hasAccess = fileAccesses.FirstOrDefault(p => p.appName.ToLower() == appName.ToLower() && IsInside(realPath, RealPath(p.path))
 						&& (p.expires > DateTime.UtcNow || p.ProcessId == Id));
 					if (hasAccess != null) return path;
 				}
 
-				if (IsInStartupAllowedFolder(System.IO.Path.GetFullPath(path))) return path;
+				if (IsInStartupAllowedFolder(realPath)) return path;
 
-				throw new FileAccessException(appName, path, $@"{appName} 
+				throw new FileAccessException(appName, realPath, $@"{appName}
 
-	is trying to access 
+	is trying to access
 
-{path}
+{realPath}
 
 Do you accept that?
 
