@@ -22,9 +22,15 @@ Some values hold something open: a program started with `start terminal`, a file
   it owns it, and it is closed when that goal ends, unless it returns it too, and so on up.
 - The goal ends however it ends: after its last step, `end goal`, or an error.
 - **Writing something else to the variable does not close it early.** It is closed when its goal ends.
-- **Handing it on does not change who owns it.** Passed to another goal as a parameter, to a goal called with
-  `dont wait`, or to a goal for each line of a program (`%process%`): it is closed when the goal that owns it ends,
-  and the other goal finds it closed after that.
+- **Handing it on gives the same value, and does not change who owns it.** Passed to another goal as a parameter
+  (`call goal Send b=%bot%`, `start listening, on incoming call Allow bot=%bot%`, `on output line call OnLine b=%bot%`),
+  to a goal called with `dont wait`, or to a goal for each line of a program (`%process%`): the other goal gets the
+  program itself and can `write out ... to %b%`. It is closed when the goal that owns it ends, and the other goal finds
+  it closed after that.
+- **A parameter is read when its step runs.** `start listening, on incoming call Allow bot=%bot%` gives every call the
+  program that `%bot%` held when the listening started. A new program written to `%bot%` later, in another run, is not
+  seen by the listener: listen again with the new one (`stop iroh`, then `start listening ... bot=%bot%`).
+- What the incoming goal (Allow) sets is seen by the goal it lets in: they share the run.
 - **It cannot be cached.** A cache that runs in another process (redis) cannot hold a running program, so such a value
   lives in the goals that own it.
 - **Returned out of the run** (the first goal of a web request or an iroh call returns it): when a goal of another run
