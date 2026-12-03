@@ -121,6 +121,18 @@ You can define when the retry statement should be executed, either before or aft
 
 In this example, Plang tries 10 times to connect to the website. If it fails, it calls the `HandleTimeoutError` goal.
 
+The order inside the `on error` clause decides:
+
+- **Retry first** (`on error retry 5 times over 5 seconds, if that fails call X`, or `..., then call X`): the step is
+  tried again until it works or the tries are used up; then X is called once, with the last error.
+- **Goal first** (`on error call X, retry 5 times over 5 seconds`): X is called after each failed try, then the step
+  is tried again. After the last try X is called once more, and then the step's error goes on unless X handled it.
+- **No goal** (`on error retry 5 times over 5 seconds`): the step is tried again; after the last try the error goes
+  on to the caller.
+
+`retry N times over T` waits T / N between tries. A `call goal X` written before `on error` is the step itself, not
+the error's goal.
+
 ## Order of Error Handling
 
 The order of error handling matters. If error handling is defined like this:

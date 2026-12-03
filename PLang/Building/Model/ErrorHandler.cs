@@ -24,7 +24,7 @@ namespace PLang.Building.Model
 		[DefaultValueAttribute(null)]
 		public RetryHandler? RetryHandler { get; set; }
 		[DefaultValueAttribute(false)]
-		[System.ComponentModel.Description("When user wants to run retry on the step before executing GoalToCall")]
+		[System.ComponentModel.Description("true when, inside the `on error` clause, the retry comes before the error's goal (`on error retry 3 times, if that fails call X`): every try first, GoalToCall once after the last fails. false when the goal comes first (`on error call X, retry 3 times`): GoalToCall after each failed try")]
 		public bool RunRetryBeforeCallingGoalToCall { get; set; }
 
 	}

@@ -120,13 +120,15 @@ ErrorHandlers: from an `on error ...` clause, and from any wording that says a f
  - Every `on error` clause in a step is one handler. A step with an `on error` clause never has ErrorHandlers null
  - StatusCode, Message and Type are null unless the step states them
  - GoalToCall is the goal named after `call`, with any parameters written after its name
- - RetryHandler only when the step asks to retry; RunRetryBeforeCallingGoalToCall is true only when the retry is written before the call
+ - RetryHandler only when the step asks to retry. RunRetryBeforeCallingGoalToCall: read only the words after `on error` (a `call goal X` before `on error` is the step itself). Which comes first there, `call` or `retry`? `call` first => false (the goal runs after each failed try). `retry` first => true (every try first, the goal once after the last fails). No goal => false
  - `retry N times over T` spreads the N tries over T: RetryDelayInMilliseconds is T / N, e.g. `retry 3 times over 1 minute` => {""RetryCount"": 3, ""RetryDelayInMilliseconds"": 20000}
  - Only `on error` is an error handler. `on incoming call Allow`, `on closed call Reconnect`, `on start call AddRoutes` and every other `on <event> call X` are parameters of the method, never ErrorHandlers
 Examples:
  `on error call HandleError` => [{""IgnoreError"": false, ""Key"": ""*"", ""GoalToCall"": {""Name"": ""HandleError""}}]
  `on error call Recover, ignore error` => [{""IgnoreError"": true, ""Key"": ""*"", ""GoalToCall"": {""Name"": ""Recover""}}]
  `on error key: Timeout, retry 3 times` => [{""IgnoreError"": false, ""Key"": ""Timeout"", ""RetryHandler"": {""RetryCount"": 3}}]
+ `call goal Write, on error retry 5 times over 5 seconds, if that fails call Unclaim` => [{""IgnoreError"": false, ""Key"": ""*"", ""GoalToCall"": {""Name"": ""Unclaim""}, ""RetryHandler"": {""RetryCount"": 5, ""RetryDelayInMilliseconds"": 1000}, ""RunRetryBeforeCallingGoalToCall"": true}]
+ `on error call NotRunning, retry 5 times over 5 seconds` => [{""IgnoreError"": false, ""Key"": ""*"", ""GoalToCall"": {""Name"": ""NotRunning""}, ""RetryHandler"": {""RetryCount"": 5, ""RetryDelayInMilliseconds"": 1000}, ""RunRetryBeforeCallingGoalToCall"": false}]
  `on error status code = 404, call NotFound` => [{""IgnoreError"": false, ""StatusCode"": 404, ""Key"": null, ""GoalToCall"": {""Name"": ""NotFound""}}]
 
 WaitForExecution: false only when the step says not to wait, e.g. `dont wait`.

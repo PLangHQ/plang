@@ -945,11 +945,11 @@ namespace PLang.Runtime
 			}
 
 			var errorHandler = StepHelper.GetErrorHandlerForStep(step.ErrorHandlers, error);
-			if (errorHandler != null)
+			// After the last try the error goes to the error's goal (called once when the retry comes first, after each
+			// failed try when it comes after the goal), and on to the caller when no goal handles it.
+			bool canRetry = !HasRetriedToRetryLimit(errorHandler, retryCount);
+			if (errorHandler != null && canRetry)
 			{
-
-				if (HasRetriedToRetryLimit(errorHandler, retryCount)) return (null, error);
-
 				if (ShouldRunRetry(errorHandler, true))
 				{
 					logger.LogDebug($"Error occurred - Before goal to call - Will retry in {errorHandler.RetryHandler?.RetryDelayInMilliseconds}ms. Attempt nr. {retryCount} of {errorHandler.RetryHandler?.RetryCount}\nError:{error}");
@@ -971,7 +971,7 @@ namespace PLang.Runtime
 			// retry can be set by a goal in RunOnErrorStepEvents (retry step), kept per request
 			// since step is shared by every request; TakeRetry also resets it
 			bool retryRequested = GoalRuntimeState.TakeRetry(step);
-			if (retryRequested || ShouldRunRetry(errorHandler, false))
+			if (canRetry && (retryRequested || ShouldRunRetry(errorHandler, false)))
 			{
 
 				logger.LogDebug($"Error occurred - After goal to call - Will retry in {errorHandler?.RetryHandler?.RetryDelayInMilliseconds}ms. Attempt nr. {retryCount} of {errorHandler?.RetryHandler?.RetryCount}\nError:{error}");
@@ -992,10 +992,15 @@ namespace PLang.Runtime
 			return (errorHandler.RetryHandler.RetryCount <= retryCount);
 		}
 
+		/// <summary>
+		/// Whether the step is tried again at this point: before the error's goal is called, or after it. A retry with no
+		/// goal to call is tried before: after it, the error that no goal handled has already ended the step.
+		/// </summary>
 		private bool ShouldRunRetry(ErrorHandler? errorHandler, bool isBefore)
 		{
-			return (errorHandler != null && errorHandler.RunRetryBeforeCallingGoalToCall == isBefore &&
-					errorHandler.RetryHandler != null);
+			if (errorHandler?.RetryHandler == null) return false;
+			bool before = errorHandler.RunRetryBeforeCallingGoalToCall || errorHandler.GoalToCall == null;
+			return before == isBefore;
 		}
 
 		private bool ShouldExecute(GoalStep step, PLangContext context)
