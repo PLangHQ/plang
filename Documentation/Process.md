@@ -66,7 +66,8 @@ OnExit
 - **OnExit** is called once, after both streams have ended, with `%exitCode%` (-1 when reading the output failed;
   `%process.error%` then says why). It is called when the program ends by itself or by `stop process`, not when plang
   closes it: when the goal that owns it ends, when a new value replaces it in `%!app.name%` (VariableLifetime.md),
-  on `drain app`, or when the app ends.
+  on `drain app`, or when the app ends. Once the app drains or ends (also on a stop signal, which can reach the program
+  itself first), no OnExit goal is called and `start terminal` starts nothing.
 - **`write out %x% to %bot%`** writes one line to the program's standard input and flushes it. Text is written as it
   is, any other value as one line of json. Writing to a process that has ended is an error. With `input`, standard
   input is written and closed at the start instead.
