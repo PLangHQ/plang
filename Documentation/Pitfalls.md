@@ -65,7 +65,7 @@ in how a kind of step is built reaches a step that is built after the fix.
 - **A variable with a dot inside quotes stays text.** `set %q% = "%hook.field%"` gives the text `%hook.field%`. Leave the
   quotes off: `set %q% = %hook.field%`.
 - **One line of json, for a `.jsonl` file, is `%o.NoFormatting()%` inside the text.**
-  `- append "%o.NoFormatting()%\n" to file "/log.jsonl"`. `append %o%` and `set %line% = %o.NoFormatting()%` write the
+  `- append "%o.NoFormatting()%" to file "/log.jsonl", with a new line after it`. `append %o%` and `set %line% = %o.NoFormatting()%` write the
   object over several lines.
 - **A password hash is checked with `verify`, never with `==` or in sql.** `hash password` gives a different hash each time
   (bcrypt), so `where hash = %h%` never matches: `- verify %password% against hash %stored%, write to %ok%`.
