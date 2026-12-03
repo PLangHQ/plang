@@ -143,6 +143,10 @@ GiveAccess(String path) : object
 
 Give the app access to a path outside the app folder, e.g. `give access to "/proc"`, `give access to "//etc"` (// is the root of the drive), `allow access to %folder%`. The app can then read and write under that path for the rest of the run without being asked.
 
+A path is checked where it really leads, with every link in it followed: a link inside the app folder or a granted folder
+that points somewhere else is asked about like that other place. A folder covers itself and what is under it, not a
+folder whose name starts the same (`/srv/work` does not cover `/srv/work2`).
+
 
 ### ListenToFileChange
 
