@@ -18,6 +18,9 @@ namespace PLang.Modules.TerminalModule
 	{
 		private static readonly ConcurrentDictionary<int, PlangProcess> running = new();
 		private static int processExitHooked;
+		// Set when the app drains or ends. A program that ends after that (a stop signal reaches the whole process group,
+		// so it can end by itself first) does not call its onExit goal, and no new program is started.
+		private static volatile bool ending;
 
 		private readonly StringBuilder output = new();
 		private readonly StringBuilder error = new();
@@ -78,6 +81,7 @@ namespace PLang.Modules.TerminalModule
 		/// </summary>
 		public void Start(Func<string, Task>? onLine, Func<string, Task>? onErrorLine, Func<int, Task>? onExit)
 		{
+			if (ending) throw new InvalidOperationException($"The app is ending: {Name} is not started");
 			Process.Start();
 			Id = Process.Id;
 			StartedUtc = DateTime.UtcNow;
@@ -105,7 +109,7 @@ namespace PLang.Modules.TerminalModule
 					// Both streams are read to the end and the exit code is kept: the OS handle is no longer needed.
 					Process.Dispose();
 				}
-				if (onExit != null && !closed) await onExit(ExitCode ?? -1);
+				if (onExit != null && !closed && !ending) await onExit(ExitCode ?? -1);
 			});
 		}
 
@@ -208,6 +212,7 @@ namespace PLang.Modules.TerminalModule
 		/// <summary>Closes every running process when the app drains or ends; returns how many were closed.</summary>
 		public static int CloseAll()
 		{
+			ending = true;
 			int count = 0;
 			foreach (var process in running.Values)
 			{

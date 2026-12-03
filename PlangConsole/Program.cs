@@ -77,6 +77,8 @@ if (runtime)
 		if (Interlocked.Exchange(ref shuttingDown, 1) == 1) return;
 
 		Console.WriteLine("Shutdown signal received, stopping...");
+		// Before anything else: the signal may reach the programs too, and an onExit goal must not start new ones.
+		PLang.Modules.TerminalModule.PlangProcess.CloseAll();
 		engine.KeepAliveRegistry.Clear();
 
 		Task.Run(async () =>
