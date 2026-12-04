@@ -466,7 +466,7 @@ namespace PLang.Runtime
 		}
 
 		/// <summary>The name in the app's memory stack that a write to %!app.name% goes to, or null when it is not one.</summary>
-		private static string? AppVariableName(string key)
+		public static string? AppVariableName(string key)
 		{
 			if (!key.StartsWith(AppVariable + ".", StringComparison.OrdinalIgnoreCase)) return null;
 			return key[(AppVariable.Length + 1)..];

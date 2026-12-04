@@ -197,7 +197,7 @@ namespace PLang.Modules.IrohModule
 			var listener = new IrohListener(keyName, endpoint!.Id, endpoint.Ticket());
 			RemoveOldReceivedFiles(fileSystem.RootDirectory);
 
-			var engineRef = RootEngine(engine);
+			var engineRef = IncomingCall.RootEngine(engine);
 			var accessorRef = contextAccessor;
 			var rootPath = fileSystem.RootDirectory;
 			var callingGoal = goal;
@@ -263,7 +263,7 @@ namespace PLang.Modules.IrohModule
 				AddPeer(peer);
 				KeepAlive(connection, PeerKeepAliveKind + connection.Id, "iroh connection to " + target);
 
-				var engineRef = RootEngine(engine);
+				var engineRef = IncomingCall.RootEngine(engine);
 				var accessorRef = contextAccessor;
 				var rootPath = fileSystem.RootDirectory;
 				var callingGoal = goal;
@@ -316,28 +316,9 @@ namespace PLang.Modules.IrohModule
 			}
 		}
 
-		private static IEngine RootEngine(IEngine engine)
-		{
-			while (engine.ParentEngine != null) engine = engine.ParentEngine;
-			return engine;
-		}
-
-		/// <summary>
-		/// A command from a peer (or the end of its connection) runs on a context of its own, on the app's root engine. Not on
-		/// the context of the step that connected or listened: that may be a "dont wait" or scheduled run whose context is gone
-		/// when the next command comes, and every command was then declined with "No frame on CallStack".
-		/// </summary>
-		private static void UseCommandContext(IEngine engineRef, IPLangContextAccessor accessorRef, Goal? callingGoal, GoalStep? callingStep)
-		{
-			var context = new PLangContext(MemoryStack.New(engineRef.Container, engineRef), engineRef, ExecutionMode.Console);
-			context.CallingStep = callingStep;
-			if (callingGoal != null) context.CallStack.EnterGoal(callingGoal);
-			accessorRef.Current = context;
-		}
-
 		private async Task RunClosed(GoalToCallInfo onClosed, IrohPeer peer, IEngine engineRef, IPLangContextAccessor accessorRef, string rootPath, Goal? callingGoal, GoalStep? callingStep)
 		{
-			UseCommandContext(engineRef, accessorRef, callingGoal, callingStep);
+			IncomingCall.UseContext(engineRef, accessorRef, callingGoal, callingStep);
 			var parameters = new Dictionary<string, object?>(onClosed.Parameters) { ["peer"] = peer };
 			// The peer or the network closed it: a run from outside, with nobody's identity.
 			using var origin = RunOrigin.External(null);
@@ -518,7 +499,7 @@ namespace PLang.Modules.IrohModule
 		/// </summary>
 		private async Task HandleStream(IrohStream stream, IrohConnection connection, IrohPeer? connectedPeer, IrohEndpoint endpoint, GoalToCallInfo onIncoming, IEngine engineRef, IPLangContextAccessor accessorRef, string rootPath, Goal? callingGoal, GoalStep? callingStep, PeerHandlers peerHandlers)
 		{
-			UseCommandContext(engineRef, accessorRef, callingGoal, callingStep);
+			IncomingCall.UseContext(engineRef, accessorRef, callingGoal, callingStep);
 			TellAnswer answer;
 			string? receivedFolder = null;
 			try
@@ -674,7 +655,7 @@ namespace PLang.Modules.IrohModule
 
 			if (run.Error is Return ret)
 			{
-				return (new TellAnswer(true, ReturnValue(ret), null, 200), receivedFolder);
+				return (new TellAnswer(true, IncomingCall.ReturnValue(ret), null, 200), receivedFolder);
 			}
 			if (run.Error != null) return (TellAnswer.Failed(run.Error), receivedFolder);
 
@@ -817,14 +798,6 @@ namespace PLang.Modules.IrohModule
 		{
 			using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
 			return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream)).ToLowerInvariant();
-		}
-
-		private static object? ReturnValue(Return ret)
-		{
-			var values = ret.ReturnVariables;
-			if (values == null || values.Count == 0) return null;
-			if (values.Count == 1) return values[0].Value;
-			return values.ToDictionary(p => p.Name, p => p.Value);
 		}
 
 		public record TellRequest(string Signature, string Payload);

@@ -132,6 +132,8 @@ namespace PLang.Runtime
 			int irohClosed = await CloseIroh();
 			// Programs started with `start process` belong to this process; the one taking over starts its own.
 			Modules.TerminalModule.PlangProcess.CloseAll();
+			// The pipe files stay: the process taking over has made its own at the same path, or makes it when it starts.
+			Modules.PipeModule.Program.CloseAll(removeFiles: false);
 
 			var stopsDone = Task.WhenAll(stops);
 
@@ -167,7 +169,7 @@ namespace PLang.Runtime
 				Modules.WebserverModule.Program.ForgetListener(properties);
 				registry.Remove(properties, entry.Kind, dispose: false);
 			}
-			foreach (var entry in registry.GetSnapshot().Where(p => p.Kind.StartsWith(IrohListenKindPrefix)))
+			foreach (var entry in registry.GetSnapshot().Where(p => p.Kind.StartsWith(IrohListenKindPrefix) || p.Kind.StartsWith(Modules.PipeModule.Program.KeepAliveKindPrefix)))
 			{
 				registry.Remove(entry.Instance, entry.Kind, dispose: false);
 			}

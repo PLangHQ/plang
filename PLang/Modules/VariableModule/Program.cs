@@ -239,7 +239,10 @@ namespace PLang.Modules.VariableModule
 			var returnValues = new List<ObjectValue>();
 			var properties = new Properties();
 
-			var propertyVars = variables.Where(p => p.Key.StartsWith("!"));
+			// A name starting with ! is a property, except %!app.name%, which is a variable of the app.
+			static bool IsProperty(string key) => key.StartsWith("!") && MemoryStack.AppVariableName(key) == null;
+
+			var propertyVars = variables.Where(p => IsProperty(p.Key));
 			foreach (var property in propertyVars)
 			{
 				var value = memoryStack.LoadVariables(property.Value);
@@ -250,7 +253,7 @@ namespace PLang.Modules.VariableModule
 				}
 			}
 
-			var vars = variables.Where(p => !p.Key.StartsWith("!"));
+			var vars = variables.Where(p => !IsProperty(p.Key));
 			foreach (var variable in vars)
 			{
 				if (variable.Value is string str && VariableHelper.IsVariable(str))
