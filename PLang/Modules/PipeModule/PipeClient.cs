@@ -1,4 +1,5 @@
 using System.IO.Pipes;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace PLang.Modules.PipeModule
@@ -47,29 +48,51 @@ namespace PLang.Modules.PipeModule
 		}
 
 		/// <summary>
-		/// Opening a pipe for writing waits until it has a reader. A pipe file left by an app that stopped has none, so after the
-		/// timeout its read end is opened here, which lets that open return, and nobody listens.
+		/// Opening a pipe for writing waits until it has a reader. A pipe file left by an app that was killed has none: opened
+		/// without waiting, it answers ENXIO at once, and nobody listens. When the app goes away between that and the open
+		/// below, the open waits until the timeout; then its read end is opened here, which lets that open return.
 		/// </summary>
 		[System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
 		private static async Task Send(string path, string line, TimeSpan timeout)
 		{
-			var open = Task.Run(() => File.OpenHandle(path, FileMode.Open, FileAccess.Write));
-			if (await Task.WhenAny(open, Task.Delay(timeout)) != open)
+			int probe = open(path, WriteOnly | (OperatingSystem.IsMacOS() ? MacNonBlock : LinuxNonBlock));
+			if (probe < 0)
+			{
+				int error = Marshal.GetLastPInvokeError();
+				if (error == NoReader) throw new IOException($"Nobody listens on the named pipe {path}");
+				throw new IOException($"The named pipe {path} could not be opened: {Marshal.GetPInvokeErrorMessage(error)}");
+			}
+			close(probe);
+
+			var opening = Task.Run(() => File.OpenHandle(path, FileMode.Open, FileAccess.Write));
+			if (await Task.WhenAny(opening, Task.Delay(timeout)) != opening)
 			{
 				try
 				{
 					using var readEnd = File.OpenHandle(path, FileMode.Open, FileAccess.Read);
-					(await open).Dispose();
+					(await opening).Dispose();
 				}
 				catch { }
 				throw new IOException($"Nobody listens on the named pipe {path}");
 			}
-			using var handle = await open;
+			using var handle = await opening;
 			using var pipe = new FileStream(handle, FileAccess.Write, 1);
 			if (pipe.CanSeek) throw new IOException($"{path} is a file, not a named pipe");
 			// One write: a line under 4 KB is not mixed with lines other callers write at the same time.
 			await pipe.WriteAsync(Encoding.UTF8.GetBytes(line + "\n"));
 		}
+
+		private const int WriteOnly = 1;
+		private const int LinuxNonBlock = 0x800;
+		private const int MacNonBlock = 0x4;
+		/// <summary>ENXIO: a pipe opened for writing without waiting has no reader.</summary>
+		private const int NoReader = 6;
+
+		[DllImport("libc", SetLastError = true)]
+		private static extern int open(string path, int flags);
+
+		[DllImport("libc")]
+		private static extern int close(int fd);
 
 		[System.Runtime.Versioning.SupportedOSPlatform("windows")]
 		private static async Task<string> CallWindows(string name, string line, TimeSpan timeout)

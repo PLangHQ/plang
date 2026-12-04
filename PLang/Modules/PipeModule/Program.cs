@@ -20,6 +20,8 @@ namespace PLang.Modules.PipeModule
 	{
 		public const string KeepAliveKindPrefix = "pipe-listen-";
 		public const string NotListeningKey = "PipeNotListening";
+		public const string NotSignedKey = "NotSigned";
+		public const string SignatureInvalidKey = "SignatureInvalid";
 
 		/// <summary>The pipes this app listens on, by their address (the pipe file, or the pipe name on Windows).</summary>
 		private static readonly ConcurrentDictionary<string, PipeListener> Listeners = new();
@@ -185,17 +187,17 @@ namespace PLang.Modules.PipeModule
 				SignedMessage? signed;
 				try { signed = JsonConvert.DeserializeObject<SignedMessage>(call.Signature); }
 				catch (JsonException) { signed = null; }
-				if (signed == null) return PipeAnswer.Failed("Declined: the signature could not be read", null, 401);
+				if (signed == null) return PipeAnswer.Failed("Declined: the signature could not be read", SignatureInvalidKey, 401);
 
 				var (verified, error) = await signingService.VerifySignature(signed, null, call.Payload);
-				if (error != null || verified == null) return PipeAnswer.Failed("Declined: " + (error?.Message ?? "the signature is not valid"), null, 401);
+				if (error != null || verified == null) return PipeAnswer.Failed("Declined: " + (error?.Message ?? "the signature is not valid"), SignatureInvalidKey, 401);
 				identity = verified.Identity?.ToString();
-				if (string.IsNullOrWhiteSpace(identity)) return PipeAnswer.Failed("Declined: the call has no identity", null, 401);
-				if (call.To != address) return PipeAnswer.Failed("Declined: the call was signed for another pipe", null, 403);
+				if (string.IsNullOrWhiteSpace(identity)) return PipeAnswer.Failed("Declined: the call has no identity", SignatureInvalidKey, 401);
+				if (call.To != address) return PipeAnswer.Failed("Declined: the call was signed for another pipe", SignatureInvalidKey, 403);
 			}
 			else if (!withoutIdentity)
 			{
-				return PipeAnswer.Failed("Declined: the call is not signed. This pipe takes calls signed with an identity (`tell named pipe ... to X` signs them)", null, 401);
+				return PipeAnswer.Failed("Declined: the call is not signed. This pipe takes calls signed with an identity (`tell named pipe ... to X` signs them)", NotSignedKey, 401);
 			}
 			if (string.IsNullOrEmpty(call.Goal)) return PipeAnswer.Failed("No goal in the call: {\"goal\": \"...\", \"params\": {...}}", null, 400);
 
