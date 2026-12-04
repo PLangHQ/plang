@@ -50,7 +50,7 @@ the column spells out the ambiguous ones.
 | [MockModule](./MockModule.md) | `[mock]` | 1 | Mock other modules. Code should start with `mock XXX` where XXX would be the module, each mock needs to call a goal that will perform the mocking Example `mock ... |
 | [OptionsModule](./OptionsModule.md) | `[options]` | 1 | Set options for the code. Only set the options that are defined by user |
 | [OutputModule](./OutputModule.md) | `[output]` | 7 | Send a value or text to the user, and ask the user a question with either text or a template file. A step that starts with `write out`, `write to output` or `as... |
-| [PipeModule](./PipeModule.md) | `[pipe]` | 2 | Let programs on the same machine, e.g. a bash script, call goals of this running app over a named pipe (also called a local socket): `start listening on named p... |
+| [PipeModule](./PipeModule.md) | `[pipe]` | 3 | Apps on the same machine call each other's goals over a named pipe (also called a local socket): listen with `start listening on named pipe "/ra.in", on incomin... |
 | [PlangModule](./PlangModule.md) | `[plang]` | 25 | get apps available, compiles plang code, gets goals and steps from .goal files, method descriptions and class scheme. Runtime Engine for plang, can run goal and... |
 | [PythonModule](./PythonModule.md) | `[python]` | 1 | Runs python scripts. Parameters can be passed to the python process |
 | [ScheduleModule](./ScheduleModule.md) | `[schedule]` | 6 | Wait, Sleep and time delay. Schedule a goal to be called repeatedly ('every 45 seconds', 'every 5 minutes', 'every day at 8am'), interval and cron scheduler |
@@ -347,7 +347,7 @@ the column spells out the ambiguous ones.
 | KeepAlive | [EnvironmentModule](./EnvironmentModule.md) | `KeepAlive(String message = App KeepAlive) : object` |
 | Listen | [IrohModule](./IrohModule.md) | `Listen(PLang.Models.GoalToCallInfo onIncoming = null, String keyName = default, Boolean useRelay = True, Int32 port = 0, PLang.Models.GoalToCallInfo onClosed = null, PLang.Models.GoalToCallInfo onOutput = null, PLang.Models.GoalToCallInfo onAsk = null) : PLang.Modules.IrohModule.Program+IrohListener` |
 | Listen | [MessageModule](./MessageModule.md) | `Listen(PLang.Models.GoalToCallInfo goalName, String contentVariableName = content, String senderVariableName = sender, String eventVariableName = __NosrtEventKey__, Nullable<DateTimeOffset> listenFromDateTime = null, String[] onlyMessageFromSenders = null) : object` |
-| Listen | [PipeModule](./PipeModule.md) | `Listen(String name, PLang.Models.GoalToCallInfo onIncoming = null) : String` |
+| Listen | [PipeModule](./PipeModule.md) | `Listen(String name, PLang.Models.GoalToCallInfo onIncoming = null, Boolean withoutIdentity = False) : String` |
 | ListenToApprovalEventOnSmartContract | [BlockchainModule](./BlockchainModule.md) | `ListenToApprovalEventOnSmartContract(String contractAddressOrSymbol, PLang.Models.GoalToCallInfo goalToCall, String subscriptIdVariableName = subscriptionId) : object` |
 | ListenToApprovalForAllEventOnSmartContract | [BlockchainModule](./BlockchainModule.md) | `ListenToApprovalForAllEventOnSmartContract(String contractAddressOrSymbol, PLang.Models.GoalToCallInfo goalToCall, String subscriptIdVariableName = subscriptionId) : object` |
 | ListenToBlock | [BlockchainModule](./BlockchainModule.md) | `ListenToBlock(PLang.Models.GoalToCallInfo callGoal, String subcriptionId = subscriptionId, PLang.Models.GoalToCallInfo callGoalOnUnsubscribe = null) : object` |
@@ -544,6 +544,7 @@ the column spells out the ambiguous ones.
 | SymbolOnSmartContract | [BlockchainModule](./BlockchainModule.md) | `SymbolOnSmartContract(String contractAddressOrSymbol) : Object` |
 | TakeScreenshotOfWebsite | [WebCrawlerModule](./WebCrawlerModule.md) | `TakeScreenshotOfWebsite(String saveToPath, Boolean overwrite = False, String cssSelector = null) : object` |
 | Tell | [IrohModule](./IrohModule.md) | `Tell(PLang.Modules.IrohModule.Program+IrohPeer peer, String goalName, Dictionary<String, Object> parameters = null, String file = null, Int32 timeoutInSeconds = 60, Int32 expiresInSeconds = 120) : Object` |
+| Tell | [PipeModule](./PipeModule.md) | `Tell(String name, String goalName, Dictionary<String, Object> parameters = null, Boolean withoutIdentity = False, Int32 timeoutInSeconds = 60) : Object` |
 | TellById | [IrohModule](./IrohModule.md) | `TellById(String peerId, String goalName, Dictionary<String, Object> parameters = null, String file = null, Int32 timeoutInSeconds = 60, Int32 expiresInSeconds = 120) : Object` |
 | TextToSpeech | [SpeechModule](./SpeechModule.md) | `TextToSpeech(String text, String filePath, String language = null, String voice = null, String style = null, String model = null, String apiKey = null) : PLang.Modules.SpeechModule.SpeechResult` |
 | Throw | [ThrowErrorModule](./ThrowErrorModule.md) | `Throw(Object message, String key = UserDefinedError, Int32 statusCode = 400, String fixSuggestion = null, String helpfullLinks = null) : object` |
@@ -594,7 +595,7 @@ the column spells out the ambiguous ones.
 
 ## Gaps
 
-6 modules and 249 of 516 methods carry no
+6 modules and 249 of 517 methods carry no
 `[Description]`, so the builder has nothing but the name to match a step against. Those are the
 ones the llm guesses at, and the ones worth writing first.
 
