@@ -54,7 +54,7 @@ A client in bash, with no program but `mkfifo` and `rm`:
 #!/bin/bash
 # ra <Goal> [json params]
 p=/srv/app/ra.in; params=${2:-'{}'}; r=$p.reply/$$.$RANDOM; mkfifo -m 600 "$r"
-printf '{"goal":"%s","params":%s,"reply":"%s"}\n' "$1" "$params" "$r" > "$p"
+printf '{"goal":"%s","params":%s,"reply":"%s"}\n' "$1" "$params" "$r" 1<> "$p"
 IFS= read -r -t 60 answer <> "$r"; rm -f "$r"
 printf '%s\n' "${answer:-{\"error\":\"no answer\"\}}"
 [[ -n $answer && $answer != '{"error"'* ]]
@@ -63,6 +63,9 @@ printf '%s\n' "${answer:-{\"error\":\"no answer\"\}}"
 ```bash
 ra Add '{"a":2,"b":3}'     # 5
 ```
+
+Both pipes are opened with `<>`, so neither open waits. With `> "$p"` a call waits forever when the app was killed and
+its pipe is still there, because nobody reads it; with `1<> "$p"` it gets `{"error":"no answer"}` after the timeout.
 
 A request that is not json is ignored and gets no answer, so a client reads with a timeout (`read -t`). Keep a request
 line under 4 KB: such a line is written whole even when many callers write at once.
