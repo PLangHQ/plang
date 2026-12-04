@@ -59,8 +59,9 @@ was killed is made again when the app starts; it is removed when the app stops.
 
 A caller writes one line of json to the pipe and reads the answer, one line, from a pipe of its own. It makes that pipe in
 the folder `<pipe>.reply` (`/ra.in` answers in `ra.in.reply/`), which the app makes with mode 700. The app writes only
-to a pipe directly in that folder: not to a link, a file, or a path outside it. When nobody reads the answer within 10
-seconds it is dropped.
+to a pipe directly in that folder: not to a link, a file, or a path outside it. `reply` is a full path: a relative one
+(`./ra.in.reply/4711`) is refused, and the caller gets no answer. When nobody reads the answer within 10 seconds it is
+dropped.
 
 A signed call (what `tell named pipe` writes); the payload holds the call and the pipe it is for, the signature signs it:
 
