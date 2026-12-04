@@ -37,6 +37,8 @@ The question is asked only when someone can answer it.
   is asked and nothing is stored.
 - **At the command line with stdin closed** (a script, `< /dev/null`), or when the answer is empty, it is the same error,
   `MissingSetting`. Nothing is stored. A row stored empty counts as missing.
+- **Setting it to nothing** (`set %Settings.X% = %empty%`, or `write to %Settings.X%` from a call that gave null) is the
+  same error, `MissingSetting`, and the stored value stays as it was.
 
 An error handler can get the value from somewhere else (a vault, a file) and run the step again:
 
