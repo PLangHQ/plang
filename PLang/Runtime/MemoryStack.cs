@@ -1155,7 +1155,7 @@ namespace PLang.Runtime
 
 			if (key.StartsWith("Settings."))
 			{
-				string settingKey = key.ToLower().Replace("%", "").Replace("settings.", "");
+				string settingKey = key.Substring("Settings.".Length).Replace("%", "");
 				settings.Set(typeof(Settings), settingKey, value);
 				return;
 			}

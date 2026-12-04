@@ -278,7 +278,9 @@ CREATE TABLE IF NOT EXISTS Settings (
 		{
 			using (IDbConnection connection = new SqliteConnection(DataSource))
 			{				
-				var result = connection.QueryFirstOrDefault<dynamic>("SELECT * FROM Settings WHERE [ClassOwnerFullName]=@ClassOwnerFullName AND [Key]=@Key",
+				// Keys match ignoring case, as in Get: a key set as "openaikey" replaces "OpenAiKey" instead of adding a
+				// second row that Get never reads.
+				var result = connection.QueryFirstOrDefault<dynamic>("SELECT * FROM Settings WHERE [ClassOwnerFullName]=@ClassOwnerFullName AND [Key]=@Key COLLATE NOCASE",
 					new { setting.ClassOwnerFullName, setting.Key });
 				if (result == null)
 				{
@@ -287,7 +289,7 @@ CREATE TABLE IF NOT EXISTS Settings (
 						new { setting.AppId, setting.ClassOwnerFullName, setting.ValueType, setting.Key, setting.Value, setting.SignatureData, setting.Created });
 				} else
 				{
-					connection.Execute(@"UPDATE Settings SET Value=@Value, SignatureData=@SignatureData WHERE [ClassOwnerFullName]=@ClassOwnerFullName AND [Key]=@Key",
+					connection.Execute(@"UPDATE Settings SET Value=@Value, SignatureData=@SignatureData WHERE [ClassOwnerFullName]=@ClassOwnerFullName AND [Key]=@Key COLLATE NOCASE",
 						new { setting.ClassOwnerFullName, setting.Key, setting.Value, setting.SignatureData });
 				}				
 			}

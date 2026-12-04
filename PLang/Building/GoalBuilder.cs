@@ -165,17 +165,6 @@ namespace PLang.Building
 			// answer for builds on its own exactly as before.
 			await stepBuilder.PrefetchInstructions(goal, indexesToPrefetch);
 
-			// Reads the answer the prefetch above already has, and only asks for itself when it has
-			// none: a goal whose steps were all already built, or a prefetch that did not run.
-			(goal, var error) = await CreateDescriptionForGoal(goal, oldGoal);
-			if (error != null)
-			{
-				var result = await eventRuntime.RunGoalErrorEvents(goal, 0, error, true);
-				if (result.Error != null) return new GoalBuilderError(result.Error, goal, ContinueBuild: false);
-
-				return await BuildGoal(container, goal, context, errorCount, goalIndex);
-			}
-
 			var failedIndexes = new HashSet<int>();
 			var stepsBuildStart = DateTime.UtcNow;
 
@@ -225,6 +214,20 @@ namespace PLang.Building
 						groupedBuildErrors.Add(buildStepError);
 					}
 				}
+			}
+
+			// Reads the answer the prefetch above already has, and only asks for itself when it has
+			// none: a goal whose steps were all already built, or a prefetch that did not run. It is
+			// asked after the steps, which do not read it, so a request that fails for every step (a
+			// missing llm key) fails on a step first, where the app's `on step error` builder event
+			// gets it.
+			(goal, var error) = await CreateDescriptionForGoal(goal, oldGoal);
+			if (error != null)
+			{
+				var result = await eventRuntime.RunGoalErrorEvents(goal, 0, error, true);
+				if (result.Error != null) return new GoalBuilderError(result.Error, goal, ContinueBuild: false);
+
+				return await BuildGoal(container, goal, context, errorCount, goalIndex);
 			}
 
 			logger.LogDebug($" - Cleanup and injections - {stopwatch.ElapsedMilliseconds}");
@@ -455,6 +458,8 @@ namespace PLang.Building
 				else
 				{
 					handled = await eventRuntime.RunOnErrorStepEvents(buildStepError, goal, step, isBuilder: true);
+					// `retry` keeps its request in the run's state (GoalRuntimeState), on the step itself only outside a run.
+					if (GoalRuntimeState.TakeRetry(step) | (buildStepError.Step != null && GoalRuntimeState.TakeRetry(buildStepError.Step))) step.Retry = true;
 					if (step.Retry || buildStepError.Step?.Retry == true) fixedCauses.Add(cause);
 				}
 			}

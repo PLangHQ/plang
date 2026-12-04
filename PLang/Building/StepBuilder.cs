@@ -202,6 +202,14 @@ public class StepBuilder : IStepBuilder
 
 	private async Task<IBuilderError?> HandleAskUser(AskUserError mse, Goal goal, int stepIndex, List<string> excludeModules)
 	{
+		// A missing setting is asked like every other one; when it gets no value it is the step's error, with key
+		// MissingSetting, so the app's `on step error` builder event can set it and retry.
+		if (mse is MissingSettingsException missingSetting)
+		{
+			var settingError = await MissingSettingsHelper.HandleMissingSetting(engine, context, missingSetting);
+			if (settingError != null) return new StepBuilderError(settingError.Message, goal.GoalSteps[stepIndex], Key: settingError.Key, StatusCode: settingError.StatusCode, Retry: false);
+			return await BuildStep(goal, stepIndex, excludeModules);
+		}
 		try
 		{
 			Console.WriteLine(mse.Message);

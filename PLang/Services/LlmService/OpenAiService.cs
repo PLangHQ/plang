@@ -120,14 +120,20 @@ namespace PLang.Services.OpenAi
 			// settings repository to the shared store and back, process wide state that parallel goal
 			// builds interleaved, so the key was found or missed depending on timing. Only when both
 			// miss is the user asked, and the answer lands in the app settings.
-			var bearer = settings.GetOrDefault<string>(this.GetType(), settingKey, "");
+			// The key is the app setting %Settings.OpenAiKey% (InceptionKey, PoolsideKey), so `set %Settings.OpenAiKey% = ...`
+			// is the key used. A key saved by an older runtime is in the service's own line, read after it.
+			var bearer = settings.GetOrDefault<string>(typeof(SettingsService.Settings), settingKey, "");
+			if (string.IsNullOrEmpty(bearer))
+			{
+				bearer = settings.GetOrDefault<string>(this.GetType(), settingKey, "");
+			}
 			if (string.IsNullOrEmpty(bearer) && !string.IsNullOrEmpty(appId))
 			{
 				bearer = settings.GetShared<string>(appId, this.GetType(), settingKey);
 			}
 			if (string.IsNullOrEmpty(bearer))
 			{
-				bearer = settings.Get(this.GetType(), settingKey, "", $"Type in API key for LLM service ({settingKey} was not found in this app's settings or the shared settings)");
+				bearer = settings.Get(typeof(SettingsService.Settings), settingKey, "", $"Type in API key for LLM service ({settingKey} was not found in this app's settings or the shared settings)");
 			}
 			return bearer;
 		}

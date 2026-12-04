@@ -183,7 +183,8 @@ namespace PLang.Services.SettingsService
 			try
 			{
 				var obj = JsonConvert.DeserializeObject<T>(setting.Value);
-				if (obj == null)
+				// A setting saved empty has no value: it is asked for (or is a MissingSetting error) like one never saved.
+				if (obj == null || (obj is string text && text.Length == 0))
 				{
 					throw new MissingSettingsException(callingType, type, key, defaultValue, explain, SetInternal);
 				}

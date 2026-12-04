@@ -14,7 +14,8 @@ namespace PLang.Exceptions
 		private readonly string type;
 		private readonly string key;
 		private readonly object defaultValue;
-		public string Key { get { return key; } }	
+		public string Key { get { return key; } }
+		public Type CallingType { get { return callingType; } }
 
 		public object DefaultValue { get { return defaultValue; } }	
 		public MissingSettingsException(Type callingType, string type, string key, object defaultValue, string explain, Action<Type, string, string, object> callback) : base(explain, CreateAdapter(callback)) {

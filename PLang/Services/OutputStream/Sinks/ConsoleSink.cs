@@ -40,7 +40,13 @@ public sealed class ConsoleSink : IOutputSink
 		Console.WriteLine($"[Ask] {a.Content}");
 		Console.ResetColor();
 		Console.Write("> ");
-		var raw = Console.ReadLine() ?? string.Empty;
+		// null is the end of the input (closed, or /dev/null): nobody is there to answer, which is not an empty answer.
+		var raw = Console.ReadLine();
+		if (raw == null)
+		{
+			Console.WriteLine();
+			return (null, new Error($"Nobody can answer at the terminal, its input is closed: {a.Content}", Key: "CannotAsk", StatusCode: 500));
+		}
 		return (raw, null);
 	}
 

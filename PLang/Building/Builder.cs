@@ -266,11 +266,8 @@ namespace PLang.Building
 
 				if (ex is MissingSettingsException mse)
 				{
-					var (answer, askError) = await AskUser.GetAnswer(engine, context, mse.Message);
-					if (askError != null) return [new BuilderError(askError)];
-
-					askError = await mse.InvokeCallback(answer);
-					if (askError != null) return [new BuilderError(askError)];
+					var settingError = await MissingSettingsHelper.HandleMissingSetting(engine, context, mse);
+					if (settingError != null) return [new BuilderError(settingError, false)];
 
 					return await Start(container, context);
 				}
