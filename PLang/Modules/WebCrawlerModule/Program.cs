@@ -452,7 +452,8 @@ namespace PLang.Modules.WebCrawlerModule
 			}
 			this.engine.Name = url;
 
-			if (!url.StartsWith("http"))
+			// A url without a scheme ("example.com/x") is a web address; one with a scheme (http, file, data, about) is used as written.
+			if (!url.Contains("://") && !url.StartsWith("data:", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("about:", StringComparison.OrdinalIgnoreCase))
 			{
 				url = "https://" + url;
 			}
