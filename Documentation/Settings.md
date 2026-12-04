@@ -33,11 +33,34 @@ To change or remove a key, you will need to open the `.db/system.sqlite` databas
 The question is asked only when someone can answer it.
 
 - **In a web request, a scheduled job or a goal called with `dont wait`** a missing setting is an error, `MissingSetting` (500):
-  "The setting production.X has no value". The step stops, and the error goes to the app's error handler like any other. Nothing
+  "The setting X has no value". The step stops, and the error goes to the app's error handler like any other. Nothing
   is asked and nothing is stored.
-- **At the command line with stdin closed** (a script, `< /dev/null`) the question gets an empty answer: the step goes on with an
-  empty value, the run does not fail, and an empty row is stored, so the setting looks "set" from then on. A real value has to
-  overwrite it later.
+- **At the command line with stdin closed** (a script, `< /dev/null`), or when the answer is empty, it is the same error,
+  `MissingSetting`. Nothing is stored. A row stored empty counts as missing.
+
+An error handler can get the value from somewhere else (a vault, a file) and run the step again:
+
+```plang
+- get https://api.example.com/servers, headers {"Authorization": "Bearer %Settings.ApiToken%"}, write to %servers%
+    on error key: MissingSetting, call LoadToken, retry
+
+LoadToken
+- ...get the token, write to %token%
+- set %Settings.ApiToken% = %token%
+```
+
+The same works while building. A missing llm key fails the step being built with `MissingSetting`, and the app's builder
+event (`events/BuilderEvents.goal`) can set it and build the step again:
+
+```plang
+BuilderEvents
+- on step error, key: "MissingSetting", call /events/Builder/SetKey
+
+SetKey
+- read file "/.secrets/openai.txt", write to %key%
+- set %Settings.OpenAiKey% = %key%
+- retry
+```
 
 A setting that may be absent gets a default in the step. Then nothing is asked and nothing is stored, wherever it runs:
 
@@ -89,11 +112,12 @@ anything else is an error.
 A copy of the production `system.sqlite` has `production.` rows only, so a test instance that runs as `dev` finds none of them. Run a
 test instance with the same environment as production.
 
-## Two different rows can share a name
+## The llm key is `%Settings.OpenAiKey%`
 
-`%Settings.OpenAiKey%` is a row owned by the settings class. The runtime's own llm service reads its own row, owned by the service,
-under the same key name. Setting one does not change the other. To block or replace the key for `[llm]` steps, change the service's
-row, not only `%Settings.OpenAiKey%`.
+The key the build and `[llm]` steps use with `--llmservice=openai` is `%Settings.OpenAiKey%` (`InceptionKey`, `PoolsideKey` for
+those services). `set %Settings.OpenAiKey% = ...` changes the key the llm service uses, and an answer to the question is stored
+there. A key stored by an older runtime is in a row of the service's own (`PLang.Services.OpenAi.OpenAiService`); it is used
+only while `%Settings.OpenAiKey%` has no value.
 
 ## The setup ledger lives here too
 
