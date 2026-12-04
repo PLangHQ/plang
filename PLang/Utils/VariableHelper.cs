@@ -775,6 +775,12 @@ namespace PLang.Utils
 						variables.Add(ObjectValue.Nullable(variable));
 						continue;
 					}
+					// %Settings.Name.Length%: what follows the name is read from the setting's value, as on any variable.
+					if (!SettingsVariableRegex.IsMatch(variable) && !SettingsGetRegex.IsMatch(variable))
+					{
+						variables.Add(memoryStack.GetObjectValue(variable));
+						continue;
+					}
 					LoadSetting(variables, variable, content);
 
 					continue;

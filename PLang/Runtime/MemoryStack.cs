@@ -431,6 +431,11 @@ namespace PLang.Runtime
 			objectValue = GetFromContext(keyPath);
 			if (objectValue != null) return objectValue;
 
+			if (keyPath.VariableName.Equals("Settings", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(keyPath.Path))
+			{
+				return GetSetting(variableName);
+			}
+
 			if (string.IsNullOrEmpty(keyPath.Path))
 			{
 				return ObjectValue.Nullable(keyPath.VariableName, initiate);
@@ -664,11 +669,6 @@ namespace PLang.Runtime
 				plan.ObjectValue = plan.MathPlan.Execute(plan.ObjectValue);
 			}
 
-			if (plan.VariableName.Equals("settings", StringComparison.OrdinalIgnoreCase) && plan.Calls.Count > 0)
-			{
-				var value = settings.Get<string>(typeof(Settings), plan.Calls[0], "", $"What is settings for {plan.Calls[0]}:");
-				return new ObjectValue(key, value, typeof(string), null);
-			}
 			if (!plan.ObjectValue.Initiated)
 			{
 				return plan.ObjectValue;
@@ -681,19 +681,36 @@ namespace PLang.Runtime
 				objectValue = ApplyJsonPath(objectValue, plan);
 			}
 
-			foreach (var call in plan.Calls)
+			return ApplyCalls(objectValue, plan.Calls, plan.VariableName);
+		}
+
+		private ObjectValue ApplyCalls(ObjectValue objectValue, IEnumerable<string> calls, string variableName)
+		{
+			foreach (var call in calls)
 			{
 				if (call.Contains("("))
 				{
-					objectValue = ExecuteMethod(objectValue, call, plan.VariableName);
+					objectValue = ExecuteMethod(objectValue, call, variableName);
 				}
 				else
 				{
-					objectValue = ExecuteProperty(objectValue, call, plan.VariableName);
+					objectValue = ExecuteProperty(objectValue, call, variableName);
 				}
 			}
-
 			return objectValue;
+		}
+
+		// %Settings.Name% is the setting Name, asked for when it has none; what follows the name (%Settings.Name.Length%)
+		// is read from its value like from any variable.
+		private ObjectValue GetSetting(string variableName)
+		{
+			var key = Clean(variableName);
+			var plan = GetVariableExecutionPlan(variableName, key, false);
+			var name = plan.Calls[0];
+			var value = settings.Get<string>(typeof(Settings), name, "", $"What is settings for {name}:");
+			var result = ApplyCalls(new ObjectValue(key, value, typeof(string), null), plan.Calls.Skip(1), plan.VariableName);
+			// Named by the whole %Settings.Name.Length%, with no parent, so the text it is in is replaced by it.
+			return result.Initiated ? new ObjectValue(key, result.Value, result.Type, null) : result;
 		}
 
 		public VariableExecutionPlan GetVariableExecutionPlan(string originalKey, string cleanKey, bool staticVariable)
@@ -1153,9 +1170,15 @@ namespace PLang.Runtime
 				return;
 			}
 
-			if (key.StartsWith("Settings."))
+			if (key.StartsWith("Settings.", StringComparison.OrdinalIgnoreCase))
 			{
 				string settingKey = key.Substring("Settings.".Length).Replace("%", "");
+				// An empty value is no value: stored, it was read as the setting ("null" or "").
+				if (value == null || (value is string text && text.Length == 0) || (value is JValue { Type: JTokenType.Null }))
+				{
+					throw new ExceptionWrapper(new Error($"%Settings.{settingKey}% was given no value, so it was not set.",
+						Key: PLang.Utils.MissingSettingsHelper.MissingSettingKey, StatusCode: 500));
+				}
 				settings.Set(typeof(Settings), settingKey, value);
 				return;
 			}

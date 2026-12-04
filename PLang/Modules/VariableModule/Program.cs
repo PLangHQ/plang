@@ -752,7 +752,7 @@ Bad (dont use for):
 		public async Task SetSettingValue([HandlesVariableAttribute] string key, object value)
 		{
 			var settingKey = key.Substring(key.IndexOf('.') + 1).Replace("%", "");
-			settings.Set(typeof(PLang.Services.SettingsService.Settings), settingKey, value);
+			memoryStack.Put("Settings." + settingKey, value, goalStep: goalStep);
 		}
 
 		[Description("Sets a value to %Settings.XXXX% variable but only if it is not set before")]

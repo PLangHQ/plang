@@ -253,9 +253,12 @@ namespace PLang.Modules
 						return await RunFunction(function);
 					}
 
+					if (ex is ExceptionWrapper carried)
+					{
+						return (null, new ProgramError(carried.Message, goalStep, function, parameterValues, carried.Key, carried.StatusCode, ex, carried.FixSuggestion, carried.HelpfulLinks));
+					}
 					var pe = new ProgramError(ex.Message, goalStep, function, parameterValues, Exception: ex, Key: ex.GetType().FullName ?? "ProgramError");
 
-					
 					return (null, pe);
 				}
 
@@ -286,7 +289,12 @@ namespace PLang.Modules
 
 					return await RunFunction(function);
 				}
-				
+				// An error thrown as an exception (ExceptionWrapper) keeps its key and status.
+				if (ex is ExceptionWrapper carried)
+				{
+					return (null, new ProgramError(carried.Message, goalStep, function, parameterValues, carried.Key, carried.StatusCode, ex, carried.FixSuggestion, carried.HelpfulLinks));
+				}
+
 				var pe = new ProgramError(ex.Message, goalStep, function, parameterValues, Key: ex.GetType().FullName ?? "ProgramError", 500, Exception: ex);
 
 				return (null, pe);
