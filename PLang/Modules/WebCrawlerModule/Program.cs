@@ -1155,6 +1155,8 @@ return result;");
 			if (kioskMode)
 			{
 				args.Add("--kiosk");
+				// Playwright's default viewport (1280x720) resizes the window to fit it, which takes it out of kiosk.
+				options.ViewportSize = ViewportSize.NoViewport;
 			}
 			if (argumentOptions != null)
 			{
@@ -1229,6 +1231,7 @@ return result;");
 					options.DownloadsPath = fileSystem.Path.Join(fileSystem.RootDirectory, "Downloads");
 					var chromium = await playwright.Chromium.LaunchAsync(options);
 					var contextOptions = new BrowserNewContextOptions();
+					if (kioskMode) contextOptions.ViewportSize = ViewportSize.NoViewport;
 					if (hideTestingMode && !argHasUserAgent)
 					{
 						contextOptions.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36";
