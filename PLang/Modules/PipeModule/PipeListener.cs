@@ -5,19 +5,37 @@ using PLang.Utils;
 
 namespace PLang.Modules.PipeModule
 {
-	/// <summary>One call that came in on the pipe: the goal to run, its parameters, and on Linux/macOS the pipe to answer on.</summary>
-	public record PipeCall(string Goal, Dictionary<string, object?> Parameters, string? Reply)
+	/// <summary>
+	/// One call that came in on the pipe, as one line of json, in one of two forms:
+	/// signed: {"signature": "&lt;signed message&gt;", "payload": "{\"goal\": ..., \"params\": {...}, \"to\": \"&lt;pipe&gt;\"}", "reply": ...},
+	/// unsigned: {"goal": "...", "params": {...}, "reply": "..."}.
+	/// Reply is the caller's pipe to answer on (Linux/macOS). The signature is not verified here; Payload is what it signs.
+	/// </summary>
+	public record PipeCall(string Goal, Dictionary<string, object?> Parameters, string? Reply, string? Signature, string? Payload, string? To)
 	{
-		/// <summary>Reads one request line: {"goal": "...", "params": {...}, "reply": "..."}. Null when the line is not one.</summary>
+		/// <summary>Null when the line is not one of the two forms.</summary>
 		public static PipeCall? Parse(string line)
 		{
-			JObject json;
-			try { json = JObject.Parse(line); }
-			catch (JsonException) { return null; }
+			try
+			{
+				var json = JObject.Parse(line);
+				string? reply = json["reply"]?.ToString();
+				string? signature = json["signature"]?.ToString();
+				string? payload = json["payload"]?.ToString();
+				if (signature == null || payload == null) return Read(json, reply, null, null);
+				return Read(JObject.Parse(payload), reply, signature, payload);
+			}
+			catch (JsonException)
+			{
+				return null;
+			}
+		}
 
-			string goal = json["goal"]?.ToString() ?? "";
-			var parameters = (json["params"] as JObject)?.ToObject<Dictionary<string, object?>>() ?? new Dictionary<string, object?>();
-			return new PipeCall(goal.Trim(), parameters, json["reply"]?.ToString());
+		private static PipeCall Read(JObject call, string? reply, string? signature, string? payload)
+		{
+			string goal = call["goal"]?.ToString() ?? "";
+			var parameters = (call["params"] as JObject)?.ToObject<Dictionary<string, object?>>() ?? new Dictionary<string, object?>();
+			return new PipeCall(goal.Trim(), parameters, reply, signature, payload, call["to"]?.ToString());
 		}
 	}
 
@@ -38,6 +56,22 @@ namespace PLang.Modules.PipeModule
 		}
 
 		public static string Failed(IError error) => Failed(error.Message, error.Key, error.StatusCode);
+
+		/// <summary>The caller's side: an {"error", "key", "status"} answer is the other app's error, anything else the value.</summary>
+		public static (object?, IError?) Read(string answer, Building.Model.GoalStep? step, BaseBuilder.IGenericFunction? function)
+		{
+			JToken token;
+			try { token = JToken.Parse(answer); }
+			catch (JsonException) { return (null, new Errors.Runtime.ProgramError($"The answer from the pipe is not json: {answer}", step, function)); }
+
+			if (token is JObject error && error["error"] != null && error["status"] != null)
+			{
+				string? key = error["key"]?.ToString();
+				return (null, new Errors.Runtime.ProgramError(error["error"]!.ToString(), step, function,
+					Key: string.IsNullOrEmpty(key) ? "ProgramError" : key, StatusCode: error["status"]!.Value<int>()));
+			}
+			return (token is JValue value ? value.Value : token, null);
+		}
 	}
 
 	/// <summary>

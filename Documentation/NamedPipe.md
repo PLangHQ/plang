@@ -1,9 +1,11 @@
-# Named pipe: call a running app from bash
+# Named pipe: call a running app on the same machine
 
-A running plang app can take calls from programs on the same machine, such as a bash script, over a named pipe (also
-called a local socket). A call costs a few milliseconds, against about a second for starting `plang <Goal>`, and the goal
-runs in the app that is already running: its `%!app.x%` variables, its open browser and its database are there between
-calls.
+A running plang app can take calls from other plang apps and from programs such as a bash script on the same machine,
+over a named pipe (also called a local socket). A call costs a few milliseconds, against about a second for starting
+`plang <Goal>`, and the goal runs in the app that is already running: its `%!app.x%` variables, its open browser and its
+database are there between calls.
+
+As in [iroh](Iroh.md), a call is signed with the caller's identity, and the listening app decides who may run what.
 
 ## Listen
 
@@ -22,10 +24,32 @@ Add
 ```
 
 `named pipe` and `local socket` mean the same. Listening keeps the app running. `on incoming` is required: the goal gets
-`%goalName%` and `%parameters%` and declines by throwing an error; otherwise the goal runs with the parameters. A call
-has no `%Identity%`. Calls run at the same time.
+`%Identity%` (who signed the call), `%goalName%` and `%parameters%` and declines by throwing an error; otherwise the
+goal runs with the parameters and `%Identity%`. Calls run at the same time.
+
+A call must be signed. An unsigned call is declined (401), and so is a signed one that was made for another pipe or that
+was sent before (its nonce is used once).
+
+`without identity` also takes unsigned calls, e.g. from a bash script. Those have no `%Identity%`; a signed call still
+has it.
+
+```plang
+- start listening on named pipe "/ra.in", without identity, on incoming call Allow
+```
 
 `stop listening on named pipe "/ra.in"` stops it.
+
+## Call from another plang app
+
+```plang
+- tell named pipe "/ra.in" to Add, a: 2, b: 3, write to %sum%
+```
+
+The call is signed with the app's identity and waits for the answer (60 seconds, `timeout 5 seconds` to change it). An
+error of the other app comes back with its key and status. When nobody listens the key is `PipeNotListening`.
+`without identity` sends it unsigned, which only a pipe listening `without identity` takes.
+
+A pipe outside the app needs access like any other path: `give access to "//srv/other"` or the access question.
 
 ## Linux and macOS
 
@@ -38,6 +62,14 @@ the folder `<pipe>.reply` (`/ra.in` answers in `ra.in.reply/`), which the app ma
 to a pipe directly in that folder: not to a link, a file, or a path outside it. When nobody reads the answer within 10
 seconds it is dropped.
 
+A signed call (what `tell named pipe` writes); the payload holds the call and the pipe it is for, the signature signs it:
+
+```json
+{"signature": "{...}", "payload": "{\"goal\":\"Add\",\"params\":{\"a\":2,\"b\":3},\"to\":\"/srv/app/ra.in\"}", "reply": "/srv/app/ra.in.reply/4711"}
+```
+
+An unsigned call, taken only `without identity`:
+
 ```json
 {"goal": "Add", "params": {"a": 2, "b": 3}, "reply": "/srv/app/ra.in.reply/4711"}
 ```
@@ -48,7 +80,7 @@ The answer is what the goal returns, as json (`5`, `"text"`, `{...}`, or `null` 
 {"error": "Declined: Secret may not be called", "key": "UserDefinedError", "status": 403}
 ```
 
-A client in bash, with no program but `mkfifo` and `rm`:
+A client in bash for a pipe `without identity`, with no program but `mkfifo` and `rm`:
 
 ```bash
 #!/bin/bash

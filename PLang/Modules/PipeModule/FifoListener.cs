@@ -42,12 +42,7 @@ namespace PLang.Modules.PipeModule
 				if (!IsPipe(path)) throw new IOException($"{path} exists and is not a named pipe. Remove it or choose another path");
 				File.Delete(path);
 			}
-			if (mkfifo(path, (uint)PipeMode) != 0)
-			{
-				throw new IOException($"Could not make the named pipe {path}: {Marshal.GetLastPInvokeErrorMessage()}");
-			}
-			// The mode given to mkfifo is reduced by the umask, never widened; set it so it is exactly 600.
-			File.SetUnixFileMode(path, PipeMode);
+			MakePipe(path);
 
 			string replyFolder = path + ReplyFolderSuffix;
 			if (new DirectoryInfo(replyFolder).LinkTarget != null) throw new IOException($"{replyFolder} is a link; the reply folder must be a folder");
@@ -59,6 +54,17 @@ namespace PLang.Modules.PipeModule
 			var listener = new FifoListener(path, replyFolder, new FileStream(handle, FileAccess.ReadWrite, 1), run, warn);
 			_ = Task.Factory.StartNew(listener.Read, TaskCreationOptions.LongRunning);
 			return listener;
+		}
+
+		/// <summary>Makes a FIFO with mode 600.</summary>
+		internal static void MakePipe(string path)
+		{
+			if (mkfifo(path, (uint)PipeMode) != 0)
+			{
+				throw new IOException($"Could not make the named pipe {path}: {Marshal.GetLastPInvokeErrorMessage()}");
+			}
+			// The mode given to mkfifo is reduced by the umask, never widened; set it so it is exactly 600.
+			File.SetUnixFileMode(path, PipeMode);
 		}
 
 		/// <summary>A pipe cannot seek; a file can. Opening a pipe for read and write does not wait for another end.</summary>
