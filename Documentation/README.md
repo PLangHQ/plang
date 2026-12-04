@@ -89,6 +89,7 @@ Explore plang's features and capabilities:
         - **[Events](https://github.com/PLangHQ/plang/blob/main/Documentation/Events.md)**: Learn about event-driven programming in plang. 
         - **[Iroh](https://github.com/PLangHQ/plang/blob/main/Documentation/Iroh.md)**: Tell another plang app what to do, peer to peer by key: listen, connect, push and pull, and a peer that goes away.
         - **[Named pipe](https://github.com/PLangHQ/plang/blob/main/Documentation/NamedPipe.md)**: Call goals of a running app on the same machine, from another plang app or bash, signed by default, in a few milliseconds.
+        - **[Kiosk browser](https://github.com/PLangHQ/plang/blob/main/Documentation/KioskBrowser.md)**: A full screen browser on a counter or kiosk machine: the step, the profile that keeps the identity, and running it on Windows.
     - **Runtime**
         - **[Runtime Lifecycle](https://github.com/PLangHQ/plang/blob/main/Documentation/RuntimeLifecycle.md)**: Sequence of operations when running plang           
         - **[Startup parameters](https://github.com/PLangHQ/plang/blob/main/Documentation/StartupParameters.md)**: Lists out what parameters can be injected at startup

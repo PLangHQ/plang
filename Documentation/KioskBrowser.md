@@ -1,0 +1,35 @@
+# Kiosk browser
+
+A browser that fills the screen with no tabs, address bar or window frame, for a counter or kiosk machine. The browser
+steps are in the WebCrawler module ([reference](./modules/reference/WebCrawlerModule.md)); there is no separate browser module.
+
+## The step
+
+```plang
+Start
+- navigate to "https://example.com/reception", headless: false, kioskMode: true, profileName: "/.db/kiosk",
+    close after idle minutes: 70000
+```
+
+Check `.build/Start/01. *.pr`: `Function.Name` is `NavigateToUrl` with `kioskMode` `true` and `headless` `false`.
+
+- `kioskMode: true` starts Chromium with `--kiosk` and the page gets the real screen size (since 0.1.19.178). Before that the
+  browser opened as a normal window with tabs and an address bar, resized to a 1280x720 page.
+- `profileName` written as a path (`/.db/kiosk`) is the folder the browser profile lives in. It keeps cookies and the identity
+  the page holds between restarts. A name without `/` looks for a Chrome profile on the machine instead.
+- `close after idle minutes` closes the browser after that many minutes with no browser step; the default is 10. A kiosk that
+  should stay open sets a large number.
+- Later browser steps (`take screenshot`, `click`, `navigate to`) use the same browser; they do not need `kioskMode` again.
+
+Kiosk mode is left by closing the browser (Alt+F4 on Windows).
+
+## On Windows
+
+- **Run plang as the user whose screen shows the browser.** A process started as SYSTEM or as a service runs in session 0, and
+  Windows never shows its windows on a logged in user's screen. Start plang with a scheduled task for that user: trigger "At log
+  on" of the user, "Run only when user is logged on". Work that must run as SYSTEM is a separate plang app that talks to the
+  kiosk app, e.g. over [iroh](./Iroh.md).
+- **Chromium is downloaded the first time** a browser step runs and none is found (needs internet once), into
+  `PLAYWRIGHT_BROWSERS_PATH`, else `%LOCALAPPDATA%\ms-playwright` of the user running plang. Set `PLAYWRIGHT_BROWSERS_PATH` as a
+  machine environment variable (e.g. `C:\ms-playwright`) so every user finds the same download.
+- The win-x64 runtime is self-contained: no .NET on the machine. It is in the release folder under `win-x64/`.
