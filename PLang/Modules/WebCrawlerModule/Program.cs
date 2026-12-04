@@ -1103,7 +1103,7 @@ return result;");
 			}
 			if (kioskMode)
 			{
-				args.Add("kios");
+				args.Add("--kiosk");
 			}
 			if (hideTestingMode)
 			{
@@ -1131,7 +1131,7 @@ return result;");
 
 			if (kioskMode)
 			{
-				args.Add("kios");
+				args.Add("--kiosk");
 			}
 			if (argumentOptions != null)
 			{
@@ -1153,7 +1153,7 @@ return result;");
 
 			if (kioskMode)
 			{
-				args.Add("kios");
+				args.Add("--kiosk");
 			}
 			if (argumentOptions != null)
 			{
