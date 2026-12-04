@@ -33,3 +33,7 @@ Kiosk mode is left by closing the browser (Alt+F4 on Windows).
   `PLAYWRIGHT_BROWSERS_PATH`, else `%LOCALAPPDATA%\ms-playwright` of the user running plang. Set `PLAYWRIGHT_BROWSERS_PATH` as a
   machine environment variable (e.g. `C:\ms-playwright`) so every user finds the same download.
 - The win-x64 runtime is self-contained: no .NET on the machine. It is in the release folder under `win-x64/`.
+- **It needs the Visual C++ 2015-2022 runtime (x64)**, which a fresh Windows does not have: `libsodium.dll` (signing, so every
+  signed request) and `iroh_bindgen.dll` use `vcruntime140.dll`. Without it a signed request fails with "Could not initialize
+  platform-specific components. NSec may not be supported on this platform." Install Microsoft's
+  `https://aka.ms/vs/17/release/vc_redist.x64.exe` once, e.g. `vc_redist.x64.exe /install /quiet /norestart`.
