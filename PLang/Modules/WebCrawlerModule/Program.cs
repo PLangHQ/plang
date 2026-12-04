@@ -283,17 +283,7 @@ namespace PLang.Modules.WebCrawlerModule
 			{
 				browser.Request += async (sender, e) =>
 				{
-					onRequest.Parameters.Add("!sender", sender);
-					onRequest.Parameters.Add("!request", WebCrawlerHelper.GetRequest(e));
-					onRequest.Parameters.Add("!PlaywrightRequest", e);
-
-					var result = await callGoal.RunGoal(onRequest, isolated: true);
-
-					if (result.Error != null)
-					{
-						throw new ExceptionWrapper(result.Error);
-					}
-
+					await RunEventGoal(callGoal, onRequest, new() { ["!sender"] = sender, ["!request"] = WebCrawlerHelper.GetRequest(e), ["!PlaywrightRequest"] = e });
 				};
 			}
 
@@ -301,18 +291,10 @@ namespace PLang.Modules.WebCrawlerModule
 			{
 				browser.Response += async (sender, e) =>
 				{
+					var response = await WebCrawlerHelper.GetResponse(e);
+					if (response == null) return;
 
-					onResponse.Parameters.Add("!sender", sender);
-					onResponse.Parameters.Add("!request", WebCrawlerHelper.GetResponse(e));
-					onResponse.Parameters.Add("!" + e.GetType().FullName, e);
-
-					var result = await callGoal.RunGoal(onResponse, isolated: true);
-
-					if (result.Error != null)
-					{
-						throw new ExceptionWrapper(result.Error);
-					}
-
+					await RunEventGoal(callGoal, onResponse, new() { ["!sender"] = sender, ["!response"] = response });
 				};
 			}
 			return browserInstance;
@@ -1362,14 +1344,7 @@ return result;");
 				}
 				if (onConsoleOutput != null)
 				{
-					onConsoleOutput.Parameters.Add("!sender", sender);
-					onConsoleOutput.Parameters.Add("!console", e);
-					var result = await callGoal.RunGoal(onConsoleOutput, isolated: true);
-
-					if (result.Error != null)
-					{
-						throw new ExceptionWrapper(result.Error);
-					}
+					await RunEventGoal(callGoal, onConsoleOutput, new() { ["!sender"] = sender, ["!console"] = e });
 				}
 			};
 
@@ -1383,15 +1358,7 @@ return result;");
 
 				if (onRequest != null)
 				{
-					onRequest.Parameters.Add("!sender", sender);
-					onRequest.Parameters.Add("!request", WebCrawlerHelper.GetRequest(e));
-					onRequest.Parameters.Add("!" + e.GetType().FullName, e);
-					var result = await callGoal.RunGoal(onRequest, isolated: true);
-
-					if (result.Error != null)
-					{
-						throw new ExceptionWrapper(result.Error);
-					}
+					await RunEventGoal(callGoal, onRequest, new() { ["!sender"] = sender, ["!request"] = WebCrawlerHelper.GetRequest(e), ["!" + e.GetType().FullName] = e });
 				}
 			};
 
@@ -1408,15 +1375,7 @@ return result;");
 					var response = await WebCrawlerHelper.GetResponse(e);
 					if (response == null) return;
 
-					onResponse.Parameters.Add("!sender", sender);
-					onResponse.Parameters.Add("!response", response);
-					var result = await callGoal.RunGoal(onResponse, isolated: true);
-
-					if (result.Error != null)
-					{
-						Console.WriteLine("page.Response:" + result.Error);
-						throw new ExceptionWrapper(result.Error);
-					}
+					await RunEventGoal(callGoal, onResponse, new() { ["!sender"] = sender, ["!response"] = response });
 				}
 			};
 
@@ -1430,28 +1389,14 @@ return result;");
 					{
 						e.FrameReceived += async (object? sender, IWebSocketFrame e) =>
 						{
-							onWebsocketReceived.Parameters.Add("!sender", sender);
-							onWebsocketReceived.Parameters.Add("!websocket", e);
-
-							var result = await callGoal.RunGoal(onWebsocketReceived, isolated: true);
-							if (result.Error != null)
-							{
-								throw new ExceptionWrapper(result.Error);
-							}
+							await RunEventGoal(callGoal, onWebsocketReceived, new() { ["!sender"] = sender, ["!websocket"] = e });
 						};
 					}
 					if (onWebsocketSent != null)
 					{
 						e.FrameSent += async (object? sender, IWebSocketFrame e) =>
 						{
-							onWebsocketSent.Parameters.Add("!sender", sender);
-							onWebsocketSent.Parameters.Add("!websocket", e);
-							var result = await callGoal.RunGoal(onWebsocketSent, isolated: true);
-
-							if (result.Error != null)
-							{
-								throw new ExceptionWrapper(result.Error);
-							}
+							await RunEventGoal(callGoal, onWebsocketSent, new() { ["!sender"] = sender, ["!websocket"] = e });
 						};
 					}
 
@@ -1463,15 +1408,7 @@ return result;");
 			{
 				page.Worker += async (object? sender, IWorker e) =>
 				{
-					onWorker.Parameters.Add("!sender", sender);
-					onWorker.Parameters.Add("!worker", e);
-
-					var result = await callGoal.RunGoal(onWorker, isolated: true);
-
-					if (result.Error != null)
-					{
-						throw new ExceptionWrapper(result.Error);
-					}
+					await RunEventGoal(callGoal, onWorker, new() { ["!sender"] = sender, ["!worker"] = e });
 				};
 			}
 
@@ -1487,14 +1424,7 @@ return result;");
 				}
 				if (onDialog != null)
 				{
-					onDialog.Parameters.Add("!sender", sender);
-					onDialog.Parameters.Add("!dialog", e);
-					var result = await callGoal.RunGoal(onDialog, isolated: true);
-
-					if (result.Error != null)
-					{
-						throw new ExceptionWrapper(result.Error);
-					}
+					await RunEventGoal(callGoal, onDialog, new() { ["!sender"] = sender, ["!dialog"] = e });
 				}
 			};
 
@@ -1502,15 +1432,7 @@ return result;");
 			{
 				page.Load += async (object? sender, IPage e) =>
 				{
-					onLoad.Parameters.Add("!sender", sender);
-					onLoad.Parameters.Add("!page", e);
-					var result = await callGoal.RunGoal(onLoad, isolated: true);
-
-					if (result.Error != null)
-					{
-						throw new ExceptionWrapper(result.Error);
-					}
-
+					await RunEventGoal(callGoal, onLoad, new() { ["!sender"] = sender, ["!page"] = e });
 				};
 			}
 
@@ -1518,15 +1440,7 @@ return result;");
 			{
 				page.DOMContentLoaded += async (object? sender, IPage e) =>
 				{
-					onDOMLoad.Parameters.Add("!sender", sender);
-					onDOMLoad.Parameters.Add("!page", e);
-
-					var result = await callGoal.RunGoal(onDOMLoad, isolated: true);
-
-					if (result.Error != null)
-					{
-						throw new ExceptionWrapper(result.Error);
-					}
+					await RunEventGoal(callGoal, onDOMLoad, new() { ["!sender"] = sender, ["!page"] = e });
 				};
 			}
 
@@ -1541,14 +1455,7 @@ return result;");
 
 				if (onFileChooser != null)
 				{
-					onFileChooser.Parameters.Add("!sender", sender);
-					onFileChooser.Parameters.Add("!filechooser", e);
-					var result = await callGoal.RunGoal(onFileChooser, isolated: true);
-
-					if (result.Error != null)
-					{
-						throw new ExceptionWrapper(result.Error);
-					}
+					await RunEventGoal(callGoal, onFileChooser, new() { ["!sender"] = sender, ["!filechooser"] = e });
 				}
 			};
 
@@ -1556,15 +1463,7 @@ return result;");
 			{
 				page.FrameNavigated += async (object? sender, IFrame e) =>
 				{
-					onIFrameLoad.Parameters.Add("!sender", sender);
-					onIFrameLoad.Parameters.Add("!iframe", e);
-
-					var result = await callGoal.RunGoal(onIFrameLoad, isolated: true);
-
-					if (result.Error != null)
-					{
-						throw new ExceptionWrapper(result.Error);
-					}
+					await RunEventGoal(callGoal, onIFrameLoad, new() { ["!sender"] = sender, ["!iframe"] = e });
 				};
 			}
 
@@ -1576,18 +1475,33 @@ return result;");
 				}
 				if (onDownload != null)
 				{
-					onDownload.Parameters.Add("!sender", sender);
-					onDownload.Parameters.Add("!download", e);
-
-					var result = await callGoal.RunGoal(onDownload, isolated: true);
-
-					if (result.Error != null)
-					{
-						throw new ExceptionWrapper(result.Error);
-					}
+					await RunEventGoal(callGoal, onDownload, new() { ["!sender"] = sender, ["!download"] = e });
 				}
 			};
 
+		}
+
+		// A browser event fires many times, and several at once, so each call gets its own copy of the goal's parameters
+		// with the event's values added. The handler runs on Playwright's event thread where no step waits for it, and an
+		// exception there ends the process, so an error is logged.
+		private async Task RunEventGoal(CallGoalModule.Program callGoal, GoalToCallInfo goalToCall, Dictionary<string, object?> values)
+		{
+			try
+			{
+				var parameters = new Dictionary<string, object?>(goalToCall.Parameters);
+				foreach (var value in values) parameters[value.Key] = value.Value;
+
+				var call = new GoalToCallInfo(goalToCall.Name, parameters) { Path = goalToCall.Path };
+				var result = await callGoal.RunGoal(call, isolated: true);
+				if (result.Error != null)
+				{
+					logger.LogError("Browser event goal {Goal} failed, {Key}: {Message}\n{Error}", goalToCall.Name, result.Error.Key, result.Error.Message, result.Error.ToString());
+				}
+			}
+			catch (Exception ex)
+			{
+				logger.LogError(ex, "Browser event goal {Goal} failed", goalToCall.Name);
+			}
 		}
 
 		private void ThrowIfDisposed()
