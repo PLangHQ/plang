@@ -168,6 +168,43 @@
         "health": "good",
         "notes": "many builder issues found and traced (21,25,28,32,42-44, Conversation, parallel foreach)"
       }
+    },
+    {
+      "id": "d8471e1e-e949-4735-9884-d5cb70df9a5c",
+      "bot": "educator",
+      "timestamp_start": "2026-12-04T18:00:00Z",
+      "timestamp_end": "2026-12-05T14:09:02.891217Z",
+      "intent": "Tell the Heilsumynd Windows kiosk story as a short film",
+      "before": {
+        "assumptions": "Material in /shared/educator/heilsumynd-kiosk-windows/ is accurate; confidential client, internal IPs only",
+        "risk": "Overclaiming security that is not done"
+      },
+      "plan": ".bot/educator-lesson/educator/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "/shared/educator/animations/heilsumynd-kiosk-windows/"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Icelandic lesson rejected as boring; remade as English marketing film with Fenrir voice, score and mp4 export. Outside the repo (client confidential)."
+        },
+        {
+          "paths": [
+            ".bot/educator-lesson/educator/summary.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Summary updated with the film"
+        }
+      ],
+      "after": {
+        "status": "film done, phone copy delivered",
+        "health": "good",
+        "notes": "Awaiting Ingi on voice/music"
+      }
     }
   ]
 }
