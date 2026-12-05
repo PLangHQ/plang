@@ -53,6 +53,13 @@ the sandbox instead, say so in the step; only do that for pages you trust:
 - navigate to "https://example.com", headless: true, arguments: --no-sandbox
 ```
 
+## A browser that does not start
+
+A browser step fails with the key `BrowserStartTimeout` when the browser has not started within the step's timeout, at
+least 30 seconds (since 0.1.19.185; before that it could wait forever with a blank window). One cause is a machine or
+company policy that blocks developer tools (`DeveloperToolsAvailability: 2`): plang drives the browser through them, so
+the policy has to allow it.
+
 ## On Windows
 
 - **Run plang as the user whose screen shows the browser.** A process started as SYSTEM or as a service runs in session 0, and

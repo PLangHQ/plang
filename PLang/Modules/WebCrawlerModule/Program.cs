@@ -216,9 +216,17 @@ namespace PLang.Modules.WebCrawlerModule
 			// GetPath keeps a drive root path as "//usr/bin/x" on Linux (plang's file system form); the OS gets "/usr/bin/x".
 			var executablePath = string.IsNullOrEmpty(browserPath) ? null : Path.GetFullPath(GetPath(browserPath));
 			IBrowserContext browser;
+			// The step's timeout, but at least 30 seconds: a slow machine takes a while to start a browser.
+			var startTimeout = TimeSpan.FromSeconds(Math.Max(timoutInSeconds ?? 30, 30));
 			try
 			{
-				browser = await GetBrowserType(playwright, browserType, headless, profileName, kioskMode, argumentOptions, hideTestingMode, executablePath);
+				browser = await GetBrowserType(playwright, browserType, headless, profileName, kioskMode, argumentOptions, hideTestingMode, executablePath, startTimeout);
+			}
+			catch (System.TimeoutException ex)
+			{
+				// Disposing playwright also ends the browser it started.
+				playwright.Dispose();
+				throw new ExceptionWrapper(new ProgramError($"The browser did not start within {startTimeout.TotalSeconds} seconds. A machine policy that blocks developer tools (DeveloperToolsAvailability) does this, as does a profile folder another browser has open. " + ex.Message, goalStep, Key: "BrowserStartTimeout"));
 			}
 			catch (PlaywrightException ex) when (ChromiumSandbox && ex.Message.Contains("sandbox", StringComparison.OrdinalIgnoreCase))
 			{
@@ -314,7 +322,7 @@ namespace PLang.Modules.WebCrawlerModule
 
 
 		private async Task<IBrowserContext> GetBrowserType(IPlaywright playwright, string browserType, bool headless,
-			string profileName, bool kioskMode, Dictionary<string, object>? argumentOptions, bool hideTestingMode, string? executablePath)
+			string profileName, bool kioskMode, Dictionary<string, object>? argumentOptions, bool hideTestingMode, string? executablePath, TimeSpan startTimeout)
 		{
 			switch (browserType)
 			{
@@ -325,7 +333,7 @@ namespace PLang.Modules.WebCrawlerModule
 				case "Safari":
 					throw new NotImplementedException("Not implemented for Safari. You can help building plang https://github.com/PLangHQ");
 				default:
-					return await GetChromeDriver(playwright, headless, profileName, kioskMode, argumentOptions, hideTestingMode, executablePath);
+					return await GetChromeDriver(playwright, headless, profileName, kioskMode, argumentOptions, hideTestingMode, executablePath, startTimeout);
 			}
 		}
 
@@ -1158,7 +1166,7 @@ return result;");
 		}
 
 		private async Task<IBrowserContext> GetChromeDriver(IPlaywright playwright, bool headless, string profileName,
-			bool kioskMode, Dictionary<string, object>? argumentOptions, bool hideTestingMode, string? executablePath, int errorCount = 0)
+			bool kioskMode, Dictionary<string, object>? argumentOptions, bool hideTestingMode, string? executablePath, TimeSpan startTimeout, int errorCount = 0)
 		{
 			string? userProfile = null;
 
@@ -1187,7 +1195,8 @@ return result;");
 					pathOptions.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36";
 				}
 				logger.LogDebug($"Using persistent browser profile at {dir}");
-				return await playwright.Chromium.LaunchPersistentContextAsync(dir, pathOptions);
+				// WaitAsync: playwright's own launch timeout does not cover the wait for the profile's first page.
+				return await playwright.Chromium.LaunchPersistentContextAsync(dir, pathOptions).WaitAsync(startTimeout);
 			}
 
 			if (profileName.Equals("default", StringComparison.OrdinalIgnoreCase))
@@ -1211,7 +1220,7 @@ return result;");
 				try
 				{
 					options.DownloadsPath = fileSystem.Path.Join(fileSystem.RootDirectory, "Downloads");
-					var chromium = await playwright.Chromium.LaunchAsync(options);
+					var chromium = await playwright.Chromium.LaunchAsync(options).WaitAsync(startTimeout);
 					var contextOptions = new BrowserNewContextOptions();
 					if (kioskMode) contextOptions.ViewportSize = ViewportSize.NoViewport;
 					if (hideTestingMode && !argHasUserAgent)
@@ -1219,7 +1228,7 @@ return result;");
 						contextOptions.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36";
 					}
 
-					browser = await chromium.NewContextAsync(contextOptions);
+					browser = await chromium.NewContextAsync(contextOptions).WaitAsync(startTimeout);
 
 				}
 				catch (PlaywrightException pe)
@@ -1228,7 +1237,7 @@ return result;");
 					{
 						await InstallBrowser("chromium", "chromium-headless-shell");
 
-						return await GetChromeDriver(playwright, headless, profileName, kioskMode, argumentOptions, hideTestingMode, executablePath, ++errorCount);
+						return await GetChromeDriver(playwright, headless, profileName, kioskMode, argumentOptions, hideTestingMode, executablePath, startTimeout, ++errorCount);
 					}
 					throw;
 				}
@@ -1268,7 +1277,7 @@ return result;");
 					}
 
 
-					browser = await playwright.Chromium.LaunchPersistentContextAsync(tempProfileFolder, options);
+					browser = await playwright.Chromium.LaunchPersistentContextAsync(tempProfileFolder, options).WaitAsync(startTimeout);
 
 				}
 				catch (PlaywrightException pe)
@@ -1277,7 +1286,7 @@ return result;");
 					{
 						await InstallBrowser("chrome");
 
-						return await GetChromeDriver(playwright, headless, profileName, kioskMode, argumentOptions, hideTestingMode, executablePath, ++errorCount);
+						return await GetChromeDriver(playwright, headless, profileName, kioskMode, argumentOptions, hideTestingMode, executablePath, startTimeout, ++errorCount);
 					}
 					throw;
 				}
