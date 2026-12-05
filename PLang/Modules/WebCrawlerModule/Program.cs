@@ -22,7 +22,7 @@ namespace PLang.Modules.WebCrawlerModule
 {
 
 	public record BrowserStart(string BrowserType, bool Headless, string ProfileName, bool KioskMode,
-		Dictionary<string, object>? ArgumentOptions, int? TimeoutInSeconds, bool HideTestingMode, int CloseAfterIdleMinutes);
+		Dictionary<string, object>? ArgumentOptions, int? TimeoutInSeconds, bool HideTestingMode, int CloseAfterIdleMinutes, string? BrowserPath);
 
 	public class BrowserModuleData
 	{
@@ -125,7 +125,7 @@ namespace PLang.Modules.WebCrawlerModule
 
 		public async Task<BrowserInstance> GetBrowserInstance(string browserType = "Chrome", bool headless = false, string profileName = "",
 			bool kioskMode = false, Dictionary<string, object>? argumentOptions = null, int? timoutInSeconds = 30, bool hideTestingMode = false,
-			GoalToCallInfo? onRequest = null, GoalToCallInfo? onResponse = null, int closeAfterIdleMinutes = 10)
+			GoalToCallInfo? onRequest = null, GoalToCallInfo? onResponse = null, int closeAfterIdleMinutes = 10, string? browserPath = null)
 		{
 			// A step that names a profile works on that profile's browser, a step that names none
 			// works on the one in use, the default profile until something says otherwise.
@@ -148,11 +148,12 @@ namespace PLang.Modules.WebCrawlerModule
 					timoutInSeconds ??= last.TimeoutInSeconds;
 					hideTestingMode = hideTestingMode || last.HideTestingMode;
 					closeAfterIdleMinutes = closeAfterIdleMinutes == 10 ? last.CloseAfterIdleMinutes : closeAfterIdleMinutes;
+					browserPath = string.IsNullOrEmpty(browserPath) ? last.BrowserPath : browserPath;
 				}
 			}
 
 			var instance = data.BrowserInstance ?? await StartBrowser(browserType, headless, profileName, kioskMode, argumentOptions, timoutInSeconds,
-				hideTestingMode, onRequest, onResponse, closeAfterIdleMinutes);
+				hideTestingMode, onRequest, onResponse, closeAfterIdleMinutes, browserPath);
 			instance.Touch();
 			return instance;
 		}
@@ -187,10 +188,10 @@ namespace PLang.Modules.WebCrawlerModule
 			return userDataDir;
 		}
 
-		[Description("browserType=Chrome|Edge|Firefox|Safari. hideTestingMode tries to disguise that it is a bot. when user want to use the default profile, set profileName=\"default\". profileName written as a folder path, e.g. \"/.db/browser\", is the folder the browser profile lives in: it is created if missing and everything the page stores, cookies, localStorage and IndexedDB, is still there on the next call and after a restart. Without it the browser starts empty each time, so anything the site remembers about the visitor, a signed in session included, is gone")]
+		[Description("browserType=Chrome|Edge|Firefox|Safari. hideTestingMode tries to disguise that it is a bot. when user want to use the default profile, set profileName=\"default\". profileName written as a folder path, e.g. \"/.db/browser\", is the folder the browser profile lives in: it is created if missing and everything the page stores, cookies, localStorage and IndexedDB, is still there on the next call and after a restart. Without it the browser starts empty each time, so anything the site remembers about the visitor, a signed in session included, is gone. " + BrowserPathDescription)]
 		public async Task<BrowserInstance> StartBrowser(string browserType = "Chrome", bool headless = false, string profileName = "",
 			bool kioskMode = false, Dictionary<string, object>? argumentOptions = null, int? timoutInSeconds = 30, bool hideTestingMode = false,
-			GoalToCallInfo? onRequest = null, GoalToCallInfo? onResponse = null, int closeAfterIdleMinutes = 10)
+			GoalToCallInfo? onRequest = null, GoalToCallInfo? onResponse = null, int closeAfterIdleMinutes = 10, string? browserPath = null)
 		{
 			// The profile the step names decides which browser this is. Starting one makes it the
 			// one in use, so the steps that follow and name no profile work on it.
@@ -212,14 +213,16 @@ namespace PLang.Modules.WebCrawlerModule
 			}
 
 			var playwright = await Playwright.CreateAsync();
-			var browser = await GetBrowserType(playwright, browserType, headless, profileName, kioskMode, argumentOptions, hideTestingMode);
+			// GetPath keeps a drive root path as "//usr/bin/x" on Linux (plang's file system form); the OS gets "/usr/bin/x".
+			var executablePath = string.IsNullOrEmpty(browserPath) ? null : Path.GetFullPath(GetPath(browserPath));
+			var browser = await GetBrowserType(playwright, browserType, headless, profileName, kioskMode, argumentOptions, hideTestingMode, executablePath);
 
 			browser.SetDefaultTimeout((timoutInSeconds ?? 30) * 1000);
 
 			browserInstance = new BrowserInstance(playwright, browser,
 				closeAfterIdleMinutes == 0 ? Timeout.InfiniteTimeSpan : TimeSpan.FromMinutes(Math.Max(1, closeAfterIdleMinutes)));
 			data.BrowserInstance = browserInstance;
-			data.LastStart = new BrowserStart(browserType, headless, profileName, kioskMode, argumentOptions, timoutInSeconds, hideTestingMode, closeAfterIdleMinutes);
+			data.LastStart = new BrowserStart(browserType, headless, profileName, kioskMode, argumentOptions, timoutInSeconds, hideTestingMode, closeAfterIdleMinutes, browserPath);
 
 			await browser.RouteAsync("*/**", async route =>
 			{
@@ -302,7 +305,7 @@ namespace PLang.Modules.WebCrawlerModule
 
 
 		private async Task<IBrowserContext> GetBrowserType(IPlaywright playwright, string browserType, bool headless,
-			string profileName, bool kioskMode, Dictionary<string, object>? argumentOptions, bool hideTestingMode)
+			string profileName, bool kioskMode, Dictionary<string, object>? argumentOptions, bool hideTestingMode, string? executablePath)
 		{
 			switch (browserType)
 			{
@@ -313,20 +316,12 @@ namespace PLang.Modules.WebCrawlerModule
 				case "Safari":
 					throw new NotImplementedException("Not implemented for Safari. You can help building plang https://github.com/PLangHQ");
 				default:
-					return await GetChromeDriver(playwright, headless, profileName, kioskMode, argumentOptions, hideTestingMode);
+					return await GetChromeDriver(playwright, headless, profileName, kioskMode, argumentOptions, hideTestingMode, executablePath);
 			}
 		}
 
-
-		private async Task<BrowserInstance> GetBrowser(string browserType = "Chrome", bool headless = false, string profileName = "", string userSessionPath = "",
-			bool incognito = false, bool kioskMode = false, Dictionary<string, object>? argumentOptions = null, int? timeoutInSeconds = null, bool hideTestingMode = false,
-			GoalToCallInfo? onRequest = null, GoalToCallInfo? onResponse = null)
-		{
-			var browserInstance = await GetBrowserInstance(browserType, headless, profileName, kioskMode, argumentOptions, timeoutInSeconds, hideTestingMode, onRequest, onRequest );
-			if (browserInstance != null) return browserInstance;
-
-			return await StartBrowser(browserType, headless, userSessionPath, kioskMode, argumentOptions, timeoutInSeconds);
-		}
+		private const string BrowserPathDescription = "browserPath is the browser program to run instead of the Chromium plang downloads, e.g. the one the operating system installs: 'use browser //usr/bin/chromium' => browserPath: \"//usr/bin/chromium\". Leave it empty when the step names no browser program. "
+			+ "argumentOptions are the browser's command line switches, one entry per switch, the switch name as key and its value as value, empty for a switch without a value: 'arguments --disable-gpu, --lang=is' => argumentOptions: {\"--disable-gpu\": \"\", \"--lang\": \"is\"}";
 
 		[Description("Get elements from page by cssSelector, when cssSelector is null it uses that last element accessed. parentElement is either cssSelector or an PlangWebElement being references")]
 		public async Task<(List<PlangWebElement>?, IError?)> GetElements(string? cssSelector = null, object? parentElement = null)
@@ -419,14 +414,14 @@ namespace PLang.Modules.WebCrawlerModule
 		}
 
 
-		[Description("opens a page to a url in a browser this app runs. Never for `redirect to ...` (the webserver redirects the visitor). browserType=Chrome|Edge|Firefox|IE|Safari. hideTestingMode tries to disguise that it is a bot. waitAfterInMilliseconds pauses after the page has loaded, for a page whose client script paints the content a moment later, e.g. 'navigate to x, wait 3 seconds' => waitAfterInMilliseconds: 3000. The browser stays open across goals until 'close browser' or until it has been unused for closeAfterIdleMinutes. closeAfterIdleMinutes=0 means never close it for being idle, e.g. 'never close the browser' or 'keep the browser open' => closeAfterIdleMinutes: 0.")]
+		[Description("opens a page to a url in a browser this app runs. Never for `redirect to ...` (the webserver redirects the visitor). browserType=Chrome|Edge|Firefox|IE|Safari. hideTestingMode tries to disguise that it is a bot. waitAfterInMilliseconds pauses after the page has loaded, for a page whose client script paints the content a moment later, e.g. 'navigate to x, wait 3 seconds' => waitAfterInMilliseconds: 3000. The browser stays open across goals until 'close browser' or until it has been unused for closeAfterIdleMinutes. closeAfterIdleMinutes=0 means never close it for being idle, e.g. 'never close the browser' or 'keep the browser open' => closeAfterIdleMinutes: 0. " + BrowserPathDescription)]
 		public async Task NavigateToUrl(string url, string browserType = "Chrome", bool headless = false,
 				string profileName = "", bool kioskMode = false, Dictionary<string, object>? argumentOptions = null,
 				int? timeoutInSeconds = null, bool hideTestingMode = false, int pageIndex = -1, int waitAfterInMilliseconds = 0, int closeAfterIdleMinutes = 10,
 				GoalToCallInfo? onRequest = null, GoalToCallInfo? onResponse = null, GoalToCallInfo? onWebsocketReceived = null, GoalToCallInfo? onWebsocketSent = null,
 				GoalToCallInfo? onConsoleOutput = null, GoalToCallInfo? onWorker = null,
 				GoalToCallInfo? onDialog = null, GoalToCallInfo? onLoad = null, GoalToCallInfo? onDOMLoad = null, GoalToCallInfo? onFileChooser = null,
-				GoalToCallInfo? onIFrameLoad = null, GoalToCallInfo? onDownload = null)
+				GoalToCallInfo? onIFrameLoad = null, GoalToCallInfo? onDownload = null, string? browserPath = null)
 		{
 			if (string.IsNullOrEmpty(url))
 			{
@@ -447,7 +442,7 @@ namespace PLang.Modules.WebCrawlerModule
 				pageGotoOptions.Timeout = timeoutInSeconds.Value * 1000;
 			}
 
-			var browser = await GetBrowserInstance(browserType, headless, profileName, kioskMode, argumentOptions, timeoutInSeconds, hideTestingMode, onRequest, onResponse, closeAfterIdleMinutes);
+			var browser = await GetBrowserInstance(browserType, headless, profileName, kioskMode, argumentOptions, timeoutInSeconds, hideTestingMode, onRequest, onResponse, closeAfterIdleMinutes, browserPath);
 			IPage page = await GetPage(pageIndex);
 			BindEventsToPage(page, url, onRequest, onResponse, onWebsocketReceived, onWebsocketSent,
 					onConsoleOutput, onWorker,
@@ -1096,35 +1091,22 @@ return result;");
 			}
 			if (argumentOptions != null)
 			{
-				foreach (var argument in argumentOptions)
-				{
-					args.Add(argument.Key + "=" + argument.Value);
-				}
+				args.AddRange(argumentOptions.Select(ToBrowserArgument).OfType<string>());
 			}
 			options.Args = args.ToArray();
 			return options;
 		}
 
-		private BrowserTypeLaunchOptions GetChromeOptions(bool headless, bool kioskMode, Dictionary<string, object>? argumentOptions, bool hideTestingMode)
+		// A switch with a value is "--name=value". One without ("--disable-gpu", given as empty or true) is the name alone;
+		// "--disable-gpu=" or "--disable-gpu=True" is not the switch Chromium knows. A switch set to false is left out.
+		private static string? ToBrowserArgument(KeyValuePair<string, object> argument)
 		{
-			var options = new BrowserTypeLaunchOptions();
-			options.Headless = headless;
-
-			List<string> args = new();
-
-			if (kioskMode)
-			{
-				args.Add("--kiosk");
-			}
-			if (argumentOptions != null)
-			{
-				foreach (var argument in argumentOptions)
-				{
-					args.Add(argument.Key + "=" + argument.Value);
-				}
-			}
-			options.Args = args.ToArray();
-			return options;
+			var value = argument.Value;
+			if (value is bool flag) return flag ? argument.Key : null;
+			var text = value?.ToString();
+			if (string.IsNullOrEmpty(text) || text.Equals("true", StringComparison.OrdinalIgnoreCase)) return argument.Key;
+			if (text.Equals("false", StringComparison.OrdinalIgnoreCase)) return null;
+			return argument.Key + "=" + text;
 		}
 
 		private BrowserTypeLaunchPersistentContextOptions GetChromeOptionsPersistent(bool headless, bool kioskMode, Dictionary<string, object>? argumentOptions, bool hideTestingMode)
@@ -1142,10 +1124,7 @@ return result;");
 			}
 			if (argumentOptions != null)
 			{
-				foreach (var argument in argumentOptions)
-				{
-					args.Add(argument.Key + "=" + argument.Value);
-				}
+				args.AddRange(argumentOptions.Select(ToBrowserArgument).OfType<string>());
 			}
 			options.Args = args.ToArray();
 			return options;
@@ -1163,9 +1142,12 @@ return result;");
 		}
 
 		private async Task<IBrowserContext> GetChromeDriver(IPlaywright playwright, bool headless, string profileName,
-			bool kioskMode, Dictionary<string, object>? argumentOptions, bool hideTestingMode, int errorCount = 0)
+			bool kioskMode, Dictionary<string, object>? argumentOptions, bool hideTestingMode, string? executablePath, int errorCount = 0)
 		{
 			string? userProfile = null;
+
+			// A browser program the step names (executablePath) is used as it is, and nothing is downloaded when it is missing.
+			bool mayInstall = executablePath == null && errorCount < 2;
 
 			// A profileName written as a path is the folder the profile lives in, and the browser is
 			// launched straight into it with the bundled chromium. The branch below it needs Chrome
@@ -1183,6 +1165,7 @@ return result;");
 				if (!fileSystem.Directory.Exists(dir)) fileSystem.Directory.CreateDirectory(dir);
 
 				var pathOptions = GetChromeOptionsPersistent(headless, kioskMode, argumentOptions, hideTestingMode);
+				pathOptions.ExecutablePath = executablePath;
 				if (hideTestingMode && !argHasUserAgentEarly(argumentOptions))
 				{
 					pathOptions.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36";
@@ -1208,6 +1191,7 @@ return result;");
 			if (userProfile == null)
 			{
 				var options = GetChromeIcognitoOptions(headless, kioskMode, argumentOptions, hideTestingMode);
+				options.ExecutablePath = executablePath;
 				try
 				{
 					options.DownloadsPath = fileSystem.Path.Join(fileSystem.RootDirectory, "Downloads");
@@ -1224,11 +1208,11 @@ return result;");
 				}
 				catch (PlaywrightException pe)
 				{
-					if (errorCount < 2 && pe.Message.Contains("Executable doesn't exist"))
+					if (mayInstall && pe.Message.Contains("Executable doesn't exist"))
 					{
 						await InstallBrowser("chromium", "chromium-headless-shell");
 
-						return await GetChromeDriver(playwright, headless, profileName, kioskMode, argumentOptions, hideTestingMode, ++errorCount);
+						return await GetChromeDriver(playwright, headless, profileName, kioskMode, argumentOptions, hideTestingMode, executablePath, ++errorCount);
 					}
 					throw;
 				}
@@ -1251,7 +1235,8 @@ return result;");
 					CopyDirectory(profileDir, profileTemp);
 
 
-					options.Channel = "chrome";
+					if (executablePath != null) options.ExecutablePath = executablePath;
+					else options.Channel = "chrome";
 					//options.Args = options.Args!.Append($"--user-data-dir={path}");
 					options.Args = options.Args!.Append($"--profile-directory={userProfile}");
 
@@ -1272,11 +1257,11 @@ return result;");
 				}
 				catch (PlaywrightException pe)
 				{
-					if (errorCount < 2 && pe.Message.Contains("Executable doesn't exist"))
+					if (mayInstall && pe.Message.Contains("Executable doesn't exist"))
 					{
 						await InstallBrowser("chrome");
 
-						return await GetChromeDriver(playwright, headless, profileName, kioskMode, argumentOptions, hideTestingMode, ++errorCount);
+						return await GetChromeDriver(playwright, headless, profileName, kioskMode, argumentOptions, hideTestingMode, executablePath, ++errorCount);
 					}
 					throw;
 				}
