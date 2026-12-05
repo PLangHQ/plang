@@ -38,6 +38,21 @@ Kiosk mode is left by closing the browser (Alt+F4 on Windows).
   value as `--name=value`. The `.pr` has `argumentOptions: {"--disable-gpu": "", "--ozone-platform": "wayland"}`.
 - Like the other start settings, a later step that names no browser uses the one the browser was started with.
 
+## The browser's sandbox
+
+The browser runs in Chromium's sandbox, which keeps a hostile web page away from the machine (since 0.1.19.184). It is off
+only when plang runs as root on Linux or macOS, where Chromium cannot run it.
+
+Some machines do not let a normal user's browser run its sandbox, and the browser step then fails with the key
+`BrowserSandbox`. That happens where unprivileged user namespaces are blocked: many containers, and Ubuntu 23.10 or later
+for the Chromium plang downloads. The better fix is on the machine: allow it (on Ubuntu an AppArmor profile for the
+browser), or run the system's Chromium with `use browser`, which the distribution has set up. To start the browser without
+the sandbox instead, say so in the step; only do that for pages you trust:
+
+```plang
+- navigate to "https://example.com", headless: true, arguments: --no-sandbox
+```
+
 ## On Windows
 
 - **Run plang as the user whose screen shows the browser.** A process started as SYSTEM or as a service runs in session 0, and

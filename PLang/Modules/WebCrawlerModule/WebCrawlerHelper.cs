@@ -7,8 +7,11 @@ namespace PLang.Modules.WebCrawlerModule
 {
 	public class WebCrawlerHelper
 	{
-		public static async Task<Response?> GetResponse(IResponse response)
+		public static async Task<Response?> GetResponse(IResponse? response)
 		{
+			// A navigation with no server answering (data:, about:blank, a #anchor on the same page) has no response.
+			if (response == null) return null;
+
 			string? content = null;
 			if (!IsEmptyContent(response))
 			{

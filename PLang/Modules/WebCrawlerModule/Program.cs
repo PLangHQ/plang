@@ -215,7 +215,16 @@ namespace PLang.Modules.WebCrawlerModule
 			var playwright = await Playwright.CreateAsync();
 			// GetPath keeps a drive root path as "//usr/bin/x" on Linux (plang's file system form); the OS gets "/usr/bin/x".
 			var executablePath = string.IsNullOrEmpty(browserPath) ? null : Path.GetFullPath(GetPath(browserPath));
-			var browser = await GetBrowserType(playwright, browserType, headless, profileName, kioskMode, argumentOptions, hideTestingMode, executablePath);
+			IBrowserContext browser;
+			try
+			{
+				browser = await GetBrowserType(playwright, browserType, headless, profileName, kioskMode, argumentOptions, hideTestingMode, executablePath);
+			}
+			catch (PlaywrightException ex) when (ChromiumSandbox && ex.Message.Contains("sandbox", StringComparison.OrdinalIgnoreCase))
+			{
+				playwright.Dispose();
+				throw new ExceptionWrapper(new ProgramError("The browser could not start with its sandbox. Let this machine run it (see KioskBrowser.md), or start the browser without it by adding `arguments --no-sandbox` to the step. " + ex.Message, goalStep, Key: "BrowserSandbox"));
+			}
 
 			browser.SetDefaultTimeout((timoutInSeconds ?? 30) * 1000);
 
@@ -321,7 +330,12 @@ namespace PLang.Modules.WebCrawlerModule
 		}
 
 		private const string BrowserPathDescription = "browserPath is the browser program to run instead of the Chromium plang downloads, e.g. the one the operating system installs: 'use browser //usr/bin/chromium' => browserPath: \"//usr/bin/chromium\". Leave it empty when the step names no browser program. "
-			+ "argumentOptions are the browser's command line switches, one entry per switch, the switch name as key and its value as value, empty for a switch without a value: 'arguments --disable-gpu, --lang=is' => argumentOptions: {\"--disable-gpu\": \"\", \"--lang\": \"is\"}";
+			+ "argumentOptions are the browser's command line switches, one entry per switch, the switch name as key and its value as value, empty for a switch without a value: 'arguments --disable-gpu, --lang=is' => argumentOptions: {\"--disable-gpu\": \"\", \"--lang\": \"is\"}. "
+			+ "The browser runs in its sandbox unless the app runs as root; 'without sandbox' => argumentOptions: {\"--no-sandbox\": \"\"}";
+
+		// Playwright starts Chromium with --no-sandbox unless told otherwise. Chromium cannot run its sandbox as root on
+		// Linux and macOS. A step turns it off with the switch --no-sandbox in its arguments.
+		private static readonly bool ChromiumSandbox = OperatingSystem.IsWindows() || !Environment.IsPrivilegedProcess;
 
 		[Description("Get elements from page by cssSelector, when cssSelector is null it uses that last element accessed. parentElement is either cssSelector or an PlangWebElement being references")]
 		public async Task<(List<PlangWebElement>?, IError?)> GetElements(string? cssSelector = null, object? parentElement = null)
@@ -1074,6 +1088,7 @@ return result;");
 		{
 			BrowserTypeLaunchOptions options = new BrowserTypeLaunchOptions();
 			options.Headless = headless;
+			options.ChromiumSandbox = ChromiumSandbox;
 			List<string> args = new();
 			if (hideTestingMode)
 			{
@@ -1113,6 +1128,7 @@ return result;");
 		{
 			var options = new BrowserTypeLaunchPersistentContextOptions();
 			options.Headless = headless;
+			options.ChromiumSandbox = ChromiumSandbox;
 
 			List<string> args = new();
 
