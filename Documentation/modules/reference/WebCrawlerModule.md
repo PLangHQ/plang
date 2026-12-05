@@ -94,7 +94,7 @@ FindElementAndExtractAttribute(String attribute, String cssSelector = null, PLan
 ### GetBrowserInstance
 
 ```
-GetBrowserInstance(String browserType = Chrome, Boolean headless = False, String profileName = , Boolean kioskMode = False, Dictionary<String, Object> argumentOptions = null, Nullable<Int32> timoutInSeconds = null, Boolean hideTestingMode = False, PLang.Models.GoalToCallInfo onRequest = null, PLang.Models.GoalToCallInfo onResponse = null, Int32 closeAfterIdleMinutes = 10) : PLang.Modules.WebCrawlerModule.Models.BrowserInstance
+GetBrowserInstance(String browserType = Chrome, Boolean headless = False, String profileName = , Boolean kioskMode = False, Dictionary<String, Object> argumentOptions = null, Nullable<Int32> timoutInSeconds = null, Boolean hideTestingMode = False, PLang.Models.GoalToCallInfo onRequest = null, PLang.Models.GoalToCallInfo onResponse = null, Int32 closeAfterIdleMinutes = 10, String browserPath = null) : PLang.Modules.WebCrawlerModule.Models.BrowserInstance
 ```
 
 - `browserType` *String*, default `Chrome`
@@ -107,6 +107,7 @@ GetBrowserInstance(String browserType = Chrome, Boolean headless = False, String
 - `onRequest` *PLang.Models.GoalToCallInfo*, default `null` — (see Type information in SupportingObjects)
 - `onResponse` *PLang.Models.GoalToCallInfo*, default `null` — (see Type information in SupportingObjects)
 - `closeAfterIdleMinutes` *Int32*, default `10`
+- `browserPath` *String*, default `null`
 
 ### GetElement
 
@@ -193,10 +194,10 @@ set the value of an input by cssSelector
 ### NavigateToUrl
 
 ```
-NavigateToUrl(String url, String browserType = Chrome, Boolean headless = False, String profileName = , Boolean kioskMode = False, Dictionary<String, Object> argumentOptions = null, Nullable<Int32> timeoutInSeconds = null, Boolean hideTestingMode = False, Int32 pageIndex = -1, Int32 waitAfterInMilliseconds = 0, Int32 closeAfterIdleMinutes = 10, PLang.Models.GoalToCallInfo onRequest = null, PLang.Models.GoalToCallInfo onResponse = null, PLang.Models.GoalToCallInfo onWebsocketReceived = null, PLang.Models.GoalToCallInfo onWebsocketSent = null, PLang.Models.GoalToCallInfo onConsoleOutput = null, PLang.Models.GoalToCallInfo onWorker = null, PLang.Models.GoalToCallInfo onDialog = null, PLang.Models.GoalToCallInfo onLoad = null, PLang.Models.GoalToCallInfo onDOMLoad = null, PLang.Models.GoalToCallInfo onFileChooser = null, PLang.Models.GoalToCallInfo onIFrameLoad = null, PLang.Models.GoalToCallInfo onDownload = null) : object
+NavigateToUrl(String url, String browserType = Chrome, Boolean headless = False, String profileName = , Boolean kioskMode = False, Dictionary<String, Object> argumentOptions = null, Nullable<Int32> timeoutInSeconds = null, Boolean hideTestingMode = False, Int32 pageIndex = -1, Int32 waitAfterInMilliseconds = 0, Int32 closeAfterIdleMinutes = 10, PLang.Models.GoalToCallInfo onRequest = null, PLang.Models.GoalToCallInfo onResponse = null, PLang.Models.GoalToCallInfo onWebsocketReceived = null, PLang.Models.GoalToCallInfo onWebsocketSent = null, PLang.Models.GoalToCallInfo onConsoleOutput = null, PLang.Models.GoalToCallInfo onWorker = null, PLang.Models.GoalToCallInfo onDialog = null, PLang.Models.GoalToCallInfo onLoad = null, PLang.Models.GoalToCallInfo onDOMLoad = null, PLang.Models.GoalToCallInfo onFileChooser = null, PLang.Models.GoalToCallInfo onIFrameLoad = null, PLang.Models.GoalToCallInfo onDownload = null, String browserPath = null) : object
 ```
 
-opens a page to a url in a browser this app runs. Never for `redirect to ...` (the webserver redirects the visitor). browserType=Chrome|Edge|Firefox|IE|Safari. hideTestingMode tries to disguise that it is a bot. waitAfterInMilliseconds pauses after the page has loaded, for a page whose client script paints the content a moment later, e.g. 'navigate to x, wait 3 seconds' => waitAfterInMilliseconds: 3000. The browser stays open across goals until 'close browser' or until it has been unused for closeAfterIdleMinutes. closeAfterIdleMinutes=0 means never close it for being idle, e.g. 'never close the browser' or 'keep the browser open' => closeAfterIdleMinutes: 0.
+opens a page to a url in a browser this app runs. Never for `redirect to ...` (the webserver redirects the visitor). browserType=Chrome|Edge|Firefox|IE|Safari. hideTestingMode tries to disguise that it is a bot. waitAfterInMilliseconds pauses after the page has loaded, for a page whose client script paints the content a moment later, e.g. 'navigate to x, wait 3 seconds' => waitAfterInMilliseconds: 3000. The browser stays open across goals until 'close browser' or until it has been unused for closeAfterIdleMinutes. closeAfterIdleMinutes=0 means never close it for being idle, e.g. 'never close the browser' or 'keep the browser open' => closeAfterIdleMinutes: 0. browserPath is the browser program to run instead of the Chromium plang downloads, e.g. the one the operating system installs: 'use browser //usr/bin/chromium' => browserPath: "//usr/bin/chromium". Leave it empty when the step names no browser program. argumentOptions are the browser's command line switches, one entry per switch, the switch name as key and its value as value, empty for a switch without a value: 'arguments --disable-gpu, --lang=is' => argumentOptions: {"--disable-gpu": "", "--lang": "is"}
 
 - `url` *String*
 - `browserType` *String*, default `Chrome`
@@ -221,6 +222,7 @@ opens a page to a url in a browser this app runs. Never for `redirect to ...` (t
 - `onFileChooser` *PLang.Models.GoalToCallInfo*, default `null` — (see Type information in SupportingObjects)
 - `onIFrameLoad` *PLang.Models.GoalToCallInfo*, default `null` — (see Type information in SupportingObjects)
 - `onDownload` *PLang.Models.GoalToCallInfo*, default `null` — (see Type information in SupportingObjects)
+- `browserPath` *String*, default `null`
 
 ### ReloadPage
 
@@ -307,10 +309,10 @@ set the text of an element other than input by cssSelector
 ### StartBrowser
 
 ```
-StartBrowser(String browserType = Chrome, Boolean headless = False, String profileName = , Boolean kioskMode = False, Dictionary<String, Object> argumentOptions = null, Nullable<Int32> timoutInSeconds = null, Boolean hideTestingMode = False, PLang.Models.GoalToCallInfo onRequest = null, PLang.Models.GoalToCallInfo onResponse = null, Int32 closeAfterIdleMinutes = 10) : PLang.Modules.WebCrawlerModule.Models.BrowserInstance
+StartBrowser(String browserType = Chrome, Boolean headless = False, String profileName = , Boolean kioskMode = False, Dictionary<String, Object> argumentOptions = null, Nullable<Int32> timoutInSeconds = null, Boolean hideTestingMode = False, PLang.Models.GoalToCallInfo onRequest = null, PLang.Models.GoalToCallInfo onResponse = null, Int32 closeAfterIdleMinutes = 10, String browserPath = null) : PLang.Modules.WebCrawlerModule.Models.BrowserInstance
 ```
 
-browserType=Chrome|Edge|Firefox|Safari. hideTestingMode tries to disguise that it is a bot. when user want to use the default profile, set profileName="default". profileName written as a folder path, e.g. "/.db/browser", is the folder the browser profile lives in: it is created if missing and everything the page stores, cookies, localStorage and IndexedDB, is still there on the next call and after a restart. Without it the browser starts empty each time, so anything the site remembers about the visitor, a signed in session included, is gone
+browserType=Chrome|Edge|Firefox|Safari. hideTestingMode tries to disguise that it is a bot. when user want to use the default profile, set profileName="default". profileName written as a folder path, e.g. "/.db/browser", is the folder the browser profile lives in: it is created if missing and everything the page stores, cookies, localStorage and IndexedDB, is still there on the next call and after a restart. Without it the browser starts empty each time, so anything the site remembers about the visitor, a signed in session included, is gone. browserPath is the browser program to run instead of the Chromium plang downloads, e.g. the one the operating system installs: 'use browser //usr/bin/chromium' => browserPath: "//usr/bin/chromium". Leave it empty when the step names no browser program. argumentOptions are the browser's command line switches, one entry per switch, the switch name as key and its value as value, empty for a switch without a value: 'arguments --disable-gpu, --lang=is' => argumentOptions: {"--disable-gpu": "", "--lang": "is"}
 
 - `browserType` *String*, default `Chrome`
 - `headless` *Boolean*, default `False`
@@ -322,6 +324,7 @@ browserType=Chrome|Edge|Firefox|Safari. hideTestingMode tries to disguise that i
 - `onRequest` *PLang.Models.GoalToCallInfo*, default `null` — (see Type information in SupportingObjects)
 - `onResponse` *PLang.Models.GoalToCallInfo*, default `null` — (see Type information in SupportingObjects)
 - `closeAfterIdleMinutes` *Int32*, default `10`
+- `browserPath` *String*, default `null`
 
 ### Submit
 
