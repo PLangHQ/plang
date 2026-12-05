@@ -23,6 +23,21 @@ Check `.build/Start/01. *.pr`: `Function.Name` is `NavigateToUrl` with `kioskMod
 
 Kiosk mode is left by closing the browser (Alt+F4 on Windows).
 
+## The operating system's browser and browser switches
+
+```plang
+- navigate to "https://example.com/reception", headless: false, kioskMode: true, profileName: "/.db/kiosk",
+    use browser "//usr/bin/chromium", arguments: --ozone-platform=wayland, --disable-gpu
+```
+
+- `use browser "<path>"` (`browserPath` in the `.pr`) runs that browser program instead of the Chromium plang downloads.
+  Write the path with `//` for the root of the drive (`//usr/bin/chromium`); `/` is the app's folder. Nothing is downloaded
+  when it is set; a path that does not exist is the error "executable doesn't exist at /usr/bin/chromium".
+  It is a Chromium the Playwright that plang uses can drive; an old one may fail on start.
+- `arguments:` are Chromium command line switches. A switch without a value (`--disable-gpu`) is passed as it is, one with a
+  value as `--name=value`. The `.pr` has `argumentOptions: {"--disable-gpu": "", "--ozone-platform": "wayland"}`.
+- Like the other start settings, a later step that names no browser uses the one the browser was started with.
+
 ## On Windows
 
 - **Run plang as the user whose screen shows the browser.** A process started as SYSTEM or as a service runs in session 0, and
