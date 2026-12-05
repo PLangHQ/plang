@@ -83,6 +83,7 @@ Respond with valid JSON array of all modules using this exact schema:
 
 **Variable Operations**:
 - `set %variable%` → LocalOrGlobalVariableModule
+- Saving a setting, for the app or for the whole machine (`set %Settings.ApiKey% = %key%`, `set machine setting %Settings.ApiKey% = %key%`) → PLang.Modules.VariableModule, never PLang.Modules.EnvironmentModule, whatever the value says
 
 **Logging**:
 - `log`, `logger` → LoggerModule

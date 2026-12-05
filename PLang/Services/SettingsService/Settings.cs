@@ -167,6 +167,22 @@ namespace PLang.Services.SettingsService
         }
 
 
+		public void SetMachine(string key, object value)
+		{
+			var setting = new Setting(AppId, typeof(Settings).FullName!, value.GetType().FullName!, GetKey(key), JsonConvert.SerializeObject(value));
+			settingsRepositoryFactory.CreateHandler().SetMachine(setting);
+		}
+
+		// %Settings.X% (callingType Settings) is the app's own setting, and when the app gives it no value the machine's.
+		// The settings a class keeps for itself are the app's alone.
+		private Setting? Find(Type callingType, string type, string key)
+		{
+			var repository = settingsRepositoryFactory.CreateHandler();
+			var setting = repository.Get(callingType.FullName, type, key);
+			if (callingType != typeof(Settings) || setting?.Value is not (null or "" or "\"\"" or "null")) return setting;
+			return repository.GetMachine(callingType.FullName!, key) ?? setting;
+		}
+
         public T Get<T>(Type callingType, string key, T defaultValue, string explain)
         {
             if (defaultValue == null)
@@ -175,7 +191,7 @@ namespace PLang.Services.SettingsService
             }
             var type = defaultValue.GetType().FullName;
 			key = GetKey(key);
-			var setting = settingsRepositoryFactory.CreateHandler().Get(callingType.FullName, type, key);
+			var setting = Find(callingType, type!, key);
             if (setting == null)
             {
                 throw new MissingSettingsException(callingType, type, key, defaultValue, explain, SetInternal);
@@ -222,7 +238,7 @@ namespace PLang.Services.SettingsService
             var type = typeof(T).FullName;
             if (key == null) key = type;
 			key = GetKey(key);
-			var setting = settingsRepositoryFactory.CreateHandler().Get(callingType.FullName, type, key);
+			var setting = Find(callingType, type!, key);
 			if (setting == null) return defaultValue;
 
             T? obj;

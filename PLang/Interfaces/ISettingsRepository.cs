@@ -16,6 +16,8 @@ namespace PLang.Interfaces
 		void SetSharedDataSource(string? appId = null);
 		Setting? Get(string? fullName, string? type, string? key);
 		Setting? GetShared(string appId, string? fullName, string? type, string? key);
+		Setting? GetMachine(string fullName, string key);
+		void SetMachine(Setting setting);
 		string SerializeSettings();
 		IError? SetSystemDbPath(string path);
 		void ResetSystemDbPath();

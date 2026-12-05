@@ -34,7 +34,7 @@ namespace PLang.Services.Typesafe
 			this.logger = logger;
 		}
 
-		// The key is the app setting %Settings.TypeSafeApiKey%, so `set %Settings.TypeSafeApiKey% = ...` is the key used.
+		// The key is %Settings.TypeSafeApiKey%, the app's or else the machine's.
 		// A key saved by an older runtime is in the decider's own row, read after it. A missing key asks for it, like the
 		// llm key: settings.Get throws MissingSettingsException, the step being built gets it and asks.
 		private string GetKey()

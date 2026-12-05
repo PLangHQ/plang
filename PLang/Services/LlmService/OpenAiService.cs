@@ -120,8 +120,8 @@ namespace PLang.Services.OpenAi
 			// settings repository to the shared store and back, process wide state that parallel goal
 			// builds interleaved, so the key was found or missed depending on timing. Only when both
 			// miss is the user asked, and the answer lands in the app settings.
-			// The key is the app setting %Settings.OpenAiKey% (InceptionKey, PoolsideKey), so `set %Settings.OpenAiKey% = ...`
-			// is the key used. A key saved by an older runtime is in the service's own line, read after it.
+			// The key is %Settings.OpenAiKey% (InceptionKey, PoolsideKey), the app's or else the machine's.
+			// A key saved by an older runtime is in the service's own line, read after it.
 			var bearer = settings.GetOrDefault<string>(typeof(SettingsService.Settings), settingKey, "");
 			if (string.IsNullOrEmpty(bearer))
 			{

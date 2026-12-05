@@ -24,7 +24,7 @@ using static PLang.Modules.DbModule.Program;
 
 namespace PLang.Modules.VariableModule
 {
-	[Description("Set, Get & Return variable(s). Load and store %variable%s so their value is kept between runs: a step that starts with `load %x%` or `store %x%` (save, persist) names a %variable%, never a table, and belongs here even when it names a datasource, e.g. `store %round%, ds: \"data\"`. Set(NOT if statement) on variable includes condition such as empty or null, and a fallback written as `, default is X`, `, or X if empty` or `?? X`. A step that starts with `set %variable% =` belongs here, never to the database module, even when the word default appears. A step that sets something that is not written as a %variable% is not a variable step: `set debug mode = false`, `set debug mode on` and `remove debug mode` switch the app's debug mode and belong to the environment module, `set culture to is-IS` too. Bind onCreate, onChange, onRemove events to variable. Trim variable for llm. Use this module on `- return %variable`. Modify datetime (%now%, etc.)")]
+	[Description("Set, Get & Return variable(s). Load and store %variable%s so their value is kept between runs: a step that starts with `load %x%` or `store %x%` (save, persist) names a %variable%, never a table, and belongs here even when it names a datasource, e.g. `store %round%, ds: \"data\"`. Set(NOT if statement) on variable includes condition such as empty or null, and a fallback written as `, default is X`, `, or X if empty` or `?? X`. A step that starts with `set %variable% =` belongs here, never to the database module, even when the word default appears. Saving a %Settings.X% belongs here too, also for the whole machine: `set machine setting %Settings.ApiKey% = %key%` is never the environment module.A step that sets something that is not written as a %variable% is not a variable step: `set debug mode = false`, `set debug mode on` and `remove debug mode` switch the app's debug mode and belong to the environment module, `set culture to is-IS` too. Bind onCreate, onChange, onRemove events to variable. Trim variable for llm. Use this module on `- return %variable`. Modify datetime (%now%, etc.)")]
 	[Effect(Effects.None)]
 	public class Program : BaseProgram
 	{
@@ -753,6 +753,23 @@ Bad (dont use for):
 		{
 			var settingKey = key.Substring(key.IndexOf('.') + 1).Replace("%", "");
 			memoryStack.Put("Settings." + settingKey, value, goalStep: goalStep);
+		}
+
+		[Description("`set machine setting %Settings.XXXX% = value`: saves the setting for every app on this machine, e.g. an api key all apps share. An app's own %Settings.XXXX% is read before it. Only when the step, in whatever language it is written, says the setting is for the machine or computer; otherwise use SetSettingValue.")]
+		[Example(@"set machine setting %Settings.ApiKey% = %key%", @"key=""%Settings.ApiKey%"", value=""%key%""")]
+		[Example(@"set machine setting %Settings.Region% = ""eu""", @"key=""%Settings.Region%"", value=""eu""")]
+		public async Task<IError?> SetMachineSettingValue([HandlesVariableAttribute] string key, object value)
+		{
+			var settingKey = key.Substring(key.IndexOf('.') + 1).Replace("%", "");
+			// An empty value is no value, as in `set %Settings.X% = ...`.
+			if (value == null || (value is string text && text.Length == 0) || (value is JValue { Type: JTokenType.Null }))
+			{
+				return new ProgramError($"%Settings.{settingKey}% was given no value, so it was not set.", goalStep,
+					Key: PLang.Utils.MissingSettingsHelper.MissingSettingKey, StatusCode: 500);
+			}
+			SensitiveValues.Add(value);
+			settings.SetMachine(settingKey, value);
+			return null;
 		}
 
 		[Description("Sets a value to %Settings.XXXX% variable but only if it is not set before")]

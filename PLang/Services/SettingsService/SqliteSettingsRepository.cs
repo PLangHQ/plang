@@ -49,7 +49,7 @@ namespace PLang.Services.SettingsService
 			if (appId != null)
 			{
 				var sharedPath = GetSharedDataSourcePath(appId);
-				CheckSettingsTable(sharedPath);
+				CheckSharedSettingsTable(sharedPath);
 				context.AddOrReplace(contextKey, sharedPath);
 				logger.LogTrace("SetSharedDataSource to " + sharedPath);
 			} else
@@ -186,6 +186,12 @@ CREATE TABLE IF NOT EXISTS Settings (
 			CheckSettingsTable(LocalDataSourcePath);
 		}
 
+		private void CheckSharedSettingsTable(string dataSource)
+		{
+			if (!inMemory) PrivateDatabase.Ensure(dataSource.Between("=", ";"));
+			CheckSettingsTable(dataSource);
+		}
+
 		private void CheckSettingsTable(string dataSource)
 		{
 			CreateSettingsTable(dataSource);
@@ -276,8 +282,28 @@ CREATE TABLE IF NOT EXISTS Settings (
 
 		public void Set(Setting setting)
 		{
-			using (IDbConnection connection = new SqliteConnection(DataSource))
-			{				
+			Set(DataSource, setting);
+		}
+
+		// The settings of the machine: one database in the shared folder for every app this user runs.
+		private const string MachineName = "machine";
+
+		public void SetMachine(Setting setting)
+		{
+			var machine = GetSharedDataSourcePath(MachineName);
+			CheckSharedSettingsTable(machine);
+			Set(machine, setting);
+		}
+
+		public Setting? GetMachine(string fullName, string key)
+		{
+			return GetShared(MachineName, fullName, null, key);
+		}
+
+		private static void Set(string dataSource, Setting setting)
+		{
+			using (IDbConnection connection = new SqliteConnection(dataSource))
+			{
 				// Keys match ignoring case, as in Get: a key set as "openaikey" replaces "OpenAiKey" instead of adding a
 				// second row that Get never reads.
 				var result = connection.QueryFirstOrDefault<dynamic>("SELECT * FROM Settings WHERE [ClassOwnerFullName]=@ClassOwnerFullName AND [Key]=@Key COLLATE NOCASE",
@@ -328,11 +354,24 @@ CREATE TABLE IF NOT EXISTS Settings (
 		public Setting? GetShared(string appId, string? fullName, string? type, string? key)
 		{
 			var sharedDataSource = GetSharedDataSourcePath(appId);
-			CheckSettingsTable(sharedDataSource);
-			using (IDbConnection connection = new SqliteConnection(sharedDataSource))
+			var dbPath = sharedDataSource.Between("=", ";");
+			try
 			{
-				return connection.Query<Setting>("SELECT * FROM Settings")
-					.FirstOrDefault(p => p.ClassOwnerFullName == fullName && p.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+				// Reading creates nothing: what was never saved has no database.
+				if (!inMemory && !File.Exists(dbPath)) return null;
+				CheckSharedSettingsTable(sharedDataSource);
+				using (IDbConnection connection = new SqliteConnection(sharedDataSource))
+				{
+					return connection.Query<Setting>(
+						"SELECT * FROM Settings WHERE [ClassOwnerFullName]=@fullName AND [Key]=@key COLLATE NOCASE ORDER BY rowid LIMIT 1",
+						new { fullName, key }).FirstOrDefault();
+				}
+			}
+			catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
+			{
+				// An app must still run when a shared database cannot be read (another user's); the setting is then missing.
+				logger.LogWarning("The shared settings at {Path} cannot be read: {Message}", dbPath, ex.Message);
+				return null;
 			}
 		}
 

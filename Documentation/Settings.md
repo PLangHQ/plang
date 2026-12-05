@@ -132,6 +132,39 @@ The builder's decider key is `%Settings.TypeSafeApiKey%` in the same way (an old
 `PLang.Services.Typesafe.TypesafeDecider`, read while the setting has no value). `plang build --decider=off` builds
 without it.
 
+## A setting for the whole machine
+
+A key that every app on a machine uses is saved once, for the machine (since 0.1.19.186):
+
+```plang
+- set machine setting %Settings.OpenAiKey% = %key%
+```
+
+Check `.build/<Goal>/NN. *.pr`: `Function.Name` is `SetMachineSettingValue` (and not `SetSettingValue`).
+
+`%Settings.OpenAiKey%` then reads the app's own setting first, and the machine's when the app gives it no value. Only when
+neither has one is it a missing setting. This holds for every `%Settings.X%`, the llm key and the decider key included. It is
+kept per environment like the app's own settings. `set %Settings.X% = ...` still saves for the app alone.
+
+The machine's settings are one database, `<shared folder>/machine/.db/system.sqlite`, apart from the llm cache. On Linux and
+macOS only the user who owns it can read it (file 600, folders 700), so "the machine" means the apps that run as that user
+(or as root). The shared folder is `/var/lib/plang` when it exists and is writable, else `~/.local/share/plang`; the
+environment variable `sharedpath` points it elsewhere. On Windows the folder's access rules apply, and
+`C:\ProgramData\plang` can be read by the other users of the machine.
+
+One builder event can fetch a missing key for the first app on a machine, and every later app finds it there:
+
+```plang
+SetKey
+- set %name% = %!error.Properties.SettingName%
+- read file "/.secrets/%name%.txt", write to %key%
+- if %name% is "OpenAiKey" then
+    - set machine setting %Settings.OpenAiKey% = %key%
+- if %name% is "TypeSafeApiKey" then
+    - set machine setting %Settings.TypeSafeApiKey% = %key%
+- retry
+```
+
 ## The setup ledger lives here too
 
 The list of setup steps that have already run is a row in the same file (`production.SetupRunOnce`, per environment). A copy of

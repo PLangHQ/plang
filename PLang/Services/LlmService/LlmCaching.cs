@@ -41,12 +41,13 @@ namespace PLang.Services.LlmService
 				if (tablesCreated.ContainsKey(datasource)) return;
 
 				var dbPath = datasource.Between("=", ";");
-				string? dirName = Path.GetDirectoryName(dbPath);
-				if (!string.IsNullOrEmpty(dirName) && !Directory.Exists(dirName))
+				string dirName = Path.GetDirectoryName(dbPath)!;
+				if (!Directory.Exists(dirName))
 				{
-					var dir = Directory.CreateDirectory(dirName!);
+					var dir = Directory.CreateDirectory(dirName);
 					dir.Attributes = FileAttributes.Directory | FileAttributes.Hidden;
 				}
+				PLang.Services.SettingsService.PrivateDatabase.Ensure(dbPath);
 				CreateTable(datasource);
 				tablesCreated[datasource] = true;
 			}

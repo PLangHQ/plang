@@ -14,6 +14,8 @@ namespace PLang.Interfaces
 		T? GetOrDefault<T>(Type callingType, string key, T defaultValue);
 		T? GetShared<T>(string appId, Type callingType, string key);
 		void Set<T>(Type callingType, string key, T value);
+		/// <summary>Saves a %Settings.X% for every app of this user on the machine. An app's own setting is read before it.</summary>
+		void SetMachine(string key, object value);
 		void Remove<T>(Type callingType, string? key = null);
 		IEnumerable<Setting> GetAllSettings();
 		List<T> GetValues<T>(Type callingType, string? key = null);
