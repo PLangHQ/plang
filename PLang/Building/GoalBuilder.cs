@@ -392,7 +392,6 @@ namespace PLang.Building
 		// One event driven rebuild per step per build, so an event that keeps saying retry on a
 		// cause it did not fix cannot loop.
 		private readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> eventRetries = new();
-		private static readonly SemaphoreSlim eventGate = new(1, 1);
 		private static readonly HashSet<string> fixedCauses = new();
 
 		public void AddToBuildErrors(IBuilderError buildStepError)
@@ -448,8 +447,7 @@ namespace PLang.Building
 			// first, with the first still in use.
 			var cause = buildStepError.Key + ":" + string.Join(",", (buildStepError as Error)?.Properties?.Values.Select(v => v?.ToString()) ?? []);
 			(object? Variables, IError? Error) handled = (null, buildStepError);
-			await eventGate.WaitAsync();
-			try
+			await BuilderGoals.OneAtATime(async () =>
 			{
 				if (fixedCauses.Contains(cause))
 				{
@@ -462,11 +460,8 @@ namespace PLang.Building
 					if (GoalRuntimeState.TakeRetry(step) | (buildStepError.Step != null && GoalRuntimeState.TakeRetry(buildStepError.Step))) step.Retry = true;
 					if (step.Retry || buildStepError.Step?.Retry == true) fixedCauses.Add(cause);
 				}
-			}
-			finally
-			{
-				eventGate.Release();
-			}
+				return true;
+			});
 			var retryKey = goal.RelativeGoalPath + ":" + step.LineNumber;
 			// The retry step marks the step the error carries, which is not always the same object as
 			// the goal's. Both are read, and the count the retry step writes is reset so the .pr is

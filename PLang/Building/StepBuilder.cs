@@ -108,7 +108,7 @@ public class StepBuilder : IStepBuilder
 			if (hasBeenBuild.Error != null && hasBeenBuild.Error.Key != "InvalidInstructionFile") return hasBeenBuild.Error;
 			if (hasBeenBuild.IsBuilt) return null;
 
-			var (vars, error) = await eventRuntime.RunBuildStepEvents(EventType.Before, goal, step, stepIndex);
+			var (vars, error) = await BuilderGoals.OneAtATime(() => eventRuntime.RunBuildStepEvents(EventType.Before, goal, step, stepIndex));
 			if (error != null) return error;
 
 			// build info about step, name, description and module type
@@ -139,7 +139,7 @@ public class StepBuilder : IStepBuilder
 			step.Generated = DateTime.Now;
 			step.RelativeGoalPath = goal.RelativeGoalPath;
 
-			var result = await eventRuntime.RunBuildStepEvents(EventType.After, goal, step, stepIndex);
+			var result = await BuilderGoals.OneAtATime(() => eventRuntime.RunBuildStepEvents(EventType.After, goal, step, stepIndex));
 			return result.Error;
 		}
 		catch (Exception ex)
@@ -206,7 +206,7 @@ public class StepBuilder : IStepBuilder
 		// MissingSetting, so the app's `on step error` builder event can set it and retry.
 		if (mse is MissingSettingsException missingSetting)
 		{
-			var settingError = await MissingSettingsHelper.HandleMissingSetting(engine, context, missingSetting);
+			var settingError = await BuilderGoals.OneAtATime(() => MissingSettingsHelper.HandleMissingSetting(engine, context, missingSetting));
 			if (settingError != null)
 			{
 				return new StepBuilderError(settingError.Message, goal.GoalSteps[stepIndex], Key: settingError.Key, StatusCode: settingError.StatusCode, Retry: false)
@@ -242,7 +242,7 @@ public class StepBuilder : IStepBuilder
 
 	private async Task<IBuilderError?> HandleAskUserError(Errors.AskUser.AskUserError aue)
 	{
-		var (answer, error) = await AskUser.GetAnswer(engine, context, aue.Message);
+		var (answer, error) = await BuilderGoals.OneAtATime(() => AskUser.GetAnswer(engine, context, aue.Message));
 		if (error != null) return new BuilderError(error);
 
 		(var isHandled, error) = await aue.InvokeCallback([answer]);
