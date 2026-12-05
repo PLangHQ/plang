@@ -677,11 +677,7 @@ namespace PLang.Building.Parsers
 
 		private IReadOnlyList<Goal> LoadEventsFiles(bool builder)
 		{
-			if (!fileSystem.Directory.Exists(fileSystem.BuildPath))
-			{
-				return [];
-			}
-
+			// An app built for the first time has no .build folder yet; the system's events still apply to it.
 			List<Goal> eventFiles = new();
 			string eventsFolderName = (!builder) ? "Events" : "BuilderEvents";
 
@@ -695,10 +691,11 @@ namespace PLang.Building.Parsers
 					eventFiles.Add(goal);
 				}
 			}
-			//todo: hack, otherwise it will load events twice when building /system/
-			if (fileSystem.BuildPath.EndsWith("/plang/system/.build".AdjustPathToOs())) return eventFiles;
+			// The system folder built as an app has the system's events as its own; they are loaded once.
+			var systemBuildPath = fileSystem.Path.Join(fileSystem.SystemDirectory, ".build");
+			if (fileSystem.Path.GetFullPath(fileSystem.BuildPath).TrimEnd('/', '\\') == fileSystem.Path.GetFullPath(systemBuildPath).TrimEnd('/', '\\')) return eventFiles;
 
-			var osEventsPath = fileSystem.Path.Join(fileSystem.SystemDirectory, ".build", "events", eventsFolderName);
+			var osEventsPath = fileSystem.Path.Join(systemBuildPath, "events", eventsFolderName);
 			var osEventFilePath = fileSystem.Path.Join(osEventsPath, "00. Goal.pr");
 			if (fileSystem.File.Exists(osEventFilePath))
 			{

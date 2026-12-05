@@ -31,7 +31,6 @@ namespace PLang.Events
 	{
 		Task<List<EventBinding>> GetBuilderEvents();
 		Task<List<EventBinding>> GetRuntimeEvents();
-		(List<string> EventFiles, IError? Error) GetEventsFiles(string buildPath, bool builder = false);
 		bool GoalHasBinding(Goal goal, EventBinding eventBinding);
 		bool IsStepMatch(GoalStep step, EventBinding eventBinding);
 		IError Load(bool builder = false);
@@ -198,36 +197,6 @@ namespace PLang.Events
 				}
 			}
 			return false;
-		}
-
-		public (List<string> EventFiles, IError? Error) GetEventsFiles(string buildPath, bool builder = false)
-		{
-			if (!fileSystem.Directory.Exists(buildPath))
-			{
-				return ([], new Error($".build folder does not exists. Run 'plang build' first. Searching at {buildPath}"));
-			}
-
-			List<string> eventFiles = new();
-			string eventsFolderName = (!builder) ? "Events" : "BuilderEvents";
-
-			var eventsFolderPath = fileSystem.Path.Join(buildPath, "events", eventsFolderName);
-			var rootEventFilePath = fileSystem.Path.Join(eventsFolderPath, "00. Goal.pr");
-			if (fileSystem.File.Exists(rootEventFilePath))
-			{
-				eventFiles.Add(rootEventFilePath);
-			}
-			//todo: hack, otherwise it will load events twice when building /system/
-			if (buildPath.EndsWith("/plang/system/.build".AdjustPathToOs())) return (eventFiles, null);
-
-			var osEventsPath = fileSystem.Path.Join(fileSystem.SystemDirectory, ".build", "events", eventsFolderName);
-			var osEventFilePath = fileSystem.Path.Join(osEventsPath, "00. Goal.pr");
-			if (fileSystem.File.Exists(osEventFilePath))
-			{
-				eventFiles.Add(osEventFilePath);
-			}
-
-			return (eventFiles, null);
-
 		}
 
 		public void AddToCallStack(PLangContext context, string eventType, string eventScope)

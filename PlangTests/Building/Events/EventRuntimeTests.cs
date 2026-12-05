@@ -458,47 +458,6 @@ namespace PLang.Building.Events.Tests
 			}
 		}
 
-		[TestMethod()]
-		public void GetRuntimeEventsFilesTest_MakeSureRootEventsIsLast()
-		{
-			// 2 event files added
-			string mainEventFile = Path.Join(fileSystem.BuildPath, "events", "Events", ISettings.GoalFileName);
-			fileSystem.AddFile(mainEventFile, new MockFileData(""));
-			var externalEventFile = Path.Join(fileSystem.BuildPath, "events", "external", "plang", "runtime", "Events", ISettings.GoalFileName);
-			fileSystem.AddFile(externalEventFile, new MockFileData(""));
-			//some other files
-			fileSystem.AddFile(Path.Join(fileSystem.GoalsPath, "apps", "HelloWorld", ".build", "Process", ISettings.GoalFileName), new MockFileData(""));
-			fileSystem.AddFile(Path.Join(fileSystem.GoalsPath, "HelloWorld", ISettings.GoalFileName), new MockFileData(""));
-
-			var eventFiles = eventRuntime.GetEventsFiles(fileSystem.BuildPath, false);
-
-			Assert.AreEqual(2, eventFiles.EventFiles.Count);
-			Assert.AreEqual(externalEventFile, eventFiles.EventFiles[0]);
-			Assert.AreEqual(mainEventFile, eventFiles.EventFiles[1]);
-
-		}
-
-		[TestMethod()]
-		public void GetRuntimeEventsFilesTest_MakeSureRootBuilderEventsIsLast()
-		{
-			// 2 event files added
-			string mainEventFile = Path.Join(fileSystem.BuildPath, "events", "BuilderEvents", ISettings.GoalFileName);
-			fileSystem.AddFile(mainEventFile, new MockFileData(""));
-			var externalEventFile = Path.Join(fileSystem.BuildPath, "events", "external", "plang", "runtime", "BuilderEvents", ISettings.GoalFileName);
-			fileSystem.AddFile(externalEventFile, new MockFileData(""));
-			//other files
-			fileSystem.AddFile(Path.Join(fileSystem.BuildPath, "apps", "HelloWorld", ".build", "events", ISettings.GoalFileName), new MockFileData(""));
-			fileSystem.AddFile(Path.Join(fileSystem.GoalsPath, "apps", "HelloWorld", ".build", "Process", ISettings.GoalFileName), new MockFileData(""));
-			fileSystem.AddFile(Path.Join(fileSystem.GoalsPath, "helloWorld", ISettings.GoalFileName), new MockFileData(""));
-
-			(var eventFiles, var error) = eventRuntime.GetEventsFiles(fileSystem.BuildPath, true);
-
-			Assert.AreEqual(2, eventFiles.Count);
-			Assert.AreEqual(externalEventFile, eventFiles[0]);
-			Assert.AreEqual(mainEventFile, eventFiles[1]);
-
-		}
-
 		[TestMethod]
 		public async Task LoadEvents()
 		{
