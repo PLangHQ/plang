@@ -51,16 +51,23 @@ LoadToken
 - set %Settings.ApiToken% = %token%
 ```
 
-The same works while building. A missing llm key fails the step being built with `MissingSetting`, and the app's builder
-event (`events/BuilderEvents.goal`) can set it and build the step again:
+The error names the setting in `%!error.Properties.SettingName%` (`ApiToken`, without the environment), so one handler can
+fetch any key by its name. The question asked at a terminal starts with the name too: `ApiToken: ...`.
+
+The same works while building. A missing llm key (`OpenAiKey`) or decider key (`TypeSafeApiKey`) fails the step being
+built with `MissingSetting`, and the app's builder event (`events/BuilderEvents.goal`) can set it and build the step again:
 
 ```plang
 BuilderEvents
 - on step error, key: "MissingSetting", call /events/Builder/SetKey
 
 SetKey
-- read file "/.secrets/openai.txt", write to %key%
-- set %Settings.OpenAiKey% = %key%
+- set %name% = %!error.Properties.SettingName%
+- read file "/.secrets/%name%.txt", write to %key%
+- if %name% is "OpenAiKey" then
+    - set %Settings.OpenAiKey% = %key%
+- if %name% is "TypeSafeApiKey" then
+    - set %Settings.TypeSafeApiKey% = %key%
 - retry
 ```
 
@@ -120,6 +127,10 @@ The key the build and `[llm]` steps use with `--llmservice=openai` is `%Settings
 those services). `set %Settings.OpenAiKey% = ...` changes the key the llm service uses, and an answer to the question is stored
 there. A key stored by an older runtime is in a row of the service's own (`PLang.Services.OpenAi.OpenAiService`); it is used
 only while `%Settings.OpenAiKey%` has no value.
+
+The builder's decider key is `%Settings.TypeSafeApiKey%` in the same way (an older runtime stored it in a row of
+`PLang.Services.Typesafe.TypesafeDecider`, read while the setting has no value). `plang build --decider=off` builds
+without it.
 
 ## The setup ledger lives here too
 
