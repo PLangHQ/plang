@@ -3,7 +3,7 @@
 Hint: `[variable]`  
 Type: `PLang.Modules.VariableModule.Program`
 
-Set, Get & Return variable(s). Load and store %variable%s so their value is kept between runs: a step that starts with `load %x%` or `store %x%` (save, persist) names a %variable%, never a table, and belongs here even when it names a datasource, e.g. `store %round%, ds: "data"`. Set(NOT if statement) on variable includes condition such as empty or null, and a fallback written as `, default is X`, `, or X if empty` or `?? X`. A step that starts with `set %variable% =` belongs here, never to the database module, even when the word default appears. A step that sets something that is not written as a %variable% is not a variable step: `set debug mode = false`, `set debug mode on` and `remove debug mode` switch the app's debug mode and belong to the environment module, `set culture to is-IS` too. Bind onCreate, onChange, onRemove events to variable. Trim variable for llm. Use this module on `- return %variable`. Modify datetime (%now%, etc.)
+Set, Get & Return variable(s). Load and store %variable%s so their value is kept between runs: a step that starts with `load %x%` or `store %x%` (save, persist) names a %variable%, never a table, and belongs here even when it names a datasource, e.g. `store %round%, ds: "data"`. Set(NOT if statement) on variable includes condition such as empty or null, and a fallback written as `, default is X`, `, or X if empty` or `?? X`. A step that starts with `set %variable% =` belongs here, never to the database module, even when the word default appears. Saving a %Settings.X% belongs here too, also for the whole machine: `set machine setting %Settings.ApiKey% = %key%` is never the environment module.A step that sets something that is not written as a %variable% is not a variable step: `set debug mode = false`, `set debug mode on` and `remove debug mode` switch the app's debug mode and belong to the environment module, `set culture to is-IS` too. Bind onCreate, onChange, onRemove events to variable. Trim variable for llm. Use this module on `- return %variable`. Modify datetime (%now%, etc.)
 
 ## Methods
 
@@ -295,6 +295,20 @@ Set one variable to a json object or array written out in the step, e.g. set %lo
 Examples:
 
 - set %result% = {"ok": true, "id": "%id%"} => key="%result%", value={"ok": true, "id": "%id%"}
+
+### SetMachineSettingValue
+
+```
+SetMachineSettingValue(String key, Object value) : object
+```
+
+`set machine setting %Settings.XXXX% = value`: saves the setting for every app on this machine, e.g. an api key all apps share. An app's own %Settings.XXXX% is read before it. Only when the step, in whatever language it is written, says the setting is for the machine or computer; otherwise use SetSettingValue.
+
+
+Examples:
+
+- set machine setting %Settings.ApiKey% = %key% => key="%Settings.ApiKey%", value="%key%"
+- set machine setting %Settings.Region% = "eu" => key="%Settings.Region%", value="eu"
 
 ### SetNumberVariable
 

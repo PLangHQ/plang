@@ -29,7 +29,7 @@ the column spells out the ambiguous ones.
 | [CryptographicModule](./CryptographicModule.md) | `[cryptographic]` | 24 | Encrypt, descryption and hashing & verify using bcrypt, compute Sha256Hash, generate & validate Bearer token |
 | [DbModule](./DbModule.md) | `[db]` | 34 | Database access, select, insert, update, delete and execute raw sql, on a table of any name. A step naming a datasource, e.g. `ds: "dev"`, is database access, e... |
 | [DesktopModule](./DesktopModule.md) | `[desktop]` | 1 | Get information about what windows are open on the operating system |
-| [EnvironmentModule](./EnvironmentModule.md) | `[environment]` | 33 | Information about the environment that the software is running, such as machine name, os user name, process id, settings, debug modes (`set debug mode = true`, ... |
+| [EnvironmentModule](./EnvironmentModule.md) | `[environment]` | 33 | Information about the environment that the software is running, such as machine name, os user name, process id, path of the settings database (saving a %Setting... |
 | [EventModule](./EventModule.md) | `[event]` | 1 | Bind an event to app, goal, step, error, and any kind of custom errors. Example: - run before app starts, call goal Starting - run on each step, call StepAfter ... |
 | [FileModule](./FileModule.md) | `[file]` | 38 | Handle file system access. Listen to files and dirs. Get permission to file and folder paths. Reads files, such as text, llm, csv, xls, pdf files and raw stream |
 | [FilterModule](./FilterModule.md) | `[filter]` | 9 | Allow user to find text, filter out items, select, query from a %variable% and get specific item from that variable. Also joins a list into one string. ```plang... |
@@ -61,7 +61,7 @@ the column spells out the ambiguous ones.
 | [ThrowErrorModule](./ThrowErrorModule.md) | `[throwerror]` | 6 | Allows user to throw error or retry a step. Allows user to stop(end) running goal, leaving it early without sending anything back. Create payment request(status... |
 | [UiModule](./UiModule.md) | `[ui]` | 15 | Puts content into the page the user is looking at. A render step belongs here when it says where on the page the result goes, naming a cssSelector such as #main... |
 | [ValidateModule](./ValidateModule.md) | `[validate]` | 10 | DO NOT USE for if statements. Validates a variable, make sure it's not empty, follows a pattern, is a number, etc. |
-| [VariableModule](./VariableModule.md) | `[variable]` | 38 | Set, Get & Return variable(s). Load and store %variable%s so their value is kept between runs: a step that starts with `load %x%` or `store %x%` (save, persist)... |
+| [VariableModule](./VariableModule.md) | `[variable]` | 39 | Set, Get & Return variable(s). Load and store %variable%s so their value is kept between runs: a step that starts with `load %x%` or `store %x%` (save, persist)... |
 | [WebCrawlerModule](./WebCrawlerModule.md) | `[webcrawler]` | 40 | Run a browser instance, browse a website, input values and click on html elements, sendkeys, wait for browser and extract content. Never for `redirect to ...`: ... |
 | [WebserverModule](./WebserverModule.md) | `[webserver]` | 22 | Start webserver, add route, set certificate, read/write to Header, Cookie, send file to client |
 | [WebSocketModule](./WebSocketModule.md) | `[websocket]` | 2 |  |
@@ -499,6 +499,7 @@ the column spells out the ambiguous ones.
 | SetHtmlSanitizerOptions | [OptionsModule](./OptionsModule.md) | `SetHtmlSanitizerOptions(Ganss.Xss.HtmlSanitizerOptions options, Boolean keepDefaults = True) : object` |
 | SetJsonObjectVariable | [VariableModule](./VariableModule.md) | `SetJsonObjectVariable(String key, Object value = null, Boolean doNotLoadVariablesInValue = False, Object defaultValue = null) : object` |
 | SetLayout | [UiModule](./UiModule.md) | `SetLayout(PLang.Modules.UiModule.Program+LayoutOptions options) : List<LayoutOptions>` |
+| SetMachineSettingValue | [VariableModule](./VariableModule.md) | `SetMachineSettingValue(String key, Object value) : object` |
 | SetNumberVariable | [VariableModule](./VariableModule.md) | `SetNumberVariable(String key, Nullable<Int64> value = null, Nullable<Int64> defaultValue = null, Nullable<Int64> maxValue = null, Nullable<Int64> minValue = null) : object` |
 | SetOutputStream | [OutputModule](./OutputModule.md) | `SetOutputStream(String channel, PLang.Models.GoalToCallInfo goalToCall, Dictionary<String, Object> parameters = null) : object` |
 | SetSelfSignedCertificate | [WebserverModule](./WebserverModule.md) | `SetSelfSignedCertificate() : object` |
@@ -595,7 +596,7 @@ the column spells out the ambiguous ones.
 
 ## Gaps
 
-6 modules and 249 of 517 methods carry no
+6 modules and 247 of 518 methods carry no
 `[Description]`, so the builder has nothing but the name to match a step against. Those are the
 ones the llm guesses at, and the ones worth writing first.
 
@@ -704,8 +705,6 @@ Modules: AiModule, LoggerModule, SerializerModule, WebSocketModule, WindowAppMod
 - EnvironmentModule.IsInDebugMode
 - EnvironmentModule.KeepAlive
 - EnvironmentModule.OpenFileInDefaultApp
-- EnvironmentModule.SetEnvironment
-- EnvironmentModule.SetSettingsDbPath
 - EnvironmentModule.ShowErrorDetails
 - EventModule.BindEvent
 - FileModule.AddTypeMapping

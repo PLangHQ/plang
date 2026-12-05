@@ -3,7 +3,7 @@
 Hint: `[environment]`  
 Type: `PLang.Modules.EnvironmentModule.Program`
 
-Information about the environment that the software is running, such as machine name, os user name, process id, settings, debug modes (`set debug mode = true`, `set debug mode = false`, `remove debug mode`, `is in debug mode`; debug mode is a setting of the app, not a %variable%), set culture, open file in default app, npm install, disks (size and free space), memory (total, used, free), running tasks (dont wait goals, scheduled runs, webservers), running engines (one per request or dont wait run, call stack, variable sizes), runtime stats (gc heap, process memory, call stack depth, caches), drain app (gracefully stops the running process itself: stops accepting requests, waits for requests in flight, closes long lived connections, then exits; `drain app`, `drain app, timeout 45 seconds`, `drain app, do not exit`; this is not a call to another app), run setup
+Information about the environment that the software is running, such as machine name, os user name, process id, path of the settings database (saving a %Settings.X% value, `set machine setting %Settings.X% = ...` too, is the variable module), debug modes (`set debug mode = true`, `set debug mode = false`, `remove debug mode`, `is in debug mode`; debug mode is a setting of the app, not a %variable%), set culture, open file in default app, npm install, disks (size and free space), memory (total, used, free), running tasks (dont wait goals, scheduled runs, webservers), running engines (one per request or dont wait run, call stack, variable sizes), runtime stats (gc heap, process memory, call stack depth, caches), drain app (gracefully stops the running process itself: stops accepting requests, waits for requests in flight, closes long lived connections, then exits; `drain app`, `drain app, timeout 45 seconds`, `drain app, do not exit`; this is not a call to another app), run setup
 
 ## Methods
 
@@ -306,12 +306,16 @@ Examples:
 SetEnvironment(String name) : object
 ```
 
+Switches which environment the app runs as, e.g. `set environment to development`; every setting is kept per environment. Never saves the value of a setting: a step naming a %Settings.X% is the variable module's
+
 
 ### SetSettingsDbPath
 
 ```
 SetSettingsDbPath(String path) : object
 ```
+
+Moves the app's settings to another sqlite database file, e.g. `set settings database path to /data/system.sqlite`. path is a file path. Never saves the value of a setting: a step naming a %Settings.X% is the variable module's
 
 
 ### ShowErrorDetails
