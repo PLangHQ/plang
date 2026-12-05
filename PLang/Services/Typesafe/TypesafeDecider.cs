@@ -34,12 +34,15 @@ namespace PLang.Services.Typesafe
 			this.logger = logger;
 		}
 
-		// Same home as every other key in plang: %Settings.TypeSafeApiKey%, kept in the app's system.sqlite.
-		// A missing key asks for it, like the llm key: settings.Get throws MissingSettingsException, the
-		// builder asks the user, saves the answer in the app's settings and starts the build again.
+		// The key is the app setting %Settings.TypeSafeApiKey%, so `set %Settings.TypeSafeApiKey% = ...` is the key used.
+		// A key saved by an older runtime is in the decider's own row, read after it. A missing key asks for it, like the
+		// llm key: settings.Get throws MissingSettingsException, the step being built gets it and asks.
 		private string GetKey()
 		{
-			return settings.Get<string>(this.GetType(), SettingKey, "", "Type in API key for Typesafe.ai");
+			var key = settings.GetOrDefault<string>(typeof(PLang.Services.SettingsService.Settings), SettingKey, "");
+			if (string.IsNullOrEmpty(key)) key = settings.GetOrDefault<string>(this.GetType(), SettingKey, "");
+			if (string.IsNullOrEmpty(key)) key = settings.Get<string>(typeof(PLang.Services.SettingsService.Settings), SettingKey, "", "Type in API key for Typesafe.ai");
+			return key;
 		}
 
 		// Set PLANG_TYPESAFE_DUMP to a folder to write every request body there, to read what the

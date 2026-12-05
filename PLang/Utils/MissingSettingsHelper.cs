@@ -40,7 +40,9 @@ namespace PLang.Utils
 				return Missing(missing, "It is asked for only when the app runs at a terminal; give it a value before the app serves requests, e.g. run the app once at a terminal and answer.");
 			}
 
-			(var answer, var error) = await AskUser.GetAnswer(engine, context, missing.Message);
+			// The question starts with the setting's name: whoever or whatever answers (a person, a piped answer, an
+			// event) knows which key is asked for, and two settings asked one after the other cannot be mixed up.
+			(var answer, var error) = await AskUser.GetAnswer(engine, context, $"{SettingName(missing)}: {missing.Message}");
 			if (error != null)
 			{
 				// The missing setting is what the app can act on (an event sets it and retries); why asking failed is kept with it.
@@ -62,12 +64,20 @@ namespace PLang.Utils
 
 		public const string MissingSettingKey = "MissingSetting";
 
+		// The setting's name without the environment ("production.OpenAiKey" is OpenAiKey).
+		private static string SettingName(MissingSettingsException missing)
+		{
+			return missing.Key.Contains('.') ? missing.Key.Substring(missing.Key.IndexOf('.') + 1) : missing.Key;
+		}
+
+		// The name is also a property, %!error.Properties.SettingName%, so a handler fetches the value by name and never
+		// reads it out of the message.
 		private static Error Missing(MissingSettingsException missing, string reason)
 		{
-			var name = missing.Key.Contains('.') ? missing.Key.Substring(missing.Key.IndexOf('.') + 1) : missing.Key;
+			var name = SettingName(missing);
 			var howToSet = missing.CallingType == typeof(PLang.Services.SettingsService.Settings) ? $" Set it with `set %Settings.{name}% = ...`." : "";
 			return new Error($"The setting {name} has no value ({missing.Message}). {reason}{howToSet}",
-				Key: MissingSettingKey, StatusCode: 500);
+				Key: MissingSettingKey, StatusCode: 500, Properties: new() { ["SettingName"] = name });
 		}
 	}
 }

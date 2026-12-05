@@ -207,7 +207,13 @@ public class StepBuilder : IStepBuilder
 		if (mse is MissingSettingsException missingSetting)
 		{
 			var settingError = await MissingSettingsHelper.HandleMissingSetting(engine, context, missingSetting);
-			if (settingError != null) return new StepBuilderError(settingError.Message, goal.GoalSteps[stepIndex], Key: settingError.Key, StatusCode: settingError.StatusCode, Retry: false);
+			if (settingError != null)
+			{
+				return new StepBuilderError(settingError.Message, goal.GoalSteps[stepIndex], Key: settingError.Key, StatusCode: settingError.StatusCode, Retry: false)
+				{
+					Properties = (settingError as Error)?.Properties
+				};
+			}
 			return await BuildStep(goal, stepIndex, excludeModules);
 		}
 		try
@@ -415,7 +421,18 @@ public class StepBuilder : IStepBuilder
 		if (questions.Count == 0) return;
 
 		var started354 = System.Diagnostics.Stopwatch.StartNew();
-		var (answers, error) = await decider.Choose(GoalState(goal) + catalogue, questions);
+		Dictionary<string, DeciderAnswer>? answers;
+		IError? error;
+		try
+		{
+			(answers, error) = await decider.Choose(GoalState(goal) + catalogue, questions);
+		}
+		catch (MissingSettingsException)
+		{
+			// A missing decider key is the step's to handle: the first step built asks for it, and when nobody can answer it
+			// is that step's MissingSetting error, which the app's `on step error` builder event gets.
+			return;
+		}
 		deciderReport.RecordDeciderCall(goal, started354.Elapsed);
 		if (error != null || answers == null)
 		{
