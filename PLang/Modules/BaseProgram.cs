@@ -458,6 +458,16 @@ namespace PLang.Modules
 		{
 			var fileAccessHandler = container.GetInstance<IFileAccessHandler>();
 			var engine = container.GetInstance<IEngine>();
+
+			// A goal that another program asked this app to run has no one to answer: the question went to the app's own
+			// output and the caller waited until its timeout. The step fails at once and says what to grant.
+			if (RunOrigin.IsExternal)
+			{
+				return (null, new ProgramError($"{fa.AppName} is trying to access {fa.Path}, and a goal run for a call from outside cannot ask for access.",
+					goalStep, function, Key: "FileAccessNotGranted", StatusCode: 403,
+					FixSuggestion: $"Grant the access in the app before it starts listening, e.g. `- give access to \"{fa.Path}\"` (or a folder above it) in the Start goal."));
+			}
+
 			string message = fa.Message;
 			if (context.DebugMode)
 			{

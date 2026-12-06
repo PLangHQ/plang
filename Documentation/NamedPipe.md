@@ -30,6 +30,10 @@ goal runs with the parameters and `%Identity%`. Calls run at the same time.
 A call must be signed. An unsigned call is declined (401), and so is a signed one that was made for another pipe or that
 was sent before (its nonce is used once).
 
+A goal run for a call cannot ask the user for file access (no one is there): a step that needs a path the app has no
+access to fails with `FileAccessNotGranted` (403), which the caller gets back. Give the access in the Start goal
+(`- give access to "//srv/data"`) before `start listening`.
+
 `without identity` also takes unsigned calls, e.g. from a bash script. Those have no `%Identity%`; a signed call still
 has it.
 

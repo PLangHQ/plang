@@ -23,6 +23,9 @@ namespace PLang.Runtime
 		/// <summary>The run is the app's own, e.g. a scheduled goal, whatever started the code that schedules it.</summary>
 		public static IDisposable App() => Enter(new Scope(true, null));
 
+		/// <summary>True while the run is for something that came in from outside (iroh, a named pipe, stdio): no one is there to answer a question.</summary>
+		public static bool IsExternal => current.Value is { IsApp: false };
+
 		public static string? Identity(PLangContext? context, Func<string?> myIdentity)
 		{
 			var scope = current.Value;

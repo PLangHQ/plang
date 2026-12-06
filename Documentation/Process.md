@@ -114,6 +114,8 @@ Status
   it, as in iroh and on a named pipe: the gate and the goal that runs get the caller's identity as `%Identity%`
   (the parent's identity in the child, the child's in the parent). An unsigned or wrongly signed line is declined
   (401) and no goal runs.
+- A goal run for a call cannot ask the user for file access: a step that needs a path the app has no access to fails
+  with `FileAccessNotGranted` (403), which the caller gets back. Give the access in the Start goal.
 - The goal runs in the app that is running, so its variables stay between calls. Calls run at the same time.
 - A call fails with `ProcessEnded` (503) when the other app has ended, `ProcessTimeout` (504) when it does not answer
   in time, and with the other app's own error key and status when its goal fails.

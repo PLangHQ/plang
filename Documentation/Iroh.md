@@ -166,12 +166,13 @@ it) and once more when all is sent. It gets `%sent%` and `%total%` in bytes, `%p
 `%fileName%` (the file being sent), `%fileNumber%` and `%fileCount%`. The progress goal runs on the sending side only.
 If it fails, the files are still sent and the error comes after the peer has answered.
 
-The receiving app needs a goal to run, the one named in the command. Moving a saved file out of the app's folder asks
-for access like any other file step, and a listening agent that no one answers waits on the question until the sender's
-`timeout` runs out ("The peer did not answer in time", the file stays in `/.tmp/iroh`). Give the agent access to the
-destination before `start listening`, in its Start goal. On Windows write the drive letter: `- give access to "C:/kiosk"`
-(`//` is the root of the app's own drive, so `"//kiosk"` is `C:\kiosk` there; `"//C:/kiosk"` is not a path). The question
-goes to the agent's output, so a task with no window shows it in a log: `plang ... >> agent.log 2>&1`.
+The receiving app needs a goal to run, the one named in the command. Moving a saved file out of the app's folder needs
+access like any other file step. A goal that runs for a command from a peer cannot ask for it (no one is there to
+answer): the step fails at once with the error key `FileAccessNotGranted` (403), which the sender gets back, and the file
+stays in `/.tmp/iroh`. Give the agent access to the destination before `start listening`, in its Start goal. On Windows
+write the drive letter: `- give access to "C:/kiosk"` (`//` is the root of the app's own drive, so `"//kiosk"` is
+`C:\kiosk` there; `"//C:/kiosk"` is not a path). The same holds for the goals of a named pipe and of stdio
+([NamedPipe.md](NamedPipe.md), [Process.md](Process.md)).
 
 ## Write out to a peer, and ask it
 
