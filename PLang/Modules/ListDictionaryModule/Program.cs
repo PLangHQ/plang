@@ -179,12 +179,16 @@ Not for an index written inside a %variable% path, e.g. `set %id% = %reply.data[
 			if (value == null) return new();
 			if (function != null && function.ReturnValues != null)
 			{
-				dictionaryInstance = memoryStack.Get(function.ReturnValues[0].VariableName) as Dictionary<string, object>;
+				var obj = memoryStack.Get(function.ReturnValues[0].VariableName);
+				dictionaryInstance = obj is JObject jObject ? jObject.ToDictionary() : obj as Dictionary<string, object>;
 			}
 			if (dictionaryInstance == null) dictionaryInstance = new Dictionary<string, object>();
 			foreach (var item in value)
 			{
-				dictionaryInstance.Add(item.Key, item.Value);
+				if (updateIfExists || !dictionaryInstance.ContainsKey(item.Key))
+				{
+					dictionaryInstance.AddOrReplace(item.Key, item.Value);
+				}
 			}
 			return dictionaryInstance;
 
