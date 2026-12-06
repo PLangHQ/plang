@@ -29,6 +29,7 @@ namespace PLang.Modules.IrohModule
 		private const long DefaultMaxFileBytes = 512L * 1024 * 1024;
 		private const string MaxFileBytesSetting = "IrohMaxFileBytes";
 		private const string IncomingFolder = "/.tmp/iroh";
+		private const int MaxFilesInCommand = 10000;
 
 		private static readonly ConcurrentDictionary<string, IrohEndpoint> Endpoints = new();
 		internal static int EndpointCount => Endpoints.Count;
@@ -344,15 +345,20 @@ namespace PLang.Modules.IrohModule
 		[Description("Tell a connected peer to run a goal in its app. The peer is one from connect, or %peer% of an incoming command (tells it back on the same connection). The command is signed with your identity, the peer decides if it will run it. Returns what the remote goal returns")]
 		[Example("tell %agent% to Update, version: \"1\", write to %result%", "goalName=\"Update\", parameters={\"version\":\"1\"}")]
 		[Example("tell %agent% to RestartKiosk, timeout 30 seconds, write to %result%", "goalName=\"RestartKiosk\", timeoutInSeconds=30")]
-		[Example("tell %agent% to Update, file: %package%, write to %result%", "goalName=\"Update\", file=%package%")]
+		[Example("tell %agent% to Update, file: %package%, write to %result%", "goalName=\"Update\", files=%package%")]
+		[Example("tell %agent% to Install, files: %release%, timeout 600 seconds, write to %result%", "goalName=\"Install\", files=%release%, timeoutInSeconds=600")]
+		[Example("tell %agent% to Update, files: \"/dist\", on progress call ShowProgress, timeout 600 seconds", "goalName=\"Update\", files=\"/dist\", onProgress={\"Name\":\"ShowProgress\"}, timeoutInSeconds=600")]
 		[Example("tell %peer% to Ingest, seq: %seq%, write to %result%", "goalName=\"Ingest\", parameters={\"seq\":\"%seq%\"}")]
 		public async Task<(object?, IError?)> Tell(IrohPeer peer, string goalName, Dictionary<string, object?>? parameters = null,
-			[Description("Path of a file to send with the command. Its size and sha256 are in the signed command, the peer checks them and gives the goal the saved path as %file%")] string? file = null,
+			[Description(FilesDescription)] object? files = null,
+			[Description("Same as files, one path. Kept for steps that say file")] string? file = null,
+			[Description(OnProgressDescription)] GoalToCallInfo? onProgress = null,
+			int progressEveryInSeconds = 1,
 			int timeoutInSeconds = 60, int expiresInSeconds = 120)
 		{
 			// A peer whose connection has closed is told on the connection now kept under its key, e.g. after a reconnect.
 			if (peer != null && (peer.Connection == null || peer.Connection.IsDisposed)) peer = FindPeer(peer.Target) ?? peer;
-			return await TellConnected(peer, goalName, parameters, file, timeoutInSeconds, expiresInSeconds);
+			return await TellConnected(peer, goalName, parameters, files ?? file, onProgress, progressEveryInSeconds, timeoutInSeconds, expiresInSeconds);
 		}
 
 		[Description("Tell a peer by its key to run a goal in its app, on its open connection: the endpoint id it was connected to (`connect to <key>`), or the %Identity% of a peer that connected to this app. When it is not connected the error key is NotConnected, so connect with on error and retry. Same as tell otherwise")]
@@ -360,14 +366,20 @@ namespace PLang.Modules.IrohModule
 		[Example("tell %watcherIdentity% to Ingest, seq: %seq%, write to %result%", "peerId=%watcherIdentity%, goalName=\"Ingest\", parameters={\"seq\":\"%seq%\"}")]
 		[Example("tell peer %Identity% to Ingest, write to %result%", "peerId=%Identity%, goalName=\"Ingest\"")]
 		public async Task<(object?, IError?)> TellById(string peerId, string goalName, Dictionary<string, object?>? parameters = null,
-			[Description("Path of a file to send with the command. Its size and sha256 are in the signed command, the peer checks them and gives the goal the saved path as %file%")] string? file = null,
+			[Description(FilesDescription)] object? files = null,
+			[Description("Same as files, one path. Kept for steps that say file")] string? file = null,
+			[Description(OnProgressDescription)] GoalToCallInfo? onProgress = null,
+			int progressEveryInSeconds = 1,
 			int timeoutInSeconds = 60, int expiresInSeconds = 120)
 		{
-			return await TellConnected(FindPeer(peerId), goalName, parameters, file, timeoutInSeconds, expiresInSeconds);
+			return await TellConnected(FindPeer(peerId), goalName, parameters, files ?? file, onProgress, progressEveryInSeconds, timeoutInSeconds, expiresInSeconds);
 		}
 
-		private async Task<(object?, IError?)> TellConnected(IrohPeer? connected, string goalName, Dictionary<string, object?>? parameters, string? file,
-			int timeoutInSeconds, int expiresInSeconds)
+		private const string FilesDescription = "What to send with the command: a path of a file or of a folder (all files in it, with the folders under it), or a list of paths. They go over the connection as a stream, nothing is cut up by the app. Sizes and sha256 are in the signed command; the peer checks them, saves the files and gives the goal `%files%` (the saved paths, one for each file) and `%file%` when it is one file";
+		private const string OnProgressDescription = "Goal that runs about every progressEveryInSeconds (default 1) while the files are sent, and once more when they are sent. It gets %sent% and %total% (bytes), %percent%, %fileName% (the file being sent), %fileNumber% and %fileCount%";
+
+		private async Task<(object?, IError?)> TellConnected(IrohPeer? connected, string goalName, Dictionary<string, object?>? parameters, object? files,
+			GoalToCallInfo? onProgress, int progressEveryInSeconds, int timeoutInSeconds, int expiresInSeconds)
 		{
 			if (connected?.Connection == null || connected.Connection.IsDisposed)
 			{
@@ -387,29 +399,41 @@ namespace PLang.Modules.IrohModule
 			};
 			if (connected.EndpointId != null) payload["to"] = connected.EndpointId;
 
-			string? filePath = null;
-			if (!string.IsNullOrWhiteSpace(file))
+			SendFilesStream? fileStream = null;
+			if (files != null)
 			{
-				filePath = GetPath(file);
-				if (!File.Exists(filePath))
-				{
-					return (null, new ProgramError($"The file to send does not exist: {file}", goalStep, function));
-				}
-				var info = new FileInfo(filePath);
-				payload["file"] = new JObject
-				{
-					["name"] = info.Name,
-					["size"] = info.Length,
-					["sha256"] = await Task.Run(() => HashFile(filePath))
-				};
+				var (toSend, filesError) = FindFilesToSend(files);
+				if (filesError != null) return (null, filesError);
 
-				// A file that has a signature file (<file>.signature, see `write to file ..., identity: default`) sends it along inside
-				// the signed command; the receiver saves it next to the file so `validate file signature` works there.
-				string sidecar = filePath + SignatureFileExtension;
-				if (File.Exists(sidecar) && new FileInfo(sidecar).Length <= MaxSignatureFileBytes)
+				var described = new JArray();
+				foreach (var send in toSend)
 				{
-					payload["fileSignature"] = await File.ReadAllTextAsync(sidecar);
+					described.Add(new JObject
+					{
+						["name"] = send.Name,
+						["size"] = send.Size,
+						["sha256"] = await Task.Run(() => HashFile(send.Path))
+					});
 				}
+
+				// One file with no folder in its name is described the way older runtimes read it.
+				if (toSend.Count == 1 && !toSend[0].Name.Contains('/'))
+				{
+					payload["file"] = described[0];
+
+					// A file that has a signature file (<file>.signature, see `write to file ..., identity: default`) sends it along inside
+					// the signed command; the receiver saves it next to the file so `validate file signature` works there.
+					string sidecar = toSend[0].Path + SignatureFileExtension;
+					if (File.Exists(sidecar) && new FileInfo(sidecar).Length <= MaxSignatureFileBytes)
+					{
+						payload["fileSignature"] = await File.ReadAllTextAsync(sidecar);
+					}
+				}
+				else
+				{
+					payload["files"] = described;
+				}
+				fileStream = new SendFilesStream(toSend);
 			}
 
 			string payloadJson = payload.ToString(Formatting.None);
@@ -417,13 +441,27 @@ namespace PLang.Modules.IrohModule
 			string request = JsonConvert.SerializeObject(new TellRequest(JsonConvert.SerializeObject(signature), payloadJson));
 
 			byte[] answerBytes;
+			IError? progressError = null;
 			try
 			{
-				answerBytes = await Task.Run(() =>
+				using (fileStream)
 				{
-					using Stream? fileStream = filePath == null ? null : new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-					return connected.Connection.Request(Encoding.UTF8.GetBytes(request), fileStream, ChunkTimeoutMilliseconds, timeoutInSeconds * 1000, MaxAnswerBytes);
-				});
+					var sending = Task.Run(() => connected.Connection.Request(Encoding.UTF8.GetBytes(request), fileStream, ChunkTimeoutMilliseconds, timeoutInSeconds * 1000, MaxAnswerBytes));
+
+					if (fileStream != null && onProgress != null)
+					{
+						var every = TimeSpan.FromSeconds(Math.Max(1, progressEveryInSeconds));
+						while (await Task.WhenAny(sending, Task.Delay(every)) != sending && progressError == null)
+						{
+							progressError = await RunProgress(onProgress, fileStream);
+						}
+					}
+					answerBytes = await sending;
+					if (fileStream != null && onProgress != null && progressError == null)
+					{
+						progressError = await RunProgress(onProgress, fileStream);
+					}
+				}
 			}
 			catch (IrohConnectionEndedException ex)
 			{
@@ -442,7 +480,65 @@ namespace PLang.Modules.IrohModule
 			if (!answer.Ok) return (null, new ProgramError(answer.Error ?? "The peer declined", goalStep, function,
 				Key: string.IsNullOrEmpty(answer.ErrorKey) ? "ProgramError" : answer.ErrorKey, StatusCode: answer.StatusCode));
 
+			// The files were sent and the peer answered; a progress goal that failed is reported now, not in the middle of the upload.
+			if (progressError != null) return (null, progressError);
+
 			return (answer.Result, null);
+		}
+
+		private async Task<IError?> RunProgress(GoalToCallInfo onProgress, SendFilesStream sending)
+		{
+			long sent = sending.Sent;
+			var info = new GoalToCallInfo(onProgress.Name, new Dictionary<string, object?>(onProgress.Parameters)
+			{
+				["sent"] = sent,
+				["total"] = sending.Total,
+				["percent"] = sending.Total == 0 ? 100 : (int)(sent * 100 / sending.Total),
+				["fileName"] = sending.FileName,
+				["fileNumber"] = sending.FileNumber,
+				["fileCount"] = sending.FileCount
+			}) { Path = onProgress.Path };
+			var (_, error) = await GetProgramModule<CallGoalModule.Program>().RunGoal(info);
+			return error;
+		}
+
+		/// <summary>The files a path, a folder or a list of them stand for. A folder gives its files and the folders under it, named relative to it.</summary>
+		private (List<SendFile> Files, IError? Error) FindFilesToSend(object files)
+		{
+			var paths = files is string text ? [text] : (files as System.Collections.IEnumerable)?.Cast<object?>().Select(p => p?.ToString()).ToList() ?? [files.ToString()];
+
+			var found = new List<SendFile>();
+			foreach (var item in paths)
+			{
+				if (string.IsNullOrWhiteSpace(item)) continue;
+
+				string path = GetPath(item);
+				if (Directory.Exists(path))
+				{
+					foreach (var inFolder in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal))
+					{
+						found.Add(new SendFile(inFolder, Path.GetRelativePath(path, inFolder).Replace('\\', '/'), new FileInfo(inFolder).Length));
+					}
+				}
+				else if (File.Exists(path))
+				{
+					found.Add(new SendFile(path, Path.GetFileName(path), new FileInfo(path).Length));
+				}
+				else
+				{
+					return ([], new ProgramError($"The file to send does not exist: {item}", goalStep, function));
+				}
+			}
+
+			if (found.Count == 0) return ([], new ProgramError("There are no files to send", goalStep, function));
+
+			var duplicate = found.GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase).FirstOrDefault(p => p.Count() > 1);
+			if (duplicate != null)
+			{
+				return ([], new ProgramError($"Two of the files are saved under the name {duplicate.Key}", goalStep, function,
+					FixSuggestion: "Send a folder, where the files keep their folders, or files with different names"));
+			}
+			return (found, null);
 		}
 
 		[Description("Stop listening and close the endpoint of a named key")]
@@ -582,23 +678,16 @@ namespace PLang.Modules.IrohModule
 
 			var parameters = (payload["parameters"] as JObject)?.ToObject<Dictionary<string, object?>>() ?? new Dictionary<string, object?>();
 
-			string? fileName = null;
-			long fileSize = 0;
-			string? fileSha256 = null;
-			if (payload["file"] is JObject fileInfo)
+			var incoming = DescribedFiles(payload);
+			if (incoming == null)
 			{
-				fileName = Path.GetFileName(fileInfo["name"]?.ToString() ?? "");
-				fileSize = fileInfo["size"]?.Value<long>() ?? -1;
-				fileSha256 = fileInfo["sha256"]?.ToString()?.ToLowerInvariant();
-				long maxFileBytes = settings.GetOrDefault(typeof(Program), MaxFileBytesSetting, DefaultMaxFileBytes);
-				if (string.IsNullOrEmpty(fileName) || fileSize < 0 || string.IsNullOrEmpty(fileSha256) || fileSha256.Length != 64)
-				{
-					return (new TellAnswer(false, null, "Declined: the file in the command is not described correctly", 400), null);
-				}
-				if (fileSize > maxFileBytes)
-				{
-					return (new TellAnswer(false, null, $"Declined: the file is {fileSize} bytes, this app takes at most {maxFileBytes}", 413), null);
-				}
+				return (new TellAnswer(false, null, "Declined: the files in the command are not described correctly", 400), null);
+			}
+			long totalSize = incoming.Sum(p => p.Size);
+			long maxFileBytes = settings.GetOrDefault(typeof(Program), MaxFileBytesSetting, DefaultMaxFileBytes);
+			if (totalSize > maxFileBytes)
+			{
+				return (new TellAnswer(false, null, $"Declined: the files are {totalSize} bytes, this app takes at most {maxFileBytes}", 413), null);
 			}
 
 			var gateParameters = new Dictionary<string, object?>(onIncoming.Parameters)
@@ -609,10 +698,12 @@ namespace PLang.Modules.IrohModule
 				["EndpointId"] = endpoint.Id,
 				["peer"] = peer
 			};
-			if (fileName != null)
+			if (incoming.Count > 0)
 			{
-				gateParameters["fileName"] = fileName;
-				gateParameters["fileSize"] = fileSize;
+				if (incoming.Count == 1) gateParameters["fileName"] = incoming[0].Name;
+				gateParameters["fileNames"] = incoming.Select(p => p.Name).ToList();
+				gateParameters["fileCount"] = incoming.Count;
+				gateParameters["fileSize"] = totalSize;
 			}
 			// A command comes from outside: %Identity% is the identity that signed it, in the gate and in the goal it runs.
 			using var origin = RunOrigin.External(verified.Identity?.ToString());
@@ -630,23 +721,33 @@ namespace PLang.Modules.IrohModule
 			}
 
 			string? receivedFolder = null;
-			if (fileName != null)
+			if (incoming.Count > 0)
 			{
 				string folderName = Guid.NewGuid().ToString("N");
 				receivedFolder = Path.Join(rootPath, IncomingFolder, folderName);
 				Directory.CreateDirectory(receivedFolder);
-				string savedPath = Path.Join(receivedFolder, fileName);
 
-				string? receiveError = await Task.Run(() => ReceiveFile(stream, savedPath, fileSize, fileSha256!));
-				if (receiveError != null) return (new TellAnswer(false, null, "Declined: " + receiveError, 400), receivedFolder);
-
-				string? fileSignature = payload["fileSignature"]?.ToString();
-				if (!string.IsNullOrEmpty(fileSignature) && fileSignature.Length <= MaxSignatureFileBytes)
+				var saved = new List<string>();
+				foreach (var file in incoming)
 				{
-					await File.WriteAllTextAsync(savedPath + SignatureFileExtension, fileSignature);
+					string savedPath = Path.Join(receivedFolder, file.Name);
+					Directory.CreateDirectory(Path.GetDirectoryName(savedPath)!);
+
+					var current = file;
+					string? receiveError = await Task.Run(() => ReceiveFile(stream, savedPath, current.Size, current.Sha256));
+					if (receiveError != null) return (new TellAnswer(false, null, $"Declined: {file.Name}: {receiveError}", 400), receivedFolder);
+
+					saved.Add(IncomingFolder + "/" + folderName + "/" + file.Name);
 				}
 
-				parameters["file"] = IncomingFolder + "/" + folderName + "/" + fileName;
+				string? fileSignature = payload["fileSignature"]?.ToString();
+				if (incoming.Count == 1 && !string.IsNullOrEmpty(fileSignature) && fileSignature.Length <= MaxSignatureFileBytes)
+				{
+					await File.WriteAllTextAsync(Path.Join(receivedFolder, incoming[0].Name) + SignatureFileExtension, fileSignature);
+				}
+
+				parameters["files"] = saved;
+				if (saved.Count == 1) parameters["file"] = saved[0];
 			}
 
 			parameters[ReservedKeywords.Identity] = verified.Identity;
@@ -757,6 +858,37 @@ namespace PLang.Modules.IrohModule
 			}
 			var (_, error) = await Tell(ask.Peer, AnswerCommand, new Dictionary<string, object?> { ["callback"] = ask.Callback, ["answer"] = answer });
 			return error;
+		}
+
+		private record IncomingFile(string Name, long Size, string Sha256);
+
+		/// <summary>
+		/// The files a command describes, `files` (a name with / for a file in a folder) or the older single `file`. Empty when
+		/// it has none, null when a description is wrong. A name that is not a relative path inside the folder it is saved
+		/// in is wrong.
+		/// </summary>
+		private static List<IncomingFile>? DescribedFiles(JObject payload)
+		{
+			var described = new List<IncomingFile>();
+			var items = payload["files"] as JArray ?? (payload["file"] is JObject single ? new JArray(single) : new JArray());
+			if (items.Count > MaxFilesInCommand) return null;
+
+			foreach (var item in items)
+			{
+				string name = item["name"]?.ToString() ?? "";
+				long size = item["size"]?.Value<long>() ?? -1;
+				string? sha256 = item["sha256"]?.ToString()?.ToLowerInvariant();
+				// The older single file is saved under its file name only.
+				if (payload["files"] == null) name = Path.GetFileName(name);
+
+				if (size < 0 || string.IsNullOrEmpty(sha256) || sha256.Length != 64) return null;
+				var parts = name.Split('/');
+				if (parts.Any(p => p.Length == 0 || p == "." || p == ".." || p.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)) return null;
+
+				described.Add(new IncomingFile(name, size, sha256));
+			}
+			if (described.GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Any(p => p.Count() > 1)) return null;
+			return described;
 		}
 
 		private static string? ReceiveFile(IrohStream stream, string savedPath, long size, string expectedSha256)

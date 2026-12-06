@@ -129,18 +129,45 @@ A peer that disappears without closing (a crash, a lost network) is noticed afte
 
 A step can also tell the connection object that `connect ..., write to %agent%` returns: `tell %agent% to X`.
 
-## Send a file with the command
+## Send files with the command
+
+`files:` is a path of a file, a path of a folder (all files in it, and the folders under it), or a list of paths. The
+files go over the connection as one stream; nothing is cut up in the app.
 
 ```plang
 SendUpdate
-- tell %agent% to Update, file: %package%, timeout 120 seconds, write to %result%
+- tell %agent% to Update, files: "/dist", on progress call ShowProgress, timeout 600 seconds, write to %result%
+- tell %agent% to Update, files: %package%, timeout 120 seconds, write to %result%
+
+ShowProgress
+- write out "%percent%% (%sent% of %total% bytes), file %fileNumber% of %fileCount%: %fileName%"
 
 Update
-- write out "Got %file%"
+- write out "Got %files%"
 - return "scheduled"
 ```
 
-The size and sha256 of the file are in the signed command. The receiver calls `on incoming` first (it gets `%fileName%` and `%fileSize%` too) and takes no file bytes until that goal has passed. Then the file is saved under `/.tmp/iroh/<id>/<name>` in the receiving app, its sha256 is checked, and the goal runs with `%file%` set to that path. A file that does not match is deleted and the command is declined. After a successful command the file belongs to the goal, so move it or delete it. Folders older than a day are removed when the app starts listening. The largest file taken is 512 MB, change it with the setting `IrohMaxFileBytes`.
+(`file:` is the same as `files:` with one path.)
+
+The names, sizes and sha256 of the files are in the signed command. The receiver calls `on incoming` first (it gets
+`%fileNames%`, `%fileCount%` and `%fileSize%`, the sum, and `%fileName%` when it is one file) and takes no file bytes until that goal
+has passed. Then the files are saved under `/.tmp/iroh/<id>/` in the receiving app, each sha256 is checked, and the goal
+runs with `%files%`, the saved paths, one for each file, and `%file%` too when it is one file. A folder keeps its
+folders under `<id>`: sending `/dist` gives `/.tmp/iroh/<id>/app.dll` and `/.tmp/iroh/<id>/lib/x.dll`; files given by a
+list are saved by their file names, which must differ. A file that does not match declines the command. After a
+successful command the files belong to the goal, so move or delete them. Folders older than a day are removed when the
+app starts listening. At most 10000 files, and the sum of the sizes at most 512 MB, change it with the setting
+`IrohMaxFileBytes`.
+
+`on progress call X` runs X about every second while the files are sent (the parameter `progressEveryInSeconds` changes
+it) and once more when all is sent. It gets `%sent%` and `%total%` in bytes, `%percent%`,
+`%fileName%` (the file being sent), `%fileNumber%` and `%fileCount%`. The progress goal runs on the sending side only.
+If it fails, the files are still sent and the error comes after the peer has answered.
+
+The receiving app needs a goal to run, the one named in the command. Moving a saved file out of the app's folder asks
+for access like any other file step, and a listening agent that no one answers waits on the question until the sender's
+`timeout` runs out ("The peer did not answer in time", the file stays in `/.tmp/iroh`). Give the agent access to the
+destination before, e.g. `- give access to "//C:/kiosk"` in its Start goal.
 
 ## Write out to a peer, and ask it
 
@@ -182,7 +209,7 @@ AskIngi
 
 ## Wire format
 
-One bidirectional QUIC stream per `tell`, ALPN `plang/tell/1`. The request is a 4 byte big endian header length, the header, then the file bytes when there is a file. The header is JSON `{ "Signature": <signed message>, "Payload": <string> }` where the payload is `{ goal, parameters, created, to, file: { name, size, sha256 } }` and the signature covers the payload text. `to` is the receiver's endpoint id and is checked when the sender connected by id. The file goes in 64 KB chunks, each with a 30 second timeout. The answer is `{ Ok, Result, Error, StatusCode }`. The stream is closed after the answer.
+One bidirectional QUIC stream per `tell`, ALPN `plang/tell/1`. The request is a 4 byte big endian header length, the header, then the bytes of the files one after the other when there are files. The header is JSON `{ "Signature": <signed message>, "Payload": <string> }` where the payload is `{ goal, parameters, created, to, file: { name, size, sha256 } }` for one file without a folder (as older runtimes read it) or `{ ..., files: [ { name, size, sha256 }, ... ] }` otherwise (`name` is a relative path with `/`), and the signature covers the payload text. `to` is the receiver's endpoint id and is checked when the sender connected by id. The files go in 64 KB chunks, each with a 30 second timeout. The answer is `{ Ok, Result, Error, StatusCode }`. The stream is closed after the answer.
 
 ## Limits to know
 
