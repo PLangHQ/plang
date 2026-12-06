@@ -222,4 +222,10 @@ One bidirectional QUIC stream per `tell`, ALPN `plang/tell/1`. The request is a 
 - A command without an identity is declined and its connection closed. A new connection from the same identity replaces the old one.
 - The signing service refuses a signature older than its expiry and a nonce it has seen, so a replayed command is declined. How long nonces are kept across a restart is not verified.
 - A file that is cut off halfway is not resumed, send it again. A 40 MB file took 2 seconds between two processes on one machine, direct, so the speed over a relay is not measured.
+- **On Windows, allow plang.exe in the firewall or every transfer goes through a relay.** On a network that Windows calls
+  Public, the firewall drops the UDP that peers send to the app unasked, so no direct connection is made and the data
+  takes the relay: 152 MB took 16 minutes and was not done, about 145 KB/s. With an inbound rule for plang.exe it took
+  14 seconds, about 10 MB/s, between two machines on one LAN. In PowerShell as administrator:
+  `New-NetFirewallRule -DisplayName "plang iroh" -Direction Inbound -Protocol UDP -Program "C:\path\to\plang.exe" -RemoteAddress LocalSubnet -Profile Any -Action Allow`.
+  `LocalSubnet` lets only the local network in; the app listens on a random UDP port unless `port` is given.
 - The free n0 relays are for development. Make the relay configurable before relying on it in production.
