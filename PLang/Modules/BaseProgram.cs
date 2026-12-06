@@ -270,7 +270,7 @@ namespace PLang.Modules
 				(object? result, error, var properties) = GetValuesFromTask(task);
 				(result, error) = await HandleError(result, error);
 
-				SetReturnValue(function, result, properties);
+				SetReturnValue(function, result, properties, failedWithoutValue: result == null && error != null);
 
 				if (error == null)
 				{
@@ -367,6 +367,10 @@ namespace PLang.Modules
 					try
 					{
 						error.Variables.Add(memoryStack.GetObjectValue(variable));
+					}
+					catch (MissingSettingsException)
+					{
+						// A setting in the step that has no value, e.g. the 'write to' target of the failed step.
 					}
 					catch (Exception e)
 					{
@@ -580,10 +584,17 @@ namespace PLang.Modules
 			memoryStack.Put(new ObjectValue(variableName, value, properties: properties), goalStep);
 		}
 
-		private void SetReturnValue(IGenericFunction function, object? result, Properties? properties)
+		private void SetReturnValue(IGenericFunction function, object? result, Properties? properties, bool failedWithoutValue)
 		{
 			//if (function.ReturnValues == null || function.ReturnValues.Count == 0) return;
 			var returnValues = function.ReturnValues ?? [];
+
+			// A step that failed and gave nothing has no value to save in a setting. Saving the empty value would
+			// throw MissingSetting, and 'on error' would get that instead of the step's own error.
+			if (failedWithoutValue)
+			{
+				returnValues = returnValues.Where(p => !VariableHelper.Clean(p.VariableName).StartsWith("Settings.", StringComparison.OrdinalIgnoreCase)).ToList();
+			}
 
 			if (result == null)
 			{
