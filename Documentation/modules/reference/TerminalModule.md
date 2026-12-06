@@ -13,12 +13,13 @@ Terminal/Console access to run external applications. A plang app started with `
 CallGoalInProcess(String goalName, Object process, Dictionary<String, Object> parameters = null, Int32 timeoutInSeconds = 60) : Object
 ```
 
-Call a goal in another plang app over the standard input and output of the process, and return what the goal returns. `in %terminal%` is a plang app this app started with `start terminal plang ...`; `in parent` is the app that started this one. The other app takes the call with `start listening on stdio` (a child) or `on incoming call X` on `start terminal` (the parent). Calls run at the same time. Fails with ProcessEnded when the other app has ended and ProcessTimeout when it does not answer in time; the other app's own error comes back with its key and status
+Call a goal in another plang app over the standard input and output of the process, and return what the goal returns. Any `call goal X in <variable>` or `call goal X in parent` is this, never the call goal module: the goal X is not in this app. `in %terminal%` is a plang app this app started with `start terminal plang ...`; `in parent` is the app that started this one. The other app takes the call with `start listening on stdio` (a child) or `on incoming call X` on `start terminal` (the parent). Calls run at the same time. Fails with ProcessEnded when the other app has ended and ProcessTimeout when it does not answer in time; the other app's own error comes back with its key and status
 
 
 Examples:
 
 - call goal Update in %terminal%, version: "2", write to %result% => goalName="Update", process="%terminal%", parameters={"version":"2"}, ReturnValues = %result%
+- call goal Status in %!app.desk%, timeout 20 seconds, write to %status% => goalName="Status", process="%!app.desk%", timeoutInSeconds=20, ReturnValues = %status%
 - call goal Restart in parent, timeout 10 seconds => goalName="Restart", process="parent", timeoutInSeconds=10
 
 ### ListenOnStdio
