@@ -35,10 +35,27 @@ namespace PLang.Utils
 			return result;
 		}
 
+		// events/Events.goal and every .goal in events/Events/ bind the runtime's events; BuilderEvents the same for the
+		// builder. A folder lets something be added next to a file that is there already, e.g. in system/.
+		public const string RuntimeEventsName = "Events";
+		public const string BuilderEventsName = "BuilderEvents";
+
 		internal static bool IsEvent(Goal goal)
 		{
-			return (goal.RelativeGoalPath.Equals("/events/events.goal".AdjustPathToOs(), StringComparison.OrdinalIgnoreCase) ||
-				goal.RelativeGoalPath.Equals("/events/builderevents.goal".AdjustPathToOs(), StringComparison.OrdinalIgnoreCase));
+			return IsEventFile(goal, RuntimeEventsName) || IsEventFile(goal, BuilderEventsName);
+		}
+
+		internal static bool IsEventFile(Goal goal, string eventsName)
+		{
+			return goal.RelativeGoalPath.Equals($"/events/{eventsName}.goal".AdjustPathToOs(), StringComparison.OrdinalIgnoreCase)
+				|| IsInEventFolder(goal, eventsName);
+		}
+
+		/// <summary>The goal's file is directly in events/Events/ or events/BuilderEvents/.</summary>
+		internal static bool IsInEventFolder(Goal goal, string eventsName)
+		{
+			var folder = Path.GetDirectoryName(goal.RelativeGoalPath.AdjustPathToOs());
+			return $"/events/{eventsName}".AdjustPathToOs().Equals(folder, StringComparison.OrdinalIgnoreCase);
 		}
 
 		public static string GetAppName(string goalToRun)

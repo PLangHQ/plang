@@ -68,6 +68,30 @@ BuilderEvents
 
 This configuration will call the `AnalyzeCode` event before and after each step during the build process.
 
+## Several event files
+
+Besides `events/Events.goal` and `events/BuilderEvents.goal`, every `.goal` file in the folders `events/Events/` and
+`events/BuilderEvents/` binds events the same way (since 0.1.19.188). Something can then be added without editing the file
+that is there:
+
+```
+events/BuilderEvents.goal          builder events
+events/BuilderEvents/Vault.goal    more builder events
+events/Events/Audit.goal           more runtime events
+```
+
+```plang
+Vault
+- on step error, key: "MissingSetting", call /events/Builder/ReadKey
+```
+
+The file `<name>.goal` is read first, then the folder's files in name order. Sub folders are not read, so the goals an event
+calls can live in e.g. `events/Builder/`.
+
+The same holds in the runtime's `system/events/`, which applies to every app. An addition can be copied in already built:
+the `.goal` files to `system/events/...` and their folders from `.build/events/...` to `system/.build/events/...`. Nothing
+in `system` needs to be built again. A system binding that apps' steps should trigger says `include os`.
+
 ## Conditional Events
 
 You can define events to run only when a specific parameter is provided at the startup of the app:

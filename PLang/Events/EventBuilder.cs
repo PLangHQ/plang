@@ -82,7 +82,7 @@ namespace PLang.Events
                     var eventTypeScheme = TypeHelper.GetJsonSchema(typeof(EventType));
                     var eventScope = TypeHelper.GetJsonSchema(typeof(EventScope));
 
-                    promptMessage.Add(new LlmMessage("system", GetSystemPrompt(goal.GoalFileName.EndsWith("BuildEvents.goal"))));
+                    promptMessage.Add(new LlmMessage("system", GetSystemPrompt(GoalHelper.IsEventFile(goal, GoalHelper.BuilderEventsName))));
                  
                     promptMessage.Add(new LlmMessage("user", step.Text));
 

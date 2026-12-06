@@ -679,35 +679,43 @@ namespace PLang.Building.Parsers
 		{
 			// An app built for the first time has no .build folder yet; the system's events still apply to it.
 			List<Goal> eventFiles = new();
-			string eventsFolderName = (!builder) ? "Events" : "BuilderEvents";
+			string eventsName = (!builder) ? GoalHelper.RuntimeEventsName : GoalHelper.BuilderEventsName;
 
-			var eventsFolderPath = fileSystem.Path.Join(fileSystem.BuildPath, "events", eventsFolderName);
-			var rootEventFilePath = fileSystem.Path.Join(eventsFolderPath, "00. Goal.pr");
-			if (fileSystem.File.Exists(rootEventFilePath))
-			{
-				var goal = this.ParsePrFile(rootEventFilePath);
-				if (goal != null)
-				{
-					eventFiles.Add(goal);
-				}
-			}
+			AddEventFiles(eventFiles, fileSystem.BuildPath, eventsName);
+
 			// The system folder built as an app has the system's events as its own; they are loaded once.
 			var systemBuildPath = fileSystem.Path.Join(fileSystem.SystemDirectory, ".build");
 			if (fileSystem.Path.GetFullPath(fileSystem.BuildPath).TrimEnd('/', '\\') == fileSystem.Path.GetFullPath(systemBuildPath).TrimEnd('/', '\\')) return eventFiles;
 
-			var osEventsPath = fileSystem.Path.Join(systemBuildPath, "events", eventsFolderName);
-			var osEventFilePath = fileSystem.Path.Join(osEventsPath, "00. Goal.pr");
-			if (fileSystem.File.Exists(osEventFilePath))
-			{
-				var goal = this.ParsePrFile(osEventFilePath);
-				if (goal != null)
-				{
-					eventFiles.Add(goal);
-				}
-			}
+			AddEventFiles(eventFiles, systemBuildPath, eventsName);
 
 			return eventFiles;
 
+		}
+
+		// The built events/<name>.goal, then the files of events/<name>/ in name order. Both build into
+		// .build/events/<name>/, where a folder is also a sub goal of <name>.goal; only the folder's files are events.
+		private void AddEventFiles(List<Goal> eventFiles, string buildPath, string eventsName)
+		{
+			var folder = fileSystem.Path.Join(buildPath, "events", eventsName);
+
+			var rootEventFilePath = fileSystem.Path.Join(folder, "00. Goal.pr");
+			if (fileSystem.File.Exists(rootEventFilePath))
+			{
+				var goal = this.ParsePrFile(rootEventFilePath);
+				if (goal != null) eventFiles.Add(goal);
+			}
+
+			if (!fileSystem.Directory.Exists(folder)) return;
+
+			foreach (var goalFolder in fileSystem.Directory.GetDirectories(folder).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+			{
+				var prFile = fileSystem.Path.Join(goalFolder, "00. Goal.pr");
+				if (!fileSystem.File.Exists(prFile)) continue;
+
+				var goal = this.ParsePrFile(prFile);
+				if (goal != null && GoalHelper.IsInEventFolder(goal, eventsName)) eventFiles.Add(goal);
+			}
 		}
 		
 	}
