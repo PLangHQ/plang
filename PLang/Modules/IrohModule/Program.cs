@@ -176,7 +176,7 @@ namespace PLang.Modules.IrohModule
 			return secret;
 		}
 
-		[Description("Start listening for iroh peers. Every incoming command must be signed, an unsigned or badly signed one is declined and its connection closed. The goal in onIncoming is called first with %Identity% (the signer), %goalName%, %parameters%, %EndpointId% and %peer% (the connection the command came on) (and %fileName% and %fileSize% when a file comes with the command, the file is not received until this goal has not failed), and it decides if the identity is allowed by throwing an error to decline. When it does not fail the requested goal runs, also with %peer% and %Identity%, and what it returns goes back to the caller. An allowed peer's connection is kept under its %Identity% (one connection per identity), so any run can tell it on that connection while it is open: `tell %watcherIdentity% to Ingest`. onClosed is called with %peer% when the peer or the network closes a connection. onIncoming is required")]
+		[Description("Start listening for iroh peers. Every incoming command must be signed, an unsigned or badly signed one is declined and its connection closed. The goal in onIncoming is called first with %Identity% (the signer), %request% (%request.goal%, %request.parameters% and %request.files%, a list of {name, size} of the files that come with the command, which are not received until this goal has not failed), %EndpointId% and %peer% (the connection the command came on), and it decides if the identity is allowed by throwing an error to decline. When it does not fail the requested goal runs, also with %peer% and %Identity%, and what it returns goes back to the caller. An allowed peer's connection is kept under its %Identity% (one connection per identity), so any run can tell it on that connection while it is open: `tell %watcherIdentity% to Ingest`. onClosed is called with %peer% when the peer or the network closes a connection. onIncoming is required")]
 		[Example("start listening, on incoming call Allow, write to %listener%", "onIncoming=Allow")]
 		[Example("listen on iroh 'kiosk', on incoming call Allow", "keyName=\"kiosk\", onIncoming=Allow")]
 		[Example("start listening on udp port 7000, on incoming call Allow", "onIncoming=Allow, port=7000")]
@@ -694,18 +694,15 @@ namespace PLang.Modules.IrohModule
 			var gateParameters = new Dictionary<string, object?>(onIncoming.Parameters)
 			{
 				[ReservedKeywords.Identity] = verified.Identity,
-				["goalName"] = goalName,
-				["parameters"] = parameters,
+				[RequestParameter] = new Dictionary<string, object?>
+				{
+					["goal"] = goalName,
+					["parameters"] = new Dictionary<string, object?>(parameters),
+					["files"] = incoming.Select(p => new Dictionary<string, object?> { ["name"] = p.Name, ["size"] = p.Size }).ToList()
+				},
 				["EndpointId"] = endpoint.Id,
 				["peer"] = peer
 			};
-			if (incoming.Count > 0)
-			{
-				if (incoming.Count == 1) gateParameters["fileName"] = incoming[0].Name;
-				gateParameters["fileNames"] = incoming.Select(p => p.Name).ToList();
-				gateParameters["fileCount"] = incoming.Count;
-				gateParameters["fileSize"] = totalSize;
-			}
 			// A command comes from outside: %Identity% is the identity that signed it, in the gate and in the goal it runs.
 			using var origin = RunOrigin.External(verified.Identity?.ToString());
 			var allowed = await pseudoRuntime.RunGoal(engineRef, accessorRef, rootPath, new GoalToCallInfo(onIncoming.Name, gateParameters));

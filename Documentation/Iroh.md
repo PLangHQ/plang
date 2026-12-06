@@ -27,7 +27,7 @@ Allow
     - throw error "Not allowed", 403
 ```
 
-Listening keeps the app running. `on incoming` is required. A command that is not signed, or whose signature is wrong, is declined before your goal is called. The goal gets `%Identity%` (the signer), `%goalName%`, `%parameters%` and `%EndpointId%`. When it throws an error the command is declined, otherwise the requested goal runs with `%Identity%` as a parameter and what it returns goes back to the sender.
+Listening keeps the app running. `on incoming` is required. A command that is not signed, or whose signature is wrong, is declined before your goal is called. The goal gets `%Identity%` (the signer), `%request%` (`%request.goal%`, `%request.parameters%` and `%request.files%`, a list of `{name, size}`), `%EndpointId%` and `%peer%`. When it throws an error the command is declined, otherwise the requested goal runs with `%Identity%` as a parameter and what it returns goes back to the sender.
 
 ## Connect and tell
 
@@ -151,7 +151,7 @@ Update
 (`file:` is the same as `files:` with one path.)
 
 The names, sizes and sha256 of the files are in the signed command. The receiver calls `on incoming` first (it gets
-`%fileNames%`, `%fileCount%` and `%fileSize%`, the sum, and `%fileName%` when it is one file) and takes no file bytes until that goal
+`%request.files%`, the names and sizes) and takes no file bytes until that goal
 has passed. Then the files are saved under `/.tmp/iroh/<id>/` in the receiving app, each sha256 is checked, and the goal
 runs with `%request.files%`, the saved paths, one for each file (the parameters the sender gave stay as they were sent;
 what the runtime adds is under `%request%`, so a sender must not send a parameter named `request`). A folder keeps its

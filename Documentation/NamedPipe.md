@@ -14,9 +14,9 @@ Start
 - start listening on named pipe "/ra.in", on incoming call Allow
 
 Allow
-- select name from tools where name = %goalName%, write to %tool%
+- select name from tools where name = %request.goal%, write to %tool%
 - if %tool% is empty then
-    - throw error "%goalName% may not be called", 403
+    - throw error "%request.goal% may not be called", 403
 
 Add
 - set %sum% = %a% + %b%
@@ -24,7 +24,7 @@ Add
 ```
 
 `named pipe` and `local socket` mean the same. Listening keeps the app running. `on incoming` is required: the goal gets
-`%Identity%` (who signed the call), `%goalName%` and `%parameters%` and declines by throwing an error; otherwise the
+`%Identity%` (who signed the call) and `%request%` (`%request.goal%` and `%request.parameters%`) and declines by throwing an error; otherwise the
 goal runs with the parameters and `%Identity%`. Calls run at the same time.
 
 A call must be signed. An unsigned call is declined (401), and so is a signed one that was made for another pipe or that

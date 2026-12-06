@@ -27,7 +27,7 @@ namespace PLang.Modules.PipeModule
 		private static readonly ConcurrentDictionary<string, PipeListener> Listeners = new();
 		private static int processExitHooked;
 
-		[Description("Start listening on a named pipe (a local socket), so apps and programs of the same user on this machine can call goals of this app. A call must be signed with the caller's identity, as in iroh (`tell named pipe ... to X` does that); an unsigned call is declined. withoutIdentity also takes unsigned calls, e.g. from a bash script; those have no %Identity%. The goal in onIncoming is called first with %Identity%, %goalName% and %parameters% and declines by throwing an error. When it does not fail the goal runs with the parameters and %Identity%, and the answer is what it returns, as json, or {\"error\": \"...\", \"key\": \"...\", \"status\": 403}. On Linux and macOS the pipe is a file made with mode 600; a caller writes one json line to it and reads the answer from a pipe of its own in the folder `<pipe>.reply` (mode 700). A pipe left from an app that stopped is made again, and it is removed when the app stops. On Windows it is a named pipe answered on the same connection. Calls run at the same time, in this running app, so its variables stay between calls. onIncoming is required")]
+		[Description("Start listening on a named pipe (a local socket), so apps and programs of the same user on this machine can call goals of this app. A call must be signed with the caller's identity, as in iroh (`tell named pipe ... to X` does that); an unsigned call is declined. withoutIdentity also takes unsigned calls, e.g. from a bash script; those have no %Identity%. The goal in onIncoming is called first with %Identity% and %request% (%request.goal% and %request.parameters%) and declines by throwing an error. When it does not fail the goal runs with the parameters and %Identity%, and the answer is what it returns, as json, or {\"error\": \"...\", \"key\": \"...\", \"status\": 403}. On Linux and macOS the pipe is a file made with mode 600; a caller writes one json line to it and reads the answer from a pipe of its own in the folder `<pipe>.reply` (mode 700). A pipe left from an app that stopped is made again, and it is removed when the app stops. On Windows it is a named pipe answered on the same connection. Calls run at the same time, in this running app, so its variables stay between calls. onIncoming is required")]
 		[Example("start listening on named pipe \"/ra.in\", on incoming call Allow", "name=\"/ra.in\", onIncoming=Allow")]
 		[Example("start listening on local socket \"/ra.in\", on incoming call Allow", "name=\"/ra.in\", onIncoming=Allow")]
 		[Example("start listening on named pipe \"/ra.in\", without identity, on incoming call Allow", "name=\"/ra.in\", withoutIdentity=true, onIncoming=Allow")]
@@ -36,7 +36,7 @@ namespace PLang.Modules.PipeModule
 			if (onIncoming == null || string.IsNullOrEmpty(onIncoming.Name))
 			{
 				return (null, new ProgramError("A goal that decides which goals may be called on the pipe is required", goalStep, function,
-					FixSuggestion: "Add 'on incoming call Allow' to the step, e.g. `- start listening on named pipe \"/ra.in\", on incoming call Allow`. The goal gets %Identity%, %goalName% and %parameters% and throws an error to decline"));
+					FixSuggestion: "Add 'on incoming call Allow' to the step, e.g. `- start listening on named pipe \"/ra.in\", on incoming call Allow`. The goal gets %Identity% and %request% (%request.goal%, %request.parameters%) and throws an error to decline"));
 			}
 			var (address, addressError) = Address(name);
 			if (addressError != null) return (null, addressError);
@@ -207,8 +207,7 @@ namespace PLang.Modules.PipeModule
 			var gateParameters = new Dictionary<string, object?>(onIncoming.Parameters)
 			{
 				[ReservedKeywords.Identity] = identity,
-				["goalName"] = call.Goal,
-				["parameters"] = call.Parameters
+				["request"] = new Dictionary<string, object?> { ["goal"] = call.Goal, ["parameters"] = call.Parameters }
 			};
 			var allowed = await pseudoRuntime.RunGoal(engineRef, accessorRef, rootPath, new GoalToCallInfo(onIncoming.Name, gateParameters));
 			if (allowed.Error != null && allowed.Error is not Return)
