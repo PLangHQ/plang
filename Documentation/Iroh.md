@@ -143,7 +143,8 @@ ShowProgress
 - write out "%percent%% (%sent% of %total% bytes), file %fileNumber% of %fileCount%: %fileName%"
 
 Update
-- write out "Got %files%"
+- write out "Got %request.files%"
+- [file] move %request.files[0]% to "/update/package.tgz"
 - return "scheduled"
 ```
 
@@ -152,7 +153,8 @@ Update
 The names, sizes and sha256 of the files are in the signed command. The receiver calls `on incoming` first (it gets
 `%fileNames%`, `%fileCount%` and `%fileSize%`, the sum, and `%fileName%` when it is one file) and takes no file bytes until that goal
 has passed. Then the files are saved under `/.tmp/iroh/<id>/` in the receiving app, each sha256 is checked, and the goal
-runs with `%files%`, the saved paths, one for each file, and `%file%` too when it is one file. A folder keeps its
+runs with `%request.files%`, the saved paths, one for each file (the parameters the sender gave stay as they were sent;
+what the runtime adds is under `%request%`, so a sender must not send a parameter named `request`). A folder keeps its
 folders under `<id>`: sending `/dist` gives `/.tmp/iroh/<id>/app.dll` and `/.tmp/iroh/<id>/lib/x.dll`; files given by a
 list are saved by their file names, which must differ. A file that does not match declines the command. After a
 successful command the files belong to the goal, so move or delete them. Folders older than a day are removed when the

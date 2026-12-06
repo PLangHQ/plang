@@ -30,6 +30,7 @@ namespace PLang.Modules.IrohModule
 		private const string MaxFileBytesSetting = "IrohMaxFileBytes";
 		private const string IncomingFolder = "/.tmp/iroh";
 		private const int MaxFilesInCommand = 10000;
+		private const string RequestParameter = "request";
 
 		private static readonly ConcurrentDictionary<string, IrohEndpoint> Endpoints = new();
 		internal static int EndpointCount => Endpoints.Count;
@@ -375,7 +376,7 @@ namespace PLang.Modules.IrohModule
 			return await TellConnected(FindPeer(peerId), goalName, parameters, files ?? file, onProgress, progressEveryInSeconds, timeoutInSeconds, expiresInSeconds);
 		}
 
-		private const string FilesDescription = "What to send with the command: a path of a file or of a folder (all files in it, with the folders under it), or a list of paths. They go over the connection as a stream, nothing is cut up by the app. Sizes and sha256 are in the signed command; the peer checks them, saves the files and gives the goal `%files%` (the saved paths, one for each file) and `%file%` when it is one file";
+		private const string FilesDescription = "What to send with the command: a path of a file or of a folder (all files in it, with the folders under it), or a list of paths. They go over the connection as a stream, nothing is cut up by the app. Sizes and sha256 are in the signed command; the peer checks them, saves the files and gives the goal `%request.files%`, the saved paths, one for each file";
 		private const string OnProgressDescription = "Goal that runs about every progressEveryInSeconds (default 1) while the files are sent, and once more when they are sent. It gets %sent% and %total% (bytes), %percent%, %fileName% (the file being sent), %fileNumber% and %fileCount%";
 
 		private async Task<(object?, IError?)> TellConnected(IrohPeer? connected, string goalName, Dictionary<string, object?>? parameters, object? files,
@@ -746,8 +747,8 @@ namespace PLang.Modules.IrohModule
 					await File.WriteAllTextAsync(Path.Join(receivedFolder, incoming[0].Name) + SignatureFileExtension, fileSignature);
 				}
 
-				parameters["files"] = saved;
-				if (saved.Count == 1) parameters["file"] = saved[0];
+				// The sender's own parameters stay as they were sent; what the runtime adds is under %request%.
+				parameters[RequestParameter] = new Dictionary<string, object?> { ["files"] = saved };
 			}
 
 			parameters[ReservedKeywords.Identity] = verified.Identity;
