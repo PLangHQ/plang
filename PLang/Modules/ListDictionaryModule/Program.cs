@@ -51,6 +51,7 @@ Not for an index written inside a %variable% path, e.g. `set %id% = %reply.data[
 			return dictionary.Remove(key);
 		}
 		[Description("Method always returns instance of a list, ReturnValues with the list name should always be used")]
+		[ReturnValueIsInput]
 		public async Task<(List<object>?, IError?)> AddItemsToList(List<object?> value)
 		{
 			if (value == null) return new();
@@ -172,6 +173,7 @@ Not for an index written inside a %variable% path, e.g. `set %id% = %reply.data[
 			return (listInstance.Count >= position) ? listInstance[position - 1] : null;
 		}
 		[Description("Method always returns instance of dictionaryInstance, it creates a new instance if it is null. ReturnValue should always be used with AddItemsToDictionary")]
+		[ReturnValueIsInput]
 		public async Task<Dictionary<string, object>> AddItemsToDictionary(string key, Dictionary<string, object> value, Dictionary<string, object>? dictionaryInstance = null, bool updateIfExists = true)
 		{
 			if (value == null) return new();
@@ -188,6 +190,7 @@ Not for an index written inside a %variable% path, e.g. `set %id% = %reply.data[
 
 		}
 		[Description("Method always returns instance of dictionaryInstance, it creates a new instance if it is null. ReturnValue should always be used with AddToDictionary")]
+		[ReturnValueIsInput]
 		public async Task<(Dictionary<string, object>?, IError?)> AddToDictionary(string key, object value, Dictionary<string, object>? dictionaryInstance = null, bool updateIfExists = true)
 		{
 			if (value == null) return new();

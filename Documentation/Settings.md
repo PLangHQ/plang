@@ -40,7 +40,8 @@ The question is asked only when someone can answer it.
 - **Setting it to nothing** (`set %Settings.X% = %empty%`, or `write to %Settings.X%` from a call that gave null) is the
   same error, `MissingSetting`, and the stored value stays as it was.
 - **A step that fails** and gives no value writes nothing to `%Settings.X%` (since 0.1.19.189): `on error` gets the step's
-  own error, e.g. a peer's refusal in `tell ... write to %Settings.X%`.
+  own error, e.g. a peer's refusal in `tell ... write to %Settings.X%`. Other variables:
+  [What `write to` gets when a step fails](./ErrorHandler.md#what-write-to-gets-when-a-step-fails).
 
 An error handler can get the value from somewhere else (a vault, a file) and run the step again:
 

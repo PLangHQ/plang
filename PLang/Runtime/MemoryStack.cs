@@ -2042,6 +2042,18 @@ namespace PLang.Runtime
 		}
 
 
+		/// <summary>
+		/// Leaves the variable without a value: it reads as not set. Unlike Remove, the events bound to it stay.
+		/// </summary>
+		public void Unset(string key)
+		{
+			if (!variables.TryGetValue(VariableHelper.Clean(key).ToLower(), out ObjectValue? objectValue)) return;
+			if (objectValue.IsSystemVariable || objectValue is DynamicObjectValue) return;
+
+			objectValue.Value = null;
+			objectValue.Initiated = false;
+		}
+
 		public void Remove(string key, GoalStep? goalStep = null)
 		{
 			key = Clean(key).ToLower();

@@ -109,6 +109,29 @@ Start
     ignore all errors
 ```
 
+## What `write to` gets when a step fails
+
+(since 0.1.19.190)
+
+A step that fails and gives no value has no result. The variable it would have written to is **not set** afterwards, so a
+value from earlier does not look like the answer:
+
+```plang
+- set %price% = 100
+- get https://shop.example.com/price, write to %price%
+    on error ignore
+- if %price% is empty then
+    - write out "no price"
+```
+
+A variable that holds more than the step's result keeps its value:
+
+- one the step also reads (`get %url%, write to %url%`, adding to a list or a dictionary)
+- a path (`%user.name%`), `%app.x%`, `%Settings.X%` and `%!x%`
+
+A step that succeeds writes what it gives, also nothing. A step that fails but gives a value with the error writes the
+value. `on error` gets the step's own error, whether the step returned it or threw it.
+
 ## Order of Retry Statement
 
 You can define when the retry statement should be executed, either before or after handling the error. For example:

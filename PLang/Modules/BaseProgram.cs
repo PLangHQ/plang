@@ -6,7 +6,9 @@ using Microsoft.Extensions.Logging;
 using Nethereum.Contracts.QueryHandlers.MultiCall;
 using Nethereum.Hex.HexConvertors;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Org.BouncyCastle.Asn1.Cmp;
+using PLang.Attributes;
 using PLang.Building.Model;
 using PLang.Container;
 using PLang.Errors;
@@ -33,6 +35,7 @@ using System.Reflection;
 using System.Reflection.Metadata;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using static PLang.Modules.BaseBuilder;
 using Instruction = PLang.Building.Model.Instruction;
@@ -144,9 +147,41 @@ namespace PLang.Modules
 			var result = await RunFunctionInternal(function);
 			if (result.Error != null)
 			{
+				if (result.ReturnValue == null && result.Error is not IErrorHandled)
+				{
+					UnsetReturnVariables(function);
+				}
 				context.CallStack.AddError(result.Error);
 			}
 			return result;
+		}
+
+		// A step that failed and gave nothing has no result, so a 'write to %x%' must not keep an earlier one. A variable
+		// that holds more than the step's result is left as it is: one the step also reads, a path (%user.name%,
+		// %app.x%, %Settings.X%) and a %!x% variable.
+		private void UnsetReturnVariables(IGenericFunction function)
+		{
+			if (function.ReturnValues == null || function.ReturnValues.Count == 0) return;
+			if (GetType().GetMethods().Any(p => p.Name == function.Name && p.IsDefined(typeof(ReturnValueIsInput)))) return;
+
+			var parameterTree = JArray.FromObject(function.Parameters ?? []);
+			// The implementation of a code step lists its own return values and the llm's reasoning: neither is a read.
+			foreach (var property in parameterTree.Descendants().OfType<JProperty>().Where(p => p.Name is "ReturnValues" or "Reasoning").ToList())
+			{
+				property.Remove();
+			}
+			var parameters = parameterTree.ToString(Formatting.None);
+
+			foreach (var returnValue in function.ReturnValues)
+			{
+				var name = VariableHelper.Clean(returnValue.VariableName).Trim('%');
+				if (name.Length == 0 || name.StartsWith("!") || name.Contains('.') || name.Contains('[')) continue;
+				// %name% in a parameter, or a 'ref name' argument of a code step.
+				var read = $@"(%\s*|\bref\s+[^\s,()]+\s+){Regex.Escape(name)}(?![\p{{L}}\p{{N}}_])";
+				if (Regex.IsMatch(parameters, read, RegexOptions.IgnoreCase)) continue;
+
+				memoryStack.Unset(name);
+			}
 		}
 
 		public async Task<(object? ReturnValue, IError? Error)> RunFunctionInternal(IGenericFunction function) { 
@@ -270,7 +305,11 @@ namespace PLang.Modules
 				(object? result, error, var properties) = GetValuesFromTask(task);
 				(result, error) = await HandleError(result, error);
 
-				SetReturnValue(function, result, properties, failedWithoutValue: result == null && error != null);
+				// With an error, null is no result rather than a result that is null: nothing is written.
+				if (error == null || result != null)
+				{
+					SetReturnValue(function, result, properties);
+				}
 
 				if (error == null)
 				{
@@ -584,17 +623,10 @@ namespace PLang.Modules
 			memoryStack.Put(new ObjectValue(variableName, value, properties: properties), goalStep);
 		}
 
-		private void SetReturnValue(IGenericFunction function, object? result, Properties? properties, bool failedWithoutValue)
+		private void SetReturnValue(IGenericFunction function, object? result, Properties? properties)
 		{
 			//if (function.ReturnValues == null || function.ReturnValues.Count == 0) return;
 			var returnValues = function.ReturnValues ?? [];
-
-			// A step that failed and gave nothing has no value to save in a setting. Saving the empty value would
-			// throw MissingSetting, and 'on error' would get that instead of the step's own error.
-			if (failedWithoutValue)
-			{
-				returnValues = returnValues.Where(p => !VariableHelper.Clean(p.VariableName).StartsWith("Settings.", StringComparison.OrdinalIgnoreCase)).ToList();
-			}
 
 			if (result == null)
 			{
