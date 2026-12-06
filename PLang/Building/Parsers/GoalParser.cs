@@ -49,7 +49,9 @@ namespace PLang.Building.Parsers
 			var files = fileSystem.Directory.GetFiles(fileSystem.GoalsPath, "*.goal", SearchOption.AllDirectories);
 			foreach (var file in files)
 			{
-				if (file.Contains(Path.DirectorySeparatorChar + ".")) continue;
+				// Only the part below the app folder says whether a file is hidden: the app itself may
+				// live under a dot folder such as ~/.claude/botapp.
+				if (IsInHiddenFolder(file, fileSystem.GoalsPath)) continue;
 				if (file.Contains(Path.Join(fileSystem.GoalsPath, "apps"))) continue;
 
 				goalsLoading.AddRange(ParseGoalFile(file));
@@ -57,6 +59,12 @@ namespace PLang.Building.Parsers
 
 			goals = goalsLoading;
 			return goals;
+		}
+
+		private static bool IsInHiddenFolder(string file, string rootPath)
+		{
+			var relative = file.StartsWith(rootPath, StringComparison.OrdinalIgnoreCase) ? file.Substring(rootPath.Length) : file;
+			return relative.Contains(Path.DirectorySeparatorChar + ".");
 		}
 
 		public void CheckGoals()
@@ -559,7 +567,7 @@ namespace PLang.Building.Parsers
 			var files = fileSystem.Directory.GetFiles(folder, "*.goal", SearchOption.AllDirectories);
 			foreach (var file in files)
 			{
-				if (file.Contains(Path.DirectorySeparatorChar + ".")) continue;
+				if (IsInHiddenFolder(file, app.AbsolutePath)) continue;
 
 				var fileRelativePath = file.Replace(app.AbsolutePath, "");
 				if (fileRelativePath.Contains(Path.DirectorySeparatorChar + "apps")) continue;
