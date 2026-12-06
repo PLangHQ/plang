@@ -139,7 +139,7 @@ Examples:
 ### Tell
 
 ```
-Tell(PLang.Modules.IrohModule.Program+IrohPeer peer, String goalName, Dictionary<String, Object> parameters = null, String file = null, Int32 timeoutInSeconds = 60, Int32 expiresInSeconds = 120) : Object
+Tell(PLang.Modules.IrohModule.Program+IrohPeer peer, String goalName, Dictionary<String, Object> parameters = null, Object files = null, String file = null, PLang.Models.GoalToCallInfo onProgress = null, Int32 progressEveryInSeconds = 1, Int32 timeoutInSeconds = 60, Int32 expiresInSeconds = 120) : Object
 ```
 
 Tell a connected peer to run a goal in its app. The peer is one from connect, or %peer% of an incoming command (tells it back on the same connection). The command is signed with your identity, the peer decides if it will run it. Returns what the remote goal returns
@@ -147,7 +147,10 @@ Tell a connected peer to run a goal in its app. The peer is one from connect, or
 - `peer` *PLang.Modules.IrohModule.Program+IrohPeer* — (see Type information in SupportingObjects)
 - `goalName` *String*
 - `parameters` *Dictionary<String, Object>*, default `null`
-- `file` *String*, default `null` — Path of a file to send with the command. Its size and sha256 are in the signed command, the peer checks them and gives the goal the saved path as %file%
+- `files` *Object*, default `null` — What to send with the command: a path of a file or of a folder (all files in it, with the folders under it), or a list of paths. They go over the connection as a stream, nothing is cut up by the app. Sizes and sha256 are in the signed command; the peer checks them, saves the files and gives the goal `%files%` (the saved paths, one for each file) and `%file%` when it is one file
+- `file` *String*, default `null` — Same as files, one path. Kept for steps that say file
+- `onProgress` *PLang.Models.GoalToCallInfo*, default `null` — Goal that runs about every progressEveryInSeconds (default 1) while the files are sent, and once more when they are sent. It gets %sent% and %total% (bytes), %percent%, %fileName% (the file being sent), %fileNumber% and %fileCount% (see Type information in SupportingObjects)
+- `progressEveryInSeconds` *Int32*, default `1`
 - `timeoutInSeconds` *Int32*, default `60`
 - `expiresInSeconds` *Int32*, default `120`
 
@@ -155,13 +158,15 @@ Examples:
 
 - tell %agent% to Update, version: "1", write to %result% => goalName="Update", parameters={"version":"1"}
 - tell %agent% to RestartKiosk, timeout 30 seconds, write to %result% => goalName="RestartKiosk", timeoutInSeconds=30
-- tell %agent% to Update, file: %package%, write to %result% => goalName="Update", file=%package%
+- tell %agent% to Update, file: %package%, write to %result% => goalName="Update", files=%package%
+- tell %agent% to Install, files: %release%, timeout 600 seconds, write to %result% => goalName="Install", files=%release%, timeoutInSeconds=600
+- tell %agent% to Update, files: "/dist", on progress call ShowProgress, timeout 600 seconds => goalName="Update", files="/dist", onProgress={"Name":"ShowProgress"}, timeoutInSeconds=600
 - tell %peer% to Ingest, seq: %seq%, write to %result% => goalName="Ingest", parameters={"seq":"%seq%"}
 
 ### TellById
 
 ```
-TellById(String peerId, String goalName, Dictionary<String, Object> parameters = null, String file = null, Int32 timeoutInSeconds = 60, Int32 expiresInSeconds = 120) : Object
+TellById(String peerId, String goalName, Dictionary<String, Object> parameters = null, Object files = null, String file = null, PLang.Models.GoalToCallInfo onProgress = null, Int32 progressEveryInSeconds = 1, Int32 timeoutInSeconds = 60, Int32 expiresInSeconds = 120) : Object
 ```
 
 Tell a peer by its key to run a goal in its app, on its open connection: the endpoint id it was connected to (`connect to <key>`), or the %Identity% of a peer that connected to this app. When it is not connected the error key is NotConnected, so connect with on error and retry. Same as tell otherwise
@@ -169,7 +174,10 @@ Tell a peer by its key to run a goal in its app, on its open connection: the end
 - `peerId` *String*
 - `goalName` *String*
 - `parameters` *Dictionary<String, Object>*, default `null`
-- `file` *String*, default `null` — Path of a file to send with the command. Its size and sha256 are in the signed command, the peer checks them and gives the goal the saved path as %file%
+- `files` *Object*, default `null` — What to send with the command: a path of a file or of a folder (all files in it, with the folders under it), or a list of paths. They go over the connection as a stream, nothing is cut up by the app. Sizes and sha256 are in the signed command; the peer checks them, saves the files and gives the goal `%files%` (the saved paths, one for each file) and `%file%` when it is one file
+- `file` *String*, default `null` — Same as files, one path. Kept for steps that say file
+- `onProgress` *PLang.Models.GoalToCallInfo*, default `null` — Goal that runs about every progressEveryInSeconds (default 1) while the files are sent, and once more when they are sent. It gets %sent% and %total% (bytes), %percent%, %fileName% (the file being sent), %fileNumber% and %fileCount% (see Type information in SupportingObjects)
+- `progressEveryInSeconds` *Int32*, default `1`
 - `timeoutInSeconds` *Int32*, default `60`
 - `expiresInSeconds` *Int32*, default `120`
 
