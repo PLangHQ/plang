@@ -6,6 +6,8 @@ using PLang.Errors.Runtime;
 using PLang.Interfaces;
 using PLang.Models;
 using PLang.Runtime;
+using PLang.Services.SigningService;
+using Newtonsoft.Json;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -21,8 +23,10 @@ namespace PLang.Modules.TerminalModule
 		private readonly IEngine engine;
 		private readonly IPseudoRuntime pseudoRuntime;
 		public const string ProcessKeepAliveKind = "Process";
-		public Program(ILogger logger, IPLangFileSystem fileSystem, IEngine engine, IPseudoRuntime pseudoRuntime) : base()
+		private readonly IPLangSigningService signingService;
+		public Program(ILogger logger, IPLangFileSystem fileSystem, IEngine engine, IPseudoRuntime pseudoRuntime, IPLangSigningService signingService) : base()
 		{
+			this.signingService = signingService;
 			this.logger = logger;
 			this.fileSystem = fileSystem;
 			this.engine = engine;
@@ -75,8 +79,9 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 			return await RunProcess(appExecutableName, parameters, pathToWorkingDirInTerminal, input, environment, hideTerminal, null, name, lines, Lifetime.OwnedByGoal, onIncoming);
 		}
 
-		[Description("Call a goal in another plang app over the standard input and output of the process, and return what the goal returns. `in %terminal%` is a plang app this app started with `start terminal plang ...`; `in parent` is the app that started this one. The other app takes the call with `start listening on stdio` (a child) or `on incoming call X` on `start terminal` (the parent). Calls run at the same time. Fails with ProcessEnded when the other app has ended and ProcessTimeout when it does not answer in time; the other app's own error comes back with its key and status")]
+		[Description("Call a goal in another plang app over the standard input and output of the process, and return what the goal returns. Any `call goal X in <variable>` or `call goal X in parent` is this, never the call goal module: the goal X is not in this app. `in %terminal%` is a plang app this app started with `start terminal plang ...`; `in parent` is the app that started this one. The other app takes the call with `start listening on stdio` (a child) or `on incoming call X` on `start terminal` (the parent). Calls run at the same time. Fails with ProcessEnded when the other app has ended and ProcessTimeout when it does not answer in time; the other app's own error comes back with its key and status")]
 		[Example("call goal Update in %terminal%, version: \"2\", write to %result%", "goalName=\"Update\", process=\"%terminal%\", parameters={\"version\":\"2\"}, ReturnValues = %result%")]
+		[Example("call goal Status in %!app.desk%, timeout 20 seconds, write to %status%", "goalName=\"Status\", process=\"%!app.desk%\", timeoutInSeconds=20, ReturnValues = %status%")]
 		[Example("call goal Restart in parent, timeout 10 seconds", "goalName=\"Restart\", process=\"parent\", timeoutInSeconds=10")]
 		public async Task<(object?, IError?)> CallGoalInProcess(string goalName, object process, Dictionary<string, object?>? parameters = null, int timeoutInSeconds = 60)
 		{
@@ -112,6 +117,7 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 			var output = Console.Out;
 			var channel = new ProcessChannel(line => { lock (output) output.WriteLine(line); return Task.CompletedTask; });
 			channel.OnRequest = Dispatcher(onIncoming);
+			SignWithIdentity(channel);
 			ParentChannel = channel;
 
 			KeepAlive(channel, StdioKeepAliveKind, "stdio");
@@ -147,7 +153,27 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 		private Func<ChannelRequest, Task<(object?, IError?)>> Dispatcher(GoalToCallInfo onIncoming)
 		{
 			var scope = new GoalCallScope(pseudoRuntime, IncomingCall.RootEngine(engine), contextAccessor, fileSystem.RootDirectory, goal, goalStep);
-			return request => GoalCalls.Handle(scope, onIncoming, request.Goal, request.Parameters, null);
+			return request => GoalCalls.Handle(scope, onIncoming, request.Goal, request.Parameters, request.Identity);
+		}
+
+		/// <summary>
+		/// A call over the channel is signed with this app's identity and verified with the identity of the other side, as
+		/// in iroh and on a named pipe, so the goal that is called has the caller's identity as %Identity%.
+		/// </summary>
+		private void SignWithIdentity(ProcessChannel channel)
+		{
+			channel.Sign = async payload => JsonConvert.SerializeObject(await signingService.Sign(payload, null, 60));
+			channel.Verify = async (signature, payload) =>
+			{
+				SignedMessage? signed;
+				try { signed = JsonConvert.DeserializeObject<SignedMessage>(signature); }
+				catch (JsonException) { signed = null; }
+				if (signed == null) return (null, "the signature could not be read");
+
+				var (verified, error) = await signingService.VerifySignature(signed, null, payload);
+				if (error != null || verified == null) return (null, error?.Message ?? "the signature is not valid");
+				return (verified.Identity?.ToString(), null);
+			};
 		}
 
 		private LineHandlers GoalLines(GoalToCallInfo? onOutputLine, GoalToCallInfo? onErrorLine, GoalToCallInfo? onExit)
@@ -296,6 +322,7 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 			var outputLine = onOutput;
 			onOutput = line => ProcessChannel.IsChannelLine(line) ? process.Channel.Receive(line) : outputLine(line);
 			if (onIncoming != null && !string.IsNullOrEmpty(onIncoming.Name)) process.Channel.OnRequest = Dispatcher(onIncoming);
+			SignWithIdentity(process.Channel);
 
 			try
 			{

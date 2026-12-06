@@ -19,7 +19,7 @@ namespace PLangTests.Modules.PythonModule
 		public void Init()
 		{
 			base.Initialize();
-			terminalProgram = new PLang.Modules.TerminalModule.Program(logger, fileSystem, engine, pseudoRuntime);
+			terminalProgram = new PLang.Modules.TerminalModule.Program(logger, fileSystem, engine, pseudoRuntime, NSubstitute.Substitute.For<PLang.Services.SigningService.IPLangSigningService>());
 			terminalProgram.Init(container, null, null, null, null);
 
 		}

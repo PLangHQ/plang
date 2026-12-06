@@ -110,12 +110,14 @@ Status
 - The called app decides who may call what: `start listening on stdio, on incoming call Allow` in the child,
   `on incoming call AllowChild` on `start terminal` in the parent. The goal gets `%request%` (`%request.goal%` and
   `%request.parameters%`) and throws an error to decline. A parent that gives no `on incoming` declines every call
-  from the child. There is no signature, so `%Identity%` is empty: only the app that holds the child's standard input
-  can call it.
+  from the child. Every call is signed with the identity of the app that makes it and verified by the app that takes
+  it, as in iroh and on a named pipe: the gate and the goal that runs get the caller's identity as `%Identity%`
+  (the parent's identity in the child, the child's in the parent). An unsigned or wrongly signed line is declined
+  (401) and no goal runs.
 - The goal runs in the app that is running, so its variables stay between calls. Calls run at the same time.
 - A call fails with `ProcessEnded` (503) when the other app has ended, `ProcessTimeout` (504) when it does not answer
   in time, and with the other app's own error key and status when its goal fails.
-- On the wire a call is one line `0x1E{"id","goal","parameters"}` and the answer `0x1E{"id","result"}` or
+- On the wire a call is one line `0x1E{"signature","payload"}`, the payload being `{"id","goal","parameters"}`, and the answer `0x1E{"id","result"}` or
   `0x1E{"id","error","key","status"}` (0x1E is the record separator character). Every other line is ordinary output
   and input, so `write out` in the child still reaches `%t.output%` or `on output line`.
 - Listening on stdio keeps the child running until the parent ends or closes its input. Keep the process in
