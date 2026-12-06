@@ -12,7 +12,7 @@ using System.Runtime.InteropServices;
 
 namespace PLang.Modules.TerminalModule
 {
-	[Description("Terminal/Console access to run external applications")]
+	[Description("Terminal/Console access to run external applications. A plang app started with `start terminal plang ...` and the app that started it call each other's goals over standard input and output: `call goal X in %terminal%` (also `in parent`), and `start listening on stdio, on incoming call Allow` in the app that was started")]
 	[Effect(Effects.Opaque)]
 	public class Program : BaseProgram
 	{
@@ -68,10 +68,86 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 			[Description("The goal called for each line on standard error, `on error line call X`, with %line% and %process%. A line handed to a goal is not kept in %t.error%")] GoalToCallInfo? onErrorLine = null,
 			[Description("The goal called when the program has ended, `on exit call X`, with %exitCode% and %process%")] GoalToCallInfo? onExit = null,
 			[Description("true when the step says the terminal window should not be shown, e.g. `hide terminal`. false otherwise")] bool hideTerminal = false,
-			[Description("A name for the process, shown in runtime stats; the program name when the step gives none")] string? name = null)
+			[Description("A name for the process, shown in runtime stats; the program name when the step gives none")] string? name = null,
+			[Description("When the program is a plang app that calls goals of this app (`call goal X in parent`): the goal that decides which goals it may call, `on incoming call Allow`. It gets %request% (%request.goal% and %request.parameters%) and throws an error to decline. Without it every call from the program is declined")] GoalToCallInfo? onIncoming = null)
 		{
 			var lines = GoalLines(onOutputLine, onErrorLine, onExit);
-			return await RunProcess(appExecutableName, parameters, pathToWorkingDirInTerminal, input, environment, hideTerminal, null, name, lines, Lifetime.OwnedByGoal);
+			return await RunProcess(appExecutableName, parameters, pathToWorkingDirInTerminal, input, environment, hideTerminal, null, name, lines, Lifetime.OwnedByGoal, onIncoming);
+		}
+
+		[Description("Call a goal in another plang app over the standard input and output of the process, and return what the goal returns. `in %terminal%` is a plang app this app started with `start terminal plang ...`; `in parent` is the app that started this one. The other app takes the call with `start listening on stdio` (a child) or `on incoming call X` on `start terminal` (the parent). Calls run at the same time. Fails with ProcessEnded when the other app has ended and ProcessTimeout when it does not answer in time; the other app's own error comes back with its key and status")]
+		[Example("call goal Update in %terminal%, version: \"2\", write to %result%", "goalName=\"Update\", process=\"%terminal%\", parameters={\"version\":\"2\"}, ReturnValues = %result%")]
+		[Example("call goal Restart in parent, timeout 10 seconds", "goalName=\"Restart\", process=\"parent\", timeoutInSeconds=10")]
+		public async Task<(object?, IError?)> CallGoalInProcess(string goalName, object process, Dictionary<string, object?>? parameters = null, int timeoutInSeconds = 60)
+		{
+			if (string.IsNullOrWhiteSpace(goalName)) return (null, new ProgramError("Say which goal the other app should run", goalStep, function));
+
+			ProcessChannel? channel;
+			if (process is PlangProcess plangProcess) channel = plangProcess.Channel;
+			else if (process is string text && text.Trim().Equals("parent", StringComparison.OrdinalIgnoreCase))
+			{
+				channel = ParentChannel;
+				if (channel == null)
+				{
+					return (null, new ProgramError("This app does not listen on stdio, so it cannot call its parent", goalStep, function, Key: "NotListeningOnStdio",
+						FixSuggestion: "Add `- start listening on stdio, on incoming call Allow` to the Start goal"));
+				}
+			}
+			else return (null, new ProgramError($"{process ?? "null"} is not a process started with `start terminal`, and not `parent`", goalStep, function));
+
+			return await channel.Call(goalName.Trim(), parameters, timeoutInSeconds, goalStep, function);
+		}
+
+		[Description("Take calls from the app that started this one, over standard input and output, so its `call goal X in %terminal%` runs goals of this app. The goal in onIncoming is called first with %request% (%request.goal% and %request.parameters%) and declines by throwing an error; otherwise the goal runs with the parameters and the answer is what it returns. This app can also call goals of the app that started it with `call goal X in parent`. Other output of this app is not touched. Listening keeps the app running until the app that started it ends. onIncoming is required")]
+		[Example("start listening on stdio, on incoming call Allow", "onIncoming=\"Allow\"")]
+		public async Task<IError?> ListenOnStdio(GoalToCallInfo? onIncoming = null)
+		{
+			if (onIncoming == null || string.IsNullOrEmpty(onIncoming.Name))
+			{
+				return new ProgramError("A goal that decides which goals may be called is required", goalStep, function,
+					FixSuggestion: "Add 'on incoming call Allow' to the step, e.g. `- start listening on stdio, on incoming call Allow`. The goal gets %request% (%request.goal%, %request.parameters%) and throws an error to decline");
+			}
+			if (ParentChannel != null) return null;
+
+			var output = Console.Out;
+			var channel = new ProcessChannel(line => { lock (output) output.WriteLine(line); return Task.CompletedTask; });
+			channel.OnRequest = Dispatcher(onIncoming);
+			ParentChannel = channel;
+
+			KeepAlive(channel, StdioKeepAliveKind, "stdio");
+			_ = Task.Run(async () =>
+			{
+				try
+				{
+					string? line;
+					while ((line = await Console.In.ReadLineAsync()) != null)
+					{
+						if (ProcessChannel.IsChannelLine(line)) await channel.Receive(line);
+					}
+				}
+				catch (IOException) { }
+				finally
+				{
+					// The app that started this one has ended or closed its input.
+					ParentChannel = null;
+					RemoveKeepAlive(channel, StdioKeepAliveKind);
+				}
+			});
+			return null;
+		}
+
+		/// <summary>The app that started this one, once this app listens on stdio.</summary>
+		private static volatile ProcessChannel? ParentChannel;
+		public const string StdioKeepAliveKind = "stdio-listen";
+
+		/// <summary>
+		/// Runs a call from the other side on a context of its own: onIncoming first, then the goal. The other side is
+		/// trusted only as far as onIncoming allows, so the call is an external one with no identity.
+		/// </summary>
+		private Func<ChannelRequest, Task<(object?, IError?)>> Dispatcher(GoalToCallInfo onIncoming)
+		{
+			var scope = new GoalCallScope(pseudoRuntime, IncomingCall.RootEngine(engine), contextAccessor, fileSystem.RootDirectory, goal, goalStep);
+			return request => GoalCalls.Handle(scope, onIncoming, request.Goal, request.Parameters, null);
 		}
 
 		private LineHandlers GoalLines(GoalToCallInfo? onOutputLine, GoalToCallInfo? onErrorLine, GoalToCallInfo? onExit)
@@ -187,7 +263,7 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 
 		private async Task<(PlangProcess?, IError?, Properties?)> RunProcess(string appExecutableName, List<string>? parameters,
 			string? pathToWorkingDirInTerminal, string? input, Dictionary<string, object?>? environment, bool hideTerminal,
-			string? parseWith, string? name, LineHandlers lines, Lifetime lifetime)
+			string? parseWith, string? name, LineHandlers lines, Lifetime lifetime, GoalToCallInfo? onIncoming = null)
 		{
 			var (parser, parserError) = LoadParser(parseWith);
 			if (parserError != null) return (null, parserError, null);
@@ -215,6 +291,11 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 			Func<string, Task> onError = lines.Error != null ? line => lines.Error(process, line)
 				: stderrMode == TerminalParser.StderrMode.Output ? line => { process.AddError(line); process.AddOutput(line); return Task.CompletedTask; }
 				: line => { process.AddError(line); return Task.CompletedTask; };
+
+			// A line of the conversation with a plang app (`call goal X in %t%`) is not output of the program.
+			var outputLine = onOutput;
+			onOutput = line => ProcessChannel.IsChannelLine(line) ? process.Channel.Receive(line) : outputLine(line);
+			if (onIncoming != null && !string.IsNullOrEmpty(onIncoming.Name)) process.Channel.OnRequest = Dispatcher(onIncoming);
 
 			try
 			{

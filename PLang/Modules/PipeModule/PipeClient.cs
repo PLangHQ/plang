@@ -27,6 +27,7 @@ namespace PLang.Modules.PipeModule
 			FifoListener.MakePipe(reply);
 			try
 			{
+				GiveToOwnerOf(path, reply);
 				// Read and write: opening it does not wait for the app, and a timeout can wake the read below.
 				using var replyStream = new FileStream(File.OpenHandle(reply, FileMode.Open, FileAccess.ReadWrite), FileAccess.ReadWrite, 1);
 				using var reader = new StreamReader(replyStream, new UTF8Encoding(false), false, 4096, leaveOpen: true);
@@ -46,6 +47,39 @@ namespace PLang.Modules.PipeModule
 				try { File.Delete(reply); } catch { }
 			}
 		}
+
+		/// <summary>
+		/// The app answers by writing to the reply pipe, which this caller made. When the caller is root and the pipe it calls
+		/// belongs to another user, the reply pipe is given to that user (mode stays 600), or the app could not write its
+		/// answer. Any other caller cannot give a file away, so nothing changes for it.
+		/// </summary>
+		[System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+		private static void GiveToOwnerOf(string path, string reply)
+		{
+			if (geteuid() != 0) return;
+			try
+			{
+				var start = new System.Diagnostics.ProcessStartInfo("stat") { RedirectStandardOutput = true, UseShellExecute = false };
+				start.ArgumentList.Add(OperatingSystem.IsMacOS() ? "-f" : "-c");
+				start.ArgumentList.Add("%u %g");
+				start.ArgumentList.Add(path);
+				using var process = System.Diagnostics.Process.Start(start)!;
+				var ids = process.StandardOutput.ReadToEnd().Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+				process.WaitForExit();
+				if (process.ExitCode != 0 || ids.Length != 2) return;
+				if (uint.TryParse(ids[0], out var owner) && uint.TryParse(ids[1], out var group) && owner != 0) chown(reply, owner, group);
+			}
+			catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException)
+			{
+				// Without the stat program the pipe stays as it is made, which works for a listener of the same user.
+			}
+		}
+
+		[DllImport("libc")]
+		private static extern uint geteuid();
+
+		[DllImport("libc", SetLastError = true)]
+		private static extern int chown(string path, uint owner, uint group);
 
 		/// <summary>
 		/// Opening a pipe for writing waits until it has a reader. A pipe file left by an app that was killed has none: opened

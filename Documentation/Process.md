@@ -74,6 +74,53 @@ OnExit
 - **`stop process %bot%`** ends the program and every process it started, then waits (at most 5 s) for OnExit.
 - The goals run as the app's own (`%Identity%` is `%MyIdentity%`), not as the request that started the process.
 
+## Two plang apps that call each other's goals
+
+A plang app started with `start terminal` and the app that started it call each other's goals over the standard input
+and output of the child. No file, no pipe mode, so it does not matter which user the child runs as
+(`runuser -u pt -- ...`, `setpriv ...`).
+
+```plang
+Parent
+- start terminal plang, working dir "/desk", on incoming call AllowChild, write to %!app.desk%
+- call goal Status in %!app.desk%, version: "2", timeout 10 seconds, write to %status%
+
+AllowChild
+- if %request.goal% != "Restart" then
+    - throw error "Not allowed", 403
+
+Restart
+- write out "restarting"
+
+Child (the app in /desk)
+Start
+- start listening on stdio, on incoming call Allow
+- call goal Restart in parent
+
+Allow
+- if %request.goal% != "Status" then
+    - throw error "Not allowed", 403
+
+Status
+- return "up"
+```
+
+- `call goal X in %t%` runs the goal X in the child and returns what it returns, `call goal X in parent` runs it in the
+  app that started this one. Parameters are given as in `call goal`; `timeout 10 seconds` changes the 60 seconds.
+- The called app decides who may call what: `start listening on stdio, on incoming call Allow` in the child,
+  `on incoming call AllowChild` on `start terminal` in the parent. The goal gets `%request%` (`%request.goal%` and
+  `%request.parameters%`) and throws an error to decline. A parent that gives no `on incoming` declines every call
+  from the child. There is no signature, so `%Identity%` is empty: only the app that holds the child's standard input
+  can call it.
+- The goal runs in the app that is running, so its variables stay between calls. Calls run at the same time.
+- A call fails with `ProcessEnded` (503) when the other app has ended, `ProcessTimeout` (504) when it does not answer
+  in time, and with the other app's own error key and status when its goal fails.
+- On the wire a call is one line `0x1E{"id","goal","parameters"}` and the answer `0x1E{"id","result"}` or
+  `0x1E{"id","error","key","status"}` (0x1E is the record separator character). Every other line is ordinary output
+  and input, so `write out` in the child still reaches `%t.output%` or `on output line`.
+- Listening on stdio keeps the child running until the parent ends or closes its input. Keep the process in
+  `%!app.name%` as for any process that outlives its goal, or it is stopped when the goal that started it ends.
+
 ## Steps built before 0.1.19.164
 
 A step keeps what it was built as, also on a newer runtime, and runs as before: `terminal ..., write to %out%` writes

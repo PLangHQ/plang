@@ -15,7 +15,7 @@ using System.ComponentModel;
 
 namespace PLang.Modules.PipeModule
 {
-	[Description("Apps on the same machine call each other's goals over a named pipe (also called a local socket): listen with `start listening on named pipe \"/ra.in\", on incoming call Allow`, call with `tell named pipe \"/ra.in\" to Add, a: 1`. Calls are signed with the caller's identity, as in iroh. Not iroh: iroh is for other machines")]
+	[Description("Apps on the same machine call each other's goals over a named pipe (also called a local socket): listen with `start listening on named pipe \"/ra.in\", on incoming call Allow`, call with `tell named pipe \"/ra.in\" to Add, a: 1`. Calls are signed with the caller's identity, as in iroh. Not iroh: iroh is for other machines. Not stdio: `start listening on stdio` is for an app started by another app, the terminal module")]
 	public class Program(IPseudoRuntime pseudoRuntime, IPLangSigningService signingService) : BaseProgram
 	{
 		public const string KeepAliveKindPrefix = "pipe-listen-";
@@ -201,25 +201,10 @@ namespace PLang.Modules.PipeModule
 			}
 			if (string.IsNullOrEmpty(call.Goal)) return PipeAnswer.Failed("No goal in the call: {\"goal\": \"...\", \"params\": {...}}", null, 400);
 
-			IncomingCall.UseContext(engineRef, accessorRef, callingGoal, callingStep);
-			using var origin = RunOrigin.External(identity);
-
-			var gateParameters = new Dictionary<string, object?>(onIncoming.Parameters)
-			{
-				[ReservedKeywords.Identity] = identity,
-				["request"] = new Dictionary<string, object?> { ["goal"] = call.Goal, ["parameters"] = call.Parameters }
-			};
-			var allowed = await pseudoRuntime.RunGoal(engineRef, accessorRef, rootPath, new GoalToCallInfo(onIncoming.Name, gateParameters));
-			if (allowed.Error != null && allowed.Error is not Return)
-			{
-				return PipeAnswer.Failed("Declined: " + allowed.Error.Message, allowed.Error.Key, 403);
-			}
-
-			var parameters = new Dictionary<string, object?>(call.Parameters) { [ReservedKeywords.Identity] = identity };
-			var ran = await pseudoRuntime.RunGoal(engineRef, accessorRef, rootPath, new GoalToCallInfo(call.Goal, parameters));
-			if (ran.Error is Return ret) return PipeAnswer.Ok(IncomingCall.ReturnValue(ret));
-			if (ran.Error != null) return PipeAnswer.Failed(ran.Error);
-			return PipeAnswer.Ok(null);
+			var scope = new GoalCallScope(pseudoRuntime, engineRef, accessorRef, rootPath, callingGoal, callingStep);
+			var (value, callError) = await GoalCalls.Handle(scope, onIncoming, call.Goal, call.Parameters, identity);
+			if (callError != null) return PipeAnswer.Failed(callError);
+			return PipeAnswer.Ok(value);
 		}
 	}
 }

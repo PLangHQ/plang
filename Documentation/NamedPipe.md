@@ -63,6 +63,11 @@ to a pipe directly in that folder: not to a link, a file, or a path outside it. 
 (`./ra.in.reply/4711`) is refused, and the caller gets no answer. When nobody reads the answer within 10 seconds it is
 dropped.
 
+A caller that runs as root and calls a pipe that belongs to another user gives its reply pipe to that user (still mode
+600), so the app can answer. Another caller cannot give a file away and makes the reply pipe as before. To call an
+app of another user without sharing a pipe at all, start it from the caller and use standard input and output
+([Process.md](Process.md#two-plang-apps-that-call-each-other-s-goals)).
+
 A signed call (what `tell named pipe` writes); the payload holds the call and the pipe it is for, the signature signs it:
 
 ```json

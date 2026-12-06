@@ -59,8 +59,13 @@ namespace PLang.Modules.TerminalModule
 		[JsonIgnore]
 		public Task Completion { get; private set; } = Task.CompletedTask;
 
+		/// <summary>The calls to and from the program, when it is a plang app (`call goal X in %t%`).</summary>
+		[JsonIgnore]
+		public ProcessChannel Channel { get; }
+
 		public PlangProcess(ProcessStartInfo startInfo, string name)
 		{
+			Channel = new ProcessChannel(WriteLine);
 			startInfo.RedirectStandardInput = true;
 			startInfo.RedirectStandardOutput = true;
 			startInfo.RedirectStandardError = true;
@@ -106,6 +111,7 @@ namespace PLang.Modules.TerminalModule
 				finally
 				{
 					running.TryRemove(Id, out _);
+					Channel.Dispose();
 					// Both streams are read to the end and the exit code is kept: the OS handle is no longer needed.
 					Process.Dispose();
 				}

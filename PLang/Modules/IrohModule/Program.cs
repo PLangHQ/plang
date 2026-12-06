@@ -691,24 +691,15 @@ namespace PLang.Modules.IrohModule
 				return (new TellAnswer(false, null, $"Declined: the files are {totalSize} bytes, this app takes at most {maxFileBytes}", 413), null);
 			}
 
-			var gateParameters = new Dictionary<string, object?>(onIncoming.Parameters)
-			{
-				[ReservedKeywords.Identity] = verified.Identity,
-				[RequestParameter] = new Dictionary<string, object?>
-				{
-					["goal"] = goalName,
-					["parameters"] = new Dictionary<string, object?>(parameters),
-					["files"] = incoming.Select(p => new Dictionary<string, object?> { ["name"] = p.Name, ["size"] = p.Size }).ToList()
-				},
-				["EndpointId"] = endpoint.Id,
-				["peer"] = peer
-			};
 			// A command comes from outside: %Identity% is the identity that signed it, in the gate and in the goal it runs.
 			using var origin = RunOrigin.External(verified.Identity?.ToString());
-			var allowed = await pseudoRuntime.RunGoal(engineRef, accessorRef, rootPath, new GoalToCallInfo(onIncoming.Name, gateParameters));
-			if (allowed.Error != null && allowed.Error is not Return)
+			var scope = new GoalCallScope(pseudoRuntime, engineRef, accessorRef, rootPath, null, null);
+			var declined = await GoalCalls.Gate(scope, onIncoming, goalName, parameters, verified.Identity,
+				new Dictionary<string, object?> { ["EndpointId"] = endpoint.Id, ["peer"] = peer },
+				new Dictionary<string, object?> { ["files"] = incoming.Select(p => new Dictionary<string, object?> { ["name"] = p.Name, ["size"] = p.Size }).ToList() });
+			if (declined != null)
 			{
-				return (new TellAnswer(false, null, "Declined: " + allowed.Error.Message, 403), null);
+				return (new TellAnswer(false, null, declined.Message, 403), null);
 			}
 			// An allowed peer that connected to this app is kept under its identity, so any run can tell it
 			if (connectedPeer == null) AddPeer(peer);
@@ -748,17 +739,10 @@ namespace PLang.Modules.IrohModule
 				parameters[RequestParameter] = new Dictionary<string, object?> { ["files"] = saved };
 			}
 
-			parameters[ReservedKeywords.Identity] = verified.Identity;
-			parameters["peer"] = peer;
-			var run = await pseudoRuntime.RunGoal(engineRef, accessorRef, rootPath, new GoalToCallInfo(goalName, parameters));
+			var (value, runError) = await GoalCalls.Run(scope, goalName, parameters, verified.Identity, new Dictionary<string, object?> { ["peer"] = peer });
+			if (runError != null) return (TellAnswer.Failed(runError), receivedFolder);
 
-			if (run.Error is Return ret)
-			{
-				return (new TellAnswer(true, IncomingCall.ReturnValue(ret), null, 200), receivedFolder);
-			}
-			if (run.Error != null) return (TellAnswer.Failed(run.Error), receivedFolder);
-
-			return (new TellAnswer(true, null, null, 200), receivedFolder);
+			return (new TellAnswer(true, value, null, 200), receivedFolder);
 		}
 
 		/// <summary>
