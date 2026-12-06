@@ -52,13 +52,22 @@ namespace PLang.Building.Parsers
 				// Only the part below the app folder says whether a file is hidden: the app itself may
 				// live under a dot folder such as ~/.claude/botapp.
 				if (IsInHiddenFolder(file, fileSystem.GoalsPath)) continue;
-				if (file.Contains(Path.Join(fileSystem.GoalsPath, "apps"))) continue;
+				if (IsInAppsFolder(file, fileSystem.GoalsPath)) continue;
 
 				goalsLoading.AddRange(ParseGoalFile(file));
 			}
 
 			goals = goalsLoading;
 			return goals;
+		}
+
+		// /apps and /app hold other apps, each with its own .build and .db, and are built on their own.
+		// The whole folder name is compared, so /application is an ordinary folder.
+		private static bool IsInAppsFolder(string file, string rootPath)
+		{
+			var relative = file.StartsWith(rootPath, StringComparison.OrdinalIgnoreCase) ? file.Substring(rootPath.Length) : file;
+			var first = relative.Split(new[] { '/', '\\' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+			return string.Equals(first, "apps", StringComparison.OrdinalIgnoreCase) || string.Equals(first, "app", StringComparison.OrdinalIgnoreCase);
 		}
 
 		private static bool IsInHiddenFolder(string file, string rootPath)
