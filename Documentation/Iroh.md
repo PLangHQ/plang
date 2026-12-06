@@ -167,7 +167,9 @@ If it fails, the files are still sent and the error comes after the peer has ans
 The receiving app needs a goal to run, the one named in the command. Moving a saved file out of the app's folder asks
 for access like any other file step, and a listening agent that no one answers waits on the question until the sender's
 `timeout` runs out ("The peer did not answer in time", the file stays in `/.tmp/iroh`). Give the agent access to the
-destination before, e.g. `- give access to "//C:/kiosk"` in its Start goal.
+destination before `start listening`, in its Start goal. On Windows write the drive letter: `- give access to "C:/kiosk"`
+(`//` is the root of the app's own drive, so `"//kiosk"` is `C:\kiosk` there; `"//C:/kiosk"` is not a path). The question
+goes to the agent's output, so a task with no window shows it in a log: `plang ... >> agent.log 2>&1`.
 
 ## Write out to a peer, and ask it
 
