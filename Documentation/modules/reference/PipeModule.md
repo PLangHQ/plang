@@ -3,7 +3,7 @@
 Hint: `[pipe]`  
 Type: `PLang.Modules.PipeModule.Program`
 
-Apps on the same machine call each other's goals over a named pipe (also called a local socket): listen with `start listening on named pipe "/ra.in", on incoming call Allow`, call with `tell named pipe "/ra.in" to Add, a: 1`. Calls are signed with the caller's identity, as in iroh. Not iroh: iroh is for other machines
+Apps on the same machine call each other's goals over a named pipe (also called a local socket): listen with `start listening on named pipe "/ra.in", on incoming call Allow`, call with `tell named pipe "/ra.in" to Add, a: 1`. Calls are signed with the caller's identity, as in iroh. Not iroh: iroh is for other machines. Not stdio: `start listening on stdio` is for an app started by another app, the terminal module
 
 ## Methods
 

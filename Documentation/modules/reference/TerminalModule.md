@@ -3,9 +3,37 @@
 Hint: `[terminal]`  
 Type: `PLang.Modules.TerminalModule.Program`
 
-Terminal/Console access to run external applications
+Terminal/Console access to run external applications. A plang app started with `start terminal plang ...` and the app that started it call each other's goals over standard input and output: `call goal X in %terminal%` (also `in parent`), and `start listening on stdio, on incoming call Allow` in the app that was started
 
 ## Methods
+
+### CallGoalInProcess
+
+```
+CallGoalInProcess(String goalName, Object process, Dictionary<String, Object> parameters = null, Int32 timeoutInSeconds = 60) : Object
+```
+
+Call a goal in another plang app over the standard input and output of the process, and return what the goal returns. `in %terminal%` is a plang app this app started with `start terminal plang ...`; `in parent` is the app that started this one. The other app takes the call with `start listening on stdio` (a child) or `on incoming call X` on `start terminal` (the parent). Calls run at the same time. Fails with ProcessEnded when the other app has ended and ProcessTimeout when it does not answer in time; the other app's own error comes back with its key and status
+
+
+Examples:
+
+- call goal Update in %terminal%, version: "2", write to %result% => goalName="Update", process="%terminal%", parameters={"version":"2"}, ReturnValues = %result%
+- call goal Restart in parent, timeout 10 seconds => goalName="Restart", process="parent", timeoutInSeconds=10
+
+### ListenOnStdio
+
+```
+ListenOnStdio(PLang.Models.GoalToCallInfo onIncoming = null) : object
+```
+
+Take calls from the app that started this one, over standard input and output, so its `call goal X in %terminal%` runs goals of this app. The goal in onIncoming is called first with %request% (%request.goal% and %request.parameters%) and declines by throwing an error; otherwise the goal runs with the parameters and the answer is what it returns. This app can also call goals of the app that started it with `call goal X in parent`. Other output of this app is not touched. Listening keeps the app running until the app that started it ends. onIncoming is required
+
+- `onIncoming` *PLang.Models.GoalToCallInfo*, default `null` — (see Type information in SupportingObjects)
+
+Examples:
+
+- start listening on stdio, on incoming call Allow => onIncoming="Allow"
 
 ### Run
 
@@ -37,7 +65,7 @@ Examples:
 ### Start
 
 ```
-Start(String appExecutableName, List<String> parameters = null, String pathToWorkingDirInTerminal = null, String input = null, Dictionary<String, Object> environment = null, PLang.Models.GoalToCallInfo onOutputLine = null, PLang.Models.GoalToCallInfo onErrorLine = null, PLang.Models.GoalToCallInfo onExit = null, Boolean hideTerminal = False, String name = null) : PLang.Modules.TerminalModule.PlangProcess
+Start(String appExecutableName, List<String> parameters = null, String pathToWorkingDirInTerminal = null, String input = null, Dictionary<String, Object> environment = null, PLang.Models.GoalToCallInfo onOutputLine = null, PLang.Models.GoalToCallInfo onErrorLine = null, PLang.Models.GoalToCallInfo onExit = null, Boolean hideTerminal = False, String name = null, PLang.Models.GoalToCallInfo onIncoming = null) : PLang.Modules.TerminalModule.PlangProcess
 ```
 
 Start a program and go on while it runs, e.g. `start terminal claude -p, write to %bot%`. It returns the process at once: write to its standard input with `write out %text% to %bot%`, end it with `stop process %bot%`, read %bot.output%, %bot.error% and, once it has ended, %bot.exitcode%.
@@ -54,6 +82,7 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 - `onExit` *PLang.Models.GoalToCallInfo*, default `null` — The goal called when the program has ended, `on exit call X`, with %exitCode% and %process% (see Type information in SupportingObjects)
 - `hideTerminal` *Boolean*, default `False` — true when the step says the terminal window should not be shown, e.g. `hide terminal`. false otherwise
 - `name` *String*, default `null` — A name for the process, shown in runtime stats; the program name when the step gives none
+- `onIncoming` *PLang.Models.GoalToCallInfo*, default `null` — When the program is a plang app that calls goals of this app (`call goal X in parent`): the goal that decides which goals it may call, `on incoming call Allow`. It gets %request% (%request.goal% and %request.parameters%) and throws an error to decline. Without it every call from the program is declined (see Type information in SupportingObjects)
 
 Examples:
 

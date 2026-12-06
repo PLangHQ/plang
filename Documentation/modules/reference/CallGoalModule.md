@@ -3,7 +3,7 @@
 Hint: `[callgoal]`  
 Type: `PLang.Modules.CallGoalModule.Program`
 
-Call a Goal, e.g. `call goal Process`, `call Visits`. A step that starts with `call goal X` or `call X` belongs here whatever the goal X is named: `call goal ShowError message="..."` runs the goal ShowError with the parameter message, it does not throw or show an error itself
+Call a Goal, e.g. `call goal Process`, `call Visits`. A step that starts with `call goal X` or `call X` belongs here whatever the goal X is named: `call goal ShowError message="..."` runs the goal ShowError with the parameter message, it does not throw or show an error itself. Not when the step ends with `in %process%` or `in parent`: that calls a goal in another app, which is the terminal module
 
 ## Methods
 

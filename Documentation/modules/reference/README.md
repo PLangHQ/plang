@@ -57,7 +57,7 @@ the column spells out the ambiguous ones.
 | [SerializerModule](./SerializerModule.md) | `[serializer]` | 5 |  |
 | [SpeechModule](./SpeechModule.md) | `[speech]` | 1 | Text to speech with Google Gemini. Turns text into a spoken audio file, Icelandic and many other languages. The api key is read from the app settings by the mod... |
 | [TemplateEngineModule](./TemplateEngineModule.md) | `[templateengine]` | 2 | Run a template file or template text through the template engine and hand the result back to the goal. A render step belongs here when it captures the result in... |
-| [TerminalModule](./TerminalModule.md) | `[terminal]` | 3 | Terminal/Console access to run external applications |
+| [TerminalModule](./TerminalModule.md) | `[terminal]` | 5 | Terminal/Console access to run external applications. A plang app started with `start terminal plang ...` and the app that started it call each other's goals ov... |
 | [ThrowErrorModule](./ThrowErrorModule.md) | `[throwerror]` | 6 | Allows user to throw error or retry a step. Allows user to stop(end) running goal, leaving it early without sending anything back. Create payment request(status... |
 | [UiModule](./UiModule.md) | `[ui]` | 15 | Puts content into the page the user is looking at. A render step belongs here when it says where on the page the result goes, naming a cssSelector such as #main... |
 | [ValidateModule](./ValidateModule.md) | `[validate]` | 10 | DO NOT USE for if statements. Validates a variable, make sure it's not empty, follows a pattern, is a number, etc. |
@@ -107,6 +107,7 @@ the column spells out the ambiguous ones.
 | BurnSmartContract | [BlockchainModule](./BlockchainModule.md) | `BurnSmartContract(String contractAddressOrSymbol, String account, Numerics.BigInteger amount, Boolean waitForReceipt = False) : Object` |
 | CallAndSignFunction | [BlockchainModule](./BlockchainModule.md) | `CallAndSignFunction(String contractAddressOrSymbol, String abi, Object[] functionInputs = null, Boolean waitForReceipt = False) : Object` |
 | CallFunction | [BlockchainModule](./BlockchainModule.md) | `CallFunction(String contractAddressOrSymbol, String abi, Object[] functionInputs = null) : Object` |
+| CallGoalInProcess | [TerminalModule](./TerminalModule.md) | `CallGoalInProcess(String goalName, Object process, Dictionary<String, Object> parameters = null, Int32 timeoutInSeconds = 60) : Object` |
 | CanSeeErrorDetails | [EnvironmentModule](./EnvironmentModule.md) | `CanSeeErrorDetails() : Boolean` |
 | CecimalsOnSmartContract | [BlockchainModule](./BlockchainModule.md) | `CecimalsOnSmartContract(String contractAddressOrSymbol) : Object` |
 | ClearDictionary | [ListDictionaryModule](./ListDictionaryModule.md) | `ClearDictionary(Dictionary<String, Object> dictionary = null) : object` |
@@ -348,6 +349,7 @@ the column spells out the ambiguous ones.
 | Listen | [IrohModule](./IrohModule.md) | `Listen(PLang.Models.GoalToCallInfo onIncoming = null, String keyName = default, Boolean useRelay = True, Int32 port = 0, PLang.Models.GoalToCallInfo onClosed = null, PLang.Models.GoalToCallInfo onOutput = null, PLang.Models.GoalToCallInfo onAsk = null) : PLang.Modules.IrohModule.Program+IrohListener` |
 | Listen | [MessageModule](./MessageModule.md) | `Listen(PLang.Models.GoalToCallInfo goalName, String contentVariableName = content, String senderVariableName = sender, String eventVariableName = __NosrtEventKey__, Nullable<DateTimeOffset> listenFromDateTime = null, String[] onlyMessageFromSenders = null) : object` |
 | Listen | [PipeModule](./PipeModule.md) | `Listen(String name, PLang.Models.GoalToCallInfo onIncoming = null, Boolean withoutIdentity = False) : String` |
+| ListenOnStdio | [TerminalModule](./TerminalModule.md) | `ListenOnStdio(PLang.Models.GoalToCallInfo onIncoming = null) : object` |
 | ListenToApprovalEventOnSmartContract | [BlockchainModule](./BlockchainModule.md) | `ListenToApprovalEventOnSmartContract(String contractAddressOrSymbol, PLang.Models.GoalToCallInfo goalToCall, String subscriptIdVariableName = subscriptionId) : object` |
 | ListenToApprovalForAllEventOnSmartContract | [BlockchainModule](./BlockchainModule.md) | `ListenToApprovalForAllEventOnSmartContract(String contractAddressOrSymbol, PLang.Models.GoalToCallInfo goalToCall, String subscriptIdVariableName = subscriptionId) : object` |
 | ListenToBlock | [BlockchainModule](./BlockchainModule.md) | `ListenToBlock(PLang.Models.GoalToCallInfo callGoal, String subcriptionId = subscriptionId, PLang.Models.GoalToCallInfo callGoalOnUnsubscribe = null) : object` |
@@ -527,7 +529,7 @@ the column spells out the ambiguous ones.
 | SimpleCondition | [ConditionalModule](./ConditionalModule.md) | `SimpleCondition(PLang.Modules.ConditionalModule.ConditionEvaluator+SimpleCondition condition, PLang.Models.GoalToCallInfo goalToCallIfTrue = null, PLang.Models.GoalToCallInfo goalToCallIfFalse = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnTrue = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnFalse = null) : Object` |
 | Sleep | [ScheduleModule](./ScheduleModule.md) | `Sleep(Int32 sleepTimeInMilliseconds) : object` |
 | SolveExpression | [MathModule](./MathModule.md) | `SolveExpression(String expression, Int32 decimalRound = 2, Nullable<MidpointRounding> midpointRounding = null) : Object` |
-| Start | [TerminalModule](./TerminalModule.md) | `Start(String appExecutableName, List<String> parameters = null, String pathToWorkingDirInTerminal = null, String input = null, Dictionary<String, Object> environment = null, PLang.Models.GoalToCallInfo onOutputLine = null, PLang.Models.GoalToCallInfo onErrorLine = null, PLang.Models.GoalToCallInfo onExit = null, Boolean hideTerminal = False, String name = null) : PLang.Modules.TerminalModule.PlangProcess` |
+| Start | [TerminalModule](./TerminalModule.md) | `Start(String appExecutableName, List<String> parameters = null, String pathToWorkingDirInTerminal = null, String input = null, Dictionary<String, Object> environment = null, PLang.Models.GoalToCallInfo onOutputLine = null, PLang.Models.GoalToCallInfo onErrorLine = null, PLang.Models.GoalToCallInfo onExit = null, Boolean hideTerminal = False, String name = null, PLang.Models.GoalToCallInfo onIncoming = null) : PLang.Modules.TerminalModule.PlangProcess` |
 | StartBrowser | [WebCrawlerModule](./WebCrawlerModule.md) | `StartBrowser(String browserType = Chrome, Boolean headless = False, String profileName = , Boolean kioskMode = False, Dictionary<String, Object> argumentOptions = null, Nullable<Int32> timoutInSeconds = null, Boolean hideTestingMode = False, PLang.Models.GoalToCallInfo onRequest = null, PLang.Models.GoalToCallInfo onResponse = null, Int32 closeAfterIdleMinutes = 10, String browserPath = null) : PLang.Modules.WebCrawlerModule.Models.BrowserInstance` |
 | StartCSharpDebugger | [PlangModule](./PlangModule.md) | `StartCSharpDebugger() : object` |
 | StartScheduler | [ScheduleModule](./ScheduleModule.md) | `StartScheduler(Boolean force = False) : object` |
@@ -596,7 +598,7 @@ the column spells out the ambiguous ones.
 
 ## Gaps
 
-6 modules and 247 of 518 methods carry no
+6 modules and 247 of 520 methods carry no
 `[Description]`, so the builder has nothing but the name to match a step against. Those are the
 ones the llm guesses at, and the ones worth writing first.
 
