@@ -147,7 +147,7 @@ Tell a connected peer to run a goal in its app. The peer is one from connect, or
 - `peer` *PLang.Modules.IrohModule.Program+IrohPeer* — (see Type information in SupportingObjects)
 - `goalName` *String*
 - `parameters` *Dictionary<String, Object>*, default `null`
-- `files` *Object*, default `null` — What to send with the command: a path of a file or of a folder (all files in it, with the folders under it), or a list of paths. They go over the connection as a stream, nothing is cut up by the app. Sizes and sha256 are in the signed command; the peer checks them, saves the files and gives the goal `%files%` (the saved paths, one for each file) and `%file%` when it is one file
+- `files` *Object*, default `null` — What to send with the command: a path of a file or of a folder (all files in it, with the folders under it), or a list of paths. They go over the connection as a stream, nothing is cut up by the app. Sizes and sha256 are in the signed command; the peer checks them, saves the files and gives the goal `%request.files%`, the saved paths, one for each file
 - `file` *String*, default `null` — Same as files, one path. Kept for steps that say file
 - `onProgress` *PLang.Models.GoalToCallInfo*, default `null` — Goal that runs about every progressEveryInSeconds (default 1) while the files are sent, and once more when they are sent. It gets %sent% and %total% (bytes), %percent%, %fileName% (the file being sent), %fileNumber% and %fileCount% (see Type information in SupportingObjects)
 - `progressEveryInSeconds` *Int32*, default `1`
@@ -174,7 +174,7 @@ Tell a peer by its key to run a goal in its app, on its open connection: the end
 - `peerId` *String*
 - `goalName` *String*
 - `parameters` *Dictionary<String, Object>*, default `null`
-- `files` *Object*, default `null` — What to send with the command: a path of a file or of a folder (all files in it, with the folders under it), or a list of paths. They go over the connection as a stream, nothing is cut up by the app. Sizes and sha256 are in the signed command; the peer checks them, saves the files and gives the goal `%files%` (the saved paths, one for each file) and `%file%` when it is one file
+- `files` *Object*, default `null` — What to send with the command: a path of a file or of a folder (all files in it, with the folders under it), or a list of paths. They go over the connection as a stream, nothing is cut up by the app. Sizes and sha256 are in the signed command; the peer checks them, saves the files and gives the goal `%request.files%`, the saved paths, one for each file
 - `file` *String*, default `null` — Same as files, one path. Kept for steps that say file
 - `onProgress` *PLang.Models.GoalToCallInfo*, default `null` — Goal that runs about every progressEveryInSeconds (default 1) while the files are sent, and once more when they are sent. It gets %sent% and %total% (bytes), %percent%, %fileName% (the file being sent), %fileNumber% and %fileCount% (see Type information in SupportingObjects)
 - `progressEveryInSeconds` *Int32*, default `1`
