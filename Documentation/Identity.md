@@ -154,6 +154,21 @@ Start
 This identity is automatically included in every HTTP request, any file access outside your app’s scope, and every message you send.
 
 
+### A picture of an identity
+
+An identity is a long string that is hard to compare by eye. An identicon is a small picture made from it, to show who is
+connecting before someone approves it:
+
+```plang
+- create identicon from %Identity%, size 200, write to %svg%
+```
+
+`%svg%` is the picture as svg text, ready to put in a page or write to a `.svg` file. `size` is its width and height in
+pixels (200 when the step gives none). The same text gives the same picture on every machine, so the app that connects
+makes its own from `%MyIdentity%` and the app that is connected to makes one from `%Identity%`, and a person compares
+the two. Show the identity (or part of it) in small text under the picture: the picture is a help for the eye, not a
+check of the signature. Any other text can be given in place of an identity.
+
 ### Signed requests: what the runtime checks for you
 
 | variable | what it is | when it is empty |

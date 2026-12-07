@@ -65,6 +65,7 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+    <PackageReference Include="Jdenticon-net" Version="[3.1.2]" />
     <PackageReference Include="Jil" Version="2.17.0" />
     <PackageReference Include="LightInject" Version="7.1.1" />
     <PackageReference Include="Markdig.Signed" Version="1.6.0" />

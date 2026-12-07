@@ -1,4 +1,5 @@
-﻿using PLang.Attributes;
+﻿using Jdenticon;
+using PLang.Attributes;
 using PLang.Errors;
 using PLang.Errors.Runtime;
 using PLang.Models;
@@ -10,7 +11,7 @@ using System.ComponentModel;
 
 namespace PLang.Modules.ImageModule
 {
-	[Description("Image generation and manipulation including QR codes, barcodes, and image processing")]
+	[Description("Image generation and manipulation including QR codes, barcodes, identicons (avatar pictures made from an identity or other text), and image processing")]
 	[Effect(Effects.WritesFiles)]
 	public class Program : BaseProgram
 	{
@@ -104,6 +105,20 @@ namespace PLang.Modules.ImageModule
 			{
 				return (null, new ProgramError($"Failed to generate QR code: {ex.Message}", goalStep, function, Exception: ex), null);
 			}
+		}
+
+		[Description("Creates an identicon (avatar picture) from a text, usually an identity such as %Identity% or %MyIdentity%, and returns it as svg text. The same text always gives the same picture, on every machine")]
+		[Example("create identicon from %Identity%, size 200, write to %svg%", @"value=%Identity%, size=200")]
+		[Example("make an avatar of %MyIdentity%, write to %avatar%", @"value=%MyIdentity%")]
+		[Effect(Effects.None)]
+		public async Task<(string?, IError?)> CreateIdenticon(
+			[Description("The text the picture is made from")] string value,
+			[Description("Width and height in pixels")] int size = 200)
+		{
+			if (string.IsNullOrEmpty(value)) return (null, new ProgramError("There is nothing to make an identicon from: the value is empty.", goalStep, function));
+			if (size <= 0) return (null, new ProgramError("The size of an identicon must be above 0.", goalStep, function));
+
+			return (Identicon.FromValue(value, size).ToSvg(), null);
 		}
 
 		[Description("Resizes an image file to fit a width and height and writes the result to a new file. The mode says how the image meets the box: fit keeps the aspect ratio and fits inside the box (may enlarge), shrink-only is fit that never enlarges a smaller image, fill covers the whole box and crops the overflow, exact and stretch force the exact size and distort, pad keeps the aspect ratio and pads the rest of the box with the background color. The format is taken from the target file extension (jpg, png, webp) unless format is given")]
