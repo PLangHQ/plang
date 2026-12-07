@@ -60,7 +60,11 @@ namespace PLang.Runtime
 			logger.LogDebug($"             - Start PseudoRuntime - {stopwatch.ElapsedMilliseconds}");
 			if (callingGoal == null)
 			{
-				callingGoal = prParser.GetAllGoals().FirstOrDefault(p => p.GoalName == "Start");
+				// An app run by another goal's name (`plang Browser`) may have no Start; the goal on the call stack calls then,
+				// for a call from outside the goal that started listening.
+				var callStack = contextAccessor.Current.CallStack;
+				callingGoal = prParser.GetAllGoals().FirstOrDefault(p => p.GoalName == "Start")
+					?? (callStack.HasFrames ? callStack.CurrentGoal : null);
 				if (callingGoal == null) return (engine, null, new Error($"Calling goal is null. {ErrorReporting.CreateIssueShouldNotHappen}"));
 			}
 
