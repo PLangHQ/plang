@@ -3,7 +3,7 @@
 Hint: `[iroh]`  
 Type: `PLang.Modules.IrohModule.Program`
 
-Talk to other plang apps over iroh, peer to peer by key and not by ip. Get, or create when missing, the endpoint key to print or share (`get iroh key`), listen for signed commands (`start listening`), connect to a peer by its key (`connect to`) and tell it to run a goal (`tell %peer% to Update`). Listen and connect can bind a fixed UDP port (`on udp port 7000`)
+Talk to other plang apps over iroh, peer to peer by key and not by ip. Get, or create when missing, the endpoint key to print or share (`get iroh key`), listen for signed commands (`start listening`), connect to a peer by its key (`connect to`) and tell it to run a goal (`tell %peer% to Update`). Every `tell %x% to Goal` is here, whatever the variable and the goal are named and whatever parameters follow (`tell %address% to Sh, command: "id"`), unless it says named pipe. A `start listening` that names nothing to listen on (no named pipe, local socket, stdio, tcp, port of a webserver or file) is here. Listen and connect can bind a fixed UDP port (`on udp port 7000`)
 
 ## Methods
 

@@ -21,22 +21,22 @@ the column spells out the ambiguous ones.
 | [AssertModule](./AssertModule.md) | `[assert]` | 2 | Assert object/variable/text or other entity to be what is epxected. For unit testing |
 | [BlockchainModule](./BlockchainModule.md) | `[blockchain]` | 49 | Use blockchain, create wallet, account info, transfer money |
 | [CachingModule](./CachingModule.md) | `[caching]` | 4 | Handles caching of objects, set, get and remove. object can be can be cached with sliding or fixed period |
-| [CallGoalModule](./CallGoalModule.md) | `[callgoal]` | 1 | Call a Goal, e.g. `call goal Process`, `call Visits`. A step that starts with `call goal X` or `call X` belongs here whatever the goal X is named: `call goal Sh... |
+| [CallGoalModule](./CallGoalModule.md) | `[callgoal]` | 1 | Call a Goal of this app, e.g. `call goal Process`, `call Visits`. NEVER when the goal name is followed by `in %variable%` (also `in %!app.name%`) or `in parent`... |
 | [CodeModule](./CodeModule.md) | `[code]` | 2 | Generate or Run existing c# code from user description. Only use if no other module is found or if [code] is defined. |
 | [CompressionModule](./CompressionModule.md) | `[compression]` | 4 | compress and decompress(extract) a file or folder. This can be various of file formats, zip, gz, or other custom formats. Example usage: `zip file.txt to file.z... |
 | [ConditionalModule](./ConditionalModule.md) | `[conditional]` | 26 | if statement for the user intent. Example 1:'if %isValid% is true then call SomeGoal, else call OtherGoal', this condition would return true if %isValid% is tru... |
 | [ConvertModule](./ConvertModule.md) | `[convert]` | 4 | Convert object from one to another. html => md, md => html, string => keyvalue list |
-| [CryptographicModule](./CryptographicModule.md) | `[cryptographic]` | 24 | Encrypt, descryption and hashing & verify using bcrypt, compute Sha256Hash, generate & validate Bearer token |
+| [CryptographicModule](./CryptographicModule.md) | `[cryptographic]` | 24 | Encrypt, descryption and hashing & verify using bcrypt, compute Sha256Hash, generate & validate Bearer token. Not `sign file` or `verify file` (with contracts o... |
 | [DbModule](./DbModule.md) | `[db]` | 34 | Database access, select, insert, update, delete and execute raw sql, on a table of any name. A step naming a datasource, e.g. `ds: "dev"`, is database access, e... |
 | [DesktopModule](./DesktopModule.md) | `[desktop]` | 1 | Get information about what windows are open on the operating system |
 | [EnvironmentModule](./EnvironmentModule.md) | `[environment]` | 33 | Information about the environment that the software is running, such as machine name, os user name, process id, path of the settings database (saving a %Setting... |
 | [EventModule](./EventModule.md) | `[event]` | 1 | Bind an event to app, goal, step, error, and any kind of custom errors. Example: - run before app starts, call goal Starting - run on each step, call StepAfter ... |
-| [FileModule](./FileModule.md) | `[file]` | 38 | Handle file system access. Listen to files and dirs. Get permission to file and folder paths. Reads files, such as text, llm, csv, xls, pdf files and raw stream |
+| [FileModule](./FileModule.md) | `[file]` | 38 | Handle file system access. Listen to files and dirs. Get permission to file and folder paths. Reads files, such as text, llm, csv, xls, pdf files and raw stream... |
 | [FilterModule](./FilterModule.md) | `[filter]` | 9 | Allow user to find text, filter out items, select, query from a %variable% and get specific item from that variable. Also joins a list into one string. ```plang... |
 | [HostModule](./HostModule.md) | `[host]` | 7 | Look at what runs on the machine, as a sysadmin does: which ports listen and which program owns them, which processes run and as whom, tcp connections and count... |
 | [HtmlModule](./HtmlModule.md) | `[html]` | 5 | Parse html text, extract from css selectors |
 | [HttpModule](./HttpModule.md) | `[http]` | 12 | Make Http request. Mare sure to format Bearer authentication correctly in headers variable |
-| [IdentityModule](./IdentityModule.md) | `[identity]` | 15 | Handles Identity in plang. Sign content and verifies signature with the identity. |
+| [IdentityModule](./IdentityModule.md) | `[identity]` | 15 | Handles Identity in plang. Sign content and verifies signature with the identity. Signing and verifying a file is here: `sign file x.txt` (SignFile, writes x.tx... |
 | [ImageModule](./ImageModule.md) | `[image]` | 5 | Image generation and manipulation including QR codes, barcodes, identicons (avatar pictures made from an identity or other text), and image processing |
 | [InjectModule](./InjectModule.md) | `[inject]` | 1 | Dependancy injection |
 | [InstallModule](./InstallModule.md) | `[install]` | 1 | Install external utility from url |
@@ -57,7 +57,7 @@ the column spells out the ambiguous ones.
 | [SerializerModule](./SerializerModule.md) | `[serializer]` | 5 |  |
 | [SpeechModule](./SpeechModule.md) | `[speech]` | 1 | Text to speech with Google Gemini. Turns text into a spoken audio file, Icelandic and many other languages. The api key is read from the app settings by the mod... |
 | [TemplateEngineModule](./TemplateEngineModule.md) | `[templateengine]` | 2 | Run a template file or template text through the template engine and hand the result back to the goal. A render step belongs here when it captures the result in... |
-| [TerminalModule](./TerminalModule.md) | `[terminal]` | 5 | Terminal/Console access to run external applications. A plang app started with `start terminal plang ...` and the app that started it call each other's goals ov... |
+| [TerminalModule](./TerminalModule.md) | `[terminal]` | 5 | Terminal/Console access to run external applications on this machine, and to stop them (`stop process %terminal%`). A plang app started with `start terminal pla... |
 | [ThrowErrorModule](./ThrowErrorModule.md) | `[throwerror]` | 6 | Allows user to throw error or retry a step. Allows user to stop(end) running goal, leaving it early without sending anything back. Create payment request(status... |
 | [UiModule](./UiModule.md) | `[ui]` | 15 | Puts content into the page the user is looking at. A render step belongs here when it says where on the page the result goes, naming a cssSelector such as #main... |
 | [ValidateModule](./ValidateModule.md) | `[validate]` | 10 | DO NOT USE for if statements. Validates a variable, make sure it's not empty, follows a pattern, is a number, etc. |

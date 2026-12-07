@@ -3,7 +3,7 @@
 Hint: `[cryptographic]`  
 Type: `PLang.Modules.CryptographicModule.Program`
 
-Encrypt, descryption and hashing & verify using bcrypt, compute Sha256Hash, generate & validate Bearer token
+Encrypt, descryption and hashing & verify using bcrypt, compute Sha256Hash, generate & validate Bearer token. Not `sign file` or `verify file` (with contracts or expiry): signing a file with the app's identity is the identity module. A file hash is here only when the step gives or asks for a hash
 
 ## Methods
 

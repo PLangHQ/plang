@@ -3,7 +3,7 @@
 Hint: `[identity]`  
 Type: `PLang.Modules.IdentityModule.Program`
 
-Handles Identity in plang. Sign content and verifies signature with the identity.
+Handles Identity in plang. Sign content and verifies signature with the identity. Signing and verifying a file is here: `sign file x.txt` (SignFile, writes x.txt.signature, with `contracts` and `expires in N seconds`) and `verify file x.txt` (VerifyFile, checks the file against that signature)
 
 ## Methods
 
