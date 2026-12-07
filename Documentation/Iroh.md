@@ -47,6 +47,21 @@ Connect
 - `tell` to a key with no open connection fails with the error key `NotConnected`. The first tell makes the connection this way, and so does the first tell after a connection was lost.
 - There is one connection per key. A `connect` to a key that is already connected returns the open connection, so connecting again does not dial again.
 - An open connection keeps the app running, as a webserver does. No `keep alive` is needed. An app that connects once and has nothing else to do ends only when the connection closes, or with `disconnect from %kioskKey%`.
+- This holds after an error too: when a step fails, the `disconnect` below it never runs and a command line app stays up instead of ending with exit code 1. Put the work in its own goal and disconnect in its error handler:
+
+  ```plang
+  Start
+  - connect to iroh peer %kioskKey%
+  - call goal Work, on error call Failed
+  - disconnect from iroh peer %kioskKey%
+
+  Work
+  - tell peer id %kioskKey% to Update, timeout 20 seconds
+
+  Failed
+  - disconnect from iroh peer %kioskKey%
+  - throw %!error%
+  ```
 - The wait between retries is `wait 10 seconds between retries`, or `retry 3 times over 30 seconds`, which spreads the tries over that time (10 seconds between them).
 
 ### Push: the peer sends to you
