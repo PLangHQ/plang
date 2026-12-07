@@ -37,7 +37,7 @@ the column spells out the ambiguous ones.
 | [HtmlModule](./HtmlModule.md) | `[html]` | 5 | Parse html text, extract from css selectors |
 | [HttpModule](./HttpModule.md) | `[http]` | 12 | Make Http request. Mare sure to format Bearer authentication correctly in headers variable |
 | [IdentityModule](./IdentityModule.md) | `[identity]` | 15 | Handles Identity in plang. Sign content and verifies signature with the identity. |
-| [ImageModule](./ImageModule.md) | `[image]` | 4 | Image generation and manipulation including QR codes, barcodes, and image processing |
+| [ImageModule](./ImageModule.md) | `[image]` | 5 | Image generation and manipulation including QR codes, barcodes, identicons (avatar pictures made from an identity or other text), and image processing |
 | [InjectModule](./InjectModule.md) | `[inject]` | 1 | Dependancy injection |
 | [InstallModule](./InstallModule.md) | `[install]` | 1 | Install external utility from url |
 | [IrohModule](./IrohModule.md) | `[iroh]` | 10 | Talk to other plang apps over iroh, peer to peer by key and not by ip. Get, or create when missing, the endpoint key to print or share (`get iroh key`), listen ... |
@@ -142,6 +142,7 @@ the column spells out the ambiguous ones.
 | CopyFiles | [FileModule](./FileModule.md) | `CopyFiles(String directoryPath, String destinationPath, String searchPattern = *, String[] excludePatterns = null, Boolean includeSubfoldersAndFiles = False, Boolean overwriteFiles = False) : object` |
 | CreateDataSource | [DbModule](./DbModule.md) | `CreateDataSource(String name = data, String databaseType = sqlite, Nullable<Boolean> setAsDefaultForApp = null, Nullable<Boolean> keepHistoryEventSourcing = null) : PLang.Modules.DbModule.ModuleSettings+DataSource` |
 | CreateDirectory | [FileModule](./FileModule.md) | `CreateDirectory(String directoryPath, Boolean incrementalNaming = False) : String` |
+| CreateIdenticon | [ImageModule](./ImageModule.md) | `CreateIdenticon(String value, Int32 size = 200) : String` |
 | CreateIdentity | [IdentityModule](./IdentityModule.md) | `CreateIdentity(String name, Boolean setAsDefault = False) : PLang.Interfaces.Identity` |
 | CreateKey | [IrohModule](./IrohModule.md) | `CreateKey(String name = default, Boolean replace = False) : PLang.Modules.IrohModule.Program+IrohKey` |
 | CreatePathByJoining | [FileModule](./FileModule.md) | `CreatePathByJoining(String[] paths) : String` |
@@ -598,7 +599,7 @@ the column spells out the ambiguous ones.
 
 ## Gaps
 
-6 modules and 247 of 520 methods carry no
+6 modules and 247 of 521 methods carry no
 `[Description]`, so the builder has nothing but the name to match a step against. Those are the
 ones the llm guesses at, and the ones worth writing first.
 

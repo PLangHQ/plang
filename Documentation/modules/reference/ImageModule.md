@@ -3,7 +3,7 @@
 Hint: `[image]`  
 Type: `PLang.Modules.ImageModule.Program`
 
-Image generation and manipulation including QR codes, barcodes, and image processing
+Image generation and manipulation including QR codes, barcodes, identicons (avatar pictures made from an identity or other text), and image processing
 
 ## Methods
 
@@ -25,6 +25,22 @@ Examples:
 
 - convert photo.png to jpg, quality 85, write to photo.jpg => sourcePath="photo.png", targetPath="photo.jpg", quality=85
 - convert %file% to webp and save as out.webp => sourcePath=%file%, targetPath="out.webp"
+
+### CreateIdenticon
+
+```
+CreateIdenticon(String value, Int32 size = 200) : String
+```
+
+Creates an identicon (avatar picture) from a text, usually an identity such as %Identity% or %MyIdentity%, and returns it as svg text. The same text always gives the same picture, on every machine
+
+- `value` *String* — The text the picture is made from
+- `size` *Int32*, default `200` — Width and height in pixels
+
+Examples:
+
+- create identicon from %Identity%, size 200, write to %svg% => value=%Identity%, size=200
+- make an avatar of %MyIdentity%, write to %avatar% => value=%MyIdentity%
 
 ### GenerateQrCode
 
