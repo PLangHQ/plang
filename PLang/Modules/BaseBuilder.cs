@@ -255,8 +255,10 @@ namespace PLang.Modules
 Previous LLM request resulted in this error, see in <error>. 
 Make sure to use the information in <error> to return valid JSON response"
 , step));
-			} catch	(Exception ex2)
+			} catch	(Exception ex2) when (ex2 is not MissingSettingsException)
 			{
+				// A missing setting (the llm's key) goes on to the step builder, which asks for it or makes it the step's
+				// MissingSetting error, so the app's builder events can act on it.
 				string? innerMessage = ex2.InnerException?.Message;
 				if (ex2.InnerException?.InnerException != null)
 				{

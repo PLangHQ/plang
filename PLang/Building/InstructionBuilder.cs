@@ -105,7 +105,8 @@ namespace PLang.Building
 				logger.LogWarning($"- Error building step, will try again. Error: {result.Error.Message}");
 				return await BuildInstruction(stepBuilder, goal, step, result.Error);
 			}
-			catch (Exception ex2)
+			// A missing setting (the llm's or the decider's key) is the step builder's to handle.
+			catch (Exception ex2) when (ex2 is not PLang.Exceptions.MissingSettingsException)
 			{
 				string? innerMessage = ex2.InnerException?.Message;
 				if (ex2.InnerException?.InnerException != null)
