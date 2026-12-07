@@ -20,7 +20,7 @@ using Newtonsoft.Json.Linq;
 
 namespace PLang.Modules.IdentityModule
 {
-	[Description("Handles Identity in plang. Sign content and verifies signature with the identity.")]
+	[Description("Handles Identity in plang. Sign content and verifies signature with the identity. Signing and verifying a file is here: `sign file x.txt` (SignFile, writes x.txt.signature, with `contracts` and `expires in N seconds`) and `verify file x.txt` (VerifyFile, checks the file against that signature)")]
 	[PLang.Attributes.Effect(PLang.Attributes.Effects.None)]
 	public class Program : BaseProgram
 	{

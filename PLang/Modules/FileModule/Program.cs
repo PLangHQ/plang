@@ -36,7 +36,7 @@ using static PLang.Modules.FileModule.CsvHelper;
 
 namespace PLang.Modules.FileModule
 {
-	[Description("Handle file system access. Listen to files and dirs. Get permission to file and folder paths. Reads files, such as text, llm, csv, xls, pdf files and raw stream")]
+	[Description("Handle file system access. Listen to files and dirs. Get permission to file and folder paths. Reads files, such as text, llm, csv, xls, pdf files and raw stream. Not `sign file` or `verify file`: a file's signature is the identity module")]
 	[Effect(Effects.None)]
 	public class Program : BaseProgram, IDisposable
 	{

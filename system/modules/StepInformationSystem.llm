@@ -67,6 +67,14 @@ Respond with valid JSON array of all modules using this exact schema:
 - `if`, `then`, `else` → ConditionalModule
 - `foreach`, `while`, `for` → LoopModule
 - `call`, `call goal`, `call GoalName`, `call app /Gmail/Search` → CallGoalModule
+- except when the goal name is followed by `in %variable%`, `in %!app.name%` or `in parent` (`call goal Ask in %screen%`): the goal is in another app → PLang.Modules.TerminalModule, never CallGoalModule
+
+**Other plang apps** (the step may be written in any language):
+- `tell %x% to Goal`, with any parameters after it (`tell %server% to Run, command: "ls /"`) → PLang.Modules.IrohModule, never PLang.Modules.TerminalModule: the goal runs in the other app, nothing runs on this machine
+- `tell named pipe "..." to Goal` → PLang.Modules.PipeModule
+- `start listening` that names no named pipe, local socket, stdio or other thing to listen on → PLang.Modules.IrohModule, never PLang.Modules.TerminalModule
+- `start listening on stdio` → PLang.Modules.TerminalModule
+- `sign file`, `verify file` → PLang.Modules.IdentityModule
 
 **Web/Browser Operations**:
 - `navigate`, `click`, `open browser`, `extract` → WebCrawlerModule

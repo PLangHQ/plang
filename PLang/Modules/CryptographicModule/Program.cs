@@ -26,7 +26,7 @@ using static PLang.Modules.CryptographicModule.ModuleSettings;
 
 namespace PLang.Modules.CryptographicModule
 {
-	[Description("Encrypt, descryption and hashing & verify using bcrypt, compute Sha256Hash, generate & validate Bearer token")]
+	[Description("Encrypt, descryption and hashing & verify using bcrypt, compute Sha256Hash, generate & validate Bearer token. Not `sign file` or `verify file` (with contracts or expiry): signing a file with the app's identity is the identity module. A file hash is here only when the step gives or asks for a hash")]
 	[Effect(Effects.None)]
 	public class Program : BaseProgram, IDisposable
 	{

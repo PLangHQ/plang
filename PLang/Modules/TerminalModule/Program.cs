@@ -14,7 +14,7 @@ using System.Runtime.InteropServices;
 
 namespace PLang.Modules.TerminalModule
 {
-	[Description("Terminal/Console access to run external applications. A plang app started with `start terminal plang ...` and the app that started it call each other's goals over standard input and output: `call goal X in %terminal%` (also `in parent`), and `start listening on stdio, on incoming call Allow` in the app that was started")]
+	[Description("Terminal/Console access to run external applications on this machine, and to stop them (`stop process %terminal%`). A plang app started with `start terminal plang ...` and the app that started it call each other's goals over standard input and output: `call goal X in %terminal%` (also `in %!app.name%` and `in parent`), and `start listening on stdio, on incoming call Allow` in the app that was started (only a step that says stdio; a `start listening` without it is another module). Not`tell %x% to Goal`, also when it has a parameter such as command: that asks another app, usually on another machine, to run its goal (the iroh module), and runs nothing here")]
 	[Effect(Effects.Opaque)]
 	public class Program : BaseProgram
 	{

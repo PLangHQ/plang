@@ -13,7 +13,7 @@ using System.ComponentModel;
 namespace PLang.Modules.CallGoalModule
 {
 	
-	[Description("Call a Goal, e.g. `call goal Process`, `call Visits`. A step that starts with `call goal X` or `call X` belongs here whatever the goal X is named: `call goal ShowError message=\"...\"` runs the goal ShowError with the parameter message, it does not throw or show an error itself. Not when the goal is followed by `in %variable%` (also `in %!app.name%`) or `in parent`, as in `call goal Status in %!app.desk%, timeout 20 seconds`: that calls a goal in another app, which is the terminal module (CallGoalInProcess)")]
+	[Description("Call a Goal of this app, e.g. `call goal Process`, `call Visits`. NEVER when the goal name is followed by `in %variable%` (also `in %!app.name%`) or `in parent`, as in `call goal Ask in %!app.screen%, question: \"ok?\"` or `call goal Status in parent`: that goal is in another app and the step is the terminal module (CallGoalInProcess), whatever the goal and its parameters are named. Otherwise a step that starts with `call goal X` or `call X` belongs here whatever the goal X is named: `call goal ShowError message=\"...\"` runs the goal ShowError with the parameter message, it does not throw or show an error itself")]
 	[Effect(Effects.None)]
 	public class Program(IPseudoRuntime pseudoRuntime, IEngine engine, PrParser prParser, IPLangContextAccessor contextAccessor) : BaseProgram()
 	{
