@@ -38,5 +38,6 @@ ask the developer; do not pick for them.
 | [Cache keys](./CacheKeys.md) | Caching an expensive query with a key that holds every input that changes the answer. |
 | [Calling an outside api](./ExternalApiCalls.md) | A timeout, recording the failure, and a scheduled retry, so a slow or down service never fails the page. |
 | [SQL in files](./SqlInFiles.md) | Long queries in `.sql` files run with `query file`. |
+| [Root service and a user's app](./RootAndUserApp.md) | A service running as root that starts an app as a user, runs timed jobs, and calls the app and takes calls from it. |
 
 See also: [Recommended app structure](../RecommendedAppStructure.md), [Web server](../Webserver.md), [Pitfalls](../Pitfalls.md).
