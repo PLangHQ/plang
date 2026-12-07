@@ -71,6 +71,9 @@ namespace PLang.Runtime
 			var goalParameters = new Dictionary<string, object?>(parameters) { [ReservedKeywords.Identity] = identity };
 			foreach (var (key, value) in extraParameters ?? []) goalParameters[key] = value;
 
+			// The requested goal is the first of its run; not the gate, whose errors always decline.
+			var context = scope.ContextAccessor.Current;
+			context.RunStartDepth = context.CallStack.Depth;
 			var ran = await scope.PseudoRuntime.RunGoal(scope.Engine, scope.ContextAccessor, scope.RootPath, new GoalToCallInfo(goal, goalParameters));
 			if (ran.Error is Return ret) return (IncomingCall.ReturnValue(ret), null);
 			if (ran.Error != null) return (null, ran.Error);

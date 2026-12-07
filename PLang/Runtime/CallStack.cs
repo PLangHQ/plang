@@ -65,6 +65,12 @@ public class CallStack
 	}
 
 	public Goal CurrentGoal => CurrentFrame.Goal;
+	/// <summary>The goal with this many frames under it, null when the stack is not that deep.</summary>
+	public Goal? GoalAt(int depth)
+	{
+		var frames = _frames.ToArray(); // the current frame first
+		return depth >= 0 && depth < frames.Length ? frames[frames.Length - 1 - depth].Goal : null;
+	}
 	public GoalStep? CurrentStep => CurrentFrame.CurrentStep;
 	public ExecutionPhase CurrentPhase => CurrentFrame.Phase;
 	public RuntimeEvent? Event => CurrentFrame.Event;

@@ -176,6 +176,7 @@ namespace PLang.Runtime
 							logger.LogDebug($"             - Starting to clone context {goalToRun.GoalName} - {stopwatch.ElapsedMilliseconds}");
 							var newContext = context.Clone(newMemoryStack, runtimeEngine);
 							newContext.IsAsync = true;
+							newContext.RunStartDepth = 0;
 							newContext.HttpContext = null;
 							contextAccessor.Current = newContext;
 							

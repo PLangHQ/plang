@@ -844,9 +844,19 @@ namespace PLang.Events
 			return IsGoalInEventCallstack(goal.ParentGoal, path, ++level, callStackGoals);
 		}
 
+		// An error event on the first goal of a run with no caller (see PLangContext.RunStartDepth).
+		private bool IsFirstGoalOfRun(Goal goal, EventBinding eventBinding)
+		{
+			if (eventBinding.EventScope != EventScope.StepError && eventBinding.EventScope != EventScope.GoalError) return false;
+
+			var context = contextAccessor.Current;
+			if (context?.RunStartDepth == null) return false;
+			return context.CallStack.GoalAt(context.RunStartDepth.Value)?.RelativePrPath == goal.RelativePrPath;
+		}
+
 		public bool GoalHasBinding(Goal goal, EventBinding eventBinding)
 		{
-			if (goal.Visibility == Visibility.Private && !eventBinding.IncludePrivate || eventBinding.GoalToBindTo == null) return false;
+			if (goal.Visibility == Visibility.Private && !eventBinding.IncludePrivate && !IsFirstGoalOfRun(goal, eventBinding) || eventBinding.GoalToBindTo == null) return false;
 			if (!eventBinding.IsLocal)
 			{
 				if (goal.IsSystem && !eventBinding.IncludeOsGoals) return false;

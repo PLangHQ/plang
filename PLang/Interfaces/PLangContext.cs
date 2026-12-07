@@ -56,6 +56,12 @@ namespace PLang.Interfaces
 	{
 		public string Id { get; set; }
 		public bool IsAsync { get; set; }
+		/// <summary>
+		/// Set on a run no goal waits on (a goal called without waiting, a scheduled job) and on a call from outside: how
+		/// many frames are under its first goal. An error that reaches that goal has nowhere else to go, so the app's error
+		/// events cover it, private or not.
+		/// </summary>
+		public int? RunStartDepth { get; set; }
 		public bool ShowErrorDetails { get; set; }
 		public bool DebugMode { get; set; }
 		public string Identity { get; set; }

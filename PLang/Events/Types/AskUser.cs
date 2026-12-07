@@ -20,7 +20,9 @@ namespace PLang.Events.Types
 			if (context == null) return false;
 			if (AppContext.TryGetSwitch("Builder", out bool building) && building) return false;
 			return context.HttpContext != null || context.ExecutionMode == ExecutionMode.HttpRequest
-				|| context.ExecutionMode == ExecutionMode.ScheduledTask || context.IsAsync;
+				|| context.ExecutionMode == ExecutionMode.ScheduledTask || context.IsAsync
+				// A call from outside: over stdio the question would even wait on the channel the calls come in on.
+				|| PLang.Runtime.RunOrigin.IsExternal;
 		}
 
 		public static async Task<(object? Answer, IError? Error)> GetAnswer(IEngine engine, PLangContext context, string question)

@@ -56,6 +56,12 @@ Events
 
 These events will call `LoggerStepError` when an error occurs in a step and `LoggerGoalError` when an error occurs in a goal. For more details on handling errors, refer to [Error Handling Documentation](./modules/handlers/ErrorHandler.md).
 
+Like other events they cover the public goals: an error in another goal of a file goes up to the goal that called it, and
+the event runs there. When no goal is waiting (a goal called with `dont wait`, a scheduled job, a goal run for a call
+from iroh, a named pipe or stdio), the event also covers the first goal of that run, public or not (since 0.1.19.203).
+The `on incoming` goal is not included: an error in it declines the call. Add `include private goals` to cover every
+goal.
+
 ## Builder Events
 
 To bind events to the Plang builder, create a file named `BuilderEvents.goal`:

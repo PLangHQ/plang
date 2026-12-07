@@ -35,6 +35,8 @@ The question is asked only when someone can answer it.
 - **In a web request, a scheduled job or a goal called with `dont wait`** a missing setting is an error, `MissingSetting` (500):
   "The setting X has no value". The step stops, and the error goes to the app's error handler like any other. Nothing
   is asked and nothing is stored.
+- **In a goal run for a call from outside** (iroh, a named pipe, stdio) it is the same error, and the caller gets it back
+  when nothing handles it (since 0.1.19.203).
 - **At the command line with stdin closed** (a script, `< /dev/null`), or when the answer is empty, it is the same error,
   `MissingSetting`. Nothing is stored. A row stored empty counts as missing.
 - **Setting it to nothing** (`set %Settings.X% = %empty%`, or `write to %Settings.X%` from a call that gave null) is the
