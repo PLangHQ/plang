@@ -13,6 +13,7 @@ using PLang.Models;
 using PLang.Modules.WebCrawlerModule.Models;
 using PLang.Runtime;
 using PLang.Utils;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
@@ -188,7 +189,7 @@ namespace PLang.Modules.WebCrawlerModule
 			return userDataDir;
 		}
 
-		[Description("browserType=Chrome|Edge|Firefox|Safari. hideTestingMode tries to disguise that it is a bot. when user want to use the default profile, set profileName=\"default\". profileName written as a folder path, e.g. \"/.db/browser\", is the folder the browser profile lives in: it is created if missing and everything the page stores, cookies, localStorage and IndexedDB, is still there on the next call and after a restart. Without it the browser starts empty each time, so anything the site remembers about the visitor, a signed in session included, is gone. " + BrowserPathDescription)]
+		[Description("browserType=Chrome|Edge|Firefox|Safari. hideTestingMode tries to disguise that it is a bot: the page does not see that a program drives the browser (navigator.webdriver is false). when user want to use the default profile, set profileName=\"default\". profileName written as a folder path, e.g. \"/.db/browser\", is the folder the browser profile lives in: it is created if missing and everything the page stores, cookies, localStorage and IndexedDB, is still there on the next call and after a restart. Without it the browser starts empty each time, so anything the site remembers about the visitor, a signed in session included, is gone. " + BrowserPathDescription)]
 		public async Task<BrowserInstance> StartBrowser(string browserType = "Chrome", bool headless = false, string profileName = "",
 			bool kioskMode = false, Dictionary<string, object>? argumentOptions = null, int? timoutInSeconds = 30, bool hideTestingMode = false,
 			GoalToCallInfo? onRequest = null, GoalToCallInfo? onResponse = null, int closeAfterIdleMinutes = 10, string? browserPath = null)
@@ -436,7 +437,7 @@ namespace PLang.Modules.WebCrawlerModule
 		}
 
 
-		[Description("opens a page to a url in a browser this app runs. Never for `redirect to ...` (the webserver redirects the visitor). browserType=Chrome|Edge|Firefox|IE|Safari. hideTestingMode tries to disguise that it is a bot. waitAfterInMilliseconds pauses after the page has loaded, for a page whose client script paints the content a moment later, e.g. 'navigate to x, wait 3 seconds' => waitAfterInMilliseconds: 3000. The browser stays open across goals until 'close browser' or until it has been unused for closeAfterIdleMinutes. closeAfterIdleMinutes=0 means never close it for being idle, e.g. 'never close the browser' or 'keep the browser open' => closeAfterIdleMinutes: 0. " + BrowserPathDescription)]
+		[Description("opens a page to a url in a browser this app runs. Never for `redirect to ...` (the webserver redirects the visitor). browserType=Chrome|Edge|Firefox|IE|Safari. hideTestingMode tries to disguise that it is a bot: the page does not see that a program drives the browser (navigator.webdriver is false). waitAfterInMilliseconds pauses after the page has loaded, for a page whose client script paints the content a moment later, e.g. 'navigate to x, wait 3 seconds' => waitAfterInMilliseconds: 3000. The browser stays open across goals until 'close browser' or until it has been unused for closeAfterIdleMinutes. closeAfterIdleMinutes=0 means never close it for being idle, e.g. 'never close the browser' or 'keep the browser open' => closeAfterIdleMinutes: 0. " + BrowserPathDescription)]
 		public async Task NavigateToUrl(string url, string browserType = "Chrome", bool headless = false,
 				string profileName = "", bool kioskMode = false, Dictionary<string, object>? argumentOptions = null,
 				int? timeoutInSeconds = null, bool hideTestingMode = false, int pageIndex = -1, int waitAfterInMilliseconds = 0, int closeAfterIdleMinutes = 10,
@@ -1057,10 +1058,43 @@ return result;");
 			return profileName.Contains('/') || profileName.Contains('\\');
 		}
 
-		private static bool argHasUserAgentEarly(Dictionary<string, object>? argumentOptions)
+		private static bool HasUserAgentArgument(Dictionary<string, object>? argumentOptions)
 		{
 			return argumentOptions != null
-				&& argumentOptions.FirstOrDefault(p => p.Key.Equals("user-agent", StringComparison.OrdinalIgnoreCase)).Value != null;
+				&& argumentOptions.Any(p => p.Key.TrimStart('-').Equals("user-agent", StringComparison.OrdinalIgnoreCase) && p.Value != null);
+		}
+
+		// Playwright's --enable-automation puts "Chrome is being controlled by automated test software" over the page.
+		private static readonly string[] IgnoredDefaultArguments = ["--enable-automation"];
+
+		// With this switch navigator.webdriver is false, as in a browser a person started.
+		private const string NoWebDriverArgument = "--disable-blink-features=AutomationControlled";
+
+		private static readonly ConcurrentDictionary<(string?, string?, bool), string> userAgents = new();
+
+		/// <summary>
+		/// The browser's own user agent with "plang/version" after it. Without the "Headless" a headless browser writes in it.
+		/// The user agent has to be given when the browser starts, so the first start of a browser asks it for it in a headless
+		/// one. It is the same program as the one about to start: the headless shell for headless, the full Chromium otherwise.
+		/// It opens no page from outside, so it does not need the sandbox.
+		/// </summary>
+		private static async Task<string> GetUserAgent(IPlaywright playwright, string? executablePath, string? channel, bool headless, TimeSpan startTimeout)
+		{
+			if (userAgents.TryGetValue((executablePath, channel, headless), out var userAgent)) return userAgent;
+
+			var options = new BrowserTypeLaunchOptions
+			{
+				ExecutablePath = executablePath,
+				Channel = channel ?? (headless || executablePath != null ? null : "chromium"),
+				ChromiumSandbox = false
+			};
+			await using var browser = await playwright.Chromium.LaunchAsync(options).WaitAsync(startTimeout);
+			var page = await browser.NewPageAsync().WaitAsync(startTimeout);
+			var own = await page.EvaluateAsync<string>("navigator.userAgent").WaitAsync(startTimeout);
+
+			userAgent = $"{own.Replace("HeadlessChrome/", "Chrome/")} plang/{PlangHelper.GetVersion()}";
+			userAgents[(executablePath, channel, headless)] = userAgent;
+			return userAgent;
 		}
 
 		private string GetChromeProfileFolder(string profileName)
@@ -1097,20 +1131,15 @@ return result;");
 			BrowserTypeLaunchOptions options = new BrowserTypeLaunchOptions();
 			options.Headless = headless;
 			options.ChromiumSandbox = ChromiumSandbox;
+			options.IgnoreDefaultArgs = IgnoredDefaultArguments;
 			List<string> args = new();
 			if (hideTestingMode)
 			{
-				args.Add("--disable-blink-features=AutomationControlled");
+				args.Add(NoWebDriverArgument);
 			}
 			if (kioskMode)
 			{
 				args.Add("--kiosk");
-			}
-			if (hideTestingMode)
-			{
-				args.Add("--disable-blink-features=AutomationControlled");
-				//options..UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36";
-
 			}
 			if (argumentOptions != null)
 			{
@@ -1137,9 +1166,14 @@ return result;");
 			var options = new BrowserTypeLaunchPersistentContextOptions();
 			options.Headless = headless;
 			options.ChromiumSandbox = ChromiumSandbox;
+			options.IgnoreDefaultArgs = IgnoredDefaultArguments;
 
 			List<string> args = new();
 
+			if (hideTestingMode)
+			{
+				args.Add(NoWebDriverArgument);
+			}
 			if (kioskMode)
 			{
 				args.Add("--kiosk");
@@ -1190,9 +1224,9 @@ return result;");
 
 				var pathOptions = GetChromeOptionsPersistent(headless, kioskMode, argumentOptions, hideTestingMode);
 				pathOptions.ExecutablePath = executablePath;
-				if (hideTestingMode && !argHasUserAgentEarly(argumentOptions))
+				if (!HasUserAgentArgument(argumentOptions))
 				{
-					pathOptions.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36";
+					pathOptions.UserAgent = await GetUserAgent(playwright, executablePath, null, headless, startTimeout);
 				}
 				logger.LogDebug($"Using persistent browser profile at {dir}");
 				// WaitAsync: playwright's own launch timeout does not cover the wait for the profile's first page.
@@ -1210,8 +1244,6 @@ return result;");
 				logger.LogDebug($"Using user path: {userProfile}");
 			}
 
-			var argHasUserAgent = (argumentOptions != null && argumentOptions.FirstOrDefault(p => p.Key.Equals("user-agent", StringComparison.OrdinalIgnoreCase)).Value != null);
-
 			IBrowserContext browser;
 			if (userProfile == null)
 			{
@@ -1223,9 +1255,9 @@ return result;");
 					var chromium = await playwright.Chromium.LaunchAsync(options).WaitAsync(startTimeout);
 					var contextOptions = new BrowserNewContextOptions();
 					if (kioskMode) contextOptions.ViewportSize = ViewportSize.NoViewport;
-					if (hideTestingMode && !argHasUserAgent)
+					if (!HasUserAgentArgument(argumentOptions))
 					{
-						contextOptions.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36";
+						contextOptions.UserAgent = await GetUserAgent(playwright, executablePath, null, headless, startTimeout);
 					}
 
 					browser = await chromium.NewContextAsync(contextOptions).WaitAsync(startTimeout);
@@ -1247,10 +1279,6 @@ return result;");
 				try
 				{
 					var options = GetChromeOptionsPersistent(headless, kioskMode, argumentOptions, hideTestingMode);
-					if (hideTestingMode && !argHasUserAgent)
-					{
-						//options.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36";
-					}
 					var tempProfileFolder = GetPath("/.chrome");
 					var profileTemp = Path.Join(tempProfileFolder, userProfile);
 
@@ -1265,17 +1293,10 @@ return result;");
 					//options.Args = options.Args!.Append($"--user-data-dir={path}");
 					options.Args = options.Args!.Append($"--profile-directory={userProfile}");
 
-					if (hideTestingMode)
+					if (!HasUserAgentArgument(argumentOptions))
 					{
-						options.Args = options.Args!.Append($"--disable-blink-features=AutomationControlled");
-						options.Args = options.Args!.Append($"--disable-blink-features");
-						options.Args = options.Args!.Append($"--disable-infobars");
+						options.UserAgent = await GetUserAgent(playwright, executablePath, options.Channel, headless, startTimeout);
 					}
-					if (hideTestingMode && !argHasUserAgent)
-					{
-						options.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36";
-					}
-
 
 					browser = await playwright.Chromium.LaunchPersistentContextAsync(tempProfileFolder, options).WaitAsync(startTimeout);
 
@@ -1292,12 +1313,6 @@ return result;");
 				}
 			}
 
-			if (hideTestingMode)
-			{
-				await browser.AddInitScriptAsync(@"Object.defineProperty(navigator, 'webdriver', {
-            get: () => undefined
-        });");
-			}
 			browser.Close += async (object? sender, IBrowserContext e) =>
 			{
 				//await CloseBrowser();

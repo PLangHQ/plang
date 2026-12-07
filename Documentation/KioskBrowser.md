@@ -23,6 +23,16 @@ Check `.build/Start/01. *.pr`: `Function.Name` is `NavigateToUrl` with `kioskMod
 
 Kiosk mode is left by closing the browser (Alt+F4 on Windows).
 
+## What the browser says about itself
+
+- **No "controlled by automated test software" bar** over the page (since 0.1.19.202).
+- **The user agent is the browser's own, with `plang/<version>` after it** (since 0.1.19.202), e.g.
+  `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 plang/0.1.19.202`.
+  A web app can tell a plang browser by it. `arguments: --user-agent=...` gives another one.
+- **`hide testing mode`** (`hideTestingMode` in the `.pr`) also makes `navigator.webdriver` false, so the page does not
+  see that a program drives the browser. It does not get past every bot check, and a headless browser still calls itself
+  headless in the `sec-ch-ua` request header.
+
 ## The operating system's browser and browser switches
 
 ```plang
