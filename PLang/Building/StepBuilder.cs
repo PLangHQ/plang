@@ -123,6 +123,8 @@ public class StepBuilder : IStepBuilder
 			(step, error) = await BuildStepProperties(goal, step, instruction);
 			if (error != null) return error;
 
+			logger.Value.LogInformation(StepSummary.Describe(step, instruction!));
+
 			if (step.Confidence != null && step.Confidence < DeciderConfidenceThreshold)
 			{
 				logger.Value.LogWarning($"{step.Confidence:0.00} confidence");
@@ -1123,7 +1125,8 @@ Builder will continue on other steps but not this one: ({step.Text}).
 		// `call X ...` where X is a goal of the app is a goal call. `call /tools/Fetch url="http://..."` was built as an
 		// http get of the url and `call Chat message=%m%` as the llm module, so the goal never ran.
 		var callMatch = Regex.Match(step.Text.Trim(), @"^call\s+(?:goal\s+)?[""']?([\w/\\.]+?)[""']?(?=[\s,]|$)", RegexOptions.IgnoreCase);
-		if (callMatch.Success && step.Goal != null)
+		// Not `call X in %child%` or `in parent`: that X runs in another app, also when this app has a goal X too.
+		if (callMatch.Success && step.Goal != null && !Regex.IsMatch(step.Text, @"\bin\s+(?:%[^%\s]+%|parent\b)", RegexOptions.IgnoreCase))
 		{
 			try
 			{
