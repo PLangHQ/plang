@@ -357,6 +357,37 @@ regexToExtractDatabaseNameFromConnectionString: generate regex to extract the da
 			return statement;
 		}
 
+		// The built in datasource of what the app has run (UsageCounter). Read only, and an app's own datasource of the
+		// same name comes first.
+		private DataSource GetUsageDataSource()
+		{
+			var database = UsageCounter.DatabasePath(fileSystem.RootDirectory);
+			if (IsBuilder)
+			{
+				// the sql of a build is checked against an in memory copy of the tables
+				var anchors = appContext.GetOrDefault<Dictionary<string, IDbConnection>>("AnchorMemoryDb", new(StringComparer.OrdinalIgnoreCase)) ?? new(StringComparer.OrdinalIgnoreCase);
+				lock (anchors)
+				{
+					if (!anchors.ContainsKey(UsageCounter.DataSourceName))
+					{
+						var anchor = new SqliteConnection($"Data Source={UsageCounter.DataSourceName};Mode=Memory;Cache=Shared;");
+						anchor.Open();
+						using var command = anchor.CreateCommand();
+						command.CommandText = UsageCounter.CreateTable;
+						command.ExecuteNonQuery();
+						anchors.Add(UsageCounter.DataSourceName, anchor);
+						appContext.AddOrReplace("AnchorMemoryDb", anchors);
+					}
+				}
+			}
+			else
+			{
+				UsageCounter.EnsureDatabase(database);
+			}
+
+			return GetSqliteDataSource(UsageCounter.DataSourceName, $"Data Source={database};Mode=ReadOnly", database, history: false);
+		}
+
 		private DataSource GetSqliteDataSource(string name, string dataSourceUri, string localPath, bool history = true, bool isDefault = false)
 		{
 			var statement = GetSqliteDbInfoStatement();
@@ -611,6 +642,11 @@ Be concise"));
 			var dataSources = await GetAllDataSources();
 			var dsNameAndPath = GetNameAndPathByVariable(nameInStep, null);
 			var dataSource = dataSources.FirstOrDefault(p => p.Name.Equals(dsNameAndPath.dataSourceName, StringComparison.OrdinalIgnoreCase));
+
+			if (dataSource == null && UsageCounter.DataSourceName.Equals(dsNameAndPath.dataSourceName, StringComparison.OrdinalIgnoreCase))
+			{
+				dataSource = GetUsageDataSource();
+			}
 
 			if (dataSource == null)
 			{

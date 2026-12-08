@@ -718,6 +718,7 @@ namespace PLang.Runtime
 			object? returnValues = null;
 			IError? error = null;
 			logger.LogDebug($"  - Goal {goal.GoalName} starts - {ElapsedMs(goalStart)}");
+			UsageCounter.GoalRun(fileSystem.RootDirectory, goal);
 
 			if (context.Callback?.CallbackInfo.GoalHash == goal.Hash)
 			{
@@ -1078,6 +1079,8 @@ namespace PLang.Runtime
 				logger.LogDebug($"     - Calling async init on instance {step.ModuleType} - {step.Stopwatch.ElapsedMilliseconds}");
 				await asyncConstructor.AsyncConstructor();
 			}
+
+			UsageCounter.Step(fileSystem.RootDirectory, goal, step);
 
 			// A CancellationTokenSource with CancelAfter(30 s) used to be created here for every step (a timer
 			// per step). Its token was never passed to anything, so it could not cancel the step; it only

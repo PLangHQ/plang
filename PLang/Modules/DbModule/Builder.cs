@@ -1173,7 +1173,8 @@ When the user points to a sql file (a path ending in .sql), the sql lives in tha
 			WarnOnPropertyOfSingleColumn(step, gf, sql);
 
 			var setupFile = ModuleSettings.FindSetupGoal(goalParser.GetGoals(), dataSource.Name);
-			if (setupFile == null)
+			// `usage` is built in, no setup file of the app creates it
+			if (setupFile == null && !PLang.Runtime.UsageCounter.DataSourceName.Equals(dataSource.Name, StringComparison.OrdinalIgnoreCase))
 			{
 				return (instruction, new StepBuilderError($"Could not find setup file matching data source: '{dataSource.Name}'", step));
 			}
