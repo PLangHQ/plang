@@ -59,10 +59,12 @@ namespace PLang.Runtime
 			}
 		}
 
-		/// <summary>Creates the database when it is not there, so it can be read before anything is counted.</summary>
+		/// <summary>
+		/// Creates the database and its table when they are not there, so it can be read before anything is counted. The
+		/// file alone is not enough: a build leaves it empty.
+		/// </summary>
 		public static void EnsureDatabase(string database)
 		{
-			if (File.Exists(database)) return;
 			lock (WriteLock)
 			{
 				using var connection = Open(database);
