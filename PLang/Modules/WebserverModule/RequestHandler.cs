@@ -562,7 +562,9 @@ namespace PLang.Modules.WebserverModule
 				goal => ReadGoalDescription(goal),
 				goal => new GoalEffects(
 					prPath => prParser.GetGoal(fileSystem.Path.Join(fileSystem.RootDirectory, prPath).AdjustPathToOs()),
-					(fileName, goalFolder) => ReadSqlFile(fileName, goalFolder)).Analyze(goal));
+					(fileName, goalFolder) => ReadSqlFile(fileName, goalFolder),
+					(caller, name) => GoalHelper.GetGoal(caller.RelativeGoalPath, caller.AbsoluteAppStartupFolderPath,
+						new GoalToCallInfo(name), prParser.GetGoals(), prParser.GetSystemGoals()).Item1).Analyze(goal));
 
 			var path = request.Path.Value ?? "/";
 			var decisions = new Dictionary<string, bool>();
