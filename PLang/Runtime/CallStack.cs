@@ -71,6 +71,11 @@ public class CallStack
 		var frames = _frames.ToArray(); // the current frame first
 		return depth >= 0 && depth < frames.Length ? frames[frames.Length - 1 - depth].Goal : null;
 	}
+	/// <summary>
+	/// True when a step of the app is waiting for the current goal. Under the first goal of a request, a schedule, a
+	/// `dont wait` or a call from outside there are only frames that run no built step (the route, the listening goal).
+	/// </summary>
+	public bool HasWaitingCaller => _frames.ToArray().Skip(1).Any(frame => !frame.Goal.IsSystem && !string.IsNullOrEmpty(frame.CurrentStep?.PrFileName));
 	public GoalStep? CurrentStep => CurrentFrame.CurrentStep;
 	public ExecutionPhase CurrentPhase => CurrentFrame.Phase;
 	public RuntimeEvent? Event => CurrentFrame.Event;

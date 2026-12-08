@@ -1,14 +1,14 @@
 # Counting what the app runs
 
-Since 0.1.19.208. Start the app with `--usage` and plang counts every executed step and every goal run, for example to
-charge for a hosted app. Without `--usage` nothing is counted.
+Since 0.1.19.208 (time since 0.1.19.210). Start the app with `--usage` and plang counts and times every executed step
+and every goal run, for example to charge for a hosted app. Without `--usage` nothing is counted.
 
 ```bash
 plang --usage
 ```
 
 The counts are kept in memory and written about once a minute, and when the app is stopped (Ctrl+C, SIGTERM). A process
-that is killed (`kill -9`, power) loses at most the last minute.
+that is killed (`kill -9`, power, `stop process` on a plang app you started) loses at most the last minute.
 
 ## Reading them
 
@@ -23,8 +23,12 @@ It has one table, `usage`:
 | `module` | the module of the steps, e.g. `DbModule`. Empty on the row that counts goal runs |
 | `steps` | executed steps |
 | `runs` | goal runs |
+| `entries` | the goal runs no goal was waiting for: app start, a request, a schedule, `dont wait`, a call from outside. One entry is what a serverless host would call one invocation |
+| `ms` | milliseconds, wall clock. On a step row the step's own time, without the goals it calls. On the goal run row the whole run, with everything it calls |
 
-Sum `steps` and `runs`; they are on different rows.
+Sum them: `steps` is on the module rows, `runs` and `entries` on the goal run row. Do not add the two kinds of `ms`
+together: the goal run's time already holds its steps'. To price time, use the step rows (`module <> ''`), which never
+count anything twice. A step or goal still running when the app stops has been counted but not timed.
 
 ```plang
 - select path, sum(steps) as steps, sum(runs) as runs from usage where hour >= %since% group by path, ds: "usage", write to %perGoal%

@@ -20,15 +20,63 @@ namespace PLang.Runtime
 				module TEXT NOT NULL,
 				steps INTEGER NOT NULL DEFAULT 0,
 				runs INTEGER NOT NULL DEFAULT 0,
+				entries INTEGER NOT NULL DEFAULT 0,
+				ms REAL NOT NULL DEFAULT 0,
 				PRIMARY KEY (hour, path, goal, module)
 			)
 			""";
 
+		// columns added to a table made by an earlier version
+		private static readonly Dictionary<string, string> AddedColumns = new()
+		{
+			["entries"] = "INTEGER NOT NULL DEFAULT 0",
+			["ms"] = "REAL NOT NULL DEFAULT 0"
+		};
+
 		private static readonly TimeSpan FlushEvery = TimeSpan.FromMinutes(1);
 		private static readonly object CountLock = new();
 		private static readonly object WriteLock = new();
-		private static Dictionary<(string Database, string Hour, string Path, string Goal, string Module), (long Steps, long Runs)> counts = new();
+		private static Dictionary<Key, Count> counts = new();
 		private static Timer? timer;
+
+		private record struct Key(string Database, string Hour, string Path, string Goal, string Module);
+		private record struct Count(long Steps, long Runs, long Entries, double Ms)
+		{
+			public static Count operator +(Count a, Count b) => new(a.Steps + b.Steps, a.Runs + b.Runs, a.Entries + b.Entries, a.Ms + b.Ms);
+		}
+
+		// The step or goal run the code is in, so the time of what it calls can be told apart from its own.
+		private static readonly AsyncLocal<Measure?> current = new();
+
+		public sealed class Measure : IDisposable
+		{
+			private readonly Key key;
+			private readonly bool isStep;
+			private readonly Measure? caller;
+			private readonly long started = System.Diagnostics.Stopwatch.GetTimestamp();
+			private long calledTicks;
+
+			internal Measure(string rootDirectory, Goal goal, string module, bool isStep, bool isEntry)
+			{
+				key = new Key(DatabasePath(rootDirectory), DateTime.UtcNow.ToString("yyyy-MM-dd HH:00:00"),
+					(goal.RelativeGoalPath ?? "").Replace('\\', '/'), goal.GoalName, module);
+				this.isStep = isStep;
+				// nothing waits for an entry, e.g. a request that came in while a step of the app was running
+				caller = isEntry ? null : current.Value;
+				current.Value = this;
+				Add(key, isStep ? new Count(1, 0, 0, 0) : new Count(0, 1, isEntry ? 1 : 0, 0));
+			}
+
+			public void Dispose()
+			{
+				var elapsed = System.Diagnostics.Stopwatch.GetTimestamp() - started;
+				// a step is timed without the goals and steps it runs, a goal run with all of them
+				var ticks = isStep ? Math.Max(0, elapsed - Interlocked.Read(ref calledTicks)) : elapsed;
+				Add(key, new Count(0, 0, 0, ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency));
+				if (caller != null) Interlocked.Add(ref caller.calledTicks, elapsed);
+				current.Value = caller;
+			}
+		}
 
 		public static bool Enabled { get; private set; }
 
@@ -42,20 +90,26 @@ namespace PLang.Runtime
 
 		public static string DatabasePath(string rootDirectory) => Path.Join(rootDirectory, ".db", "plang", "usage.sqlite");
 
-		public static void Step(string rootDirectory, Goal goal, GoalStep step) => Add(rootDirectory, goal, step.ModuleType?.Replace("PLang.Modules.", "") ?? "", 1, 0);
-
-		public static void GoalRun(string rootDirectory, Goal goal) => Add(rootDirectory, goal, "", 0, 1);
-
-		private static void Add(string rootDirectory, Goal goal, string module, long steps, long runs)
+		/// <summary>Counts a step and times it until disposed. Null when nothing is counted.</summary>
+		public static Measure? Step(string rootDirectory, Goal goal, GoalStep step)
 		{
-			if (!Enabled || goal.IsSystem) return;
+			if (!Enabled || goal.IsSystem) return null;
+			return new Measure(rootDirectory, goal, step.ModuleType?.Replace("PLang.Modules.", "") ?? "", true, false);
+		}
 
-			var path = (goal.RelativeGoalPath ?? "").Replace('\\', '/');
-			var key = (DatabasePath(rootDirectory), DateTime.UtcNow.ToString("yyyy-MM-dd HH:00:00"), path, goal.GoalName, module);
+		/// <summary>Counts a goal run and times it until disposed. An entry is a run no goal waits on.</summary>
+		public static Measure? GoalRun(string rootDirectory, Goal goal, bool isEntry)
+		{
+			if (!Enabled || goal.IsSystem) return null;
+			return new Measure(rootDirectory, goal, "", false, isEntry);
+		}
+
+		private static void Add(Key key, Count count)
+		{
 			lock (CountLock)
 			{
-				counts.TryGetValue(key, out var count);
-				counts[key] = (count.Steps + steps, count.Runs + runs);
+				counts.TryGetValue(key, out var existing);
+				counts[key] = existing + count;
 			}
 		}
 
@@ -75,7 +129,7 @@ namespace PLang.Runtime
 		{
 			lock (WriteLock)
 			{
-				Dictionary<(string Database, string Hour, string Path, string Goal, string Module), (long Steps, long Runs)> pending;
+				Dictionary<Key, Count> pending;
 				lock (CountLock)
 				{
 					pending = counts;
@@ -91,20 +145,13 @@ namespace PLang.Runtime
 					catch (Exception ex)
 					{
 						Console.Error.WriteLine($"Could not write usage to {database.Key}, trying again later: {ex.Message}");
-						lock (CountLock)
-						{
-							foreach (var row in database)
-							{
-								counts.TryGetValue(row.Key, out var count);
-								counts[row.Key] = (count.Steps + row.Value.Steps, count.Runs + row.Value.Runs);
-							}
-						}
+						foreach (var row in database) Add(row.Key, row.Value);
 					}
 				}
 			}
 		}
 
-		private static void Write(string database, IEnumerable<KeyValuePair<(string Database, string Hour, string Path, string Goal, string Module), (long Steps, long Runs)>> rows)
+		private static void Write(string database, IEnumerable<KeyValuePair<Key, Count>> rows)
 		{
 			using var connection = Open(database);
 			using var transaction = connection.BeginTransaction();
@@ -114,9 +161,12 @@ namespace PLang.Runtime
 				command.Transaction = transaction;
 				// adds to the row, as another process of the app may count into the same hour
 				command.CommandText = """
-					INSERT INTO usage (hour, path, goal, module, steps, runs) VALUES ($hour, $path, $goal, $module, $steps, $runs)
-					ON CONFLICT (hour, path, goal, module) DO UPDATE SET steps = steps + excluded.steps, runs = runs + excluded.runs
+					INSERT INTO usage (hour, path, goal, module, steps, runs, entries, ms) VALUES ($hour, $path, $goal, $module, $steps, $runs, $entries, $ms)
+					ON CONFLICT (hour, path, goal, module) DO UPDATE SET steps = steps + excluded.steps, runs = runs + excluded.runs,
+						entries = entries + excluded.entries, ms = ms + excluded.ms
 					""";
+				command.Parameters.AddWithValue("$entries", row.Value.Entries);
+				command.Parameters.AddWithValue("$ms", row.Value.Ms);
 				command.Parameters.AddWithValue("$hour", row.Key.Hour);
 				command.Parameters.AddWithValue("$path", row.Key.Path);
 				command.Parameters.AddWithValue("$goal", row.Key.Goal);
@@ -136,6 +186,18 @@ namespace PLang.Runtime
 			using var command = connection.CreateCommand();
 			command.CommandText = CreateTable;
 			command.ExecuteNonQuery();
+
+			var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			command.CommandText = "SELECT name FROM pragma_table_info('usage')";
+			using (var reader = command.ExecuteReader())
+			{
+				while (reader.Read()) columns.Add(reader.GetString(0));
+			}
+			foreach (var column in AddedColumns.Where(p => !columns.Contains(p.Key)))
+			{
+				command.CommandText = $"ALTER TABLE usage ADD COLUMN {column.Key} {column.Value}";
+				command.ExecuteNonQuery();
+			}
 			return connection;
 		}
 	}
