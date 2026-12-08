@@ -108,7 +108,9 @@ browser can send any selector: `{ target: '#main' }` replaced the whole page con
   render should land. Options (`onSuccess`, `onFailure`, …) go in the same place; a key that starts with `p-` is sent as a
   header of that name.
 - **A link is a worse control for a part.** A GET link to a url whose goal renders a part works when the client follows it,
-  but the same url opened in a new tab or from a bookmark returns only the piece, with no page around it.
+  but the same url opened in a new tab or from a bookmark returns only the piece, with no page around it. So does the next
+  click on such a link in a tab that was open while the app was updated: that click is a full page load, to bring in the new
+  scripts. A `callGoal` button keeps working there.
 - **Do not reload the page for one part.** A whole-page render reruns every query of the page.
 
 `window.plang.fetch(url, { method: 'POST', body: JSON.stringify(data) })` reaches the same route and is applied the same way.
