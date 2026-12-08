@@ -144,7 +144,8 @@ TMP=$(mktemp); printf '%s' "$MSG" > $TMP
 SIG=$(openssl pkeyutl -sign -inkey $KEY -rawin -in $TMP | base64 -w0); rm -f $TMP
 SIGNED="${MSG/\"signature\":null/\"signature\":\"$SIG\"}"
 curl -sS -H "X-Signature: $SIGNED" "https://app.example/admin?"
-# with a body: curl -sS -X POST -H "X-Signature: $SIGNED" --data-binary "$BODY" "https://app.example/..."
+# with a JSON body: curl -sS -X POST -H "X-Signature: $SIGNED" -H "Content-Type: application/json" --data-binary "$BODY" "https://app.example/..."
+# without the Content-Type, curl sends it as a form and %request.body.x% is empty
 ```
 
 Idea not done: a device flow like `gh auth login`, where the person approves a code in the browser they are already logged into. Not needed, the signed request is simpler and the key never moves.

@@ -91,14 +91,14 @@ psign() {  # psign METHOD URL [BODY]
   SIG=$(openssl pkeyutl -sign -inkey "$KEY" -rawin -in "$TMP" | base64 | tr -d '\n'); rm -f "$TMP"
   SIGNED="${MSG/\"signature\":null/\"signature\":\"$SIG\"}"
   if [ -n "$BODY" ]; then
-    curl -sS -X "$METHOD" -H "X-Signature: $SIGNED" --data-binary "$BODY" "$URL"
+    curl -sS -X "$METHOD" -H "X-Signature: $SIGNED" -H "Content-Type: application/json" --data-binary "$BODY" "$URL"
   else
     curl -sS -X "$METHOD" -H "X-Signature: $SIGNED" "$URL"
   fi
 }
 ```
 
-Each signature is good for 5 minutes and one request. The signed text must keep exactly this property order. For a request with a body, pass the body as the third argument so it is covered by the signature; a body changed in transit is then refused.
+Each signature is good for 5 minutes and one request. The signed text must keep exactly this property order. For a request with a body, pass the body, as JSON, as the third argument so it is covered by the signature; a body changed in transit is then refused.
 
 ## 4. Explore
 
