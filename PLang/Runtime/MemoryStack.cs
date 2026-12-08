@@ -1215,7 +1215,9 @@ namespace PLang.Runtime
 				ov.Properties = properties;
 			}
 
-			AddOrReplaceObjectValue(variables, ov, goalStep, disableEvent, own);
+			// %order.slot% is a member of %order%, also when there is a variable %slot%.
+			var isMember = ov.Parent != null && !(variables.TryGetValue(ov.Name, out var top) && ReferenceEquals(top, ov));
+			AddOrReplaceObjectValue(variables, ov, goalStep, disableEvent, own, isMember);
 			CloseReplaced(replaced, value);
 
 			return;
@@ -1293,7 +1295,7 @@ namespace PLang.Runtime
 			}
 		}
 
-		private void AddOrReplaceObjectValue(ConcurrentDictionary<string, ObjectValue> variables, ObjectValue objectValue, GoalStep? goalStep = null, bool disableEvent = false, bool own = true)
+		private void AddOrReplaceObjectValue(ConcurrentDictionary<string, ObjectValue> variables, ObjectValue objectValue, GoalStep? goalStep = null, bool disableEvent = false, bool own = true, bool isMember = false)
 		{
 			// A value that must be disposed belongs to the goal that writes it; a system variable is computed on each read.
 			// A value handed to a called goal as a parameter stays with its owner (own: false).
@@ -1303,7 +1305,7 @@ namespace PLang.Runtime
 				else if (objectValue.Value is IDisposable or IAsyncDisposable) CallStack.OwnByApp(objectValue.Value);
 			}
 
-			if (variables.TryGetValue(objectValue.Name, out var prevObjectValue))
+			if (!isMember && variables.TryGetValue(objectValue.Name, out var prevObjectValue))
 			{
 				objectValue.Events = prevObjectValue.Events;
 				variables[objectValue.Name] = objectValue;
