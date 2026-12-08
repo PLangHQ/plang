@@ -35,6 +35,34 @@ namespace PLang.Runtime.Tests
 		public record DataTestRecord(int value);
 
 		[TestMethod]
+		public void Put_MemberNamedAsAnotherVariable_SetsTheMember()
+		{
+			memoryStack.Put("slot", "10:00");
+			memoryStack.Put("%order.slot%", "10:00");
+			memoryStack.Put("slot", "11:00");
+
+			Assert.AreEqual("10:00", memoryStack.Get("%order.slot%")?.ToString());
+			Assert.IsTrue(memoryStack.Get("%order%")?.ToString()?.Contains("10:00") == true);
+			Assert.AreEqual("11:00", memoryStack.Get("%slot%")?.ToString());
+		}
+
+		[TestMethod]
+		public void Put_Member_DoesNotOverwriteTheVariableOfThatName()
+		{
+			memoryStack.Put("name", "Bob");
+			memoryStack.Put("%user.name%", "Anna");
+			memoryStack.Put("city", "Vik");
+			memoryStack.Put("home", "{\"street\": \"Main\"}");
+			memoryStack.Put("%home.city%", "Hofn");
+
+			Assert.AreEqual("Bob", memoryStack.Get("%name%")?.ToString());
+			Assert.AreEqual("Anna", memoryStack.Get("%user.name%")?.ToString());
+			Assert.AreEqual("Vik", memoryStack.Get("%city%")?.ToString());
+			Assert.AreEqual("Hofn", memoryStack.Get("%home.city%")?.ToString());
+			Assert.AreEqual("Main", memoryStack.Get("%home.street%")?.ToString());
+		}
+
+		[TestMethod]
 		public void Test_MathPlan()
 		{
 

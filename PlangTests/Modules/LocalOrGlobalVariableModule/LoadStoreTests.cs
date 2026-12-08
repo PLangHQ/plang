@@ -278,7 +278,7 @@ namespace PLangTests.Modules.LocalOrGlobalVariableModule
 			Assert.IsNull(storeError, storeError?.Message);
 			Assert.AreEqual(0L, EventCount());
 
-			var (_, createError) = await run.Db.Execute("data", "CREATE TABLE things (id INTEGER PRIMARY KEY, name TEXT)", new List<string> { "things" });
+			var (_, createError) = await run.Db.Execute("CREATE TABLE things (id INTEGER PRIMARY KEY, name TEXT)", new List<string> { "things" }, "data");
 			Assert.IsNull(createError, createError?.Message);
 			var (_, insertError) = await run.Db.Insert("data", "INSERT INTO things (id, name) VALUES (@id, @name)",
 				new List<DbProgram.ParameterInfo> { new("System.Int64", "id", 1L), new("System.String", "name", "a") });

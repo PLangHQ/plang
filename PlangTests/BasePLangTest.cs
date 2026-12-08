@@ -140,20 +140,14 @@ namespace PLangTests
 			containerFactory = Substitute.For<IServiceContainerFactory>();
 			containerFactory.CreateContainer(Arg.Any<PLangAppContext>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<IErrorHandlerFactory>(), Arg.Any<IErrorSystemHandlerFactory>()).Returns(p =>
 			{
-				var container = CreateServiceContainer();
-
-				IEngine engine = container.GetInstance<IEngine>();
-				context.MemoryStack.Returns(a =>
-				{
-					return new MemoryStack(pseudoRuntime, engine, settings, variableHelper, contextAccessor);
-				});
-				return container;
+				return CreateServiceContainer();
 			});
 			container.RegisterInstance<IServiceContainerFactory>(containerFactory);
 
-			container.RegisterInstance(context);
-
-			context.AddOrReplace(ReservedKeywords.Inject_Caching, typeof(InMemoryCaching).FullName);
+			contextAccessor = Substitute.For<IPLangContextAccessor>();
+			container.RegisterInstance(contextAccessor);
+			memoryStackAccessor = Substitute.For<IMemoryStackAccessor>();
+			container.RegisterInstance(memoryStackAccessor);
 
 			appCache = new InMemoryCaching();
 			container.RegisterInstance<IAppCache>(appCache, "PLang.Services.CachingService.InMemoryCaching");
@@ -234,8 +228,17 @@ namespace PLangTests
 			typeHelper = new TypeHelper(fileSystem, dependancyHelper);
 			container.RegisterInstance(typeHelper);
 
+			variableHelper = new VariableHelper(settings, logger);
+			container.RegisterInstance(variableHelper);
+
 			memoryStack = new MemoryStack(pseudoRuntime, engine, settings, variableHelper, contextAccessor);
 			container.RegisterInstance(memoryStack);
+			memoryStackAccessor.Current.Returns(memoryStack);
+
+			context = new PLangContext(memoryStack, engine, ExecutionMode.Console);
+			contextAccessor.Current.Returns(context);
+			container.RegisterInstance(context);
+			context.AddOrReplace(ReservedKeywords.Inject_Caching, typeof(InMemoryCaching).FullName);
 
 			archiver = Substitute.For<IArchiver>();
 			container.RegisterInstance(archiver);
@@ -246,15 +249,8 @@ namespace PLangTests
 			llmCaching = new LlmCaching(fileSystem, settings);
 			container.RegisterInstance(llmCaching);
 
-			variableHelper = new VariableHelper(settings, logger);
-			container.RegisterInstance(variableHelper);
-
-			container.RegisterInstance(prParser);
-
 			RegisterModules(container);
 
-			context = new PLangContext(memoryStack, engine, ExecutionMode.Console);
-			
 			return container;
 		}
 
