@@ -168,6 +168,7 @@ namespace PLang.Building
 
 
 			var instruction = build.Instruction;
+			RemoveErrorHandlerReadAsErrorLine(step, instruction.Function);
 			instruction.BuilderVersion = PlangHelper.GetVersion();
 			step.Instruction = instruction;
 
@@ -235,6 +236,26 @@ You have 3 options:
 Builder will continue on other steps but not this one ({step.Text.MaxLength(30, "...")}).
 ");
 		}
+		// `on error call X` is the step's error handler. It also came back as onErrorLine = X, which runs X for every line
+		// the program writes to standard error. A goal the step names once, in an `on error` clause, is only the handler.
+		private void RemoveErrorHandlerReadAsErrorLine(GoalStep step, Modules.BaseBuilder.IGenericFunction function)
+		{
+			var parameter = function.Parameters?.FirstOrDefault(p => p.Name == "onErrorLine");
+			if (parameter?.Value == null) return;
+
+			var name = (parameter.Value as GoalToCallInfo)?.Name ?? (parameter.Value as JObject)?.GetValue("Name", StringComparison.OrdinalIgnoreCase)?.ToString()
+				?? parameter.Value as string;
+			if (string.IsNullOrEmpty(name)) return;
+
+			var text = Regex.Replace(step.Text, "\"[^\"]*\"|'[^']*'", "\"\"");
+			var goal = "/?" + Regex.Escape(name.TrimStart('/')) + @"(?![\w/])";
+			if (Regex.Matches(text, @"(?<![\w/])" + goal, RegexOptions.IgnoreCase).Count != 1) return;
+			// the clause ends where the next `on ...` begins
+			if (!Regex.IsMatch(text, @"\bon\s+error\b(?!\s+lines?\b)(?:(?!\bon\s).)*?\bcall\s+(?:goal\s+)?" + goal, RegexOptions.IgnoreCase | RegexOptions.Singleline)) return;
+
+			function.Parameters!.Remove(parameter);
+		}
+
 		private void WriteInstructionFile(GoalStep step, Model.Instruction instruction)
 		{
 			instruction.Reload = false;

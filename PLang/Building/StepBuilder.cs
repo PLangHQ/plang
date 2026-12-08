@@ -772,6 +772,16 @@ Builder will continue on other steps but not this one: ({step.Text}).
 
 		(bool canBeCached, bool canHaveErrorHandling, bool canBeAsync) = GetMethodSettings(step, instruction);
 
+		// `on error line call X` also came back as a handler (key `line`), and then with handlers for goals the step
+		// never names, which would swallow its errors.
+		if (Regex.IsMatch(step.Text, @"\bon\s+error\s+lines?\b", RegexOptions.IgnoreCase))
+		{
+			stepProperties.ErrorHandlers?.RemoveAll(h => string.Equals(h.Key, "line", StringComparison.OrdinalIgnoreCase)
+				|| string.Equals(h.Key, "lines", StringComparison.OrdinalIgnoreCase)
+				|| (h.GoalToCall?.Name != null && !step.Text.Contains(h.GoalToCall.Name.TrimStart('/').Split('/')[^1], StringComparison.OrdinalIgnoreCase)));
+			if (stepProperties.ErrorHandlers?.Count == 0) stepProperties = stepProperties with { ErrorHandlers = null };
+		}
+
 		// A retry after a rejected handler came back with ErrorHandlers null and the build passed,
 		// so an `on error` clause the step spelled out was silently dropped. The step's words are
 		// the contract: a clause in the text is a handler in the properties.
