@@ -100,6 +100,9 @@ This is the one that costs money. A mock is bound to a module **and a method nam
 - mock http post url:https://api.example.com/messages, call MockSend
 ```
 
+A mock that names no parameter (`mock output ask, call goal Answer`) answers every call to that method (since
+0.1.19.207; before that it matched nothing unless the step said `with empty parameters {}`).
+
 `post` binds `Post`. The moment the step changes to `post multipart form data` the method is
 `PostMultipartFormData`, the mock stops matching, and the development app talks to the live service
 with no warning at all. I found out because a message id in my database was in the provider's

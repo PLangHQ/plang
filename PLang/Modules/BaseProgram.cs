@@ -347,8 +347,8 @@ namespace PLang.Modules
 
 			foreach (var mockMethod in mockMethods)
 			{
-				if (mockMethod.Parameters == null) continue;
-				if (mockMethod.Parameters.Count == 0)
+				// a mock that names no parameters answers every call to the method
+				if (mockMethod.Parameters == null || mockMethod.Parameters.Count == 0)
 				{
 					mockMethod.GoalToCall.Parameters.AddOrReplace(parameterValues);
 					return engine.RunGoal(mockMethod.GoalToCall, goal, context);
