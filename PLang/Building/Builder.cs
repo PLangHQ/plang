@@ -1,5 +1,6 @@
 using LightInject;
 using Microsoft.Extensions.Logging;
+using Newtonsoft.Json.Linq;
 using PLang.Building.Model;
 using PLang.Building.Parsers;
 using PLang.Errors;
@@ -157,7 +158,10 @@ namespace PLang.Building
 				{
 					// A goal with a step named by --rebuild is still to be built, so it has to survive this
 					// filter: it runs before anything else asks whether the goal should be rebuilt.
-					goalsToBuild = goalsToBuild.Where(p => p.HasChanged || GoalBuilder.ShouldRebuild(p));
+					// So has one that calls a goal where it no longer is (moved to another file): the path is written again.
+					var goalPaths = goalParser.GetGoals().Concat(prParser.GetSystemGoals())
+						.Select(g => g.RelativePrPath.AdjustPathToOs()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+					goalsToBuild = goalsToBuild.Where(p => p.HasChanged || GoalBuilder.ShouldRebuild(p) || CallsMissingGoalPath(p, goalPaths));
 				}
 				// Goals do not feed each other either, so with --buildparallel they can go out together.
 				// Two exceptions stay sequential and are not a locking problem but a scoping one:
@@ -331,6 +335,15 @@ namespace PLang.Building
 		/// BUILD FAILED summary names the step. Returning it bare printed nothing of the kind, and a step left without
 		/// a .pr looked like a clean build.
 		/// </summary>
+		// True when a built step of the goal names a goal by a .pr path that no goal has.
+		private static bool CallsMissingGoalPath(Goal goal, HashSet<string> goalPaths)
+		{
+			return goal.GoalSteps.Any(step => step.PrFile is JObject pr && pr["Function"]?["Parameters"] is JArray parameters
+				&& parameters.Descendants().OfType<JProperty>().Any(property => property.Name == "Path"
+					&& property.Value.Type == JTokenType.String && property.Value.ToString().EndsWith(".pr", StringComparison.OrdinalIgnoreCase)
+					&& property.Parent?["Name"] != null && !goalPaths.Contains(property.Value.ToString().AdjustPathToOs())));
+		}
+
 		private List<IBuilderError> StopBuild(IBuilderError error, List<Goal> goals, Stopwatch stopwatch)
 		{
 			goalBuilder.AddToBuildErrors(error);

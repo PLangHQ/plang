@@ -480,6 +480,12 @@ Builder will continue on other steps but not this one ({step.Text.MaxLength(30, 
 				}
 
 				(var goalFound, var error) = GoalHelper.GetGoalPath(goalStep, goalToCall, goalParser.GetGoals(), prParser.GetSystemGoals());
+				// The path was written by an earlier build and the goal has moved since: the name says where it is now.
+				if (error != null && !string.IsNullOrEmpty(goalToCall.Path))
+				{
+					goalToCall.Path = null;
+					(goalFound, error) = GoalHelper.GetGoalPath(goalStep, goalToCall, goalParser.GetGoals(), prParser.GetSystemGoals());
+				}
 				if (error != null)
 				{
 					// A goal the step names that does not exist is a typo for the developer to fix. A name the step does not
