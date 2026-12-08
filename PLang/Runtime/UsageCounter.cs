@@ -6,11 +6,12 @@ namespace PLang.Runtime
 	/// <summary>
 	/// Counts the steps and goal runs of the app, e.g. to charge for a hosted app. On when plang is started with
 	/// --usage. Counted in memory and written about once a minute, and when the process ends, to
-	/// .db/plang/usage.sqlite, which the app reads (and only reads) as the datasource `usage`.
+	/// .db/plang/usage.sqlite, which the app reads (and only reads) as the datasource `plang/__usage__`, table usage.
 	/// </summary>
 	public static class UsageCounter
 	{
-		public const string DataSourceName = "usage";
+		// a reserved name, so an app's own datasource (e.g. one called usage) never stands in its way
+		public const string DataSourceName = "plang/__usage__";
 
 		public const string CreateTable = """
 			CREATE TABLE IF NOT EXISTS usage (
@@ -88,7 +89,16 @@ namespace PLang.Runtime
 			AppDomain.CurrentDomain.ProcessExit += (_, _) => Flush();
 		}
 
-		public static string DatabasePath(string rootDirectory) => Path.Join(rootDirectory, ".db", "plang", "usage.sqlite");
+		public static string DatabasePath(string rootDirectory) => Path.Join(rootDirectory, ".db", "plang", "__usage__.sqlite");
+
+		// 0.1.19.208-.210 called the file usage.sqlite; its counts move along. A build can have left the new file empty.
+		private static void TakeOverEarlierFile(string database)
+		{
+			var earlier = Path.Join(Path.GetDirectoryName(database), "usage.sqlite");
+			if (!File.Exists(earlier)) return;
+			if (File.Exists(database) && new FileInfo(database).Length > 0) return;
+			File.Move(earlier, database, overwrite: true);
+		}
 
 		/// <summary>Counts a step and times it until disposed. Null when nothing is counted.</summary>
 		public static Measure? Step(string rootDirectory, Goal goal, GoalStep step)
@@ -181,6 +191,7 @@ namespace PLang.Runtime
 		private static SqliteConnection Open(string database)
 		{
 			Directory.CreateDirectory(Path.GetDirectoryName(database)!);
+			TakeOverEarlierFile(database);
 			var connection = new SqliteConnection($"Data Source={database};Pooling=False");
 			connection.Open();
 			using var command = connection.CreateCommand();

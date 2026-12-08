@@ -357,8 +357,7 @@ regexToExtractDatabaseNameFromConnectionString: generate regex to extract the da
 			return statement;
 		}
 
-		// The built in datasource of what the app has run (UsageCounter). Read only, and an app's own datasource of the
-		// same name comes first.
+		// The built in datasource of what the app has run (UsageCounter), read only.
 		private DataSource GetUsageDataSource()
 		{
 			var database = UsageCounter.DatabasePath(fileSystem.RootDirectory);

@@ -67,7 +67,7 @@ Explore plang's features and capabilities:
     - **[Conditions](https://github.com/PLangHQ/plang/blob/main/Documentation/Conditions.md)**: Understanding `if` statements and conditional logic in plang.
     - **[Loops](https://github.com/PLangHQ/plang/blob/main/Documentation/Loops.md)**: Explore how to go through a list of data
     - **[Date & Time](https://github.com/PLangHQ/plang/blob/main/Documentation/Time.md)**: How you work with `%Now%`, the date and time of the system
-    - **[Usage counts](https://github.com/PLangHQ/plang/blob/main/Documentation/Usage.md)**: `--usage` counts executed steps and goal runs; read them from the datasource `usage`.
+    - **[Usage counts](https://github.com/PLangHQ/plang/blob/main/Documentation/Usage.md)**: `--usage` counts executed steps and goal runs; read them from the datasource `plang/__usage__`.
 - **Tutorials**
     Create a simple Todo app to get familiar with rules and ability of plang
     - **[1. Todo Webservice](https://github.com/PLangHQ/plang/blob/main/Documentation/Todo_webservice.md)**: Simple webservice. Learn how to setup webserver, api and database

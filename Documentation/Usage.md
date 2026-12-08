@@ -12,8 +12,8 @@ that is killed (`kill -9`, power, `stop process` on a plang app you started) los
 
 ## Reading them
 
-The built in datasource `usage` holds them. It is read with `select`, like any datasource, and cannot be written to.
-It has one table, `usage`:
+The built in datasource `plang/__usage__` holds them (since 0.1.19.211; .208-.210 called it `usage`). It is read with
+`select`, like any datasource, and cannot be written to. It has one table, `usage`:
 
 | column | what |
 |---|---|
@@ -31,8 +31,8 @@ together: the goal run's time already holds its steps'. To price time, use the s
 count anything twice. A step or goal still running when the app stops has been counted but not timed.
 
 ```plang
-- select path, sum(steps) as steps, sum(runs) as runs from usage where hour >= %since% group by path, ds: "usage", write to %perGoal%
-- select sum(steps) as steps from usage where path like '/api/%', ds: "usage", write to %api%
+- select path, sum(steps) as steps, sum(runs) as runs from usage where hour >= %since% group by path, ds: "plang/__usage__", write to %perGoal%
+- select sum(steps) as steps from usage where path like '/api/%', ds: "plang/__usage__", write to %api%
 ```
 
 ## What counts
@@ -43,5 +43,6 @@ count anything twice. A step or goal still running when the app stops has been c
 - Only the app's own goals: plang's system goals and `plang build` are not counted. Steps that read the counts are
   counted too, when the app that reads them runs with `--usage`.
 
-The file is `.db/plang/usage.sqlite` in the app. Whoever controls the app's files can change it: to charge someone who
+The file is `.db/plang/__usage__.sqlite` in the app (a `usage.sqlite` of .208-.210 is renamed to it the first time it is
+used). Whoever controls the app's files can change it: to charge someone who
 does, collect the numbers from outside the app as they come.
