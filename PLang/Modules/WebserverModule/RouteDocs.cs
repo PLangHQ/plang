@@ -77,13 +77,15 @@ To check whether it is done, run the signed request in step 4. If it answers wit
 KEY={{KEY}}
 psign() {  # psign METHOD URL [BODY]
   local METHOD="$1" URL="$2" BODY="$3"
-  local PUB NONCE CREATED DATA HASH MSG TMP SIG SIGNED
+  local PUB NONCE CREATED DATA HASH MSG TMP SIG SIGNED FILE
   PUB=$(openssl pkey -in "$KEY" -pubout -outform DER | tail -c 32 | base64 | tr -d '\n')
   NONCE=$( (uuidgen 2>/dev/null || cat /proc/sys/kernel/random/uuid) | tr 'A-Z' 'a-z')
   CREATED=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
   DATA=null
   if [ -n "$BODY" ]; then
-    HASH=$(printf '%s' "$BODY" | openssl dgst -sha256 -hex | sed 's/^.*= //')
+    # the body is signed and sent from a file: as an argument, curl on Windows changes non-ASCII letters
+    FILE=$(mktemp); printf '%s' "$BODY" > "$FILE"
+    HASH=$(openssl dgst -sha256 -hex < "$FILE" | sed 's/^.*= //')
     DATA="{\"type\":\"sha256\",\"format\":\"json\",\"hash\":\"$HASH\"}"
   fi
   MSG="{\"type\":\"Ed25519\",\"nonce\":\"$NONCE\",\"created\":\"$CREATED\",\"expires\":null,\"name\":null,\"data\":$DATA,\"contracts\":[\"C0\"],\"headers\":null,\"parent\":null,\"identity\":\"$PUB\",\"signature\":null}"
@@ -91,7 +93,7 @@ psign() {  # psign METHOD URL [BODY]
   SIG=$(openssl pkeyutl -sign -inkey "$KEY" -rawin -in "$TMP" | base64 | tr -d '\n'); rm -f "$TMP"
   SIGNED="${MSG/\"signature\":null/\"signature\":\"$SIG\"}"
   if [ -n "$BODY" ]; then
-    curl -sS -X "$METHOD" -H "X-Signature: $SIGNED" -H "Content-Type: application/json" --data-binary "$BODY" "$URL"
+    curl -sS -X "$METHOD" -H "X-Signature: $SIGNED" -H "Content-Type: application/json" --data-binary @"$FILE" "$URL"; rm -f "$FILE"
   else
     curl -sS -X "$METHOD" -H "X-Signature: $SIGNED" "$URL"
   fi

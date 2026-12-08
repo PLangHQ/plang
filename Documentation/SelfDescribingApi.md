@@ -137,14 +137,15 @@ PUB=$(openssl pkey -in $KEY -pubout -outform DER | tail -c 32 | base64 -w0)
 NONCE=$(cat /proc/sys/kernel/random/uuid)
 CREATED=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
 DATA=null     # for a request with a body:
-# HASH=$(printf '%s' "$BODY" | openssl dgst -sha256 -hex | sed 's/^.*= //')
+# printf '%s' "$BODY" > body.json    # send the file: as an argument, curl on Windows changes non-ASCII letters
+# HASH=$(openssl dgst -sha256 -hex < body.json | sed 's/^.*= //')
 # DATA="{\"type\":\"sha256\",\"format\":\"json\",\"hash\":\"$HASH\"}"
 MSG="{\"type\":\"Ed25519\",\"nonce\":\"$NONCE\",\"created\":\"$CREATED\",\"expires\":null,\"name\":null,\"data\":$DATA,\"contracts\":[\"C0\"],\"headers\":null,\"parent\":null,\"identity\":\"$PUB\",\"signature\":null}"
 TMP=$(mktemp); printf '%s' "$MSG" > $TMP
 SIG=$(openssl pkeyutl -sign -inkey $KEY -rawin -in $TMP | base64 -w0); rm -f $TMP
 SIGNED="${MSG/\"signature\":null/\"signature\":\"$SIG\"}"
 curl -sS -H "X-Signature: $SIGNED" "https://app.example/admin?"
-# with a JSON body: curl -sS -X POST -H "X-Signature: $SIGNED" -H "Content-Type: application/json" --data-binary "$BODY" "https://app.example/..."
+# with a JSON body: curl -sS -X POST -H "X-Signature: $SIGNED" -H "Content-Type: application/json" --data-binary @body.json "https://app.example/..."
 # without the Content-Type, curl sends it as a form and %request.body.x% is empty
 ```
 
