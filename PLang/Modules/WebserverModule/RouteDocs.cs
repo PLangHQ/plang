@@ -36,9 +36,14 @@ namespace PLang.Modules.WebserverModule
 
 		// What an assistant with no key reads when it asks for the documentation. It shows no routes, only how to
 		// make a key, get it registered and sign requests, so it is safe to give to anyone.
-		public static string ConnectInstructions(string baseUrl)
+		// The key file is named after the domain, so someone with keys for several apps does not mix them up.
+		public static string ConnectInstructions(string baseUrl, string host)
 		{
-			return ConnectText.Replace("{{BASE}}", baseUrl);
+			// The host comes from the request and ends up in a file name in shell commands.
+			var name = new string(host.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) || c == '.' || c == '-' ? c : '-').ToArray());
+			if (name.Trim('.', '-').Length == 0) name = "app";
+
+			return ConnectText.Replace("{{BASE}}", baseUrl).Replace("{{KEY}}", $"~/.plang-app/{name}.pem");
 		}
 
 		private const string ConnectText = """
@@ -52,11 +57,13 @@ You need OpenSSL 3 (`openssl version` should say OpenSSL 3, not LibreSSL; on a M
 
 ```bash
 mkdir -p ~/.plang-app
-[ -f ~/.plang-app/key.pem ] || { openssl genpkey -algorithm ed25519 -out ~/.plang-app/key.pem && chmod 600 ~/.plang-app/key.pem; }
-openssl pkey -in ~/.plang-app/key.pem -pubout -outform DER | tail -c 32 | base64 | tr -d '\n'; echo
+[ -f {{KEY}} ] || { openssl genpkey -algorithm ed25519 -out {{KEY}} && chmod 600 {{KEY}}; }
+openssl pkey -in {{KEY}} -pubout -outform DER | tail -c 32 | base64 | tr -d '\n'; echo
 ```
 
 The key is only made if it does not exist yet, so an existing key is never overwritten. The last line prints your public key. It is safe to share.
+
+If you have a `~/.plang-app/key.pem` that is already registered with this app, do not make a new key: copy it first with `cp ~/.plang-app/key.pem {{KEY}}`, then run the lines above.
 
 ## 2. Get the key registered
 
@@ -67,7 +74,7 @@ To check whether it is done, run the signed request in step 4. If it answers wit
 ## 3. Sign every request
 
 ```bash
-KEY=~/.plang-app/key.pem
+KEY={{KEY}}
 psign() {  # psign METHOD URL [BODY]
   local METHOD="$1" URL="$2" BODY="$3"
   local PUB NONCE CREATED DATA HASH MSG TMP SIG SIGNED

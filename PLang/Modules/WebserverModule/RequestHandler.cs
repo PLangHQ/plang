@@ -80,7 +80,7 @@ namespace PLang.Modules.WebserverModule
 					{
 						httpContext.Response.StatusCode = 401;
 					httpContext.Response.ContentType = "text/markdown; charset=utf-8";
-					await httpContext.Response.WriteAsync(RouteDocs.ConnectInstructions($"{request.Scheme}://{request.Host}"));
+					await httpContext.Response.WriteAsync(RouteDocs.ConnectInstructions($"{request.Scheme}://{request.Host}", request.Host.Host));
 					return (false, null, new ErrorHandled(new UnauthorizedError("Route documentation requires a signed request (X-Signature).")));
 					}
 

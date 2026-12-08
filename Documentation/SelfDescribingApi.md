@@ -125,10 +125,13 @@ PLang already signs requests with Ed25519 and verifies them on the server (`PLan
 * Mapping a key to a person is up to the app. In the app this was tested on, an identities table has a `userId` column, and setting it for the public key gives the caller that user's rights, the same as in the browser.
 * Binding the body: put `"data":{"type":"sha256","format":"json","hash":"<lowercase hex sha256 of the raw body bytes>"}` in the signed message instead of `null`. The server reads the hash type from the signature (`Data.Type`), and the Cryptographic module's `Hash` supports `keccak256` and `sha256`, so a client does not need Keccak256. Tested: the untouched body is accepted (200), a body changed after signing is rejected (400, "Data does not match in value to received signature"). A request signed with `"data":null` is accepted without checking the body, so a server that allows writes from outside should refuse a write whose signature has no `data`.
 
+An unsigned `GET /?` answers with these steps ("Connecting to this app"), with the key file named after the domain of
+the request, `~/.plang-app/<domain>.pem` (since 0.1.19.205; before that `~/.plang-app/key.pem`).
+
 Recipe (works with OpenSSL 3.0; `-rawin` needs a file, not a pipe, in 3.0):
 
 ```bash
-KEY=~/.myapp/key.pem
+KEY=~/.plang-app/app.example.pem   # named after the app's domain
 [ -f $KEY ] || { mkdir -p $(dirname $KEY); openssl genpkey -algorithm ed25519 -out $KEY; chmod 600 $KEY; }
 PUB=$(openssl pkey -in $KEY -pubout -outform DER | tail -c 32 | base64 -w0)
 NONCE=$(cat /proc/sys/kernel/random/uuid)
