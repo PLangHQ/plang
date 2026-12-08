@@ -40,6 +40,14 @@ Setup
 
 Nothing is created up front. The first step that uses `users/5` creates `.db/users/5/data.sqlite` and runs `SetupUser` on it.
 
+Do not call the setup file yourself. `call goal /Setup/SetupUser` fails at its second step with
+`Could not load all variables. variable0 is empty`. To have the database ready at a given moment, for example at sign in,
+run any step that uses it:
+
+```plang
+- select count(*) from orders, ds: "users/%userId%", write to %count%
+```
+
 ## 3. Using it in a step
 
 Name the datasource in every step that uses it, with `ds:`:
