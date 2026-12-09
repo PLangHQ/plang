@@ -18,6 +18,7 @@
 		public static readonly string Step = "!Step";
 		public static readonly string StepIndex = "!StepIndex";
 		public static readonly string StrictBuild = "!StrictBuild";
+		public static readonly string DryRun = "!DryRun";
 		public static readonly string Instruction = "!Instruction";
 		public static readonly string CallingInstruction = "!CallingInstruction";
 		public static readonly string Event = "!Event";

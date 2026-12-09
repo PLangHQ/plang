@@ -21,7 +21,30 @@ plang build --llmservice=openai              whole app
 plang build --goal=admin/crm/Vendor.goal     one file
 plang build --rebuild=Start.goal:12          the step on line 12 again, asking the llm anew
 plang build --buildparallel=6                steps and goals at once, default 6
+plang build --dry-run                        what a build would build and why, builds nothing
 ```
+
+## What would a build do: `--dry-run`
+
+Since 0.1.19.216. `plang build --dry-run` reads the goal files and the `.pr` files that are there, the way a build
+decides what to build, and says which steps it would build and why. It writes nothing to `.build`, asks no llm and
+costs nothing. It works with `--goal=` (`plang build --dry-run --goal=/Checkout.goal`) and `--rebuild=`.
+
+```
+Dry run: 2 of 120 steps in 1 of 40 goals would be built.
+/Checkout.goal - Checkout
+  line 7: `get https://api.example.com/rates` step text changed, or a new step
+  line 9: `write out %total%` the function no longer fits its module: ...
+```
+
+The reasons: no `.pr` (the goal or the step has not been built), the step text changed or the step is new, the step
+moved to another line, the `.pr` is not valid or its function no longer fits its module (a newer runtime), the C# file
+of a `run File.cs` step changed, a step calls a goal that is in another file now, `--rebuild` names the step, and a goal
+whose text changed with no step changed.
+
+The exit code is 0 when there is nothing to build and 1 when there is, so it can gate a deploy: a server that has
+`.build` built beforehand can check it is current. What a build only finds out while it builds is not in it: a step
+whose sql no longer fits the database, or that fails when the llm builds it, builds and then fails.
 
 A step keeps what it was built as until its text changes, also on a newer runtime. `--rebuild=<goal file>:<line>`
 builds one step again and skips the llm cache for it, e.g. after a fix in the builder, or when the build answer was

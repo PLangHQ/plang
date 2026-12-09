@@ -290,6 +290,12 @@ namespace PLang
 				if (goalError != null) return goalError;
 
 				this.builder = container.GetInstance<IBuilder>();
+				if (AppContext.TryGetSwitch(ReservedKeywords.DryRun, out var dryRun) && dryRun)
+				{
+					// Exit code 1 when a build has something to build, so `plang build --dry-run` can gate a deploy.
+					var toBuild = builder.DryRun(goalPaths);
+					return toBuild.Count == 0 ? null : new Error($"Dry run: {toBuild.Count(p => p.Step != null)} steps in {toBuild.Select(p => p.Goal).Distinct().Count()} goals would be built.", Key: "BuildNeeded", StatusCode: 409);
+				}
 				var errors = await builder.Start(container, context, goalPaths, withSetupGoals: true);
 				if (errors != null && errors.Count > 0)
 				{

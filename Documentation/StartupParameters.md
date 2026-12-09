@@ -59,6 +59,8 @@ Plang supports several optional parameters that enhance its functionality and de
   `/var/lib/plang` when it can write there and `~/.local/share/plang` otherwise; see
   [Running on a server](RunningOnAServer.md#the-shared-folder).
 
+- **`--dry-run`**: With `build`, says which steps a build would build and why, and builds nothing. Exit code 1 when
+  something is to be built, 0 when not: `plang build --dry-run`. More in [Building.md](Building.md).
 - **`--strictbuild`**: Ensures that every line number in goal files matches exactly. If they do not match, the step is rebuilt.
 
 - **`--buildparallel`**: Builds goals, and the steps inside a goal, at the same time instead of one after another. **This is on by default at 6**, so you do not need the flag. Pass a number to change it, `--buildparallel=10`, or `--buildparallel=1` to go back to building one step at a time, which is what an llm account with a tight rate limit wants.

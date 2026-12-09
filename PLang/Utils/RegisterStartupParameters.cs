@@ -45,6 +45,11 @@ namespace PLang.Utils
 			{
 				AppContext.SetSwitch(ReservedKeywords.StrictBuild, true);
 			}
+			// `plang build --dry-run` says what a build would build and why, and builds nothing.
+			if (args.Any(p => p.Equals("--dry-run", StringComparison.OrdinalIgnoreCase)))
+			{
+				AppContext.SetSwitch(ReservedKeywords.DryRun, true);
+			}
 			var detailerror = args.FirstOrDefault(p => p == "--detailerror") != null;
 			if (detailerror) 
 			{

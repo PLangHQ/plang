@@ -24,6 +24,7 @@ namespace PLang.Building
 	public interface IBuilder
 	{
 		Task<List<IBuilderError>?> Start(IServiceContainer container, PLangContext context, IReadOnlyCollection<string>? absoluteGoalPaths = null, bool withSetupGoals = false);
+		List<StepToBuild> DryRun(IReadOnlyCollection<string>? absoluteGoalPaths = null);
 	}
 	public class Builder : IBuilder
 	{
@@ -39,13 +40,15 @@ namespace PLang.Building
 		private readonly IEngine engine;
 		private readonly PLangAppContext appContext;
 		private readonly IBuilderDeciderReport deciderReport;
+		private readonly MethodHelper methodHelper;
 
 		public Builder(ILogger logger, IPLangFileSystem fileSystem, ISettings settings, IGoalBuilder goalBuilder,
 			IEventBuilder eventBuilder, IEventRuntime eventRuntime,
-			PrParser prParser, IErrorHandlerFactory exceptionHandlerFactory, 
-			IGoalParser goalParser, IEngine engine, PLangAppContext appContext, IBuilderDeciderReport deciderReport)
+			PrParser prParser, IErrorHandlerFactory exceptionHandlerFactory,
+			IGoalParser goalParser, IEngine engine, PLangAppContext appContext, IBuilderDeciderReport deciderReport,
+			MethodHelper methodHelper)
 		{
-
+			this.methodHelper = methodHelper;
 			this.fileSystem = fileSystem;
 			this.logger = logger;
 			this.settings = settings;
@@ -338,10 +341,34 @@ namespace PLang.Building
 		// True when a built step of the goal names a goal by a .pr path that no goal has.
 		private static bool CallsMissingGoalPath(Goal goal, HashSet<string> goalPaths)
 		{
-			return goal.GoalSteps.Any(step => step.PrFile is JObject pr && pr["Function"]?["Parameters"] is JArray parameters
-				&& parameters.Descendants().OfType<JProperty>().Any(property => property.Name == "Path"
-					&& property.Value.Type == JTokenType.String && property.Value.ToString().EndsWith(".pr", StringComparison.OrdinalIgnoreCase)
-					&& property.Parent?["Name"] != null && !goalPaths.Contains(property.Value.ToString().AdjustPathToOs())));
+			return goal.GoalSteps.Any(step => BuildDryRun.CallsMissingGoalPath(step, goalPaths));
+		}
+
+		/// <summary>
+		/// `plang build --dry-run`: the steps a build would build and why, found without writing anything or asking the llm.
+		/// A goal path names what to check, as for a build.
+		/// </summary>
+		public List<StepToBuild> DryRun(IReadOnlyCollection<string>? absoluteGoalPaths = null)
+		{
+			bool targeted = absoluteGoalPaths != null && absoluteGoalPaths.Count > 0;
+			var goals = goalParser.GetGoalFilesToBuild(force: targeted);
+			if (targeted)
+			{
+				var wanted = new HashSet<string>(absoluteGoalPaths!, StringComparer.OrdinalIgnoreCase);
+				goals = goals.Where(p => wanted.Contains(p.AbsoluteGoalPath)).ToList();
+			}
+
+			if (AppContext.GetData("rebuild") is IReadOnlyList<string> rebuildTargets)
+			{
+				var rebuildError = GoalBuilder.ResolveRebuildSteps(rebuildTargets, goals, fileSystem);
+				if (rebuildError != null) throw new BuilderException(rebuildError.Message);
+			}
+
+			var goalPaths = goalParser.GetGoals().Concat(prParser.GetSystemGoals())
+				.Select(g => g.RelativePrPath.AdjustPathToOs()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+			var toBuild = new BuildDryRun(fileSystem, methodHelper).Check(goals, goalPaths);
+			BuildDryRun.Report(logger, toBuild, goals);
+			return toBuild;
 		}
 
 		private List<IBuilderError> StopBuild(IBuilderError error, List<Goal> goals, Stopwatch stopwatch)
