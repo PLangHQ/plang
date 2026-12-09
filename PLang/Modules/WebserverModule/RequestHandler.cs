@@ -282,7 +282,7 @@ namespace PLang.Modules.WebserverModule
 			if (maxContentLength == 0) maxContentLength = webserverInfo.DefaultRequestProperties?.MaxContentLengthInBytes ?? 1024 * 16;
 			if (request.ContentLength > maxContentLength)
 			{
-				return new Error($"Content sent to server is to big. Max {maxContentLength} bytes", StatusCode: 413);
+				return new Error($"Content sent to server is to big. Max {maxContentLength} bytes, got {request.ContentLength} - {request.Path} | {request.Method}", StatusCode: 413);
 			}
 
 
