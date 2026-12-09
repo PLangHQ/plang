@@ -238,6 +238,9 @@ public class MethodHelper
 		{
 			if (!property.CanRead || property.GetIndexParameters().Length > 0) continue;
 			if (property.GetCustomAttributes().Any(a => a.GetType().Name == "LlmIgnoreAttribute")) continue;
+			// The builder sets the Instruction of a function it is given (IGenericFunction marks it as no part of the .pr), so
+			// a built .pr never holds it.
+			if (property.Name == nameof(PLang.Modules.BaseBuilder.IGenericFunction.Instruction) && typeof(PLang.Modules.BaseBuilder.IGenericFunction).IsAssignableFrom(type)) continue;
 
 			object? memberValue;
 			try
