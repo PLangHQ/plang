@@ -103,6 +103,7 @@ namespace PLang.Runtime
 
 		/// <summary>The %!app.name% variables are written as `name` here: they live as long as the app.</summary>
 		public const string AppVariable = "!app";
+		public const string EnvVariable = "!env";
 
 		/// <summary>
 		/// True for the memory stack of the app's variables (%!app.name%, held by the root engine). The app owns a value
@@ -421,6 +422,7 @@ namespace PLang.Runtime
 
 			var keyPath = GetKeyPath(variableName);
 			if (keyPath.VariableName.Equals(AppVariable, StringComparison.OrdinalIgnoreCase)) return GetFromApp(keyPath, initiate);
+			if (keyPath.VariableName.Equals(EnvVariable, StringComparison.OrdinalIgnoreCase)) return GetFromEnvironment(keyPath, initiate);
 
 			var objectValue = GetFromVariables(keyPath);
 			if (objectValue != null) return objectValue;
@@ -469,6 +471,53 @@ namespace PLang.Runtime
 			if (end < 0) return ov;
 			return ov.GetObjectValue(path[end..].TrimStart('.'), memoryStack: this);
 		}
+
+		/// <summary>
+		/// %!env.NAME% is the environment variable NAME, matched without regard to case. One that is not set is empty. A
+		/// value that is json is read like any variable, so %!env.NAME.member% reaches into it. A value can be a key, so
+		/// it, and every text in it, is hidden wherever an error, the log or an llm request would show it.
+		/// </summary>
+		private ObjectValue GetFromEnvironment(KeyPath keyPath, bool initiate)
+		{
+			var path = keyPath.Path?.TrimStart('.');
+			if (string.IsNullOrEmpty(path)) return ObjectValue.Nullable(keyPath.FullPath, initiate);
+
+			int end = path.IndexOfAny(['.', '[', '!']);
+			string name = end < 0 ? path : path[..end];
+			var text = ReadEnvironmentVariable(name);
+			if (string.IsNullOrEmpty(text)) return ObjectValue.Nullable(keyPath.FullPath, initiate);
+
+			object value = text;
+			SensitiveValues.AddSecret(text);
+			if (JsonHelper.IsJson(text))
+			{
+				var token = JToken.Parse(text);
+				foreach (var leaf in token.SelectTokens("$..*").OfType<JValue>().Where(p => p.Type == JTokenType.String))
+				{
+					SensitiveValues.AddSecret(leaf.Value?.ToString());
+				}
+				value = token;
+			}
+
+			var ov = new ObjectValue(keyPath.VariableName + "." + name, value);
+			if (end < 0) return ov;
+			return ov.GetObjectValue(path[end..].TrimStart('.'), memoryStack: this);
+		}
+
+		private static string? ReadEnvironmentVariable(string name)
+		{
+			var value = Environment.GetEnvironmentVariable(name);
+			if (value != null) return value;
+
+			foreach (System.Collections.DictionaryEntry entry in Environment.GetEnvironmentVariables())
+			{
+				if (string.Equals(entry.Key.ToString(), name, StringComparison.OrdinalIgnoreCase)) return entry.Value?.ToString();
+			}
+			return null;
+		}
+
+		/// <summary>True for %!env.NAME%, which can be read and never written.</summary>
+		public static bool IsEnvironmentVariable(string key) => key.StartsWith(EnvVariable + ".", StringComparison.OrdinalIgnoreCase);
 
 		/// <summary>The name in the app's memory stack that a write to %!app.name% goes to, or null when it is not one.</summary>
 		public static string? AppVariableName(string key)
@@ -1162,6 +1211,11 @@ namespace PLang.Runtime
 			if (key.ToLower() == "!memorystack")
 			{
 				throw new Exception($"{key} is reserved. You must choose another variable name");
+			}
+
+			if (IsEnvironmentVariable(key))
+			{
+				throw new ExceptionWrapper(new Error($"%{key}% is an environment variable and can only be read.", StatusCode: 500));
 			}
 
 			if (value == null && !key.Contains("."))

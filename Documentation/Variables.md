@@ -57,6 +57,27 @@ In this example:
 - The `if` statement checks if `%isValid%` is true. If it is, it calls the `WriteOutIsValid` goal.
 - The `WriteOutIsValid` goal writes out the value of `%isValid%`, which is `true`.
 
+## Environment variables: `%!env.NAME%`
+
+Since 0.1.19.212. `%!env.NAME%` is the environment variable NAME of the process the app runs in, the way `%!app.name%`
+is a variable of the app.
+
+```plang
+Start
+- connect to iroh peer %!env.SECRETS_ENDPOINT%, on incoming call Deny
+- write out "machine %!env.MACHINE.name%"
+```
+
+- **Not set is empty**, like a variable that has no value. A step that needs a value fails on it, so there is nothing to
+  check first.
+- **Read only.** `set %!env.NAME% = ...` is an error.
+- **The name is matched without regard to case**: `%!env.machine%` finds `MACHINE`.
+- **A value that is json is read like any variable**: with `MACHINE={"name":"box1"}`, `%!env.MACHINE.name%` is `box1`.
+  Any other value is the plain text.
+- **The value is hidden in errors, the log and requests to the llm** (shown as `****`), since an environment variable
+  often holds a key. What the app writes out, to a file or sends over http, is its own output and gets the value.
+- There is no `%!env%` for all of them.
+
 ## Loops
 
 Loops allow you to repeat a set of instructions for each item in a collection. When using loops in Plang, a new variable `%item%` is created to represent the current item in the loop. You can read more about loops in the [Loops documentation](./Loops.md).
