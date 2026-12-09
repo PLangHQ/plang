@@ -5,7 +5,7 @@ namespace PLang.Utils
 	/// <summary>
 	/// Values that must never be shown: what %Settings.X% gave (an api key, a token) and what a step marked as sensitive.
 	/// The value itself is kept, not the variable that held it, so a copy (`set %t% = %Settings.Token%`) or a value built
-	/// from it (`"Bearer %t%"`) is hidden too. Modules get the real value; text that goes out to be read (an error and
+	/// from it (`"key=%t%"`) is hidden too. Modules get the real value; text that goes out to be read (an error and
 	/// its variables, the log, a request to the llm) is passed through Redact, which shows **** and the last 4 characters.
 	/// What the app writes out (write out, render, files, http) is its own output and gets the value as it is.
 	/// Values shorter than 6 characters are not kept: hiding them would hide ordinary words and numbers.

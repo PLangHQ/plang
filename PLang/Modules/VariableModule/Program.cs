@@ -330,7 +330,7 @@ namespace PLang.Modules.VariableModule
 		public async Task SetStringVariable(
 			[Description("The variable being set: the name on the LEFT of the =, e.g. target in `set %target% = \"/%path%\"`. Never the value on the right")] [HandlesVariable] string key,
 			[Description("What the variable is set to: everything on the RIGHT of the =, with the wrapping quotes dropped, e.g. /%path% in `set %target% = \"/%path%\"`")] [HandlesVariable] string? value = null, [Description("true only when the step says the value is url encoded and should be decoded. false is the normal case")] bool urlDecode = false, [Description("true only when the step says the value is html encoded and should be decoded. false is the normal case")] bool htmlDecode = false, [Description("true only when the step asks for a %variable% written in the value to be kept as literal text instead of being replaced with its value. false is the normal case")] bool doNotLoadVariablesInValue = false, [Description("A fallback, used only when the step itself states one, e.g. `set %x% = %y%, default is 10` or `%y% ?? 10`. When the step just assigns a value, this stays unset: the value belongs to the value parameter, not here")] [HandlesVariable] string? defaultValue = null,
-			[Description("true only when the step says `as sensitive`, e.g. `set %token% = \"Bearer %t%\" as sensitive`: the value is never shown in an error, the log or an llm request. false is the normal case")] bool sensitive = false)
+			[Description("true only when the step says `as sensitive`, e.g. `set %secret% = %value% as sensitive`: the value is never shown in an error, the log or an llm request. false is the normal case")] bool sensitive = false)
 		{
 			if (value == null) value = defaultValue;
 
