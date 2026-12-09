@@ -98,7 +98,7 @@ Write `%Settings.X%` in the step that uses it. Never copy it into a variable fir
 
 When that step fails, the error shows the step as written, `Bearer %Settings.ApiToken%`, and never the value.
 
-A setting's value is **sensitive**: wherever it is copied to (`set %token% = %Settings.ApiToken%`, `"key=%token%"`), it is
+A setting's value is **sensitive**: wherever it is copied to (`set %token% = %Settings.ApiToken%`, `"Bearer %token%"`), it is
 hidden as `****` and the last 4 characters (`****` when shorter than 12) in an error (`%!error%`, "Variables in step"), the log
 and a request to the llm. Modules get the real value. Mark any other value the same way with `as sensitive`:
 
