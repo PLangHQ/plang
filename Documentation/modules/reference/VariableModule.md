@@ -342,7 +342,7 @@ Set one variable to a text value written in single/double quotes in the step, e.
 - `htmlDecode` *Boolean*, default `False` — true only when the step says the value is html encoded and should be decoded. false is the normal case
 - `doNotLoadVariablesInValue` *Boolean*, default `False` — true only when the step asks for a %variable% written in the value to be kept as literal text instead of being replaced with its value. false is the normal case
 - `defaultValue` *String*, default `null` — A fallback, used only when the step itself states one, e.g. `set %x% = %y%, default is 10` or `%y% ?? 10`. When the step just assigns a value, this stays unset: the value belongs to the value parameter, not here
-- `sensitive` *Boolean*, default `False` — true only when the step says `as sensitive`, e.g. `set %secret% = %value% as sensitive`: the value is never shown in an error, the log or an llm request. false is the normal case
+- `sensitive` *Boolean*, default `False` — true only when the step says `as sensitive`, e.g. `set %token% = "Bearer %t%" as sensitive`: the value is never shown in an error, the log or an llm request. false is the normal case
 
 ### SetValueAndStore
 
