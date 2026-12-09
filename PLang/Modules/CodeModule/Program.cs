@@ -156,6 +156,8 @@ namespace PLang.Modules.CodeModule
 			return result;
 		}
 
+		[Description("Run a C# file you wrote, instead of having code generated. The first method of the first class runs. Variables in the step map to its parameters by name, the return value goes to the variable in 'write to'. The file is compiled at build into a .dll next to it; the .dll must be deployed with .build. A run makes no llm call.")]
+		[Example("run Ipv6.cs with %ip%, write to %full%", "implementation=\"Ipv6.cs\", ip=\"%ip%\", write to %full%")]
 		public async Task<(object?, IError?)> RunFileCode([HandlesVariable] FileCodeImplementationResponse implementation)
 		{
 			if (implementation == null) return (null, new BuilderError("Could not map the instruction file"));
