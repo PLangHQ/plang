@@ -75,6 +75,8 @@ namespace PLang.Modules.CodeModule
 			return await MakeCode(step, error, errorCount);
 
 		}
+		private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> compilations = new(StringComparer.Ordinal);
+
 		public async Task<(Instruction? Instruction, IBuilderError? Error)> PrepareStep(GoalStep step)
 		{
 			var file = programFactory.GetProgram<FileModule.Program>(step);
@@ -232,13 +234,23 @@ This would map the user statement to the parameter 'content' of the code and hav
 				ReturnValues: codeParams.ReturnValues
 			);
 
-			if (!fileSystem.File.Exists(csharpFilePath.Replace(".cs", ".dll")))
+			// Steps are built side by side and several may run the same file: one compiles it, the others wait for it.
+			var compiling = compilations.GetOrAdd(csharpFilePath, _ => new SemaphoreSlim(1, 1));
+			await compiling.WaitAsync();
+			try
 			{
-				var compiler = new CSharpCompiler(fileSystem, prParser, logger);
-				var dllName = compiler.GetPreviousBuildDllNamesToExclude(step);			
+				if (!fileSystem.File.Exists(csharpFilePath.Replace(".cs", ".dll")))
+				{
+					var compiler = new CSharpCompiler(fileSystem, prParser, logger);
+					var dllName = compiler.GetPreviousBuildDllNamesToExclude(step);
 
-				var error = await compiler.BuildFile(c, step, memoryStack);
-				if (error != null) return (null, error);
+					var error = await compiler.BuildFile(c, step, memoryStack);
+					if (error != null) return (null, error);
+				}
+			}
+			finally
+			{
+				compiling.Release();
 			}
 
 			List<Parameter> parameters = new List<Parameter>();

@@ -572,6 +572,13 @@ long {variableName} = 0;
 				}
 			}
 
+			// A library that came with plang is not loaded before something uses it. When the code names one, those that
+			// are not loaded are referenced too; otherwise the references are the loaded ones only.
+			if (compilation.GetDiagnostics().Any(d => d.Id is "CS0246" or "CS0234"))
+			{
+				compilation = compilation.AddReferences(NotLoadedAssemblies());
+			}
+
 			string dllFile = file.FileName.Replace(".cs", ".dll");
 			if (fileSystem.File.Exists(dllFile))
 			{
@@ -603,6 +610,28 @@ long {variableName} = 0;
 		}
 
 
+
+		/// <summary>The libraries beside plang and of .NET that are not loaded, one per name, those beside plang first.</summary>
+		private static IEnumerable<MetadataReference> NotLoadedAssemblies()
+		{
+			var names = new HashSet<string>(AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetName().Name!), StringComparer.OrdinalIgnoreCase);
+			foreach (var folder in new[] { AppContext.BaseDirectory, RuntimeEnvironment.GetRuntimeDirectory() })
+			{
+				foreach (var path in System.IO.Directory.GetFiles(folder, "*.dll"))
+				{
+					string? name;
+					try
+					{
+						name = AssemblyName.GetAssemblyName(path).Name;
+					}
+					catch (BadImageFormatException)
+					{
+						continue; // a native library
+					}
+					if (name != null && names.Add(name)) yield return MetadataReference.CreateFromFile(path);
+				}
+			}
+		}
 
 		public CSharpCompilation AddDefaultReferences(CSharpCompilation compilation)
 		{
