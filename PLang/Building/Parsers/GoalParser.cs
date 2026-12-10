@@ -84,9 +84,23 @@ namespace PLang.Building.Parsers
 					string[] above = [.. folder.Above, folder.Path];
 					if (link != null && above.Any(a => PathHelper.IsSameOrInside(a, link))) continue;
 
+					if (IsAnotherApp(subFolder, root))
+					{
+						logger.LogWarning("{Folder} has its own .build, so it is an app of its own and is not built here", subFolder);
+						continue;
+					}
+
 					folders.Enqueue((subFolder, above));
 				}
 			}
+		}
+
+		// A folder that was built by itself, and never as a part of this app, is an app of its own. One this app has
+		// built before stays its own, also when someone has since run a build in it.
+		private static bool IsAnotherApp(string folder, string root)
+		{
+			var relative = folder.Substring(root.TrimEnd(Path.DirectorySeparatorChar).Length).TrimStart(Path.DirectorySeparatorChar);
+			return System.IO.Directory.Exists(Path.Join(folder, ".build")) && !System.IO.Directory.Exists(Path.Join(root, ".build", relative));
 		}
 
 		// What the OS puts under "/" itself holds no files of an app, and some of it never ends.

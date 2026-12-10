@@ -787,9 +787,7 @@ Builder will continue on other steps but not this one: ({step.Text}).
 		// the contract: a clause in the text is a handler in the properties.
 		if (canHaveErrorHandling)
 		{
-			// `on error line call X` (start process) is a parameter of the step, not an error handler; quoted text is a value.
-			var text = Regex.Replace(step.Text, "\"[^\"]*\"|'[^']*'", "\"\"");
-			int clauses = Regex.Matches(text, @"\bon\s+error\b(?!\s+lines?\b)", RegexOptions.IgnoreCase).Count;
+			int clauses = CountOnErrorClauses(step.Text);
 			int handlers = stepProperties.ErrorHandlers?.Count ?? 0;
 			if (clauses > handlers)
 			{
@@ -997,7 +995,19 @@ Builder will continue on other steps but not this one: ({step.Text}).
 			canBeAsync = attribute.CanBeAsync;
 		}
 
+		// A method such as throw is not given error handlers the step does not ask for. One the step does write,
+		// `throw error "x"` with `on error call Recover`, is kept as on any step.
+		canHaveErrorHandling |= CountOnErrorClauses(step.Text) > 0;
+
 		return (canBeCached, canHaveErrorHandling, canBeAsync);
+	}
+
+	/// <summary>The `on error` clauses the step writes. Quoted text is a value, and `on error line call X` (start
+	/// process) is a parameter of the step.</summary>
+	internal static int CountOnErrorClauses(string text)
+	{
+		var unquoted = Regex.Replace(text, "\"[^\"]*\"|'[^']*'", "\"\"");
+		return Regex.Matches(unquoted, @"\bon\s+error\b(?!\s+lines?\b)", RegexOptions.IgnoreCase).Count;
 	}
 
 

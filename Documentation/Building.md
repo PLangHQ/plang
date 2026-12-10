@@ -29,7 +29,8 @@ plang build --dry-run                        what a build would build and why, b
 Every `.goal` file in the app folder and under it, except in: hidden folders (`.name`), `apps/` and `app/` at the top
 (they are apps of their own), and, since 0.1.19.219, the `system/` and `os/` folders of the plang installation when they
 lie inside the app folder, `/proc`, `/sys` and `/dev`, a link that leads back to a folder it is in, and a folder the user
-may not read. So the app folder may be far up the tree, also `/`, the root of the disk. Then `--goal=` builds just one
+may not read. Since 0.1.19.221 also a folder that is an app of its own: it has its own `.build` and this app has never
+built it (its goals have no folder under the app's `.build`). So the app folder may be far up the tree, also `/`, the root of the disk. Then `--goal=` builds just one
 file or folder.
 
 ## What would a build do: `--dry-run`
