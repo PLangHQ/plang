@@ -636,7 +636,8 @@ namespace PLang.Modules
 		private void SetReturnValue(IGenericFunction function, object? result, Properties? properties)
 		{
 			//if (function.ReturnValues == null || function.ReturnValues.Count == 0) return;
-			var returnValues = function.ReturnValues ?? [];
+			// `write to %!app.%name%%`: the name is composed for this run; the function, which is cached, keeps what was written.
+			var returnValues = (function.ReturnValues ?? []).Select(p => p with { VariableName = memoryStack.ComposeName(p.VariableName) }).ToList();
 
 			if (result == null)
 			{
@@ -865,7 +866,7 @@ namespace PLang.Modules
 					foreach (var returnValue in function.ReturnValues)
 					{
 						logger.LogTrace($"Cache was hit for {goalStep.CacheHandler.CacheKey}");
-						memoryStack.Put(returnValue.VariableName, data, goalStep: goalStep);
+						memoryStack.Put(memoryStack.ComposeName(returnValue.VariableName), data, goalStep: goalStep);
 					}
 					return true;
 
@@ -879,7 +880,7 @@ namespace PLang.Modules
 						foreach (var returnValue in function.ReturnValues)
 						{
 							logger.LogTrace($"Cache was hit for {goalStep.CacheHandler.CacheKey}");
-							memoryStack.Put(returnValue.VariableName, obj, goalStep: goalStep);
+							memoryStack.Put(memoryStack.ComposeName(returnValue.VariableName), obj, goalStep: goalStep);
 						}
 						return true;
 					}

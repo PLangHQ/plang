@@ -509,7 +509,9 @@ namespace PLang.Events
 						errorHandler.StatusCode, IsLocal: true, IsOnStep: true)
 					{
 						Goal = goal,
-						GoalStep = step
+						GoalStep = step,
+						// A step of a system goal calls system goals, in `on error call X` as anywhere else.
+						IsSystem = goal.IsSystem
 					};
 
 					eventsToRun.Add(eventBinding);

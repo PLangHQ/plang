@@ -498,6 +498,7 @@ namespace PLang.Modules.VariableModule
 		{
 			Stopwatch stopwatch = Stopwatch.StartNew();
 			logger.LogDebug($"         - Start SetVariable (key:{key} | value:{value}) - {stopwatch.ElapsedMilliseconds}");
+			key = memoryStack.ComposeName(key);
 			if (value == null) value = defaultValue;
 			object? content = (doNotLoadVariablesInValue) ? value : memoryStack.LoadVariables(value, true, defaultValue);
 			logger.LogDebug($"         - loaded variable - {stopwatch.ElapsedMilliseconds}");
@@ -582,7 +583,7 @@ Bad (dont use for):
 		{
 			foreach (var key in keyValues)
 			{
-				var objectValue = memoryStack.GetObjectValue(key.Key, false);
+				var objectValue = memoryStack.GetObjectValue(memoryStack.ComposeName(key.Key), false);
 				if (objectValue.Initiated && objectValue.Value != null) continue;
 
 				await SetVariable(key.Key, key.Value, doNotLoadVariablesInValue, keyIsDynamic, onlyIfValueIsNot);
@@ -660,6 +661,7 @@ Bad (dont use for):
 		{
 			if (value == null) return value;
 
+			key = memoryStack.ComposeName(key);
 			value = (doNotLoadVariablesInValue) ? value : memoryStack.LoadVariables(value);
 
 			object? val = memoryStack.Get(key);
@@ -743,7 +745,7 @@ Bad (dont use for):
 		{
 			foreach (var key in keys)
 			{
-				memoryStack.Remove(key);
+				memoryStack.Remove(memoryStack.ComposeName(key));
 			}
 		}
 
@@ -751,6 +753,7 @@ Bad (dont use for):
 		[Description("Sets a value to %Settings.XXXX% variable")]
 		public async Task SetSettingValue([HandlesVariableAttribute] string key, object value)
 		{
+			key = memoryStack.ComposeName(key);
 			var settingKey = key.Substring(key.IndexOf('.') + 1).Replace("%", "");
 			memoryStack.Put("Settings." + settingKey, value, goalStep: goalStep);
 		}
@@ -760,6 +763,7 @@ Bad (dont use for):
 		[Example(@"set machine setting %Settings.Region% = ""eu""", @"key=""%Settings.Region%"", value=""eu""")]
 		public async Task<IError?> SetMachineSettingValue([HandlesVariableAttribute] string key, object value)
 		{
+			key = memoryStack.ComposeName(key);
 			var settingKey = key.Substring(key.IndexOf('.') + 1).Replace("%", "");
 			// An empty value is no value, as in `set %Settings.X% = ...`.
 			if (value == null || (value is string text && text.Length == 0) || (value is JValue { Type: JTokenType.Null }))
@@ -775,6 +779,7 @@ Bad (dont use for):
 		[Description("Sets a value to %Settings.XXXX% variable but only if it is not set before")]
 		public async Task SetDefaultSettingValue([HandlesVariableAttribute] string key, object value)
 		{
+			key = memoryStack.ComposeName(key);
 			var settingKey = key.Substring(key.IndexOf('.') + 1).Replace("%", "");
 			var settingValue = settings.GetOrDefault(typeof(PLang.Services.SettingsService.Settings), settingKey, value);
 			if (value == settingValue || settingValue == null || string.IsNullOrEmpty(settingValue.ToString()))

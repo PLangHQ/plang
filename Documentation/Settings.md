@@ -120,6 +120,10 @@ The name of a setting can have a variable in it, to pick one of several keys wit
 `%Settings.Token%project%%` reads `Settings.TokenFinland`. The variable's value may only hold letters, digits and `_`;
 anything else is an error.
 
+Writing composes the name the same way, since 0.1.19.220: `set %Settings.%name%% = %value%` and
+`set machine setting %Settings.%name%% = %value%` save the setting named by %name%. Before it, a setting literally
+called `name` was saved.
+
 ## The environment is part of the key
 
 `set environment "production"` makes `%Settings.X%` read the row `production.X`; `dev` reads `dev.X`. `production` is the default.

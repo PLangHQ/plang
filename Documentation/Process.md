@@ -73,6 +73,15 @@ OnExit
   input is written and closed at the start instead.
 - **`stop process %bot%`** ends the program and every process it started, then waits (at most 5 s) for OnExit.
 - The goals run as the app's own (`%Identity%` is `%MyIdentity%`), not as the request that started the process.
+- **A name picked at run time**, since 0.1.19.220: `write to %!app.%name%%` keeps the process under the value of %name%
+  (letters, digits, `_` and `-`), and `call goal X in %!app.%name%%` and `stop process %!app.%name%%` reach it. So one
+  goal can open any app:
+
+  ```plang
+  OpenApp
+  - start terminal plang, working dir "app/%name%", write to %!app.%name%%
+  - call goal Open in %!app.%name%%, write to %html%
+  ```
 
 ## Two plang apps that call each other's goals
 

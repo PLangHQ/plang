@@ -516,6 +516,40 @@ namespace PLang.Runtime
 			return null;
 		}
 
+		// %Settings.Token%project%% and %!app.%name%% : a setting or an app variable with a variable in its name.
+		private static readonly Regex ComposedNameRegex = new(
+			@"%(?<root>Settings\.|!app\.)(?<before>[\p{L}\p{N}_-]*)%(?<variable>[\p{L}_!][\w.!]*)%(?<after>[\p{L}\p{N}_-]*)(?<member>(?:\.\w+|\[\d+\])*)%",
+			RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+		/// <summary>
+		/// `%Settings.Token%project%%` with %project% "Finland" is %Settings.TokenFinland%, and `%!app.%name%%` with %name%
+		/// "writer" is %!app.writer%: the setting or app variable is picked by name. The variable may only hold what a name
+		/// is made of, so its value cannot reach outside the name.
+		/// </summary>
+		public string ComposeNames(string text)
+		{
+			return ComposedNameRegex.Replace(text, match =>
+			{
+				var isSetting = match.Groups["root"].Value.StartsWith("Settings", StringComparison.OrdinalIgnoreCase);
+				var variable = match.Groups["variable"].Value;
+				var value = Get("%" + variable + "%")?.ToString();
+				if (string.IsNullOrEmpty(value) || !Regex.IsMatch(value, isSetting ? @"^[A-Za-z0-9_]+$" : @"^[\p{L}\p{N}_-]+$"))
+				{
+					var kind = isSetting ? "setting" : "variable";
+					throw new ArgumentException($"%{variable}% must hold a {kind} name part (letters, digits, _) for {match.Value}; it holds \"{value}\"");
+				}
+				return "%" + match.Groups["root"].Value + match.Groups["before"].Value + value + match.Groups["after"].Value + match.Groups["member"].Value + "%";
+			});
+		}
+
+		/// <summary>The name a step writes to, as `write to %!app.%name%%` or `write to !app.%name%`, composed.</summary>
+		public string ComposeName(string name)
+		{
+			if (string.IsNullOrEmpty(name) || !name.Contains('%')) return name;
+			if (name.Length > 1 && name.StartsWith('%') && name.EndsWith('%')) return ComposeNames(name);
+			return ComposeNames("%" + name + "%").Trim('%');
+		}
+
 		/// <summary>True for %!env.NAME%, which can be read and never written.</summary>
 		public static bool IsEnvironmentVariable(string key) => key.StartsWith(EnvVariable + ".", StringComparison.OrdinalIgnoreCase);
 
