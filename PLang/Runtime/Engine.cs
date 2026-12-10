@@ -914,7 +914,9 @@ namespace PLang.Runtime
 		private async Task<(object? ReturnValue, IError? Error)> HandleStepError(Goal goal, GoalStep step, int goalStepIndex, IError? error, int retryCount, PLangContext context)
 		{
 			if (error == null || error is IErrorHandled) return (null, error);
-			if (step.ModuleType == "PLang.Modules.ThrowErrorModule" && step.Instruction?.Function.Name == "Throw") return (null, error);
+			// What `throw` throws goes up the call stack, unless the step itself says `on error`.
+			if (step.ModuleType == "PLang.Modules.ThrowErrorModule" && step.Instruction?.Function.Name == "Throw"
+				&& (step.ErrorHandlers == null || step.ErrorHandlers.Count == 0)) return (null, error);
 
 			if (error is MissingSettingsException missingSetting)
 			{
