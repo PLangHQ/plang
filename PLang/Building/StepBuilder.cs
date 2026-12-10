@@ -782,6 +782,17 @@ Builder will continue on other steps but not this one: ({step.Text}).
 			if (stepProperties.ErrorHandlers?.Count == 0) stepProperties = stepProperties with { ErrorHandlers = null };
 		}
 
+		// `on incoming call Allow`, `on closed call Reconnect`, `on console output call Log` name goals that are
+		// parameters of the method. Read as an error handler, a failed connect called Allow and went on, so such a handler
+		// is taken out. Before the count below, so it never stands in for an `on error` clause that was left out.
+		var eventGoals = Regex.Matches(step.Text, @"\bon\s+(?!error\b)[a-z]+(?:\s+[a-z]+){0,2},?\s+(?:call|run)\s+(?:goal\s+)?([\w/\\.]+)", RegexOptions.IgnoreCase)
+			.Select(m => m.Groups[1].Value.TrimEnd(',', '.'))
+			.ToList();
+		stepProperties.ErrorHandlers?.RemoveAll(h => h.GoalToCall?.Name != null
+			&& eventGoals.Contains(h.GoalToCall.Name.TrimStart('/'), StringComparer.OrdinalIgnoreCase)
+			&& !Regex.IsMatch(step.Text, @"\bon\s+error\b[^,]*?\bcall\s+(?:goal\s+)?/?" + Regex.Escape(h.GoalToCall.Name.TrimStart('/')) + @"\b", RegexOptions.IgnoreCase));
+		if (stepProperties.ErrorHandlers?.Count == 0) stepProperties = stepProperties with { ErrorHandlers = null };
+
 		// A retry after a rejected handler came back with ErrorHandlers null and the build passed,
 		// so an `on error` clause the step spelled out was silently dropped. The step's words are
 		// the contract: a clause in the text is a handler in the properties.
@@ -797,19 +808,6 @@ Builder will continue on other steps but not this one: ({step.Text}).
 
 		if (canHaveErrorHandling && stepProperties.ErrorHandlers != null)
 		{
-			// `on incoming call Allow`, `on closed call Reconnect`, `on start call X` name goals that are parameters of the
-			// method. Read as an error handler, a failed connect called Allow and went on.
-			var eventGoals = Regex.Matches(step.Text, @"\bon\s+(?!error\b)[a-z]+(?:\s+[a-z]+){0,2}\s+(?:call|run)\s+(?:goal\s+)?([\w/\\.]+)", RegexOptions.IgnoreCase)
-				.Select(m => m.Groups[1].Value.TrimEnd(',', '.'))
-				.ToList();
-			var misread = stepProperties.ErrorHandlers.FirstOrDefault(h => h.GoalToCall?.Name != null
-				&& eventGoals.Contains(h.GoalToCall.Name.TrimStart('/'), StringComparer.OrdinalIgnoreCase)
-				&& !Regex.IsMatch(step.Text, @"\bon\s+error\b[^,]*?\bcall\s+(?:goal\s+)?/?" + Regex.Escape(h.GoalToCall.Name.TrimStart('/')) + @"\b", RegexOptions.IgnoreCase));
-			if (misread != null)
-			{
-				return (step, new StepBuilderError($"`{misread.GoalToCall!.Name}` is called by an `on ... call` clause that is not `on error`, so it is a parameter of the method (an event goal), not an ErrorHandler. Only `on error` clauses are ErrorHandlers.", step));
-			}
-
 			SetRetryDelayFromText(step.Text, stepProperties.ErrorHandlers);
 		}
 

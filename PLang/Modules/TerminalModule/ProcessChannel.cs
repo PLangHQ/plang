@@ -93,7 +93,7 @@ namespace PLang.Modules.TerminalModule
 				else
 				{
 					var (value, error) = await OnRequest(new ChannelRequest(goalName, parameters, identity));
-					if (error != null) Failed(answer, error.Message, error.Key, error.StatusCode);
+					if (error != null) Failed(answer, error.Message, error.Key, error.StatusCode, (error as Error)?.Properties);
 					else answer["result"] = value == null ? JValue.CreateNull() : JToken.FromObject(value);
 				}
 			}
@@ -130,12 +130,21 @@ namespace PLang.Modules.TerminalModule
 			catch (JsonException) { return (null, null, "Declined: the payload is not json"); }
 		}
 
-		private static void Failed(JObject answer, string message, string? key, int status)
+		private static void Failed(JObject answer, string message, string? key, int status, Dictionary<string, object?>? properties = null)
 		{
 			// The error leaves the app, so sensitive values in it are hidden as in every other error that leaves a step.
 			answer["error"] = SensitiveValues.Redact(message);
 			answer["key"] = key;
 			answer["status"] = status;
+			if (properties == null || properties.Count == 0) return;
+
+			// %!error.Properties.X% reads the same in the app that called.
+			var facts = JObject.FromObject(properties);
+			foreach (var text in facts.Descendants().OfType<JValue>().Where(p => p.Type == JTokenType.String).ToList())
+			{
+				text.Value = SensitiveValues.Redact((string?)text.Value);
+			}
+			answer["properties"] = facts;
 		}
 
 		/// <summary>Asks the other side to run a goal and waits for what it returns.</summary>
@@ -183,7 +192,10 @@ namespace PLang.Modules.TerminalModule
 			{
 				string? key = answer["key"]?.ToString();
 				return (null, new ProgramError(answer["error"]!.ToString(), step, function,
-					Key: string.IsNullOrEmpty(key) ? "ProgramError" : key, StatusCode: answer["status"]?.Value<int>() ?? 500));
+					Key: string.IsNullOrEmpty(key) ? "ProgramError" : key, StatusCode: answer["status"]?.Value<int>() ?? 500)
+				{
+					Properties = (answer["properties"] as JObject)?.ToObject<Dictionary<string, object?>>()
+				});
 			}
 			var result = answer["result"];
 			return (result is JValue value ? value.Value : result, null);

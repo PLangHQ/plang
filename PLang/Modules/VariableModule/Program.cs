@@ -629,7 +629,8 @@ Bad (dont use for):
 			foreach (var variable in variables)
 			{
 				object? value;
-				var settingMatch = variable.FirstValue is string text ? SettingOnlyRegex.Match(text.Trim()) : System.Text.RegularExpressions.Match.Empty;
+				// `%Settings.%name%%` is composed first, so its default holds like any other setting's.
+				var settingMatch = variable.FirstValue is string text ? SettingOnlyRegex.Match(memoryStack.ComposeNames(text.Trim())) : System.Text.RegularExpressions.Match.Empty;
 				if (settingMatch.Success)
 				{
 					// `set %d% = %Settings.X%, default is ""`: a missing setting is the default, the user is not asked for it

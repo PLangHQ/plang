@@ -160,14 +160,10 @@ namespace PLang.Building.Parsers
 			}
 
 			var appPath = $"{Path.DirectorySeparatorChar}apps{Path.DirectorySeparatorChar}";
-			if (isSystem && goalFileAbsolutePath.Contains(appPath))
+			// The apps folder of the installation, also when the installation itself lies under a folder called apps.
+			if (isSystem && goalFileAbsolutePath.WithoutRoot(fileSystem.SystemDirectory).Contains(appPath))
 			{
-				var replacedPath = (isSystem) ? fileSystem.SystemDirectory : fileSystem.RootDirectory;
-
-				if (!replacedPath.Contains(appPath))
-				{
-					replacedPath = Path.Join(replacedPath, appPath);
-				}
+				var replacedPath = Path.Join(fileSystem.SystemDirectory, appPath);
 				var folderAndFile = goalFileAbsolutePath.Replace($"{replacedPath}", "");
 				appName = folderAndFile.Substring(0, folderAndFile.IndexOf(Path.DirectorySeparatorChar));
 
@@ -532,10 +528,14 @@ namespace PLang.Building.Parsers
 			string rootPath = fileSystem.RootDirectory;
 			string rootBuildPath = fileSystem.BuildPath;
 
+			// Only a folder "apps" below the app folder holds other apps: the app itself may live under one.
+			var belowRoot = goalFileAbsolutePath.WithoutRoot(rootPath);
+
 			// Find the position of "\apps\" in the path
-			int appsIndex = goalFileAbsolutePath.IndexOf($"{Path.DirectorySeparatorChar}apps{Path.DirectorySeparatorChar}");
+			int appsIndex = belowRoot.IndexOf($"{Path.DirectorySeparatorChar}apps{Path.DirectorySeparatorChar}");
 
 			if (appsIndex == -1) return (rootPath, rootBuildPath);
+			appsIndex += goalFileAbsolutePath.Length - belowRoot.Length;
 
 			// Get everything up to and including "\apps\"
 			string pathUpToApps = goalFileAbsolutePath.Substring(0, appsIndex + 6); // +6 for "\apps\"
