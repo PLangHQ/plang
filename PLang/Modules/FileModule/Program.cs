@@ -595,7 +595,7 @@ namespace PLang.Modules.FileModule
 				allDirs = allDirs.Where(dir => Regex.IsMatch(dir, regexSearchPattern)).ToArray();
 			}
 
-			var paths = allDirs.Select(path => path.Replace(fileSystem.RootDirectory, ""));
+			var paths = allDirs.Select(path => path.WithoutRoot(fileSystem.RootDirectory));
 			if (excludePatterns != null)
 			{
 				paths = paths.Where(file => !excludePatterns.Any(pattern => Regex.IsMatch(file, pattern)));
@@ -650,7 +650,7 @@ namespace PLang.Modules.FileModule
 			// A folder outside the app is written //path. The file system drops one slash on the way, and a path
 			// that starts with a single slash is the app's root, so the files would be taken for files in the app.
 			bool outsideApp = absoluteDirectoryPath.StartsWith("//");
-			var paths = files.Select(path => outsideApp && !path.StartsWith("//") ? "/" + path : path.Replace(fileSystem.RootDirectory, ""));
+			var paths = files.Select(path => outsideApp && !path.StartsWith("//") ? "/" + path : path.WithoutRoot(fileSystem.RootDirectory));
 			if (excludePatterns != null)
 			{
 				paths = paths.Where(file => !excludePatterns.Any(pattern =>

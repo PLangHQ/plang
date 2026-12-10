@@ -24,6 +24,14 @@ plang build --buildparallel=6                steps and goals at once, default 6
 plang build --dry-run                        what a build would build and why, builds nothing
 ```
 
+## Which goal files a whole build takes
+
+Every `.goal` file in the app folder and under it, except in: hidden folders (`.name`), `apps/` and `app/` at the top
+(they are apps of their own), and, since 0.1.19.219, the `system/` and `os/` folders of the plang installation when they
+lie inside the app folder, `/proc`, `/sys` and `/dev`, a link that leads back to a folder it is in, and a folder the user
+may not read. So the app folder may be far up the tree, also `/`, the root of the disk. Then `--goal=` builds just one
+file or folder.
+
 ## What would a build do: `--dry-run`
 
 Since 0.1.19.216. `plang build --dry-run` reads the goal files and the `.pr` files that are there, the way a build

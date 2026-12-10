@@ -306,7 +306,9 @@ namespace PLang.SafeFileSystem
 			{
 				throw new Exception("File access has not been initated. Call IPLangFileSystem.Init");
 			}
-			RootDirectory = RootDirectory.TrimEnd(Path.DirectorySeparatorChar);
+			// "/", the root of the disk, can be the app's folder too: it keeps its only character.
+			var withoutSeparator = RootDirectory.TrimEnd(Path.DirectorySeparatorChar);
+			if (withoutSeparator.Length > 0) RootDirectory = withoutSeparator;
 
 			// The system and os folders ship with plang and sit next to the binary, not inside the
 			// app. The builder reads system/modules/*.llm for every app it builds, so these paths
@@ -385,7 +387,7 @@ Your answer:
 
 			if (!IsPlangRooted(path) && !System.IO.File.Exists(path) && !System.IO.Directory.Exists(path))
 			{
-				var relativePath = path.Replace(rootPath, "");
+				var relativePath = path.WithoutRoot(rootPath);
 				
 				var osPath = Path.Join(AppContext.BaseDirectory, relativePath);
 				if (System.IO.File.Exists(osPath) || System.IO.Directory.Exists(path))

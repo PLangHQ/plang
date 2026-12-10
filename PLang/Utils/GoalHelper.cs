@@ -252,7 +252,7 @@ namespace PLang.Utils
 			{
 				var pathToGoal = Path.Join(dirName, goalPath);
 				var absolutePath = Path.GetFullPath(Path.Join(absoluteAppPath, pathToGoal));
-				relativePath = absolutePath.Replace(absoluteAppPath, "").TrimEnd(Path.DirectorySeparatorChar);
+				relativePath = absolutePath.WithoutRoot(absoluteAppPath).TrimEnd(Path.DirectorySeparatorChar);
 				if (string.IsNullOrEmpty(relativePath)) relativePath = Path.DirectorySeparatorChar.ToString();
 
 				var extension = Path.GetExtension(absolutePath);

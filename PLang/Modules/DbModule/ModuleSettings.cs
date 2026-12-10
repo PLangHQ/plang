@@ -249,7 +249,7 @@ regexToExtractDatabaseNameFromConnectionString: generate regex to extract the da
 					FixSuggestion: $"When you create the datasource include the path, e.g. '- create datasource name: {dataSourceName}"));
 			}
 
-			localPath = localPath.Replace(fileSystem.RootDirectory, "").AdjustPathToOs();
+			localPath = localPath.WithoutRoot(fileSystem.RootDirectory).AdjustPathToOs();
 			string dataSourcePath = "";
 
 
@@ -480,7 +480,7 @@ Be concise"));
 			{
 				throw new BuilderException("Could not get select statement for tables, views and columns. Try again.");
 			}
-			DataSource dataSource = new DataSource(dataSourceName, typeFullName, databaseConnectionString.Replace(fileSystem.RootDirectory, ""), dbName,
+			DataSource dataSource = new DataSource(dataSourceName, typeFullName, databaseConnectionString.WithoutRoot(fileSystem.RootDirectory), dbName,
 										statement.SelectTablesAndViewsInMyDatabaseSqlStatement, statement.SelectColumnsFromTablesSqlStatement,
 										keepHistory, isDefault);
 

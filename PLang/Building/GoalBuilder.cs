@@ -851,7 +851,7 @@ Be concise
 			}
 
 			var dirs = fileSystem.Directory.GetDirectories(goal.AbsolutePrFolderPath).Select(p =>
-					p.Replace(goal.AbsoluteAppStartupFolderPath, "")
+					p.WithoutRoot(goal.AbsoluteAppStartupFolderPath)
 					.TrimStart(fileSystem.Path.DirectorySeparatorChar)).ToList();
 
 			foreach (var subGoal in goal.SubGoals)

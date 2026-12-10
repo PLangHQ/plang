@@ -62,6 +62,24 @@ namespace PLang.Utils
 				"To reach a folder outside the app on Linux, write it with // (the root of the drive), e.g. //proc or //home/user/folder. A network share is mounted first, e.g. //mnt/share.");
 		}
 
+		/// <summary>True when the path is the folder or something under it.</summary>
+		public static bool IsSameOrInside(string path, string folder)
+		{
+			var separator = System.IO.Path.DirectorySeparatorChar;
+			return (path.TrimEnd(separator) + separator).StartsWith(folder.TrimEnd(separator) + separator, StringComparison.OrdinalIgnoreCase);
+		}
+
+		/// <summary>
+		/// True when the path is in the system or os folder of the installation and the app is not. Those folders lie
+		/// under the app folder when that is far up the tree ("/"), and are still plang's, not the app's.
+		/// </summary>
+		public static bool IsPlangInstallation(string path, IPLangFileSystem fileSystem)
+		{
+			return new[] { fileSystem.SystemDirectory, fileSystem.OsDirectory }
+				.Where(installation => !string.IsNullOrEmpty(installation))
+				.Any(installation => IsSameOrInside(path, installation) && !IsSameOrInside(fileSystem.RootDirectory, installation));
+		}
+
 		public static string GetPath(string? path, IPLangFileSystem fileSystem, Goal? goal)
 		{
 			if (string.IsNullOrEmpty(path))
@@ -110,7 +128,7 @@ namespace PLang.Utils
 			}
 			else
 			{
-				if (goal != null && goal.AbsoluteGoalFolderPath.StartsWith(fileSystem.RootDirectory))
+				if (goal != null && goal.AbsoluteGoalFolderPath.StartsWith(fileSystem.RootDirectory) && !IsPlangInstallation(goal.AbsoluteGoalFolderPath, fileSystem))
 				{
 					pathWithDirSep = JoinRootWithPath(fileSystem, goal.AbsoluteGoalFolderPath, pathWithDirSep);
 				}

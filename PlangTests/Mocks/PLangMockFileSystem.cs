@@ -27,7 +27,7 @@ namespace PLangTests.Mocks
 
 		public string Id { get;init; }
 
-		public string OsDirectory => throw new NotImplementedException();
+		public string OsDirectory => "";
 
 		public string? ValidatePath(string? path)
 		{

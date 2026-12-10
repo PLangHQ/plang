@@ -111,13 +111,13 @@ namespace PLang.Building.Parsers
 				return null;
 			}
 			var appAbsoluteStartupPath = fileSystem.RootDirectory;
-			if (!IsInside(absolutePrFilePath, fileSystem.RootDirectory))
+			if (!IsInside(absolutePrFilePath, fileSystem.RootDirectory) || PathHelper.IsPlangInstallation(absolutePrFilePath, fileSystem))
 			{
 				appAbsoluteStartupPath = absolutePrFilePath.Substring(0, absolutePrFilePath.IndexOf(".build"));
 			}
 
 
-			var appsPath = absolutePrFilePath.Replace(appAbsoluteStartupPath, "");
+			var appsPath = absolutePrFilePath.WithoutRoot(appAbsoluteStartupPath);
 			if (appsPath.StartsWith(fileSystem.Path.DirectorySeparatorChar + "apps" + fileSystem.Path.DirectorySeparatorChar))
 			{
 				var paths = appsPath.Split(fileSystem.Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);

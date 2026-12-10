@@ -46,19 +46,53 @@ namespace PLang.Building.Parsers
 
 			List<Goal> goalsLoading = new();
 
-			var files = fileSystem.Directory.GetFiles(fileSystem.GoalsPath, "*.goal", SearchOption.AllDirectories);
-			foreach (var file in files)
+			foreach (var file in FindGoalFiles(fileSystem.GoalsPath))
 			{
-				// Only the part below the app folder says whether a file is hidden: the app itself may
-				// live under a dot folder such as ~/.claude/botapp.
-				if (IsInHiddenFolder(file, fileSystem.GoalsPath)) continue;
-				if (IsInAppsFolder(file, fileSystem.GoalsPath)) continue;
-
 				goalsLoading.AddRange(ParseGoalFile(file));
 			}
 
 			goals = goalsLoading;
 			return goals;
+		}
+
+		/// <summary>
+		/// The app's goal files. A folder that is not the app's is never entered, so the app folder can be far up the
+		/// tree, even "/": hidden folders, apps, the plang installation, the folders the OS makes up, a link back to a
+		/// folder it is in, and a folder this user may not read.
+		/// </summary>
+		private IEnumerable<string> FindGoalFiles(string root)
+		{
+			// With these a folder this user may not read gives nothing instead of an error.
+			var inFolder = new EnumerationOptions();
+			var folders = new Queue<(string Path, string[] Above)>();
+			folders.Enqueue((root, []));
+			while (folders.TryDequeue(out var folder))
+			{
+				var files = fileSystem.Directory.GetFiles(folder.Path, "*.goal", inFolder);
+				var subFolders = fileSystem.Directory.GetDirectories(folder.Path, "*", inFolder);
+
+				// Only the part below the app folder says whether something is hidden: the app itself may
+				// live under a dot folder such as ~/.claude/botapp.
+				foreach (var file in files.Where(file => !IsInHiddenFolder(file, root))) yield return file;
+
+				foreach (var subFolder in subFolders)
+				{
+					if (IsInHiddenFolder(subFolder, root) || IsInAppsFolder(subFolder, root) || PathHelper.IsPlangInstallation(subFolder, fileSystem) || IsMadeByOs(subFolder)) continue;
+
+					var link = new System.IO.DirectoryInfo(subFolder).LinkTarget == null ? null
+						: System.IO.Directory.ResolveLinkTarget(subFolder, true)?.FullName;
+					string[] above = [.. folder.Above, folder.Path];
+					if (link != null && above.Any(a => PathHelper.IsSameOrInside(a, link))) continue;
+
+					folders.Enqueue((subFolder, above));
+				}
+			}
+		}
+
+		// What the OS puts under "/" itself holds no files of an app, and some of it never ends.
+		private static bool IsMadeByOs(string folder)
+		{
+			return !OperatingSystem.IsWindows() && folder is "/proc" or "/sys" or "/dev";
 		}
 
 		// /apps and /app hold other apps, each with its own .build and .db, and are built on their own.
@@ -72,6 +106,8 @@ namespace PLang.Building.Parsers
 
 		private static bool IsInHiddenFolder(string file, string rootPath)
 		{
+			// The separator before the first folder stays, also when the root is "/".
+			rootPath = rootPath.TrimEnd(Path.DirectorySeparatorChar);
 			var relative = file.StartsWith(rootPath, StringComparison.OrdinalIgnoreCase) ? file.Substring(rootPath.Length) : file;
 			return relative.Contains(Path.DirectorySeparatorChar + ".");
 		}
@@ -227,7 +263,7 @@ namespace PLang.Building.Parsers
 
 					if (step.Indent % 4 != 0)
 					{
-						step.RelativeGoalPath = goalFileAbsolutePath.Replace(rootPath, "");
+						step.RelativeGoalPath = goalFileAbsolutePath.WithoutRoot(rootPath);
 
 						throw new BuilderStepException($"Indentation of step {step.Text} is not correct. Indentation must be a multiple of 4", step);
 					}
@@ -314,7 +350,7 @@ namespace PLang.Building.Parsers
 				goal.PrFileName = Path.GetFileName(prFileAbsolutePath);
 				goal.AbsoluteGoalPath = goalFileAbsolutePath;
 				goal.AbsoluteGoalFolderPath = Path.GetDirectoryName(goalFileAbsolutePath);
-				goal.RelativeGoalPath = goalFileAbsolutePath.Replace(rootPath, "");
+				goal.RelativeGoalPath = goalFileAbsolutePath.WithoutRoot(rootPath);
 				goal.RelativeGoalFolderPath = Path.GetDirectoryName(goal.RelativeGoalPath);
 
 				goal.AbsolutePrFilePath = prFileAbsolutePath;
@@ -535,7 +571,7 @@ namespace PLang.Building.Parsers
 
 		public string GetBuildPathOfGoalFile(string goalFilePath, string rootPath, string rootBuildPath)
 		{
-			var path = goalFilePath.Replace(".goal", "").Replace(rootPath, "");
+			var path = goalFilePath.Replace(".goal", "").WithoutRoot(rootPath);
 			if (path.StartsWith(Path.DirectorySeparatorChar)) path = path.Substring(1);
 			return Path.Join(rootBuildPath, path);
 		}
@@ -570,7 +606,7 @@ namespace PLang.Building.Parsers
 		{
 			var app = new BuilderApp(fileSystem);
 			app.Name = folder.Replace(Path.Join(fileSystem.RootDirectory, "apps"), "").TrimStart(Path.DirectorySeparatorChar);
-			app.RelativePath = folder.Replace(fileSystem.RootDirectory, "");
+			app.RelativePath = folder.WithoutRoot(fileSystem.RootDirectory);
 			app.AbsolutePath = folder;
 
 			var files = fileSystem.Directory.GetFiles(folder, "*.goal", SearchOption.AllDirectories);

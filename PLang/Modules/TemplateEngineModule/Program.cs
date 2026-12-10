@@ -178,7 +178,7 @@ namespace PLang.Modules.TemplateEngineModule
 			catch (Exception ex) when (ex is ScriptRuntimeException || ex is InvalidOperationException)
 			{
 
-				var relativeFilePath = (string.IsNullOrEmpty(fullPath)) ? "" : fullPath.AdjustPathToOs().Replace(fileSystem.RootDirectory, "");
+				var relativeFilePath = (string.IsNullOrEmpty(fullPath)) ? "" : fullPath.AdjustPathToOs().WithoutRoot(fileSystem.RootDirectory);
 				var innerException = ex.InnerException ?? ex;
 				var exMessage = ex.Message;
 				var originalMessage = "";

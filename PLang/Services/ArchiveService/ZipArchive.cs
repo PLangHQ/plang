@@ -2,6 +2,7 @@
 using PLang.Errors.Runtime;
 using PLang.Exceptions;
 using PLang.Interfaces;
+using PLang.Utils;
 using System.IO.Compression;
 
 namespace PLang.Services.ArchiveService
@@ -44,7 +45,7 @@ namespace PLang.Services.ArchiveService
 				{
 					if (saveToPath == filePath) continue;
 
-					string fileName = filePath.Replace(commonPath, "").TrimStart(Path.DirectorySeparatorChar);					
+					string fileName = filePath.WithoutRoot(commonPath).TrimStart(Path.DirectorySeparatorChar);					
 					 archive.CreateEntryFromFile(filePath, fileName, (CompressionLevel) compressionLevel);
 				
 				}
