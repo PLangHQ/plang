@@ -475,8 +475,17 @@ public class MethodHelper
 		bool isSame = methodParameterType.Equals(buildParamType, StringComparison.OrdinalIgnoreCase);
 		if (isSame) return true;
 
-		return false;
+		// `int` and `int?` hold the same value, and the runtime converts to either; a step built with one of them
+		// for a parameter of the other is not a step that no longer fits its module.
+		return WithoutNullable(methodParameterType).Equals(WithoutNullable(buildParamType), StringComparison.OrdinalIgnoreCase);
 	}
+
+	private const string NullablePrefix = "System.Nullable`1[";
+
+	private static string WithoutNullable(string type)
+		=> type.StartsWith(NullablePrefix, StringComparison.OrdinalIgnoreCase) && type.EndsWith("]")
+			? type.Substring(NullablePrefix.Length, type.Length - NullablePrefix.Length - 1)
+			: type;
 	private string NormalizeType(Type type)
 	{
 		if (type.Name.StartsWith("Nullable"))
