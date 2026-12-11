@@ -62,7 +62,7 @@ Post(String url, Object data = null, Boolean doNotSignRequest = False, Dictionar
 PostMultipartFormData(String url, Object data, String httpMethod = POST, Boolean doNotSignRequest = False, Dictionary<String, Object> headers = null, String encoding = utf-8, Int32 timeoutInSeconds = 30) : Object
 ```
 
-Post a FileStream to url. When a variable is defined with @ sign, it defines that it should be a FileStream. data may contain something like file=@%fileName%;type=%fileType%, then keep as one value for the file parameter. The function will parse the file and type
+Post a FileStream to url. When a value is written in the step with an @ sign first, it defines that it should be a FileStream; a value that a variable holds is never read as a file, whatever it starts with. data may contain something like file=@%fileName%;type=%fileType%, then keep as one value for the file parameter. The function will parse the file and type
 
 
 ### Put
