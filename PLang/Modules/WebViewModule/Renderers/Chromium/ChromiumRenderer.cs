@@ -82,7 +82,15 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 			downloadFolder = Path.Join(settings.DataFolder, "downloads");
 			fileSystem.Directory.CreateDirectory(profile);
 			fileSystem.Directory.CreateDirectory(downloadFolder);
-			if (user != null) await Chown(user, profile, downloadFolder);
+			if (user != null)
+			{
+				await Chown(user, profile, downloadFolder);
+				// Whatever the umask of the process: the user passes through the data folder (and the folders of the app
+				// above it) to its own two folders, and nobody else gets into them.
+				MakeReachable(settings.DataFolder);
+				File.SetUnixFileMode(profile, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+				File.SetUnixFileMode(downloadFolder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+			}
 
 			var installation = ReadInstallation(settings.DataFolder);
 			// The browser keeps the name and the icon from the install; a changed one is installed again.
@@ -212,6 +220,19 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 				if (!File.Exists(own)) throw new RendererException("There is no Chromium on this machine and it could not be installed.");
 			}
 			return own;
+		}
+
+		/// <summary>The folder and the folders of the app above it can be passed through by any user, not listed: rwx--x--x.</summary>
+		private void MakeReachable(string folder)
+		{
+			var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(fileSystem.RootDirectory));
+			var current = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+			var pass = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+			while (current.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+			{
+				File.SetUnixFileMode(current, File.GetUnixFileMode(current) | pass);
+				current = Path.GetDirectoryName(current)!;
+			}
 		}
 
 		private static async Task Chown(string user, params string[] folders)

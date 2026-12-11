@@ -93,7 +93,9 @@ Write `[webview]` in front of `allow` and `refuse`: `- [webview] refuse %!reques
   namespaces allowed.
 - When the app runs as root with `run as user "web"`, the browser runs as that user. It must be able to pass through every folder
   from `/` to the app's folder (`chmod o+x` on them; the app's files need not be readable). The runtime gives `.screen/browser`
-  and `.screen/downloads` to the user; `.screen` itself and `screen.json` stay the app's.
+  and `.screen/downloads` to the user (mode 700) and makes `.screen`, and the folders of the app above it that it passes
+  through, passable (`o+x`, not listable), whatever the umask of the process: a service started with `UMask=0077` works.
+  `screen.json` stays the app's. The folders from `/` down to the app's own folder are the machine's to make passable.
 - The browser keeps its data in `/.screen` (`dataFolder` of the step). The web views' cookies are in it, so do not share it.
 - `full screen` asks the window manager or compositor for the whole display; a bare X server has none to ask.
 
