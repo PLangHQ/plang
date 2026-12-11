@@ -85,6 +85,15 @@ in how a kind of step is built reaches a step that is built after the fix.
 - **`on error call goal X` goes on after the failed step.** X runs, then the next step. To stop, have X end the goal or throw
   ([Error handling](./ErrorHandler.md)).
 
+## A transaction over several databases
+
+`begin transaction on data sources "users/%userId%", "analytics"`: only the first may be a path or hold a variable; the
+others need plain names, which is what sql calls them.
+
+Such a transaction is not atomic: the databases are in WAL mode, where SQLite commits each file on its own, so a
+process killed during the commit can leave one written and the other not. Do not rely on it for two halves that must
+agree, e.g. a booking and its payment: keep them in one database.
+
 ## See also
 
 - [Writing goals that behave](./WritingGoals.md)

@@ -248,13 +248,30 @@ namespace PLang.Modules.DbModule
 			{
 				using var attachCommand = transaction.Connection.CreateCommand();
 				(_, error) = await AttachDb(dataSource, (DbCommand)attachCommand, false);
-				if (error != null) return error;
+				if (error != null)
+				{
+					AbortTransaction(dataSource, dbConnection);
+					return error;
+				}
 			}
-			
+
 			error = AddDataSourceToContext(dataSource);
-			if (error != null) return error;
+			if (error != null)
+			{
+				AbortTransaction(dataSource, dbConnection);
+				return error;
+			}
 
 			return null;
+		}
+
+		// A transaction the step could not open leaves no lock on the database behind.
+		private static void AbortTransaction(DataSource dataSource, IDbConnection connection)
+		{
+			dataSource.Transaction?.Rollback();
+			dataSource.Transaction = null;
+			dataSource.AttachedDbs.Clear();
+			connection.Close();
 		}
 
 		private IError? AddDataSourceToContext(DataSource main)
@@ -2187,6 +2204,13 @@ For example:
 
 					(var ds, error) = await dbSettings.GetDataSource(dataSourceName.Trim(), goalStep, false);
 					if (error != null) return (null, error);
+
+					// The name is what sql calls the attached database, and a path or a variable is no such name.
+					if (ds.Name.Contains('%') || ds.Name.Contains('/'))
+					{
+						return (null, new ProgramError($"'{ds.Name}' cannot be part of this transaction: only the first data source can be a path or hold a variable.", goalStep,
+							FixSuggestion: "Name it first, and give the others plain names, or use one transaction per such data source."));
+					}
 
 					dataSource.Attach(ds.Name, ds.LocalPath);
 				}
