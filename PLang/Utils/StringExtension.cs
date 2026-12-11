@@ -103,14 +103,10 @@ namespace PLang.Utils
 				return hashStringBuilder.ToString();
 			}
 		}
-		public static string ComputeHmacSha256(this string input, string secretKey, int hashSize = 256)
+		/// <summary>The hmac of the text (as utf-8) with the key, sha256 by default, sha384 or sha512 by hashSize.</summary>
+		public static byte[] ComputeHmac(this string input, byte[] secretKeyBytes, int hashSize = 256)
 		{
-			if (input == null) return "";
-
-			UTF8Encoding encoding = new UTF8Encoding();
-			byte[] secretKeyBytes = encoding.GetBytes(secretKey);
-			byte[] signatureBytes = encoding.GetBytes(input);
-			string signature = String.Empty;
+			byte[] signatureBytes = new UTF8Encoding().GetBytes(input ?? "");
 			HMAC hmac;
 			switch(hashSize)
 			{		
@@ -128,9 +124,7 @@ namespace PLang.Utils
 
 			byte[] signatureHash = hmac.ComputeHash(signatureBytes);
 			hmac.Dispose();
-
-			string signatureHex = String.Concat(Array.ConvertAll(signatureHash, x => x.ToString("x2")));
-			return signatureHex;
+			return signatureHash;
 		}
 
 		public static string ComputeKeccack(this string input)

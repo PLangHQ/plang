@@ -150,16 +150,50 @@ namespace PLang.Modules.CryptographicModule
 			return BCrypt.Net.BCrypt.GenerateSalt(workFactor);
 		}
 
-		[Description("Hmac hash sizes are 256, 384, 512")]
-		public async Task<(string?, IError?)> HashHmacShaInput(string input, string? secretKey = null, int hashSize = 256)
+		[Description("Hmac of the input text (utf-8). Hash sizes are 256, 384, 512. keyEncoding is how secretKey is written: text (default, the key's utf-8 bytes), hex (the key is hex digits, an odd number of digits gets a 0 at the end) or base64. output is hex (default, lower case) or base64 of the raw digest. Without secretKey the app's salt is the key")]
+		[Example("hash hmac sha256 of %msg% with secret key %key%, key is hex, output base64, write to %mac%", "input=\"%msg%\", secretKey=\"%key%\", hashSize=256, keyEncoding=\"hex\", output=\"base64\", ReturnValues = %mac%")]
+		public async Task<(string?, IError?)> HashHmacShaInput(string input, string? secretKey = null, int hashSize = 256, string keyEncoding = "text", string output = "hex")
 		{
 			if (secretKey == null) secretKey = settings.GetSalt();
 			if (string.IsNullOrEmpty(secretKey))
 			{
 				return (null, new ProgramError("secretKey is missing", goalStep));
 			}
+			if (hashSize != 256 && hashSize != 384 && hashSize != 512)
+			{
+				return (null, new ProgramError($"hashSize {hashSize} is not 256, 384 or 512", goalStep, function));
+			}
 
-			return (input.ComputeHmacSha256(secretKey, hashSize), null);
+			byte[] key;
+			switch (keyEncoding.Trim().ToLowerInvariant())
+			{
+				case "text":
+					key = Encoding.UTF8.GetBytes(secretKey);
+					break;
+				case "hex":
+					var digits = secretKey.Trim();
+					if (digits.Length % 2 == 1) digits += "0";
+					try { key = Convert.FromHexString(digits); }
+					catch (FormatException) { return (null, new ProgramError("secretKey is not hex", goalStep, function)); }
+					break;
+				case "base64":
+					try { key = Convert.FromBase64String(secretKey.Trim()); }
+					catch (FormatException) { return (null, new ProgramError("secretKey is not base64", goalStep, function)); }
+					break;
+				default:
+					return (null, new ProgramError($"keyEncoding {keyEncoding} is not text, hex or base64", goalStep, function));
+			}
+
+			var digest = input.ComputeHmac(key, hashSize);
+			switch (output.Trim().ToLowerInvariant())
+			{
+				case "hex":
+					return (Convert.ToHexString(digest).ToLowerInvariant(), null);
+				case "base64":
+					return (Convert.ToBase64String(digest), null);
+				default:
+					return (null, new ProgramError($"output {output} is not hex or base64", goalStep, function));
+			}
 		}
 		[Description("Hash a password. bcrypt by default: slow on purpose, with its own salt in each hash. keccak256 and sha256 are fast hashes with the app's salt and are not for passwords. hashAlgorithm: bcrypt | keccak256 | sha256")]
 		public async Task<(object?, IError?)> HashPassword(object? variable, bool returnAsString = false, bool useSalt = true, string? salt = null, string type = "bcrypt")

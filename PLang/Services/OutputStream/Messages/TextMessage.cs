@@ -11,6 +11,7 @@ Channel: default|log|audit|security|metric, or one the step names.
 Actor: user|system, user on the default channel and system on the others, unless the step says otherwise.
 SkipNewline: default false, unless defined by user")]
 public sealed record TextMessage(
+	[property: Newtonsoft.Json.JsonConverter(typeof(TextContentConverter))]
 	string Content, string Level = "info", int StatusCode = 200,
 	string? Target = null, IReadOnlyList<string>? Actions = null,
 	string Channel = "default", string Actor = "user",
