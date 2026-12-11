@@ -72,13 +72,14 @@ Write out json content. Only choose this method when the step itself writes the 
 WriteTo(Object content, Object to) : object
 ```
 
-Write content to a %variable% that holds where it goes: a process started with `start process` gets it as one line on its standard input. Choose this when the step writes out TO a %variable%, e.g. `write out %json% to %bot%`; `write out %x%` without `to %variable%` is Write. Text is written as it is, any other value as one line of json.
+Write content to a %variable% that holds where it goes: a process started with `start terminal` or an app started with `run app` gets it as one line on its standard input, also with `write "hello" to %bot%`.Choose this when the step writes out TO a %variable%, e.g. `write out %json% to %bot%`; `write out %x%` without `to %variable%` is Write. Text is written as it is, any other value as one line of json.
 
 
 Examples:
 
 - write out %json% to %bot% => content="%json%", to="%bot%"
 - write out "hello" to %process% => content="hello", to="%process%"
+- write "hello" to %!app.bot% => content="hello", to="%!app.bot%"
 
 ### WriteWithStreamInfo
 
