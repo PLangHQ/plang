@@ -47,7 +47,8 @@ Names starting with a dot (`.db`, `.build`) are never served. Two rules come fro
   Never put text from a web page (title, address, dialog text) into your page as html.
 
 The page talks to the app with `window.plang.send(value)`, the goal of `on message` gets it as `%!message%`. The app talks to the page with `run script "..." on the screen`. Only your page can send messages: a web
-page in a view has no way to the app.
+page in a view has no way to the app. A view runs in a browser process of its own, as a top-level page with no parent and no
+opener, so `window.plang` is not defined in it and it cannot reach your page; the runtime listens to the screen's page only.
 
 ## Views
 
@@ -72,11 +73,12 @@ nothing. Give each view an element of its own, and move or hide that element wit
 | `on navigate` | `%!view%`: Name, Url, Title, CanGoBack, CanGoForward, Error | |
 | `on load` | `%!view%`, `Error` is set when the page failed to load | |
 | `on new window` | `%!window%`: Id, View, Url. `open view .. from %!window%` or `refuse %!window%` | refused |
-| `on request` | `%!request%`: View, Kind (media, geolocation, alert, confirm, prompt, ...), Url, Text. `allow %!request%` or `refuse %!request%` | refused |
+| `on request` | `%!request%`: View, Kind (pointerLock, alert, confirm, prompt, ...), Url, Text. `allow %!request%` or `refuse %!request%`; for a prompt, `allow %!request%, text "Ada"` is the answer | refused |
 | `on download` | `%!download%`: View, FileName, Url, Path | downloads are refused |
 | `on close` | `%!view%` | |
 
 A request waits until it is answered, so a goal can ask the person and answer when they click.
+Geolocation, camera and microphone requests do not reach `on request` with Chromium 159: the browser refuses them itself.
 
 Write `[webview]` in front of `allow` and `refuse`: `- [webview] refuse %!request%`, `- [webview] allow %!request%`,
 `- [webview] refuse %!window%`. Without it the builder may pick another module, because `refuse` and `allow` are common words.

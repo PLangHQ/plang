@@ -209,7 +209,7 @@ namespace PLang.Modules.HttpModule
 			}
 		}
 
-		[Description("Post a FileStream to url. When a variable is defined with @ sign, it defines that it should be a FileStream. data may contain something like file=@%fileName%;type=%fileType%, then keep as one value for the file parameter. The function will parse the file and type")]
+		[Description("Post a FileStream to url. When a value is written in the step with an @ sign first, it defines that it should be a FileStream; a value that a variable holds is never read as a file, whatever it starts with. data may contain something like file=@%fileName%;type=%fileType%, then keep as one value for the file parameter. The function will parse the file and type")]
 		[PLang.Attributes.Effect(PLang.Attributes.Effects.External)]
 		public async Task<(object? Data, IError? Error, Properties? Properties)> PostMultipartFormData(string url, object data, string httpMethod = "POST",
 			bool doNotSignRequest = false, Dictionary<string, object>? headers = null,
@@ -232,21 +232,23 @@ namespace PLang.Modules.HttpModule
 					{
 						List<Stream> fileStreams = new();
 						var properties = JObject.Parse(data.ToString()).Properties();
+						var written = WrittenMultipartData();
 						foreach (var property in properties)
 						{
 							if (property.Value == null) continue;
 
 							if (property.Value is JArray array)
 							{
-								foreach (var item in array)
+								var writtenItems = written?[property.Name] as JArray;
+								for (int i = 0; i < array.Count; i++)
 								{
-									var itemError = AddMultipartPart(content, fileStreams, property.Name, item?.ToString());
+									var itemError = AddMultipartPart(content, fileStreams, property.Name, array[i]?.ToString(), IsFilePart(writtenItems?.ElementAtOrDefault(i)));
 									if (itemError != null) return (null, itemError, null);
 								}
 								continue;
 							}
 
-							var error = AddMultipartPart(content, fileStreams, property.Name, property.Value.ToString());
+							var error = AddMultipartPart(content, fileStreams, property.Name, property.Value.ToString(), IsFilePart(written?[property.Name]));
 							if (error != null) return (null, error, null);
 						}
 						if (headers != null)
@@ -309,11 +311,31 @@ namespace PLang.Modules.HttpModule
 			}
 		}
 
-		private IError? AddMultipartPart(MultipartFormDataContent content, List<Stream> fileStreams, string name, string? value)
+		/// <summary>The data of the step as it was written, before the variables in it were filled in.</summary>
+		private JObject? WrittenMultipartData()
+		{
+			var written = function?.Parameters?.FirstOrDefault(p => p.Name == "data")?.Value;
+			try
+			{
+				return written == null ? null : JObject.Parse(written.ToString()!);
+			}
+			catch (JsonException)
+			{
+				return null;
+			}
+		}
+
+		/// <summary>
+		/// A part is a file only when the step itself starts it with @ (`file=@%path%;type=image/png`). A value that starts with
+		/// @ because a variable held it (text a person typed) is text, so it cannot make the app read a file.
+		/// </summary>
+		private static bool IsFilePart(JToken? written) => written?.ToString().StartsWith("@") == true;
+
+		private IError? AddMultipartPart(MultipartFormDataContent content, List<Stream> fileStreams, string name, string? value, bool isFile)
 		{
 			if (value == null) return null;
 
-			if (!value.StartsWith("@"))
+			if (!isFile || !value.StartsWith("@"))
 			{
 				content.Add(new StringContent(value), name);
 				return null;
