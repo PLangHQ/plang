@@ -103,32 +103,45 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 			return await channel.Call(goalName.Trim(), parameters, timeoutInSeconds, goalStep, function);
 		}
 
-		[Description("Take calls from the app that started this one, over standard input and output, so its `call goal X in %terminal%` runs goals of this app. The goal in onIncoming is called first with %request% (%request.goal% and %request.parameters%) and declines by throwing an error; otherwise the goal runs with the parameters and the answer is what it returns. This app can also call goals of the app that started it with `call goal X in parent`. Other output of this app is not touched. Listening keeps the app running until the app that started it ends. onIncoming is required")]
+		[Description("Take calls and messages from the app that started this one, over standard input and output. onIncoming: its `call goal X in %terminal%` runs goals of this app; the goal in onIncoming is called first with %request% (%request.goal% and %request.parameters%) and declines by throwing an error, otherwise the goal runs with the parameters and the answer is what it returns. onMessage: each line the other app writes with `write ... to %terminal%` calls that goal with %message%. This app can also call goals of the app that started it with `call goal X in parent`. Listening keeps the app running until the app that started it ends. One of onIncoming and onMessage is required")]
 		[Example("start listening on stdio, on incoming call Allow", "onIncoming=\"Allow\"")]
-		public async Task<IError?> ListenOnStdio(GoalToCallInfo? onIncoming = null)
+		[Example("start listening on stdio, on message call Told", "onMessage=\"Told\"")]
+		public async Task<IError?> ListenOnStdio(GoalToCallInfo? onIncoming = null, GoalToCallInfo? onMessage = null)
 		{
-			if (onIncoming == null || string.IsNullOrEmpty(onIncoming.Name))
+			bool takesCalls = !string.IsNullOrEmpty(onIncoming?.Name);
+			bool takesMessages = !string.IsNullOrEmpty(onMessage?.Name);
+			if (!takesCalls && !takesMessages)
 			{
 				return new ProgramError("A goal that decides which goals may be called is required", goalStep, function,
 					FixSuggestion: "Add 'on incoming call Allow' to the step, e.g. `- start listening on stdio, on incoming call Allow`. The goal gets %request% (%request.goal%, %request.parameters%) and throws an error to decline");
 			}
-			if (ParentChannel != null) return null;
 
+			var channel = ParentChannel ?? OpenParentChannel();
+			// An app started with `run app` already takes the calls of the app that started it.
+			if (takesCalls && !PLang.Runtime.RunByParent.IsChild) channel.OnRequest = Dispatcher(onIncoming!);
+			if (takesMessages) TakeMessages(onMessage!);
+			return null;
+		}
+
+		private ProcessChannel OpenParentChannel()
+		{
 			var output = Console.Out;
 			var channel = new ProcessChannel(line => { lock (output) output.WriteLine(line); return Task.CompletedTask; });
-			channel.OnRequest = Dispatcher(onIncoming);
 			SignWithIdentity(channel);
 			ParentChannel = channel;
 
 			KeepAlive(channel, StdioKeepAliveKind, "stdio");
-			_ = Task.Run(async () =>
+			var input = Console.In;
+			// Console reads block their thread, so the reader has one of its own.
+			_ = Task.Factory.StartNew(async () =>
 			{
 				try
 				{
 					string? line;
-					while ((line = await Console.In.ReadLineAsync()) != null)
+					while ((line = await input.ReadLineAsync()) != null)
 					{
 						if (ProcessChannel.IsChannelLine(line)) await channel.Receive(line);
+						else PLang.Runtime.RunByParent.Messages.Writer.TryWrite(line);
 					}
 				}
 				catch (IOException) { }
@@ -136,10 +149,101 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 				{
 					// The app that started this one has ended or closed its input.
 					ParentChannel = null;
+					channel.Dispose();
 					RemoveKeepAlive(channel, StdioKeepAliveKind);
 				}
+			}, TaskCreationOptions.LongRunning);
+			return channel;
+		}
+
+		private static int takingMessages;
+
+		// One goal takes the lines, one at a time and in the order they came.
+		private void TakeMessages(GoalToCallInfo onMessage)
+		{
+			if (Interlocked.Exchange(ref takingMessages, 1) == 1) return;
+
+			var scope = ParentScope();
+			_ = Task.Run(async () =>
+			{
+				await foreach (var line in PLang.Runtime.RunByParent.Messages.Reader.ReadAllAsync())
+				{
+					IncomingCall.UseContext(scope.Engine, scope.ContextAccessor, scope.CallingGoal, scope.CallingStep);
+					using var origin = RunOrigin.Parent(null);
+					var parameters = new Dictionary<string, object?>(onMessage.Parameters ?? new()) { ["message"] = line };
+					var (_, error) = await GoalCalls.Run(scope, onMessage.Name, parameters, null);
+					if (error != null) logger.LogError($"{onMessage.Name} for a message from the app that started this one: {error.Message}");
+				}
 			});
-			return null;
+		}
+
+		private GoalCallScope ParentScope() => new(pseudoRuntime, IncomingCall.RootEngine(engine), contextAccessor, fileSystem.RootDirectory, goal, goalStep);
+
+		/// <summary>
+		/// What an app started with `run app` does before its goals run: the app that started it calls its goals, writes to
+		/// it and answers its questions. Calls wait until the app has started.
+		/// </summary>
+		internal void ListenToParentApp()
+		{
+			if (ParentChannel != null) return;
+
+			var channel = OpenParentChannel();
+			var scope = ParentScope();
+			channel.OnRequest = async request =>
+			{
+				await PLang.Runtime.RunByParent.Started;
+				IncomingCall.UseContext(scope.Engine, scope.ContextAccessor, scope.CallingGoal, scope.CallingStep);
+				using var origin = RunOrigin.Parent(request.Identity);
+				return await GoalCalls.Run(scope, request.Goal, request.Parameters, request.Identity);
+			};
+			engine.UserSink = new PLang.Runtime.RunByParent.Sink(engine.UserSink, channel);
+			engine.SystemSink = new PLang.Runtime.RunByParent.Sink(engine.SystemSink, channel);
+			context.UserSink = engine.UserSink;
+			context.SystemSink = engine.SystemSink;
+		}
+
+		/// <summary>Starts the app in a folder as a process of its own, whose questions the goal onInput answers.</summary>
+		internal async Task<(PlangProcess?, IError?)> StartApp(string folder, GoalToCallInfo? onInput)
+		{
+			var path = GetPath(folder);
+			if (!fileSystem.Directory.Exists(fileSystem.Path.Join(path, ".build")))
+			{
+				return (null, new ProgramError($"No built app in {folder}: {path} has no .build folder", goalStep, function, Key: "AppNotFound", StatusCode: 404,
+					FixSuggestion: $"Build the app first: `plang build` in {path}"));
+			}
+
+			var host = System.Environment.ProcessPath!;
+			var arguments = new List<string>();
+			if (System.IO.Path.GetFileNameWithoutExtension(host).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+			{
+				arguments.Add(System.IO.Path.Join(AppContext.BaseDirectory, "plang.dll"));
+			}
+			var environment = new Dictionary<string, object?> { [PLang.Runtime.RunByParent.EnvironmentVariable] = "1" };
+
+			var scope = ParentScope();
+			PlangProcess? app = null;
+			Func<ChannelRequest, Task<(object?, IError?)>> onRequest = async request =>
+			{
+				if (request.Goal != PLang.Runtime.RunByParent.InputGoal)
+				{
+					return (null, new ProgramError("Declined: an app started with `run app` asks questions, it does not call goals of this one", goalStep, function, StatusCode: 403));
+				}
+				if (string.IsNullOrEmpty(onInput?.Name))
+				{
+					return (null, new ProgramError("The app that started this one takes no questions. Add `on input call X` to its `run app` step", goalStep, function, Key: "CannotAsk", StatusCode: 403));
+				}
+
+				IncomingCall.UseContext(scope.Engine, scope.ContextAccessor, scope.CallingGoal, scope.CallingStep);
+				using var origin = RunOrigin.App();
+				var parameters = new Dictionary<string, object?>(onInput.Parameters ?? new());
+				foreach (var (key, value) in request.Parameters) parameters[key] = value;
+				parameters["app"] = app;
+				return await GoalCalls.Run(scope, onInput.Name, parameters, request.Identity);
+			};
+
+			var (started, error, _) = await RunProcess(host, arguments, folder, null, environment, true, null, folder,
+				new LineHandlers(null, null, null), Lifetime.OwnedByGoal, onRequest: onRequest, started: process => app = process);
+			return (started, error);
 		}
 
 		/// <summary>The app that started this one, once this app listens on stdio.</summary>
@@ -289,7 +393,8 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 
 		private async Task<(PlangProcess?, IError?, Properties?)> RunProcess(string appExecutableName, List<string>? parameters,
 			string? pathToWorkingDirInTerminal, string? input, Dictionary<string, object?>? environment, bool hideTerminal,
-			string? parseWith, string? name, LineHandlers lines, Lifetime lifetime, GoalToCallInfo? onIncoming = null)
+			string? parseWith, string? name, LineHandlers lines, Lifetime lifetime, GoalToCallInfo? onIncoming = null,
+			Func<ChannelRequest, Task<(object?, IError?)>>? onRequest = null, Action<PlangProcess>? started = null)
 		{
 			var (parser, parserError) = LoadParser(parseWith);
 			if (parserError != null) return (null, parserError, null);
@@ -322,7 +427,10 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 			var outputLine = onOutput;
 			onOutput = line => ProcessChannel.IsChannelLine(line) ? process.Channel.Receive(line) : outputLine(line);
 			if (onIncoming != null && !string.IsNullOrEmpty(onIncoming.Name)) process.Channel.OnRequest = Dispatcher(onIncoming);
+			if (onRequest != null) process.Channel.OnRequest = onRequest;
 			SignWithIdentity(process.Channel);
+			// Before it runs: what it asks at once must find it.
+			started?.Invoke(process);
 
 			try
 			{

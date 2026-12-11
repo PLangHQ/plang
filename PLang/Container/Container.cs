@@ -514,7 +514,7 @@ namespace PLang.Container
 			var settings = container.GetInstance<ISettings>();
 
 			container.RegisterEncryptionFactory(typeof(Encryption), true, new Encryption(settings));
-			fileSystem.SetFileAccess(settings.GetValues<FileAccessControl>(typeof(PLangFileSystem)));
+			if (!RunByParent.IsChild) fileSystem.SetFileAccess(settings.GetValues<FileAccessControl>(typeof(PLangFileSystem)));
 
 
 

@@ -377,6 +377,12 @@ namespace PLang.Runtime
 				}
 
 				goal = GetStartGoal(goalToRun);
+				if (RunByParent.IsChild)
+				{
+					var terminal = container.GetInstance<Modules.TerminalModule.Program>();
+					terminal.Init(container, goal, new GoalStep { Goal = goal ?? Goal.NotFound }, null, contextAccessor);
+					terminal.ListenToParentApp();
+				}
 				if (goal == null)
 				{
 					(returnVars, error) = await RunAppErrorEvents(new Error($"Goal '{goalToRun}' not found"));
@@ -439,6 +445,9 @@ namespace PLang.Runtime
 			}
 			finally
 			{
+				// An app another one started that did not start ends, so the calls to it fail; one that did takes them now.
+				if (RunByParent.IsChild && AppError != null) KeepAliveRegistry.Clear();
+				else RunByParent.SetStarted();
 				await KeepAlive();
 
 				(returnVars, error) = await eventRuntime.RunStartEndEvents(EventType.Before, EventScope.EndOfApp, goal);

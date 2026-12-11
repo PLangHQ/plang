@@ -537,12 +537,7 @@ namespace PLang.Modules.MessageModule
 			}
 			if (groupedErrors.Count > 0) return (null, groupedErrors);
 
-			Dictionary<string, object?> parameters = new();
-			parameters.Add("EmailMessage", emailMessage);
-			var caller = GetProgramModule<AppModule.Program>();
-			var result = await caller.RunApp(new Models.AppToCallInfo("Email", "SendEmail", parameters));
-
-			return result;
+			return (null, new ProgramError("Sending email is not implemented in the message module", goalStep, function, Key: "NotImplemented", StatusCode: 501));
 
 		}
 	}

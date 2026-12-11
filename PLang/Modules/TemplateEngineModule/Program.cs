@@ -376,41 +376,6 @@ Runtime documentation: https://github.com/scriban/scriban/blob/master/doc/runtim
 			}
 
 
-			(_, exists) = ContainsVariable("callApp", templateContext);
-			if (!exists)
-			{
-				globals.Import("callApp", new Func<object, string, Task<object?>>(async (data, appName) =>
-				{
-					var parameters = new Dictionary<string, object?>();
-					parameters.Add("data", data);
-					parameters.Add(ReservedKeywords.Goal, goal);
-					parameters.Add(ReservedKeywords.Step, goalStep);
-					parameters.Add(ReservedKeywords.Instruction, goalStep.Instruction);
-
-					var caller = GetProgramModule<AppModule.Program>();
-					(appName, var goalName, var error) = AppToCallInfo.GetAppAndGoalName(appName);
-					if (error != null) return error.ToString();
-
-					var result = await caller.RunApp(new Models.AppToCallInfo(appName, goalName, parameters));
-					if (result.Error != null) return result.Error.ToString();
-
-					if (result.Variables is IList<ObjectValue> list)
-					{
-						if (list.Count == 0) return data;
-						if (list.Count == 1) return list[0].Value;
-
-						return GetScriptObject(list);
-
-					}
-					else if (result.Variables is ObjectValue ov)
-					{
-						return ov.Value;
-					}
-
-					return result.Variables;
-
-				}));
-			}
 
 			(_, exists) = ContainsVariable("render", templateContext);
 			if (!exists)

@@ -69,6 +69,13 @@ namespace PLang.Modules.FileModule
 		[Description("Give the app access to a path outside the app folder, e.g. `give access to \"/proc\"`, `give access to \"//etc\"` (// is the root of the drive), `allow access to %folder%`. The app can then read and write under that path for the rest of the run without being asked. A path is checked where it really leads, with every link in it followed, and a folder covers itself and what is under it, not a folder whose name starts the same.")]
 		public async Task GiveAccess(string path)
 		{
+			// An app started with `run app` cannot give itself access: a path it has none to is asked about, and the app
+			// that started it answers.
+			if (PLang.Runtime.RunByParent.IsChild)
+			{
+				fileSystem.ValidatePath(path.AdjustPathToOs());
+				return;
+			}
 			fileAccessHandler.GiveAccess(fileSystem.RootDirectory, path);
 		}
 

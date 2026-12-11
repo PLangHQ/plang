@@ -134,6 +134,47 @@ Status
 - Listening on stdio keeps the child running until the parent ends or closes its input. Keep the process in
   `%!app.name%` as for any process that outlives its goal, or it is stopped when the goal that started it ends.
 
+## `run app`: an app that is given its access by the app that started it
+
+Since 0.1.19.228. `run app` starts the app in a folder as a process of its own, with that folder as its root and its
+own `.db`.
+
+```plang
+Parent
+- run app "bot", on input call BotAsks, write to %!app.bot%
+- write "hello" to %!app.bot%
+- call goal Status in %!app.bot%, write to %data%
+
+BotAsks
+/ everything the app asks lands here: its own questions, and access to a file outside its folder
+- ask user %question%, write to %answer%
+- return %answer%
+
+The app in the folder bot
+Start
+- ask user "What is your name?", write to %name%
+- start listening on stdio, on message call Told
+
+Told
+- write %message% to file "told.txt"
+
+Status
+- return "up"
+```
+
+- **Its goals.** `call goal X in %!app.bot%` runs any goal of the app, once its Setup and Start have run. No
+  `start listening` is needed for that.
+- **Messages.** `write ... to %!app.bot%` reaches the app when it has `start listening on stdio, on message call X`;
+  X gets `%message%`.
+- **Questions.** `ask user` in the app calls the parent's `on input call` goal with `%question%` (and `%app%`), and
+  what that goal returns is the answer. Without `on input call` the app's step fails with `CannotAsk`.
+- **Access.** The app reaches its own folder. Anything else is asked about, also by `give access to`, and the answer
+  holds for as long as the app runs. Grants stored in the app's `.db` count for nothing. Answering "yes" gives that
+  path to the app.
+- Access is plang's check on files. An app that runs `terminal` or code is not held by it.
+- Output (`write out`) is in `%!app.bot.output%`, as for any process, and it is stopped with `stop process`.
+- An app whose Setup or Start fails ends.
+
 ## Steps built before 0.1.19.164
 
 A step keeps what it was built as, also on a newer runtime, and runs as before: `terminal ..., write to %out%` writes

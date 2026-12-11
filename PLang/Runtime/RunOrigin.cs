@@ -13,7 +13,7 @@ namespace PLang.Runtime
 	/// </summary>
 	public static class RunOrigin
 	{
-		private sealed record Scope(bool IsApp, string? Identity);
+		private sealed record Scope(bool IsApp, string? Identity, bool CanAsk = false);
 
 		private static readonly AsyncLocal<Scope?> current = new();
 
@@ -23,8 +23,11 @@ namespace PLang.Runtime
 		/// <summary>The run is the app's own, e.g. a scheduled goal, whatever started the code that schedules it.</summary>
 		public static IDisposable App() => Enter(new Scope(true, null));
 
-		/// <summary>True while the run is for something that came in from outside (iroh, a named pipe, stdio): no one is there to answer a question.</summary>
-		public static bool IsExternal => current.Value is { IsApp: false };
+		/// <summary>The run is for the app that started this one with `run app`: it is that identity, and it answers questions.</summary>
+		public static IDisposable Parent(string? identity) => Enter(new Scope(false, identity, CanAsk: true));
+
+		/// <summary>True while the run is for something that came in from outside (iroh, a named pipe, stdio) where no one answers a question.</summary>
+		public static bool IsExternal => current.Value is { IsApp: false, CanAsk: false };
 
 		public static string? Identity(PLangContext? context, Func<string?> myIdentity)
 		{

@@ -6,6 +6,7 @@ using PLang.Exceptions;
 using PLang.Exceptions.AskUser;
 using PLang.Interfaces;
 using PLang.Models;
+using PLang.Runtime;
 using PLang.Services.LlmService;
 using PLang.Utils;
 
@@ -122,6 +123,13 @@ GiveAccess : yes|no|null"));
 		private void AddFileAccess(string appName, string path, DateTime? expires = null, string? processId = null)
 		{
 			path = path.AdjustPathToOs();
+			// An app started with `run app` has its access from the app that started it, for as long as it runs.
+			if (RunByParent.IsChild)
+			{
+				fileSystem.AddFileAccess(new FileAccessControl(appName, path, expires, processId ?? fileSystem.Id));
+				return;
+			}
+
 			var fileAccesses = settings.GetValues<FileAccessControl>(typeof(PLangFileSystem));
 			var fileAccess = fileAccesses.FirstOrDefault(a => a.appName == appName && a.path == path);
 			if (fileAccess != null)
