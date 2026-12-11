@@ -75,6 +75,13 @@ namespace PLang.Modules.CodeModule
 			return await MakeCode(step, error, errorCount);
 
 		}
+		private string? NamedCSharpFile(GoalStep step)
+		{
+			return System.Text.RegularExpressions.Regex.Matches(step.Text, @"[^\s""'=,()\[\]]+\.cs\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+				.Select(match => match.Value)
+				.FirstOrDefault(name => fileSystem.File.Exists(GetPath(name, step.Goal)));
+		}
+
 		private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> compilations = new(StringComparer.Ordinal);
 
 		public async Task<(Instruction? Instruction, IBuilderError? Error)> PrepareStep(GoalStep step)
@@ -100,6 +107,9 @@ return file name with path or null");
 			if (buildError != null) return (null, buildError);
 
 			var fileToUse = instruction!.Function as FileToUse;
+			// A step that names a .cs file of the app runs that file, also when the llm answered with none: code generated
+			// in its place would pass for the file.
+			if (string.IsNullOrWhiteSpace(fileToUse.NameOfCSharpFile)) fileToUse = fileToUse with { NameOfCSharpFile = NamedCSharpFile(step) };
 			if (string.IsNullOrWhiteSpace(fileToUse.NameOfCSharpFile)) return (null, null);
 
 			var csharpFilePath = GetPath(fileToUse.NameOfCSharpFile, step.Goal);
