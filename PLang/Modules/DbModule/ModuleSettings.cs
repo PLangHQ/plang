@@ -32,6 +32,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using static PLang.Modules.DbModule.Builder;
 using static PLang.Modules.DbModule.ModuleSettings;
+using System.Text.RegularExpressions;
 using static PLang.Utils.VariableHelper;
 
 namespace PLang.Modules.DbModule
@@ -748,6 +749,8 @@ Be concise"));
 				connectionString = connectionString.Replace($"%variable{i}%", variables[i].Value.ToString());
 			}
 
+			connectionString = WithPathInApp(dataSource with { ConnectionString = connectionString }).ConnectionString;
+
 			string dirPath = fileSystem.Path.GetDirectoryName(localPath);
 			if (!fileSystem.Directory.Exists(dirPath))
 			{
@@ -1010,7 +1013,23 @@ Be concise"));
 			}
 
 
-			return (dataSource, null);
+			return (WithPathInApp(dataSource), null);
+		}
+
+		/// <summary>
+		/// A sqlite connection string saved as `Data Source=./.db/data/data.sqlite` is read from the folder of the app, not from
+		/// the folder the process was started in: an app that runs inside another one has its own database.
+		/// </summary>
+		private DataSource WithPathInApp(DataSource dataSource)
+		{
+			var connectionString = dataSource.ConnectionString;
+			if (string.IsNullOrEmpty(connectionString) || connectionString.Contains("Memory", StringComparison.OrdinalIgnoreCase)) return dataSource;
+
+			var match = Regex.Match(connectionString, @"Data Source=(\.[/\\][^;]+)", RegexOptions.IgnoreCase);
+			if (!match.Success || match.Groups[1].Value.Contains('%')) return dataSource;
+
+			var path = fileSystem.Path.Join(fileSystem.RootDirectory, match.Groups[1].Value.Substring(2)).AdjustPathToOs();
+			return dataSource with { ConnectionString = connectionString.Remove(match.Groups[1].Index, match.Groups[1].Length).Insert(match.Groups[1].Index, path) };
 		}
 
 		public DataSource GetTempMemoryDataSource(string name)

@@ -36,7 +36,8 @@ namespace PLang.Services.SettingsService
 			this.context = context;
 			this.logger = logger;
 			AppContext.TryGetSwitch(ReservedKeywords.Test, out inMemory);
-			defaultSystemDbPath = fileSystem.Path.Join(".", ".db", "system.sqlite");
+			// In the folder of the app, not the folder the process was started in: an app can run inside another one.
+			defaultSystemDbPath = fileSystem.Path.Join(fileSystem.RootDirectory, ".db", "system.sqlite");
 			systemDbPath = defaultSystemDbPath;
 			context.AddOrReplace(contextKey, LocalDataSourcePath);
 			
