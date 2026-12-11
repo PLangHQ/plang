@@ -56,6 +56,9 @@ Since 0.1.19.230; the rest of this list since 0.1.19.231.
 - A window you can see is filled by the page and follows it when it is resized.
 - A switch set to false in `arguments` is left out, also one the browser is given by default, e.g.
   `arguments {"--disable-popup-blocking": false}`.
+- `save %!download% to "..."` saves the file too (since 0.1.19.232).
+- The browser is started with some Chromium features turned off, HTTPS upgrades among them. A switch the step gives
+  wins over the default one, so `arguments {"--disable-features": ""}` turns none of them off.
 - As root the browser has no sandbox. To have it, run the app that holds the browser as another user, e.g. with
   `start terminal setpriv ...` (see [Process.md](Process.md)).
 

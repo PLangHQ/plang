@@ -815,6 +815,13 @@ namespace PLang.Modules.FileModule
 				await formFile.CopyToAsync(stream);
 				return;
 			}
+			if (content is Microsoft.Playwright.IDownload download)
+			{
+				// Playwright writes the file itself, so the app's access is checked here. It waits for the download to
+				// finish and throws when it failed.
+				await download.SaveAsAsync(System.IO.Path.GetFullPath(fileSystem.ValidatePath(absolutePath)));
+				return;
+			}
 			if (content is XmlDocument doc)
 			{
 				doc.Save(absolutePath);
