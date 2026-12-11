@@ -742,8 +742,15 @@ public class MethodHelper
 	private void SetArrayParameter(ParameterInfo parameter, object variableValue, CustomAttributeData? handlesAttribute, Dictionary<string, object?> parameterValues, MemoryStack memoryStack)
 	{
 		bool variableValueIsArray = variableValue.ToString().StartsWith("[");
-		if (variableValue is string)
+		if (variableValue is string text)
 		{
+			// A single variable that already holds the array type (bytes from a conversion) is the value, not an element of one.
+			if (!variableValueIsArray && memoryStack.LoadVariables(text) is { } loaded && parameter.ParameterType.IsInstanceOfType(loaded))
+			{
+				parameterValues.Add(parameter.Name, loaded);
+				return;
+			}
+
 			variableValue = new JArray(variableValue);
 			variableValueIsArray = true;
 		}
