@@ -31,7 +31,7 @@ AppendToUser(String user) : object
 ### AskLlm
 
 ```
-AskLlm(List<PLang.Models.LlmMessage> promptMessages, String scheme = null, String model = gpt-4.1-mini, Double temperature = 0, Double topP = 0, Double frequencyPenalty = 0, Double presencePenalty = 0, Int32 maxLength = 4000, Boolean cacheResponse = True, String llmResponseType = null, Boolean continuePrevConversation = False, PLang.Modules.LlmModule.Program+Tools tools = null) : Object
+AskLlm(List<PLang.Models.LlmMessage> promptMessages, String scheme = null, String model = gpt-4.1-mini, Double temperature = 0, Double topP = 0, Double frequencyPenalty = 0, Double presencePenalty = 0, Int32 maxLength = 4000, Boolean cacheResponse = True, String llmResponseType = null, Boolean continuePrevConversation = False, PLang.Modules.LlmModule.Program+Tools tools = null, String service = null, String url = null, String apiKey = null) : Object
 ```
 
 When user intent is to write the result into a %variable% it MUST have ReturnValues, e.g. `... write to %result% => ReturnValues should contain the %result%
@@ -48,6 +48,9 @@ When user intent is to write the result into a %variable% it MUST have ReturnVal
 - `llmResponseType` *String*, default `null`
 - `continuePrevConversation` *Boolean*, default `False`
 - `tools` *PLang.Modules.LlmModule.Program+Tools*, default `null` — (see Type information in SupportingObjects)
+- `service` *String*, default `null` — The llm service for this step only: plang, openai, poolside or inception. Without it the app's own service
+- `url` *String*, default `null` — The address this step posts to instead of the service's own, e.g. a provider's chat completions url
+- `apiKey` *String*, default `null` — The key this step sends instead of the one in the settings, e.g. `key %Settings.OpenAiKey%`
 
 ### Decide
 

@@ -52,6 +52,20 @@ Examples:
 
 - set %days% = total days between %fromDate% and %toDate% => pattern="totaldays"
 
+### GetValueAtPath
+
+```
+GetValueAtPath(String path, Object source, Boolean failIfMissing = False) : Object
+```
+
+Reads one value out of json (an object, a list or a json text) at a path that is itself data, e.g. `get value at path %path% from %json%, write to %v%` with %path% = "choices[0].message.content". The path is names separated by dots and [index] for a list. A path that is not there gives an empty value, or an error when failIfMissing is true
+
+
+Examples:
+
+- get value at path %path% from %json%, write to %value% => path="%path%", source="%json%", ReturnValue=%value%
+- get value at path "a.b[2].c" from %json%, fail if missing, write to %value% => path="a.b[2].c", source="%json%", failIfMissing=true, ReturnValue=%value%
+
 ### GetVariable
 
 ```

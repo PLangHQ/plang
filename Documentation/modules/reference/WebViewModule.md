@@ -69,10 +69,10 @@ Loads url in the view named view
 ### OpenScreen
 
 ```
-OpenScreen(String page, Boolean fullScreen = False, Int32 width = 0, Int32 height = 0, PLang.Models.GoalToCallInfo onMessage = null, PLang.Models.GoalToCallInfo onClose = null, String runAsUser = null, String dataFolder = /.screen, String browserPath = null, String windowClass = null, String title = null, String icon = null) : object
+OpenScreen(String page, Boolean fullScreen = False, Int32 width = 0, Int32 height = 0, PLang.Models.GoalToCallInfo onMessage = null, PLang.Models.GoalToCallInfo onClose = null, String runAsUser = null, String dataFolder = /.screen, String browserPath = null, String windowClass = null, String title = null, String icon = null, List<String> browserArguments = null) : object
 ```
 
-Opens the app's screen: a window showing the html file at page, e.g. "ui/screen.html", with the files in its folder. Scripts must be in files of their own, inline scripts do not run. The page calls window.plang.send(value) and the goal in onMessage gets it as %!message%. width and height are the window's size, fullScreen covers the display. runAsUser is the system user the browser runs as, needed when the app runs as root: 'run as user "web"'. dataFolder holds what the browser keeps between runs. browserPath is the Chromium program to use, empty for the machine's own. windowClass is the class the window manager and the taskbar know the window by (X11 WM_CLASS, Wayland app id), e.g. 'window class "plangos"'. title is the window's name, used until the page has a <title>; icon is a png file, the window's icon. The app keeps running until the window is closed, then onClose is called
+Opens the app's screen: a window showing the html file at page, e.g. "ui/screen.html", with the files in its folder. Scripts must be in files of their own, inline scripts do not run. The page calls window.plang.send(value) and the goal in onMessage gets it as %!message%. width and height are the window's size, fullScreen covers the display. runAsUser is the system user the browser runs as, needed when the app runs as root: 'run as user "web"'. dataFolder holds what the browser keeps between runs. browserPath is the Chromium program to use, empty for the machine's own. windowClass is the class the window manager and the taskbar know the window by (X11 WM_CLASS, Wayland app id), e.g. 'window class "plangos"'. title is the window's name, used until the page has a <title>; icon is a png file, the window's icon. browserArguments are command line switches added to the browser's own, e.g. ['--disable-gpu']. The app keeps running until the window is closed, then onClose is called
 
 - `page` *String*
 - `fullScreen` *Boolean*, default `False`
@@ -86,10 +86,12 @@ Opens the app's screen: a window showing the html file at page, e.g. "ui/screen.
 - `windowClass` *String*, default `null`
 - `title` *String*, default `null`
 - `icon` *String*, default `null`
+- `browserArguments` *List<String>*, default `null`
 
 Examples:
 
 - open screen "ui/screen.html", full screen, run as user "web", on message call goal PageMessage, on close call goal ScreenClosed => page="ui/screen.html", fullScreen=true, runAsUser="web", onMessage=PageMessage, onClose=ScreenClosed
+- open screen "ui/screen.html", browser arguments ["--disable-gpu"] => page="ui/screen.html", browserArguments=["--disable-gpu"]
 - open screen "ui/screen.html", window class "plangos", title "plangOS", icon "ui/icon.png" => page="ui/screen.html", windowClass="plangos", title="plangOS", icon="ui/icon.png"
 
 ### OpenView
