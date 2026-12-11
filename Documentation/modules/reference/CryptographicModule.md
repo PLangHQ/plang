@@ -141,11 +141,15 @@ Hash input. Salt is provided by language when user does not provide. hashAlgorit
 ### HashHmacShaInput
 
 ```
-HashHmacShaInput(String input, String secretKey = null, Int32 hashSize = 256) : String
+HashHmacShaInput(String input, String secretKey = null, Int32 hashSize = 256, String keyEncoding = text, String output = hex) : String
 ```
 
-Hmac hash sizes are 256, 384, 512
+Hmac of the input text (utf-8). Hash sizes are 256, 384, 512. keyEncoding is how secretKey is written: text (default, the key's utf-8 bytes), hex (the key is hex digits, an odd number of digits gets a 0 at the end) or base64. output is hex (default, lower case) or base64 of the raw digest. Without secretKey the app's salt is the key
 
+
+Examples:
+
+- hash hmac sha256 of %msg% with secret key %key%, key is hex, output base64, write to %mac% => input="%msg%", secretKey="%key%", hashSize=256, keyEncoding="hex", output="base64", ReturnValues = %mac%
 
 ### HashIdentityString
 

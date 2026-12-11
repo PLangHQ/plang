@@ -317,7 +317,7 @@ the column spells out the ambiguous ones.
 | GroupBy | [ListDictionaryModule](./ListDictionaryModule.md) | `GroupBy(Object obj, String key) : Object` |
 | HasAccessToPath | [ConditionalModule](./ConditionalModule.md) | `HasAccessToPath(String dirOrFilePathOrVariableName, PLang.Models.GoalToCallInfo goalToCallIfTrue = null, PLang.Models.GoalToCallInfo goalToCallIfFalse = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnTrue = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnFalse = null) : Object` |
 | Hash | [CryptographicModule](./CryptographicModule.md) | `Hash(Object variable, Nullable<Boolean> useSalt = null, String salt = null, String type = keccak256) : Object` |
-| HashHmacShaInput | [CryptographicModule](./CryptographicModule.md) | `HashHmacShaInput(String input, String secretKey = null, Int32 hashSize = 256) : String` |
+| HashHmacShaInput | [CryptographicModule](./CryptographicModule.md) | `HashHmacShaInput(String input, String secretKey = null, Int32 hashSize = 256, String keyEncoding = text, String output = hex) : String` |
 | HashIdentityString | [CryptographicModule](./CryptographicModule.md) | `HashIdentityString(String identity) : String` |
 | HashInput | [CryptographicModule](./CryptographicModule.md) | `HashInput(Object variable, Boolean useSalt = True, String salt = null, String hashAlgorithm = keccak256) : String` |
 | HashPassword | [CryptographicModule](./CryptographicModule.md) | `HashPassword(Object variable, Boolean returnAsString = False, Boolean useSalt = True, String salt = null, String type = bcrypt) : Object` |
