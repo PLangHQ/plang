@@ -98,6 +98,22 @@ namespace PLang.Services.SigningService.Tests
 		}
 
 		[TestMethod()]
+		public void SignedBytes_AreTheSameInstantInAnyOffset()
+		{
+			var serialize = typeof(PLangSigningService).GetMethod("JsonSerializeSignedMessageToBytes", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+			var instant = new DateTimeOffset(2026, 12, 11, 15, 26, 6, 555, TimeSpan.Zero);
+
+			byte[] Bytes(TimeSpan offset) => (byte[])serialize.Invoke(signingService, [new PLang.Models.SignedMessage
+			{
+				Nonce = "", Created = instant.ToOffset(offset), Expires = instant.AddMinutes(10).ToOffset(offset), Contracts = ["C0"], Identity = "i"
+			}])!;
+
+			CollectionAssert.AreEqual(Bytes(TimeSpan.Zero), Bytes(TimeSpan.FromHours(-7)));
+			CollectionAssert.AreEqual(Bytes(TimeSpan.Zero), Bytes(TimeSpan.FromHours(5.5)));
+			StringAssert.Contains(Encoding.UTF8.GetString(Bytes(TimeSpan.FromHours(-7))), "\"created\":\"2026-12-11T15:26:06.555Z\"");
+		}
+
+		[TestMethod()]
 		[ExpectedException(typeof(SignatureExpiredException))]
 		public async Task ValidateSignature_ToOldRequest()
 		{

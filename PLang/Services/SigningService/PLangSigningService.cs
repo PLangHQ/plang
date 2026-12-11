@@ -385,17 +385,23 @@ namespace PLang.Services.SigningService
 				DateFormatString = "yyyy-MM-dd'T'HH:mm:ss.fff'Z'",
 				ContractResolver = new CamelCasePropertyNamesContractResolver()
 			};
-			string json = JsonConvert.SerializeObject(signature, settings);
-
-			
-			var bytes = Encoding.UTF8.GetBytes(json);
-
-			string base64 = Convert.ToBase64String(bytes);
-			string hex = BytesToHex(bytes);
-			return bytes;
+			string json = JsonConvert.SerializeObject(InUtc(signature), settings);
+			return Encoding.UTF8.GetBytes(json);
 		}
 
-		string BytesToHex(byte[] bytes) => BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant();
+		/// <summary>
+		/// The times are written with a literal Z, so they must be UTC. A signature that was read from json can carry its times
+		/// with the offset of the machine that read it; the same instant is then written as the same text on every machine.
+		/// </summary>
+		private static SignedMessage InUtc(SignedMessage signature)
+		{
+			return signature with
+			{
+				Created = signature.Created.ToUniversalTime(),
+				Expires = signature.Expires?.ToUniversalTime(),
+				Parent = signature.Parent == null ? null : InUtc(signature.Parent)
+			};
+		}
 
 	}
 }
