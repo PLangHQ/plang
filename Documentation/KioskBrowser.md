@@ -50,7 +50,14 @@ Kiosk mode is left by closing the browser (Alt+F4 on Windows).
 
 ## A browser the user works in: downloads and closing
 
-Since 0.1.19.230.
+Since 0.1.19.230; the rest of this list since 0.1.19.231.
+
+- `start browser` takes `on download call X` and `on close call X` too.
+- A window you can see is filled by the page and follows it when it is resized.
+- A switch set to false in `arguments` is left out, also one the browser is given by default, e.g.
+  `arguments {"--disable-popup-blocking": false}`.
+- As root the browser has no sandbox. To have it, run the app that holds the browser as another user, e.g. with
+  `start terminal setpriv ...` (see [Process.md](Process.md)).
 
 ```plang
 Start

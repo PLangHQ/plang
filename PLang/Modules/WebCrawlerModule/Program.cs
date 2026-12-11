@@ -193,7 +193,7 @@ namespace PLang.Modules.WebCrawlerModule
 		public async Task<BrowserInstance> StartBrowser(string browserType = "Chrome", bool headless = false, string profileName = "",
 			bool kioskMode = false, Dictionary<string, object>? argumentOptions = null, int? timoutInSeconds = 30, bool hideTestingMode = false,
 			GoalToCallInfo? onRequest = null, GoalToCallInfo? onResponse = null, int closeAfterIdleMinutes = 10, string? browserPath = null,
-			GoalToCallInfo? onClose = null)
+			GoalToCallInfo? onClose = null, GoalToCallInfo? onDownload = null)
 		{
 			// The profile the step names decides which browser this is. Starting one makes it the
 			// one in use, so the steps that follow and name no profile work on it.
@@ -202,6 +202,7 @@ namespace PLang.Modules.WebCrawlerModule
 			var browserInstance = data.BrowserInstance;
 			if (browserInstance != null && !browserInstance.IsDisposed)
 			{
+				SetBrowserGoals(browserInstance, onDownload, onClose);
 				return browserInstance;
 			}
 
@@ -213,6 +214,8 @@ namespace PLang.Modules.WebCrawlerModule
 			{
 				throw new ExceptionWrapper(new ProgramError("Cannot start a headed browser: there is no display (DISPLAY is not set), so a visible browser window would crash. Call this method with headless set to true.", goalStep, Key: "NoDisplayForHeadedBrowser"));
 			}
+
+			if (!ChromiumSandbox && !headless) logger.LogWarning("plang runs as root, so the browser runs without its sandbox. Run the app as another user to have it.");
 
 			var playwright = await Playwright.CreateAsync();
 			// GetPath keeps a drive root path as "//usr/bin/x" on Linux (plang's file system form); the OS gets "/usr/bin/x".
@@ -319,7 +322,7 @@ namespace PLang.Modules.WebCrawlerModule
 					await RunEventGoal(callGoal, onResponse, new() { ["!sender"] = sender, ["!response"] = response });
 				};
 			}
-			if (onClose != null) KeepUntilClosed(browserInstance, onClose);
+			SetBrowserGoals(browserInstance, onDownload, onClose);
 			return browserInstance;
 		}
 
@@ -1070,6 +1073,14 @@ return result;");
 		// Playwright's --enable-automation puts "Chrome is being controlled by automated test software" over the page.
 		private static readonly string[] IgnoredDefaultArguments = ["--enable-automation"];
 
+		// A switch the step sets to false is left out, also one Playwright gives the browser by itself,
+		// e.g. {"--disable-popup-blocking": false}.
+		private static string[] LeftOutArguments(Dictionary<string, object>? argumentOptions)
+		{
+			var left = (argumentOptions ?? []).Where(p => p.Value is false || "false".Equals(p.Value?.ToString(), StringComparison.OrdinalIgnoreCase)).Select(p => p.Key);
+			return IgnoredDefaultArguments.Concat(left).ToArray();
+		}
+
 		// With this switch navigator.webdriver is false, as in a browser a person started.
 		private const string NoWebDriverArgument = "--disable-blink-features=AutomationControlled";
 
@@ -1134,7 +1145,7 @@ return result;");
 			BrowserTypeLaunchOptions options = new BrowserTypeLaunchOptions();
 			options.Headless = headless;
 			options.ChromiumSandbox = ChromiumSandbox;
-			options.IgnoreDefaultArgs = IgnoredDefaultArguments;
+			options.IgnoreDefaultArgs = LeftOutArguments(argumentOptions);
 			List<string> args = new();
 			if (hideTestingMode)
 			{
@@ -1169,7 +1180,10 @@ return result;");
 			var options = new BrowserTypeLaunchPersistentContextOptions();
 			options.Headless = headless;
 			options.ChromiumSandbox = ChromiumSandbox;
-			options.IgnoreDefaultArgs = IgnoredDefaultArguments;
+			options.IgnoreDefaultArgs = LeftOutArguments(argumentOptions);
+			// A window a person sees: the page fills it and follows it when it is resized. Playwright's default viewport
+			// (1280x720) holds the page at that size, and resizes a kiosk window to fit it, which takes it out of kiosk.
+			if (!headless) options.ViewportSize = ViewportSize.NoViewport;
 
 			List<string> args = new();
 
@@ -1180,7 +1194,6 @@ return result;");
 			if (kioskMode)
 			{
 				args.Add("--kiosk");
-				// Playwright's default viewport (1280x720) resizes the window to fit it, which takes it out of kiosk.
 				options.ViewportSize = ViewportSize.NoViewport;
 			}
 			if (argumentOptions != null)
@@ -1257,7 +1270,7 @@ return result;");
 					options.DownloadsPath = fileSystem.Path.Join(fileSystem.RootDirectory, "Downloads");
 					var chromium = await playwright.Chromium.LaunchAsync(options).WaitAsync(startTimeout);
 					var contextOptions = new BrowserNewContextOptions();
-					if (kioskMode) contextOptions.ViewportSize = ViewportSize.NoViewport;
+					if (kioskMode || !headless) contextOptions.ViewportSize = ViewportSize.NoViewport;
 					if (!HasUserAgentArgument(argumentOptions))
 					{
 						contextOptions.UserAgent = await GetUserAgent(playwright, executablePath, null, headless, startTimeout);
@@ -1503,10 +1516,18 @@ return result;");
 				}
 			};
 
-			if (onDownload != null && data.BrowserInstance != null)
+			if (data.BrowserInstance != null) SetBrowserGoals(data.BrowserInstance, onDownload, null);
+		}
+
+		// The goals that belong to the whole browser, whichever of its tabs it happens in.
+		private void SetBrowserGoals(BrowserInstance browser, GoalToCallInfo? onDownload, GoalToCallInfo? onClose)
+		{
+			if (onDownload != null)
 			{
-				data.BrowserInstance.OnDownload = download => RunEventGoal(callGoal, onDownload, new() { ["!sender"] = download.Page, ["!download"] = download });
+				var callGoal = programFactory.GetProgram<CallGoalModule.Program>(goalStep);
+				browser.OnDownload = download => RunEventGoal(callGoal, onDownload, new() { ["!sender"] = download.Page, ["!download"] = download });
 			}
+			if (onClose != null) KeepUntilClosed(browser, onClose);
 		}
 
 		// `on close`: the app runs until the browser is closed, by the user or a step, and the goal is called then.
