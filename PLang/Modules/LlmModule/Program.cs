@@ -366,9 +366,20 @@ public class Program : BaseProgram
 				HelpfulLinks: "https://github.com/PLangHQ/plang/blob/main/Documentation/modules/PLang.Modules.LlmModule.md"), null);
 		}
 
+		// Messages written in the step are templates and are filled here, once. Messages a variable holds, and those of
+		// the earlier turns, are data: a %name% in what a user or the model wrote stays as it is.
+		var writtenAs = function?.Parameters?.FirstOrDefault(p => p.Name == nameof(promptMessages))?.Value;
+		bool fromVariable = writtenAs is string variableName && VariableHelper.IsVariable(variableName);
+
+		foreach (var message in promptMessages)
+		{
+			if (!fromVariable) FillTemplate(message);
+			AppendToMessage(message);
+		}
+
 		if (continuePrevConversation)
 		{
-			var prevMessages = context.GetVariable<List<LlmMessage>>(PreviousConversationKey) ?? new();
+			var prevMessages = context.GetVariable<List<LlmMessage>>(PreviousConversationKey);
 			if (prevMessages != null)
 			{
 				promptMessages.InsertRange(0, prevMessages);
@@ -384,48 +395,45 @@ public class Program : BaseProgram
 			context.RemoveVariable(PreviousConversationSchemeKey);
 		}
 
-		for (int i = 0; i < promptMessages.Count; i++)
+		return await Send(promptMessages, scheme, model, temperature, topP, frequencyPenalty, presencePenalty, maxLength, cacheResponse, llmResponseType, continuePrevConversation, tools);
+	}
+
+	private void FillTemplate(LlmMessage message)
+	{
+		for (int idx = 0; idx < message.Content.Count; idx++)
 		{
-			var message = promptMessages[i];
-			for (int idx = 0; idx < message.Content.Count; idx++)
+			var c = message.Content[idx];
+			if (c.Text != null)
 			{
-				var c = message.Content[idx];
-				if (c.Text != null)
-				{
-					var obj = memoryStack.LoadVariables(c.Text);
-					c.Text = GetObjectRepresentation(obj);
-
-				}
-
-				if (c.ImageUrl != null)
-				{
-					var imageUrls = memoryStack.LoadVariables(c.ImageUrl.Url);
-					if (imageUrls is IList list)
-					{
-						c.ImageUrl.Url = list[0].ToString();
-						for (int b = 1; b < list.Count; b++)
-						{
-
-							var imageUrl = new ImageUrl(list[b].ToString());
-
-							var llmContent = new LlmContent(c.Text, c.Type, imageUrl);
-
-							message.Content.Add(llmContent);
-							idx++;
-
-						}
-					}
-					else
-					{
-
-						c.ImageUrl.Url = imageUrls.ToString();
-					}
-				}
-
+				var obj = memoryStack.LoadVariables(c.Text);
+				c.Text = GetObjectRepresentation(obj);
 			}
-			AppendToMessage(message);
-		}
 
+			if (c.ImageUrl == null) continue;
+
+			var imageUrls = memoryStack.LoadVariables(c.ImageUrl.Url);
+			if (imageUrls is IList list)
+			{
+				c.ImageUrl.Url = list[0].ToString();
+				for (int b = 1; b < list.Count; b++)
+				{
+					var imageUrl = new ImageUrl(list[b].ToString());
+					message.Content.Add(new LlmContent(c.Text, c.Type, imageUrl));
+					idx++;
+				}
+			}
+			else
+			{
+				c.ImageUrl.Url = imageUrls.ToString();
+			}
+		}
+	}
+
+	// The messages as they go to the model: nothing in them is looked up any more.
+	private async Task<(object?, IError?, Properties?)> Send(List<LlmMessage> promptMessages, string? scheme, string model, double temperature,
+		double topP, double frequencyPenalty, double presencePenalty, int maxLength, bool cacheResponse, string? llmResponseType,
+		bool continuePrevConversation, Tools? tools)
+	{
 		if (tools != null && tools.Goals.Count > 0)
 		{
 			string system = @"These are the tools(<goals>) you can call.
@@ -534,10 +542,12 @@ public class Program : BaseProgram
 				errorStr = $"\n\n### error:\n{error.ToString()}";
 			}
 
-			promptMessages.Add(new LlmMessage("user", $"## {goalToCall.Name}\n{errorStr}{returnStr}"));
+			var result = new LlmMessage("user", $"## {goalToCall.Name}\n{errorStr}{returnStr}");
+			AppendToMessage(result);
+			promptMessages.Add(result);
 		}
 
-		return await AskLlm(promptMessages, scheme, model, temperature, topP, frequencyPenalty, presencePenalty, maxLength, cacheResponse, llmResponseType, continuePrevConversation, tools);
+		return await Send(promptMessages, scheme, model, temperature, topP, frequencyPenalty, presencePenalty, maxLength, cacheResponse, llmResponseType, continuePrevConversation, tools);
 	}
 	private int toolsMaxCalls = 0;
 

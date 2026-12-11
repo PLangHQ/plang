@@ -49,7 +49,7 @@ namespace PLang.Modules.HttpModule
 				{
 					foreach (var header in headers)
 					{
-						var value = this.memoryStack.LoadVariables(header.Value);
+						var value = header.Value;
 						if (value != null)
 						{
 							client.DefaultRequestHeaders.TryAddWithoutValidation(header.Key, value.ToString());
@@ -146,7 +146,8 @@ namespace PLang.Modules.HttpModule
 			Dictionary<string, object>? requestHeaders = null, Dictionary<string, object>? contentHeaders = null,
 			string encoding = "utf-8", int timeoutInSeconds = 30)
 		{
-			var requestUrl = this.memoryStack.LoadVariables(url);
+			// url and the headers are filled when they are loaded from the step; what a variable holds is sent as it is.
+			var requestUrl = url;
 			if (requestUrl == null)
 			{
 				return (null, new ProgramError("url cannot be empty", goalStep, function), null);
@@ -164,8 +165,7 @@ namespace PLang.Modules.HttpModule
 					{
 						foreach (var header in requestHeaders)
 						{
-							var value = this.memoryStack.LoadVariables(header.Value).ToString();
-							request.Headers.TryAddWithoutValidation(header.Key, value);
+							request.Headers.TryAddWithoutValidation(header.Key, header.Value?.ToString());
 						}
 					}
 					request.Headers.UserAgent.ParseAdd("plang v0.1");
@@ -176,8 +176,7 @@ namespace PLang.Modules.HttpModule
 					{
 						foreach (var header in contentHeaders)
 						{
-							var value = this.memoryStack.LoadVariables(header.Value).ToString();
-							content.Headers.TryAddWithoutValidation(header.Key, value);
+							content.Headers.TryAddWithoutValidation(header.Key, header.Value?.ToString());
 						}
 					}
 					Dictionary<string, object?> requestValue = new();
@@ -220,7 +219,7 @@ namespace PLang.Modules.HttpModule
 			{
 				httpClient.Timeout = new TimeSpan(0, 0, timeoutInSeconds);
 
-				var requestUrl = this.memoryStack.LoadVariables(url);
+				var requestUrl = url;
 				if (requestUrl == null)
 				{
 					return (null, new ProgramError("url cannot be empty", goalStep, function), null);
@@ -254,8 +253,7 @@ namespace PLang.Modules.HttpModule
 						{
 							foreach (var header in headers)
 							{
-								var value = this.memoryStack.LoadVariables(header.Value).ToString();
-								request.Headers.TryAddWithoutValidation(header.Key, value);
+								request.Headers.TryAddWithoutValidation(header.Key, header.Value?.ToString());
 							}
 						}
 						request.Headers.UserAgent.ParseAdd("plang v0.1");
@@ -322,7 +320,7 @@ namespace PLang.Modules.HttpModule
 			}
 
 			// "@<file or base64>;type=<mime>;name=<file name>", the options in any order; filename= is the same as name=.
-			var parts = (this.memoryStack.LoadVariables(value.Substring(1))?.ToString() ?? "").Split(';');
+			var parts = value.Substring(1).Split(';');
 			string fileName = parts[0];
 			string? typeValue = null;
 			string? partName = null;
@@ -413,7 +411,7 @@ namespace PLang.Modules.HttpModule
 			Dictionary<string, object>? headers = null, string encoding = "utf-8", string contentType = "application/json", int timeoutInSeconds = 30)
 		{
 
-			var requestUrl = this.memoryStack.LoadVariables(url);
+			var requestUrl = url;
 			if (requestUrl == null)
 			{
 				return (null, new ProgramError("url cannot be empty", goalStep, function), null);
@@ -431,7 +429,7 @@ namespace PLang.Modules.HttpModule
 			{
 				foreach (var header in headers)
 				{
-					var value = this.memoryStack.LoadVariables(header.Value);
+					var value = header.Value;
 					if (value != null)
 					{
 						request.Headers.TryAddWithoutValidation(header.Key, value.ToString());

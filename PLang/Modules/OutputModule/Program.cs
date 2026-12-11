@@ -158,7 +158,8 @@ namespace PLang.Modules.OutputModule
 			}
 			else
 			{
-				content = memoryStack.LoadVariables(askMessage.Content)?.ToString();
+				// Already filled when it was loaded from the step; what a variable holds is shown as it is.
+				content = askMessage.Content;
 			}
 
 			(content, error) = await GetProgramModule<Modules.UiModule.Program>().RenderInMainLayout(content, askMessage.Actor);
@@ -486,7 +487,7 @@ namespace PLang.Modules.OutputModule
 			var iroh = GetProgramModule<IrohModule.Program>();
 			var (_, error) = await iroh.Tell(peer, IrohModule.Program.AskCommand, new Dictionary<string, object?>
 			{
-				["question"] = memoryStack.LoadVariables(question)?.ToString(),
+				["question"] = question,
 				["callback"] = JsonConvert.SerializeObject(newCallback).ToBase64()
 			});
 			if (error != null) return (null, error);

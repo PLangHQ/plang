@@ -382,8 +382,6 @@ namespace PLang.Modules.MessageModule
 			var currentKey = GetCurrentKey();
 			var sender = ToPrivateKey(currentKey);
 
-			content = memoryStack.LoadVariables(content)?.ToString() ?? "";
-
 			// The plang signature goes inside the encrypted message, so only the receiver sees it.
 			var headers = new Dictionary<string, object>();
 			headers.Add("hex-public-key", currentKey.HexPublicKey);
