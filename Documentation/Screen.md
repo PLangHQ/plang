@@ -78,7 +78,9 @@ nothing. Give each view an element of its own, and move or hide that element wit
 | `on close` | `%!view%` | |
 
 A request waits until it is answered, so a goal can ask the person and answer when they click.
-Geolocation, camera and microphone requests do not reach `on request` with Chromium 159: the browser refuses them itself.
+A page's request for the location (`Kind` geolocation) or the camera and microphone (`Kind` media; the request does not say which of
+the two, the page's own call decides) reaches `on request` too, and is refused until the goal allows it. Tested with the browser's
+fake camera: the requests arrive; the real camera, the real microphone and a position were not tried.
 
 Write `[webview]` in front of `allow` and `refuse`: `- [webview] refuse %!request%`, `- [webview] allow %!request%`,
 `- [webview] refuse %!window%`. Without it the builder may pick another module, because `refuse` and `allow` are common words.

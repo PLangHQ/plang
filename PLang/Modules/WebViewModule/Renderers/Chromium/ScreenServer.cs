@@ -25,7 +25,7 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 		private const string ManifestTemplate = """
 			{"name":__NAME__,"version":"1.0.0","start_url":"/","scope":"/","display":"standalone",
 			 "icons":[__ICONS__],
-			 "permissions_policy":{"cross-origin-isolated":["self"],"controlled-frame":["self"],"camera":["self"],"microphone":["self"],"geolocation":["self"],"clipboard-read":["self"],"clipboard-write":["self"],"fullscreen":["self"],"autoplay":["self"]}}
+			 "permissions_policy":{"cross-origin-isolated":["self"],"controlled-frame":["self"],"camera":["*"],"microphone":["*"],"geolocation":["*"],"clipboard-read":["self"],"clipboard-write":["self"],"fullscreen":["self"],"autoplay":["self"]}}
 			""";
 
 		private readonly IPLangFileSystem fileSystem;
