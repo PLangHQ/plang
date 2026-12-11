@@ -13,6 +13,8 @@ Database access, select, insert, update, delete and execute raw sql, on a table 
 BeginTransaction(List<String> dataSourceNames = null, PLang.Models.GoalToCallInfo onRollback = null) : object
 ```
 
+Opens a transaction that ends when the goal does: committed when the goal ends normally, rolled back when it ends with an error nobody handled. onRollback is the goal to call after a rollback, e.g. `begin transaction, on rollback call goal Refund`
+
 - `dataSourceNames` *List<String>*, default `null`
 - `onRollback` *PLang.Models.GoalToCallInfo*, default `null` — (see Type information in SupportingObjects)
 

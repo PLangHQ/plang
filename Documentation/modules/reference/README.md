@@ -615,7 +615,7 @@ the column spells out the ambiguous ones.
 
 ## Gaps
 
-6 modules and 247 of 536 methods carry no
+6 modules and 246 of 536 methods carry no
 `[Description]`, so the builder has nothing but the name to match a step against. Those are the
 ones the llm guesses at, and the ones worth writing first.
 
@@ -698,7 +698,6 @@ Modules: AiModule, LoggerModule, SerializerModule, WebSocketModule, WindowAppMod
 - CryptographicModule.GetPrivateKeyHash
 - CryptographicModule.SetCurrentBearerToken
 - CryptographicModule.ValidateBearerToken
-- DbModule.BeginTransaction
 - DbModule.Delete
 - DbModule.EndTransaction
 - DbModule.GetAdditionalAssistantErrorInfo
