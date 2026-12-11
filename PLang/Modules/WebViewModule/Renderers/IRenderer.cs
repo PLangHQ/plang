@@ -34,6 +34,13 @@ namespace PLang.Modules.WebViewModule.Renderers
 	public sealed record WindowRequested(NewWindow Window) : RendererEvent;
 	public sealed record AskRequested(ViewRequest Request) : RendererEvent;
 	public sealed record DownloadFinished(Download Download) : RendererEvent;
+
+	/// <summary>
+	/// A part of a recording of the camera and/or microphone. Data is base64, Index counts from 0, and the parts in order are the
+	/// recording. The part that ends it has no data.
+	/// </summary>
+	public record RecordingChunk(string Kind, string MimeType, long Index, string Data, bool IsLast = false);
+	public sealed record Recorded(RecordingChunk Chunk) : RendererEvent;
 	public sealed record ScreenClosed : RendererEvent;
 
 	/// <summary>An engine failure the app developer can act on.</summary>
@@ -65,6 +72,9 @@ namespace PLang.Modules.WebViewModule.Renderers
 		/// <summary>Runs script in a view, or in the screen's page when view is null, and returns its value.</summary>
 		Task<JToken?> Run(string? view, string script);
 		Task Answer(string requestId, bool allow, string? text);
+		/// <summary>Records the camera, the microphone or both (kind camera|microphone|both); a chunk of it is raised every chunkMilliseconds.</summary>
+		Task StartRecording(string kind, int chunkMilliseconds);
+		Task StopRecording();
 		Task ClearData(string view);
 		Task CloseView(string view);
 		Task Close();

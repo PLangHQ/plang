@@ -8,6 +8,7 @@
 	const views = new Map();     // name -> { frame, url, title, partition }
 	const pending = new Map();   // id -> { view, allow(text), refuse() }
 	let nextId = 0;
+	let recording = null;        // the MediaRecorder of the running recording
 
 	Object.defineProperty(window, 'plang', { value: Object.freeze({ send: (data) => post({ type: 'message', data }) }) });
 
@@ -142,6 +143,46 @@
 			const frame = find(name).frame;
 			await frame.clearData({ since: 0 }, { appcache: true, cache: true, cookies: true, fileSystems: true, indexedDB: true, localStorage: true, persistentCookies: true, sessionCookies: true, webSQL: true });
 		},
-		close: (name) => forget(name)
+		close: (name) => forget(name),
+
+		// Records the camera and/or microphone of the machine in the screen's own page. Every `interval` milliseconds the
+		// recorded part is sent on as a chunk; the parts in order make the recording (the first has the file's header).
+		async startRecording(kind, interval) {
+			await window.__plangViews.stopRecording();
+			const stream = await navigator.mediaDevices.getUserMedia({ audio: kind !== 'camera', video: kind !== 'microphone' });
+			const types = kind === 'microphone'
+				? ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
+				: ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm'];
+			const mimeType = types.find((t) => MediaRecorder.isTypeSupported(t));
+			const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+			let index = 0;
+			let sending = Promise.resolve();
+			recorder.ondataavailable = (e) => {
+				if (!e.data || e.data.size === 0) return;
+				const chunkIndex = index++;
+				// In order, also when a later chunk is read faster than an earlier one.
+				sending = sending.then(() => new Promise((resolve) => {
+					const reader = new FileReader();
+					reader.onloadend = () => {
+						// The type in front of the data can hold a comma (codecs=vp8,opus).
+						const url = String(reader.result), data = url.slice(url.indexOf(';base64,') + ';base64,'.length);
+						post({ type: 'chunk', chunk: { kind, mimeType: recorder.mimeType, index: chunkIndex, data } });
+						resolve();
+					};
+					reader.readAsDataURL(e.data);
+				}));
+			};
+			recorder.onstop = () => {
+				stream.getTracks().forEach((t) => t.stop());
+				sending.then(() => post({ type: 'recordingEnded', chunk: { kind, mimeType: recorder.mimeType, index, data: '' } }));
+			};
+			recording = recorder;
+			recorder.start(interval);
+		},
+		async stopRecording() {
+			const recorder = recording;
+			recording = null;
+			if (recorder && recorder.state !== 'inactive') recorder.stop();
+		}
 	};
 })();

@@ -399,6 +399,8 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 					"closed" => new ViewClosed(message["view"]!.ToObject<ViewState>(serializer)!),
 					"window" => new WindowRequested(message["window"]!.ToObject<NewWindow>(serializer)!),
 					"ask" => new AskRequested(message["request"]!.ToObject<ViewRequest>(serializer)!),
+					"chunk" => new Recorded(message["chunk"]!.ToObject<RecordingChunk>(serializer)!),
+					"recordingEnded" => new Recorded(message["chunk"]!.ToObject<RecordingChunk>(serializer)! with { IsLast = true }),
 					_ => null
 				};
 				if (raised is AskRequested { Request.Kind: "download" } download)
@@ -501,6 +503,18 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 			await Focus(view);
 			await browser!.Send("Input.insertText", new { text }, session);
 		}
+
+		public async Task StartRecording(string kind, int chunkMilliseconds)
+		{
+			if (browser == null) throw new RendererException("The screen is closed");
+
+			// The app asked for the recording, so the screen's own page is let use the devices; web content in a view is
+			// not, it asks through `on request`.
+			var permissions = kind switch { "camera" => new[] { "videoCapture" }, "microphone" => new[] { "audioCapture" }, _ => new[] { "audioCapture", "videoCapture" } };
+			await browser.Send("Browser.grantPermissions", new { origin, permissions });
+			await Host("startRecording", kind, chunkMilliseconds);
+		}
+		public Task StopRecording() => Host("stopRecording");
 
 		public Task<JToken?> Run(string? view, string script)
 			=> view == null ? Evaluate(script) : Host("run", view, script);

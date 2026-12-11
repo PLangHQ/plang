@@ -85,6 +85,31 @@ fake camera: the requests arrive; the real camera, the real microphone and a pos
 Write `[webview]` in front of `allow` and `refuse`: `- [webview] refuse %!request%`, `- [webview] allow %!request%`,
 `- [webview] refuse %!window%`. Without it the builder may pick another module, because `refuse` and `allow` are common words.
 
+## Recording the camera and the microphone
+
+The screen records the machine's camera and microphone and streams it to a goal, a part at a time:
+
+```plang
+Start
+- open screen "ui/screen.html"
+- start recording microphone, on chunk call goal Heard
+/ camera and microphone: `start recording camera and microphone, every 500 ms, on chunk call goal Frame`
+
+Heard
+- write %!chunk.Data% to file "heard/%!chunk.Index%.part"
+
+Stop
+- stop recording
+```
+
+- `%!chunk%`: `Kind` (camera, microphone, both), `MimeType` (webm), `Index` (from 0), `Data` (base64), `IsLast` (the end, no data).
+  The goal gets the chunks one at a time, in order, so a goal that appends them to one file makes a playable webm.
+  A part is 250 ms unless `every N ms` says otherwise (at least 20).
+- `stop recording` ends it, or closing the screen; the goal then gets one last chunk with `IsLast`.
+- The app's own `start recording` is the permission: the screen's own page is let use the devices. A page in a view that asks for
+  them goes through `on request`. Without a camera or a microphone the step fails with the browser's message.
+- Tested with the browser's fake camera and microphone (the parts are in order and are webm). Not tried with real devices.
+
 ## Running it
 
 - Linux (also under WSL) with a display, X11 or Wayland.

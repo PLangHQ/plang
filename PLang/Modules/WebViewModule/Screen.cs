@@ -3,6 +3,7 @@ using PLang.Models;
 using PLang.Modules.WebViewModule.Renderers;
 using PLang.Runtime;
 using System.Collections.Concurrent;
+using System.Threading.Channels;
 
 namespace PLang.Modules.WebViewModule
 {
@@ -34,7 +35,34 @@ namespace PLang.Modules.WebViewModule
 			this.goals = goals;
 			this.registry = registry;
 			this.logger = logger;
-			renderer.Event += e => _ = Task.Run(() => Handle(e));
+			renderer.Event += e =>
+			{
+				// The chunks of a recording are handled one at a time, in the order they came: a goal that joins them needs that.
+				if (e is Recorded recorded) chunks.Writer.TryWrite(recorded.Chunk);
+				else _ = Task.Run(() => Handle(e));
+			};
+			_ = Task.Run(RunChunks);
+		}
+
+		private readonly Channel<RecordingChunk> chunks = Channel.CreateUnbounded<RecordingChunk>(new UnboundedChannelOptions { SingleReader = true });
+		private EventGoal? onChunk;
+
+		/// <summary>The goal the chunks of a recording go to. %!chunk% is the RecordingChunk: Kind, MimeType, Index, Data (base64), IsLast.</summary>
+		public void SetChunkGoal(EventGoal? goal) => onChunk = goal;
+
+		private async Task RunChunks()
+		{
+			await foreach (var chunk in chunks.Reader.ReadAllAsync())
+			{
+				try
+				{
+					await Run(onChunk, new() { ["!chunk"] = chunk });
+				}
+				catch (Exception ex)
+				{
+					logger.LogError(ex, "The screen could not handle a chunk of the recording");
+				}
+			}
 		}
 
 		public void SetViewGoals(string view, ViewGoals viewGoals) => views[view] = viewGoals;
@@ -138,6 +166,7 @@ namespace PLang.Modules.WebViewModule
 
 		public void Dispose()
 		{
+			chunks.Writer.TryComplete();
 			Renderer.DisposeAsync().AsTask().GetAwaiter().GetResult();
 		}
 	}

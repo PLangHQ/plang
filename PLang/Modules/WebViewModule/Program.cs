@@ -139,6 +139,26 @@ namespace PLang.Modules.WebViewModule
 			return (result is JValue value ? value.Value : result, error);
 		}
 
+		[Description("Records the machine's camera, microphone or both (kind: camera, microphone or both) and streams it to the goal in onChunk, a part every chunkMilliseconds (default 250). The goal gets %!chunk%: Kind, MimeType, Index (from 0), Data (base64) and IsLast (the end, with no data); the parts in order make the file (webm). The recording runs until `stop recording`, or the screen closes. The first use asks the person for the device through the browser, the screen's page is allowed by the app")]
+		[PLang.Attributes.Example("start recording microphone, on chunk call goal Heard", "kind=\"microphone\", onChunk=Heard")]
+		[PLang.Attributes.Example("start recording camera and microphone, every 500 ms, on chunk call goal Frame", "kind=\"both\", chunkMilliseconds=500, onChunk=Frame")]
+		public async Task<IError?> StartRecording(string kind = "both", GoalToCallInfo? onChunk = null, int chunkMilliseconds = 250)
+		{
+			kind = kind.Trim().ToLowerInvariant();
+			if (kind is not ("camera" or "microphone" or "both")) return new ProgramError($"The kind of recording is camera, microphone or both, not '{kind}'", goalStep, function, Key: "InvalidRecordingKind");
+			if (onChunk == null) return new ProgramError("A recording needs a goal that takes the chunks, e.g. `start recording microphone, on chunk call goal Heard`", goalStep, function, Key: "NoChunkGoal");
+			if (chunkMilliseconds < 20) return new ProgramError("A chunk is at least 20 milliseconds", goalStep, function, Key: "InvalidChunkSize");
+
+			return await OnScreen(screen =>
+			{
+				screen.SetChunkGoal(Event(onChunk));
+				return screen.Renderer.StartRecording(kind, chunkMilliseconds);
+			});
+		}
+
+		[Description("Stops the recording of the camera and microphone. The goal of the recording gets a last chunk (IsLast)")]
+		public Task<IError?> StopRecording() => OnScreen(s => s.Renderer.StopRecording());
+
 		[Description("Closes the app's screen and its views")]
 		public async Task<IError?> CloseScreen()
 		{
