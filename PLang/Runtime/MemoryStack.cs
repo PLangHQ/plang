@@ -605,6 +605,11 @@ namespace PLang.Runtime
 			return new ObjectValue(keyPath.VariableName, contextObject.Value, type, null, true);
 		}
 
+		private static readonly string[] PredefinedNames = ["identity", "signature", ReservedKeywords.MyIdentity];
+
+		/// <summary>The variables that answer with a value of the call itself, whatever else is stored under the name.</summary>
+		public static bool IsPredefined(string name) => PredefinedNames.Any(p => p.Equals(name, StringComparison.OrdinalIgnoreCase));
+
 		private ObjectValue? GetPredefined(KeyPath keyPath)
 		{
 			var context = contextAccessor.Current;
@@ -1250,6 +1255,14 @@ namespace PLang.Runtime
 			if (IsEnvironmentVariable(key))
 			{
 				throw new ExceptionWrapper(new Error($"%{key}% is an environment variable and can only be read.", StatusCode: 500));
+			}
+
+			// A value written there would never be read: the name answers with the call's own value first.
+			var name = GetKeyPath(key)?.VariableName;
+			if (name != null && IsPredefined(name))
+			{
+				throw new ExceptionWrapper(new Error($"%{name}% holds the {name.ToLowerInvariant()} of the call and can only be read, it cannot be set or passed as a parameter. Use another name, e.g. %user%.",
+					Key: "ReservedVariable", StatusCode: 500));
 			}
 
 			if (value == null && !key.Contains("."))

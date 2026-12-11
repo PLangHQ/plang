@@ -4,6 +4,7 @@ using Newtonsoft.Json.Linq;
 using NSubstitute;
 using Org.BouncyCastle.Asn1.Cmp;
 using PLang.Building.Model;
+using PLang.Errors;
 using PLang.Interfaces;
 using PLang.Utils;
 using PLangTests;
@@ -60,6 +61,19 @@ namespace PLang.Runtime.Tests
 			Assert.AreEqual("Vik", memoryStack.Get("%city%")?.ToString());
 			Assert.AreEqual("Hofn", memoryStack.Get("%home.city%")?.ToString());
 			Assert.AreEqual("Main", memoryStack.Get("%home.street%")?.ToString());
+		}
+
+		[TestMethod]
+		[DataRow("identity")]
+		[DataRow("%Identity%")]
+		[DataRow("Signature")]
+		[DataRow("myidentity")]
+		public void PredefinedVariablesCannotBeSet(string name)
+		{
+			var stack = new MemoryStack(pseudoRuntime, engine, settings, variableHelper, contextAccessor);
+
+			var exception = Assert.ThrowsException<ExceptionWrapper>(() => stack.Put(name, "someone"));
+			Assert.AreEqual("ReservedVariable", exception.Key);
 		}
 
 		[TestMethod]

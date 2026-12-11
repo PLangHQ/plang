@@ -278,20 +278,26 @@ namespace PLang.Services.SettingsService
             return settingsRepositoryFactory.CreateHandler().GetSettings();
         }
         public static readonly string SaltKey = "__Salt__";
+        private static readonly object saltLock = new();
+
         public string GetSalt()
         {
             // One salt for the app, the same in every environment, so it is read by its plain key and not through
-            // GetOrDefault, which looks under "<environment>.<key>".
-            var repository = settingsRepositoryFactory.CreateHandler();
-            var stored = repository.Get(GetType().FullName, typeof(string).ToString(), SaltKey);
-            if (!string.IsNullOrEmpty(stored?.Value))
+            // GetOrDefault, which looks under "<environment>.<key>". Two requests asking before it exists must not
+            // each make one.
+            lock (saltLock)
             {
-                return JsonConvert.DeserializeObject<string>(stored.Value)!;
-            }
+                var repository = settingsRepositoryFactory.CreateHandler();
+                var stored = repository.Get(GetType().FullName, typeof(string).ToString(), SaltKey);
+                if (!string.IsNullOrEmpty(stored?.Value))
+                {
+                    return JsonConvert.DeserializeObject<string>(stored.Value)!;
+                }
 
-            var salt = GenerateSalt(32);
-            repository.Set(new Setting("1", GetType().FullName, typeof(string).ToString(), SaltKey, JsonConvert.SerializeObject(salt)));
-            return salt;
+                var salt = GenerateSalt(32);
+                repository.Set(new Setting("1", GetType().FullName, typeof(string).ToString(), SaltKey, JsonConvert.SerializeObject(salt)));
+                return salt;
+            }
         }
 
         private string GenerateSalt(int length)
