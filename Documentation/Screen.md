@@ -1,0 +1,90 @@
+# The app's own screen, with web views
+
+An app can open a window that shows its own html page, and draw web pages inside elements of that page. The web page is
+part of your page: you lay it out with your html and css, and your goals decide what happens in it. A browser app builds
+its tabs, address bar, history and downloads itself; the rendering engine only draws and reports events.
+
+```plang
+Start
+- open screen "ui/screen.html", on message call goal Message, on close call goal ScreenClosed
+- open view "tab1" in "#web", url mbl.is, profile "web",
+    on navigate call goal Navigated, on load call goal Loaded,
+    on new window call goal NewTab, on request call goal Request,
+    on download call goal Downloaded
+
+Message
+- if %message.go% is not empty then
+    - navigate view "tab1" to %message.go%
+
+Navigated
+- insert into history, url=%!view.Url%
+- run script "setAddress(%!view.Url%, %!view.CanGoBack%)" on the screen
+
+NewTab
+- set %tab% = "tab2"
+- run script "addTab('%tab%')" on the screen
+- open view %tab% in "#%tab%" from %!window%
+
+Request
+- if %!request.Kind% == "confirm" then call goal AskPerson, else call goal Refuse
+
+Refuse
+- refuse %!request%
+
+Downloaded
+- move file %!download.Path% to "download/%!download.FileName%"
+```
+
+## The page
+
+`ui/screen.html` is served together with the files in its folder, on the loopback address of the machine: anything on
+the machine can read them while the app runs. Keep the page in a folder of its own with only the screen's files in it.
+Names starting with a dot (`.db`, `.build`) are never served. Two rules come from the engine:
+
+- Script is in files of its own (`<script src="screen.js"></script>`). Inline scripts and `onclick=` attributes do not run.
+- Setting `innerHTML` and the like needs a Trusted Types policy. This one line at the top of your script gives the old
+  behaviour: `trustedTypes.createPolicy('default', { createHTML: s => s, createScriptURL: s => s, createScript: s => s });`
+  Never put text from a web page (title, address, dialog text) into your page as html.
+
+The page talks to the app with `window.plang.send(value)`, the goal of `on message` gets it as `%!message%`. The app talks to the page with `run script "..." on the screen`. Only your page can send messages: a web
+page in a view has no way to the app.
+
+## Views
+
+| Step | |
+|---|---|
+| `open view "a" in "#element", url x, profile "web"` | draws the view in the element; it fills it |
+| `navigate view "a" to x` | |
+| `go back in view "a"`, `go forward`, `reload`, `stop` | |
+| `focus view "a"`, `type "hello" into view "a"` | the person's keyboard and mouse work by themselves |
+| `run script "document.title" in view "a", write to %title%` | |
+| `clear data of view "a"` | cookies, cache and storage of its profile |
+| `close view "a"` | removing its element from the page closes it too |
+| `close screen` | |
+
+Views with the same `profile` share cookies and storage, and they are kept between runs. A view without a profile keeps
+nothing. Give each view an element of its own, and move or hide that element with css; moving it to another parent in the DOM closes the view.
+
+## Events
+
+| Goal of | Gets | Without the goal |
+|---|---|---|
+| `on navigate` | `%!view%`: Name, Url, Title, CanGoBack, CanGoForward, Error | |
+| `on load` | `%!view%`, `Error` is set when the page failed to load | |
+| `on new window` | `%!window%`: Id, View, Url. `open view .. from %!window%` or `refuse %!window%` | refused |
+| `on request` | `%!request%`: View, Kind (media, geolocation, alert, confirm, prompt, ...), Url, Text. `allow %!request%` or `refuse %!request%` | refused |
+| `on download` | `%!download%`: View, FileName, Url, Path | downloads are refused |
+| `on close` | `%!view%` | |
+
+A request waits until it is answered, so a goal can ask the person and answer when they click.
+
+## Running it
+
+- Linux (also under WSL) with a display, X11 or Wayland.
+- Chromium: `/usr/bin/chromium` if it is there, else the one plang downloads, or `use browser //path/to/chromium`.
+  The screen has been tried with Chromium 159.
+- The browser never runs as root. An app that runs as root names the user: `open screen "ui/screen.html", run as user "web"`.
+  That user needs to reach the app's folder, the Chromium program and the display. The browser's sandbox needs user
+  namespaces allowed.
+- The browser keeps its data in `/.screen` (`dataFolder` of the step). The web views' cookies are in it, so do not share it.
+- `full screen` asks the window manager or compositor for the whole display; a bare X server has none to ask.

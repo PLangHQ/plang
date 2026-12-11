@@ -1,0 +1,176 @@
+using Newtonsoft.Json.Linq;
+using PLang.Errors;
+using PLang.Errors.Runtime;
+using PLang.Models;
+using PLang.Modules.WebViewModule.Renderers;
+using PLang.Modules.WebViewModule.Renderers.Chromium;
+using PLang.Runtime;
+using System.ComponentModel;
+
+namespace PLang.Modules.WebViewModule
+{
+	[Description("The app's own screen: a window showing the app's html page, with web views (a browser inside the page, e.g. the tabs of a browser app) drawn inside elements of that page. Use for `open screen`, for any step about a view or tab on the screen, for the page's messages and for running script on the screen. Not for automating or scraping a website in a browser (WebCrawlerModule), and not for answering web requests (webserver)")]
+	[PLang.Attributes.Effect(PLang.Attributes.Effects.External)]
+	public sealed class Program : BaseProgram
+	{
+		private readonly ProgramFactory programFactory;
+
+		private const string ScreenKey = "WebViewScreen";
+		private static readonly SemaphoreSlim opening = new(1, 1);
+
+		public Program(ProgramFactory programFactory) : base()
+		{
+			this.programFactory = programFactory;
+		}
+
+		[Description("Opens the app's screen: a window showing the html file at page, e.g. \"ui/screen.html\", with the files in its folder. Scripts must be in files of their own, inline scripts do not run. The page calls window.plang.send(value) and the goal in onMessage gets it as %!message%. width and height are the window's size, fullScreen covers the display. runAsUser is the system user the browser runs as, needed when the app runs as root: 'run as user \"web\"'. dataFolder holds what the browser keeps between runs. browserPath is the Chromium program to use, empty for the machine's own. The app keeps running until the window is closed, then onClose is called")]
+		[PLang.Attributes.Example("open screen \"ui/screen.html\", full screen, run as user \"web\", on message call goal PageMessage, on close call goal ScreenClosed", "page=\"ui/screen.html\", fullScreen=true, runAsUser=\"web\", onMessage=PageMessage, onClose=ScreenClosed")]
+		public async Task<IError?> OpenScreen(string page, bool fullScreen = false, int width = 0, int height = 0,
+			GoalToCallInfo? onMessage = null, GoalToCallInfo? onClose = null, string? runAsUser = null, string dataFolder = "/.screen", string? browserPath = null)
+		{
+			await opening.WaitAsync();
+			try
+			{
+				if (CurrentScreen() != null) return null;
+
+				var pageFile = Path.GetFullPath(fileSystem.ValidatePath(GetPath(page)));
+				if (!fileSystem.File.Exists(pageFile)) return new ProgramError($"There is no file {page} ({pageFile})", goalStep, function, Key: "FileNotFound", StatusCode: 404);
+
+				var data = Path.GetFullPath(fileSystem.ValidatePath(GetPath(dataFolder)));
+				fileSystem.Directory.CreateDirectory(data);
+
+				var root = IncomingCall.RootEngine(engine);
+				var screen = new Screen(new ChromiumRenderer(fileSystem, logger), new ScreenGoals(Event(onMessage), Event(onClose)), root.KeepAliveRegistry, logger);
+				try
+				{
+					var executable = string.IsNullOrEmpty(browserPath) ? null : Path.GetFullPath(GetPath(browserPath));
+					await screen.Renderer.OpenScreen(new ScreenSettings(pageFile, data, fullScreen, width, height, executable, runAsUser));
+				}
+				catch (Exception ex)
+				{
+					await screen.Renderer.DisposeAsync();
+					if (ex is not (RendererException or TimeoutException)) throw;
+					return new ProgramError(ex.Message, goalStep, function, Key: "ScreenNotOpened");
+				}
+
+				root.KeepAliveRegistry.Add(Screen.KeepAliveKind, page, screen);
+				root.GetAppContext().AddOrReplace(ScreenKey, screen);
+				return null;
+			}
+			finally
+			{
+				opening.Release();
+			}
+		}
+
+		[Description("Opens a web view named name inside the element of the screen's page found by the css selector element, and loads url. The view fills the element. Views with the same profile share cookies and storage, kept between runs, without a profile nothing is kept. newWindow is %!window% from onNewWindow, the view then is that window. The goals get %!view% (Name, Url, Title, CanGoBack, CanGoForward, Error). onNavigate: the address changed. onLoad: the page has loaded, or failed (%!view.Error%). onNewWindow: the page asks for a new window, %!window% (Id, View, Url), refused without the goal. onRequest: the page asks for a permission or shows a dialog, %!request% (View, Kind, Url, Text), refused without the goal. onDownload: a file has been downloaded, %!download% (View, FileName, Url, Path), downloads are refused without the goal")]
+		[PLang.Attributes.Example("open view \"tab1\" in \"#web\", url https://mbl.is, profile \"web\", on navigate call goal Navigated, on download call goal Downloaded", "name=\"tab1\", element=\"#web\", url=\"https://mbl.is\", profile=\"web\", onNavigate=Navigated, onDownload=Downloaded")]
+		[PLang.Attributes.Example("open view %tab% in \"#%tab%\" from %!window%", "name=\"%tab%\", element=\"#%tab%\", newWindow=\"%!window%\"")]
+		public async Task<IError?> OpenView(string name, string element, string? url = null, string? profile = null, object? newWindow = null,
+			GoalToCallInfo? onNavigate = null, GoalToCallInfo? onLoad = null, GoalToCallInfo? onNewWindow = null,
+			GoalToCallInfo? onRequest = null, GoalToCallInfo? onDownload = null, GoalToCallInfo? onClose = null)
+		{
+			if (string.IsNullOrWhiteSpace(name)) return new ProgramError("A view needs a name", goalStep, function);
+
+			var fromWindow = (newWindow as NewWindow)?.Id ?? newWindow?.ToString();
+			return await OnScreen(screen =>
+			{
+				screen.SetViewGoals(name, new ViewGoals(Event(onNavigate), Event(onLoad), Event(onNewWindow), Event(onRequest), Event(onDownload), Event(onClose)));
+				return screen.Renderer.OpenView(name, element, Address(url), profile, string.IsNullOrEmpty(fromWindow) ? null : fromWindow);
+			});
+		}
+
+		[Description("Loads url in the view named view")]
+		public Task<IError?> NavigateView(string view, string url) => OnScreen(s => s.Renderer.Navigate(view, Address(url)!));
+
+		[Description("Goes back one page in the view's history")]
+		public Task<IError?> ViewBack(string view) => OnScreen(s => s.Renderer.Back(view));
+
+		[Description("Goes forward one page in the view's history")]
+		public Task<IError?> ViewForward(string view) => OnScreen(s => s.Renderer.Forward(view));
+
+		public Task<IError?> ReloadView(string view) => OnScreen(s => s.Renderer.Reload(view));
+
+		[Description("Stops the loading of the view")]
+		public Task<IError?> StopView(string view) => OnScreen(s => s.Renderer.Stop(view));
+
+		[Description("Gives the view the keyboard")]
+		public Task<IError?> FocusView(string view) => OnScreen(s => s.Renderer.Focus(view));
+
+		[Description("Types text into the field that has focus in the view")]
+		public Task<IError?> TypeIntoView(string view, string text) => OnScreen(s => s.Renderer.Type(view, text));
+
+		[Description("Closes the view, tab")]
+		public Task<IError?> CloseView(string view) => OnScreen(s => s.Renderer.CloseView(view));
+
+		[Description("Deletes the cookies, cache and storage of the view's profile")]
+		public Task<IError?> ClearViewData(string view) => OnScreen(s => s.Renderer.ClearData(view));
+
+		[Description("Answers %!request% of onRequest, or refuses %!window% of onNewWindow. allow=true|false. text is the answer to a prompt dialog")]
+		[PLang.Attributes.Example("allow %!request%", "request=\"%!request%\", allow=true")]
+		[PLang.Attributes.Example("refuse %!window%", "request=\"%!window%\", allow=false")]
+		public async Task<IError?> AnswerView(object request, bool allow, string? text = null)
+		{
+			var id = request switch
+			{
+				ViewRequest r => r.Id,
+				NewWindow w => w.Id,
+				_ => request?.ToString()
+			};
+			if (string.IsNullOrEmpty(id)) return new ProgramError("There is no request to answer. %!request% is one, in the goal of `on request call X`", goalStep, function);
+
+			return await OnScreen(s => s.Renderer.Answer(id, allow, text));
+		}
+
+		[Description("Runs javascript on the screen's page, or inside the view named view, and returns what it returns. e.g. 'run script \"document.title\" in view \"tab1\", write to %title%', 'run script \"showChat()\" on the screen'")]
+		public async Task<(object? Result, IError? Error)> RunScreenScript(string script, string? view = null)
+		{
+			JToken? result = null;
+			var error = await OnScreen(async s => result = await s.Renderer.Run(string.IsNullOrEmpty(view) ? null : view, script));
+			return (result is JValue value ? value.Value : result, error);
+		}
+
+		[Description("Closes the app's screen and its views")]
+		public async Task<IError?> CloseScreen()
+		{
+			var screen = CurrentScreen();
+			if (screen != null) await screen.Close();
+			return null;
+		}
+
+		private Screen? CurrentScreen()
+		{
+			var screen = IncomingCall.RootEngine(engine).GetAppContext().GetOrDefault<Screen>(ScreenKey);
+			return screen == null || screen.IsClosed ? null : screen;
+		}
+
+		private EventGoal? Event(GoalToCallInfo? goal)
+		{
+			return goal == null ? null : new EventGoal(goal, programFactory.GetProgram<CallGoalModule.Program>(goalStep));
+		}
+
+		private async Task<IError?> OnScreen(Func<Screen, Task> action)
+		{
+			var screen = CurrentScreen();
+			if (screen == null) return new ProgramError("The screen is not open", goalStep, function, Key: "NoScreen", FixSuggestion: "Open it first, e.g. `- open screen \"ui/screen.html\"`");
+
+			try
+			{
+				await action(screen);
+				return null;
+			}
+			catch (RendererException ex)
+			{
+				return new ProgramError(ex.Message, goalStep, function, Key: "ScreenError");
+			}
+		}
+
+		// An address without a scheme ("example.com/x") is a web address.
+		private static string? Address(string? url)
+		{
+			if (string.IsNullOrWhiteSpace(url)) return null;
+			if (url.Contains("://") || url.StartsWith("data:", StringComparison.OrdinalIgnoreCase) || url.StartsWith("about:", StringComparison.OrdinalIgnoreCase)) return url;
+			return "https://" + url;
+		}
+	}
+}
