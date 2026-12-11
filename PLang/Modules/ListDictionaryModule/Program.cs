@@ -29,26 +29,82 @@ Not for an index written inside a %variable% path, e.g. `set %id% = %reply.data[
 
 		public async Task ClearList(List<object> listInstance)
 		{
-			if (listInstance == null) return;
-
-			listInstance.Clear();
+			ChangeVariable(nameof(listInstance), listInstance, value =>
+			{
+				if (value is not IList list || list.Count == 0) return false;
+				list.Clear();
+				return true;
+			});
 		}
 		public async Task ClearDictionary(Dictionary<string, object> dictionary)
 		{
-			if (dictionary == null) return;
-
-			dictionary.Clear();
+			ChangeVariable(nameof(dictionary), dictionary, value =>
+			{
+				if (value is JObject json) json.RemoveAll();
+				else if (value is IDictionary entries) entries.Clear();
+				else return false;
+				return true;
+			});
 		}
 
 		public async Task<bool> DeleteFromList(object item, List<object> listInstance)
 		{
-			return listInstance.Remove(item);
+			return ChangeVariable(nameof(listInstance), listInstance, value =>
+			{
+				if (value is not IList list) return false;
+				for (int i = 0; i < list.Count; i++)
+				{
+					if (!IsSameItem(list[i], item)) continue;
+					list.RemoveAt(i);
+					return true;
+				}
+				return false;
+			});
 		}
 
 
 		public async Task<bool> DeleteKeyFromDictionary(string key, Dictionary<string, object> dictionary)
 		{
-			return dictionary.Remove(key);
+			return ChangeVariable(nameof(dictionary), dictionary, value =>
+			{
+				if (value is JObject json) return json.Remove(key);
+				if (value is not IDictionary entries || !entries.Contains(key)) return false;
+				entries.Remove(key);
+				return true;
+			});
+		}
+
+		/// <summary>
+		/// Changes the value of the variable given for a parameter. The parameter itself may be a converted copy of that
+		/// value (JSON read into a list or a dictionary), and a change to the copy would be lost.
+		/// </summary>
+		private bool ChangeVariable(string parameterName, object? converted, Func<object, bool> change)
+		{
+			var variableName = function?.Parameters?.FirstOrDefault(p => p.Name == parameterName)?.Value as string;
+			var value = VariableHelper.IsVariable(variableName) ? memoryStack.Get(variableName) : null;
+			if (value is IList or IDictionary or JObject) return change(value);
+
+			if (converted == null || !change(converted)) return false;
+			if (value != null) memoryStack.Put(variableName!, converted);
+			return true;
+		}
+
+		private static bool IsSameItem(object? element, object? item)
+		{
+			if (Equals(element, item)) return true;
+			if (element == null || item == null) return false;
+
+			var left = element as JToken ?? JToken.FromObject(element);
+			var right = item as JToken ?? JToken.FromObject(item);
+			if (left is JContainer && right is JValue { Type: JTokenType.String } text && JsonHelper.IsJson(text.ToString(), out var parsed) && parsed is JToken token)
+			{
+				right = token;
+			}
+			if (left is JValue first && right is JValue second)
+			{
+				return Convert.ToString(first.Value, System.Globalization.CultureInfo.InvariantCulture) == Convert.ToString(second.Value, System.Globalization.CultureInfo.InvariantCulture);
+			}
+			return JToken.DeepEquals(left, right);
 		}
 		[Description("Method always returns instance of a list, ReturnValues with the list name should always be used")]
 		[ReturnValueIsInput]
