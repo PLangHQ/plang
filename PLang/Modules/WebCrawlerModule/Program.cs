@@ -242,7 +242,7 @@ namespace PLang.Modules.WebCrawlerModule
 			browser.SetDefaultTimeout((timoutInSeconds ?? 30) * 1000);
 
 			browserInstance = new BrowserInstance(playwright, browser,
-				closeAfterIdleMinutes == 0 ? Timeout.InfiniteTimeSpan : TimeSpan.FromMinutes(Math.Max(1, closeAfterIdleMinutes)));
+				closeAfterIdleMinutes == 0 ? Timeout.InfiniteTimeSpan : TimeSpan.FromMinutes(Math.Max(1, closeAfterIdleMinutes)), logger);
 			data.BrowserInstance = browserInstance;
 			data.LastStart = new BrowserStart(browserType, headless, profileName, kioskMode, argumentOptions, timoutInSeconds, hideTestingMode, closeAfterIdleMinutes, browserPath);
 

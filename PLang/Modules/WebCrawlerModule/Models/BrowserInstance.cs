@@ -1,4 +1,5 @@
-﻿using Microsoft.Playwright;
+﻿using Microsoft.Extensions.Logging;
+using Microsoft.Playwright;
 using UglyToad.PdfPig.Content;
 
 namespace PLang.Modules.WebCrawlerModule.Models
@@ -23,8 +24,11 @@ namespace PLang.Modules.WebCrawlerModule.Models
 		private Func<Task>? onClosed;
 		private int closeSeen;
 
-		public BrowserInstance(IPlaywright playwright, IBrowserContext browser, TimeSpan? idleTimeout = null)
+		private readonly ILogger? logger;
+
+		public BrowserInstance(IPlaywright playwright, IBrowserContext browser, TimeSpan? idleTimeout = null, ILogger? logger = null)
 		{
+			this.logger = logger;
 			Playwright = playwright;
 			this.Browser = browser;
 			RouteAsyncByUrl = new();
@@ -62,8 +66,14 @@ namespace PLang.Modules.WebCrawlerModule.Models
 			// Not on Playwright's event thread, which closing the rest of the browser needs.
 			_ = Task.Run(async () =>
 			{
-				await Dispose();
-				await whenClosed();
+				try
+				{
+					await Dispose();
+				}
+				finally
+				{
+					await whenClosed();
+				}
 			});
 		}
 		public IPlaywright Playwright { get; set; }
@@ -126,9 +136,23 @@ namespace PLang.Modules.WebCrawlerModule.Models
 
 			this.disposed = true;
 			idleTimer.Dispose();
-			await Browser.DisposeAsync();
-			Playwright.Dispose();
+			try
+			{
+				// A browser whose last window a person closed does not always answer.
+				await Browser.DisposeAsync().AsTask().WaitAsync(CloseTimeout);
+			}
+			catch (Exception ex)
+			{
+				logger?.LogWarning(ex, "The browser did not close cleanly, its process is ended");
+			}
+			finally
+			{
+				// Ends the browser process too.
+				Playwright.Dispose();
+			}
 		}
+
+		private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(10);
 
 		protected virtual void ThrowIfDisposed()
 		{
