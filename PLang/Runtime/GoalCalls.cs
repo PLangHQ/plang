@@ -32,10 +32,10 @@ namespace PLang.Runtime
 			IncomingCall.UseContext(scope.Engine, scope.ContextAccessor, scope.CallingGoal, scope.CallingStep);
 			using var origin = RunOrigin.External(identity?.ToString());
 
-			var declined = await Gate(scope, onIncoming, goal, parameters, identity, gateParameters);
+			var declined = await Gate(scope, onIncoming, goal, parameters, gateParameters);
 			if (declined != null) return (null, declined);
 
-			return await Run(scope, goal, parameters, identity, extraParameters);
+			return await Run(scope, goal, parameters, extraParameters);
 		}
 
 		/// <summary>
@@ -44,14 +44,13 @@ namespace PLang.Runtime
 		/// request, otherwise the 403 error that declines it.
 		/// </summary>
 		public static async Task<IError?> Gate(GoalCallScope scope, GoalToCallInfo onIncoming, string goal, Dictionary<string, object?> parameters,
-			object? identity, Dictionary<string, object?>? gateParameters = null, Dictionary<string, object?>? requestExtras = null)
+			Dictionary<string, object?>? gateParameters = null, Dictionary<string, object?>? requestExtras = null)
 		{
 			var request = new Dictionary<string, object?> { ["goal"] = goal, ["parameters"] = new Dictionary<string, object?>(parameters) };
 			foreach (var (key, value) in requestExtras ?? []) request[key] = value;
 
 			var gate = new Dictionary<string, object?>(onIncoming.Parameters ?? new())
 			{
-				[ReservedKeywords.Identity] = identity,
 				[RequestParameter] = request
 			};
 			foreach (var (key, value) in gateParameters ?? []) gate[key] = value;
@@ -66,9 +65,9 @@ namespace PLang.Runtime
 
 		/// <summary>Runs the requested goal with the parameters and %Identity%. What it returns is the value.</summary>
 		public static async Task<(object? Value, IError? Error)> Run(GoalCallScope scope, string goal, Dictionary<string, object?> parameters,
-			object? identity, Dictionary<string, object?>? extraParameters = null)
+			Dictionary<string, object?>? extraParameters = null)
 		{
-			var goalParameters = new Dictionary<string, object?>(parameters) { [ReservedKeywords.Identity] = identity };
+			var goalParameters = new Dictionary<string, object?>(parameters);
 			foreach (var (key, value) in extraParameters ?? []) goalParameters[key] = value;
 
 			// The requested goal is the first of its run; not the gate, whose errors always decline.

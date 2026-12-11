@@ -136,8 +136,12 @@ Status
 
 ## `run app`: an app that is given its access by the app that started it
 
-Since 0.1.19.228. `run app` starts the app in a folder as a process of its own, with that folder as its root and its
-own `.db`.
+Since 0.1.19.228. `run app` starts the app in a folder with that folder as its root and its own `.db`. From 0.1.19.239
+it runs inside the process of the app that started it: it loads the `.pr` files of the folder and runs its Start goal, with
+no new process to start, so it is ready in a fraction of a second. It has its own variables, settings, database and
+access; only what the app that started it answers or gives is shared. A program in the app that hangs or crashes the
+process takes the app that started it with it. `%bot.output%`, `call goal X in %bot%`, `write ... to %bot%` and
+`stop process %bot%` work as for a program.
 
 ```plang
 Parent

@@ -24,8 +24,11 @@ namespace PLang.SafeFileSystem
 		private readonly ILogger logger;
 		private readonly IPLangFileSystem fileSystem;
 
-		public FileAccessHandler(ISettings settings, ILlmServiceFactory llmServiceFactory, ILogger logger, IPLangFileSystem fileSystem)
+		private readonly RunByParentState runByParent;
+
+		public FileAccessHandler(ISettings settings, ILlmServiceFactory llmServiceFactory, ILogger logger, IPLangFileSystem fileSystem, RunByParentState? runByParent = null)
 		{
+			this.runByParent = runByParent ?? RunByParentState.Process;
 			this.settings = settings;
 			this.llmServiceFactory = llmServiceFactory;
 			this.logger = logger;
@@ -124,7 +127,7 @@ GiveAccess : yes|no|null"));
 		{
 			path = path.AdjustPathToOs();
 			// An app started with `run app` has its access from the app that started it, for as long as it runs.
-			if (RunByParent.IsChild)
+			if (runByParent.IsChild)
 			{
 				fileSystem.AddFileAccess(new FileAccessControl(appName, path, expires, processId ?? fileSystem.Id));
 				return;

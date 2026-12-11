@@ -187,7 +187,11 @@ namespace PLang.Container
 				container.RegisterInstance<IEngine>(parentEngine, "ParentEngine");
 			}
 
-			//container.Register<IServiceContainerFactory, ServiceContainerFactory>();
+			// An app that runs inside another one has its own state, registered before this; every other app has the process's.
+			if (!container.CanGetInstance(typeof(RunByParentState), string.Empty))
+			{
+				container.RegisterInstance(RunByParentState.Process);
+			}
 			container.RegisterSingleton<PLangAppContext>();
 			container.RegisterSingleton<IPLangFileSystem>(factory =>
 			{
@@ -514,7 +518,7 @@ namespace PLang.Container
 			var settings = container.GetInstance<ISettings>();
 
 			container.RegisterEncryptionFactory(typeof(Encryption), true, new Encryption(settings));
-			if (!RunByParent.IsChild) fileSystem.SetFileAccess(settings.GetValues<FileAccessControl>(typeof(PLangFileSystem)));
+			if (!container.GetInstance<RunByParentState>().IsChild) fileSystem.SetFileAccess(settings.GetValues<FileAccessControl>(typeof(PLangFileSystem)));
 
 
 

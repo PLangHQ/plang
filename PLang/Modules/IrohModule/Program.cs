@@ -694,7 +694,7 @@ namespace PLang.Modules.IrohModule
 			// A command comes from outside: %Identity% is the identity that signed it, in the gate and in the goal it runs.
 			using var origin = RunOrigin.External(verified.Identity?.ToString());
 			var scope = new GoalCallScope(pseudoRuntime, engineRef, accessorRef, rootPath, null, null);
-			var declined = await GoalCalls.Gate(scope, onIncoming, goalName, parameters, verified.Identity,
+			var declined = await GoalCalls.Gate(scope, onIncoming, goalName, parameters,
 				new Dictionary<string, object?> { ["EndpointId"] = endpoint.Id, ["peer"] = peer },
 				new Dictionary<string, object?> { ["files"] = incoming.Select(p => new Dictionary<string, object?> { ["name"] = p.Name, ["size"] = p.Size }).ToList() });
 			if (declined != null)
@@ -739,7 +739,7 @@ namespace PLang.Modules.IrohModule
 				parameters[RequestParameter] = new Dictionary<string, object?> { ["files"] = saved };
 			}
 
-			var (value, runError) = await GoalCalls.Run(scope, goalName, parameters, verified.Identity, new Dictionary<string, object?> { ["peer"] = peer });
+			var (value, runError) = await GoalCalls.Run(scope, goalName, parameters, new Dictionary<string, object?> { ["peer"] = peer });
 			if (runError != null) return (TellAnswer.Failed(runError), receivedFolder);
 
 			return (new TellAnswer(true, value, null, 200), receivedFolder);
@@ -763,8 +763,7 @@ namespace PLang.Modules.IrohModule
 					var call = new Dictionary<string, object?>(peerHandlers.OnOutput.Parameters)
 					{
 						["message"] = parameters.GetValueOrDefault("message"),
-						["peer"] = peer,
-						[ReservedKeywords.Identity] = identity
+						["peer"] = peer
 					};
 					var run = await pseudoRuntime.RunGoal(engineRef, accessorRef, rootPath, new GoalToCallInfo(peerHandlers.OnOutput.Name, call));
 					if (run.Error != null && run.Error is not Return && run.Error is not EndGoal) return TellAnswer.Failed(run.Error);
@@ -779,8 +778,7 @@ namespace PLang.Modules.IrohModule
 					{
 						["question"] = parameters.GetValueOrDefault("question"),
 						["callback"] = new IrohAskCallback(callback, peer),
-						["peer"] = peer,
-						[ReservedKeywords.Identity] = identity
+						["peer"] = peer
 					};
 					var (_, _, error) = await pseudoRuntime.RunGoal(engineRef, accessorRef, rootPath, new GoalToCallInfo(peerHandlers.OnAsk.Name, call), waitForExecution: false);
 					if (error != null) return TellAnswer.Failed(error);

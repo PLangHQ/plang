@@ -71,7 +71,7 @@ namespace PLang.Modules.FileModule
 		{
 			// An app started with `run app` cannot give itself access: a path it has none to is asked about, and the app
 			// that started it answers.
-			if (PLang.Runtime.RunByParent.IsChild)
+			if (LightInject.ServiceFactoryExtensions.GetInstance<PLang.Runtime.RunByParentState>(container).IsChild)
 			{
 				fileSystem.ValidatePath(path.AdjustPathToOs());
 				return;

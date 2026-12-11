@@ -1,4 +1,6 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using LightInject;
+using Microsoft.Extensions.Logging;
+using PLang.Container;
 using Newtonsoft.Json.Linq;
 using PLang.Attributes;
 using PLang.Errors;
@@ -91,7 +93,7 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 			if (process is PlangProcess plangProcess) channel = plangProcess.Channel;
 			else if (process is string text && text.Trim().Equals("parent", StringComparison.OrdinalIgnoreCase))
 			{
-				channel = ParentChannel;
+				channel = ParentState.ParentChannel;
 				if (channel == null)
 				{
 					return (null, new ProgramError("This app does not listen on stdio, so it cannot call its parent", goalStep, function, Key: "NotListeningOnStdio",
@@ -116,19 +118,35 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 					FixSuggestion: "Add 'on incoming call Allow' to the step, e.g. `- start listening on stdio, on incoming call Allow`. The goal gets %request% (%request.goal%, %request.parameters%) and throws an error to decline");
 			}
 
-			var channel = ParentChannel ?? OpenParentChannel();
+			var channel = ParentState.ParentChannel ?? OpenParentChannel();
 			// An app started with `run app` already takes the calls of the app that started it.
-			if (takesCalls && !PLang.Runtime.RunByParent.IsChild) channel.OnRequest = Dispatcher(onIncoming!);
+			if (takesCalls && !ParentState.IsChild) channel.OnRequest = Dispatcher(onIncoming!);
 			if (takesMessages) TakeMessages(onMessage!);
 			return null;
 		}
 
+		/// <summary>The state of the app this runs in: whether `run app` started it, and its conversation with the app on the other side.</summary>
+		private RunByParentState ParentState => container.GetInstance<RunByParentState>();
+
 		private ProcessChannel OpenParentChannel()
 		{
+			var state = ParentState;
+			// An app that runs inside the app that started it talks to it directly.
+			if (state.SendToParent != null)
+			{
+				var direct = new ProcessChannel(state.SendToParent);
+				SignWithIdentity(direct);
+				state.ParentChannel = direct;
+				// The app lives until the app that started it stops it.
+				KeepAlive(direct, StdioKeepAliveKind, "stdio");
+				state.ChannelOpened.TrySetResult();
+				return direct;
+			}
+
 			var output = Console.Out;
 			var channel = new ProcessChannel(line => { lock (output) output.WriteLine(line); return Task.CompletedTask; });
 			SignWithIdentity(channel);
-			ParentChannel = channel;
+			state.ParentChannel = channel;
 
 			KeepAlive(channel, StdioKeepAliveKind, "stdio");
 			var input = Console.In;
@@ -141,14 +159,14 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 					while ((line = await input.ReadLineAsync()) != null)
 					{
 						if (ProcessChannel.IsChannelLine(line)) await channel.Receive(line);
-						else PLang.Runtime.RunByParent.Messages.Writer.TryWrite(line);
+						else state.Messages.Writer.TryWrite(line);
 					}
 				}
 				catch (IOException) { }
 				finally
 				{
 					// The app that started this one has ended or closed its input.
-					ParentChannel = null;
+					state.ParentChannel = null;
 					channel.Dispose();
 					RemoveKeepAlive(channel, StdioKeepAliveKind);
 				}
@@ -156,22 +174,21 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 			return channel;
 		}
 
-		private static int takingMessages;
-
 		// One goal takes the lines, one at a time and in the order they came.
 		private void TakeMessages(GoalToCallInfo onMessage)
 		{
-			if (Interlocked.Exchange(ref takingMessages, 1) == 1) return;
+			var state = ParentState;
+			if (Interlocked.Exchange(ref state.TakingMessages, 1) == 1) return;
 
 			var scope = ParentScope();
 			_ = Task.Run(async () =>
 			{
-				await foreach (var line in PLang.Runtime.RunByParent.Messages.Reader.ReadAllAsync())
+				await foreach (var line in state.Messages.Reader.ReadAllAsync())
 				{
 					IncomingCall.UseContext(scope.Engine, scope.ContextAccessor, scope.CallingGoal, scope.CallingStep);
 					using var origin = RunOrigin.Parent(null);
 					var parameters = new Dictionary<string, object?>(onMessage.Parameters ?? new()) { ["message"] = line };
-					var (_, error) = await GoalCalls.Run(scope, onMessage.Name, parameters, null);
+					var (_, error) = await GoalCalls.Run(scope, onMessage.Name, parameters);
 					if (error != null) logger.LogError($"{onMessage.Name} for a message from the app that started this one: {error.Message}");
 				}
 			});
@@ -185,19 +202,20 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 		/// </summary>
 		internal void ListenToParentApp()
 		{
-			if (ParentChannel != null) return;
+			var state = ParentState;
+			if (Interlocked.Exchange(ref state.Listening, 1) == 1) return;
 
-			var channel = OpenParentChannel();
+			var channel = state.ParentChannel ?? OpenParentChannel();
 			var scope = ParentScope();
 			channel.OnRequest = async request =>
 			{
-				await PLang.Runtime.RunByParent.Started;
+				await state.Started;
 				IncomingCall.UseContext(scope.Engine, scope.ContextAccessor, scope.CallingGoal, scope.CallingStep);
 				using var origin = RunOrigin.Parent(request.Identity);
-				return await GoalCalls.Run(scope, request.Goal, request.Parameters, request.Identity);
+				return await GoalCalls.Run(scope, request.Goal, request.Parameters);
 			};
-			engine.UserSink = new PLang.Runtime.RunByParent.Sink(engine.UserSink, channel);
-			engine.SystemSink = new PLang.Runtime.RunByParent.Sink(engine.SystemSink, channel);
+			engine.UserSink = new RunByParentSink(engine.UserSink, channel);
+			engine.SystemSink = new RunByParentSink(engine.SystemSink, channel);
 			context.UserSink = engine.UserSink;
 			context.SystemSink = engine.SystemSink;
 		}
@@ -212,19 +230,11 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 					FixSuggestion: $"Build the app first: `plang build` in {path}"));
 			}
 
-			var host = System.Environment.ProcessPath!;
-			var arguments = new List<string>();
-			if (System.IO.Path.GetFileNameWithoutExtension(host).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
-			{
-				arguments.Add(System.IO.Path.Join(AppContext.BaseDirectory, "plang.dll"));
-			}
-			var environment = new Dictionary<string, object?> { [PLang.Runtime.RunByParent.EnvironmentVariable] = "1" };
-
 			var scope = ParentScope();
 			PlangProcess? app = null;
 			Func<ChannelRequest, Task<(object?, IError?)>> onRequest = async request =>
 			{
-				if (request.Goal != PLang.Runtime.RunByParent.InputGoal)
+				if (request.Goal != RunByParentState.InputGoal)
 				{
 					return (null, new ProgramError("Declined: an app started with `run app` asks questions, it does not call goals of this one", goalStep, function, StatusCode: 403));
 				}
@@ -238,16 +248,88 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 				var parameters = new Dictionary<string, object?>(onInput.Parameters ?? new());
 				foreach (var (key, value) in request.Parameters) parameters[key] = value;
 				parameters["app"] = app;
-				return await GoalCalls.Run(scope, onInput.Name, parameters, request.Identity);
+				return await GoalCalls.Run(scope, onInput.Name, parameters);
 			};
 
-			var (started, error, _) = await RunProcess(host, arguments, folder, null, environment, true, null, folder,
-				new LineHandlers(null, null, null), Lifetime.OwnedByGoal, onRequest: onRequest, started: process => app = process);
-			return (started, error);
+			var state = new RunByParentState(true);
+			ServiceContainer? appContainer = null;
+			Task? running = null;
+			// What `write ... to %app%` writes: a line of the conversation goes to the app's channel, once the app has opened it
+			// (or ended before it did); any other line is a message the app's goal takes.
+			Func<string, Task> writeToApp = async line =>
+			{
+				if (!ProcessChannel.IsChannelLine(line))
+				{
+					state.Messages.Writer.TryWrite(line);
+					return;
+				}
+				await Task.WhenAny(state.ChannelOpened.Task, running ?? Task.CompletedTask);
+				if (state.ParentChannel == null) throw new InvalidOperationException("The app has ended");
+				await state.ParentChannel.Receive(line);
+			};
+			app = new PlangProcess(folder, writeToApp, () => StopApp(appContainer, state));
+			state.SendToParent = line => ProcessChannel.IsChannelLine(line) ? app.Channel.Receive(line) : Task.CompletedTask;
+			app.Channel.OnRequest = onRequest;
+			SignWithIdentity(app.Channel);
+
+			try
+			{
+				appContainer = new ServiceContainer();
+				appContainer.RegisterInstance(state);
+				appContainer.RegisterForPLangConsole(path, "/");
+				var appEngine = appContainer.GetInstance<IEngine>();
+				appEngine.Name = folder;
+				var capture = new AppOutputCapture(app);
+				appEngine.UserSink = capture;
+				appEngine.SystemSink = capture;
+				appContainer.GetInstance<PLang.SafeFileSystem.IFileAccessHandler>().GiveAccess(path, System.IO.Path.Join(AppContext.BaseDirectory, "os"));
+
+				app.StartApp(() => RunAppEngine(appContainer, appEngine), null);
+				running = app.Completion;
+			}
+			catch (Exception ex)
+			{
+				app.Dispose();
+				return (null, new ProgramError($"Could not start the app in {folder}: {ex.Message}", goalStep, function, Exception: ex));
+			}
+
+			// The goal of this step owns the app, as it owns a program.
+			context.CallStack.Own(app);
+			var root = RootEngine();
+			root.KeepAliveRegistry.Add(ProcessKeepAliveKind, app.Name, app);
+			_ = app.Completion.ContinueWith(_ => root.KeepAliveRegistry.Remove(app, ProcessKeepAliveKind, dispose: false), TaskScheduler.Default);
+			return (app, null);
 		}
 
-		/// <summary>The app that started this one, once this app listens on stdio.</summary>
-		private static volatile ProcessChannel? ParentChannel;
+		/// <summary>Runs the app's Start goal. The app lives until nothing keeps it alive; the exit code is 1 when it ended on an error.</summary>
+		private static async Task<int> RunAppEngine(ServiceContainer appContainer, IEngine appEngine)
+		{
+			try
+			{
+				var memoryStack = MemoryStack.New(appContainer, appEngine);
+				appContainer.GetInstance<IMemoryStackAccessor>().Current = memoryStack;
+				var context = new PLangContext(memoryStack, appEngine, ExecutionMode.Console);
+				appContainer.GetInstance<IPLangContextAccessor>().Current = context;
+				appEngine.Init(appContainer);
+
+				var (_, error) = await appEngine.Run("Start.goal", context);
+				return error != null || appEngine.AppError != null ? 1 : 0;
+			}
+			finally
+			{
+				appContainer.Dispose();
+			}
+		}
+
+		/// <summary>Ends the app: nothing keeps it alive, so its Run returns and its container is disposed.</summary>
+		private static void StopApp(ServiceContainer? appContainer, RunByParentState state)
+		{
+			if (appContainer == null) return;
+			try { appContainer.GetInstance<IEngine>().KeepAliveRegistry.Clear(); }
+			catch (ObjectDisposedException) { }
+			state.ChannelOpened.TrySetResult();
+		}
+
 		public const string StdioKeepAliveKind = "stdio-listen";
 
 		/// <summary>

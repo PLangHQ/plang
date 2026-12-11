@@ -29,8 +29,14 @@ namespace PLang.Modules.TerminalModule
 		private readonly SemaphoreSlim writeGate = new(1, 1);
 		private volatile bool closed;
 
+		// Set for a plang app that runs inside this process (`run app`): its lines and its end are these two, not a pipe and an exit.
+		private readonly Func<string, Task>? writeToApp;
+		private readonly Action? stopApp;
+		private static int appIds;
+
+		/// <summary>The program's process; null for a plang app that runs inside this one.</summary>
 		[JsonIgnore]
-		public Process Process { get; }
+		public Process? Process { get; }
 		public int Id { get; private set; }
 		public string Name { get; }
 		public DateTime StartedUtc { get; private set; }
@@ -78,6 +84,50 @@ namespace PLang.Modules.TerminalModule
 
 			Process = new Process { StartInfo = startInfo };
 			Name = name;
+		}
+
+		/// <summary>
+		/// A plang app that runs inside this process. writeToApp takes what `write ... to %app%` and the calls to it write;
+		/// stopApp ends it. It is like a program in everything a step can do with it.
+		/// </summary>
+		public PlangProcess(string name, Func<string, Task> writeToApp, Action stopApp)
+		{
+			Channel = new ProcessChannel(WriteLine);
+			this.writeToApp = writeToApp;
+			this.stopApp = stopApp;
+			Name = name;
+		}
+
+		/// <summary>
+		/// Follows the app that runs inside this process: it is running until `run` ends, whose result is the exit code.
+		/// onExit gets the exit code, as for a program.
+		/// </summary>
+		public void StartApp(Func<Task<int>> run, Func<int, Task>? onExit)
+		{
+			if (ending) throw new InvalidOperationException($"The app is ending: {Name} is not started");
+			Id = -Interlocked.Increment(ref appIds);
+			StartedUtc = DateTime.UtcNow;
+			running[Id] = this;
+			HookProcessExit();
+
+			Completion = Task.Run(async () =>
+			{
+				try
+				{
+					ExitCode = await run();
+				}
+				catch (Exception ex)
+				{
+					AddError(ex.GetType().Name + ": " + ex.Message);
+					ExitCode ??= -1;
+				}
+				finally
+				{
+					running.TryRemove(Id, out _);
+					Channel.Dispose();
+				}
+				if (onExit != null && !closed && !ending) await onExit(ExitCode ?? -1);
+			});
 		}
 
 		/// <summary>
@@ -156,10 +206,15 @@ namespace PLang.Modules.TerminalModule
 		public async Task WriteLine(string text)
 		{
 			if (!IsRunning) throw new InvalidOperationException($"Process {Name} ({Id}) has exited with code {ExitCode}");
+			if (writeToApp != null)
+			{
+				await writeToApp(text);
+				return;
+			}
 			await writeGate.WaitAsync();
 			try
 			{
-				await Process.StandardInput.WriteAsync(text);
+				await Process!.StandardInput.WriteAsync(text);
 				await Process.StandardInput.WriteAsync('\n');
 				await Process.StandardInput.FlushAsync();
 			}
@@ -175,15 +230,16 @@ namespace PLang.Modules.TerminalModule
 		/// </summary>
 		public async Task CloseInput(string? input = null)
 		{
+			if (writeToApp != null) return;
 			await writeGate.WaitAsync();
 			try
 			{
 				if (!string.IsNullOrEmpty(input))
 				{
-					await Process.StandardInput.WriteAsync(input);
+					await Process!.StandardInput.WriteAsync(input);
 					await Process.StandardInput.FlushAsync();
 				}
-				Process.StandardInput.Close();
+				Process!.StandardInput.Close();
 			}
 			catch (Exception ex) when (ex is IOException || ex is InvalidOperationException)
 			{
@@ -198,9 +254,14 @@ namespace PLang.Modules.TerminalModule
 		/// <summary>Ends the program and every process it started. Does nothing when it has already exited.</summary>
 		public void Stop()
 		{
+			if (stopApp != null)
+			{
+				stopApp();
+				return;
+			}
 			try
 			{
-				if (!Process.HasExited) Process.Kill(entireProcessTree: true);
+				if (!Process!.HasExited) Process.Kill(entireProcessTree: true);
 			}
 			catch (InvalidOperationException) { }
 		}
