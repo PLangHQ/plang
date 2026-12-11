@@ -74,6 +74,12 @@ where `%files%` is a list like `["@<base64>;type=image/png;name=photo.png"]`. A 
 name becomes several parts with that name, which is what apis that accept repeated `attachment`
 fields expect.
 
+A path is read from the disk only when the `@` is written in the step itself (`"file": "@%path%;type=image/png"`
+or `"file": "@/data/photo.png"`). A value that comes from a variable, for instance text a person typed or a list
+that was read from json, becomes an attachment only when what follows the `@` is the content in base64; any other
+text, a path included, is sent as text. To send a file that a variable names, write the `@` in the step:
+`- set %data% = {"file": "@%path%"}`.
+
 Basic auth needs the base64 computed in advance and stored as a setting. Nesting a variable inside a
 string inside a variable, `%"api:%Settings.Key%".ToBase64()%`, does not build.
 

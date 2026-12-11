@@ -209,7 +209,7 @@ namespace PLang.Modules.HttpModule
 			}
 		}
 
-		[Description("Post a FileStream to url. When a value is written in the step with an @ sign first, it defines that it should be a FileStream; a value that a variable holds is never read as a file, whatever it starts with. data may contain something like file=@%fileName%;type=%fileType%, then keep as one value for the file parameter. The function will parse the file and type")]
+		[Description("Post a FileStream to url. When a value is written in the step with an @ sign first, it defines that it should be a FileStream; a value that a variable holds never makes the app read a file on the disk; it is an attachment only when what follows the @ is the content in base64 (`@<base64>;type=text/calendar;name=x.ics`). data may contain something like file=@%fileName%;type=%fileType%, then keep as one value for the file parameter. The function will parse the file and type")]
 		[PLang.Attributes.Effect(PLang.Attributes.Effects.External)]
 		public async Task<(object? Data, IError? Error, Properties? Properties)> PostMultipartFormData(string url, object data, string httpMethod = "POST",
 			bool doNotSignRequest = false, Dictionary<string, object>? headers = null,
@@ -242,13 +242,13 @@ namespace PLang.Modules.HttpModule
 								var writtenItems = written?[property.Name] as JArray;
 								for (int i = 0; i < array.Count; i++)
 								{
-									var itemError = AddMultipartPart(content, fileStreams, property.Name, array[i]?.ToString(), IsFilePart(writtenItems?.ElementAtOrDefault(i)));
+									var itemError = AddMultipartPart(content, fileStreams, property.Name, array[i]?.ToString(), MayReadFiles(writtenItems?.ElementAtOrDefault(i)));
 									if (itemError != null) return (null, itemError, null);
 								}
 								continue;
 							}
 
-							var error = AddMultipartPart(content, fileStreams, property.Name, property.Value.ToString(), IsFilePart(written?[property.Name]));
+							var error = AddMultipartPart(content, fileStreams, property.Name, property.Value.ToString(), MayReadFiles(written?[property.Name]));
 							if (error != null) return (null, error, null);
 						}
 						if (headers != null)
@@ -326,16 +326,17 @@ namespace PLang.Modules.HttpModule
 		}
 
 		/// <summary>
-		/// A part is a file only when the step itself starts it with @ (`file=@%path%;type=image/png`). A value that starts with
-		/// @ because a variable held it (text a person typed) is text, so it cannot make the app read a file.
+		/// A file on the disk is read only when the step itself starts the part with @ (`file=@%path%;type=image/png`). A value that
+		/// starts with @ because a variable held it (text a person typed) cannot make the app read a file: it is an attachment only
+		/// when what follows @ is the content itself, in base64; any other text is sent as text.
 		/// </summary>
-		private static bool IsFilePart(JToken? written) => written?.ToString().StartsWith("@") == true;
+		private static bool MayReadFiles(JToken? written) => written?.ToString().StartsWith("@") == true;
 
-		private IError? AddMultipartPart(MultipartFormDataContent content, List<Stream> fileStreams, string name, string? value, bool isFile)
+		private IError? AddMultipartPart(MultipartFormDataContent content, List<Stream> fileStreams, string name, string? value, bool mayReadFiles)
 		{
 			if (value == null) return null;
 
-			if (!isFile || !value.StartsWith("@"))
+			if (!value.StartsWith("@"))
 			{
 				content.Add(new StringContent(value), name);
 				return null;
@@ -365,7 +366,7 @@ namespace PLang.Modules.HttpModule
 			}
 
 			Stream fileStream;
-			if (fileSystem.File.Exists(fileName))
+			if (mayReadFiles && fileSystem.File.Exists(fileName))
 			{
 				fileStream = fileSystem.FileStream.New(fileName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
 			}
@@ -373,6 +374,12 @@ namespace PLang.Modules.HttpModule
 			{
 				fileStream = new MemoryStream(bytes, 0, bytes.Length);
 				fileName = partName ?? Guid.NewGuid().ToString();
+			}
+			else if (!mayReadFiles)
+			{
+				// Not content the value carries: a path in text that came from a variable is text.
+				content.Add(new StringContent(value), name);
+				return null;
 			}
 			else
 			{

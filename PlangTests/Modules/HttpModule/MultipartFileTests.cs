@@ -69,6 +69,25 @@ namespace PLangTests.Modules.HttpModule
 		}
 
 		[TestMethod]
+		public async Task Base64FromAVariableIsAnAttachment()
+		{
+			var content = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("CALENDAR-CONTENT"));
+			var body = await Post("{\"attachment\":\"%attachments%\"}", "{\"attachment\":\"@" + content + ";type=text/calendar;name=x.ics\"}");
+
+			StringAssert.Contains(body, "CALENDAR-CONTENT");
+			StringAssert.Contains(body, "x.ics");
+		}
+
+		[TestMethod]
+		public async Task Base64InAListFromAVariableIsAnAttachment()
+		{
+			var content = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("CALENDAR-CONTENT"));
+			var body = await Post("{\"attachment\":\"%files%\"}", "{\"attachment\":[\"@" + content + ";type=text/calendar;name=x.ics\"]}");
+
+			StringAssert.Contains(body, "CALENDAR-CONTENT");
+		}
+
+		[TestMethod]
 		public async Task AtFromAVariableInAListIsText()
 		{
 			var body = await Post("{\"files\":[\"@/public.txt\",\"%typed%\"]}", "{\"files\":[\"@/public.txt\",\"@/secret.txt\"]}");
