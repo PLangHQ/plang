@@ -110,6 +110,9 @@ Write `[webview]` in front of `allow` and `refuse`: `- [webview] refuse %!reques
   window under the app's icon.
 - `title` is the window's title. **The page's `<title>` does not set it and does not change it**: the window is an installed
   app, and its title is the app's name, which is `title` (`plang` when the step gives none). Show a changing title in your own page.
-- `icon` is a png file in the app, drawn into the window's icon at 144 and 512 pixels, in proportion, on a transparent square
-  (without it the icon is a plain green square). The browser keeps the name and the icon from the first install in the data
+- `icon` is a png file in the app, drawn in proportion on a transparent square at 16 to 512 pixels (without it the icon is a plain
+  green square). Chromium itself gives its window one icon of 32 pixels, which a bigger taskbar (the Windows taskbar of WSLg)
+  shows as a generic one, so the runtime also sets `_NET_WM_ICON` on the browser's windows with 16, 24, 32, 48, 64, 96, 128,
+  256 and 512 pixels. That needs an X11 display the app can connect to (`DISPLAY`: X11, or XWayland under Wayland); without one
+  nothing is set and the icon is the browser's own. The browser keeps the name and the icon from the first install in the data
   folder; a changed `title` or `icon` is installed again at the next `open screen`.

@@ -13,11 +13,18 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 	{
 		private const string ManifestPath = "/.well-known/manifest.webmanifest";
 		private const string IconPrefix = "/plang-screen-icon-";
-		private static readonly int[] IconSizes = [144, 512];
+		// The sizes the window manager, the taskbar and the title bar ask for; the browser takes the one that is closest to each use.
+		private static readonly int[] IconSizes = [16, 24, 32, 48, 64, 96, 128, 144, 192, 256, 384, 512];
+
+		/// <summary>Changes with the sizes above, so an app installed with other sizes is installed again.</summary>
+		public static readonly string IconSetVersion = string.Join("-", IconSizes);
+
+		private static readonly string IconList = string.Join(",", IconSizes.Select(size =>
+			$"{{\"src\":\"/plang-screen-icon-{size}.png\",\"sizes\":\"{size}x{size}\",\"type\":\"image/png\",\"purpose\":\"any\"}}"));
 
 		private const string ManifestTemplate = """
 			{"name":__NAME__,"version":"1.0.0","start_url":"/","scope":"/","display":"standalone",
-			 "icons":[{"src":"/plang-screen-icon-144.png","sizes":"144x144","type":"image/png"},{"src":"/plang-screen-icon-512.png","sizes":"512x512","type":"image/png"}],
+			 "icons":[__ICONS__],
 			 "permissions_policy":{"cross-origin-isolated":["self"],"controlled-frame":["self"],"camera":["self"],"microphone":["self"],"geolocation":["self"],"clipboard-read":["self"],"clipboard-write":["self"],"fullscreen":["self"],"autoplay":["self"]}}
 			""";
 
@@ -33,7 +40,7 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 		public ScreenServer(IPLangFileSystem fileSystem, string pageFile, int port, string? title = null, string? iconFile = null)
 		{
 			this.fileSystem = fileSystem;
-			manifest = ManifestTemplate.Replace("__NAME__", Newtonsoft.Json.JsonConvert.SerializeObject(string.IsNullOrWhiteSpace(title) ? "plang" : title));
+			manifest = ManifestTemplate.Replace("__ICONS__", IconList).Replace("__NAME__", Newtonsoft.Json.JsonConvert.SerializeObject(string.IsNullOrWhiteSpace(title) ? "plang" : title));
 			icons = IconSizes.Select(size => iconFile == null ? Icon(size) : Icon(size, fileSystem.File.ReadAllBytes(iconFile))).ToArray();
 			page = pageFile;
 			folder = Path.GetDirectoryName(pageFile)!;
@@ -117,22 +124,39 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 			return (await fileSystem.File.ReadAllBytesAsync(file), type);
 		}
 
-		/// <summary>The picture, in a square of size by size; a file that is not a picture is an error the app's author sees.</summary>
+		/// <summary>The picture, in a square of size by size, as png.</summary>
 		private static byte[] Icon(int size, byte[] picture)
 		{
-			using var source = SKBitmap.Decode(picture) ?? throw new RendererException("The icon is not a picture the screen can read; use a png file.");
-			using var square = new SKBitmap(size, size);
-			using (var canvas = new SKCanvas(square))
-			{
-				canvas.Clear(SKColors.Transparent);
-				// The whole picture, in proportion, in the middle.
-				float scale = Math.Min((float)size / source.Width, (float)size / source.Height);
-				float width = source.Width * scale, height = source.Height * scale;
-				canvas.DrawBitmap(source, new SKRect((size - width) / 2, (size - height) / 2, (size + width) / 2, (size + height) / 2),
-					new SKSamplingOptions(SKCubicResampler.CatmullRom), null);
-			}
+			using var square = Square(picture, size);
 			using var data = square.Encode(SKEncodedImageFormat.Png, 100);
 			return data.ToArray();
+		}
+
+		/// <summary>The picture's pixels in a square of size by size, one 0xAARRGGBB each.</summary>
+		public static uint[] Pixels(byte[] picture, int size)
+		{
+			using var square = Square(picture, size);
+			var pixels = new uint[size * size];
+			for (int y = 0; y < size; y++)
+			{
+				for (int x = 0; x < size; x++) pixels[y * size + x] = (uint)square.GetPixel(x, y);
+			}
+			return pixels;
+		}
+
+		// A file that is not a picture is an error the app's author sees.
+		private static SKBitmap Square(byte[] picture, int size)
+		{
+			using var source = SKBitmap.Decode(picture) ?? throw new RendererException("The icon is not a picture the screen can read; use a png file.");
+			var square = new SKBitmap(size, size);
+			using var canvas = new SKCanvas(square);
+			canvas.Clear(SKColors.Transparent);
+			// The whole picture, in proportion, in the middle.
+			float scale = Math.Min((float)size / source.Width, (float)size / source.Height);
+			float width = source.Width * scale, height = source.Height * scale;
+			canvas.DrawBitmap(source, new SKRect((size - width) / 2, (size - height) / 2, (size + width) / 2, (size + height) / 2),
+				new SKSamplingOptions(SKCubicResampler.CatmullRom), null);
+			return square;
 		}
 
 		private static byte[] Icon(int size)

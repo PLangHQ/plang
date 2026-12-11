@@ -12,6 +12,9 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 	internal sealed class CdpPipe : IDisposable
 	{
 		private readonly Process process;
+
+		/// <summary>The browser's process id: the shell that starts it is replaced by it.</summary>
+		public int ProcessId => process.Id;
 		private readonly ConcurrentDictionary<int, TaskCompletionSource<JObject>> waiting = new();
 		private readonly SemaphoreSlim writing = new(1, 1);
 		private readonly Queue<string> errorOutput = new();

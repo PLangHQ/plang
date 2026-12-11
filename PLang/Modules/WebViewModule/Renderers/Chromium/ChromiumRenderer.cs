@@ -28,6 +28,7 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 
 		private CdpPipe? browser;
 		private ScreenServer? server;
+		private readonly CancellationTokenSource iconSetting = new();
 		private string session = "";
 		private string target = "";
 		private string origin = "";
@@ -56,7 +57,7 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 		private string Look(ScreenSettings settings)
 		{
 			var icon = settings.IconFile == null ? "" : Convert.ToHexString(SHA256.HashData(fileSystem.File.ReadAllBytes(settings.IconFile)));
-			return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes((settings.Title ?? "") + "\n" + icon)));
+			return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes((settings.Title ?? "") + "\n" + icon + "\n" + ScreenServer.IconSetVersion)));
 		}
 
 		public async Task OpenScreen(ScreenSettings settings)
@@ -185,6 +186,13 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 
 			await browser.Send("Browser.setDownloadBehavior", new { behavior = "allowAndName", downloadPath = downloadFolder, eventsEnabled = true });
 			await SetWindow(settings);
+
+			if (settings.IconFile != null)
+			{
+				// The browser's own icon is one of 32 pixels; the taskbar gets the sizes it asks for.
+				var pictures = X11WindowIcon.Sizes.Select(size => (size, ScreenServer.Pixels(fileSystem.File.ReadAllBytes(settings.IconFile), size))).ToList();
+				_ = X11WindowIcon.Apply(browser.ProcessId, pictures, iconSetting.Token);
+			}
 		}
 
 		private async Task AttachToScreen()
@@ -509,6 +517,7 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 		public async Task Close()
 		{
 			Interlocked.Exchange(ref closed, 1);
+			iconSetting.Cancel();
 			var current = Interlocked.Exchange(ref browser, null);
 			if (current != null)
 			{
