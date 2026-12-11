@@ -116,3 +116,25 @@ Write `[webview]` in front of `allow` and `refuse`: `- [webview] refuse %!reques
   256 and 512 pixels. That needs an X11 display the app can connect to (`DISPLAY`: X11, or XWayland under Wayland); without one
   nothing is set and the icon is the browser's own. The browser keeps the name and the icon from the first install in the data
   folder; a changed `title` or `icon` is installed again at the next `open screen`.
+
+## Where the browser keeps its data, and keeping the logins of another Chromium
+
+- Chromium's `--user-data-dir` is `<data folder>/browser` (`/.screen/browser` by default). Its `Default` folder is the browser's
+  own and the views do not use it.
+- A view's `profile "web"` is not a Chromium profile folder (no `web/` next to `Default/`). It is a storage partition of the
+  screen's app, `persist:web`, and Chromium keeps it under
+  `browser/Default/Storage/ext/<id of the screen's app>/<partition>/`, with the cookies in `Cookies` (sqlite), `LocalStorage`,
+  `IndexedDB` and `Cache` beside it. The folder of `persist:web` is called `4B5E57F6EB2F` (the name comes from the partition's
+  name, the folder above it from the app's id in `screen.json`); the screen's page itself is in `def`. The app's id is the same
+  at every run, as long as `screen.json` is.
+- A `Default/` of an older Chromium (a whole old user-data-dir) cannot be put in place of that: the views do not read it.
+  **The cookies can be moved**, which keeps most logins, and it is tested. Cookies on Linux are encrypted with a key that
+  is the same for every `--password-store=basic` browser (the value starts with `v10`), and the screen starts Chromium with
+  that flag; an old profile whose cookies start with `v11` used the desktop's keyring and cannot be read. The browser must be
+  the same Chromium (the database version, `meta.version`, must be the same: 24 in Chromium 159).
+  1. Open the screen once with a view that has the profile, and close it: the folders exist then.
+  2. Copy the rows (the app is not running):
+     `sqlite3 <partition folder>/Cookies "attach '<old user-data-dir>/Default/Cookies' as o; insert or replace into cookies select * from o.cookies;"`
+     (older Chromium keeps the file in `Default/Network/Cookies`).
+  3. Open the screen: the runtime gives the folder to the browser's user at every open, and the view sends the cookie.
+  Not moved: `LocalStorage` and `IndexedDB`, so a site that keeps its login there asks again.
