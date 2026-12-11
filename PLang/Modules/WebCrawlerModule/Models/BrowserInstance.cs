@@ -14,8 +14,14 @@ namespace PLang.Modules.WebCrawlerModule.Models
 		// unused for IdleTimeout, so a chat that opened one and forgot it does not hold a chromium
 		// in memory for the life of the process.
 		private readonly Timer idleTimer;
-		public TimeSpan IdleTimeout { get; }
+		public TimeSpan IdleTimeout { get; private set; }
 		public DateTime LastUsed { get; private set; } = DateTime.UtcNow;
+
+		/// <summary>Gets every file a page of the browser downloads, also from tabs the user or a site opens.</summary>
+		public Func<IDownload, Task>? OnDownload { get; set; }
+
+		private Func<Task>? onClosed;
+		private int closeSeen;
 
 		public BrowserInstance(IPlaywright playwright, IBrowserContext browser, TimeSpan? idleTimeout = null)
 		{
@@ -24,6 +30,41 @@ namespace PLang.Modules.WebCrawlerModule.Models
 			RouteAsyncByUrl = new();
 			IdleTimeout = idleTimeout ?? TimeSpan.FromMinutes(10);
 			idleTimer = new Timer(CloseIfIdle, null, IdleTimeout, Timeout.InfiniteTimeSpan);
+
+			foreach (var page in browser.Pages) Watch(page);
+			browser.Page += (_, page) => Watch(page);
+			browser.Close += (_, _) => Closed();
+		}
+
+		private void Watch(IPage page)
+		{
+			page.Download += (_, download) => _ = OnDownload?.Invoke(download);
+			// A browser started without a profile folder stays running when its last window is closed.
+			page.Close += (_, _) =>
+			{
+				if (onClosed != null && Browser.Pages.Count == 0) Closed();
+			};
+		}
+
+		/// <summary>The browser stays open however long it is unused, and whenClosed runs once when it has closed.</summary>
+		public void KeepUntilClosed(Func<Task> whenClosed)
+		{
+			onClosed = whenClosed;
+			IdleTimeout = Timeout.InfiniteTimeSpan;
+			if (!disposed) idleTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+		}
+
+		private void Closed()
+		{
+			var whenClosed = onClosed;
+			if (whenClosed == null || Interlocked.Exchange(ref closeSeen, 1) == 1) return;
+
+			// Not on Playwright's event thread, which closing the rest of the browser needs.
+			_ = Task.Run(async () =>
+			{
+				await Dispose();
+				await whenClosed();
+			});
 		}
 		public IPlaywright Playwright { get; set; }
 		public IBrowserContext Browser { get; set; }
@@ -37,7 +78,7 @@ namespace PLang.Modules.WebCrawlerModule.Models
 
 		private void CloseIfIdle(object? state)
 		{
-			if (disposed) return;
+			if (disposed || IdleTimeout == Timeout.InfiniteTimeSpan) return;
 			if (DateTime.UtcNow - LastUsed < IdleTimeout)
 			{
 				idleTimer.Change(IdleTimeout - (DateTime.UtcNow - LastUsed), Timeout.InfiniteTimeSpan);

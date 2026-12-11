@@ -192,7 +192,8 @@ namespace PLang.Modules.WebCrawlerModule
 		[Description("browserType=Chrome|Edge|Firefox|Safari. hideTestingMode tries to disguise that it is a bot: the page does not see that a program drives the browser (navigator.webdriver is false). when user want to use the default profile, set profileName=\"default\". profileName written as a folder path, e.g. \"/.db/browser\", is the folder the browser profile lives in: it is created if missing and everything the page stores, cookies, localStorage and IndexedDB, is still there on the next call and after a restart. Without it the browser starts empty each time, so anything the site remembers about the visitor, a signed in session included, is gone. " + BrowserPathDescription)]
 		public async Task<BrowserInstance> StartBrowser(string browserType = "Chrome", bool headless = false, string profileName = "",
 			bool kioskMode = false, Dictionary<string, object>? argumentOptions = null, int? timoutInSeconds = 30, bool hideTestingMode = false,
-			GoalToCallInfo? onRequest = null, GoalToCallInfo? onResponse = null, int closeAfterIdleMinutes = 10, string? browserPath = null)
+			GoalToCallInfo? onRequest = null, GoalToCallInfo? onResponse = null, int closeAfterIdleMinutes = 10, string? browserPath = null,
+			GoalToCallInfo? onClose = null)
 		{
 			// The profile the step names decides which browser this is. Starting one makes it the
 			// one in use, so the steps that follow and name no profile work on it.
@@ -318,6 +319,7 @@ namespace PLang.Modules.WebCrawlerModule
 					await RunEventGoal(callGoal, onResponse, new() { ["!sender"] = sender, ["!response"] = response });
 				};
 			}
+			if (onClose != null) KeepUntilClosed(browserInstance, onClose);
 			return browserInstance;
 		}
 
@@ -444,7 +446,7 @@ namespace PLang.Modules.WebCrawlerModule
 				GoalToCallInfo? onRequest = null, GoalToCallInfo? onResponse = null, GoalToCallInfo? onWebsocketReceived = null, GoalToCallInfo? onWebsocketSent = null,
 				GoalToCallInfo? onConsoleOutput = null, GoalToCallInfo? onWorker = null,
 				GoalToCallInfo? onDialog = null, GoalToCallInfo? onLoad = null, GoalToCallInfo? onDOMLoad = null, GoalToCallInfo? onFileChooser = null,
-				GoalToCallInfo? onIFrameLoad = null, GoalToCallInfo? onDownload = null, string? browserPath = null)
+				GoalToCallInfo? onIFrameLoad = null, GoalToCallInfo? onDownload = null, string? browserPath = null, GoalToCallInfo? onClose = null)
 		{
 			if (string.IsNullOrEmpty(url))
 			{
@@ -467,6 +469,7 @@ namespace PLang.Modules.WebCrawlerModule
 
 			var browser = await GetBrowserInstance(browserType, headless, profileName, kioskMode, argumentOptions, timeoutInSeconds, hideTestingMode, onRequest, onResponse, closeAfterIdleMinutes, browserPath);
 			IPage page = await GetPage(pageIndex);
+			if (onClose != null) KeepUntilClosed(browser, onClose);
 			BindEventsToPage(page, url, onRequest, onResponse, onWebsocketReceived, onWebsocketSent,
 					onConsoleOutput, onWorker,
 					onDialog, onLoad, onDOMLoad, onFileChooser,
@@ -1492,18 +1495,57 @@ return result;");
 				};
 			}
 
-			page.Download += async (object? sender, IDownload e) =>
+			page.Download += (object? sender, IDownload e) =>
 			{
 				if (IsUrlMatch(pageUrl, e.Page.Url))
 				{
 					data.Download = e;
 				}
-				if (onDownload != null)
-				{
-					await RunEventGoal(callGoal, onDownload, new() { ["!sender"] = sender, ["!download"] = e });
-				}
 			};
 
+			if (onDownload != null && data.BrowserInstance != null)
+			{
+				data.BrowserInstance.OnDownload = download => RunEventGoal(callGoal, onDownload, new() { ["!sender"] = download.Page, ["!download"] = download });
+			}
+		}
+
+		// `on close`: the app runs until the browser is closed, by the user or a step, and the goal is called then.
+		private void KeepUntilClosed(BrowserInstance browser, GoalToCallInfo onClose)
+		{
+			var callGoal = programFactory.GetProgram<CallGoalModule.Program>(goalStep);
+			var registry = IncomingCall.RootEngine(engine).KeepAliveRegistry;
+			registry.Add(BrowserKeepAliveKind, BrowserKeepAliveKind, browser);
+			browser.KeepUntilClosed(async () =>
+			{
+				try
+				{
+					await RunEventGoal(callGoal, onClose, new());
+				}
+				finally
+				{
+					registry.Remove(browser, BrowserKeepAliveKind, dispose: false);
+				}
+			});
+		}
+
+		private const string BrowserKeepAliveKind = "Browser";
+
+		[Description("Save a file the browser downloaded, in the goal of `on download call X`, e.g. `save download %!download% to \"downloads/%!download.SuggestedFilename%\"`. It waits until the download has finished and returns the path. A download that is not saved is deleted when the browser closes")]
+		[PLang.Attributes.Example("save download %!download% to \"downloads/%!download.SuggestedFilename%\", write to %file%", "download=\"%!download%\", path=\"downloads/%!download.SuggestedFilename%\", ReturnValues = %file%")]
+		public async Task<(string? Path, IError? Error)> SaveDownload(object download, string path)
+		{
+			if (download is not IDownload file)
+			{
+				return (null, new ProgramError("This is not a download of the browser. %!download% is one, in the goal of `on download call X`", goalStep, function));
+			}
+
+			// Playwright writes the file itself, so the app's access is checked here.
+			var target = System.IO.Path.GetFullPath(fileSystem.ValidatePath(GetPath(path)));
+			await file.SaveAsAsync(target);
+
+			var failure = await file.FailureAsync();
+			if (failure != null) return (null, new ProgramError($"The download of {file.SuggestedFilename} failed: {failure}", goalStep, function));
+			return (target, null);
 		}
 
 		// A browser event fires many times, and several at once, so each call gets its own copy of the goal's parameters

@@ -48,6 +48,27 @@ Kiosk mode is left by closing the browser (Alt+F4 on Windows).
   value as `--name=value`. The `.pr` has `argumentOptions: {"--disable-gpu": "", "--ozone-platform": "wayland"}`.
 - Like the other start settings, a later step that names no browser uses the one the browser was started with.
 
+## A browser the user works in: downloads and closing
+
+Since 0.1.19.230.
+
+```plang
+Start
+- navigate to "https://example.com", profile: "/.db/browser", on download call Downloaded, on close call Closed
+
+Downloaded
+- save download %!download% to "downloads/%!download.SuggestedFilename%", write to %file%
+
+Closed
+- write out "the browser was closed"
+```
+
+- **Downloads.** `on download call X` runs for every file any tab of the browser downloads; X has `%!download%`.
+  Save it with `save download %!download% to ...`: the browser deletes a download that is not saved when it closes.
+- **Closing.** With `on close call X` the app keeps running while the browser is open, the browser is never closed for
+  being idle, and X runs when the user (or `close browser`) has closed it. Without `on close` the app ends when its
+  goals have run, and the browser with it.
+
 ## The browser's sandbox
 
 The browser runs in Chromium's sandbox, which keeps a hostile web page away from the machine (since 0.1.19.184). It is off
