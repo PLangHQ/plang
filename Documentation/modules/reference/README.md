@@ -65,6 +65,7 @@ the column spells out the ambiguous ones.
 | [WebCrawlerModule](./WebCrawlerModule.md) | `[webcrawler]` | 41 | Run a browser instance, browse a website, input values and click on html elements, sendkeys, wait for browser and extract content. Never for `redirect to ...`: ... |
 | [WebserverModule](./WebserverModule.md) | `[webserver]` | 22 | Start webserver, add route, set certificate, read/write to Header, Cookie, send file to client |
 | [WebSocketModule](./WebSocketModule.md) | `[websocket]` | 2 |  |
+| [WebViewModule](./WebViewModule.md) | `[webview]` | 14 | The app's own screen: a window showing the app's html page, with web views (a browser inside the page, e.g. the tabs of a browser app) drawn inside elements of ... |
 | [WindowAppModule](./WindowAppModule.md) | `[windowapp]` | 1 |  |
 | [XmlModule](./XmlModule.md) | `[xml]` | 1 |  |
 
@@ -86,6 +87,7 @@ the column spells out the ambiguous ones.
 | AddTypeMapping | [FileModule](./FileModule.md) | `AddTypeMapping(String extension, String type, String contentType = null) : object` |
 | AllowanceFromSmartContract | [BlockchainModule](./BlockchainModule.md) | `AllowanceFromSmartContract(String contractAddressOrSymbol, String from, String to, Numerics.BigInteger value) : Object` |
 | Answer | [IrohModule](./IrohModule.md) | `Answer(Object callback, Object answer) : object` |
+| AnswerView | [WebViewModule](./WebViewModule.md) | `AnswerView(Object request, Boolean allow, String text = null) : object` |
 | AppendToAssistant | [LlmModule](./LlmModule.md) | `AppendToAssistant(String assistant) : object` |
 | AppendToFile | [FileModule](./FileModule.md) | `AppendToFile(String path, String content, String seperator = null, Boolean loadVariables = False, Boolean emptyVariableIfNotFound = False, String encoding = utf-8) : object` |
 | AppendToSystem | [LlmModule](./LlmModule.md) | `AppendToSystem(String system) : object` |
@@ -113,11 +115,14 @@ the column spells out the ambiguous ones.
 | ClearDictionary | [ListDictionaryModule](./ListDictionaryModule.md) | `ClearDictionary(Dictionary<String, Object> dictionary = null) : object` |
 | ClearHtml | [HtmlModule](./HtmlModule.md) | `ClearHtml(String html) : String` |
 | ClearList | [ListDictionaryModule](./ListDictionaryModule.md) | `ClearList(List<Object> listInstance = null) : object` |
+| ClearViewData | [WebViewModule](./WebViewModule.md) | `ClearViewData(String view) : object` |
 | Click | [WebCrawlerModule](./WebCrawlerModule.md) | `Click(String cssSelector, Int32 elementAtToClick = 0, Boolean clickAllMatchingElements = False, Nullable<Int32> timeoutInSeconds = null, Int32 waitAfterInMilliseconds = 0) : object` |
 | ClickOnElement | [WebCrawlerModule](./WebCrawlerModule.md) | `ClickOnElement(PLang.Modules.WebCrawlerModule.PlangWebElement element) : object` |
 | Close | [IrohModule](./IrohModule.md) | `Close(String keyName = default) : object` |
 | Close | [PipeModule](./PipeModule.md) | `Close(String name) : object` |
 | CloseBrowser | [WebCrawlerModule](./WebCrawlerModule.md) | `CloseBrowser() : object` |
+| CloseScreen | [WebViewModule](./WebViewModule.md) | `CloseScreen() : object` |
+| CloseView | [WebViewModule](./WebViewModule.md) | `CloseView(String view) : object` |
 | CloseWindow | [UiModule](./UiModule.md) | `CloseWindow(PLang.Modules.UiModule.Program+DialogCommand dialogCommand) : object` |
 | CompoundCondition | [ConditionalModule](./ConditionalModule.md) | `CompoundCondition(PLang.Modules.ConditionalModule.ConditionEvaluator+CompoundCondition condition, PLang.Models.GoalToCallInfo goalToCallIfTrue = null, PLang.Models.GoalToCallInfo goalToCallIfFalse = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnTrue = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnFalse = null) : Object` |
 | CompressDirectory | [CompressionModule](./CompressionModule.md) | `CompressDirectory(String sourceDirectoryName, String destinationArchiveFileName, Int32 compressionLevel = 0, Boolean includeBaseDirectory = True, Boolean createDestinationDirectory = True, Boolean overwriteDestinationFile = False, String[] excludePatterns = null) : object` |
@@ -204,6 +209,7 @@ the column spells out the ambiguous ones.
 | FindElementAndExtractAttribute | [WebCrawlerModule](./WebCrawlerModule.md) | `FindElementAndExtractAttribute(String attribute, String cssSelector = null, PLang.Modules.WebCrawlerModule.PlangWebElement element = null) : String` |
 | FindTextInContent | [FilterModule](./FilterModule.md) | `FindTextInContent(String content, String textToFind, String matching = contains, String retrieveOneItem = null) : Object` |
 | Flush | [UiModule](./UiModule.md) | `Flush() : object` |
+| FocusView | [WebViewModule](./WebViewModule.md) | `FocusView(String view) : object` |
 | GenerateBearerToken | [CryptographicModule](./CryptographicModule.md) | `GenerateBearerToken(String uniqueString, String issuer = PLangRuntime, String audience = user, Int32 expireTimeInSeconds = 604800) : String` |
 | GenerateQrCode | [ImageModule](./ImageModule.md) | `GenerateQrCode(PLang.Modules.ImageModule.QrCode.QrCodeRequest request) : PLang.Modules.ImageModule.QrCode.QrCodeResult` |
 | Get | [CachingModule](./CachingModule.md) | `Get(String key) : Object` |
@@ -374,6 +380,7 @@ the column spells out the ambiguous ones.
 | NameOfSmartContract | [BlockchainModule](./BlockchainModule.md) | `NameOfSmartContract(String contractAddressOrSymbol) : Object` |
 | Navigate | [UiModule](./UiModule.md) | `Navigate(PLang.Services.OutputStream.Messages.ExecuteMessage executeMessage) : object` |
 | NavigateToUrl | [WebCrawlerModule](./WebCrawlerModule.md) | `NavigateToUrl(String url, String browserType = Chrome, Boolean headless = False, String profileName = , Boolean kioskMode = False, Dictionary<String, Object> argumentOptions = null, Nullable<Int32> timeoutInSeconds = null, Boolean hideTestingMode = False, Int32 pageIndex = -1, Int32 waitAfterInMilliseconds = 0, Int32 closeAfterIdleMinutes = 10, PLang.Models.GoalToCallInfo onRequest = null, PLang.Models.GoalToCallInfo onResponse = null, PLang.Models.GoalToCallInfo onWebsocketReceived = null, PLang.Models.GoalToCallInfo onWebsocketSent = null, PLang.Models.GoalToCallInfo onConsoleOutput = null, PLang.Models.GoalToCallInfo onWorker = null, PLang.Models.GoalToCallInfo onDialog = null, PLang.Models.GoalToCallInfo onLoad = null, PLang.Models.GoalToCallInfo onDOMLoad = null, PLang.Models.GoalToCallInfo onFileChooser = null, PLang.Models.GoalToCallInfo onIFrameLoad = null, PLang.Models.GoalToCallInfo onDownload = null, String browserPath = null, PLang.Models.GoalToCallInfo onClose = null) : object` |
+| NavigateView | [WebViewModule](./WebViewModule.md) | `NavigateView(String view, String url) : object` |
 | NotContainsString | [ConditionalModule](./ConditionalModule.md) | `NotContainsString(Object item, String contains, PLang.Models.GoalToCallInfo goalToCallIfTrue = null, PLang.Models.GoalToCallInfo goalToCallIfFalse = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnTrue = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnFalse = null) : Object` |
 | NotEndsWith | [ConditionalModule](./ConditionalModule.md) | `NotEndsWith(Object item, String endsWith, Boolean ignoreCase = False, PLang.Models.GoalToCallInfo goalToCallIfTrue = null, PLang.Models.GoalToCallInfo goalToCallIfFalse = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnTrue = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnFalse = null) : Object` |
 | NotStartsWith | [ConditionalModule](./ConditionalModule.md) | `NotStartsWith(Object item, String startsWith, Boolean ignoreCase = False, PLang.Models.GoalToCallInfo goalToCallIfTrue = null, PLang.Models.GoalToCallInfo goalToCallIfFalse = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnTrue = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnFalse = null) : Object` |
@@ -381,6 +388,8 @@ the column spells out the ambiguous ones.
 | OnCreateVariablesListener | [VariableModule](./VariableModule.md) | `OnCreateVariablesListener(List<String> keys = null, PLang.Models.GoalToCallInfo goalName, Boolean waitForResponse = True, Int32 delayWhenNotWaitingInMilliseconds = 50) : object` |
 | OnRemoveVariablesListener | [VariableModule](./VariableModule.md) | `OnRemoveVariablesListener(List<String> keys = null, PLang.Models.GoalToCallInfo goalName, Boolean waitForResponse = True, Int32 delayWhenNotWaitingInMilliseconds = 50) : object` |
 | OpenFileInDefaultApp | [EnvironmentModule](./EnvironmentModule.md) | `OpenFileInDefaultApp(String filePath) : object` |
+| OpenScreen | [WebViewModule](./WebViewModule.md) | `OpenScreen(String page, Boolean fullScreen = False, Int32 width = 0, Int32 height = 0, PLang.Models.GoalToCallInfo onMessage = null, PLang.Models.GoalToCallInfo onClose = null, String runAsUser = null, String dataFolder = /.screen, String browserPath = null) : object` |
+| OpenView | [WebViewModule](./WebViewModule.md) | `OpenView(String name, String element, String url = null, String profile = null, Object newWindow = null, PLang.Models.GoalToCallInfo onNavigate = null, PLang.Models.GoalToCallInfo onLoad = null, PLang.Models.GoalToCallInfo onNewWindow = null, PLang.Models.GoalToCallInfo onRequest = null, PLang.Models.GoalToCallInfo onDownload = null, PLang.Models.GoalToCallInfo onClose = null) : object` |
 | Option | [HttpModule](./HttpModule.md) | `Option(String url, Object data = null, Boolean doNotSignRequest = False, Dictionary<String, Object> headers = null, String encoding = utf-8, String contentType = application/json, Int32 timeoutInSeconds = 30) : Object` |
 | Patch | [HttpModule](./HttpModule.md) | `Patch(String url, Object data = null, Boolean doNotSignRequest = False, Dictionary<String, Object> headers = null, String encoding = utf-8, String contentType = application/json, Int32 timeoutInSeconds = 30) : Object` |
 | Post | [HttpModule](./HttpModule.md) | `Post(String url, Object data = null, Boolean doNotSignRequest = False, Dictionary<String, Object> headers = null, String encoding = utf-8, String contentType = application/json, Int32 timeoutInSeconds = 30) : Object` |
@@ -402,6 +411,7 @@ the column spells out the ambiguous ones.
 | ReadXml | [FileModule](./FileModule.md) | `ReadXml(String path) : Object` |
 | Redirect | [WebserverModule](./WebserverModule.md) | `Redirect(String url, Boolean permanent = False, Boolean preserveMethod = False) : object` |
 | ReloadPage | [WebCrawlerModule](./WebCrawlerModule.md) | `ReloadPage(Microsoft.Playwright.PageReloadOptions options = null) : object` |
+| ReloadView | [WebViewModule](./WebViewModule.md) | `ReloadView(String view) : object` |
 | RemoveCache | [CachingModule](./CachingModule.md) | `RemoveCache(String key) : object` |
 | RemoveDebugMode | [EnvironmentModule](./EnvironmentModule.md) | `RemoveDebugMode() : object` |
 | RemoveElement | [UiModule](./UiModule.md) | `RemoveElement(List<PLang.Modules.UiModule.Program+UiRemove> domRemoves, String actor = user, String channel = default) : object` |
@@ -440,6 +450,7 @@ the column spells out the ambiguous ones.
 | RunLoop | [LoopModule](./LoopModule.md) | `RunLoop(String variableToLoopThrough, PLang.Models.GoalToCallInfo goalToCall, PLang.Modules.LoopModule.Program+MultiThreaded multiThreaded = null, PLang.Modules.LoopModule.Program+LinqOptions linqOptions = null) : object` |
 | RunModule | [PlangModule](./PlangModule.md) | `RunModule(String moduleName, String method, Dictionary<String, Object> parameters = null, Boolean fromAppRoot = False) : Object` |
 | RunPythonScript | [PythonModule](./PythonModule.md) | `RunPythonScript(String fileName = main.py, String[] parameterValues = null, String[] parameterNames = null, String[] variablesToExtractFromPythonScript = null, Boolean useNamedArguments = False, String pythonPath = null, String stdOutVariableName = null, String stdErrorVariableName = null) : object` |
+| RunScreenScript | [WebViewModule](./WebViewModule.md) | `RunScreenScript(String script, String view = null) : Object` |
 | RunSetup | [EnvironmentModule](./EnvironmentModule.md) | `RunSetup() : object` |
 | RunStep | [PlangModule](./PlangModule.md) | `RunStep(PLang.Building.Model.GoalStep step, Dictionary<String, Object> parameters = null) : Object` |
 | RunWindowApp | [WindowAppModule](./WindowAppModule.md) | `RunWindowApp(PLang.Models.GoalToCallInfo goalName, Int32 width = 800, Int32 height = 450, String iconPath = null, String windowTitle = plang) : object` |
@@ -541,6 +552,7 @@ the column spells out the ambiguous ones.
 | StopListening | [BlockchainModule](./BlockchainModule.md) | `StopListening(String subscriptionId) : object` |
 | StopListeningToFileChange | [FileModule](./FileModule.md) | `StopListeningToFileChange(String[] fileSearchPatterns, PLang.Models.GoalToCallInfo goalToCall = null) : object` |
 | StopProcess | [TerminalModule](./TerminalModule.md) | `StopProcess(Object process) : object` |
+| StopView | [WebViewModule](./WebViewModule.md) | `StopView(String view) : object` |
 | Store | [VariableModule](./VariableModule.md) | `Store(List<String> variables = null, String dataSourceName = null) : object` |
 | StreamFile | [WebserverModule](./WebserverModule.md) | `StreamFile(PLang.Services.OutputStream.Messages.StreamMessage streamMessage, Int64 startByte = 0, Nullable<Int64> endByte = null) : object` |
 | Submit | [WebCrawlerModule](./WebCrawlerModule.md) | `Submit(String cssSelector = null, Nullable<Int32> timeoutInSeconds = null) : object` |
@@ -560,6 +572,7 @@ the column spells out the ambiguous ones.
 | TransferSmartContract | [BlockchainModule](./BlockchainModule.md) | `TransferSmartContract(String contractAddressOrSymbol, String to, Numerics.BigInteger value, Boolean waitForReceipt = False) : Object` |
 | TransferWaitForReceipt | [BlockchainModule](./BlockchainModule.md) | `TransferWaitForReceipt(String to, Decimal etherAmount, Nullable<Decimal> gasPriceWei = null, Nullable<Numerics.BigInteger> gas = null, Nullable<Numerics.BigInteger> nonce = null) : Nethereum.RPC.Eth.DTOs.TransactionReceipt` |
 | TrimForLlm | [VariableModule](./VariableModule.md) | `TrimForLlm(Object obj, Int32 maxItemCount = 30, Nullable<Int32> maxItemLength = null, String groupOn = null, Int32 samplesPerGroup = 5, Int32 listLimit = 50, Int32 totalCharsLimit = 2000, Boolean formatJson = False) : Object` |
+| TypeIntoView | [WebViewModule](./WebViewModule.md) | `TypeIntoView(String view, String text) : object` |
 | Update | [DbModule](./DbModule.md) | `Update(String dataSourceName, String sql, List<PLang.Modules.DbModule.Program+ParameterInfo> sqlParameters = null, Boolean validateAffectedRows = True) : Int64` |
 | UpdateWithJsonColumns | [DbModule](./DbModule.md) | `UpdateWithJsonColumns(String dataSourceName, String table, String jsonOfColumns, List<String> allowColumns = null, String whereStatment = null, List<PLang.Modules.DbModule.Program+ParameterInfo> whereParameter = null) : Int64` |
 | UploadFile | [WebCrawlerModule](./WebCrawlerModule.md) | `UploadFile(List<String> paths = null, String cssSelector, Nullable<Int32> timeoutInSeconds = null) : object` |
@@ -579,6 +592,8 @@ the column spells out the ambiguous ones.
 | VerifyHashOfFile | [CryptographicModule](./CryptographicModule.md) | `VerifyHashOfFile(String filePath, String expectedHash, String hashAlgorithm = sha256, String encoding = base64) : Boolean` |
 | VerifySignature | [IdentityModule](./IdentityModule.md) | `VerifySignature(Object signatureFromUser = null, Dictionary<String, Object> headers = null, Object body = null, List<String> contracts = null, Boolean requireData = False) : PLang.Models.SignedMessage` |
 | VerifySignatureOnProperties | [IdentityModule](./IdentityModule.md) | `VerifySignatureOnProperties(Object signatureFromUser, List<String> properties = null) : PLang.Models.SignedMessage` |
+| ViewBack | [WebViewModule](./WebViewModule.md) | `ViewBack(String view) : object` |
+| ViewForward | [WebViewModule](./WebViewModule.md) | `ViewForward(String view) : object` |
 | Wait | [WebCrawlerModule](./WebCrawlerModule.md) | `Wait(Int32 milliseconds = 1000) : object` |
 | WaitForElementToAppear | [WebCrawlerModule](./WebCrawlerModule.md) | `WaitForElementToAppear(String cssSelector, Int32 timeoutInSeconds = 30, Boolean waitForElementToChange = False) : object` |
 | WaitForFile | [FileModule](./FileModule.md) | `WaitForFile(String filePath, Int32 timeoutInMilliseconds = 30000, Boolean waitForAccess = False) : object` |
@@ -600,7 +615,7 @@ the column spells out the ambiguous ones.
 
 ## Gaps
 
-6 modules and 246 of 522 methods carry no
+6 modules and 247 of 536 methods carry no
 `[Description]`, so the builder has nothing but the name to match a step against. Those are the
 ones the llm guesses at, and the ones worth writing first.
 
@@ -854,5 +869,6 @@ Modules: AiModule, LoggerModule, SerializerModule, WebSocketModule, WindowAppMod
 - WebserverModule.WriteVariablesToCookie
 - WebSocketModule.Connect
 - WebSocketModule.Send
+- WebViewModule.ReloadView
 
 </details>
