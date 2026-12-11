@@ -47,7 +47,7 @@ namespace PLang.Modules.CodeModule
 				}
 
 				string dllName = goalStep.PrFileName.Replace(".pr", ".dll");
-				Assembly assembly = Assembly.LoadFile(Path.Join(Goal.AbsolutePrFolderPath, dllName));
+				Assembly assembly = CompiledAssemblies.Load(Path.Join(Goal.AbsolutePrFolderPath, dllName));
 
 				if (assembly == null)
 				{
@@ -163,7 +163,7 @@ namespace PLang.Modules.CodeModule
 			if (implementation == null) return (null, new BuilderError("Could not map the instruction file"));
 
 			var dllPath = GetPath(implementation.FileName.Replace(".cs", ".dll")); 
-			var assembly = Assembly.LoadFrom(dllPath);
+			var assembly = CompiledAssemblies.Load(dllPath);
 
 			var typeName = $"{implementation.Namespace}.{implementation.ClassName}".TrimStart('.'); // Replace with actual class name including namespace
 			var methodName = implementation.MethodName; // Replace with actual method name

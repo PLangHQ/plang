@@ -249,7 +249,9 @@ This would map the user statement to the parameter 'content' of the code and hav
 			await compiling.WaitAsync();
 			try
 			{
-				if (!fileSystem.File.Exists(csharpFilePath.Replace(".cs", ".dll")))
+				// A .dll older than its .cs was compiled from another version of the file.
+				var dllPath = csharpFilePath.Replace(".cs", ".dll");
+				if (!fileSystem.File.Exists(dllPath) || fileSystem.File.GetLastWriteTimeUtc(dllPath) < fileSystem.File.GetLastWriteTimeUtc(csharpFilePath))
 				{
 					var compiler = new CSharpCompiler(fileSystem, prParser, logger);
 					var dllName = compiler.GetPreviousBuildDllNamesToExclude(step);

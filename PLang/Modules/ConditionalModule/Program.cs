@@ -547,7 +547,7 @@ A goal the step calls goes in goalToCallIfTrue (after `then`) and goalToCallIfFa
 			try
 			{
 				string dllName = goalStep.PrFileName.Replace(".pr", ".dll");
-				Assembly? assembly = Assembly.LoadFile(Path.Join(Goal.AbsolutePrFolderPath, dllName));
+				Assembly? assembly = PLang.Modules.CodeModule.CompiledAssemblies.Load(Path.Join(Goal.AbsolutePrFolderPath, dllName));
 				if (assembly == null)
 				{
 					return (null, new StepError($"Could not find {dllName}. Stopping execution for step {goalStep.Text}", goalStep));
