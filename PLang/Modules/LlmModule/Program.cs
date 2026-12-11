@@ -355,9 +355,15 @@ public class Program : BaseProgram
 		bool cacheResponse = true,
 		string? llmResponseType = null,
 		bool continuePrevConversation = false,
-		Tools? tools = null
+		Tools? tools = null,
+		[Description("The llm service for this step only: plang, openai, poolside or inception. Without it the app's own service")] string? service = null,
+		[Description("The address this step posts to instead of the service's own, e.g. a provider's chat completions url")] string? url = null,
+		[Description("The key this step sends instead of the one in the settings, e.g. `key %Settings.OpenAiKey%`")] string? apiKey = null
 		)
 	{
+		endpointService = service;
+		endpointUrl = url;
+		endpointKey = apiKey;
 
 		if (promptMessages == null || promptMessages.Count == 0)
 		{
@@ -463,6 +469,8 @@ public class Program : BaseProgram
 		llmQuestion.llmResponseType = llmResponseType;
 		llmQuestion.scheme = scheme;
 		llmQuestion.Tools = tools;
+		llmQuestion.Url = endpointUrl;
+		llmQuestion.ApiKey = endpointKey;
 		if (tools != null && tools.Goals.Count > 0)
 		{
 			llmQuestion.llmResponseType = "json";
@@ -471,7 +479,16 @@ public class Program : BaseProgram
 		var properties = new Properties();
 		properties.Add(new ObjectValue("Llm", llmQuestion));
 
-		(var response, var queryError) = await llmServiceFactory.CreateHandler().Query(llmQuestion, typeof(object));
+		ILlmService llmService;
+		try
+		{
+			llmService = llmServiceFactory.CreateHandler(endpointService);
+		}
+		catch (ArgumentException ex)
+		{
+			return (null, new ProgramError(ex.Message, goalStep, function, Key: "InvalidLlmService"), properties);
+		}
+		(var response, var queryError) = await llmService.Query(llmQuestion, typeof(object));
 
 		var usage = llmQuestion.Usage;
 		context.AddVariable(new LlmCallUsage(llmQuestion.model, usage?.InputTokens ?? 0, usage?.OutputTokens ?? 0, usage == null, usage?.CachedTokens ?? 0), variableName: "llmUsage");
@@ -550,6 +567,9 @@ public class Program : BaseProgram
 		return await Send(promptMessages, scheme, model, temperature, topP, frequencyPenalty, presencePenalty, maxLength, cacheResponse, llmResponseType, continuePrevConversation, tools);
 	}
 	private int toolsMaxCalls = 0;
+
+	// What the step names to call another provider than the app's own.
+	private string? endpointService, endpointUrl, endpointKey;
 
 	public async Task UseSharedIdentity(bool useSharedIdentity = true)
 	{

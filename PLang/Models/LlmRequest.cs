@@ -29,6 +29,18 @@ namespace PLang.Models
         public string? RawResponse { get; set; }
 		public Tools Tools { get; internal set; }
 
+		/// <summary>The address to post to, instead of the service's own. Never written to a file.</summary>
+		[Newtonsoft.Json.JsonIgnore]
+		[IgnoreDataMember]
+		[System.Text.Json.Serialization.JsonIgnore]
+		public string? Url { get; set; }
+
+		/// <summary>The key to send, instead of the one in the settings. Never written to a file.</summary>
+		[Newtonsoft.Json.JsonIgnore]
+		[IgnoreDataMember]
+		[System.Text.Json.Serialization.JsonIgnore]
+		public string? ApiKey { get; set; }
+
 		[Newtonsoft.Json.JsonIgnore]
 		[IgnoreDataMember]
 		[System.Text.Json.Serialization.JsonIgnore]

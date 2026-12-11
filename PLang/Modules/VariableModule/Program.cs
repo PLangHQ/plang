@@ -316,6 +316,47 @@ namespace PLang.Modules.VariableModule
 		{
 			return Environment.GetEnvironmentVariable(key);
 		}
+		[Description("Reads one value out of json (an object, a list or a json text) at a path that is itself data, e.g. `get value at path %path% from %json%, write to %v%` with %path% = \"choices[0].message.content\". The path is names separated by dots and [index] for a list. A path that is not there gives an empty value, or an error when failIfMissing is true")]
+		[PLang.Attributes.Example("get value at path %path% from %json%, write to %value%", "path=\"%path%\", source=\"%json%\", ReturnValue=%value%")]
+		[PLang.Attributes.Example("get value at path \"a.b[2].c\" from %json%, fail if missing, write to %value%", "path=\"a.b[2].c\", source=\"%json%\", failIfMissing=true, ReturnValue=%value%")]
+		public async Task<(object?, IError?)> GetValueAtPath(string path, [HandlesVariable] object? source, bool failIfMissing = false)
+		{
+			if (string.IsNullOrWhiteSpace(path)) return (null, new ProgramError("The path is empty", goalStep, function, Key: "InvalidPath"));
+
+			var value = source is string key && VariableHelper.IsVariable(key) ? memoryStack.LoadVariables(key) : source;
+			JToken? json;
+			try
+			{
+				json = value switch
+				{
+					null => null,
+					JToken token => token,
+					string text when text.TrimStart().StartsWith('{') || text.TrimStart().StartsWith('[') => JToken.Parse(text),
+					_ => JToken.FromObject(value)
+				};
+			}
+			catch (Newtonsoft.Json.JsonException ex)
+			{
+				return (null, new ProgramError($"The source is not json: {ex.Message}", goalStep, function, Key: "InvalidJson"));
+			}
+
+			JToken? found;
+			try
+			{
+				found = json?.SelectToken(path.Trim());
+			}
+			catch (Newtonsoft.Json.JsonException ex)
+			{
+				return (null, new ProgramError($"The path '{path}' is not valid: {ex.Message}", goalStep, function, Key: "InvalidPath"));
+			}
+
+			if (found == null || found.Type == JTokenType.Null)
+			{
+				return failIfMissing ? (null, new ProgramError($"There is nothing at the path '{path}'", goalStep, function, Key: "PathNotFound", StatusCode: 404)) : (null, null);
+			}
+			return (found is JValue leaf ? leaf.Value : found, null);
+		}
+
 		public async Task<object?> LoadVariables([HandlesVariable] string key)
 		{
 			var content = memoryStack.Get(key);

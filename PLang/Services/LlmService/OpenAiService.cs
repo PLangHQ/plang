@@ -253,8 +253,8 @@ namespace PLang.Services.OpenAi
 
 			var httpClient = new HttpClient();
 			var httpMethod = new HttpMethod("POST");
-			var request = new HttpRequestMessage(httpMethod, url);
-			string? bearer = GetBearer();
+			var request = new HttpRequestMessage(httpMethod, string.IsNullOrWhiteSpace(question.Url) ? url : question.Url);
+			string? bearer = string.IsNullOrEmpty(question.ApiKey) ? GetBearer() : question.ApiKey;
 
 			// a sensitive value (a setting, one marked sensitive) never goes to the llm
 			string data = PLang.Utils.SensitiveValues.Redact(BuildRequestBody(question)) ?? "";
