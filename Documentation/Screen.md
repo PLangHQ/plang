@@ -29,7 +29,7 @@ Request
 - if %!request.Kind% == "confirm" then call goal AskPerson, else call goal Refuse
 
 Refuse
-- refuse %!request%
+- [webview] refuse %!request%
 
 Downloaded
 - move file %!download.Path% to "download/%!download.FileName%"
@@ -78,6 +78,9 @@ nothing. Give each view an element of its own, and move or hide that element wit
 
 A request waits until it is answered, so a goal can ask the person and answer when they click.
 
+Write `[webview]` in front of `allow` and `refuse`: `- [webview] refuse %!request%`, `- [webview] allow %!request%`,
+`- [webview] refuse %!window%`. Without it the builder may pick another module, because `refuse` and `allow` are common words.
+
 ## Running it
 
 - Linux (also under WSL) with a display, X11 or Wayland.
@@ -86,5 +89,8 @@ A request waits until it is answered, so a goal can ask the person and answer wh
 - The browser never runs as root. An app that runs as root names the user: `open screen "ui/screen.html", run as user "web"`.
   That user needs to reach the app's folder, the Chromium program and the display. The browser's sandbox needs user
   namespaces allowed.
+- When the app runs as root with `run as user "web"`, the browser runs as that user. It must be able to pass through every folder
+  from `/` to the app's folder (`chmod o+x` on them; the app's files need not be readable). The runtime gives `.screen/browser`
+  and `.screen/downloads` to the user; `.screen` itself and `screen.json` stay the app's.
 - The browser keeps its data in `/.screen` (`dataFolder` of the step). The web views' cookies are in it, so do not share it.
 - `full screen` asks the window manager or compositor for the whole display; a bare X server has none to ask.
