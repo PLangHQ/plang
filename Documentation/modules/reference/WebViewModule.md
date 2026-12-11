@@ -133,6 +133,32 @@ RunScreenScript(String script, String view = null) : Object
 Runs javascript on the screen's page, or inside the view named view, and returns what it returns. e.g. 'run script "document.title" in view "tab1", write to %title%', 'run script "showChat()" on the screen'
 
 
+### StartRecording
+
+```
+StartRecording(String kind = both, PLang.Models.GoalToCallInfo onChunk = null, Int32 chunkMilliseconds = 250) : object
+```
+
+Records the machine's camera, microphone or both (kind: camera, microphone or both) and streams it to the goal in onChunk, a part every chunkMilliseconds (default 250). The goal gets %!chunk%: Kind, MimeType, Index (from 0), Data (base64) and IsLast (the end, with no data); the parts in order make the file (webm). The recording runs until `stop recording`, or the screen closes. The first use asks the person for the device through the browser, the screen's page is allowed by the app
+
+- `kind` *String*, default `both`
+- `onChunk` *PLang.Models.GoalToCallInfo*, default `null` — (see Type information in SupportingObjects)
+- `chunkMilliseconds` *Int32*, default `250`
+
+Examples:
+
+- start recording microphone, on chunk call goal Heard => kind="microphone", onChunk=Heard
+- start recording camera and microphone, every 500 ms, on chunk call goal Frame => kind="both", chunkMilliseconds=500, onChunk=Frame
+
+### StopRecording
+
+```
+StopRecording() : object
+```
+
+Stops the recording of the camera and microphone. The goal of the recording gets a last chunk (IsLast)
+
+
 ### StopView
 
 ```

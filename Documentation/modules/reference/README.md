@@ -65,7 +65,7 @@ the column spells out the ambiguous ones.
 | [WebCrawlerModule](./WebCrawlerModule.md) | `[webcrawler]` | 41 | Run a browser instance, browse a website, input values and click on html elements, sendkeys, wait for browser and extract content. Never for `redirect to ...`: ... |
 | [WebserverModule](./WebserverModule.md) | `[webserver]` | 22 | Start webserver, add route, set certificate, read/write to Header, Cookie, send file to client |
 | [WebSocketModule](./WebSocketModule.md) | `[websocket]` | 2 |  |
-| [WebViewModule](./WebViewModule.md) | `[webview]` | 14 | The app's own screen: a window showing the app's html page, with web views (a browser inside the page, e.g. the tabs of a browser app) drawn inside elements of ... |
+| [WebViewModule](./WebViewModule.md) | `[webview]` | 16 | The app's own screen: a window showing the app's html page, with web views (a browser inside the page, e.g. the tabs of a browser app) drawn inside elements of ... |
 | [WindowAppModule](./WindowAppModule.md) | `[windowapp]` | 1 |  |
 | [XmlModule](./XmlModule.md) | `[xml]` | 1 |  |
 
@@ -545,6 +545,7 @@ the column spells out the ambiguous ones.
 | Start | [TerminalModule](./TerminalModule.md) | `Start(String appExecutableName, List<String> parameters = null, String pathToWorkingDirInTerminal = null, String input = null, Dictionary<String, Object> environment = null, PLang.Models.GoalToCallInfo onOutputLine = null, PLang.Models.GoalToCallInfo onErrorLine = null, PLang.Models.GoalToCallInfo onExit = null, Boolean hideTerminal = False, String name = null, PLang.Models.GoalToCallInfo onIncoming = null) : PLang.Modules.TerminalModule.PlangProcess` |
 | StartBrowser | [WebCrawlerModule](./WebCrawlerModule.md) | `StartBrowser(String browserType = Chrome, Boolean headless = False, String profileName = , Boolean kioskMode = False, Dictionary<String, Object> argumentOptions = null, Nullable<Int32> timoutInSeconds = null, Boolean hideTestingMode = False, PLang.Models.GoalToCallInfo onRequest = null, PLang.Models.GoalToCallInfo onResponse = null, Int32 closeAfterIdleMinutes = 10, String browserPath = null, PLang.Models.GoalToCallInfo onClose = null, PLang.Models.GoalToCallInfo onDownload = null) : PLang.Modules.WebCrawlerModule.Models.BrowserInstance` |
 | StartCSharpDebugger | [PlangModule](./PlangModule.md) | `StartCSharpDebugger() : object` |
+| StartRecording | [WebViewModule](./WebViewModule.md) | `StartRecording(String kind = both, PLang.Models.GoalToCallInfo onChunk = null, Int32 chunkMilliseconds = 250) : object` |
 | StartScheduler | [ScheduleModule](./ScheduleModule.md) | `StartScheduler(Boolean force = False) : object` |
 | StartsWith | [ConditionalModule](./ConditionalModule.md) | `StartsWith(Object item, String startsWith, Boolean isNot = False, Boolean ignoreCase = False, PLang.Models.GoalToCallInfo goalToCallIfTrue = null, PLang.Models.GoalToCallInfo goalToCallIfFalse = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnTrue = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnFalse = null) : Object` |
 | StartWebserver | [WebserverModule](./WebserverModule.md) | `StartWebserver(PLang.Modules.WebserverModule.Program+WebserverProperties webserverProperties) : PLang.Modules.WebserverModule.Program+WebserverProperties` |
@@ -552,6 +553,7 @@ the column spells out the ambiguous ones.
 | StopListening | [BlockchainModule](./BlockchainModule.md) | `StopListening(String subscriptionId) : object` |
 | StopListeningToFileChange | [FileModule](./FileModule.md) | `StopListeningToFileChange(String[] fileSearchPatterns, PLang.Models.GoalToCallInfo goalToCall = null) : object` |
 | StopProcess | [TerminalModule](./TerminalModule.md) | `StopProcess(Object process) : object` |
+| StopRecording | [WebViewModule](./WebViewModule.md) | `StopRecording() : object` |
 | StopView | [WebViewModule](./WebViewModule.md) | `StopView(String view) : object` |
 | Store | [VariableModule](./VariableModule.md) | `Store(List<String> variables = null, String dataSourceName = null) : object` |
 | StreamFile | [WebserverModule](./WebserverModule.md) | `StreamFile(PLang.Services.OutputStream.Messages.StreamMessage streamMessage, Int64 startByte = 0, Nullable<Int64> endByte = null) : object` |
@@ -615,7 +617,7 @@ the column spells out the ambiguous ones.
 
 ## Gaps
 
-6 modules and 246 of 536 methods carry no
+6 modules and 246 of 538 methods carry no
 `[Description]`, so the builder has nothing but the name to match a step against. Those are the
 ones the llm guesses at, and the ones worth writing first.
 
