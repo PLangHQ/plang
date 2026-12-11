@@ -1313,12 +1313,13 @@ namespace PLang.Runtime
 						if (t.IsCanceled) return;
 						try
 						{
-							Console.Write(".");
+							// Nothing is written to the console: an app run by `run app` answers its parent on its stdout, and
+							// any text there in front of an answer makes the parent unable to read it.
 							prParser.ForceLoadAllGoals();
 							var error = eventRuntime.Reload();
 							if (error != null)
 							{
-								Console.WriteLine(error);
+								logger.LogError("Reloading the events: {Error}", error.ToString());
 							}
 
 							foreach (var item in EnginePool.Pool)
