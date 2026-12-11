@@ -85,6 +85,16 @@ fake camera: the requests arrive; the real camera, the real microphone and a pos
 Write `[webview]` in front of `allow` and `refuse`: `- [webview] refuse %!request%`, `- [webview] allow %!request%`,
 `- [webview] refuse %!window%`. Without it the builder may pick another module, because `refuse` and `allow` are common words.
 
+## The browser's own switches
+
+`open screen "ui/screen.html", browser arguments ["--disable-gpu"]` adds command line switches to the ones the runtime starts
+Chromium with (they come last, so they win). Measured on Xvfb (software drawing, no GPU) with a long, heavy page (large blurred
+shadows, backdrop blur) scrolled by wheel events at 60 Hz in a 1255x840 window: the default gave 14.6 frames a second with the gpu
+process at 94 % of a core; `--disable-gpu` gave 21.6 and 99 %. `--disable-gpu-compositing`, `--disable-gpu-rasterization`,
+`--disable-smooth-scrolling`, `--num-raster-threads=4` and `--disable-software-rasterizer` changed nothing further (19 to 21 frames).
+A lighter page scrolled at 60 frames with the gpu process at 30 %. So no switch makes the gpu process cheaper: its cost is
+the software drawing of the page's own effects. `--disable-gpu` is the one that helped.
+
 ## Recording the camera and the microphone
 
 The screen records the machine's camera and microphone and streams it to a goal, a part at a time:

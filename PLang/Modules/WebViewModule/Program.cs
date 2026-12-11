@@ -23,12 +23,13 @@ namespace PLang.Modules.WebViewModule
 			this.programFactory = programFactory;
 		}
 
-		[Description("Opens the app's screen: a window showing the html file at page, e.g. \"ui/screen.html\", with the files in its folder. Scripts must be in files of their own, inline scripts do not run. The page calls window.plang.send(value) and the goal in onMessage gets it as %!message%. width and height are the window's size, fullScreen covers the display. runAsUser is the system user the browser runs as, needed when the app runs as root: 'run as user \"web\"'. dataFolder holds what the browser keeps between runs. browserPath is the Chromium program to use, empty for the machine's own. windowClass is the class the window manager and the taskbar know the window by (X11 WM_CLASS, Wayland app id), e.g. 'window class \"plangos\"'. title is the window's name, used until the page has a <title>; icon is a png file, the window's icon. The app keeps running until the window is closed, then onClose is called")]
+		[Description("Opens the app's screen: a window showing the html file at page, e.g. \"ui/screen.html\", with the files in its folder. Scripts must be in files of their own, inline scripts do not run. The page calls window.plang.send(value) and the goal in onMessage gets it as %!message%. width and height are the window's size, fullScreen covers the display. runAsUser is the system user the browser runs as, needed when the app runs as root: 'run as user \"web\"'. dataFolder holds what the browser keeps between runs. browserPath is the Chromium program to use, empty for the machine's own. windowClass is the class the window manager and the taskbar know the window by (X11 WM_CLASS, Wayland app id), e.g. 'window class \"plangos\"'. title is the window's name, used until the page has a <title>; icon is a png file, the window's icon. browserArguments are command line switches added to the browser's own, e.g. ['--disable-gpu']. The app keeps running until the window is closed, then onClose is called")]
 		[PLang.Attributes.Example("open screen \"ui/screen.html\", full screen, run as user \"web\", on message call goal PageMessage, on close call goal ScreenClosed", "page=\"ui/screen.html\", fullScreen=true, runAsUser=\"web\", onMessage=PageMessage, onClose=ScreenClosed")]
+		[PLang.Attributes.Example("open screen \"ui/screen.html\", browser arguments [\"--disable-gpu\"]", "page=\"ui/screen.html\", browserArguments=[\"--disable-gpu\"]")]
 		[PLang.Attributes.Example("open screen \"ui/screen.html\", window class \"plangos\", title \"plangOS\", icon \"ui/icon.png\"", "page=\"ui/screen.html\", windowClass=\"plangos\", title=\"plangOS\", icon=\"ui/icon.png\"")]
 		public async Task<IError?> OpenScreen(string page, bool fullScreen = false, int width = 0, int height = 0,
 			GoalToCallInfo? onMessage = null, GoalToCallInfo? onClose = null, string? runAsUser = null, string dataFolder = "/.screen", string? browserPath = null,
-			string? windowClass = null, string? title = null, string? icon = null)
+			string? windowClass = null, string? title = null, string? icon = null, List<string>? browserArguments = null)
 		{
 			await opening.WaitAsync();
 			try
@@ -53,7 +54,7 @@ namespace PLang.Modules.WebViewModule
 				try
 				{
 					var executable = string.IsNullOrEmpty(browserPath) ? null : Path.GetFullPath(GetPath(browserPath));
-					await screen.Renderer.OpenScreen(new ScreenSettings(pageFile, data, fullScreen, width, height, executable, runAsUser, windowClass, title, iconFile));
+					await screen.Renderer.OpenScreen(new ScreenSettings(pageFile, data, fullScreen, width, height, executable, runAsUser, windowClass, title, iconFile, browserArguments));
 				}
 				catch (Exception ex)
 				{

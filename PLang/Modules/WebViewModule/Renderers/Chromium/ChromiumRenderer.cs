@@ -122,6 +122,8 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 			};
 			// The class the window manager and the taskbar know the window by (WM_CLASS, the Wayland app id).
 			if (!string.IsNullOrWhiteSpace(settings.WindowClass)) browserArguments.Add("--class=" + settings.WindowClass.Trim());
+			// The app's own, last: Chromium takes the last of two switches with the same name.
+			foreach (var argument in settings.BrowserArguments ?? []) browserArguments.Add(argument.Trim());
 			browser = new CdpPipe(executable, browserArguments, profile, user);
 			browser.Event += (method, parameters, sessionId) =>
 			{

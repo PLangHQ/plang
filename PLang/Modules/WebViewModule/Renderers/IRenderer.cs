@@ -9,7 +9,7 @@ namespace PLang.Modules.WebViewModule.Renderers
 
 	/// <summary>PageFile is the screen's page, served with the files in its folder. DataFolder holds what the engine keeps.</summary>
 	public record ScreenSettings(string PageFile, string DataFolder, bool FullScreen, int Width, int Height, string? BrowserPath, string? RunAsUser,
-		string? WindowClass = null, string? Title = null, string? IconFile = null);
+		string? WindowClass = null, string? Title = null, string? IconFile = null, IReadOnlyList<string>? BrowserArguments = null);
 
 	public record ViewState(string Name, string? Url, string? Title, bool CanGoBack, bool CanGoForward, string? Error);
 
