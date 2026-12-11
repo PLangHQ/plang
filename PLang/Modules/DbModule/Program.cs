@@ -186,6 +186,7 @@ namespace PLang.Modules.DbModule
 		}
 
 
+		[Description("Opens a transaction that ends when the goal does: committed when the goal ends normally, rolled back when it ends with an error nobody handled. onRollback is the goal to call after a rollback, e.g. `begin transaction, on rollback call goal Refund`")]
 		public async Task<IError?> BeginTransaction([HandlesVariable] List<string>? dataSourceNames = null, GoalToCallInfo? onRollback = null)
 		{
 
@@ -243,6 +244,7 @@ namespace PLang.Modules.DbModule
 
 			dataSource.Transaction = transaction;
 			dataSource.TransactionStartGoal = goal.RelativePrPath;
+			dataSource.OnRollback = onRollback;
 
 			if (dataSource.AttachedDbs.Count > 0)
 			{
@@ -316,12 +318,14 @@ namespace PLang.Modules.DbModule
 				datasource.Transaction = null;
 				return null;
 			}
+			GoalToCallInfo? goalOnRollback = null;
 			try
 			{
 
 				var connection = transaction.Connection;
 				if (HasError)
 				{
+					goalOnRollback = datasource.OnRollback;
 					transaction.Rollback();
 				}
 				else
@@ -351,7 +355,14 @@ namespace PLang.Modules.DbModule
 				{
 					context.DataSource = datasource;
 				}
-				
+
+			}
+
+			if (goalOnRollback != null)
+			{
+				// The transaction is over, so what the goal writes is not part of the rolled back work.
+				var (_, rollbackError) = await programFactory.GetProgram<Modules.CallGoalModule.Program>(goalStep).RunGoal(goalOnRollback);
+				return rollbackError;
 			}
 
 			return null;
@@ -1313,7 +1324,7 @@ Clearly define which columns are allowed to be updated.
 				
 				if (validateAffectedRows && result == 0)
 				{
-					return (result, new ProgramError("0 Rows affected. This was not expected.", goalStep, FixSuggestion: $@"If this is expected, include that you dont want to validate affected rows in your step.
+					return (result, new ProgramError("0 Rows affected. This was not expected.", goalStep, Key: "NoRowsAffected", FixSuggestion: $@"If this is expected, include that you dont want to validate affected rows in your step.
 For example:
 `- {goalStep.Text}, dont validate affected rows`
 "));
@@ -1355,7 +1366,7 @@ For example:
 
 				if (validateAffectedRows && rowsAffected == 0)
 				{
-					return (rowsAffected, new ProgramError("0 Rows affected. This was not expected.", goalStep, FixSuggestion: $@"If this is expected, include that you dont want to validate affected rows in your step.
+					return (rowsAffected, new ProgramError("0 Rows affected. This was not expected.", goalStep, Key: "NoRowsAffected", FixSuggestion: $@"If this is expected, include that you dont want to validate affected rows in your step.
 For example:
 `- {goalStep.Text}, dont validate affected rows`
 "));
@@ -1409,7 +1420,7 @@ For example:
 
 				if (validateAffectedRows && rowsAffected == 0)
 				{
-					return (rowsAffected, new ProgramError("0 Rows affected. This was not expected.", goalStep, FixSuggestion: $@"If this is expected, include that you dont want to validate affected rows in your step.
+					return (rowsAffected, new ProgramError("0 Rows affected. This was not expected.", goalStep, Key: "NoRowsAffected", FixSuggestion: $@"If this is expected, include that you dont want to validate affected rows in your step.
 For example:
 `- {goalStep.Text}, dont validate affected rows`
 "));

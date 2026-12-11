@@ -99,6 +99,11 @@ namespace PLang.Modules.DbModule
 			[Newtonsoft.Json.JsonIgnore]
 			public string? TransactionStartGoal { get; set; }
 
+			/// <summary>The goal `begin transaction ... on rollback call goal` named; it runs when the transaction is rolled back.</summary>
+			[System.Text.Json.Serialization.JsonIgnore]
+			[Newtonsoft.Json.JsonIgnore]
+			public GoalToCallInfo? OnRollback { get; set; }
+
 			[System.Text.Json.Serialization.JsonIgnore]
 			[Newtonsoft.Json.JsonIgnore]
 			public IDbTransaction? Transaction
@@ -107,7 +112,11 @@ namespace PLang.Modules.DbModule
 				set
 				{
 					_transaction = value;
-					if (value == null) TransactionStartGoal = null;
+					if (value == null)
+					{
+						TransactionStartGoal = null;
+						OnRollback = null;
+					}
 				}
 			}
 			private IDbTransaction? _transaction;
