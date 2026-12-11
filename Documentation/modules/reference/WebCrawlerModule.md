@@ -323,7 +323,7 @@ set the text of an element other than input by cssSelector
 ### StartBrowser
 
 ```
-StartBrowser(String browserType = Chrome, Boolean headless = False, String profileName = , Boolean kioskMode = False, Dictionary<String, Object> argumentOptions = null, Nullable<Int32> timoutInSeconds = null, Boolean hideTestingMode = False, PLang.Models.GoalToCallInfo onRequest = null, PLang.Models.GoalToCallInfo onResponse = null, Int32 closeAfterIdleMinutes = 10, String browserPath = null, PLang.Models.GoalToCallInfo onClose = null) : PLang.Modules.WebCrawlerModule.Models.BrowserInstance
+StartBrowser(String browserType = Chrome, Boolean headless = False, String profileName = , Boolean kioskMode = False, Dictionary<String, Object> argumentOptions = null, Nullable<Int32> timoutInSeconds = null, Boolean hideTestingMode = False, PLang.Models.GoalToCallInfo onRequest = null, PLang.Models.GoalToCallInfo onResponse = null, Int32 closeAfterIdleMinutes = 10, String browserPath = null, PLang.Models.GoalToCallInfo onClose = null, PLang.Models.GoalToCallInfo onDownload = null) : PLang.Modules.WebCrawlerModule.Models.BrowserInstance
 ```
 
 browserType=Chrome|Edge|Firefox|Safari. hideTestingMode tries to disguise that it is a bot: the page does not see that a program drives the browser (navigator.webdriver is false). when user want to use the default profile, set profileName="default". profileName written as a folder path, e.g. "/.db/browser", is the folder the browser profile lives in: it is created if missing and everything the page stores, cookies, localStorage and IndexedDB, is still there on the next call and after a restart. Without it the browser starts empty each time, so anything the site remembers about the visitor, a signed in session included, is gone. browserPath is the browser program to run instead of the Chromium plang downloads, e.g. the one the operating system installs: 'use browser //usr/bin/chromium' => browserPath: "//usr/bin/chromium". Leave it empty when the step names no browser program. argumentOptions are the browser's command line switches, one entry per switch, the switch name as key and its value as value, empty for a switch without a value: 'arguments --disable-gpu, --lang=is' => argumentOptions: {"--disable-gpu": "", "--lang": "is"}. The browser runs in its sandbox unless the app runs as root; 'without sandbox' => argumentOptions: {"--no-sandbox": ""}
@@ -340,6 +340,7 @@ browserType=Chrome|Edge|Firefox|Safari. hideTestingMode tries to disguise that i
 - `closeAfterIdleMinutes` *Int32*, default `10`
 - `browserPath` *String*, default `null`
 - `onClose` *PLang.Models.GoalToCallInfo*, default `null` — (see Type information in SupportingObjects)
+- `onDownload` *PLang.Models.GoalToCallInfo*, default `null` — (see Type information in SupportingObjects)
 
 ### Submit
 
