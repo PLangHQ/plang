@@ -90,7 +90,7 @@ statments like `if %!error.Handled% does NOT mean it is false
 		// is evaluated and then does nothing.
 		public async Task<(Instruction, IBuilderError?)> BuilderValidate(GoalStep step, Instruction instruction, IGenericFunction gf)
 		{
-			var message = UnnamedGoalToCall(step.Text, gf) ?? StrayNegation(step.Text, gf) ?? InvertedEquality(step.Text, gf) ?? UnsupportedOperator(gf);
+			var message = UnnamedGoalToCall(step.Text, gf) ?? StrayNegation(step.Text, gf) ?? InvertedEquality(step.Text, gf) ?? InvertedThrow(step.Text, gf) ?? UnsupportedOperator(gf);
 			if (message != null) return (instruction, new StepBuilderError(message, step));
 
 			message = MissingCondition(step.Text, gf) ?? MissingGoalToCall(step.Text, gf);
@@ -263,6 +263,44 @@ statments like `if %!error.Handled% does NOT mean it is false
 			if (ifTrue == null || !ifTrue.Equals(thenGoal, StringComparison.OrdinalIgnoreCase)) return null;
 
 			return $"The step is a negated test, but {function.Name} was built with goalToCallIfTrue {thenGoal}, so {thenGoal} would run in the opposite case. Use {negated.Use} with goalToCallIfTrue {thenGoal}.";
+		}
+
+		private static readonly Regex StopRegex = new(@"\bthrow\b|\bend\s+(the\s+)?goal\b", RegexOptions.IgnoreCase);
+		private static readonly string[] NegativeOperators = ["!=", "<>", "!==", "notin", "isnotempty", "notcontains", "notstartswith", "notendswith", "notmatches"];
+
+		/// <summary>
+		/// `if %x% != 5 then throw "..."` built with the throw on the side where the test is false lets through exactly what the
+		/// step refuses, without a word. In a step with no else the throw, or end goal, is on true; on false only when the test
+		/// was turned around with it: a step written in the negative built as the positive test. Returns the reason, or null.
+		/// </summary>
+		public static string? InvertedThrow(string? stepText, IGenericFunction gf)
+		{
+			if (string.IsNullOrEmpty(stepText) || gf?.Parameters == null) return null;
+
+			var unquoted = Regex.Replace(stepText, "\"[^\"]*\"|'[^']*'", "\"\"").TrimStart();
+			var onError = Regex.Match(unquoted, @"\bon\s+error\b", RegexOptions.IgnoreCase);
+			if (onError.Success) unquoted = unquoted.Substring(0, onError.Index);
+
+			if (!Regex.IsMatch(unquoted, @"^if\b", RegexOptions.IgnoreCase) || Regex.IsMatch(unquoted, @"\belse\b|\botherwise\b", RegexOptions.IgnoreCase)) return null;
+			var stop = StopRegex.Match(unquoted);
+			if (!stop.Success) return null;
+
+			bool onTrue = HasValue(gf, "throwErrorOnTrue");
+			bool onFalse = HasValue(gf, "throwErrorOnFalse");
+			if (onTrue == onFalse) return null;
+
+			var conditionPart = Regex.Split(unquoted.Substring(0, stop.Index), @"\bthen\b", RegexOptions.IgnoreCase)[0];
+			bool negatedStep = NegatedTests.Any(t => t.Negation.IsMatch(conditionPart));
+			var condition = gf.Parameters.FirstOrDefault(p => string.Equals(p.Name, "condition", StringComparison.OrdinalIgnoreCase))?.Value?.ToString() ?? "";
+			bool negativeTest = gf.Name.Contains("Not", StringComparison.Ordinal)
+				|| NegativeOperators.Any(o => Regex.IsMatch(condition, "\"Operator\"\\s*:\\s*\"" + Regex.Escape(o) + "\"", RegexOptions.IgnoreCase));
+			// The test the function makes is the opposite of the step's: a negated step built as the positive test.
+			bool turnedAround = negatedStep && !negativeTest;
+
+			if (onFalse == turnedAround) return null;
+
+			return $"The step stops (`{unquoted.Substring(stop.Index).Trim()}`) when its condition holds, but {gf.Name} was built to stop in the opposite case. " +
+				$"Choose the test exactly as the step says it and put the error in throwErrorOnTrue, leaving throwErrorOnFalse null.";
 		}
 
 		private static string? GoalName(object? value)
