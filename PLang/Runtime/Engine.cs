@@ -638,6 +638,14 @@ namespace PLang.Runtime
 
 			int stepIndex = -1;
 			IReadOnlyCollection<object?>? returned = null;
+			// The goal failed when it gives an error back that nothing handled: what `return` and `end goal` give back, and an
+			// error that a step's `on error` dealt with, do not fail it. An open transaction commits unless the goal failed.
+			bool failed = false;
+			(object? Variables, IError? Error) Outcome((object? Variables, IError? Error) result)
+			{
+				failed = result.Error != null && result.Error is not IErrorHandled;
+				return result;
+			}
 			try
 			{
 				logger.LogTrace("RootDirectory:{0}", fileSystem.RootDirectory);
@@ -651,7 +659,7 @@ namespace PLang.Runtime
 				var result = await eventRuntime.RunGoalEvents(EventType.Before, goal);
 				// `end goal, and previous` in a before event ends this goal; the goal that called it goes on.
 				if (EndsThisGoal(result.Error, goal)) return (result.Variables, null);
-				if (result.Error != null) return result;
+				if (result.Error != null) return Outcome(result);
 
 				logger.LogDebug($" - Event done, now running Steps - {context.CallStack.CurrentFrame.Duration}");
 
@@ -659,13 +667,13 @@ namespace PLang.Runtime
 				(var returnValues, stepIndex, var stepError) = await RunSteps(goal, context, 0);
 				if (stepError is Return ret) returned = ret.ReturnVariables.Select(v => v.Value).ToList();
 
-				if (stepError != null && stepError is not IErrorHandled) return (returnValues, stepError);
+				if (stepError != null && stepError is not IErrorHandled) return Outcome((returnValues, stepError));
 				//await CacheGoal(goal);
 				logger.LogDebug($" - Steps done, running After events - {context.CallStack.CurrentFrame.Duration}");
 
 				result = await eventRuntime.RunGoalEvents(EventType.After, goal);
 				if (EndsThisGoal(result.Error, goal)) return (returnValues, stepError);
-				if (result.Error != null) return result;
+				if (result.Error != null) return Outcome(result);
 
 				logger.LogTrace($" - After events done - {context.CallStack.CurrentFrame.Duration}");
 
@@ -678,14 +686,14 @@ namespace PLang.Runtime
 				//if (context.ContainsKey(ReservedKeywords.IsEvent)) return error;
 
 				var eventError = await HandleGoalError(error, goal, stepIndex, context);
-				return eventError;
+				return Outcome(eventError);
 			}
 			finally
 			{
 				// AppContext.SetData("GoalLogLevelByUser", null) used to run here after every goal. The key is
 				// never read anywhere (AppContext.SetData takes a process wide lock), so the write is gone.
 				logger.LogDebug($"[End] Goal: {goal.GoalName} => {context.CallStack.CurrentFrame.Duration}");
-				context.CallStack.ExitGoal(returned);
+				context.CallStack.ExitGoal(returned, failed);
 
 
 			}

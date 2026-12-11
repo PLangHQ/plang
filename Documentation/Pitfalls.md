@@ -85,6 +85,17 @@ in how a kind of step is built reaches a step that is built after the fix.
 - **`on error call goal X` goes on after the failed step.** X runs, then the next step. To stop, have X end the goal or throw
   ([Error handling](./ErrorHandler.md)).
 
+## When a transaction ends
+
+A transaction ends at `end transaction`, or else when the goal that began it ends. It is **committed** when that goal ends
+normally: after its last step, with `return`, with `end goal` (also `end goal and previous`), and when a step's error was
+handled (`on error ignore`, `on error call X` that does not throw). It is **rolled back** when the goal gives an error back
+that nothing handled: a `throw error`, or a failure in a goal it called. Before 0.1.19.246 a goal that ended with `return` or
+`end goal`, or that had a handled error, rolled back what it had written, unless it had an explicit `end transaction`.
+
+The commit is at the end of the goal, so a response that a step has already sent can reach the caller before the commit. Put
+`end transaction` before the step that answers when the caller reads the data at once.
+
 ## A transaction over several databases
 
 `begin transaction on data sources "users/%userId%", "analytics"`: only the first may be a path or hold a variable; the

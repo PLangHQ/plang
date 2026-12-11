@@ -124,8 +124,12 @@ public class CallStack
 		return string.Join(", ", counts);
 	}
 
-	/// <summary>Ends the current goal. <paramref name="returned"/> are the values its `return` gave back.</summary>
-	public CallStackFrame ExitGoal(IReadOnlyCollection<object?>? returned = null)
+	/// <summary>
+	/// Ends the current goal. <paramref name="returned"/> are the values its `return` gave back. <paramref name="failed"/> is whether
+	/// the goal gave an error back that nothing handled; the programs it ran (an open transaction) end by it. Without it, any error
+	/// that came up in the goal counts, also one that a step's `on error` handled.
+	/// </summary>
+	public CallStackFrame ExitGoal(IReadOnlyCollection<object?>? returned = null, bool? failed = null)
 	{
 		if (!_frames.TryPop(out var frame))
 		{
@@ -133,7 +137,7 @@ public class CallStack
 		}
 
 		frame.Complete();
-		DisposeOfDisposables(frame);
+		DisposeOfDisposables(frame, failed ?? frame.HasErrors);
 		DisposeOwned(frame, returned);
 		return frame;
 	}
@@ -209,11 +213,10 @@ public class CallStack
 		CurrentFrame.AddError(error);
 	}
 
-	private void DisposeOfDisposables(CallStackFrame frame)
+	private void DisposeOfDisposables(CallStackFrame frame, bool hasErrors)
 	{
 		if (!frame.HasDisposables) return;
 
-		var hasErrors = frame.HasErrors;
 		foreach (var disposable in frame.Disposables)
 		{
 			if (hasErrors && disposable is BaseProgram program)
