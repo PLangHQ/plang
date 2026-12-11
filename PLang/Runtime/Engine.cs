@@ -859,7 +859,9 @@ namespace PLang.Runtime
 					var error = LoadInstruction(goal, step);
 					if (error != null)
 					{
-						return (null, error);
+						// result is what the goal records for the step: without the error here an open transaction is committed.
+						result = (null, error);
+						return result.Value;
 					}
 				}
 				logger.LogTrace($"     - Have instruction - {ElapsedMs(stepStartTimestamp)}");
@@ -868,7 +870,11 @@ namespace PLang.Runtime
 					logger.LogTrace($"     - Before event starts - {ElapsedMs(stepStartTimestamp)}");
 					// Only run event one time, even if step is tried multiple times
 					var stepEventResult = await eventRuntime.RunStepEvents(EventType.Before, goal, step);
-					if (stepEventResult.Error != null) return (null, stepEventResult.Error);
+					if (stepEventResult.Error != null)
+					{
+						if (stepEventResult.Error is not IErrorHandled) result = (null, stepEventResult.Error);
+						return (null, stepEventResult.Error);
+					}
 				}
 
 				logger.LogTrace($"     - ProcessPrFile {step.PrFileName} - {ElapsedMs(stepStartTimestamp)}");
@@ -886,7 +892,11 @@ namespace PLang.Runtime
 				{
 					// Only run event one time, even if step is tried multiple times, retryCount is 0 event after retry when callstack is traversed back up
 					var stepEventResult = await eventRuntime.RunStepEvents(EventType.After, goal, step);
-					if (stepEventResult.Error != null) return stepEventResult;
+					if (stepEventResult.Error != null)
+					{
+						if (stepEventResult.Error is not IErrorHandled) result = stepEventResult;
+						return stepEventResult;
+					}
 				}
 
 				logger.LogTrace($"     - Done with after events - {ElapsedMs(stepStartTimestamp)}");
