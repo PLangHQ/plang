@@ -23,7 +23,46 @@ namespace PLang.Models
 		[JsonProperty("role")]
 		public string Role { get; set; }
 		[JsonProperty("content")]
+		[JsonConverter(typeof(LlmContentListConverter))]
 		public List<LlmContent> Content { get; set; }
+	}
+
+	/// <summary>
+	/// The content of a message is a list of parts, but a message written as {"role":"user","content":"text"} (the form the
+	/// LLM APIs accept) or with one part as an object is read as that list too.
+	/// </summary>
+	public class LlmContentListConverter : JsonConverter<List<LlmContent>>
+	{
+		public override List<LlmContent>? ReadJson(JsonReader reader, Type objectType, List<LlmContent>? existingValue, bool hasExistingValue, JsonSerializer serializer)
+		{
+			var token = Newtonsoft.Json.Linq.JToken.Load(reader);
+			switch (token.Type)
+			{
+				case Newtonsoft.Json.Linq.JTokenType.Null:
+					return null;
+				case Newtonsoft.Json.Linq.JTokenType.String:
+					return new List<LlmContent> { new LlmContent((string?)token ?? "") };
+				case Newtonsoft.Json.Linq.JTokenType.Object:
+					return new List<LlmContent> { ReadPart(token, serializer) };
+				default:
+					return token.Children().Select(part => part.Type == Newtonsoft.Json.Linq.JTokenType.String ? new LlmContent((string?)part ?? "") : ReadPart(part, serializer)).ToList();
+			}
+		}
+
+		private static LlmContent ReadPart(Newtonsoft.Json.Linq.JToken part, JsonSerializer serializer)
+		{
+			var text = (string?)part["text"] ?? "";
+			var type = (string?)part["type"] ?? "text";
+			var imageUrl = part["image_url"] is { Type: not Newtonsoft.Json.Linq.JTokenType.Null } image ? image.ToObject<ImageUrl>(serializer) : null;
+			return new LlmContent(text, type, imageUrl);
+		}
+
+		public override void WriteJson(JsonWriter writer, List<LlmContent>? value, JsonSerializer serializer)
+		{
+			writer.WriteStartArray();
+			foreach (var part in value ?? new List<LlmContent>()) serializer.Serialize(writer, part);
+			writer.WriteEndArray();
+		}
 	}
 	public class LlmContent
 	{
