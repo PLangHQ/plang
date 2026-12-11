@@ -15,8 +15,8 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 		private const string IconPrefix = "/plang-screen-icon-";
 		private static readonly int[] IconSizes = [144, 512];
 
-		private const string Manifest = """
-			{"name":"plang","version":"1.0.0","start_url":"/","scope":"/","display":"standalone",
+		private const string ManifestTemplate = """
+			{"name":__NAME__,"version":"1.0.0","start_url":"/","scope":"/","display":"standalone",
 			 "icons":[{"src":"/plang-screen-icon-144.png","sizes":"144x144","type":"image/png"},{"src":"/plang-screen-icon-512.png","sizes":"512x512","type":"image/png"}],
 			 "permissions_policy":{"cross-origin-isolated":["self"],"controlled-frame":["self"],"camera":["self"],"microphone":["self"],"geolocation":["self"],"clipboard-read":["self"],"clipboard-write":["self"],"fullscreen":["self"],"autoplay":["self"]}}
 			""";
@@ -24,11 +24,17 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 		private readonly IPLangFileSystem fileSystem;
 		private readonly string folder;
 		private readonly string page;
+		private readonly string manifest;
+		private readonly byte[]?[] icons;
 		private readonly HttpListener listener;
 
-		public ScreenServer(IPLangFileSystem fileSystem, string pageFile, int port)
+		/// <param name="title">The app's name in the manifest, which is what its window is called until the page has a title.</param>
+		/// <param name="iconFile">A png that is the window's icon; without it the icon is a plain green square.</param>
+		public ScreenServer(IPLangFileSystem fileSystem, string pageFile, int port, string? title = null, string? iconFile = null)
 		{
 			this.fileSystem = fileSystem;
+			manifest = ManifestTemplate.Replace("__NAME__", Newtonsoft.Json.JsonConvert.SerializeObject(string.IsNullOrWhiteSpace(title) ? "plang" : title));
+			icons = IconSizes.Select(size => iconFile == null ? Icon(size) : Icon(size, fileSystem.File.ReadAllBytes(iconFile))).ToArray();
 			page = pageFile;
 			folder = Path.GetDirectoryName(pageFile)!;
 			listener = new HttpListener();
@@ -89,11 +95,11 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 
 		private async Task<(byte[]? Content, string Type)> Find(string path)
 		{
-			if (path == ManifestPath) return (Encoding.UTF8.GetBytes(Manifest), "application/manifest+json");
+			if (path == ManifestPath) return (Encoding.UTF8.GetBytes(manifest), "application/manifest+json");
 
-			foreach (var size in IconSizes)
+			for (int i = 0; i < IconSizes.Length; i++)
 			{
-				if (path == $"{IconPrefix}{size}.png") return (Icon(size), "image/png");
+				if (path == $"{IconPrefix}{IconSizes[i]}.png") return (icons[i], "image/png");
 			}
 
 			string file = page;
@@ -109,6 +115,24 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 			var type = MimeTypeHelper.GetWebMimeType(file) ?? "application/octet-stream";
 			if (type.StartsWith("text/", StringComparison.Ordinal)) type += "; charset=utf-8";
 			return (await fileSystem.File.ReadAllBytesAsync(file), type);
+		}
+
+		/// <summary>The picture, in a square of size by size; a file that is not a picture is an error the app's author sees.</summary>
+		private static byte[] Icon(int size, byte[] picture)
+		{
+			using var source = SKBitmap.Decode(picture) ?? throw new RendererException("The icon is not a picture the screen can read; use a png file.");
+			using var square = new SKBitmap(size, size);
+			using (var canvas = new SKCanvas(square))
+			{
+				canvas.Clear(SKColors.Transparent);
+				// The whole picture, in proportion, in the middle.
+				float scale = Math.Min((float)size / source.Width, (float)size / source.Height);
+				float width = source.Width * scale, height = source.Height * scale;
+				canvas.DrawBitmap(source, new SKRect((size - width) / 2, (size - height) / 2, (size + width) / 2, (size + height) / 2),
+					new SKSamplingOptions(SKCubicResampler.CatmullRom), null);
+			}
+			using var data = square.Encode(SKEncodedImageFormat.Png, 100);
+			return data.ToArray();
 		}
 
 		private static byte[] Icon(int size)

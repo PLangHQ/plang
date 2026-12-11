@@ -8,7 +8,8 @@ namespace PLang.Modules.WebViewModule.Renderers
 	// Nothing here names an engine, so another one is another implementation of IRenderer.
 
 	/// <summary>PageFile is the screen's page, served with the files in its folder. DataFolder holds what the engine keeps.</summary>
-	public record ScreenSettings(string PageFile, string DataFolder, bool FullScreen, int Width, int Height, string? BrowserPath, string? RunAsUser);
+	public record ScreenSettings(string PageFile, string DataFolder, bool FullScreen, int Width, int Height, string? BrowserPath, string? RunAsUser,
+		string? WindowClass = null, string? Title = null, string? IconFile = null);
 
 	public record ViewState(string Name, string? Url, string? Title, bool CanGoBack, bool CanGoForward, string? Error);
 

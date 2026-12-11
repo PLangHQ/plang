@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
+using System.Text;
 
 namespace PLang.Modules.WebViewModule.Renderers.Chromium
 {
@@ -49,7 +50,14 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 
 		// What is kept in the data folder about the screen. The port and the app id are the same on every run, the browser
 		// knows the installed app, and with it the views' storage, by them.
-		private record Installation(string Id, int Port);
+		private record Installation(string Id, int Port, string? Look = null);
+
+		/// <summary>What the browser keeps from the install: the app's name and its icon.</summary>
+		private string Look(ScreenSettings settings)
+		{
+			var icon = settings.IconFile == null ? "" : Convert.ToHexString(SHA256.HashData(fileSystem.File.ReadAllBytes(settings.IconFile)));
+			return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes((settings.Title ?? "") + "\n" + icon)));
+		}
 
 		public async Task OpenScreen(ScreenSettings settings)
 		{
@@ -77,11 +85,19 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 			if (user != null) await Chown(user, profile, downloadFolder);
 
 			var installation = ReadInstallation(settings.DataFolder);
-			server = new ScreenServer(fileSystem, settings.PageFile, installation.Port);
+			// The browser keeps the name and the icon from the install; a changed one is installed again.
+			var look = Look(settings);
+			bool lookChanged = installation.Look != look;
+			if (lookChanged)
+			{
+				installation = installation with { Look = look };
+				fileSystem.File.WriteAllText(Path.Join(settings.DataFolder, "screen.json"), JsonConvert.SerializeObject(installation));
+			}
+			server = new ScreenServer(fileSystem, settings.PageFile, installation.Port, settings.Title, settings.IconFile);
 			var manifestId = $"isolated-app://{installation.Id}/";
 			origin = $"isolated-app://{installation.Id}";
 
-			browser = new CdpPipe(executable, new[]
+			var browserArguments = new List<string>
 			{
 				"--user-data-dir=" + profile,
 				"--remote-debugging-pipe",
@@ -94,7 +110,10 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 				// A person is at this browser: pages are not told that a program drives it.
 				"--disable-blink-features=AutomationControlled",
 				"--ozone-platform-hint=auto"
-			}, profile, user);
+			};
+			// The class the window manager and the taskbar know the window by (WM_CLASS, the Wayland app id).
+			if (!string.IsNullOrWhiteSpace(settings.WindowClass)) browserArguments.Add("--class=" + settings.WindowClass.Trim());
+			browser = new CdpPipe(executable, browserArguments, profile, user);
 			browser.Event += (method, parameters, sessionId) =>
 			{
 				try
@@ -116,6 +135,18 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 			catch (RendererException ex)
 			{
 				throw new RendererException($"The browser {executable} did not start{(user == null ? "" : $" as the user {user}, who needs to reach the program, the folder {settings.DataFolder} and the display")}. {ex.Message}");
+			}
+
+			if (lookChanged)
+			{
+				try
+				{
+					await browser.Send("PWA.uninstall", new { manifestId });
+				}
+				catch (RendererException)
+				{
+					// Not installed yet: the first run of this folder.
+				}
 			}
 
 			try

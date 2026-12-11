@@ -96,3 +96,18 @@ Write `[webview]` in front of `allow` and `refuse`: `- [webview] refuse %!reques
   and `.screen/downloads` to the user; `.screen` itself and `screen.json` stay the app's.
 - The browser keeps its data in `/.screen` (`dataFolder` of the step). The web views' cookies are in it, so do not share it.
 - `full screen` asks the window manager or compositor for the whole display; a bare X server has none to ask.
+
+## The window's class, title and icon
+
+```plang
+- open screen "ui/screen.html", window class "plangos", title "plangOS", icon "ui/icon.png"
+```
+
+- `window class` is what the window manager and the taskbar know the window by: the class of X11's WM_CLASS and the Wayland app id
+  (Chromium's `--class`). Give it the name that the app's `.desktop` file has as `StartupWMClass`, and the taskbar groups the
+  window under the app's icon.
+- `title` is the window's title. **The page's `<title>` does not set it and does not change it**: the window is an installed
+  app, and its title is the app's name, which is `title` (`plang` when the step gives none). Show a changing title in your own page.
+- `icon` is a png file in the app, drawn into the window's icon at 144 and 512 pixels, in proportion, on a transparent square
+  (without it the icon is a plain green square). The browser keeps the name and the icon from the first install in the data
+  folder; a changed `title` or `icon` is installed again at the next `open screen`.
