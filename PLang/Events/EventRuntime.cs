@@ -529,6 +529,13 @@ namespace PLang.Events
 
 			eventsToRun.AddRange(bindings.Where(p => p.EventType == EventType.After && p.EventScope == EventScope.StepError).ToList());
 
+			// plang's own offer to rebuild a .pr is a question to a person at the terminal. With input from a pipe or a file
+			// (a daemon, an app started by another) no one answers and the app stood still: the error goes to the caller.
+			if (Console.IsInputRedirected)
+			{
+				eventsToRun.RemoveAll(p => p.IsSystem && p.GoalToCall.Name.EndsWith("HandleBadInstructionFile", StringComparison.OrdinalIgnoreCase));
+			}
+
 			if (eventsToRun.Count == 0)
 			{
 				return (null, error);
