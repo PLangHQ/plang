@@ -138,7 +138,7 @@ namespace PLang.Utils
 			}
 			if (obj is JObject jobject)
 			{
-				return LoadVariablesToJObject(jobject, variables, defaultValue, memoryStack);
+				return FillTemplate(jobject, variables, defaultValue as JToken, memoryStack);
 			}
 
 			if (obj is JArray array)
@@ -148,23 +148,20 @@ namespace PLang.Utils
 			}
 			if (variables.Count == 1 && IsVariable(content)) return variables[0].Value;
 
+			var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
 			foreach (var variable in variables)
 			{
-				string? strValue = null;
-				if (variable.Value != null && ShouldSerializeToText(variable.Value))
-				{
-					strValue = JsonSerialize(variable.Value).ToString();
-				}
-				else
-				{
-					strValue = Convert.ToString(variable.Value, CultureInfo.InvariantCulture);
-					//strValue = variable.Value?.ToString() ?? null;
-				}
+				if (variable.PathAsVariable.Length == 0 || values.ContainsKey(variable.PathAsVariable)) continue;
 
-
-				content = content.Replace(variable.PathAsVariable, strValue, StringComparison.OrdinalIgnoreCase);
+				values.Add(variable.PathAsVariable, variable.Value != null && ShouldSerializeToText(variable.Value)
+					? JsonSerialize(variable.Value).ToString()
+					: Convert.ToString(variable.Value, CultureInfo.InvariantCulture));
 			}
-			return content;
+			if (values.Count == 0) return content;
+
+			// All of them in one pass over the text as written, so a %name% inside a value stays what it is.
+			var names = string.Join("|", values.Keys.OrderByDescending(k => k.Length).Select(Regex.Escape));
+			return Regex.Replace(content, names, m => values.TryGetValue(m.Value, out var found) ? found ?? "" : m.Value, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
 		}
 
@@ -200,107 +197,33 @@ namespace PLang.Utils
 			return list;
 		}
 
-		private object? LoadVariablesToJObject(JObject incomingJObject, List<ObjectValue> variables, object? defaultValue, MemoryStack memoryStack)
+		// The object is a template written in the step. Each of its values is filled from the template once; what a
+		// variable holds is put in as it is and never read again, so text from outside cannot name other variables.
+		private JToken FillTemplate(JToken template, List<ObjectValue> variables, JToken? defaults, MemoryStack memoryStack)
 		{
-			var jobject = incomingJObject.DeepClone() as JObject;
-			int refillJObjectCounter = 0;
-			for (int c=0;c<variables.Count;c++)
+			if (template is JObject jobject)
 			{
-				var variable = variables[c];
-
-				var jsonProperty = FindPropertyNameByValue(jobject, variable.PathAsVariable);
-				if (jsonProperty == null)
-				{
-					LoadVariableInTextValue(jobject, variable, memoryStack, defaultValue);
-					continue;
-				}
-
-				if (jsonProperty.Contains("."))
-				{
-					var value = (variable.Value == null) ? null : JsonSerialize(variable.Value);
-					if (value == null && defaultValue is JToken jToken) value = jToken;
-
-					SetNestedPropertyValue(jobject, jsonProperty, value);
-
-				}
-				else if (jsonProperty.Contains("[") && jsonProperty.Contains("]"))
-				{
-					JArray messages = (JArray)jobject[jsonProperty.Substring(0, jsonProperty.IndexOf("["))];
-					for (int i = 0; i < messages.Count; i++)
-					{
-						if (messages[i].Type == JTokenType.String && messages[i].ToString() == variable.PathAsVariable)
-						{
-							if (variable.Value is JToken token)
-							{
-								if (!IsEmpty(token))
-								{
-									messages[i] = token;
-								}
-								else if (defaultValue is JToken defaultJValue)
-								{
-									messages[i] = defaultJValue.SelectToken(token.Path);
-								}
-							}
-							else
-							{
-								if (!IsEmpty(variable.Value))
-								{
-									messages[i] = JsonSerialize(variable.Value);
-								}
-								else if (defaultValue != null)
-								{
-									messages[i] = JsonSerialize(defaultValue);
-								}
-							}
-							break;
-						}
-					}
-
-				}
-				else if (jobject[jsonProperty] != null)
-				{
-					if (jobject[jsonProperty] != null && IsVariable(jobject[jsonProperty].ToString()))
-					{
-						if (IsEmpty(variable.Value) && defaultValue != null && defaultValue is JToken defaultJValue && jobject[jsonProperty] != null)
-						{
-							var value = defaultJValue.SelectToken(jobject[jsonProperty].Path) as JValue;
-							jobject[jsonProperty] = value;
-						}
-						else
-						{
-							jobject[jsonProperty] = (variable.Value == null) ? null : JsonSerialize(variable.Value);
-						}
-					}
-					else
-					{
-						if (IsEmpty(variable.Value) && defaultValue != null && defaultValue is JToken defaultJValue && jobject[jsonProperty] != null)
-						{
-							var token = defaultJValue.SelectToken(jobject[jsonProperty].Path) as JValue;
-							jobject[jsonProperty] = jobject[jsonProperty].ToString().Replace(variable.PathAsVariable, token.ToString());
-						}
-						else
-						{
-							jobject[jsonProperty] = jobject[jsonProperty].ToString().Replace(variable.PathAsVariable, variable.Value.ToString());
-						}
-					}
-				}
-
-				// when jobject contains variable multiple time, then repeat the search
-				// on the same variable, so do c--, this is not ideal implementation
-				if (jobject.ToString().Contains(variable.PathAsVariable))
-				{
-					refillJObjectCounter++;
-					if (refillJObjectCounter < 20)
-					{
-						c--;
-					} else
-					{
-						throw new Exception($"Could not fill jobject for {variable.PathAsVariable}. Object is: {jobject.ToString()}");
-					}
-				}
-
+				return new JObject(jobject.Properties().Select(p => new JProperty(p.Name, FillTemplate(p.Value, variables, defaults, memoryStack))));
 			}
-			return jobject;
+			if (template is JArray array)
+			{
+				return new JArray(array.Select(item => FillTemplate(item, variables, defaults, memoryStack)));
+			}
+			if (template.Type != JTokenType.String) return template.DeepClone();
+
+			var text = template.ToString();
+			if (!text.Contains('%')) return template.DeepClone();
+
+			// A value that is one variable is the variable's own value: a number, an object, a list.
+			var variable = variables.FirstOrDefault(v => v.PathAsVariable.Equals(text, StringComparison.OrdinalIgnoreCase));
+			object? value = variable != null ? variable.Value : memoryStack.LoadVariables(text);
+
+			if (IsEmpty(value) && defaults?.SelectToken(template.Path) is JToken fallback) return fallback.DeepClone();
+			if (value == null) return JValue.CreateNull();
+			if (variable != null) return JsonSerialize(value).DeepClone();
+
+			// A text with variables in it stays a text.
+			return JToken.FromObject(value, Newtonsoft.Json.JsonSerializer.Create(new JsonSerializerSettings { ReferenceLoopHandling = ReferenceLoopHandling.Ignore }));
 		}
 
 		private object? LoadVariablesToRecord(object obj, List<ObjectValue> variables, object? defaultValue, MemoryStack memoryStack)
@@ -370,56 +293,6 @@ namespace PLang.Utils
 			if (convertValueTo.IsAbstract || convertValueTo.IsInterface) return value;
 			return TypeHelper.ConvertToType(value, convertValueTo);
 		}
-
-		private void LoadVariableInTextValue(JToken jobject, ObjectValue variable, MemoryStack memoryStack, object? defaultValue = null)
-		{
-			var children = jobject.Children();
-			for (int b=0;b< children.Count();b++)
-			{
-				var child = children.ElementAt(b);
-			
-				if (child is JValue jValue)
-				{
-					var obj = memoryStack.LoadVariables(jValue.Value);
-					if (obj != null)
-					{
-						try
-						{
-							var serializer = new Newtonsoft.Json.JsonSerializer
-							{
-								ReferenceLoopHandling = ReferenceLoopHandling.Ignore
-							};
-
-							JToken replacement = JToken.FromObject(obj, serializer);
-							jValue.Replace(replacement);
-						}
-						catch (Exception ex)
-						{
-							int c = 0;
-						}
-					}
-					else
-					{
-						jValue.Value = null;
-					}
-
-					if (IsEmpty(jValue.Value) && defaultValue is JObject defaultJObj)
-					{
-						var token = defaultJObj.SelectToken(jValue.Path);
-						if (token is JValue defaultJValue)
-						{
-							jValue.Value = defaultJValue;
-						}
-					}
-				}
-				else
-				{
-					LoadVariableInTextValue(child, variable, memoryStack: memoryStack);
-				}
-				int i = 0;
-			}
-		}
-
 
 		private bool ShouldSerializeToText(object value)
 		{
@@ -588,109 +461,6 @@ namespace PLang.Utils
 				writer.WriteEndObject();
 			}
 		}
-
-		public static void SetNestedPropertyValue(JObject jobject, string path, JToken value)
-		{
-			string[] parts = path.Split('.');
-			JToken? current = jobject;
-
-			for (int i = 0; i < parts.Length - 1; i++)
-			{
-				if (current == null) continue;
-
-				string part = parts[i];
-				if (part.EndsWith("]"))
-				{
-					var arrayMatch = Regex.Match(part, @"(.+)\[(\d+)\]");
-					string arrayName = arrayMatch.Groups[1].Value;
-					int arrayIndex = int.Parse(arrayMatch.Groups[2].Value);
-					if (current[arrayName] != null)
-					{
-						current = current[arrayName]?[arrayIndex];
-					}
-				}
-				else
-				{
-					current = current[part];
-				}
-			}
-			if (current == null) return;
-
-			string lastPart = parts.Last();
-			if (lastPart.EndsWith("]"))
-			{
-				var arrayMatch = Regex.Match(lastPart, @"(.+)\[(\d+)\]");
-				string arrayName = arrayMatch.Groups[1].Value;
-				int arrayIndex = int.Parse(arrayMatch.Groups[2].Value);
-				if (current[arrayName] != null)
-				{
-					var obj = (JArray?)current[arrayName];
-					if (obj != null)
-					{
-						obj[arrayIndex] = value;
-					}
-				}
-			}
-			else
-			{
-				current[lastPart] = value;
-			}
-		}
-
-		public string? FindPropertyNameByValue(JToken token, string value, string parentPath = "")
-		{
-			switch (token.Type)
-			{
-				case JTokenType.Object:
-					foreach (var property in token.Children<JProperty>())
-					{
-						// Construct the path for nested properties
-						string currentPath = string.IsNullOrEmpty(parentPath) ? property.Name : $"{parentPath}.{property.Name}";
-						var result = FindPropertyNameByValue(property.Value, value, currentPath);
-						if (result != null)
-						{
-							return result;
-						}
-					}
-					break;
-				case JTokenType.Array:
-					int index = 0;
-					foreach (var item in token.Children())
-					{
-						var result = FindPropertyNameByValue(item, value, $"{parentPath}[{index}]");
-						if (result != null)
-						{
-							return result;
-						}
-						index++;
-					}
-					break;
-				case JTokenType.String:
-					if (token.ToString().Equals(value, StringComparison.OrdinalIgnoreCase))
-					{
-						return parentPath;
-					}
-					else if (token.ToString().Contains(value))
-					{
-						//return parentPath;
-					}
-					break;
-			}
-			return null;
-		}
-		/*
-				public static string FindPropertyNameByValue(JObject jObj, string value)
-				{
-					foreach (var property in jObj.Properties())
-					{
-						if (property.Value.Type == JTokenType.String && (string)property.Value == value)
-						{
-							return property.Name;
-						}
-					}
-					return null;  // or throw an exception if you prefer
-				}*/
-
 
 		public record Variable(string OriginalKey, string Key, object? Value);
 
