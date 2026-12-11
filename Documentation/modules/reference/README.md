@@ -17,7 +17,7 @@ the column spells out the ambiguous ones.
 | Module | Hint | Methods | What it does |
 | --- | --- | --- | --- |
 | [AiModule](./AiModule.md) | `[aimodule]` | 1 |  |
-| [AppModule](./AppModule.md) | `[app] (ambiguous, matches AppModule, WindowAppModule)` | 1 | Call an App. When the user has the word 'app' in his statement, this should be called. Not for `drain app`, which stops the running process itself (EnvironmentM... |
+| [AppModule](./AppModule.md) | `[app] (ambiguous, matches AppModule, WindowAppModule)` | 1 | Start another plang app that is in a folder, e.g. `run app "/app/bot", on input call BotAsks, write to %bot%`. The app runs with that folder as its root and its... |
 | [AssertModule](./AssertModule.md) | `[assert]` | 2 | Assert object/variable/text or other entity to be what is epxected. For unit testing |
 | [BlockchainModule](./BlockchainModule.md) | `[blockchain]` | 49 | Use blockchain, create wallet, account info, transfer money |
 | [CachingModule](./CachingModule.md) | `[caching]` | 4 | Handles caching of objects, set, get and remove. object can be can be cached with sliding or fixed period |
@@ -350,7 +350,7 @@ the column spells out the ambiguous ones.
 | Listen | [IrohModule](./IrohModule.md) | `Listen(PLang.Models.GoalToCallInfo onIncoming = null, String keyName = default, Boolean useRelay = True, Int32 port = 0, PLang.Models.GoalToCallInfo onClosed = null, PLang.Models.GoalToCallInfo onOutput = null, PLang.Models.GoalToCallInfo onAsk = null) : PLang.Modules.IrohModule.Program+IrohListener` |
 | Listen | [MessageModule](./MessageModule.md) | `Listen(PLang.Models.GoalToCallInfo goalName, String contentVariableName = content, String senderVariableName = sender, String eventVariableName = __NosrtEventKey__, Nullable<DateTimeOffset> listenFromDateTime = null, String[] onlyMessageFromSenders = null) : object` |
 | Listen | [PipeModule](./PipeModule.md) | `Listen(String name, PLang.Models.GoalToCallInfo onIncoming = null, Boolean withoutIdentity = False) : String` |
-| ListenOnStdio | [TerminalModule](./TerminalModule.md) | `ListenOnStdio(PLang.Models.GoalToCallInfo onIncoming = null) : object` |
+| ListenOnStdio | [TerminalModule](./TerminalModule.md) | `ListenOnStdio(PLang.Models.GoalToCallInfo onIncoming = null, PLang.Models.GoalToCallInfo onMessage = null) : object` |
 | ListenToApprovalEventOnSmartContract | [BlockchainModule](./BlockchainModule.md) | `ListenToApprovalEventOnSmartContract(String contractAddressOrSymbol, PLang.Models.GoalToCallInfo goalToCall, String subscriptIdVariableName = subscriptionId) : object` |
 | ListenToApprovalForAllEventOnSmartContract | [BlockchainModule](./BlockchainModule.md) | `ListenToApprovalForAllEventOnSmartContract(String contractAddressOrSymbol, PLang.Models.GoalToCallInfo goalToCall, String subscriptIdVariableName = subscriptionId) : object` |
 | ListenToBlock | [BlockchainModule](./BlockchainModule.md) | `ListenToBlock(PLang.Models.GoalToCallInfo callGoal, String subcriptionId = subscriptionId, PLang.Models.GoalToCallInfo callGoalOnUnsubscribe = null) : object` |
@@ -430,7 +430,7 @@ the column spells out the ambiguous ones.
 | Run | [TerminalModule](./TerminalModule.md) | `Run(String appExecutableName, List<String> parameters = null, String pathToWorkingDirInTerminal = null, String input = null, Dictionary<String, Object> environment = null, PLang.Models.GoalToCallInfo onOutputLine = null, PLang.Models.GoalToCallInfo onErrorLine = null, Boolean hideTerminal = False, String parseWith = null) : PLang.Modules.TerminalModule.PlangProcess` |
 | RunAgent | [LlmModule](./LlmModule.md) | `RunAgent(String messages, List<PLang.Models.AgentTool> tools = null, String model = null, String reasoning = null, Int32 maxRounds = 30, PLang.Models.GoalToCallInfo onToolCall = null, PLang.Models.GoalToCallInfo onToolResult = null, PLang.Models.GoalToCallInfo onProgress = null, PLang.Models.GoalToCallInfo onRoundEnd = null, Int32 timeoutInSeconds = 600) : PLang.Modules.LlmModule.Program+AgentRun` |
 | RunAi | [AiModule](./AiModule.md) | `RunAi(PLang.Modules.AiModule.AiInfo aiInfo) : Object` |
-| RunApp | [AppModule](./AppModule.md) | `RunApp(PLang.Models.AppToCallInfo appToCall, Boolean waitForExecution = True, Int32 delayWhenNotWaitingInMilliseconds = 50, UInt32 waitForXMillisecondsBeforeRunningGoal = 0, Boolean keepMemoryStackOnAsync = False) : Object` |
+| RunApp | [AppModule](./AppModule.md) | `RunApp(String appFolder, PLang.Models.GoalToCallInfo onInput = null) : Object` |
 | RunFileCode | [CodeModule](./CodeModule.md) | `RunFileCode(PLang.Modules.CodeModule.Builder+FileCodeImplementationResponse implementation) : Object` |
 | RunFromStep | [PlangModule](./PlangModule.md) | `RunFromStep(String prFileName) : Object` |
 | RunFunction | [PlangModule](./PlangModule.md) | `RunFunction(PLang.Runtime.ObjectValue genericFunction) : Object` |

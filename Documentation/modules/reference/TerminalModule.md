@@ -25,16 +25,18 @@ Examples:
 ### ListenOnStdio
 
 ```
-ListenOnStdio(PLang.Models.GoalToCallInfo onIncoming = null) : object
+ListenOnStdio(PLang.Models.GoalToCallInfo onIncoming = null, PLang.Models.GoalToCallInfo onMessage = null) : object
 ```
 
-Take calls from the app that started this one, over standard input and output, so its `call goal X in %terminal%` runs goals of this app. The goal in onIncoming is called first with %request% (%request.goal% and %request.parameters%) and declines by throwing an error; otherwise the goal runs with the parameters and the answer is what it returns. This app can also call goals of the app that started it with `call goal X in parent`. Other output of this app is not touched. Listening keeps the app running until the app that started it ends. onIncoming is required
+Take calls and messages from the app that started this one, over standard input and output. onIncoming: its `call goal X in %terminal%` runs goals of this app; the goal in onIncoming is called first with %request% (%request.goal% and %request.parameters%) and declines by throwing an error, otherwise the goal runs with the parameters and the answer is what it returns. onMessage: each line the other app writes with `write ... to %terminal%` calls that goal with %message%. This app can also call goals of the app that started it with `call goal X in parent`. Listening keeps the app running until the app that started it ends. One of onIncoming and onMessage is required
 
 - `onIncoming` *PLang.Models.GoalToCallInfo*, default `null` — (see Type information in SupportingObjects)
+- `onMessage` *PLang.Models.GoalToCallInfo*, default `null` — (see Type information in SupportingObjects)
 
 Examples:
 
 - start listening on stdio, on incoming call Allow => onIncoming="Allow"
+- start listening on stdio, on message call Told => onMessage="Told"
 
 ### Run
 

@@ -3,21 +3,22 @@
 Hint: `[app] (ambiguous, matches AppModule, WindowAppModule)`  
 Type: `PLang.Modules.AppModule.Program`
 
-Call an App. When the user has the word 'app' in his statement, this should be called. Not for `drain app`, which stops the running process itself (EnvironmentModule).
+Start another plang app that is in a folder, e.g. `run app "/app/bot", on input call BotAsks, write to %bot%`. The app runs with that folder as its root and its own .db, and stays alive in the variable: `call goal Status in %bot%` runs its goals (that is the terminal module's CallGoalInProcess), `write "hello" to %bot%` sends it a message, `stop process %bot%` ends it. Not `drain app`, which stops the running process itself (EnvironmentModule).
 
 ## Methods
 
 ### RunApp
 
 ```
-RunApp(PLang.Models.AppToCallInfo appToCall, Boolean waitForExecution = True, Int32 delayWhenNotWaitingInMilliseconds = 50, UInt32 waitForXMillisecondsBeforeRunningGoal = 0, Boolean keepMemoryStackOnAsync = False) : Object
+RunApp(String appFolder, PLang.Models.GoalToCallInfo onInput = null) : Object
 ```
 
-Call/Runs another app. app can be located in another directory, then path points the way. goalName is default "Start" when it cannot be mapped
+Start the app in appFolder and go on while it runs. Return it, so the step writes it to a variable. What the app asks (`ask user`, and access to a file it has not been given) calls the goal in onInput with %question%, and what that goal returns is the answer
 
-- `appToCall` *PLang.Models.AppToCallInfo* — (see Type information in SupportingObjects)
-- `waitForExecution` *Boolean*, default `True`
-- `delayWhenNotWaitingInMilliseconds` *Int32*, default `50`
-- `waitForXMillisecondsBeforeRunningGoal` *UInt32*, default `0`
-- `keepMemoryStackOnAsync` *Boolean*, default `False`
+- `appFolder` *String* — The folder of the app, e.g. "/app/bot" or "bot"
+- `onInput` *PLang.Models.GoalToCallInfo*, default `null` — The goal that answers what the app asks, `on input call X` (see Type information in SupportingObjects)
+
+Examples:
+
+- run app "/app/bot", on input call BotAsks, write to %bot% => appFolder="/app/bot", onInput="BotAsks", ReturnValues = %bot%
 
