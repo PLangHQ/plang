@@ -41,6 +41,8 @@ A test written in the negative takes the negative operator, and IsNot stays fals
   `%city% is not empty`           => Operator isNotEmpty
   `%city% contains ""x""`           => Operator contains
   `%city% does not contain ""x""`   => Operator notContains
+  `%city% is in ""x"", ""y""`         => Operator in, RightValue [""x"",""y""]
+  `%city% is not in ""x"", ""y""`     => Operator notin, RightValue [""x"",""y""]
   `%city% does not start with ""x""`=> Operator notStartswith
 IsNot exists for a negation the operators cannot express and is false otherwise. Never write a positive operator for a test the step writes in the negative: that is the opposite step, and it runs without anything noticing.
 A Simple NEVER has Logic or Conditions: a step joining two tests is a Compound.")]
