@@ -137,7 +137,7 @@
 			if (!target) throw new Error(`There is no element ${element} on the screen`);
 			const box = target.getBoundingClientRect();
 			if (box.width < 1 || box.height < 1) throw new Error(`${view ? `The view ${view}` : element} is not visible on the screen`);
-			return { x: box.x + window.scrollX, y: box.y + window.scrollY, width: box.width, height: box.height };
+			return { x: box.x, y: box.y, width: box.width, height: box.height, viewport: window.innerWidth };
 		},
 		answer(id, allow, text) {
 			const request = pending.get(id);

@@ -3,6 +3,7 @@ using Microsoft.Playwright;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using PLang.Interfaces;
+using SkiaSharp;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
@@ -522,14 +523,27 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 		{
 			if (browser == null) throw new RendererException("The screen is closed");
 
-			JObject? clip = null;
-			if (view != null || element != null)
-			{
-				clip = (JObject)(await Host("area", view, element))!;
-				clip["scale"] = 1;
-			}
-			var shot = await browser.Send("Page.captureScreenshot", clip == null ? new { format = "png" } : (object)new { format = "png", clip }, session);
-			return Convert.FromBase64String(shot["data"]!.ToString());
+			var area = view == null && element == null ? null : (JObject)(await Host("area", view, element))!;
+			var shot = await browser.Send("Page.captureScreenshot", new { format = "png" }, session);
+			var png = Convert.FromBase64String(shot["data"]!.ToString());
+			return area == null ? png : Crop(png, area);
+		}
+
+		// The part is cut from the picture of the whole screen: with the browser's own clip the pages in the views are drawn
+		// shifted by where the window is on the display.
+		private static byte[] Crop(byte[] png, JObject area)
+		{
+			using var whole = SKBitmap.Decode(png);
+			var scale = whole.Width / area["viewport"]!.Value<float>();
+			var part = SKRectI.Round(SKRect.Create(area["x"]!.Value<float>() * scale, area["y"]!.Value<float>() * scale,
+				area["width"]!.Value<float>() * scale, area["height"]!.Value<float>() * scale));
+			if (!part.IntersectsWith(new SKRectI(0, 0, whole.Width, whole.Height))) throw new RendererException("It is outside what the screen shows");
+			part.Intersect(new SKRectI(0, 0, whole.Width, whole.Height));
+
+			using var cut = new SKBitmap();
+			whole.ExtractSubset(cut, part);
+			using var data = cut.Encode(SKEncodedImageFormat.Png, 100);
+			return data.ToArray();
 		}
 
 		public Task<JToken?> Run(string? view, string script)

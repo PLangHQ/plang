@@ -827,6 +827,12 @@ namespace PLang.Modules.FileModule
 				doc.Save(absolutePath);
 				return;
 			}
+			// Bytes, e.g. a screenshot, are the file's content, not a text to write (their text form is base64).
+			if (content is byte[] bytes)
+			{
+				await fileSystem.File.WriteAllBytesAsync(absolutePath, bytes);
+				return;
+			}
 
 			if (loadVariables && !string.IsNullOrEmpty(content.ToString()))
 			{
