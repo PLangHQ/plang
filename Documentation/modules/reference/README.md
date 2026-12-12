@@ -65,7 +65,7 @@ the column spells out the ambiguous ones.
 | [WebCrawlerModule](./WebCrawlerModule.md) | `[webcrawler]` | 41 | Run a browser instance, browse a website, input values and click on html elements, sendkeys, wait for browser and extract content. Never for `redirect to ...`: ... |
 | [WebserverModule](./WebserverModule.md) | `[webserver]` | 22 | Start webserver, add route, set certificate, read/write to Header, Cookie, send file to client |
 | [WebSocketModule](./WebSocketModule.md) | `[websocket]` | 2 |  |
-| [WebViewModule](./WebViewModule.md) | `[webview]` | 17 | The app's own screen: a window showing the app's html page, with web views (a browser inside the page, e.g. the tabs of a browser app) drawn inside elements of ... |
+| [WebViewModule](./WebViewModule.md) | `[webview]` | 18 | The app's own screen: a window showing the app's html page, with web views (a browser inside the page, e.g. the tabs of a browser app) drawn inside elements of ... |
 | [WindowAppModule](./WindowAppModule.md) | `[windowapp]` | 1 |  |
 | [XmlModule](./XmlModule.md) | `[xml]` | 1 |  |
 
@@ -121,7 +121,7 @@ the column spells out the ambiguous ones.
 | Close | [IrohModule](./IrohModule.md) | `Close(String keyName = default) : object` |
 | Close | [PipeModule](./PipeModule.md) | `Close(String name) : object` |
 | CloseBrowser | [WebCrawlerModule](./WebCrawlerModule.md) | `CloseBrowser() : object` |
-| CloseScreen | [WebViewModule](./WebViewModule.md) | `CloseScreen() : object` |
+| CloseScreen | [WebViewModule](./WebViewModule.md) | `CloseScreen(Object screen = null) : object` |
 | CloseView | [WebViewModule](./WebViewModule.md) | `CloseView(String view) : object` |
 | CloseWindow | [UiModule](./UiModule.md) | `CloseWindow(PLang.Modules.UiModule.Program+DialogCommand dialogCommand) : object` |
 | CompoundCondition | [ConditionalModule](./ConditionalModule.md) | `CompoundCondition(PLang.Modules.ConditionalModule.ConditionEvaluator+CompoundCondition condition, PLang.Models.GoalToCallInfo goalToCallIfTrue = null, PLang.Models.GoalToCallInfo goalToCallIfFalse = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnTrue = null, PLang.Modules.ThrowErrorModule.ErrorInfo throwErrorOnFalse = null) : Object` |
@@ -368,6 +368,7 @@ the column spells out the ambiguous ones.
 | ListenToTransferSingleEventOnSmartContract | [BlockchainModule](./BlockchainModule.md) | `ListenToTransferSingleEventOnSmartContract(String contractAddressOrSymbol, PLang.Models.GoalToCallInfo goalToCall, String subscriptIdVariableName = subscriptionId) : object` |
 | ListenToUriEventOnSmartContract | [BlockchainModule](./BlockchainModule.md) | `ListenToUriEventOnSmartContract(String contractAddressOrSymbol, PLang.Models.GoalToCallInfo goalToCall, String subscriptIdVariableName = subscriptionId) : object` |
 | ListModules | [PlangModule](./PlangModule.md) | `ListModules() : List<ModuleInfo>` |
+| ListViews | [WebViewModule](./WebViewModule.md) | `ListViews(Object screen = null) : List<ViewState>` |
 | Load | [VariableModule](./VariableModule.md) | `Load(List<String> variables = null, String dataSourceName = null) : Object` |
 | LoadExtension | [DbModule](./DbModule.md) | `LoadExtension(String dataSourceName, String fileName, String procName = null) : object` |
 | LoadVariables | [VariableModule](./VariableModule.md) | `LoadVariables(String key) : Object` |
@@ -389,7 +390,7 @@ the column spells out the ambiguous ones.
 | OnCreateVariablesListener | [VariableModule](./VariableModule.md) | `OnCreateVariablesListener(List<String> keys = null, PLang.Models.GoalToCallInfo goalName, Boolean waitForResponse = True, Int32 delayWhenNotWaitingInMilliseconds = 50) : object` |
 | OnRemoveVariablesListener | [VariableModule](./VariableModule.md) | `OnRemoveVariablesListener(List<String> keys = null, PLang.Models.GoalToCallInfo goalName, Boolean waitForResponse = True, Int32 delayWhenNotWaitingInMilliseconds = 50) : object` |
 | OpenFileInDefaultApp | [EnvironmentModule](./EnvironmentModule.md) | `OpenFileInDefaultApp(String filePath) : object` |
-| OpenScreen | [WebViewModule](./WebViewModule.md) | `OpenScreen(String page, Boolean fullScreen = False, Int32 width = 0, Int32 height = 0, PLang.Models.GoalToCallInfo onMessage = null, PLang.Models.GoalToCallInfo onClose = null, String runAsUser = null, String dataFolder = /.screen, String browserPath = null, String windowClass = null, String title = null, String icon = null, List<String> browserArguments = null) : object` |
+| OpenScreen | [WebViewModule](./WebViewModule.md) | `OpenScreen(String page, Boolean fullScreen = False, Int32 width = 0, Int32 height = 0, PLang.Models.GoalToCallInfo onMessage = null, PLang.Models.GoalToCallInfo onClose = null, String runAsUser = null, String dataFolder = /.screen, String browserPath = null, String windowClass = null, String title = null, String icon = null, List<String> browserArguments = null) : PLang.Modules.WebViewModule.AppScreen` |
 | OpenView | [WebViewModule](./WebViewModule.md) | `OpenView(String name, String element, String url = null, String profile = null, Object newWindow = null, PLang.Models.GoalToCallInfo onNavigate = null, PLang.Models.GoalToCallInfo onLoad = null, PLang.Models.GoalToCallInfo onNewWindow = null, PLang.Models.GoalToCallInfo onRequest = null, PLang.Models.GoalToCallInfo onDownload = null, PLang.Models.GoalToCallInfo onClose = null) : object` |
 | Option | [HttpModule](./HttpModule.md) | `Option(String url, Object data = null, Boolean doNotSignRequest = False, Dictionary<String, Object> headers = null, String encoding = utf-8, String contentType = application/json, Int32 timeoutInSeconds = 30) : Object` |
 | Patch | [HttpModule](./HttpModule.md) | `Patch(String url, Object data = null, Boolean doNotSignRequest = False, Dictionary<String, Object> headers = null, String encoding = utf-8, String contentType = application/json, Int32 timeoutInSeconds = 30) : Object` |
@@ -451,7 +452,7 @@ the column spells out the ambiguous ones.
 | RunLoop | [LoopModule](./LoopModule.md) | `RunLoop(String variableToLoopThrough, PLang.Models.GoalToCallInfo goalToCall, PLang.Modules.LoopModule.Program+MultiThreaded multiThreaded = null, PLang.Modules.LoopModule.Program+LinqOptions linqOptions = null) : object` |
 | RunModule | [PlangModule](./PlangModule.md) | `RunModule(String moduleName, String method, Dictionary<String, Object> parameters = null, Boolean fromAppRoot = False) : Object` |
 | RunPythonScript | [PythonModule](./PythonModule.md) | `RunPythonScript(String fileName = main.py, String[] parameterValues = null, String[] parameterNames = null, String[] variablesToExtractFromPythonScript = null, Boolean useNamedArguments = False, String pythonPath = null, String stdOutVariableName = null, String stdErrorVariableName = null) : object` |
-| RunScreenScript | [WebViewModule](./WebViewModule.md) | `RunScreenScript(String script, String view = null) : Object` |
+| RunScreenScript | [WebViewModule](./WebViewModule.md) | `RunScreenScript(String script, String view = null, Object screen = null) : Object` |
 | RunSetup | [EnvironmentModule](./EnvironmentModule.md) | `RunSetup() : object` |
 | RunStep | [PlangModule](./PlangModule.md) | `RunStep(PLang.Building.Model.GoalStep step, Dictionary<String, Object> parameters = null) : Object` |
 | RunWindowApp | [WindowAppModule](./WindowAppModule.md) | `RunWindowApp(PLang.Models.GoalToCallInfo goalName, Int32 width = 800, Int32 height = 450, String iconPath = null, String windowTitle = plang) : object` |
@@ -562,7 +563,7 @@ the column spells out the ambiguous ones.
 | SupportsInterfaceOnSmartContract | [BlockchainModule](./BlockchainModule.md) | `SupportsInterfaceOnSmartContract(String contractAddressOrSymbol, String interfaceId) : Object` |
 | SwitchTab | [WebCrawlerModule](./WebCrawlerModule.md) | `SwitchTab(Int32 tabIndex) : object` |
 | SymbolOnSmartContract | [BlockchainModule](./BlockchainModule.md) | `SymbolOnSmartContract(String contractAddressOrSymbol) : Object` |
-| TakeScreenshot | [WebViewModule](./WebViewModule.md) | `TakeScreenshot(String view = null, String element = null) : Byte[]` |
+| TakeScreenshot | [WebViewModule](./WebViewModule.md) | `TakeScreenshot(String view = null, String element = null, Object screen = null) : Byte[]` |
 | TakeScreenshotOfWebsite | [WebCrawlerModule](./WebCrawlerModule.md) | `TakeScreenshotOfWebsite(String saveToPath, Boolean overwrite = False, String cssSelector = null) : object` |
 | Tell | [IrohModule](./IrohModule.md) | `Tell(PLang.Modules.IrohModule.Program+IrohPeer peer, String goalName, Dictionary<String, Object> parameters = null, Object files = null, String file = null, PLang.Models.GoalToCallInfo onProgress = null, Int32 progressEveryInSeconds = 1, Int32 timeoutInSeconds = 60, Int32 expiresInSeconds = 120) : Object` |
 | Tell | [PipeModule](./PipeModule.md) | `Tell(String name, String goalName, Dictionary<String, Object> parameters = null, Boolean withoutIdentity = False, Int32 timeoutInSeconds = 60) : Object` |
@@ -619,7 +620,7 @@ the column spells out the ambiguous ones.
 
 ## Gaps
 
-6 modules and 246 of 540 methods carry no
+6 modules and 246 of 541 methods carry no
 `[Description]`, so the builder has nothing but the name to match a step against. Those are the
 ones the llm guesses at, and the ones worth writing first.
 

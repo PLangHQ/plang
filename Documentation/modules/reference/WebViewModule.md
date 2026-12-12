@@ -33,11 +33,12 @@ Deletes the cookies, cache and storage of the view's profile
 ### CloseScreen
 
 ```
-CloseScreen() : object
+CloseScreen(Object screen = null) : object
 ```
 
 Closes the app's screen and its views
 
+- `screen` *Object*, default `null` — The screen `open screen` wrote, e.g. %!app.desktop%. null for the app's screen
 
 ### CloseView
 
@@ -57,6 +58,20 @@ FocusView(String view) : object
 Gives the view the keyboard
 
 
+### ListViews
+
+```
+ListViews(Object screen = null) : List<ViewState>
+```
+
+The views open on the screen, each with Name, Url, Title, CanGoBack and CanGoForward, as %!view%
+
+- `screen` *Object*, default `null` — The screen `open screen` wrote, e.g. %!app.desktop%. null for the app's screen
+
+Examples:
+
+- list views of %!app.desktop%, write to %views% => screen="%!app.desktop%", ReturnValues = %views%
+
 ### NavigateView
 
 ```
@@ -69,10 +84,10 @@ Loads url in the view named view
 ### OpenScreen
 
 ```
-OpenScreen(String page, Boolean fullScreen = False, Int32 width = 0, Int32 height = 0, PLang.Models.GoalToCallInfo onMessage = null, PLang.Models.GoalToCallInfo onClose = null, String runAsUser = null, String dataFolder = /.screen, String browserPath = null, String windowClass = null, String title = null, String icon = null, List<String> browserArguments = null) : object
+OpenScreen(String page, Boolean fullScreen = False, Int32 width = 0, Int32 height = 0, PLang.Models.GoalToCallInfo onMessage = null, PLang.Models.GoalToCallInfo onClose = null, String runAsUser = null, String dataFolder = /.screen, String browserPath = null, String windowClass = null, String title = null, String icon = null, List<String> browserArguments = null) : PLang.Modules.WebViewModule.AppScreen
 ```
 
-Opens the app's screen: a window showing the html file at page, e.g. "ui/screen.html", with the files in its folder. Scripts must be in files of their own, inline scripts do not run. The page calls window.plang.send(value) and the goal in onMessage gets it as %!message%. width and height are the window's size, fullScreen covers the display. runAsUser is the system user the browser runs as, needed when the app runs as root: 'run as user "web"'. dataFolder holds what the browser keeps between runs. browserPath is the Chromium program to use, empty for the machine's own. windowClass is the class the window manager and the taskbar know the window by (X11 WM_CLASS, Wayland app id), e.g. 'window class "plangos"'. title is the window's name, used until the page has a <title>; icon is a png file, the window's icon. browserArguments are command line switches added to the browser's own, e.g. ['--disable-gpu']. The app keeps running until the window is closed, then onClose is called
+Opens the app's screen: a window showing the html file at page, e.g. "ui/screen.html", with the files in its folder. Scripts must be in files of their own, inline scripts do not run. The page calls window.plang.send(value) and the goal in onMessage gets it as %!message%. width and height are the window's size, fullScreen covers the display. runAsUser is the system user the browser runs as, needed when the app runs as root: 'run as user "web"'. dataFolder holds what the browser keeps between runs. browserPath is the Chromium program to use, empty for the machine's own. windowClass is the class the window manager and the taskbar know the window by (X11 WM_CLASS, Wayland app id), e.g. 'window class "plangos"'. title is the window's name, used until the page has a <title>; icon is a png file, the window's icon. browserArguments are command line switches added to the browser's own, e.g. ['--disable-gpu']. The app keeps running until the window is closed, then onClose is called. Returns the screen (Page, IsOpen), which later steps can name: take a screenshot of it, run script on it, list its views, close it
 
 - `page` *String*
 - `fullScreen` *Boolean*, default `False`
@@ -90,6 +105,7 @@ Opens the app's screen: a window showing the html file at page, e.g. "ui/screen.
 
 Examples:
 
+- open screen "ui/screen.html", write to %!app.desktop% => page="ui/screen.html", ReturnValues = %!app.desktop%
 - open screen "ui/screen.html", full screen, run as user "web", on message call goal PageMessage, on close call goal ScreenClosed => page="ui/screen.html", fullScreen=true, runAsUser="web", onMessage=PageMessage, onClose=ScreenClosed
 - open screen "ui/screen.html", browser arguments ["--disable-gpu"] => page="ui/screen.html", browserArguments=["--disable-gpu"]
 - open screen "ui/screen.html", window class "plangos", title "plangOS", icon "ui/icon.png" => page="ui/screen.html", windowClass="plangos", title="plangOS", icon="ui/icon.png"
@@ -129,11 +145,14 @@ ReloadView(String view) : object
 ### RunScreenScript
 
 ```
-RunScreenScript(String script, String view = null) : Object
+RunScreenScript(String script, String view = null, Object screen = null) : Object
 ```
 
 Runs javascript on the screen's page, or inside the view named view, and returns what it returns. e.g. 'run script "document.title" in view "tab1", write to %title%', 'run script "showChat()" on the screen'
 
+- `script` *String*
+- `view` *String*, default `null`
+- `screen` *Object*, default `null` — The screen `open screen` wrote, e.g. %!app.desktop%. null for the app's screen
 
 ### StartRecording
 
@@ -173,17 +192,21 @@ Stops the loading of the view
 ### TakeScreenshot
 
 ```
-TakeScreenshot(String view = null, String element = null) : Byte[]
+TakeScreenshot(String view = null, String element = null, Object screen = null) : Byte[]
 ```
 
 Takes a screenshot of the screen, what its views show included, and returns it as png bytes. view: only that view. element: only that element of the screen's page (css selector)
 
+- `view` *String*, default `null`
+- `element` *String*, default `null`
+- `screen` *Object*, default `null` — The screen `open screen` wrote, e.g. %!app.desktop%. null for the app's screen
 
 Examples:
 
 - take screenshot of the screen, write to %png% =>
 - take screenshot of element "#w-bot" on the screen, write to %png% => element="#w-bot"
 - take screenshot of view "a", write to %png% => view="a"
+- take screenshot of %!app.desktop%, write to %png% => screen="%!app.desktop%"
 
 ### TypeIntoView
 
