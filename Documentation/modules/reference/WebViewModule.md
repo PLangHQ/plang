@@ -170,6 +170,21 @@ StopView(String view) : object
 Stops the loading of the view
 
 
+### TakeScreenshot
+
+```
+TakeScreenshot(String view = null, String element = null) : Byte[]
+```
+
+Takes a screenshot of the screen, what its views show included, and returns it as png bytes. view: only that view. element: only that element of the screen's page (css selector)
+
+
+Examples:
+
+- take screenshot of the screen, write to %png% =>
+- take screenshot of element "#w-bot" on the screen, write to %png% => element="#w-bot"
+- take screenshot of view "a", write to %png% => view="a"
+
 ### TypeIntoView
 
 ```

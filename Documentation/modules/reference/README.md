@@ -65,7 +65,7 @@ the column spells out the ambiguous ones.
 | [WebCrawlerModule](./WebCrawlerModule.md) | `[webcrawler]` | 41 | Run a browser instance, browse a website, input values and click on html elements, sendkeys, wait for browser and extract content. Never for `redirect to ...`: ... |
 | [WebserverModule](./WebserverModule.md) | `[webserver]` | 22 | Start webserver, add route, set certificate, read/write to Header, Cookie, send file to client |
 | [WebSocketModule](./WebSocketModule.md) | `[websocket]` | 2 |  |
-| [WebViewModule](./WebViewModule.md) | `[webview]` | 16 | The app's own screen: a window showing the app's html page, with web views (a browser inside the page, e.g. the tabs of a browser app) drawn inside elements of ... |
+| [WebViewModule](./WebViewModule.md) | `[webview]` | 17 | The app's own screen: a window showing the app's html page, with web views (a browser inside the page, e.g. the tabs of a browser app) drawn inside elements of ... |
 | [WindowAppModule](./WindowAppModule.md) | `[windowapp]` | 1 |  |
 | [XmlModule](./XmlModule.md) | `[xml]` | 1 |  |
 
@@ -562,6 +562,7 @@ the column spells out the ambiguous ones.
 | SupportsInterfaceOnSmartContract | [BlockchainModule](./BlockchainModule.md) | `SupportsInterfaceOnSmartContract(String contractAddressOrSymbol, String interfaceId) : Object` |
 | SwitchTab | [WebCrawlerModule](./WebCrawlerModule.md) | `SwitchTab(Int32 tabIndex) : object` |
 | SymbolOnSmartContract | [BlockchainModule](./BlockchainModule.md) | `SymbolOnSmartContract(String contractAddressOrSymbol) : Object` |
+| TakeScreenshot | [WebViewModule](./WebViewModule.md) | `TakeScreenshot(String view = null, String element = null) : Byte[]` |
 | TakeScreenshotOfWebsite | [WebCrawlerModule](./WebCrawlerModule.md) | `TakeScreenshotOfWebsite(String saveToPath, Boolean overwrite = False, String cssSelector = null) : object` |
 | Tell | [IrohModule](./IrohModule.md) | `Tell(PLang.Modules.IrohModule.Program+IrohPeer peer, String goalName, Dictionary<String, Object> parameters = null, Object files = null, String file = null, PLang.Models.GoalToCallInfo onProgress = null, Int32 progressEveryInSeconds = 1, Int32 timeoutInSeconds = 60, Int32 expiresInSeconds = 120) : Object` |
 | Tell | [PipeModule](./PipeModule.md) | `Tell(String name, String goalName, Dictionary<String, Object> parameters = null, Boolean withoutIdentity = False, Int32 timeoutInSeconds = 60) : Object` |
@@ -618,7 +619,7 @@ the column spells out the ambiguous ones.
 
 ## Gaps
 
-6 modules and 246 of 539 methods carry no
+6 modules and 246 of 540 methods carry no
 `[Description]`, so the builder has nothing but the name to match a step against. Those are the
 ones the llm guesses at, and the ones worth writing first.
 
