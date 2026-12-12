@@ -555,6 +555,7 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 			if (answered?.Value<bool>() != true) throw new RendererException("That request is no longer waiting for an answer");
 		}
 
+		public async Task<List<ViewState>> ListViews() => (await Host("list"))!.ToObject<List<ViewState>>()!;
 		public Task ClearData(string view) => Host("clear", view);
 		public Task CloseView(string view) => Host("close", view);
 

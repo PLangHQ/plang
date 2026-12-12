@@ -27,6 +27,8 @@ namespace PLang.Modules.WebViewModule
 		internal const string KeepAliveKind = "Screen";
 
 		public IRenderer Renderer { get; }
+		/// <summary>The page the screen was opened with, as the step named it.</summary>
+		public string Page { get; init; } = "";
 		public bool IsClosed => closed == 1;
 
 		public Screen(IRenderer renderer, ScreenGoals goals, KeepAliveRegistry registry, ILogger logger)

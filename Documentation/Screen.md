@@ -89,6 +89,19 @@ fake camera: the requests arrive; the real camera, the real microphone and a pos
 Write `[webview]` in front of `allow` and `refuse`: `- [webview] refuse %!request%`, `- [webview] allow %!request%`,
 `- [webview] refuse %!window%`. Without it the builder may pick another module, because `refuse` and `allow` are common words.
 
+## The screen as a value
+
+```plang
+- open screen "ui/screen.html", write to %!app.desktop%
+- take screenshot of %!app.desktop%, write to %png%
+- run script "document.title" on %!app.desktop%, write to %title%
+- list views of %!app.desktop%, write to %views%
+- close %!app.desktop%
+```
+
+`open screen` gives the screen: `%!app.desktop.Page%` and `%!app.desktop.IsOpen%`. Each view in `list views` has Name, Url,
+Title, CanGoBack and CanGoForward. A step that names no screen ("the screen") works on the app's screen; an app has one.
+
 ## A screenshot
 
 ```plang

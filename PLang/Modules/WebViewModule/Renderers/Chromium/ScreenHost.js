@@ -130,6 +130,7 @@
 		reload: (name) => find(name).frame.reload(),
 		stop: (name) => find(name).frame.stop(),
 		focus: (name) => find(name).frame.focus(),
+		list: () => Promise.all([...views].map(([name, view]) => state(name, view))),
 		run: async (name, code) => (await find(name).frame.executeScript({ code }))[0],
 		// Where on the page a view or an element is, for a screenshot of only that.
 		area(view, element) {

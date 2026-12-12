@@ -23,34 +23,36 @@ namespace PLang.Modules.WebViewModule
 			this.programFactory = programFactory;
 		}
 
-		[Description("Opens the app's screen: a window showing the html file at page, e.g. \"ui/screen.html\", with the files in its folder. Scripts must be in files of their own, inline scripts do not run. The page calls window.plang.send(value) and the goal in onMessage gets it as %!message%. width and height are the window's size, fullScreen covers the display. runAsUser is the system user the browser runs as, needed when the app runs as root: 'run as user \"web\"'. dataFolder holds what the browser keeps between runs. browserPath is the Chromium program to use, empty for the machine's own. windowClass is the class the window manager and the taskbar know the window by (X11 WM_CLASS, Wayland app id), e.g. 'window class \"plangos\"'. title is the window's name, used until the page has a <title>; icon is a png file, the window's icon. browserArguments are command line switches added to the browser's own, e.g. ['--disable-gpu']. The app keeps running until the window is closed, then onClose is called")]
+		[Description("Opens the app's screen: a window showing the html file at page, e.g. \"ui/screen.html\", with the files in its folder. Scripts must be in files of their own, inline scripts do not run. The page calls window.plang.send(value) and the goal in onMessage gets it as %!message%. width and height are the window's size, fullScreen covers the display. runAsUser is the system user the browser runs as, needed when the app runs as root: 'run as user \"web\"'. dataFolder holds what the browser keeps between runs. browserPath is the Chromium program to use, empty for the machine's own. windowClass is the class the window manager and the taskbar know the window by (X11 WM_CLASS, Wayland app id), e.g. 'window class \"plangos\"'. title is the window's name, used until the page has a <title>; icon is a png file, the window's icon. browserArguments are command line switches added to the browser's own, e.g. ['--disable-gpu']. The app keeps running until the window is closed, then onClose is called. Returns the screen (Page, IsOpen), which later steps can name: take a screenshot of it, run script on it, list its views, close it")]
+		[PLang.Attributes.Example("open screen \"ui/screen.html\", write to %!app.desktop%", "page=\"ui/screen.html\", ReturnValues = %!app.desktop%")]
 		[PLang.Attributes.Example("open screen \"ui/screen.html\", full screen, run as user \"web\", on message call goal PageMessage, on close call goal ScreenClosed", "page=\"ui/screen.html\", fullScreen=true, runAsUser=\"web\", onMessage=PageMessage, onClose=ScreenClosed")]
 		[PLang.Attributes.Example("open screen \"ui/screen.html\", browser arguments [\"--disable-gpu\"]", "page=\"ui/screen.html\", browserArguments=[\"--disable-gpu\"]")]
 		[PLang.Attributes.Example("open screen \"ui/screen.html\", window class \"plangos\", title \"plangOS\", icon \"ui/icon.png\"", "page=\"ui/screen.html\", windowClass=\"plangos\", title=\"plangOS\", icon=\"ui/icon.png\"")]
-		public async Task<IError?> OpenScreen(string page, bool fullScreen = false, int width = 0, int height = 0,
+		public async Task<(AppScreen? Screen, IError? Error)> OpenScreen(string page, bool fullScreen = false, int width = 0, int height = 0,
 			GoalToCallInfo? onMessage = null, GoalToCallInfo? onClose = null, string? runAsUser = null, string dataFolder = "/.screen", string? browserPath = null,
 			string? windowClass = null, string? title = null, string? icon = null, List<string>? browserArguments = null)
 		{
 			await opening.WaitAsync();
 			try
 			{
-				if (CurrentScreen() != null) return null;
+				var open = CurrentScreen();
+				if (open != null) return (new AppScreen(open), null);
 
 				var pageFile = Path.GetFullPath(fileSystem.ValidatePath(GetPath(page)));
-				if (!fileSystem.File.Exists(pageFile)) return new ProgramError($"There is no file {page} ({pageFile})", goalStep, function, Key: "FileNotFound", StatusCode: 404);
+				if (!fileSystem.File.Exists(pageFile)) return (null, new ProgramError($"There is no file {page} ({pageFile})", goalStep, function, Key: "FileNotFound", StatusCode: 404));
 
 				string? iconFile = null;
 				if (!string.IsNullOrEmpty(icon))
 				{
 					iconFile = Path.GetFullPath(fileSystem.ValidatePath(GetPath(icon)));
-					if (!fileSystem.File.Exists(iconFile)) return new ProgramError($"There is no file {icon} ({iconFile})", goalStep, function, Key: "FileNotFound", StatusCode: 404);
+					if (!fileSystem.File.Exists(iconFile)) return (null, new ProgramError($"There is no file {icon} ({iconFile})", goalStep, function, Key: "FileNotFound", StatusCode: 404));
 				}
 
 				var data = Path.GetFullPath(fileSystem.ValidatePath(GetPath(dataFolder)));
 				fileSystem.Directory.CreateDirectory(data);
 
 				var root = IncomingCall.RootEngine(engine);
-				var screen = new Screen(new ChromiumRenderer(fileSystem, logger), new ScreenGoals(Event(onMessage), Event(onClose)), root.KeepAliveRegistry, logger);
+				var screen = new Screen(new ChromiumRenderer(fileSystem, logger), new ScreenGoals(Event(onMessage), Event(onClose)), root.KeepAliveRegistry, logger) { Page = page };
 				try
 				{
 					var executable = string.IsNullOrEmpty(browserPath) ? null : Path.GetFullPath(GetPath(browserPath));
@@ -60,12 +62,12 @@ namespace PLang.Modules.WebViewModule
 				{
 					await screen.Renderer.DisposeAsync();
 					if (ex is not (RendererException or TimeoutException)) throw;
-					return new ProgramError(ex.Message, goalStep, function, Key: "ScreenNotOpened");
+					return (null, new ProgramError(ex.Message, goalStep, function, Key: "ScreenNotOpened"));
 				}
 
 				root.KeepAliveRegistry.Add(Screen.KeepAliveKind, page, screen);
 				root.GetAppContext().AddOrReplace(ScreenKey, screen);
-				return null;
+				return (new AppScreen(screen), null);
 			}
 			finally
 			{
@@ -133,11 +135,22 @@ namespace PLang.Modules.WebViewModule
 		}
 
 		[Description("Runs javascript on the screen's page, or inside the view named view, and returns what it returns. e.g. 'run script \"document.title\" in view \"tab1\", write to %title%', 'run script \"showChat()\" on the screen'")]
-		public async Task<(object? Result, IError? Error)> RunScreenScript(string script, string? view = null)
+		public async Task<(object? Result, IError? Error)> RunScreenScript(string script, string? view = null,
+			[Description("The screen `open screen` wrote, e.g. %!app.desktop%. null for the app's screen")] object? screen = null)
 		{
 			JToken? result = null;
-			var error = await OnScreen(async s => result = await s.Renderer.Run(string.IsNullOrEmpty(view) ? null : view, script));
+			var error = await OnScreen(async s => result = await s.Renderer.Run(string.IsNullOrEmpty(view) ? null : view, script), screen);
 			return (result is JValue value ? value.Value : result, error);
+		}
+
+		[Description("The views open on the screen, each with Name, Url, Title, CanGoBack and CanGoForward, as %!view%")]
+		[PLang.Attributes.Example("list views of %!app.desktop%, write to %views%", "screen=\"%!app.desktop%\", ReturnValues = %views%")]
+		public async Task<(List<ViewState>? Views, IError? Error)> ListViews(
+			[Description("The screen `open screen` wrote, e.g. %!app.desktop%. null for the app's screen")] object? screen = null)
+		{
+			List<ViewState>? views = null;
+			var error = await OnScreen(async s => views = await s.Renderer.ListViews(), screen);
+			return (views, error);
 		}
 
 		[Description("Records the machine's camera, microphone or both (kind: camera, microphone or both) and streams it to the goal in onChunk, a part every chunkMilliseconds (default 250). The goal gets %!chunk%: Kind, MimeType, Index (from 0), Data (base64) and IsLast (the end, with no data); the parts in order make the file (webm). The recording runs until `stop recording`, or the screen closes. The first use asks the person for the device through the browser, the screen's page is allowed by the app")]
@@ -164,22 +177,27 @@ namespace PLang.Modules.WebViewModule
 		[PLang.Attributes.Example("take screenshot of the screen, write to %png%", "")]
 		[PLang.Attributes.Example("take screenshot of element \"#w-bot\" on the screen, write to %png%", "element=\"#w-bot\"")]
 		[PLang.Attributes.Example("take screenshot of view \"a\", write to %png%", "view=\"a\"")]
-		public async Task<(byte[]? Png, IError? Error)> TakeScreenshot(string? view = null, string? element = null)
+		[PLang.Attributes.Example("take screenshot of %!app.desktop%, write to %png%", "screen=\"%!app.desktop%\"")]
+		public async Task<(byte[]? Png, IError? Error)> TakeScreenshot(string? view = null, string? element = null,
+			[Description("The screen `open screen` wrote, e.g. %!app.desktop%. null for the app's screen")] object? screen = null)
 		{
 			if (!string.IsNullOrEmpty(view) && !string.IsNullOrEmpty(element)) return (null, new ProgramError("A screenshot is of a view or of an element, not both", goalStep, function, Key: "InvalidScreenshot"));
 
 			byte[]? png = null;
-			var error = await OnScreen(async s => png = await s.Renderer.Screenshot(string.IsNullOrEmpty(view) ? null : view, string.IsNullOrEmpty(element) ? null : element));
+			var error = await OnScreen(async s => png = await s.Renderer.Screenshot(string.IsNullOrEmpty(view) ? null : view, string.IsNullOrEmpty(element) ? null : element), screen);
 			return (png, error);
 		}
 
 		[Description("Closes the app's screen and its views")]
-		public async Task<IError?> CloseScreen()
+		public async Task<IError?> CloseScreen([Description("The screen `open screen` wrote, e.g. %!app.desktop%. null for the app's screen")] object? screen = null)
 		{
-			var screen = CurrentScreen();
-			if (screen != null) await screen.Close();
+			var target = screen is AppScreen handle ? handle.Screen : screen == null ? CurrentScreen() : null;
+			if (target == null && screen != null) return NotAScreen();
+			if (target != null && !target.IsClosed) await target.Close();
 			return null;
 		}
+
+		private ProgramError NotAScreen() => new("That is not a screen. A screen is what `open screen ..., write to %screen%` wrote", goalStep, function, Key: "NotAScreen");
 
 		private Screen? CurrentScreen()
 		{
@@ -192,9 +210,10 @@ namespace PLang.Modules.WebViewModule
 			return goal == null ? null : new EventGoal(goal, programFactory.GetProgram<CallGoalModule.Program>(goalStep));
 		}
 
-		private async Task<IError?> OnScreen(Func<Screen, Task> action)
+		private async Task<IError?> OnScreen(Func<Screen, Task> action, object? named = null)
 		{
-			var screen = CurrentScreen();
+			if (named != null && named is not AppScreen) return NotAScreen();
+			var screen = named is AppScreen handle ? (handle.IsOpen ? handle.Screen : null) : CurrentScreen();
 			if (screen == null) return new ProgramError("The screen is not open", goalStep, function, Key: "NoScreen", FixSuggestion: "Open it first, e.g. `- open screen \"ui/screen.html\"`");
 
 			try
