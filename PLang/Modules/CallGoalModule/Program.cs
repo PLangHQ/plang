@@ -59,6 +59,14 @@ namespace PLang.Modules.CallGoalModule
 
 		}
 
+		/// <summary>Calls the goal of an event with variables of its own: events come close together and run side by side.</summary>
+		internal async Task<IError?> RunEventGoal(GoalToCallInfo goalInfo)
+		{
+			string path = (goal != null) ? goal.RelativeAppStartupFolderPath : "/";
+			var result = await pseudoRuntime.RunGoal(engine, contextAccessor, path, goalInfo, goal, isolated: true, ownVariables: true);
+			return result.Error is Return ? null : result.Error;
+		}
+
 		/*
 		private void ValidateAppInstall(string goalToRun)
 		{

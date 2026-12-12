@@ -137,10 +137,10 @@ namespace PLang.Modules.WebViewModule
 			foreach (var value in values) parameters[value.Key] = value.Value;
 
 			var call = new GoalToCallInfo(goal.Goal.Name, parameters) { Path = goal.Goal.Path };
-			var result = await goal.Caller.RunGoal(call, isolated: true);
-			if (result.Error != null)
+			var error = await goal.Caller.RunEventGoal(call);
+			if (error != null)
 			{
-				logger.LogError("Screen event goal {Goal} failed, {Key}: {Message}\n{Error}", goal.Goal.Name, result.Error.Key, result.Error.Message, result.Error.ToString());
+				logger.LogError("Screen event goal {Goal} failed, {Key}: {Message}\n{Error}", goal.Goal.Name, error.Key, error.Message, error.ToString());
 			}
 		}
 

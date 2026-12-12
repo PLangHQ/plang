@@ -32,7 +32,7 @@ namespace PLang.Runtime
 			Goal? callingGoal = null, bool waitForExecution = true,
 			long delayWhenNotWaitingInMilliseconds = 50, uint waitForXMillisecondsBeforeRunningGoal = 0, int indent = 0,
 			bool keepMemoryStackOnAsync = false, bool isolated = false, bool disableOsGoals = false, RuntimeEvent? runtimeEvent = null,
-			string keepAliveKind = KeepAliveRegistry.DontWait);
+			string keepAliveKind = KeepAliveRegistry.DontWait, bool ownVariables = false);
 	}
 
 	public class PseudoRuntime : IPseudoRuntime
@@ -53,7 +53,7 @@ namespace PLang.Runtime
 						bool waitForExecution = true, long delayWhenNotWaitingInMilliseconds = 50,
 						uint waitForXMillisecondsBeforeRunningGoal = 0, int indent = 0,
 						bool keepMemoryStackOnAsync = false, bool isolated = false, bool disableOsGoals = false, RuntimeEvent? runtimeEvent = null,
-						string keepAliveKind = KeepAliveRegistry.DontWait)
+						string keepAliveKind = KeepAliveRegistry.DontWait, bool ownVariables = false)
 		{
 
 			Stopwatch stopwatch = Stopwatch.StartNew();
@@ -118,6 +118,19 @@ namespace PLang.Runtime
 				if (callingGoal.ParentGoal == null || !callingGoal.ParentGoal.RelativePrPath.Equals(goalToRun.RelativePrPath))
 				{
 					goalToRun.ParentGoal = callingGoal;
+				}
+
+				if (ownVariables)
+				{
+					// A goal an event calls while others may be running: it gets a copy of the variables, so what one call is
+					// given (%!message%) and sets is not overwritten by the next. This method's own flow only sees the change.
+					var ownMemory = MemoryStack.New(runtimeEngine.Container, runtimeEngine);
+					CopyVariables(context.MemoryStack, ownMemory);
+					context = context.Clone(ownMemory, runtimeEngine);
+					// The frame the call's "!" variables are put in.
+					context.CallStack.EnterGoal(callingGoal);
+					contextAccessor.Current = context;
+					runtimeEngine.Container.GetInstance<IMemoryStackAccessor>().Current = ownMemory;
 				}
 
 				var memoryStack = context.MemoryStack;
