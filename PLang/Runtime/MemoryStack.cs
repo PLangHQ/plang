@@ -605,7 +605,7 @@ namespace PLang.Runtime
 			return new ObjectValue(keyPath.VariableName, contextObject.Value, type, null, true);
 		}
 
-		private static readonly string[] PredefinedNames = ["identity", "signature", ReservedKeywords.MyIdentity];
+		private static readonly string[] PredefinedNames = ["identity", ReservedKeywords.MyIdentity];
 
 		/// <summary>The variables that answer with a value of the call itself, whatever else is stored under the name.</summary>
 		public static bool IsPredefined(string name) => PredefinedNames.Any(p => p.Equals(name, StringComparison.OrdinalIgnoreCase));
@@ -616,7 +616,8 @@ namespace PLang.Runtime
 
 			object? value;
 			if (keyPath.VariableName.Equals("identity", StringComparison.OrdinalIgnoreCase)) value = RunOrigin.Identity(context, MyIdentity);
-			else if (keyPath.VariableName.Equals("signature", StringComparison.OrdinalIgnoreCase)) value = context.SignedMessage;
+			// %!signature% is the signature of the call. Without a signed call it is what was stored under the name.
+			else if (keyPath.VariableName.Equals(ReservedKeywords.Signature, StringComparison.OrdinalIgnoreCase) && context.SignedMessage != null) value = context.SignedMessage;
 			// The app's own identity as the public key text it signs with, the same form %Identity% has for a caller,
 			// so `%Identity% == %MyIdentity%` compares directly. `get my identity` gives the whole identity.
 			else if (keyPath.VariableName.Equals(ReservedKeywords.MyIdentity, StringComparison.OrdinalIgnoreCase)) value = MyIdentity();

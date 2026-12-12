@@ -290,7 +290,7 @@ Builder will continue on other steps but not this one ({step.Text.MaxLength(30, 
 		}
 
 		// The variable names a step writes to: what it returns into, what `set` assigns and what a goal call passes. A name
-		// with a path (%signature.name%) counts as its root.
+		// with a path (%identity.name%) counts as its root.
 		public static IEnumerable<string> WrittenNames(GoalStep step, IGenericFunction function)
 		{
 			var names = new List<string?>();

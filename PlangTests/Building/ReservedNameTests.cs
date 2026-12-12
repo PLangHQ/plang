@@ -22,9 +22,9 @@ namespace PLangTests.Building
 		[TestMethod]
 		public void SettingReturningAndPassingAReservedNameIsFound()
 		{
-			Assert.IsTrue(Reserved("PLang.Modules.VariableModule", "SetStringVariable", [new("System.String", "key", "%signature%")]));
+			Assert.IsTrue(Reserved("PLang.Modules.VariableModule", "SetStringVariable", [new("System.String", "key", "%MyIdentity%")]));
 			Assert.IsTrue(Reserved("PLang.Modules.DbModule", "Select", [], [new("object", "%Identity%")]));
-			var goal = JObject.FromObject(new { Name = "Handle", Parameters = new Dictionary<string, object> { { "signature.name", "%x%" } } });
+			var goal = JObject.FromObject(new { Name = "Handle", Parameters = new Dictionary<string, object> { { "identity.name", "%x%" } } });
 			Assert.IsTrue(Reserved("PLang.Modules.CallGoalModule", "RunGoal", [new(typeof(GoalToCallInfo).FullName!, "goalInfo", goal)]));
 		}
 
@@ -32,7 +32,7 @@ namespace PLangTests.Building
 		public void ReadingAReservedNameIsNot()
 		{
 			Assert.IsFalse(Reserved("PLang.Modules.VariableModule", "SetStringVariable", [new("System.String", "key", "%user%"), new("System.String", "value", "%Identity%")]));
-			var goal = JObject.FromObject(new { Name = "Handle", Parameters = new Dictionary<string, object> { { "user", "%signature%" } } });
+			var goal = JObject.FromObject(new { Name = "Handle", Parameters = new Dictionary<string, object> { { "user", "%Identity%" } } });
 			Assert.IsFalse(Reserved("PLang.Modules.CallGoalModule", "RunGoal", [new(typeof(GoalToCallInfo).FullName!, "goalInfo", goal)]));
 		}
 	}

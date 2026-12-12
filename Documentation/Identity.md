@@ -33,6 +33,9 @@ Web services don't need to store your email or password. They don't need your na
 
 For developers, plang's built-in `%Identity%` simplifies user authentication.
 
+In a request to the webserver that is signed, `%!signature%` is the whole signature of the call (`%!signature.identity%`,
+`%!signature.created%`, …). `%signature%` without the `!` is a variable like any other.
+
 There's no need to manage keys or complex processes; plang handles everything, allowing developers to focus on building their application's core functionalities.
 
 You no longer need to think about:
