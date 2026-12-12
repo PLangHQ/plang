@@ -278,8 +278,40 @@ Builder will continue on other steps but not this one ({step.Text.MaxLength(30, 
 			
 			(instruction, var error) = await ValidateGoalToCall(step, instruction);
 			if (error != null) return (instruction, error);
-			
+
+			var reserved = WrittenNames(step, instruction.Function).FirstOrDefault(PLang.Runtime.MemoryStack.IsPredefined);
+			if (reserved != null)
+			{
+				return (instruction, new InstructionBuilderError($"%{reserved}% holds the {reserved.ToLowerInvariant()} of the call and can only be read, a step cannot set it or pass it as a parameter. Use another name, e.g. %user%.",
+					step, step.Instruction, Key: "ReservedVariable", Retry: false));
+			}
+
 			return (instruction, null);
+		}
+
+		// The variable names a step writes to: what it returns into, what `set` assigns and what a goal call passes. A name
+		// with a path (%signature.name%) counts as its root.
+		public static IEnumerable<string> WrittenNames(GoalStep step, IGenericFunction function)
+		{
+			var names = new List<string?>();
+			names.AddRange(function.ReturnValues?.Select(r => r.VariableName) ?? []);
+
+			foreach (var parameter in function.Parameters ?? [])
+			{
+				var value = parameter.Value is JToken token ? token : (parameter.Value == null || parameter.Value is string ? null : JToken.FromObject(parameter.Value));
+				if (step.ModuleType == "PLang.Modules.VariableModule" && function.Name.StartsWith("Set", StringComparison.Ordinal))
+				{
+					if (parameter.Name is "key" or "variableName") names.Add(parameter.Value?.ToString());
+					if (parameter.Name == "keyValues" && value is JObject keyValues) names.AddRange(keyValues.Properties().Select(p => p.Name));
+				}
+				if (parameter.Type.EndsWith("GoalToCallInfo") && value is JObject goal
+					&& goal.GetValue("Parameters", StringComparison.OrdinalIgnoreCase) is JObject passed)
+				{
+					names.AddRange(passed.Properties().Select(p => p.Name));
+				}
+			}
+
+			return names.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n!.Trim().Trim('%').Split('.', '[')[0]);
 		}
 		public bool HasNoValidation()
 		{
