@@ -24,7 +24,8 @@ namespace PLang.Services.Typesafe
 		// leaves the sockets in TIME_WAIT, which a parallel build would run into.
 		private static readonly HttpClient httpClient = new() { Timeout = TimeSpan.FromMinutes(2) };
 
-		private const string Url = "https://api.typesafe.ai/v1/systemone";
+		private const string DefaultUrl = "https://api.typesafe.ai/v1/systemone";
+		private const string UrlSettingKey = "TypeSafeUrl";
 		private const string Model = "jev-latest";
 		private const string SettingKey = "TypeSafeApiKey";
 
@@ -32,6 +33,15 @@ namespace PLang.Services.Typesafe
 		{
 			this.settings = settings;
 			this.logger = logger;
+		}
+
+		// The address is %Settings.TypeSafeUrl%, the app's or else the machine's; Typesafe's own when neither has one. A service
+		// that answers in Typesafe's format can be put there.
+		private string GetUrl()
+		{
+			var url = settings.GetOrDefault<string>(typeof(PLang.Services.SettingsService.Settings), UrlSettingKey, "");
+			if (string.IsNullOrWhiteSpace(url)) url = settings.GetOrDefault<string>(this.GetType(), UrlSettingKey, "");
+			return string.IsNullOrWhiteSpace(url) ? DefaultUrl : url.Trim();
 		}
 
 		// The key is %Settings.TypeSafeApiKey%, the app's or else the machine's.
@@ -126,7 +136,7 @@ namespace PLang.Services.Typesafe
 			{
 				if (attempt > 0) await Task.Delay(TimeSpan.FromSeconds(Math.Pow(2, attempt)));
 
-				using var request = new HttpRequestMessage(HttpMethod.Post, Url);
+				using var request = new HttpRequestMessage(HttpMethod.Post, GetUrl());
 				request.Headers.UserAgent.ParseAdd("plang v0.1");
 				request.Headers.Add("Authorization", $"Bearer {key}");
 				request.Content = new StringContent(json, Encoding.UTF8, "application/json");
