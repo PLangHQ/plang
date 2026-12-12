@@ -52,7 +52,9 @@ The C# code is this:
 			if (lowestException.GetType().Namespace != null && lowestException.GetType().Namespace.StartsWith("PLang.Exceptions")) { throw lowestException; }
 
 			var inner = ex.InnerException ?? ex;
-			var match = Regex.Match(inner.StackTrace, "cs:line (?<LineNr>[0-9]+)");
+			// The code is invoked through reflection, so what it threw is the inner exception, and that is what is said.
+			if (ex.InnerException != null) message = $"{inner.GetType().Name}: {inner.Message}";
+			var match = Regex.Match(inner.StackTrace ?? "", "cs:line (?<LineNr>[0-9]+)");
 			if (!match.Success) return message;
 
 			var strLineNr = match.Groups["LineNr"].Value;

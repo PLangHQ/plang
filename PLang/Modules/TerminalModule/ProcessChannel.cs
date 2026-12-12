@@ -39,6 +39,9 @@ namespace PLang.Modules.TerminalModule
 		public Func<string, string, Task<(string? Identity, string? Error)>>? Verify { get; set; }
 
 		/// <param name="send">Writes one line to the other side.</param>
+		/// <summary>True on the channel to the app that started this one.</summary>
+		public bool TellsWhereItFailed { get; init; }
+
 		public ProcessChannel(Func<string, Task> send)
 		{
 			this.send = send;
@@ -93,7 +96,7 @@ namespace PLang.Modules.TerminalModule
 				else
 				{
 					var (value, error) = await OnRequest(new ChannelRequest(goalName, parameters, identity));
-					if (error != null) Failed(answer, error.Message, error.Key, error.StatusCode, (error as Error)?.Properties);
+					if (error != null) Failed(answer, error.Message, error.Key, error.StatusCode, TellsWhereItFailed ? WithPlace(error) : (error as Error)?.Properties);
 					else answer["result"] = value == null ? JValue.CreateNull() : JToken.FromObject(value);
 				}
 			}
@@ -128,6 +131,24 @@ namespace PLang.Modules.TerminalModule
 			if (error != null || string.IsNullOrWhiteSpace(identity)) return (null, null, "Declined: " + (error ?? "the call has no identity"));
 			try { return (JObject.Parse(payload), identity, null); }
 			catch (JsonException) { return (null, null, "Declined: the payload is not json"); }
+		}
+
+		/// <summary>
+		/// The error's properties and where it happened: %!error.Properties.FailedGoal%, FailedFile, FailedLine and FailedStep
+		/// in the app that called. Only told to the app that started this one.
+		/// </summary>
+		private static Dictionary<string, object?>? WithPlace(IError error)
+		{
+			var step = error.Step;
+			var goal = error.Goal ?? step?.Goal;
+			if (step == null && goal == null) return (error as Error)?.Properties;
+
+			var properties = new Dictionary<string, object?>((error as Error)?.Properties ?? new());
+			properties.TryAdd("FailedGoal", goal?.GoalName);
+			properties.TryAdd("FailedFile", goal?.RelativeGoalPath);
+			properties.TryAdd("FailedLine", step?.LineNumber);
+			properties.TryAdd("FailedStep", step?.Text);
+			return properties;
 		}
 
 		private static void Failed(JObject answer, string message, string? key, int status, Dictionary<string, object?>? properties = null)

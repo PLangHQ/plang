@@ -123,6 +123,9 @@ Status
   it, as in iroh and on a named pipe: the gate and the goal that runs get the caller's identity as `%Identity%`
   (the parent's identity in the child, the child's in the parent). An unsigned or wrongly signed line is declined
   (401) and no goal runs.
+- When a goal fails in the child, the parent's error has the child's message and key, and where it happened:
+  `%!error.Properties.FailedGoal%`, `FailedFile`, `FailedLine` and `FailedStep`. `%!error.Step%` is the parent's own step.
+  A child that calls the parent is not told where the parent failed.
 - A goal run for a call cannot ask the user for file access: a step that needs a path the app has no access to fails
   with `FileAccessNotGranted` (403), which the caller gets back. Give the access in the Start goal.
 - The goal runs in the app that is running, so its variables stay between calls. Calls run at the same time.

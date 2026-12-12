@@ -134,7 +134,7 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 			// An app that runs inside the app that started it talks to it directly.
 			if (state.SendToParent != null)
 			{
-				var direct = new ProcessChannel(state.SendToParent);
+				var direct = new ProcessChannel(state.SendToParent) { TellsWhereItFailed = true };
 				SignWithIdentity(direct);
 				state.ParentChannel = direct;
 				// The app lives until the app that started it stops it.
@@ -144,7 +144,7 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 			}
 
 			var output = Console.Out;
-			var channel = new ProcessChannel(line => { lock (output) output.WriteLine(line); return Task.CompletedTask; });
+			var channel = new ProcessChannel(line => { lock (output) output.WriteLine(line); return Task.CompletedTask; }) { TellsWhereItFailed = true };
 			SignWithIdentity(channel);
 			state.ParentChannel = channel;
 
