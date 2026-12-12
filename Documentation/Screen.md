@@ -50,6 +50,10 @@ The page talks to the app with `window.plang.send(value)`, the goal of `on messa
 page in a view has no way to the app. A view runs in a browser process of its own, as a top-level page with no parent and no
 opener, so `window.plang` is not defined in it and it cannot reach your page; the runtime listens to the screen's page only.
 
+Each call of an event goal of the screen (`on message`, `on request`, `on close` and the others) has its own copy of the
+variables, so events that come close together do not overwrite each other. A variable the event goal sets is not seen by
+other calls or by the goal that opened the screen; keep what must be shared in the database or a setting.
+
 ## Views
 
 | Step | |
