@@ -131,6 +131,14 @@
 		stop: (name) => find(name).frame.stop(),
 		focus: (name) => find(name).frame.focus(),
 		run: async (name, code) => (await find(name).frame.executeScript({ code }))[0],
+		// Where on the page a view or an element is, for a screenshot of only that.
+		area(view, element) {
+			const target = view ? find(view).frame : document.querySelector(element);
+			if (!target) throw new Error(`There is no element ${element} on the screen`);
+			const box = target.getBoundingClientRect();
+			if (box.width < 1 || box.height < 1) throw new Error(`${view ? `The view ${view}` : element} is not visible on the screen`);
+			return { x: box.x + window.scrollX, y: box.y + window.scrollY, width: box.width, height: box.height };
+		},
 		answer(id, allow, text) {
 			const request = pending.get(id);
 			if (!request) return false;

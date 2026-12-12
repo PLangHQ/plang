@@ -518,6 +518,20 @@ namespace PLang.Modules.WebViewModule.Renderers.Chromium
 		}
 		public Task StopRecording() => Host("stopRecording");
 
+		public async Task<byte[]> Screenshot(string? view, string? element)
+		{
+			if (browser == null) throw new RendererException("The screen is closed");
+
+			JObject? clip = null;
+			if (view != null || element != null)
+			{
+				clip = (JObject)(await Host("area", view, element))!;
+				clip["scale"] = 1;
+			}
+			var shot = await browser.Send("Page.captureScreenshot", clip == null ? new { format = "png" } : (object)new { format = "png", clip }, session);
+			return Convert.FromBase64String(shot["data"]!.ToString());
+		}
+
 		public Task<JToken?> Run(string? view, string script)
 			=> view == null ? Evaluate(script) : Host("run", view, script);
 

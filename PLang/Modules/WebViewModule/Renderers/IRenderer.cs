@@ -75,6 +75,8 @@ namespace PLang.Modules.WebViewModule.Renderers
 		/// <summary>Records the camera, the microphone or both (kind camera|microphone|both); a chunk of it is raised every chunkMilliseconds.</summary>
 		Task StartRecording(string kind, int chunkMilliseconds);
 		Task StopRecording();
+		/// <summary>A png of what the screen shows, views included: all of it, or only a view or an element of the screen's page.</summary>
+		Task<byte[]> Screenshot(string? view, string? element);
 		Task ClearData(string view);
 		Task CloseView(string view);
 		Task Close();

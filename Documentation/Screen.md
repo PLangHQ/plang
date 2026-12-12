@@ -89,6 +89,18 @@ fake camera: the requests arrive; the real camera, the real microphone and a pos
 Write `[webview]` in front of `allow` and `refuse`: `- [webview] refuse %!request%`, `- [webview] allow %!request%`,
 `- [webview] refuse %!window%`. Without it the builder may pick another module, because `refuse` and `allow` are common words.
 
+## A screenshot
+
+```plang
+- take screenshot of the screen, write to %png%
+- take screenshot of view "a", write to %view%
+- take screenshot of element "#w-bot" on the screen, write to %part%
+- write %png% to file "screen.png"
+```
+
+The result is the bytes of a png of what the screen shows, the web pages in its views included. A view or an element that
+is not visible is an error. It is taken by the app through the browser's own pipe; the browser has no debugging port.
+
 ## The browser's own switches
 
 `open screen "ui/screen.html", browser arguments ["--disable-gpu"]` adds command line switches to the ones the runtime starts

@@ -160,6 +160,19 @@ namespace PLang.Modules.WebViewModule
 		[Description("Stops the recording of the camera and microphone. The goal of the recording gets a last chunk (IsLast)")]
 		public Task<IError?> StopRecording() => OnScreen(s => s.Renderer.StopRecording());
 
+		[Description("Takes a screenshot of the screen, what its views show included, and returns it as png bytes. view: only that view. element: only that element of the screen's page (css selector)")]
+		[PLang.Attributes.Example("take screenshot of the screen, write to %png%", "")]
+		[PLang.Attributes.Example("take screenshot of element \"#w-bot\" on the screen, write to %png%", "element=\"#w-bot\"")]
+		[PLang.Attributes.Example("take screenshot of view \"a\", write to %png%", "view=\"a\"")]
+		public async Task<(byte[]? Png, IError? Error)> TakeScreenshot(string? view = null, string? element = null)
+		{
+			if (!string.IsNullOrEmpty(view) && !string.IsNullOrEmpty(element)) return (null, new ProgramError("A screenshot is of a view or of an element, not both", goalStep, function, Key: "InvalidScreenshot"));
+
+			byte[]? png = null;
+			var error = await OnScreen(async s => png = await s.Renderer.Screenshot(string.IsNullOrEmpty(view) ? null : view, string.IsNullOrEmpty(element) ? null : element));
+			return (png, error);
+		}
+
 		[Description("Closes the app's screen and its views")]
 		public async Task<IError?> CloseScreen()
 		{
