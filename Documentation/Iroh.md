@@ -29,6 +29,9 @@ Allow
 
 Listening keeps the app running. `on incoming` is required. A command that is not signed, or whose signature is wrong, is declined before your goal is called. The goal gets `%Identity%` (the signer), `%request%` (`%request.goal%`, `%request.parameters%` and `%request.files%`, a list of `{name, size}`), `%EndpointId%` and `%peer%`. When it throws an error the command is declined, otherwise the requested goal runs with `%Identity%` as a parameter and what it returns goes back to the sender.
 
+A sender sets only variables of the call, never a setting or a system variable: a parameter named `Settings.…` or `!…` is
+not set (it is still in `%request.parameters%`). A command that sends the same name twice, e.g. `seq` and `SEQ`, is declined.
+
 ## Connect and tell
 
 A connection is kept by the runtime under the peer's key (its endpoint id), not by the goal that made it. Any goal can use it: a scheduled run, a request, an event. Tell the peer by its key, and connect when the tell says there is no connection:

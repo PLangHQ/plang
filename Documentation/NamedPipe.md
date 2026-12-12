@@ -27,6 +27,10 @@ Add
 `%Identity%` (who signed the call) and `%request%` (`%request.goal%` and `%request.parameters%`) and declines by throwing an error; otherwise the
 goal runs with the parameters and `%Identity%`. Calls run at the same time.
 
+A caller sets only variables of the call, never a setting or a system variable: a parameter named `Settings.…` or `!…` is
+not set (it is still in `%request.parameters%`). A call that sends the same name twice, e.g. `seq` and `SEQ`, is declined.
+The same holds for calls over iroh and from an app started with `start process`.
+
 A call must be signed. An unsigned call is declined (401), and so is a signed one that was made for another pipe or that
 was sent before (its nonce is used once).
 

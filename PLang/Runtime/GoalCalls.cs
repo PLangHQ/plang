@@ -46,6 +46,13 @@ namespace PLang.Runtime
 		public static async Task<IError?> Gate(GoalCallScope scope, GoalToCallInfo onIncoming, string goal, Dictionary<string, object?> parameters,
 			Dictionary<string, object?>? gateParameters = null, Dictionary<string, object?>? requestExtras = null)
 		{
+			// Names are case-insensitive: with `seq` and `SEQ` both sent, the gate would check one and the goal get the other.
+			var twice = parameters.Keys.GroupBy(VariableHelper.Clean, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1);
+			if (twice != null)
+			{
+				return new ProgramError($"Declined: the parameter {twice.Key} is sent more than once", scope.CallingStep, null, Key: "DuplicateParameter", StatusCode: 403);
+			}
+
 			var request = new Dictionary<string, object?> { ["goal"] = goal, ["parameters"] = new Dictionary<string, object?>(parameters) };
 			foreach (var (key, value) in requestExtras ?? []) request[key] = value;
 
@@ -63,11 +70,22 @@ namespace PLang.Runtime
 			return null;
 		}
 
+		/// <summary>
+		/// Whether a parameter another program sent becomes a variable of the goal. A caller sets only variables of the call:
+		/// not a setting (%Settings.x% is written to the database) and not a system variable (%!x%, the environment's %!env.x%
+		/// among them). What is left out stays readable in %request.parameters% of the gate.
+		/// </summary>
+		public static bool IsCallerVariable(string name)
+		{
+			var root = VariableHelper.Clean(name).Trim().Split('.', '[')[0].Trim();
+			return !root.StartsWith('!') && !root.Equals("Settings", StringComparison.OrdinalIgnoreCase);
+		}
+
 		/// <summary>Runs the requested goal with the parameters and %Identity%. What it returns is the value.</summary>
 		public static async Task<(object? Value, IError? Error)> Run(GoalCallScope scope, string goal, Dictionary<string, object?> parameters,
 			Dictionary<string, object?>? extraParameters = null)
 		{
-			var goalParameters = new Dictionary<string, object?>(parameters);
+			var goalParameters = parameters.Where(p => IsCallerVariable(p.Key)).ToDictionary(p => p.Key, p => p.Value);
 			foreach (var (key, value) in extraParameters ?? []) goalParameters[key] = value;
 
 			// The requested goal is the first of its run; not the gate, whose errors always decline.
