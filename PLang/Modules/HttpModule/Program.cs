@@ -604,8 +604,10 @@ namespace PLang.Modules.HttpModule
 					return (bytes, null, properties);
 				}
 
-				// The charset of the Content-Type header, else UTF-8 when the bytes are valid UTF-8, and only otherwise a guess
-				var decoded = ResponseDecoder.Decode(bytes, response.Content.Headers.ContentType?.CharSet);
+				// The encoding the step asks for, else the charset of the Content-Type header, else UTF-8 when the bytes are valid
+				// UTF-8, and only otherwise a guess. utf-8 is what a step that names none holds, so it asks for nothing.
+				var asked = ResponseDecoder.GetEncoding(encoding);
+				var decoded = ResponseDecoder.Decode(bytes, asked != null && asked.CodePage != 65001 ? encoding : response.Content.Headers.ContentType?.CharSet);
 				var enc = decoded.Encoding;
 				if (decoded.Details != null)
 				{
