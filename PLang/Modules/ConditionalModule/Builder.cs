@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Newtonsoft.Json.Linq;
 using PLang.Building.Model;
 using PLang.Building.Parsers;
 using PLang.Errors.Builder;
@@ -93,7 +94,10 @@ statments like `if %!error.Handled% does NOT mean it is false
 			var message = UnnamedGoalToCall(step.Text, gf) ?? StrayNegation(step.Text, gf) ?? InvertedEquality(step.Text, gf) ?? InvertedThrow(step.Text, gf) ?? UnsupportedOperator(gf);
 			if (message != null) return (instruction, new StepBuilderError(message, step));
 
-			message = MissingCondition(step.Text, gf) ?? MissingGoalToCall(step.Text, gf);
+			message = MissingCondition(step.Text, gf) ?? LostVariable(step.Text, gf);
+			if (message != null) return (instruction, new StepBuilderError(message, step));
+
+			message = MissingGoalToCall(step.Text, gf);
 			bool hasBlock = step.NextStep != null && step.NextStep.Indent > step.Indent;
 			message ??= DroppedAction(step.Text, hasBlock, gf);
 			if (message == null) return (instruction, null);
@@ -120,6 +124,29 @@ statments like `if %!error.Handled% does NOT mean it is false
 
 			return $"The step is a condition but {gf.Name} was built without any value to check, only the goals to call, so nothing would be evaluated. " +
 				"Put the variable or value that the step compares, e.g. `if %x% is empty then call A` => IsEmpty(item: \"%x%\", goalToCallIfTrue: {Name: \"A\"}).";
+		}
+
+		/// <summary>
+		/// The step tests a %variable% and the condition method was given none: `if %x% is not true` built as
+		/// IsFalse(item: false) fires the same way whatever %x% holds. Returns the reason, or null.
+		/// </summary>
+		public static string? LostVariable(string? stepText, IGenericFunction gf)
+		{
+			if (string.IsNullOrEmpty(stepText) || string.IsNullOrEmpty(gf?.Name)) return null;
+			if (!Regex.IsMatch(stepText.TrimStart(), @"^if\b", RegexOptions.IgnoreCase)) return null;
+			if (!typeof(Program).GetMethods().Any(m => m.Name == gf.Name && m.GetParameters().Any(p => p.Name == "goalToCallIfTrue"))) return null;
+
+			var test = Regex.Split(stepText.Trim().Split('\n')[0], @"\bthen\b", RegexOptions.IgnoreCase)[0];
+			var variable = Regex.Match(test, @"%[^%\s][^%]*%");
+			if (!variable.Success) return null;
+
+			bool readsVariable = gf.Parameters?.Any(p =>
+				!p.Name.StartsWith("goalToCall", StringComparison.OrdinalIgnoreCase) && !p.Name.StartsWith("throwError", StringComparison.OrdinalIgnoreCase)
+				&& p.Value != null && JToken.FromObject(p.Value).ToString().Contains('%')) == true;
+			if (readsVariable) return null;
+
+			return $"The step tests {variable.Value} but {gf.Name} was built with constants only, so the outcome would never depend on it. " +
+				$"Put the variable as the value that is checked, e.g. `if %x% is not true` => IsFalse(item: \"%x%\").";
 		}
 
 		/// <summary>
