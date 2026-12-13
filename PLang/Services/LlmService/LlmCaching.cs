@@ -21,7 +21,7 @@ namespace PLang.Services.LlmService
 			this.logger = logger;
 		}
 
-		/// <summary>The app the cache, and the count of llm calls, belong to.</summary>
+		/// <summary>The app the cache, and the llm calls, belong to.</summary>
 		public string RootDirectory => fileSystem.RootDirectory;
 
 		public LlmCaching(IPLangFileSystem fileSystem, ISettings settings)

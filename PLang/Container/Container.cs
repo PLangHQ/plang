@@ -251,6 +251,8 @@ namespace PLang.Container
 
 
 				var eventRuntime = runtimeContainer.GetInstance<IEventRuntime>();
+				// the builder's llm calls are made with this container's services, and are told to this event runtime
+				PLang.Services.LlmService.LlmCalls.Listen(container.GetInstance<PLangAppContext>(), eventRuntime.RunLlmCallEvents);
 				return eventRuntime;
 			});
 

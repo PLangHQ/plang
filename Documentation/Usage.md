@@ -13,7 +13,7 @@ that is killed (`kill -9`, power, `stop process` on a plang app you started) los
 ## Reading them
 
 The built in datasource `plang/__usage__` holds them (since 0.1.19.211; .208-.210 called it `usage`). It is read with
-`select`, like any datasource, and cannot be written to. It has two tables, `usage` and `llm` (below). `usage`:
+`select`, like any datasource, and cannot be written to. It has one table, `usage`:
 
 | column | what |
 |---|---|
@@ -35,36 +35,13 @@ count anything twice. A step or goal still running when the app stops has been c
 - select sum(steps) as steps from usage where path like '/api/%', ds: "plang/__usage__", write to %api%
 ```
 
-## Llm calls
-
-Since 0.1.19.266. The table `llm` counts every call made to an llm service: by the app (`[llm]`, `run agent`) and by
-`plang build --usage` (the builder's own calls, the decider, retries). An answer read from the llm cache is no call.
-
-| column | what |
-|---|---|
-| `hour` | the hour, UTC |
-| `kind` | `build` or `run` |
-| `model` | the model asked |
-| `calls` | calls that were answered |
-| `input_tokens` | tokens sent, the cached ones included |
-| `cached_tokens` | the part of them the service read from its cache |
-| `output_tokens` | tokens answered |
-| `cost_micro_usd` | millionths of a dollar, from a service that tells the price |
-
-The plang llm service (llm.plang.io) tells the price but not the tokens; OpenAI, the other services and the decider tell
-the tokens but not the price.
-
-```plang
-- select kind, model, sum(calls) as calls, sum(input_tokens) as input, sum(cached_tokens) as cached, sum(output_tokens) as output from llm group by kind, model, ds: "plang/__usage__", write to %llm%
-```
-
 ## What counts
 
 - Every execution: each round of a `foreach`, each retry, and a step that ends in an error.
 - A step that is skipped (under an `if` that is not true) does not count.
 - Every step counts the same, `set` as much as a call to an LLM; `module` is kept so they can be told apart.
-- Steps and goal runs: only the app's own goals. plang's system goals are not counted, and neither is what
-  `plang build` runs. Steps that read the counts are counted too, when the app that reads them runs with `--usage`.
+- Only the app's own goals: plang's system goals and `plang build` are not counted. Steps that read the counts are
+  counted too, when the app that reads them runs with `--usage`.
 
 The file is `.db/plang/__usage__.sqlite` in the app (a `usage.sqlite` of .208-.210 is renamed to it the first time it is
 used). Whoever controls the app's files can change it: to charge someone who

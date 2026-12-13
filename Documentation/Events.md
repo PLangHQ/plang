@@ -98,6 +98,38 @@ The same holds in the runtime's `system/events/`, which applies to every app. An
 the `.goal` files to `system/events/...` and their folders from `.build/events/...` to `system/.build/events/...`. Nothing
 in `system` needs to be built again. A system binding that apps' steps should trigger says `include os`.
 
+## After each llm call
+
+Since 0.1.19.267. An event can run after every call an llm answered, to keep count of what it cost:
+
+```plang
+Events
+- after each llm call, call /events/Costs/Keep
+```
+
+In `Events.goal` it covers the running app (`[llm]` steps and `run agent`, one event per round). In
+`BuilderEvents.goal` it covers `plang build`: the builder's own calls, retries and the decider. To cover every app on a
+machine, put both bindings in the runtime's `system/events/` (see above).
+
+The event's goal gets `%llmUsage%`:
+
+| property | what |
+|---|---|
+| `Module` | who asked: `llm`, `build` or `decider` |
+| `Model` | the model asked |
+| `InputTokens` | tokens sent, the cached ones included |
+| `CachedTokens` | the part of them the service read from its cache |
+| `OutputTokens` | tokens answered |
+| `Cost` | USD, empty when the service does not tell the price |
+| `App` | the folder of the app that made the call, or that is being built |
+
+The plang llm service (llm.plang.io) tells the price but not the tokens; OpenAI, the other services and the decider tell
+the tokens but not the price. An answer read from the llm cache is no call, and neither is a request that got no answer.
+An llm call made by the event's own goals does not run the event again. An error in the event is logged and the call
+goes on.
+
+`%llmUsage%` is also set after an `[llm]` step, and during `run agent` with the run's totals so far.
+
 ## Conditional Events
 
 You can define events to run only when a specific parameter is provided at the startup of the app:

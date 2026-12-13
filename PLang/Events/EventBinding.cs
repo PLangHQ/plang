@@ -37,6 +37,9 @@ namespace PLang.Events
 		public const string StepError = "StepError";
 		public const string ModuleError = "ModuleError";
 
+		// after a call to an llm (an [llm] step, an agent, the builder or the decider)
+		public const string LlmCall = "LlmCall";
+
 	}
 
 	public record RuntimeEvent(string Id, string EventType, string EventScope, GoalToCallInfo GoalToCall, GoalStep SourceStep)

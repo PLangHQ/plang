@@ -30,10 +30,12 @@ namespace PLang.Services.Typesafe
 		private const string SettingKey = "TypeSafeApiKey";
 
 		private readonly IPLangFileSystem fileSystem;
+		private readonly PLangAppContext appContext;
 
-		public TypesafeDecider(ISettings settings, ILogger logger, IPLangFileSystem fileSystem)
+		public TypesafeDecider(ISettings settings, ILogger logger, IPLangFileSystem fileSystem, PLangAppContext appContext)
 		{
 			this.fileSystem = fileSystem;
+			this.appContext = appContext;
 			this.settings = settings;
 			this.logger = logger;
 		}
@@ -244,7 +246,8 @@ namespace PLang.Services.Typesafe
 					logger.LogDebug("Typesafe chose {Choice} for {Question} with confidence {Confidence}", choice, question.Key, confidence);
 				}
 				var usage = JObject.Parse(responseBody)["usage"];
-				PLang.Runtime.UsageCounter.Llm(fileSystem.RootDirectory, Model, usage?["input_tokens"]?.Value<long>() ?? 0, outputTokens: usage?["output_tokens"]?.Value<long>() ?? 0);
+				await PLang.Services.LlmService.LlmCalls.Made(appContext, fileSystem.RootDirectory, Model,
+					new PLang.Models.LlmUsage(usage?["input_tokens"]?.Value<long>() ?? 0, usage?["output_tokens"]?.Value<long>() ?? 0), decider: true);
 				var first = answers.Keys.FirstOrDefault();
 				if (first != null && usage != null) answers[first] = answers[first] with { InputTokens = usage["input_tokens"]?.Value<long>() ?? 0, OutputTokens = usage["output_tokens"]?.Value<long>() ?? 0 };
 				return (answers, null);

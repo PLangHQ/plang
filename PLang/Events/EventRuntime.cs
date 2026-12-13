@@ -42,6 +42,7 @@ namespace PLang.Events
 		Task<(object? Variables, IError Error)> RunOnErrorStepEvents(IError error, Goal goal, GoalStep step, bool isBuilder = false);
 		Task<(object? Variables, IError Error)> RunGoalErrorEvents(Goal goal, int goalStepIndex, IError error, bool isBuilder = false);
 		Task<(object? Variables, IError? Error)> AppErrorEvents(IError error);
+		Task RunLlmCallEvents(PLang.Models.LlmCallUsage call);
 
 		Task<(object? Variables, IError? Error)> RunOnModuleError(MethodInfo method, IError error, Exception ex);
 		IError? Reload();
@@ -69,6 +70,34 @@ namespace PLang.Events
 			this.logger = logger;
 			this.engine = engine;
 			this.pseudoRuntime = pseudoRuntime;
+			PLang.Services.LlmService.LlmCalls.Listen(appContext, RunLlmCallEvents);
+		}
+
+		/// <summary>
+		/// The `after each llm call` events, with what the call used as %llmUsage%. The calls of a build are the builder's
+		/// events (BuilderEvents.goal), the calls of a running app its runtime events. An event that fails is reported and
+		/// the call goes on: its answer is paid for.
+		/// </summary>
+		public async Task RunLlmCallEvents(PLang.Models.LlmCallUsage call)
+		{
+			var isBuilder = AppContext.TryGetSwitch("Builder", out bool building) && building;
+			var events = isBuilder ? builderEvents : runtimeEvents;
+			if (events == null || contextAccessor.Current == null) return;
+
+			foreach (var eve in events.Where(p => p.EventScope == EventScope.LlmCall).ToList())
+			{
+				var goalToCall = new GoalToCallInfo(eve.GoalToCall.Name, new(eve.GoalToCall.Parameters)) { Path = eve.GoalToCall.Path };
+				goalToCall.Parameters.AddOrReplace(ReservedKeywords.IsEvent, true);
+				goalToCall.Parameters.AddOrReplace("llmUsage", call);
+				var runtimeEvent = new RuntimeEvent(eve.Id, eve.EventType, eve.EventScope, goalToCall, eve.GoalStep!);
+
+				var result = await pseudoRuntime.RunGoal(engine, contextAccessor, "/", goalToCall, eve.Goal, true,
+					isolated: !eve.IsLocal, disableOsGoals: !eve.IncludeOsGoals && !eve.IsSystem, runtimeEvent: runtimeEvent, ownVariables: true);
+				if (result.Error != null && result.Error is not IErrorHandled)
+				{
+					logger.LogError($"The event after an llm call, {eve.GoalToCall.Name}, failed: {result.Error.Message}");
+				}
+			}
 		}
 
 

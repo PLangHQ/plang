@@ -188,7 +188,8 @@ Map correct number to EventType and EventScope
 Include OS goals must be defined by user when set to true
 
 EventType {{ Before , After }}
-EventScope {{ StartOfApp, EndOfApp, AppError, RunningApp, Goal, Step, Module, GoalError, StepError, ModuleError }}
+EventScope {{ StartOfApp, EndOfApp, AppError, RunningApp, Goal, Step, Module, GoalError, StepError, ModuleError, LlmCall }}
+LlmCall runs after a call to an llm, EventType = After, e.g. ""after each llm call, call LogUsage""
 
 
 <examples>
@@ -209,7 +210,7 @@ EventScope {{ StartOfApp, EndOfApp, AppError, RunningApp, Goal, Step, Module, Go
 					);
             }
 			if (eventBinding.EventScope == "StartOfApp" || eventBinding.EventScope == "EndOfApp"
-				 || eventBinding.EventScope == "AppError" || eventBinding.EventScope == "RunningApp")
+				 || eventBinding.EventScope == "AppError" || eventBinding.EventScope == "RunningApp" || eventBinding.EventScope == "LlmCall")
             {
                 eventBinding = new EventBinding(eventBinding.EventType, eventBinding.EventScope, null, eventBinding.GoalToCall, eventBinding.IncludePrivate, eventBinding.StepNumber, eventBinding.StepText, eventBinding.WaitForExecution, eventBinding.RunOnlyOnStartParameter, eventBinding.OnErrorContinueNextStep);
 

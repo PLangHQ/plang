@@ -493,7 +493,7 @@ public class Program : BaseProgram
 		(var response, var queryError) = await llmService.Query(llmQuestion, typeof(object));
 
 		var usage = llmQuestion.Usage;
-		context.AddVariable(new LlmCallUsage(llmQuestion.model, usage?.InputTokens ?? 0, usage?.OutputTokens ?? 0, usage == null, usage?.CachedTokens ?? 0), variableName: "llmUsage");
+		context.AddVariable(new LlmCallUsage(llmQuestion.model, usage?.InputTokens ?? 0, usage?.OutputTokens ?? 0, usage == null, usage?.CachedTokens ?? 0, Cost: usage?.Cost, App: fileSystem.RootDirectory), variableName: "llmUsage");
 
 		if (queryError != null) return (null, queryError, properties);
 		if (response == null) return (null, new ProgramError("Response was empty", goalStep), properties);

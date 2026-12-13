@@ -214,9 +214,10 @@ The answer was:{result.Item1}", GetType(), "LlmService"));
 			if (hr != null && hr.IsSuccess)
 			{
 				ShowCosts(hr);
-				// llm.plang.io tells the price of a call, not its tokens
-				long.TryParse(hr.Headers.GetValueOrDefault("X-User-Used")?.ToString(), out long cost);
-				UsageCounter.Llm(fileSystem.RootDirectory, parameters["model"]?.ToString(), cost: cost);
+				// llm.plang.io tells the price of a call, in millionths of a dollar, not its tokens
+				question.Usage = long.TryParse(hr.Headers.GetValueOrDefault("X-User-Used")?.ToString(), out long used)
+					? new LlmUsage(0, 0, Cost: used / 1_000_000m) : null;
+				await LlmCalls.Made(context, fileSystem.RootDirectory, parameters["model"]?.ToString(), question.Usage);
 
 				var obj = extractor.Extract(rawResponse, responseType, question.Tools);
 				if (obj == null)

@@ -8,12 +8,17 @@ namespace PLang.Models
 
 	public record LlmToolCall(string Id, string Name, string Arguments);
 
-	public record LlmUsage(long InputTokens, long OutputTokens, long CachedTokens = 0);
+	// Cost is in USD, null when the service does not tell the price.
+	public record LlmUsage(long InputTokens, long OutputTokens, long CachedTokens = 0, decimal? Cost = null);
 
-	// What an [llm] step used, written to %llmUsage% after the call so a goal can record it.
+	// What a call to an llm used, written to %llmUsage% so a goal can record it: after an [llm] step, and in the goal
+	// an `after each llm call` event runs.
 	// Cached is true when the answer came from the local cache and nothing was billed.
 	// CachedTokens is the part of InputTokens the provider billed at its cached input rate.
-	public record LlmCallUsage(string Model, long InputTokens, long OutputTokens, bool Cached, long CachedTokens = 0);
+	// Module is who asked: llm (an [llm] step or an agent), build (the builder) or decider. App is the folder of the app
+	// that made the call, or that was being built.
+	public record LlmCallUsage(string Model, long InputTokens, long OutputTokens, bool Cached, long CachedTokens = 0,
+		string Module = "llm", decimal? Cost = null, string? App = null);
 
 	// One round trip: everything the service sent back, as items in the provider's own shape (so a
 	// reasoning item can be handed back on the next request), plus the parsed parts the loop needs.
