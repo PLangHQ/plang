@@ -72,15 +72,18 @@ namespace PLang.Building
 			var (_, _, invalid) = methodHelper.ValidateFunctions(step, null);
 			if (invalid != null) return $"the function no longer fits its module: {FirstLine(invalid.Message)}";
 
-			var csFile = ChangedCSharpFile(goal, step);
-			if (csFile != null) return $"the C# file {csFile} changed";
+			var csFile = ChangedCSharpFile(fileSystem, goal, step);
+			if (csFile != null) return csFile.Value.Reason;
 
 			if (CallsMissingGoalPath(step, goalPaths)) return "dependency: it calls a goal that is in another file now";
 			return null;
 		}
 
-		// The file of a step that runs a C# file, when the file is not the one that was compiled for the step.
-		private string? ChangedCSharpFile(Goal goal, GoalStep step)
+		/// <summary>
+		/// The C# file a `run File.cs` step was built from, when it has to be compiled again: it is not the one the step was
+		/// built from (or is gone), or its .dll is missing. Path is null when the file is gone.
+		/// </summary>
+		public static (string FileName, string? Path, string Reason)? ChangedCSharpFile(IPLangFileSystem fileSystem, Goal goal, GoalStep step)
 		{
 			if (step.PrFile is not JObject pr || pr["Function"]?["Name"]?.ToString() != "RunFileCode") return null;
 
@@ -91,10 +94,11 @@ namespace PLang.Building
 
 			var path = new[] { fileSystem.Path.Join(goal.AbsoluteGoalFolderPath, fileName), fileSystem.Path.Join(fileSystem.RootDirectory, fileName) }
 				.FirstOrDefault(fileSystem.File.Exists);
-			if (path == null) return fileName;
+			if (path == null) return (fileName, null, $"the C# file {fileName} changed");
 
 			var current = Convert.ToBase64String(SHA256.HashData(fileSystem.File.ReadAllBytes(path)));
-			return current == hash ? null : fileName;
+			if (current != hash) return (fileName, path, $"the C# file {fileName} changed");
+			return fileSystem.File.Exists(path.Replace(".cs", ".dll")) ? null : (fileName, path, $"the .dll of {fileName} is missing");
 		}
 
 		/// <summary>True when the built step names a goal by a .pr path that no goal has.</summary>

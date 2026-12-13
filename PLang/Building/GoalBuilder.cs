@@ -310,6 +310,26 @@ namespace PLang.Building
 			return null;
 		}
 
+		/// <summary>
+		/// A `run File.cs` step whose .cs has changed, or whose .dll is missing, is built again, as if --rebuild named it:
+		/// the goal file has not changed, but what the step runs has. keep: the steps --rebuild named stay.
+		/// </summary>
+		public static void RebuildStepsOfChangedCsFiles(IEnumerable<Goal> goals, IPLangFileSystem fileSystem, bool keep)
+		{
+			var steps = keep ? new HashSet<string>(RebuildSteps) : new HashSet<string>();
+			foreach (var step in goals.SelectMany(g => g.GoalSteps))
+			{
+				if (step.Goal == null || BuildDryRun.ChangedCSharpFile(fileSystem, step.Goal, step) is not { Path: { } source }) continue;
+
+				steps.Add(StepKey(step.Goal.AbsoluteGoalPath, step.LineNumber));
+				// The step's build compiles a .dll that is older than its .cs. A changed .cs may be older than the .dll
+				// (checked out, copied), so the .dll is dated before it; it stays, should the build fail.
+				var dll = source.Replace(".cs", ".dll");
+				if (fileSystem.File.Exists(dll)) fileSystem.File.SetLastWriteTimeUtc(dll, fileSystem.File.GetLastWriteTimeUtc(source).AddSeconds(-1));
+			}
+			AppContext.SetData(RebuildStepsKey, steps);
+		}
+
 		// The first line of the step that line (1 based) is part of: the line itself when it starts a step (`- ...`), the
 		// step above it when it is an indented line the step continues on. Null for a comment, an empty line or a goal name.
 		private static int? StepLineAt(string[] lines, int line)

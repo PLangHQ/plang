@@ -124,6 +124,7 @@ namespace PLang.Building
 					var rebuildError = GoalBuilder.ResolveRebuildSteps(rebuildTargets, goals, fileSystem);
 					if (rebuildError != null) return [rebuildError];
 				}
+				GoalBuilder.RebuildStepsOfChangedCsFiles(goals, fileSystem, keep: AppContext.GetData("rebuild") is IReadOnlyList<string>);
 
 				var setupGoals = goals.Where(p => p.IsSetup).OrderBy(p => !p.GoalName.Equals("setup", StringComparison.OrdinalIgnoreCase));
 				foreach (var setupGoal in setupGoals)
