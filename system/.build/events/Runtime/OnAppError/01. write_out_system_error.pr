@@ -1,7 +1,7 @@
 {
   "Hash": null,
   "SignedMessage": null,
-  "Text": "write out system error \"%!error%\"",
+  "Text": "write out system error \"%!error.Key% %!error.StatusCode%: %!error.Message% | goal %!error.Goal.GoalName%, line %!error.Step.LineNumber%: %!error.Step.Text%\"",
   "ModuleType": "PLang.Modules.OutputModule",
   "GenericFunctionType": "PLang.Modules.BaseBuilder+GenericFunction",
   "Function": {
@@ -17,7 +17,7 @@
           "StatusCode": 500,
           "Channel": "default",
           "Actor": "system",
-          "Content": "%!error%"
+          "Content": "%!error.Key% %!error.StatusCode%: %!error.Message% | goal %!error.Goal.GoalName%, line %!error.Step.LineNumber%: %!error.Step.Text%"
         }
       }
     ],
@@ -34,10 +34,10 @@
   },
   "LlmRequest": [
     {
-      "temperature": 0.0,
-      "top_p": 0.0,
-      "frequencyPenalty": 0.0,
-      "presencePenalty": 0.0,
+      "temperature": 0,
+      "top_p": 0,
+      "frequencyPenalty": 0,
+      "presencePenalty": 0,
       "maxLength": 4000,
       "llmResponseType": "json",
       "scheme": "{\"Reasoning\" : System.String, \"Name\" : System.String, \"Parameters\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+Parameter] = null, \"ReturnValues\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+ReturnValue] = null}\n\nAdditional information about objects:\nPLang.Modules.BaseBuilder+Parameter : {\"Type\" : System.String, \"Name\" : System.String, \"Value\" : System.Object}\nPLang.Modules.BaseBuilder+ReturnValue : {\"Type\" : System.String, \"VariableName\" : System.String}",

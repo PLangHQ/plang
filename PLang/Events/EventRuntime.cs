@@ -397,15 +397,6 @@ namespace PLang.Events
 				var step = (context != null) ? context.CallingStep : error.Step;
 
 				var result = await Run(eve, error.Goal, step, error);
-
-				Console.WriteLine("\n\n\n---------- error (EventRuntime.debug.output) | start -------------");
-				Console.WriteLine(SensitiveValues.Redact($@"Type:{error.GetType()} | Message:{error.Message}"));
-				Console.WriteLine(SensitiveValues.Redact(error.ToString()));
-
-				if (context?.HttpContext != null)
-				{
-					Console.WriteLine("UserAgent:" + context.HttpContext.Request.Headers.UserAgent);
-				}
 				if (result.Error == error) continue;
 
 				// A handler that throws its own message (`throw error "Not allowed here", 403`) answers with it, in place of
@@ -417,7 +408,6 @@ namespace PLang.Events
 				else if (result.Error != null && result.Error is not IErrorHandled)
 				{
 					error.ErrorChain.Add(result.Error);
-					Console.WriteLine($@"Chain added:{error.ErrorChain.Count}");
 				}
 				else if (result.Error is IErrorHandled || result.Error is UserInputError)
 				{
@@ -427,8 +417,6 @@ namespace PLang.Events
 				{
 					error = null;
 				}
-				Console.WriteLine($@"IsNull so handled:{(error == null)}");
-				Console.WriteLine("---------- error (EventRuntime.debug.output) | end -------------\n\n\n");
 				break;
 
 			}

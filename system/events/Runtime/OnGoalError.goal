@@ -1,2 +1,2 @@
 OnGoalError
-- write out system error %!error%
+- write out system error "%!error.Key% %!error.StatusCode%: %!error.Message% | goal %!error.Goal.GoalName%, line %!error.Step.LineNumber%: %!error.Step.Text%"

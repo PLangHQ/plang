@@ -3,7 +3,7 @@
   "Comment": null,
   "GoalSteps": [
     {
-      "Text": "write out system error %!error%",
+      "Text": "write out system error \"%!error.Key% %!error.StatusCode%: %!error.Message% | goal %!error.Goal.GoalName%, line %!error.Step.LineNumber%: %!error.Step.Text%\"",
       "Comment": null,
       "ModuleType": "PLang.Modules.OutputModule",
       "Name": "write_out_system_error",
