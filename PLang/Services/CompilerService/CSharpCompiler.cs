@@ -169,7 +169,8 @@ namespace PLang.Services.CompilerService
 				method = root.DescendantNodes().OfType<MethodDeclarationSyntax>().FirstOrDefault();
 			}
 			var parameters = method.ParameterList.Parameters.Where(p => p.Identifier.Text != "fileSystem").ToList();
-			var answerParameters = answer.Parameters ?? [];
+			// the file system is injected: an answer may list it, it is no parameter of the step
+			var answerParameters = (answer.Parameters ?? []).Where(p => p.Name.Trim('%') != "fileSystem").ToList();
 
 			if (parameters.GroupBy(p => p.Identifier.Text).Where(p => p.Count() > 1).Count() > 0)
 			{

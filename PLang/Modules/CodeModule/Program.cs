@@ -162,7 +162,10 @@ namespace PLang.Modules.CodeModule
 		{
 			if (implementation == null) return (null, new BuilderError("Could not map the instruction file"));
 
-			var dllPath = GetPath(implementation.FileName.Replace(".cs", ".dll")); 
+			var dllName = implementation.FileName.Replace(".cs", ".dll");
+			// A system goal (a system event) runs the file that lies beside it in system/, not one of the app.
+			var besideSystemGoal = Goal.IsSystem ? Path.Join(Goal.AbsoluteGoalFolderPath, dllName) : null;
+			var dllPath = besideSystemGoal != null && fileSystem.File.Exists(besideSystemGoal) ? besideSystemGoal : GetPath(dllName);
 			var assembly = CompiledAssemblies.Load(dllPath);
 
 			var typeName = $"{implementation.Namespace}.{implementation.ClassName}".TrimStart('.'); // Replace with actual class name including namespace
