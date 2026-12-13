@@ -187,6 +187,11 @@ namespace PLang.Modules.CodeModule
 				return (result, null);
 
 			}
+			// The method is invoked through reflection: what it threw is the inner exception, and that is the error.
+			catch (TargetInvocationException ex) when (ex.InnerException != null)
+			{
+				return (null, new ExceptionError(ex.InnerException));
+			}
 			catch (Exception ex)
 			{
 				return (null, new ExceptionError(ex));
