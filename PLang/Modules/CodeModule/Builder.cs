@@ -55,13 +55,13 @@ namespace PLang.Modules.CodeModule
 			var filePath = GetPath(implementation.FileName, step.Goal);
 			if (fileSystem.File.Exists(filePath)) {
 				string dllFilePath = filePath.Replace(".cs", ".dll");
-				if (fileSystem.File.Exists(dllFilePath))
-				{
-					return (instruction, null);
-				} else
-				{
-					return (instruction, new BuilderError($".dll file not found. Looked for it at {dllFilePath}. Rebuild the step."));
-				}
+				// A step that is being built again compiles its own .dll. Otherwise a missing one is compiled from the source
+				// the step was built with: nothing about the step is wrong, so the llm has nothing to answer.
+				if (fileSystem.File.Exists(dllFilePath) || PLang.Building.GoalBuilder.ShouldRebuild(step)) return (instruction, null);
+
+				var compiler = new CSharpCompiler(fileSystem, prParser, logger);
+				var error = await compiler.BuildFile(implementation with { FileName = filePath }, step, memoryStack);
+				return (instruction, error);
 			}
 			return (instruction, new BuilderError($"{implementation.FileName} file not found. Looked for it at {filePath}.", Retry: false));
 		}

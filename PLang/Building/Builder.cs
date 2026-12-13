@@ -165,7 +165,8 @@ namespace PLang.Building
 					// So has one that calls a goal where it no longer is (moved to another file): the path is written again.
 					var goalPaths = goalParser.GetGoals().Concat(prParser.GetSystemGoals())
 						.Select(g => g.RelativePrPath.AdjustPathToOs()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-					goalsToBuild = goalsToBuild.Where(p => p.HasChanged || GoalBuilder.ShouldRebuild(p) || CallsMissingGoalPath(p, goalPaths));
+					goalsToBuild = goalsToBuild.Where(p => p.HasChanged || GoalBuilder.ShouldRebuild(p) || CallsMissingGoalPath(p, goalPaths)
+						|| p.GoalSteps.Any(s => BuildDryRun.LacksDll(fileSystem, p, s)));
 				}
 				// Goals do not feed each other either, so with --buildparallel they can go out together.
 				// Two exceptions stay sequential and are not a locking problem but a scoping one:

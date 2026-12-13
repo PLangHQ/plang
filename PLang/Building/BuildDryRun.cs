@@ -80,10 +80,23 @@ namespace PLang.Building
 		}
 
 		/// <summary>
-		/// The C# file a `run File.cs` step was built from, when it has to be compiled again: it is not the one the step was
-		/// built from (or is gone), or its .dll is missing. Path is null when the file is gone.
+		/// The C# file of a `run File.cs` step, when it is not the one the step was built from (or is gone), so the step is
+		/// to be built again. Path is null when the file is gone.
 		/// </summary>
 		public static (string FileName, string? Path, string Reason)? ChangedCSharpFile(IPLangFileSystem fileSystem, Goal goal, GoalStep step)
+		{
+			if (CSharpFileOf(fileSystem, goal, step) is not var (fileName, path, hash)) return null;
+			if (path != null && Convert.ToBase64String(SHA256.HashData(fileSystem.File.ReadAllBytes(path))) == hash) return null;
+			return (fileName, path, $"the C# file {fileName} changed");
+		}
+
+		/// <summary>True when a `run File.cs` step has its .cs but not the .dll compiled from it.</summary>
+		public static bool LacksDll(IPLangFileSystem fileSystem, Goal goal, GoalStep step)
+		{
+			return CSharpFileOf(fileSystem, goal, step) is (_, { } path, _) && !fileSystem.File.Exists(path.Replace(".cs", ".dll"));
+		}
+
+		private static (string FileName, string? Path, string Hash)? CSharpFileOf(IPLangFileSystem fileSystem, Goal goal, GoalStep step)
 		{
 			if (step.PrFile is not JObject pr || pr["Function"]?["Name"]?.ToString() != "RunFileCode") return null;
 
@@ -94,11 +107,7 @@ namespace PLang.Building
 
 			var path = new[] { fileSystem.Path.Join(goal.AbsoluteGoalFolderPath, fileName), fileSystem.Path.Join(fileSystem.RootDirectory, fileName) }
 				.FirstOrDefault(fileSystem.File.Exists);
-			if (path == null) return (fileName, null, $"the C# file {fileName} changed");
-
-			var current = Convert.ToBase64String(SHA256.HashData(fileSystem.File.ReadAllBytes(path)));
-			if (current != hash) return (fileName, path, $"the C# file {fileName} changed");
-			return fileSystem.File.Exists(path.Replace(".cs", ".dll")) ? null : (fileName, path, $"the .dll of {fileName} is missing");
+			return (fileName, path, hash);
 		}
 
 		/// <summary>True when the built step names a goal by a .pr path that no goal has.</summary>

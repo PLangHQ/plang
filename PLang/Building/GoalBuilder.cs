@@ -311,8 +311,8 @@ namespace PLang.Building
 		}
 
 		/// <summary>
-		/// A `run File.cs` step whose .cs has changed, or whose .dll is missing, is built again, as if --rebuild named it:
-		/// the goal file has not changed, but what the step runs has. keep: the steps --rebuild named stay.
+		/// A `run File.cs` step whose .cs has changed is built again, as if --rebuild named it: the goal file has not
+		/// changed, but what the step runs has. keep: the steps --rebuild named stay.
 		/// </summary>
 		public static void RebuildStepsOfChangedCsFiles(IEnumerable<Goal> goals, IPLangFileSystem fileSystem, bool keep)
 		{
