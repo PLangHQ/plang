@@ -221,6 +221,7 @@ namespace PLang.Services.OpenAi
 				}
 			}
 			var usage = new LlmUsage(json["usage"]?["input_tokens"]?.ToObject<long>() ?? 0, json["usage"]?["output_tokens"]?.ToObject<long>() ?? 0, json["usage"]?["input_tokens_details"]?["cached_tokens"]?.ToObject<long>() ?? 0);
+			UsageCounter.Llm(llmCaching.RootDirectory, body["model"]?.ToString(), usage.InputTokens, usage.CachedTokens, usage.OutputTokens);
 			return (new LlmChatResult(items, text, toolCalls, usage), null);
 		}
 
@@ -293,6 +294,7 @@ namespace PLang.Services.OpenAi
 						long cachedTokens = json.usage.prompt_tokens_details?.cached_tokens != null ? (long)json.usage.prompt_tokens_details.cached_tokens : 0;
 						question.Usage = new LlmUsage(promptTokens, completionTokens, cachedTokens);
 					}
+					UsageCounter.Llm(llmCaching.RootDirectory, question.model, question.Usage?.InputTokens ?? 0, question.Usage?.CachedTokens ?? 0, question.Usage?.OutputTokens ?? 0);
 
 					var obj = extractor.Extract(question.RawResponse, responseType, question.Tools);
 					if (question.caching)

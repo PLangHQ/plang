@@ -76,6 +76,8 @@ public class Program : BaseProgram
 			inputTokens += turn.Usage.InputTokens;
 			outputTokens += turn.Usage.OutputTokens;
 			cachedTokens += turn.Usage.CachedTokens;
+			// set each round, so a run that fails or is stopped has told what it used
+			context.AddVariable(new LlmCallUsage(model ?? "", inputTokens, outputTokens, false, cachedTokens), variableName: "llmUsage");
 
 			if (turn.ToolCalls.Count == 0)
 			{

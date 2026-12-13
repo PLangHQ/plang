@@ -382,7 +382,7 @@ regexToExtractDatabaseNameFromConnectionString: generate regex to extract the da
 						var anchor = new SqliteConnection($"Data Source={UsageCounter.DataSourceName};Mode=Memory;Cache=Shared;");
 						anchor.Open();
 						using var command = anchor.CreateCommand();
-						command.CommandText = UsageCounter.CreateTable;
+						command.CommandText = UsageCounter.CreateTable + ";" + UsageCounter.CreateLlmTable;
 						command.ExecuteNonQuery();
 						anchors.Add(UsageCounter.DataSourceName, anchor);
 						appContext.AddOrReplace("AnchorMemoryDb", anchors);

@@ -27,10 +27,10 @@ namespace PLang.Utils
 			}
 
 			RuntimeMode.Register(args);
-			// Count what the app runs; a build is not counted.
-			if (args.Any(p => p.Equals("--usage", StringComparison.OrdinalIgnoreCase)) && !args.Any(p => p.Equals("build", StringComparison.OrdinalIgnoreCase)))
+			// Count what the app runs and what it asks the llm; of a build, the llm calls.
+			if (args.Any(p => p.Equals("--usage", StringComparison.OrdinalIgnoreCase)))
 			{
-				PLang.Runtime.UsageCounter.Enable();
+				PLang.Runtime.UsageCounter.Enable(args.Any(p => p.Equals("build", StringComparison.OrdinalIgnoreCase)));
 			}
 
 			var csdebug = args.FirstOrDefault(p => p == "--csdebug") != null;

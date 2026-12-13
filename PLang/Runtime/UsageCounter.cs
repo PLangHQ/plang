@@ -4,9 +4,10 @@ using PLang.Building.Model;
 namespace PLang.Runtime
 {
 	/// <summary>
-	/// Counts the steps and goal runs of the app, e.g. to charge for a hosted app. On when plang is started with
-	/// --usage. Counted in memory and written about once a minute, and when the process ends, to
-	/// .db/plang/usage.sqlite, which the app reads (and only reads) as the datasource `plang/__usage__`, table usage.
+	/// Counts the steps and goal runs of the app, e.g. to charge for a hosted app, and the llm calls of the app and of
+	/// its build. On when plang is started with --usage. Counted in memory and written about once a minute, and when the
+	/// process ends, to .db/plang/__usage__.sqlite, which the app reads (and only reads) as the datasource
+	/// `plang/__usage__`, tables usage and llm.
 	/// </summary>
 	public static class UsageCounter
 	{
@@ -26,6 +27,49 @@ namespace PLang.Runtime
 				PRIMARY KEY (hour, path, goal, module)
 			)
 			""";
+
+		public const string CreateLlmTable = """
+			CREATE TABLE IF NOT EXISTS llm (
+				hour datetime NOT NULL,
+				kind TEXT NOT NULL,
+				model TEXT NOT NULL,
+				calls INTEGER NOT NULL DEFAULT 0,
+				input_tokens INTEGER NOT NULL DEFAULT 0,
+				cached_tokens INTEGER NOT NULL DEFAULT 0,
+				output_tokens INTEGER NOT NULL DEFAULT 0,
+				cost_micro_usd INTEGER NOT NULL DEFAULT 0,
+				PRIMARY KEY (hour, kind, model)
+			)
+			""";
+
+		private static Dictionary<LlmKey, LlmCount> llmCounts = new();
+		private static bool building;
+
+		private record struct LlmKey(string Database, string Hour, string Model);
+		private record struct LlmCount(long Calls, long Input, long Cached, long Output, long Cost)
+		{
+			public static LlmCount operator +(LlmCount a, LlmCount b) => new(a.Calls + b.Calls, a.Input + b.Input, a.Cached + b.Cached, a.Output + b.Output, a.Cost + b.Cost);
+		}
+
+		/// <summary>
+		/// Counts a call to an llm service, one that was made, not an answer read from the cache. Input tokens include the
+		/// cached ones. Tokens are 0 for a service that does not tell them; cost is in millionths of a dollar, when told.
+		/// </summary>
+		public static void Llm(string rootDirectory, string? model, long inputTokens = 0, long cachedTokens = 0, long outputTokens = 0, long cost = 0)
+		{
+			if (!Enabled) return;
+			var key = new LlmKey(DatabasePath(rootDirectory), DateTime.UtcNow.ToString("yyyy-MM-dd HH:00:00"), model ?? "");
+			Add(key, new LlmCount(1, inputTokens, cachedTokens, outputTokens, cost));
+		}
+
+		private static void Add(LlmKey key, LlmCount count)
+		{
+			lock (CountLock)
+			{
+				llmCounts.TryGetValue(key, out var existing);
+				llmCounts[key] = existing + count;
+			}
+		}
 
 		// columns added to a table made by an earlier version
 		private static readonly Dictionary<string, string> AddedColumns = new()
@@ -81,9 +125,11 @@ namespace PLang.Runtime
 
 		public static bool Enabled { get; private set; }
 
-		public static void Enable()
+		/// <summary>A build counts its llm calls only, not the goals and steps it runs.</summary>
+		public static void Enable(bool build = false)
 		{
 			if (Enabled) return;
+			building = build;
 			Enabled = true;
 			timer = new Timer(_ => Flush(), null, FlushEvery, FlushEvery);
 			AppDomain.CurrentDomain.ProcessExit += (_, _) => Flush();
@@ -103,14 +149,14 @@ namespace PLang.Runtime
 		/// <summary>Counts a step and times it until disposed. Null when nothing is counted.</summary>
 		public static Measure? Step(string rootDirectory, Goal goal, GoalStep step)
 		{
-			if (!Enabled || goal.IsSystem) return null;
+			if (!Enabled || building || goal.IsSystem) return null;
 			return new Measure(rootDirectory, goal, step.ModuleType?.Replace("PLang.Modules.", "") ?? "", true, false);
 		}
 
 		/// <summary>Counts a goal run and times it until disposed. An entry is a run no goal waits on.</summary>
 		public static Measure? GoalRun(string rootDirectory, Goal goal, bool isEntry)
 		{
-			if (!Enabled || goal.IsSystem) return null;
+			if (!Enabled || building || goal.IsSystem) return null;
 			return new Measure(rootDirectory, goal, "", false, isEntry);
 		}
 
@@ -158,7 +204,55 @@ namespace PLang.Runtime
 						foreach (var row in database) Add(row.Key, row.Value);
 					}
 				}
+
+				Dictionary<LlmKey, LlmCount> pendingLlm;
+				lock (CountLock)
+				{
+					pendingLlm = llmCounts;
+					llmCounts = new();
+				}
+
+				foreach (var database in pendingLlm.GroupBy(p => p.Key.Database))
+				{
+					try
+					{
+						WriteLlm(database.Key, database);
+					}
+					catch (Exception ex)
+					{
+						Console.Error.WriteLine($"Could not write llm usage to {database.Key}, trying again later: {ex.Message}");
+						foreach (var row in database) Add(row.Key, row.Value);
+					}
+				}
 			}
+		}
+
+		private static void WriteLlm(string database, IEnumerable<KeyValuePair<LlmKey, LlmCount>> rows)
+		{
+			using var connection = Open(database);
+			using var transaction = connection.BeginTransaction();
+			foreach (var row in rows)
+			{
+				using var command = connection.CreateCommand();
+				command.Transaction = transaction;
+				command.CommandText = """
+					INSERT INTO llm (hour, kind, model, calls, input_tokens, cached_tokens, output_tokens, cost_micro_usd)
+					VALUES ($hour, $kind, $model, $calls, $input, $cached, $output, $cost)
+					ON CONFLICT (hour, kind, model) DO UPDATE SET calls = calls + excluded.calls, input_tokens = input_tokens + excluded.input_tokens,
+						cached_tokens = cached_tokens + excluded.cached_tokens, output_tokens = output_tokens + excluded.output_tokens,
+						cost_micro_usd = cost_micro_usd + excluded.cost_micro_usd
+					""";
+				command.Parameters.AddWithValue("$hour", row.Key.Hour);
+				command.Parameters.AddWithValue("$kind", building ? "build" : "run");
+				command.Parameters.AddWithValue("$model", row.Key.Model);
+				command.Parameters.AddWithValue("$calls", row.Value.Calls);
+				command.Parameters.AddWithValue("$input", row.Value.Input);
+				command.Parameters.AddWithValue("$cached", row.Value.Cached);
+				command.Parameters.AddWithValue("$output", row.Value.Output);
+				command.Parameters.AddWithValue("$cost", row.Value.Cost);
+				command.ExecuteNonQuery();
+			}
+			transaction.Commit();
 		}
 
 		private static void Write(string database, IEnumerable<KeyValuePair<Key, Count>> rows)
@@ -196,6 +290,8 @@ namespace PLang.Runtime
 			connection.Open();
 			using var command = connection.CreateCommand();
 			command.CommandText = CreateTable;
+			command.ExecuteNonQuery();
+			command.CommandText = CreateLlmTable;
 			command.ExecuteNonQuery();
 
 			var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

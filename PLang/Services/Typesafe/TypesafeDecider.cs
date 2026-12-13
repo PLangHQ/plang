@@ -29,8 +29,11 @@ namespace PLang.Services.Typesafe
 		private const string Model = "jev-latest";
 		private const string SettingKey = "TypeSafeApiKey";
 
-		public TypesafeDecider(ISettings settings, ILogger logger)
+		private readonly IPLangFileSystem fileSystem;
+
+		public TypesafeDecider(ISettings settings, ILogger logger, IPLangFileSystem fileSystem)
 		{
+			this.fileSystem = fileSystem;
 			this.settings = settings;
 			this.logger = logger;
 		}
@@ -241,6 +244,7 @@ namespace PLang.Services.Typesafe
 					logger.LogDebug("Typesafe chose {Choice} for {Question} with confidence {Confidence}", choice, question.Key, confidence);
 				}
 				var usage = JObject.Parse(responseBody)["usage"];
+				PLang.Runtime.UsageCounter.Llm(fileSystem.RootDirectory, Model, usage?["input_tokens"]?.Value<long>() ?? 0, outputTokens: usage?["output_tokens"]?.Value<long>() ?? 0);
 				var first = answers.Keys.FirstOrDefault();
 				if (first != null && usage != null) answers[first] = answers[first] with { InputTokens = usage["input_tokens"]?.Value<long>() ?? 0, OutputTokens = usage["output_tokens"]?.Value<long>() ?? 0 };
 				return (answers, null);
