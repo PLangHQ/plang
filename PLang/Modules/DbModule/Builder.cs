@@ -1097,8 +1097,32 @@ When the user points to a sql file (a path ending in .sql), the sql lives in tha
 	}
 
 	public record ValidSql(string SetupHash, string SetupRelativePrPath, string DataSourceName, DateTime Updated);
+	/// <summary>
+	/// `where user=%Identity%` built as @Identity with the value "Identity" asks for the text, not the variable, and matches
+	/// nothing or the wrong rows. A value that is the name of a %variable% of the step is refused, unless the step also
+	/// writes that word as a value ('open', = open). Returns the error, or null.
+	/// </summary>
+	public static IBuilderError? VariableAsText(GoalStep step, List<ParameterInfo>? parameterInfos)
+	{
+		foreach (var p in parameterInfos ?? [])
+		{
+			var value = p.VariableNameOrValue?.ToString()?.Trim();
+			if (string.IsNullOrEmpty(value) || value.Contains('%') || !step.Text.Contains($"%{value}%", StringComparison.OrdinalIgnoreCase)) continue;
+
+			var word = Regex.Escape(value);
+			if (Regex.IsMatch(step.Text, $@"(['""]{word}['""]|=\s*{word}(?![\w.%]))", RegexOptions.IgnoreCase)) continue;
+
+			return new StepBuilderError($"{p.ParameterName} has the value \"{value}\", which is the text, while the step uses the variable %{value}%. The value must be \"%{value}%\".",
+				step, "VariableAsText", Retry: true);
+		}
+		return null;
+	}
+
 	public async Task<(Instruction, IBuilderError?)> BuilderValidate(GoalStep step, Instruction instruction, DbGenericFunction gf)
 	{
+		var lost = VariableAsText(step, gf.GetParameter<List<ParameterInfo>>("sqlParameters"));
+		if (lost != null) return (instruction, lost);
+
 		var (dataSource, error) = await GetDataSource(step, gf);
 		if (error != null)
 		{

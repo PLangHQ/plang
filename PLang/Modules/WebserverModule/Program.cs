@@ -162,7 +162,12 @@ public class Program : BaseProgram, IDisposable
 	public record RequestProperties(List<string> Methods, long? MaxContentLengthInBytes = null, bool SignedRequestRequired = false)
 	{
 	}
-	public record ResponseProperties(string ContentType = "text/html", string ResponseEncoding = "utf-8");
+	public record ResponseProperties(string ContentType = "text/html", string ResponseEncoding = "utf-8")
+	{
+		// a built step can hold "" where the step names neither: that is the default, not an encoding
+		public string ContentType { get; init; } = string.IsNullOrWhiteSpace(ContentType) ? "text/html" : ContentType;
+		public string ResponseEncoding { get; init; } = string.IsNullOrWhiteSpace(ResponseEncoding) ? "utf-8" : ResponseEncoding;
+	}
 
 	[Example("start webserver on port 8091, reuse port", "Port=8091, ReusePort=true")]
 	public record WebserverProperties(string Name = "default", string Host = "*", int Port = 8080,
