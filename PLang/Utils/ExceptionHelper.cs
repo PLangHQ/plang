@@ -8,12 +8,10 @@ namespace PLang.Utils
 
 		public static Exception GetLowestException(Exception exception)
 		{
-			var ex = exception.InnerException;
 			var lowestException = exception;
-			while (ex != null)
+			while (lowestException.InnerException != null)
 			{
-				ex = ex.InnerException;
-				if (ex != null) lowestException = ex;
+				lowestException = lowestException.InnerException;
 			}
 
 			return lowestException;
