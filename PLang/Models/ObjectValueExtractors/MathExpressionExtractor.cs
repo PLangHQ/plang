@@ -50,13 +50,14 @@ namespace PLang.Models.ObjectValueExtractors
 			{
 				if (!parent.Initiated) return ObjectValue.Nullable(segment.Value);
 
-				var expressionObj = new NCalc.Expression(parent.Value + expression.Replace(",", "."));
-				var result = expressionObj.Evaluate();
+				var expressionObj = Modules.MathModule.Program.CreateExpression(parent.Value + expression.Replace(",", "."));
+				var result = Modules.MathModule.Program.Narrow(expressionObj.Evaluate());
 
 
 				return new ObjectValue(segment.Value, result, parent: parent, properties: parent.Properties);
 			}
-			catch (Exception ex)
+			// a result that does not fit is an error of the step, not an empty value
+			catch (Exception ex) when (ex is not OverflowException)
 			{
 				return new ObjectValue(segment.Value, null, parent: parent, properties: parent.Properties);
 			}

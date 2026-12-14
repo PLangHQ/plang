@@ -17,6 +17,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
+using System.Globalization;
 using System.Linq.Dynamic.Core;
 using System.Linq.Expressions;
 
@@ -36,9 +37,31 @@ namespace PLang.Modules.MathModule
 			if (string.IsNullOrEmpty(expression))
 				return (null, new ProgramError("Could not use empty variable", goalStep, function, FixSuggestion: $"The variable value is: '{expression}' (without quotes)"));
 
-			var solveFor = new NCalc.Expression(expression, ExpressionOptions.IgnoreCaseAtBuiltInFunctions);
-			return EvaluateCustomExpressions(solveFor, decimalRound, midpointRounding);
+			try
+			{
+				return EvaluateCustomExpressions(CreateExpression(expression, ExpressionOptions.IgnoreCaseAtBuiltInFunctions), decimalRound, midpointRounding);
+			}
+			catch (Exception e)
+			{
+				return (null, new ProgramError(e.Message, goalStep, function, FixSuggestion: $"The expression value is: {expression}", Exception: e));
+			}
 		}
+
+		/// <summary>
+		/// An expression whose whole numbers are read as 64 bit, and which fails when a result does not fit: NCalc's own
+		/// reading is 32 bit and turns 2000000000 + 480000000 into a negative number without a word.
+		/// </summary>
+		public static NCalc.Expression CreateExpression(string text, ExpressionOptions options = ExpressionOptions.None)
+		{
+			options |= ExpressionOptions.OverflowProtection;
+			var expression = new NCalc.Expression(text, options);
+			expression.LogicalExpression = LogicalExpressionParser.Parse(text,
+				new LogicalExpressionParserOptions { IntegerNumberType = IntegerNumberType.Int64 }, CultureInfo.InvariantCulture, default);
+			return expression;
+		}
+
+		/// <summary>A whole number that fits an int is one, as it was before expressions were read as 64 bit.</summary>
+		public static object? Narrow(object? result) => result is long number && number is >= int.MinValue and <= int.MaxValue ? (int)number : result;
 
 		//Number theory
 
@@ -123,7 +146,7 @@ namespace PLang.Modules.MathModule
 					case decimal m:
 						return (Math.Round(m, decimalRound, midpointRounding.Value), null);
 					default:
-						return (result, null);
+						return (Narrow(result), null);
 				}
 			}
 			catch (Exception e)
