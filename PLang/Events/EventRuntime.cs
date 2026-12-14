@@ -92,7 +92,7 @@ namespace PLang.Events
 				var runtimeEvent = new RuntimeEvent(eve.Id, eve.EventType, eve.EventScope, goalToCall, eve.GoalStep!);
 
 				var result = await pseudoRuntime.RunGoal(engine, contextAccessor, "/", goalToCall, eve.Goal, true,
-					isolated: !eve.IsLocal, disableOsGoals: !eve.IncludeOsGoals && !eve.IsSystem, runtimeEvent: runtimeEvent, ownVariables: true);
+					isolated: !eve.IsLocal, disableOsGoals: !eve.IncludeOsGoals && !eve.IsSystem && eve.Goal?.SystemLayer == null, runtimeEvent: runtimeEvent, ownVariables: true);
 				if (result.Error != null && result.Error is not IErrorHandled)
 				{
 					logger.LogError($"The event after an llm call, {eve.GoalToCall.Name}, failed: {result.Error.Message}");
@@ -160,6 +160,8 @@ namespace PLang.Events
 			Stopwatch stopwatch = Stopwatch.StartNew();
 
 			var events = new List<EventBinding>();
+			// The nearest system layer that has each event of the system folders
+			var layerOfEvent = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
 
 			logger.LogTrace($" - Load events files - {stopwatch.ElapsedMilliseconds}");
@@ -184,6 +186,14 @@ namespace PLang.Events
 
 					var eventBinding = events.FirstOrDefault(p => p == step.EventBinding);
 					if (eventBinding != null) continue;
+
+					// The same event in two system layers: the nearer one replaces the one behind it
+					if (goal.SystemLayer is int layer)
+					{
+						var trigger = step.EventBinding.Trigger;
+						if (layerOfEvent.TryGetValue(trigger, out var nearer) && nearer != layer) continue;
+						layerOfEvent[trigger] = layer;
+					}
 
 					bool isLocal = goal.AbsolutePrFolderPath.StartsWith(fileSystem.Path.Join(fileSystem.RootDirectory, ".build"));
 					var binding = step.EventBinding with { Goal = goal, GoalStep = step, IsOnStep = false, IsLocal = isLocal, IsSystem = goal.IsSystem };
@@ -265,7 +275,7 @@ namespace PLang.Events
 				context.Event = runtimeEvent;
 				logger.LogTrace("Run event type {0} on scope {1}, binding to {2} calling {3}", eventType, eventScope, eve.GoalToBindTo, goalToCall);
 				bool disableSystemGoals = false;
-				if (!eve.IncludeOsGoals && !eve.IsSystem)
+				if (!eve.IncludeOsGoals && !eve.IsSystem && eve.Goal?.SystemLayer == null)
 				{
 					disableSystemGoals = true;
 				}
@@ -696,7 +706,7 @@ namespace PLang.Events
 
 
 				bool disableSystemGoals = false;
-				if (!eve.IncludeOsGoals && !eve.IsSystem)
+				if (!eve.IncludeOsGoals && !eve.IsSystem && eve.Goal?.SystemLayer == null)
 				{
 					disableSystemGoals = true;
 				}
@@ -952,7 +962,7 @@ namespace PLang.Events
 		{
 			// A goal of the runtime (system/events/SetupApp) is not under the app's build folder; its path is taken from
 			// its own app root, so `^/(?!events/).*` leaves out its events/ as well, not only the app's.
-			var goalRelativeFolderPath = goal.AbsolutePrFolderPath.StartsWith(fileSystem.BuildPath, StringComparison.OrdinalIgnoreCase)
+			var goalRelativeFolderPath = goal.SystemLayer == null && goal.AbsolutePrFolderPath.StartsWith(fileSystem.BuildPath, StringComparison.OrdinalIgnoreCase)
 				? goal.AbsolutePrFolderPath.Substring(fileSystem.BuildPath.Length)
 				: Regex.Replace(goal.RelativePrFolderPath ?? "", @"^[\\/]?\.build(?=[\\/]|$)", "");
 			goalToBindTo = ChangeDirectorySeperators(goalToBindTo);

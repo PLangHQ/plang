@@ -45,6 +45,9 @@ The question is asked only when someone can answer it.
   own error, e.g. a peer's refusal in `tell ... write to %Settings.X%`. Other variables:
   [What `write to` gets when a step fails](./ErrorHandler.md#what-write-to-gets-when-a-step-fails).
 
+Since 0.1.19.271 this includes the step that reads the setting itself: its `on error` and the step error events get
+the error. An `on error` without a key on such a step catches it too.
+
 An error handler can get the value from somewhere else (a vault, a file) and run the step again:
 
 ```plang

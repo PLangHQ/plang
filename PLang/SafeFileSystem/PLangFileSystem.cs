@@ -37,6 +37,8 @@ namespace PLang.SafeFileSystem
 				return systemDirectory;
 			}
 		}
+		public IReadOnlyList<string> ParentAppRoots { get; set; } = PLang.Utils.SystemLayers.FromEnvironment();
+
 		public string OsDirectory
 		{
 			get

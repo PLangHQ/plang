@@ -1,4 +1,5 @@
 ﻿using LightInject;
+using PLang.Utils;
 using Microsoft.Extensions.Logging;
 using PLang.Container;
 using Newtonsoft.Json.Linq;
@@ -251,7 +252,8 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 				return await GoalCalls.Run(scope, onInput.Name, parameters);
 			};
 
-			var state = new RunByParentState(true);
+			// The system folders of this app and of those above it apply to the started one
+			var state = new RunByParentState(true) { ParentAppRoots = SystemLayers.ForChild(fileSystem) };
 			ServiceContainer? appContainer = null;
 			Task? running = null;
 			// What `write ... to %app%` writes: a line of the conversation goes to the app's channel, once the app has opened it
@@ -494,6 +496,11 @@ For a step that waits for the program and uses what it wrote (`terminal ...`) us
 				if (value == null) startInfo.Environment.Remove(key);
 				else startInfo.Environment[key] = value is bool b ? b.ToString().ToLowerInvariant() : Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture);
 			}
+
+			// A plang app that is started here, directly or through a script, gets the system folders of this app and those above it
+			var systemFolders = SystemLayers.ForChild(fileSystem);
+			if (systemFolders.Count > 0) startInfo.Environment[SystemLayers.EnvironmentVariable] = string.Join(System.IO.Path.PathSeparator, systemFolders);
+			else startInfo.Environment.Remove(SystemLayers.EnvironmentVariable);
 
 			var process = new PlangProcess(startInfo, name ?? appExecutableName);
 

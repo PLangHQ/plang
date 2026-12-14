@@ -15,6 +15,9 @@ namespace PLang.Runtime
 	/// </summary>
 	public sealed class RunByParentState
 	{
+		/// <summary>The folders of the app that started this one and of those above it. null in an app no other app runs inside.</summary>
+		public IReadOnlyList<string>? ParentAppRoots { get; set; }
+
 		/// <summary>The call that carries a question to the app that started this one; no goal can have this name.</summary>
 		public const string InputGoal = "!input";
 

@@ -98,6 +98,42 @@ The same holds in the runtime's `system/events/`, which applies to every app. An
 the `.goal` files to `system/events/...` and their folders from `.build/events/...` to `system/.build/events/...`. Nothing
 in `system` needs to be built again. A system binding that apps' steps should trigger says `include os`.
 
+## System folders: the app, its parents, the runtime
+
+Since 0.1.19.271. Goals and events under `system/` come in layers:
+
+1. the app's own `system/` folder
+2. the `system/` folder of the app that started it, then of the one that started that one
+3. the `system/` folder of the runtime, next to `plang.dll`
+
+A system goal is taken from the first layer that has it: `system/events/AskSystem.goal` in an app replaces the
+runtime's, for the app and for the apps it starts. They are built where they lie, with the app (`plang build`), into
+`.build/system/`.
+
+The events of `system/events/Events.goal` (and `system/events/Events/`, and the builder's) of all layers apply
+together. The same event in two layers, meaning the same time, target and conditions (`before step`,
+`on step error key "X"`, ...), whatever goal it calls, is taken from the nearer layer only. On an error the app's
+events come first. `events/` of the app works as before and replaces nothing.
+
+An app gets its parents' folders when the parent starts it, with `run app` or as a process (the environment variable
+`PLANG_PARENT_SYSTEM`). An app started by itself has its own folder and the runtime's. A goal from a parent's folder
+runs as part of the started app, on its files and settings, without the rights of a runtime goal. The app's steps get no
+access to the parent's folder, so a parent's system goal cannot use files that lie beside it (e.g. `run X.cs`).
+
+A missing setting that cannot be asked for goes to the step's `on error` and the events, so one event can fetch any key:
+
+```plang
+Events
+- on step error, key: "MissingSetting", call /system/events/FetchKey
+```
+
+```plang
+FetchKey
+- ...get the value named %!error.Properties.SettingName%, write to %value%
+- set %Settings.%!error.Properties.SettingName%% = %value%
+- retry step
+```
+
 ## After each llm call
 
 Since 0.1.19.267. An event can run after every call an llm answered, to keep count of what it cost:

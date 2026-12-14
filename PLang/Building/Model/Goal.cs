@@ -169,6 +169,14 @@ namespace PLang.Building.Model
 		[LlmIgnore]
 		public bool IsSystem { get; set; }
 
+		// The system layer the goal comes from: 0 is the app's own system folder, 1 and up the system folders of the apps
+		// above it, SystemLayers.Runtime the runtime's. null for every other goal.
+		[IgnoreWhenInstructed]
+		[LlmIgnore]
+		[Newtonsoft.Json.JsonIgnore]
+		[System.Text.Json.Serialization.JsonIgnore]
+		public int? SystemLayer { get; set; }
+
 
 		[IgnoreWhenInstructed]
 		[LlmIgnore]

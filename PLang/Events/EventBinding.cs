@@ -62,6 +62,11 @@ namespace PLang.Events
 	{
 		[LlmIgnore] 
 		public string Id { get { return $"{EventType}_{EventScope}_{GoalToBindTo?.Name}_{GoalToCall?.Name}_{IncludePrivate}_{StepNumber}_{StepText}_{WaitForExecution}_{string.Join(',', RunOnlyOnStartParameter ?? [""])}_{OnErrorContinueNextStep}_{ErrorKey}_{ErrorMessage}_{StatusCode}_{ExceptionType}_{IsLocal}".ToString(); } }
+		// When the event happens and on what, whatever it calls: two events with the same trigger are the same event
+		[LlmIgnore]
+		[JsonIgnore]
+		[Newtonsoft.Json.JsonIgnore]
+		public string Trigger { get { return $"{EventType}_{EventScope}_{GoalToBindTo?.Name}_{StepNumber}_{StepText}_{ErrorKey}_{ErrorMessage}_{StatusCode}_{ExceptionType}_{string.Join(',', RunOnlyOnStartParameter ?? [])}"; } }
 		[IgnoreWhenInstructed]
 		public string UniqueId { get { return Guid.NewGuid().ToString(); } }
 		[JsonIgnore]

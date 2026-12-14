@@ -950,8 +950,12 @@ namespace PLang.Runtime
 			if (error is MissingSettingsException missingSetting)
 			{
 				var settingError = await MissingSettingsHelper.HandleMissingSetting(this, context, missingSetting);
-				if (settingError != null) return (null, settingError);
-				return await RunStep(goal, goalStepIndex, context);
+				if (settingError == null) return await RunStep(goal, goalStepIndex, context);
+
+				// The setting could not be asked for: the step's `on error` and the events get the MissingSetting error
+				if (settingError.Step == null) settingError.Step = step;
+				settingError.Goal ??= goal;
+				error = settingError;
 			}
 			if (error is Errors.AskUser.AskUserError aue)
 			{

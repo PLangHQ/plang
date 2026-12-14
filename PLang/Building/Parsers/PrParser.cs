@@ -110,6 +110,14 @@ namespace PLang.Building.Parsers
 			{
 				return null;
 			}
+			Prepare(goal, absolutePrFilePath);
+			if (goal.IsSystem) goal.SystemLayer = SystemLayers.Runtime;
+			return goal;
+		}
+
+		// Fills in the paths of a goal read from a .pr file, from where the file lies
+		private void Prepare(Goal goal, string absolutePrFilePath)
+		{
 			var appAbsoluteStartupPath = fileSystem.RootDirectory;
 			if (!IsInside(absolutePrFilePath, fileSystem.RootDirectory) || PathHelper.IsPlangInstallation(absolutePrFilePath, fileSystem))
 			{
@@ -203,7 +211,6 @@ namespace PLang.Building.Parsers
 				}
 			}
 
-			return goal;
 		}
 
 		protected virtual void ThrowIfDisposed()
@@ -241,7 +248,9 @@ namespace PLang.Building.Parsers
 				return instruction;
 			}
 
-			instruction = JsonHelper.ParseFilePath<Instruction>(fileSystem, step.AbsolutePrFilePath);
+			var layer = step.Goal?.SystemLayer;
+			var layerFileSystem = layer > 0 && layer != SystemLayers.Runtime ? GetLayers().First(p => p.Layer == layer).FileSystem : fileSystem;
+			instruction = JsonHelper.ParseFilePath<Instruction>(layerFileSystem, step.AbsolutePrFilePath);
 			if (instruction == null) return null;
 
 			instruction.LlmRequest = null;
@@ -597,9 +606,93 @@ namespace PLang.Building.Parsers
 		{
 			if (!force && systemGoals != null) return systemGoals;
 
-			systemGoals = LoadAllGoalsByPath(fileSystem.SystemDirectory);
+			// The system goals are the runtime's, replaced by those of the same folder and name in the system folder of the
+			// app, or else of an app above it
+			var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			var merged = new List<Goal>();
+			foreach (var layer in GetLayers())
+			{
+				merged.AddRange(LoadLayerGoals(layer, "").Where(p => found.Add(Key(p))));
+			}
+			merged.AddRange(LoadAllGoalsByPath(fileSystem.SystemDirectory).Where(p => found.Add(Key(p))));
+			systemGoals = merged;
 
 			return systemGoals;
+
+			static string Key(Goal goal) => goal.RelativeGoalFolderPath + "|" + goal.GoalName;
+		}
+
+		private record SystemLayerFolder(int Layer, string Root, IPLangFileSystem FileSystem);
+		private List<SystemLayerFolder>? layers;
+
+		// The system folders in front of the runtime's: the app's own (0), then those of the apps above it (1 and up)
+		private List<SystemLayerFolder> GetLayers()
+		{
+			if (layers != null) return layers;
+
+			var list = new List<SystemLayerFolder>();
+			var roots = new[] { fileSystem.RootDirectory }.Concat(fileSystem.ParentAppRoots).ToList();
+			for (int i = 0; i < roots.Count; i++)
+			{
+				var system = fileSystem.Path.GetFullPath(fileSystem.Path.Join(roots[i], "system"));
+				if (!string.IsNullOrEmpty(fileSystem.SystemDirectory) && system.Equals(fileSystem.Path.GetFullPath(fileSystem.SystemDirectory), StringComparison.OrdinalIgnoreCase)) continue;
+				if (i > 0 && (!SystemLayers.HasBuiltSystem(roots[i]) || roots[i].Equals(fileSystem.RootDirectory, StringComparison.OrdinalIgnoreCase))) continue;
+
+				// A folder above the app is read through a file system of its own: the runtime reads its goals, and the
+				// app's steps get no access to it
+				list.Add(new SystemLayerFolder(i, roots[i], i == 0 ? fileSystem : new PLangFileSystem(roots[i], fileSystem.Path.DirectorySeparatorChar.ToString())));
+			}
+			return layers = list;
+		}
+
+		// The goals under .build/system/<folder> of a layer, with paths as the runtime's own system goals have them
+		private List<Goal> LoadLayerGoals(SystemLayerFolder layer, string folder)
+		{
+			var goals = new List<Goal>();
+			var buildDir = fileSystem.Path.Join(layer.Root, ".build", "system", folder);
+			if (!layer.FileSystem.Directory.Exists(buildDir)) return goals;
+
+			foreach (var file in layer.FileSystem.Directory.GetFiles(buildDir, ISettings.GoalFileName, SearchOption.AllDirectories).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+			{
+				var goal = ParseLayerGoal(layer, file);
+				if (goal != null) goals.Add(goal);
+			}
+			return goals;
+		}
+
+		private Goal? ParseLayerGoal(SystemLayerFolder layer, string file)
+		{
+			var goal = JsonHelper.ParseFilePath<Goal>(layer.FileSystem, file);
+			if (goal == null) return null;
+
+			Prepare(goal, file);
+			// A goal of an app, it has no rights of the runtime's system goals
+			goal.IsSystem = false;
+			goal.SystemLayer = layer.Layer;
+
+			var separator = fileSystem.Path.DirectorySeparatorChar;
+			var appRoot = fileSystem.Path.GetFullPath(layer.Root);
+			goal.AbsoluteAppStartupFolderPath = fileSystem.Path.Join(appRoot, "system");
+			goal.RelativeGoalFolderPath = WithoutSystem(goal.RelativeGoalFolderPath);
+			goal.RelativeGoalPath = WithoutSystem(goal.RelativeGoalPath);
+			goal.RelativePrPath = WithoutSystem(goal.RelativePrPath);
+			goal.RelativePrFolderPath = WithoutSystem(goal.RelativePrFolderPath);
+			foreach (var step in goal.GoalSteps)
+			{
+				step.RelativePrPath = WithoutSystem(step.RelativePrPath);
+				step.AppStartupPath = goal.AbsoluteAppStartupFolderPath;
+			}
+			return goal;
+
+			// "/system/events" is "/events", ".build/system/events" is ".build/events"
+			string WithoutSystem(string path)
+			{
+				var parts = path.Split(separator).ToList();
+				var index = parts.FindIndex(p => p.Equals("system", StringComparison.OrdinalIgnoreCase));
+				if (index != -1) parts.RemoveAt(index);
+				var result = string.Join(separator, parts);
+				return result.Length == 0 ? separator.ToString() : result;
+			}
 		}
 		public List<Goal> GetApps()
 		{
@@ -683,6 +776,12 @@ namespace PLang.Building.Parsers
 
 			AddEventFiles(eventFiles, fileSystem.BuildPath, eventsName);
 
+			// Then those of the system folders in front of the runtime's, the app's own first
+			foreach (var layer in GetLayers())
+			{
+				AddLayerEventFiles(eventFiles, layer, eventsName);
+			}
+
 			// The system folder built as an app has the system's events as its own; they are loaded once.
 			var systemBuildPath = fileSystem.Path.Join(fileSystem.SystemDirectory, ".build");
 			if (fileSystem.Path.GetFullPath(fileSystem.BuildPath).TrimEnd('/', '\\') == fileSystem.Path.GetFullPath(systemBuildPath).TrimEnd('/', '\\')) return eventFiles;
@@ -691,6 +790,29 @@ namespace PLang.Building.Parsers
 
 			return eventFiles;
 
+		}
+
+		private void AddLayerEventFiles(List<Goal> eventFiles, SystemLayerFolder layer, string eventsName)
+		{
+			var folder = fileSystem.Path.Join("events", eventsName);
+			var buildFolder = fileSystem.Path.Join(layer.Root, ".build", "system", folder);
+			var rootEventFilePath = fileSystem.Path.Join(buildFolder, "00. Goal.pr");
+			if (layer.FileSystem.File.Exists(rootEventFilePath))
+			{
+				var goal = ParseLayerGoal(layer, rootEventFilePath);
+				if (goal != null) eventFiles.Add(goal);
+			}
+
+			if (!layer.FileSystem.Directory.Exists(buildFolder)) return;
+
+			foreach (var goalFolder in layer.FileSystem.Directory.GetDirectories(buildFolder).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+			{
+				var prFile = fileSystem.Path.Join(goalFolder, "00. Goal.pr");
+				if (!layer.FileSystem.File.Exists(prFile)) continue;
+
+				var goal = ParseLayerGoal(layer, prFile);
+				if (goal != null && goal.GoalSteps.Any(p => p.EventBinding != null)) eventFiles.Add(goal);
+			}
 		}
 
 		// The built events/<name>.goal, then the files of events/<name>/ in name order. Both build into

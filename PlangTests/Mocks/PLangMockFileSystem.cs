@@ -25,6 +25,8 @@ namespace PLangTests.Mocks
 
 		public string SystemDirectory => "";
 
+		public IReadOnlyList<string> ParentAppRoots { get; set; } = Array.Empty<string>();
+
 		public string Id { get;init; }
 
 		public string OsDirectory => "";

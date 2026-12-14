@@ -229,6 +229,15 @@ namespace PLang.Utils
 
 				goal = systemGoals.FirstOrDefault(p => p.RelativePrPath.Equals(goalToCall.Path.AdjustPathToOs(), StringComparison.OrdinalIgnoreCase));
 				if (goal != null) return (goal, null);
+
+				// A goal built in a system folder has its call built as .build/system/..., a system goal is under .build/
+				var underSystem = Path.Join(".build", "system") + Path.DirectorySeparatorChar;
+				if (goalToCall.Path.AdjustPathToOs().StartsWith(underSystem, StringComparison.OrdinalIgnoreCase))
+				{
+					var systemPath = Path.Join(".build", goalToCall.Path.AdjustPathToOs().Substring(underSystem.Length));
+					goal = systemGoals.FirstOrDefault(p => p.RelativePrPath.Equals(systemPath, StringComparison.OrdinalIgnoreCase));
+					if (goal != null) return (goal, null);
+				}
 			}
 
 			var dirName = Path.GetDirectoryName(relativeGoalPath);
@@ -269,6 +278,17 @@ namespace PLang.Utils
 			goal = systemGoals.FirstOrDefault(p => p.RelativeGoalFolderPath.Equals(relativePath, StringComparison.OrdinalIgnoreCase)
 										&& p.GoalName.Equals(goalName, StringComparison.OrdinalIgnoreCase));
 			if (goal != null) return (goal, null);
+
+			// /system/events/X is the system goal /events/X
+			var systemFolder = Path.DirectorySeparatorChar + "system";
+			if (PathHelper.IsSameOrInside(relativePath, systemFolder))
+			{
+				var folder = relativePath.Substring(systemFolder.Length);
+				if (folder.Length == 0) folder = Path.DirectorySeparatorChar.ToString();
+				goal = systemGoals.FirstOrDefault(p => p.RelativeGoalFolderPath.Equals(folder, StringComparison.OrdinalIgnoreCase)
+											&& p.GoalName.Equals(goalName, StringComparison.OrdinalIgnoreCase));
+				if (goal != null) return (goal, null);
+			}
 
 			return (null, new BuilderError($"Could not find {goalToCall.Name}", Retry: false, Key: "GoalNotFound", StatusCode: 404));
 

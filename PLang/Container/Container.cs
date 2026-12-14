@@ -195,7 +195,11 @@ namespace PLang.Container
 			container.RegisterSingleton<PLangAppContext>();
 			container.RegisterSingleton<IPLangFileSystem>(factory =>
 			{
-				return new PLangFileSystem(absoluteAppStartupPath, relativeStartupAppPath);
+				var fileSystem = new PLangFileSystem(absoluteAppStartupPath, relativeStartupAppPath);
+				// Set before the goals are read: an app that runs inside another has its parent's folders from it
+				var parentAppRoots = factory.GetInstance<RunByParentState>().ParentAppRoots;
+				if (parentAppRoots != null) fileSystem.ParentAppRoots = parentAppRoots;
+				return fileSystem;
 			});
 			container.RegisterSingleton<IPLangFileSystemFactory>(factory =>
 			{

@@ -14,6 +14,8 @@ namespace PLang.Interfaces
 		public string BuildPath { get; }
 		public string DbPath { get; }
 		string SystemDirectory { get; }
+		/// <summary>The folders of the apps that started this one, nearest first. Their system/ goals and events apply to it.</summary>
+		IReadOnlyList<string> ParentAppRoots { get; set; }
 		string OsDirectory { get; }
 		string Id { get; init; }
 
