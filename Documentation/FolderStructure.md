@@ -23,6 +23,9 @@ file names are what the runtime looks for. The goals a binding calls can live in
 Written by `plang build`: one folder per goal file, with a `.pr` file per goal and per step. It is what the runtime runs. Do
 not edit or delete it; build again instead.
 
+`.build/app.pr` is the build's own file for the whole app: `{"id": "<guid>"}`, made by the first build (since 0.1.19.272) and
+kept by every later one. Keep it when the app is copied or deployed, the id is what tells it is the same app.
+
 ## .db
 
 The app's databases:

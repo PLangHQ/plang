@@ -460,6 +460,8 @@ namespace PLang.Building
 				dir.Attributes = FileAttributes.Directory | FileAttributes.Hidden;
 			}
 
+			AppFile.EnsureId(fileSystem);
+
 			var dbPath = fileSystem.Path.Join(fileSystem.RootDirectory, ".db");
 			if (!fileSystem.Directory.Exists(dbPath))
 			{
