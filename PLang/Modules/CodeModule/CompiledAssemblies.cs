@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Runtime.Loader;
+using PLang.Services.CompilerService;
 
 namespace PLang.Modules.CodeModule
 {
@@ -31,7 +32,15 @@ namespace PLang.Modules.CodeModule
 				var context = new AssemblyLoadContext(dllPath, isCollectible: true);
 				Assembly assembly;
 				// Read into memory, so the file is not held open and a build can replace it.
-				using (var stream = new MemoryStream(File.ReadAllBytes(dllPath)))
+				var bytes = File.ReadAllBytes(dllPath);
+				var violations = AssemblyGuard.Violations(bytes);
+				if (violations.Count > 0)
+				{
+					context.Unload();
+					throw new InvalidOperationException($"{dllPath} is not loaded. " + AssemblyGuard.Message(violations));
+				}
+
+				using (var stream = new MemoryStream(bytes))
 				{
 					assembly = context.LoadFromStream(stream);
 				}

@@ -158,6 +158,20 @@ EventsBuild
 - after step is built, call CreateTest
 ```
 
+## What C# code may use
+
+C# that plang builds, whether it is a `run File.cs` step or code the builder writes for a step, is checked after it is compiled.
+Code that uses these is not built, and a `.dll` that does is not loaded:
+
+- `File`, `Directory`, `FileInfo`, `DirectoryInfo`, `FileStream`, `FileSystemWatcher`, `DriveInfo` and a `StreamReader`,
+  `StreamWriter`, `BinaryReader` or `BinaryWriter` made from a path. Use the `IPLangFileSystem` that is handed to the code
+  (`fileSystem.File`, `fileSystem.Directory`, `fileSystem.Path`, `fileSystem.FileStream`), it keeps the code inside the app.
+- `Process` and `ProcessStartInfo`. Use the `start process` action.
+- `System.Net.Sockets`.
+- `DllImport`, `NativeLibrary`, `AssemblyLoadContext` and `Assembly.Load`, `LoadFrom` and `LoadFile`.
+
+Streams (`Stream`, `MemoryStream`, a reader made from a stream) and `Path` are allowed. The error names what was used.
+
 ## See also
 
 - [Writing goals that behave](./WritingGoals.md), how goals run once built

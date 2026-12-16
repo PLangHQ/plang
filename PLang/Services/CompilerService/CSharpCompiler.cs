@@ -363,6 +363,17 @@ Search for {fileName} - https://www.nuget.org/packages?q={fileName}", Retry: fal
 
 			file.Dispose();
 			pdbFile.Dispose();
+			if (emitResult.Success)
+			{
+				var violations = AssemblyGuard.Violations(fileSystem.File.ReadAllBytes(dllFilePath));
+				if (violations.Count > 0)
+				{
+					fileSystem.File.Delete(dllFilePath);
+					fileSystem.File.Delete(pdbFilePath);
+					var message = AssemblyGuard.Message(violations);
+					return (null, new CompilerError("Code is not allowed", message, step, FixSuggestion: message));
+				}
+			}
 			if (!emitResult.Success)
 			{
 				string error = "Fix the <compilation_error> in <code> that is provided.\n<code>\n" + code + "\n<code>\n";
@@ -590,6 +601,16 @@ long {variableName} = 0;
 			using var filestream = fileSystem.FileStream.New(dllFile, FileMode.CreateNew);
 			var result = compilation.Emit(filestream);
 			filestream.Close();
+
+			if (result.Success)
+			{
+				var violations = AssemblyGuard.Violations(fileSystem.File.ReadAllBytes(dllFile));
+				if (violations.Count > 0)
+				{
+					fileSystem.File.Delete(dllFile);
+					return new CompilerError("Code is not allowed", AssemblyGuard.Message(violations), step);
+				}
+			}
 
 			if (!result.Success)
 			{
