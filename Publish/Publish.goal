@@ -16,10 +16,6 @@ BuildPlatform
 - dotnet publish PlangConsole/PLangConsole.csproj -c Release -r %platform% --self-contained true -o ./publish/plang -p:Version=%version%
     stream data: %buildVar%
     working dir ../
-- if %platform% == 'win-x64' then
-    - dotnet publish PlangWindowForms/PLangWindowForms.csproj -c Release -r win-x64 --self-contained true -o ./publish/plang -p:Version=%version%
-    stream data: %buildVar%
-    working dir ../ 
 - copy "../os" folder to "plang/os", exclude ".db", overwrite
 - copy "../system" folder to "plang/system", exclude ".db", overwrite
 - write out 'Compress plang folder'   

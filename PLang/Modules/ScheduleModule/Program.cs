@@ -325,39 +325,25 @@ goalName is the goal that should be called, a whole word with possible slash(/),
 			IPseudoRuntime pseudoRuntime = this.pseudoRuntime;
 			IPLangFileSystem fileSystem = this.fileSystem;
 
-			if (context.SystemSink is not AppOutputSink)
-			{
-				logger.LogDebug("Initiate new engine for scheduler");
-				var containerForScheduler = new ServiceContainer();
+			logger.LogDebug("Initiate new engine for scheduler");
+			var containerForScheduler = new ServiceContainer();
 
 
-				containerForScheduler.RegisterForPLang(fileSystem.GoalsPath, fileSystem.Path.DirectorySeparatorChar.ToString(), null, null, parentEngine: engine);
+			containerForScheduler.RegisterForPLang(fileSystem.GoalsPath, fileSystem.Path.DirectorySeparatorChar.ToString(), null, null, parentEngine: engine);
 
-				engine = containerForScheduler.GetInstance<IEngine>();
-				engine.Init(containerForScheduler);
-				settings = containerForScheduler.GetInstance<ISettings>();
-				prParser = containerForScheduler.GetInstance<PrParser>();
-				logger = containerForScheduler.GetInstance<ILogger>();
-				pseudoRuntime = containerForScheduler.GetInstance<IPseudoRuntime>();
-				fileSystem = containerForScheduler.GetInstance<IPLangFileSystem>();
-				engine.Name = "Scheduler";
-				engine.Environment = this.engine.Environment;
-				Start(settings, engine, prParser, logger, pseudoRuntime, fileSystem);
-
-
-				KeepAlive(containerForScheduler, "Scheduler");
-
-			}
-			else
-			{
+			engine = containerForScheduler.GetInstance<IEngine>();
+			engine.Init(containerForScheduler);
+			settings = containerForScheduler.GetInstance<ISettings>();
+			prParser = containerForScheduler.GetInstance<PrParser>();
+			logger = containerForScheduler.GetInstance<ILogger>();
+			pseudoRuntime = containerForScheduler.GetInstance<IPseudoRuntime>();
+			fileSystem = containerForScheduler.GetInstance<IPLangFileSystem>();
+			engine.Name = "Scheduler";
+			engine.Environment = this.engine.Environment;
+			Start(settings, engine, prParser, logger, pseudoRuntime, fileSystem);
 
 
-				Start(settings, engine, prParser, logger, pseudoRuntime, fileSystem);
-
-
-				KeepAlive(engine, "Scheduler");
-			}
-
+			KeepAlive(containerForScheduler, "Scheduler");
 		}
 
 

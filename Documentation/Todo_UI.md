@@ -75,13 +75,13 @@ plang build
 ```
 
 ### Step 6: Run the App
-To run the app, use `plangw.exe` instead of `plang.exe`.
+Run the app with `plang`. The window is drawn by whoever started the app (the desktop or a browser), and `run window app` keeps the app running until `end app`.
 
 ```bash
-plangw exec
+plang exec
 ```
 
-**Explanation**: This command executes the window app using the Plang window executable.
+**Explanation**: This command executes the window app.
 
 ## Next Steps
 To further enhance your app, consider learning how to rethink the UX by following the guide in [todo_new_approch.md](./todo_new_approch.md).

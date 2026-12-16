@@ -120,24 +120,6 @@ namespace PLang.Container
 			RegisterEventRuntime(container);
 			RegisterBaseVariables(container);
 		}
-		public static void RegisterForPLangWindowApp(this ServiceContainer container, string appStartupPath, string relativeAppPath,
-			IAskUserDialog askUserDialog, IErrorDialog errorDialog, IForm iForm)
-		{
-			container.RegisterBaseForPLang(appStartupPath, relativeAppPath);
-			RegisterModules(container);
-			container.RegisterForPLang(appStartupPath, relativeAppPath);
-
-			var engine = container.GetInstance<IEngine>();
-			engine.SystemSink = new AppOutputSink(container.GetInstance<IPLangFileSystem>(), iForm);
-			engine.UserSink = new AppOutputSink(container.GetInstance<IPLangFileSystem>(), iForm);
-
-			container.RegisterErrorHandlerFactory(typeof(UiErrorHandler), true, new UiErrorHandler(errorDialog));
-			container.RegisterErrorSystemHandlerFactory(typeof(UiErrorHandler), true, new UiErrorHandler(errorDialog));
-
-			RegisterEventRuntime(container);
-			RegisterBaseVariables(container);
-		}
-
 		public static void RegisterForPLangConsole(this ServiceContainer container, string appStartupPath, string relativeAppPath)
 		{
 			container.RegisterBaseForPLang(appStartupPath, relativeAppPath);
