@@ -125,7 +125,7 @@ public @this(string folder, string store)
 }
 ```
 
-The user's app data folder is `Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)` + `plang`. .NET answers `%LocalAppData%` on Windows, `~/.local/share` on Linux and `~/Library/Application Support` on macOS, so it is one line for every OS. The root's folder (`/`) is open question 1. On Windows each drive has its own root, so the coder and Ingi settle that before stage 3.
+The user's app data folder is `Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)` + `plang`. .NET answers `%LocalAppData%` on Windows, `~/.local/share` on Linux and `~/Library/Application Support` on macOS, so it is one line for every OS. The root's folder is the OS root (decision 31), and how a path names it (`//`) is path/file's.
 
 Nothing else changes for the key. The root app is an app whose stores folder is the app data folder, so its settings (`<store>/setting/data.sqlite`, `actor/setting/this.cs:57-64`) and the identity in them are where decision 21 says. They are read the first time the root signs.
 
@@ -227,7 +227,7 @@ private protected async Task<data.@this> Authorize(Verb verb, @this place, actor
 {
     // its own folder, .data included: whatever the actor (decisions 9, 19, 20)
     if (place.IsUnder(context.Filesystem.root).Value && !place.IsUnder(context.Filesystem.os).Value) return context.Ok();
-    // what ships with plang: every app reads and runs it (open question 2)
+    // what ships with plang: every app reads and runs it (decision 32)
     if (place.IsUnder(context.Filesystem.os).Value && verb is Verb.read or Verb.execute) return context.Ok();
     // a goal that ships with plang naming its own path: trusted by its origin, as today
     if (named && AskedByOs(context)) return context.Ok();
@@ -267,7 +267,7 @@ public partial class give : IContext
 
 ```
 os/system/event/NoAccess.goal      NEW: binds the error in every app
-- on error key 'noaccess', call /system/access/Request, then retry        / retry: open question 3
+- on error key 'noaccess', call /system/access/Request, then retry        / the retry is on.error's (decision 32)
 
 os/system/access/Request.goal      NEW
 - request access to %!error.path%, %!error.verbs%, write to %access%      / NEW action, below

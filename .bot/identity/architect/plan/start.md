@@ -87,12 +87,11 @@ The plang proof is `start.goal`: one goal per stage, each behaviour a comment wi
 - The identity module's consent asks and build's "Create new app?".
 - A web caller's own grants: none are needed, since access follows the app (19).
 
-## Open for Ingi (one at a time)
+## Settled after the write-up
 
-1. The root app's folder: the machine's root (`/`), so every app sits under it and the root holds what no app holds, with its store in the user's app data folder?
-2. The os folder (`app.filesystem.os`, what ships with plang): every app reads and runs it without asking, and only the root writes it?
-3. After the handler gives access, the step that threw runs again once (`call HandleNoAccess, then retry`, as `on.error` already can)?
-4. URLs: an http path is outside every app, so its holder is the root. An app's first call to an API goes to the root, as it asks y/n/a today?
+- **The root app is the OS root (31).** How a path names it belongs to path/file: in an app `/file.txt` is the app's own root, and `//read.txt` is the OS root (noaccess, then the ask).
+- **path/file as today, with 19 applied (32).** Every app reads and runs the os folder, which is what ships with plang. Anything else outside the app's folder, URLs included, throws noaccess and goes to its holder.
+- **Running the step again** after the handler gives access is the coder's, through `on.error`'s retry (32).
 
 ## OBP
 
