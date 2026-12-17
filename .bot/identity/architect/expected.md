@@ -845,12 +845,18 @@ Today's clause event holds the one action it follows (`event/clause/this.cs:11`,
 public text Identity { get; }
 ```
 
-After, with the same door and the same verify first:
+After, with the same door and the same verify first (decision 66):
 
 ```csharp
-/// <summary>Who signed — <c>%x!signature.identity%</c>, public only, read only after the Data it signs verifies: an
-/// Identity, so it compares by its key (1a).</summary>
+/// <summary>Who signed: <c>%x!signature.identity%</c>, read only after the Data it signs verifies. The Identity
+/// itself, so it compares by its key (1a). A step can't reach its private key (44).</summary>
 public Identity Identity { get; }
+
+// signing/code/Ed25519.cs:60, just signed: the identity that signed, whole (the one it is handed, 1e)
+identity: identity,
+
+// data/schema/signature.cs:99-101, read off the wire: the Identity read from its "identity" field, as an identity
+// reads itself; it has no private key, since it is someone else's
 ```
 
-On the wire a signature still carries the key as it is. The signature writes its identity as the key, and the coder checks this against the signing tests. Then `if %price!signature.identity% is %TrustedService%` compares by key, `Made` can go (1a), and nothing is added to `data`.
+On the wire the identity writes itself: `this.cs:243` stays as it is (`w.Name("identity"); await Identity.Output(w);`), its `Out` view `{name, publicKey}`, `[Sensitive]` dropping the private key. The signed bytes (`this.Wire.cs:38`, today `Identity.ToString()`) cover the identity in that same form, so no part of it travels unsigned. Verify reads the key only at the NSec boundary: `signature.Identity.PublicKey` (`Ed25519.cs:205`, today `ToString()`). No old form is kept. Then `if %price!signature.identity% is %TrustedService%` compares by key, `Made` can go (1a), and nothing is added to `data`.
