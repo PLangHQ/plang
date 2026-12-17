@@ -490,7 +490,7 @@ public partial class start : IContext
 {
     /// <summary>The app's folder: under the app the step runs in (actor/this.cs:184-196 refuses anything else).</summary>
     [IsNotNull]
-    public partial data.@this<global::app.type.item.path.@this> Path { get; init; }
+    public partial data.@this<global::app.type.item.path.file.@this> Path { get; init; }   // an app's folder is on a disk
     public partial data.@this<global::app.goal.@this>? Goal { get; init; }   // as goal.call's Name (module/goal/call.cs:18)
     public partial data.@this<global::app.type.item.dict.@this>? Setting { get; init; }
     public partial data.@this<global::app.type.item.dict.@this>? Variable { get; init; }
