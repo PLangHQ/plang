@@ -27,11 +27,9 @@ public class ChildSystemTests
     [Test]
     public async Task AChildInItsOwnFolder_HasItsOwnIdentity_NotItsCallers()
     {
-        // each %MyIdentity% loaded in its own app, from the store of the folder it sits on
+        // each %MyIdentity% asked in its own app: the identity code's answer, from the store of the folder it sits on
         var callers = (global::app.module.identity.Identity)(await (await Caller.Context.Variable.Get("MyIdentity")).Held())!;
         var childs = (global::app.module.identity.Identity)(await (await System.Context.Variable.Get("MyIdentity")).Held())!;
-        await Assert.That(await callers.Load(Caller.Context)).IsNull();
-        await Assert.That(await childs.Load(System.Context)).IsNull();
         await Assert.That(childs.PublicKey).IsNotEqualTo(callers.PublicKey);
     }
 

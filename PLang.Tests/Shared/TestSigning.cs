@@ -32,8 +32,6 @@ public sealed class TestSigning : global::app.module.signing.code.ISigning
     {
         // the data as the view it is signed in takes it, and its digest in the view its signature re-hashes it in — as
         // the real signer settles and hashes it
-        // the identity handed in may be the app's selected one, which loads on its first use
-        if (await identity.Load(action.Context) is { } unloaded) return action.Context.Error(unloaded);
         var data = await action.Data!.Settle(action.View ?? global::app.View.Out);
         var view = action.View ?? data.Type?.View ?? global::app.View.Out;
         var unsigned = new global::app.type.item.signature.@this(

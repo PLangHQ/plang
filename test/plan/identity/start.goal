@@ -20,21 +20,29 @@ Stage1
 / of `is`, and a text differing only in case is not — C# test (text's case-blind compare drives today)
 / a User nobody set an identity on has an empty %Identity%, never the app's: `if %Identity% is %MyIdentity%` is
 / false — C# test (today's fallback makes it red)
-/ a step holding %MyIdentity% can't read or write out its private key — C# test
-/ the System's identity is not read at the app's start: the first sign loads it, and a first run makes the key before
-/ its row is saved, so the row is signed by it — C# test
+/ a step holding %MyIdentity% can't read or write out its private key: written in Out, Snapshot and Debug the
+/ identity holds none; only plang's databases (the store view) keep it — C# test
+/ a step's .pr holds a variable's name, never its value: `save %MyIdentity% to me.pr`, a list holding the identity,
+/ and the llm setting each write only the name — C# test (a guard)
+/ nothing is read at the app's start: the first sign asks the identity code, and a first run's identity row is signed
+/ by the identity it holds, so nothing waits on itself — C# test
 / an identity archived after it signed a settings row: the row is still read; a snapshot it signed does not resume
 / — C# test
-/ after `set default identity`, %MyIdentity% is the new one, and an identity held before (a User's) stays what it
-/ was — C# test
+/ after `set default identity`, %MyIdentity% and a local run's %Identity% are the new one at once, and so is a
+/ variable set from %MyIdentity% before; a signature made before keeps the identity that signed it — C# test
 / `create identity alice` on a fresh app makes alice the identity the app signs as, and no other — C# test
-/ nothing holds an actor or blocks on async to load an identity: its first use through any door loads it — C# test
+/ %MyIdentity% holds nothing: writing it, reading %MyIdentity.publicKey% and comparing it each ask the identity code,
+/ and nothing holds an actor or blocks on async — C# test
 
 Stage2
 / a sub app in its own folder has its own %MyIdentity%, not its parent's, and its key is in its own .data — C# test
-/ a fresh app whose first save fails (a read-only .data) doesn't hang: the error comes back whole, and the next ask
-/ tries again — C# test
+/ a fresh app whose first save fails doesn't hang: the error comes back whole, the rows in memory are as before, and
+/ the next ask makes and saves one identity, the same for %MyIdentity% and a local run's %Identity% — C# test
 / two parallel first asks on a fresh app make one identity and don't hang — C# test
+/ the identity row is signed by its own first identity; any other settings row by the app's identity — C# test
+/ making an identity is one row: the identity row holds each identity with its key, and a failed save leaves no
+/ identity and no key behind — C# test
+/ a failed create, archive, set default or rename leaves %MyIdentity% and the app's identities as they were — C# test
 
 Stage7
 / a sub app loads a plugin that adds a kind to text and an action to a built-in module: the sub app uses both, and
@@ -61,10 +69,10 @@ Stage6
 / a value the app signed says who signed it: `if %x!signature.identity% is %MyIdentity%` is true
 - call /plan/identity/ValueSaysWhoSignedIt
 / a tampered value's %x!signature.identity% is the verify's failure, never a name — C# test
-/ the signature's identity on the wire is the identity as it writes itself, never its private key; a changed name
-/ breaks the signature — C# test
-/ a signed settings row, a snapshot and a value sent out hold the signer's identity the same in the Out, Store,
-/ Snapshot and Debug views, and none of them holds its private key — C# test (today the Store view writes it)
+/ the signature writes its signer by public key, never the identity whole; a changed public key breaks the signature
+/ — C# test
+/ a signed settings row, a snapshot and a value sent out hold the signer's public key the same in the Out, Store,
+/ Snapshot and Debug views, and none of them holds a private key — C# test
 
 Stage4
 / a step writes and reads its own folder, as the System and as the User, and nothing asks — plang test

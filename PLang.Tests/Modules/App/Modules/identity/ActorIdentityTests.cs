@@ -32,8 +32,7 @@ public class ActorIdentityTests : System.IAsyncDisposable
 
         await Assert.That(mine).IsNotNull();
         await Assert.That(identity is null or global::app.type.item.@null.@this).IsTrue();
-        await Assert.That(await mine!.Load(_app.actor.list.System.Context)).IsNull();
-        await Assert.That(mine.PublicKey.IndexOfAny(['+', '/', '='])).IsEqualTo(-1);
+        await Assert.That(mine!.PublicKey.IndexOfAny(['+', '/', '='])).IsEqualTo(-1);
     }
 
     [Test]

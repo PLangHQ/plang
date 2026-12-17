@@ -318,7 +318,7 @@ public class IdentityHandlerTests
 
         await Assert.That(identity!.Name).IsEqualTo("full");
         await Assert.That(identity.PublicKey).IsNotNull();
-        await (await identity.Key(Ctx)).IsSuccess();
+        await Assert.That(identity.Secret).IsNotNull();
         await Assert.That(await FirstName()).IsEqualTo("full");
         await Assert.That(await IsArchived("full")).IsFalse();
         await Assert.That(identity.Created).IsNotEqualTo(default(DateTimeOffset));
@@ -613,9 +613,8 @@ public class IdentityHandlerTests
         await handler.Attach(null, Ctx);
         await handler.Start();
 
-        // %MyIdentity% is a new one, which loads the renamed default
-        var myIdentity = _app.actor.list.System.Identity!;
-        await Assert.That(await myIdentity.Load(Ctx)).IsNull();
+        // %MyIdentity%, the same reference, answers the renamed default
+        var myIdentity = await _app.actor.list.System.Identity!.Identity(Ctx);
         await Assert.That(myIdentity.Name).IsEqualTo("renamed");
     }
 
@@ -633,8 +632,8 @@ public class IdentityHandlerTests
         await Assert.That(result.Error!.Key).IsEqualTo("ValidationError");
     }
 
-    // The private key the app keeps for the identity named — its key row, by the identity's public key; empty when the
-    // app holds no identity by that name.
+    // The private key the app keeps for the identity named — the identity's own, in the identity row; empty when the app
+    // holds no identity by that name.
     private async Task<string> StoredKey(string name, PLangEngine? app = null)
     {
         var owner = app ?? _app;
@@ -642,9 +641,7 @@ public class IdentityHandlerTests
         var setting = await Identities(owner);
         var identity = setting.Identity.Items(context).Concat(setting.Archived.Items(context))
             .Select(row => row.Peek()).OfType<Identity>().FirstOrDefault(each => each.Name == name);
-        if (identity == null) return "";
-        var keys = await owner.actor.list.System.Setting.Get<global::app.module.identity.key.setting.@this>();
-        return keys.Key.Get(identity.PublicKey, context)?.Peek()?.ToString() ?? "";
+        return identity?.Secret?.ToString() ?? "";
     }
 
     // --- get by-name does NOT overwrite %MyIdentity% ---
@@ -665,8 +662,8 @@ public class IdentityHandlerTests
         await getOther.Start();
 
         // %MyIdentity% should still be the default, not "other"
-        var myIdentity = _app.actor.list.System.Identity;
-        await Assert.That(myIdentity!.Name).IsEqualTo("main");
+        var myIdentity = await _app.actor.list.System.Identity!.Identity(Ctx);
+        await Assert.That(myIdentity.Name).IsEqualTo("main");
     }
 
     // --- export refuses until critical actions, and makes no identity to give out ---

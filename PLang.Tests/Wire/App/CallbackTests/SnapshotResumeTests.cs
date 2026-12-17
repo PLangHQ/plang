@@ -51,7 +51,7 @@ public class SnapshotResumeTests
         {
             Data = new global::app.data.@this("callback", context.EmptySnapshot(), context: context),
             View = global::app.View.Snapshot,
-        }, context.App.actor.list.System.Identity!);
+        }, await context.App.Identity());
         var handler = new start(context) { Callback = signed };
         var result = await handler.Start();
         await Assert.That(result.Error!.Key).IsEqualTo("NoFrameToResume");

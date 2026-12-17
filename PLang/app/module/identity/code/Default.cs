@@ -10,7 +10,7 @@ namespace app.module.identity.code;
 /// <summary>
 /// Default identity provider: the identities are the app's own, held in the system actor's identity
 /// setting (<c>%!identity%</c>, one row, <c>system!identity</c>): those in use, the first the one the app signs as, and
-/// the archived ones. Their private keys are kept in a row of their own, the key setting, by public key.
+/// the archived ones, each holding its private key. Making or changing one is one save of that row.
 /// </summary>
 public sealed class Default : IIdentity
 {
@@ -53,14 +53,10 @@ public sealed class Default : IIdentity
             // a new default goes first, in the same write: the store never holds a moment with another first
             var inUse = InUse(now!, context);
             // the first identity is the default
-            if (inUse.Count == 0) return await Take(context, now!, identity);
+            if (inUse.Count == 0) return await Settle(context, now!, identity);
             if (first) inUse.Insert(0, identity); else inUse.Add(identity);
-            if (await Keep(context, identity) is { Success: false } unkept) return data.@this<Identity>.From(unkept);
             var result = await Store(context, now!, inUse, Archived(now!, context));
             if (!result.Success) return data.@this<Identity>.From(result);
-
-            // the next ask answers the new default; whatever holds the old one keeps it
-            if (first) context.App.actor.list.System.Identity = null;
             return context.Ok<Identity>(identity);
         });
     }
@@ -97,7 +93,6 @@ public sealed class Default : IIdentity
             archivedNow.Add(row);
             var saveResult = await Store(context, now!, rows, archivedNow);
             if (!saveResult.Success) return data.@this<Identity>.From(saveResult);
-            if (at == 0) context.App.actor.list.System.Identity = null;
             return context.Ok<Identity>(row);
         });
     }
@@ -164,9 +159,6 @@ public sealed class Default : IIdentity
             rows.Insert(0, chosen);
             var saveResult = await Store(context, now!, rows, Archived(now!, context));
             if (!saveResult.Success) return data.@this<Identity>.From(saveResult);
-
-            // the next ask answers the new default; whatever holds the old one keeps it
-            context.App.actor.list.System.Identity = null;
             return context.Ok<Identity>(chosen);
         });
     }
@@ -201,12 +193,13 @@ public sealed class Default : IIdentity
             var archived = Archived(now!, context);
             if ((Find(rows, oldName) ?? Find(archived, oldName)) is not { } row)
                 return context.Error<Identity>(new ActionError($"Identity '{oldName}' not found", "NotFound", 404));
-            row.Name = newName;
+            // a renamed identity, in the row's place: the one the served rows hold keeps its name until the save holds
+            var renamed = new Identity(newName, context.App.type.list[typeof(Identity)]) { PublicKey = row.PublicKey, Created = row.Created, Secret = row.Secret };
+            var list = rows.Contains(row) ? rows : archived;
+            list[list.IndexOf(row)] = renamed;
             var saveResult = await Store(context, now!, rows, archived);
             if (!saveResult.Success) return data.@this<Identity>.From(saveResult);
-
-            if (await At(rows, row, context) == 0) context.App.actor.list.System.Identity = null;
-            return context.Ok<Identity>(row);
+            return context.Ok<Identity>(renamed);
         });
     }
 
@@ -226,7 +219,7 @@ public sealed class Default : IIdentity
             "ExportWaitsForCriticalActions", 403)));
 
     /// <summary>The identity the app signs as: the first in use in the store of the folder the app sits on; with none, one
-    /// made now, its key made and held by the System's identity before its row is saved.</summary>
+    /// made now and saved, its row signed by itself.</summary>
     async Task<data.@this<Identity>> IIdentity.Default(global::app.actor.context.@this context)
     {
         // what is there answers at once, nothing made
@@ -242,34 +235,16 @@ public sealed class Default : IIdentity
 
             var made = await Make(context, "default");
             if (await made.Value() is not { } identity) return made;
-            return await Take(context, setting!, identity);
+            return await Settle(context, setting!, identity);
         });
     }
 
-    // The app takes its first identity: the System's identity takes it, its key with it, so the rows saved now are signed
-    // by it; its key is kept before its row, so a failed save never leaves a default with no key. Not saved: the System
-    // drops the identity that took it, so the next ask loads again, and the save's error is the answer.
-    private async Task<data.@this<Identity>> Take(global::app.actor.context.@this context, setting.@this setting, Identity identity)
+    // Settles the app's first identity: one row, holding it with its key, signed by itself. Nothing is in memory before
+    // the store holds it: not saved, the save's error is the answer, whole.
+    private async Task<data.@this<Identity>> Settle(global::app.actor.context.@this context, setting.@this setting, Identity identity)
     {
-        var system = context.App.actor.list.System;
-        system.Identity!.Take(identity);
-        var result = await Keep(context, identity);
-        if (result.Success) result = await Store(context, setting, [identity], Archived(setting, context));
-        if (result.Success) return context.Ok<Identity>(identity);
-        system.Identity = null;
-        return context.Error<Identity>(result.Error!);
-    }
-
-    public async Task<data.@this<global::app.type.item.text.@this>> Key(Identity identity, global::app.actor.context.@this context)
-    {
-        var keys = await context.App.actor.list.System.Setting.Get<global::app.module.identity.key.setting.@this>();
-        // a row read from the store holds what it read until it is asked as text
-        var row = keys.Key.Get(identity.PublicKey, context);
-        return row != null && await row.Value<global::app.type.item.text.@this>() is { } key
-            ? context.Ok(key)
-            : context.Error<global::app.type.item.text.@this>(new ActionError(
-                $"The identity '{identity.Name}' ({identity.PublicKey}) has no private key in this app: it was kept before keys had a row of their own, or it is another app's. An old .data is deleted, and the app makes its identity again.",
-                "NoPrivateKey", 404));
+        var result = await Store(context, setting, [identity], Archived(setting, context));
+        return result.Success ? context.Ok<Identity>(identity) : context.Error<Identity>(result.Error!);
     }
 
     // --- Internal helpers ---
@@ -346,25 +321,16 @@ public sealed class Default : IIdentity
     private Identity? Find(setting.@this setting, string name, global::app.actor.context.@this context)
         => Find(InUse(setting, context), name) ?? Find(Archived(setting, context), name);
 
-    // Saves the identities as the system actor's identity setting — one row, whole.
+    // Saves the identities as the system actor's identity setting — one row, whole — from a copy of its own, two new
+    // lists in it: the instance the settings serve is read-only, so a failed save leaves the identities as they were.
     private async Task<data.@this> Store(global::app.actor.context.@this context, setting.@this setting,
         List<Identity> inUse, List<Identity> archived)
     {
+        var copy = (setting.@this)setting.Copy();
         var list = context.App.type.list[typeof(global::app.type.item.list.@this<Identity>)];
-        setting.Identity = new global::app.type.item.list.@this<Identity>(inUse, list);
-        setting.Archived = new global::app.type.item.list.@this<Identity>(archived, list);
-        return await context.App.actor.list.System.Setting.Save(setting);
-    }
-
-    // Keeps the identity's private key in the key row, by its public key, beside the keys there.
-    private async Task<data.@this> Keep(global::app.actor.context.@this context, Identity identity)
-    {
-        var key = await identity.Key(context);
-        if (!key.Success) return key;
-        var system = context.App.actor.list.System.Setting;
-        var keys = await system.Get<global::app.module.identity.key.setting.@this>();
-        keys.Key = keys.Key.Set(identity.PublicKey, key.Peek());
-        return await system.Save(keys);
+        copy.Identity = new global::app.type.item.list.@this<Identity>(inUse, list);
+        copy.Archived = new global::app.type.item.list.@this<Identity>(archived, list);
+        return await context.App.actor.list.System.Setting.Save(copy);
     }
 
     // A new identity, its keys from the key provider named (the default when none), holding its private key.

@@ -215,12 +215,24 @@ public sealed class @this : IDisposable
         if (await owner.Load() is { Success: false } unread) return unread;
         global::app.type.item.@this value = Class(path) != null ? setting
             : global::app.type.item.@this.Create(Under(path), _context);
-        var row = new data.@this(path, value, context: _context);
+        var row = await Signed(setting, new data.@this(path, value, context: _context));
+        if (row.Signature == null) return row;
         var stored = await Store.Set(Table, owner._actor!.Row(path), row);
         if (!stored.Success) return stored;
         (await owner.Rows())![path] = row;
         Move();
         return row;
+    }
+
+    // The row signed by its setting's signer, in the view the store writes (the one a read re-hashes it in): the store's
+    // write finds it signed. A row that couldn't be signed answers why, never saved unsigned.
+    private async ValueTask<data.@this> Signed(global::app.type.item.setting.@this setting, data.@this row)
+    {
+        var (signer, missing) = _context.App.Code.Get<global::app.module.signing.code.ISigning>();
+        if (signer == null) return _context.Error(missing!);
+        var identity = await setting.Signer(_context);
+        if (identity.Peek() is not global::app.module.identity.Identity by) return identity;
+        return await signer.Sign(new global::app.module.signing.sign(_context) { Data = row, View = global::app.View.Store }, by);
     }
 
     /// <summary>Deletes the actor's row for <paramref name="setting"/> — back to the system's row, or the

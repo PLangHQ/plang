@@ -82,20 +82,61 @@ public class IdentityPrivateKeyLeakTests : System.IAsyncDisposable
         await Assert.That(made.Error!.Key).IsEqualTo("PermissionDenied");
     }
 
-    // %MyIdentity% is the app's identity as a step may hold it: no private key
+    // %MyIdentity% is the app's identity as a step may hold it: written in Out, Snapshot and Debug it holds no private
+    // key; only plang's databases (the store view) keep it
     [Test]
     public async Task MyIdentity_HoldsNoPrivateKey()
     {
         var mine = await User.Variable.Get("MyIdentity");
-        var identity = (global::app.module.identity.Identity)mine.Peek()!;
-        // the app holds the key; the identity writes it in no view a step's value goes out in
-        await Assert.That((await identity.Key(User)).Peek()?.ToString()).IsEqualTo(Key);
-        foreach (var view in new[] { global::app.View.Out, global::app.View.Store, global::app.View.Snapshot, global::app.View.Debug })
+        await Assert.That((await app.Identity()).Secret?.ToString()).IsEqualTo(Key);
+        foreach (var view in new[] { global::app.View.Out, global::app.View.Snapshot, global::app.View.Debug })
         {
             using var stream = new System.IO.MemoryStream();
             await (await User.App.type.list.Plang.Encode(stream, mine, User, view)).IsSuccess();
             await Assert.That(System.Text.Encoding.UTF8.GetString(stream.ToArray())).DoesNotContain(Key);
         }
+        using var stored = new System.IO.MemoryStream();
+        await (await User.App.type.list.Plang.Encode(stored, mine, User, global::app.View.Store)).IsSuccess();
+        await Assert.That(System.Text.Encoding.UTF8.GetString(stored.ToArray())).Contains(Key);
+    }
+
+    // A .pr keeps a step's variables as written: a value saved to one is its variable's name, never what it holds
+    // (a key included). Each guard asserts the file is the name alone.
+
+    // `save %MyIdentity% to me.pr` writes the variable's name
+    [Test]
+    public async Task MyIdentity_SavedToAPrFile_IsTheVariablesName()
+    {
+        await Assert.That((await app.Identity()).Secret?.ToString()).IsEqualTo(Key);
+        var saved = await (await User.Action("file.save(Path=\"/me.pr\", Value=%MyIdentity%)")).Start(User);
+        await Assert.That(saved.Success).IsTrue();
+        await Assert.That(Written("me.pr")).IsEqualTo("\"%MyIdentity%\"");
+    }
+
+    // a .pr's content, without the line end it closes with
+    private string Written(string file) => System.IO.File.ReadAllText(System.IO.Path.Combine(root, file)).TrimEnd();
+
+    // the llm setting, holding an api key, saved to a .pr is its variable's name
+    [Test]
+    public async Task TheLlmSetting_SavedToAPrFile_IsTheVariablesName()
+    {
+        const string secret = "llm-api-key-never-in-a-pr";
+        var setting = (global::app.module.llm.setting.@this)(await User.Setting.Get<global::app.module.llm.setting.@this>()).Copy();
+        setting.Key = new global::app.type.item.text.@this(secret, app.type.list[typeof(global::app.type.item.text.@this)]);
+        await User.Variable.Set("llm", setting);
+        var saved = await (await User.Action("file.save(Path=\"/llm.pr\", Value=%llm%)")).Start(User);
+        await Assert.That(saved.Success).IsTrue();
+        await Assert.That(Written("llm.pr")).IsEqualTo("\"%llm%\"");
+    }
+
+    // %MyIdentity% added to a list, the list saved to a .pr: the variable's name
+    [Test]
+    public async Task AListHoldingMyIdentity_SavedToAPrFile_IsTheVariablesName()
+    {
+        await (await Run("list.add(ListName=%l%, Value=%MyIdentity%)")).IsSuccess();
+        var saved = await (await User.Action("file.save(Path=\"/l.pr\", Value=%l%)")).Start(User);
+        await Assert.That(saved.Success).IsTrue();
+        await Assert.That(Written("l.pr")).IsEqualTo("\"%l%\"");
     }
 
     // An input that answers whatever it is asked with one answer, counting the asks.

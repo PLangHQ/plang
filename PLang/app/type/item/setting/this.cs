@@ -139,6 +139,15 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         return (await identities.Contains(signer, context)).Value || (await identities.Archived.Contains(signer, context)).Value;
     }
 
+    /// <summary>Who signs this setting's saved row: the app's identity, the identity code's answer.</summary>
+    internal virtual async System.Threading.Tasks.Task<global::app.data.@this<global::app.module.identity.Identity>> Signer(
+        global::app.actor.context.@this context)
+    {
+        var (provider, missing) = context.App.Code.Get<global::app.module.identity.code.IIdentity>();
+        if (provider == null) return context.Error<global::app.module.identity.Identity>(missing!);
+        return await provider.Default(context.App.actor.list.System.Context);
+    }
+
     /// <summary>Writes an option for this run: the value lands in the writer's settings under this class's
     /// path (<c>set %!app.goal.list.setting.os% = true</c> → <c>app.goal.list.setting.os</c>), where the next read
     /// builds it from. The answer is a copy with the option set; this instance — the one the settings handed out,

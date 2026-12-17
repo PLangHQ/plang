@@ -120,15 +120,16 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>
     /// Who this actor acts for (<c>%Identity%</c>), set by whoever starts the run: a local start the system's own, a
-    /// request whoever signed it. Until one is set, the actor's role answers: the system's is the app's selected
-    /// identity (<c>%MyIdentity%</c>), which loads itself on its first use; a user's is none, never the app's.
+    /// request whoever signed it. An item of the identity type: an identity, or the app's identity by reference
+    /// (<c>%MyIdentity%</c>, which asks the identity code at each use). Until one is set, the actor's role answers: the
+    /// system's is the app's identity by reference; a user's is none, never the app's.
     /// </summary>
-    public Identity? Identity
+    public global::app.type.item.@this? Identity
     {
         get => _identity ??= Role.Identity(this);
         set => _identity = value;
     }
-    private Identity? _identity;
+    private global::app.type.item.@this? _identity;
 
     // the system actor, whose settings answer what this one's don't; none for the system itself
     private readonly @this? _system;

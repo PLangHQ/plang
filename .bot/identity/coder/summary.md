@@ -1,53 +1,39 @@
-# identity: coder summary
+# identity — coder summary
 
-**Version:** v3 (stage 2). Stage 1 passed review at 29eed1f55.
+**Version:** v4 (decisions 81–83; 84 was dropped by 85)
 
 ## What this is
-Each app's key is in the store of the folder the app sits on (decision 49), with one answer: the identity code's
-`Default`, read from that folder's `.data`.
-- A sub app in its own folder has its own identity.
-- A sub app on its maker's folder opens the maker's `.data`, so it is the maker's identity.
-- A testing app's store is in memory, so a sub app of a testing maker has its own.
-
-The `origin.Identity` fallback, a sub app signing with its maker's key, is gone.
+Who is this app? There is one answer: the identity code's `Default`, read from the app's own identity row. `%MyIdentity%` is a pointer (`Self`) that asks the identity code each time it is used, so `set default identity` is seen at once everywhere. The identity row signs itself, and the private key lives on the identity (`Secret`), saved with it in one row. A failed change leaves everything as it was.
 
 ## What was done
-- **`origin.Identity` removed:** from `PLang/app/origin/this.cs`, `origin/code.cs` and `actor/this.cs`.
-  `Default.First` reads only the app's own store.
-- **`snapshot/resume.cs`:** the maker comment is gone, and so is the separate signer-equals-`Default` check (the list
-  check holds the default).
-- **Decision 79:**
-  - `Identity.Take(made)`, in `module/identity/type/identity.cs`, takes a made identity's facts and key and marks it
-    loaded. `From` copies through it.
-  - `Default.Take` calls it before keeping the key and saving the rows, replacing the handoff
-    `System.Identity = identity`.
-  - A failed save sets `System.Identity = null` and answers the save's error.
-- **`Identity.Load`:** the first load is set atomically (CompareExchange; only the winner starts `From`), so a later
-  first ask can't replace what `Take` marked loaded.
-- **`Default.Key` fix:** stage 1 read the key row with `Peek() is text`. A row read from disk is an undecoded wire
-  value, so a restart, or a sub app on its maker's folder, answered `NoPrivateKey`. It now reads
-  `row.Value<text>()`.
-- **Tests rewritten for 49:**
-  - `SubAppFullPassProbeTests`: the D49 tests, plus the export and create tests.
-  - `SameRootSubAppProbeTests` Q1d.
-  - `SubNoneSnapshotProbeTests` (`SnapshotNotTheApps`).
-  - `ChildSystemTests`: now on the real identity code; the `TestIdentity` fake gives every app one identity.
-  - `Shared/Parent.cs` doc.
-- **New tests:**
-  - `D49_ASubInItsOwnFolder_HasItsOwnMyIdentity_ItsKeyInItsOwnData` (stage 2's test).
-  - `D49_AnAppMadeAgainOnItsFolder_ReadsItsKeyFromItsData`.
-  - `IdentityErrorPathTests.AFreshApp_FirstSaveFails_…`.
-  - `IdentityErrorPathTests.AFreshApp_TwoParallelFirstAsks_…`.
-
-Next: the codeanalyzer reviews stage 2. Then stage 7.
+- `PLang/app/module/identity/type/self.cs` (new): the pointer. `identity.cs` holds `Secret` and answers its public key as its `Key`.
+- `module/identity/code/Default.cs`: copy-on-change, the renamed identity, one save per change; the key row and `Keep` are gone.
+- `type/item/setting/this.cs`: the `Signer` virtual. `module/identity/setting/this.cs`: its own override. `actor/setting/this.cs`: Save signs each row.
+- `module/signing/code/Ed25519.cs` signs with `Secret`. `sign.cs`, `this.Snapshot.cs` and `wire/kind/plang/this.cs` ask the identity code.
+- `type/item/computed.cs`: Value answers through the computed answer.
+- Roles and actor hold an item for their identity.
+- Fixes:
+  - `module/identity/serializer/Reader.cs` now reads `secret`.
+  - `data/this.cs` `DynamicData.Copy` keeps a handed signature.
+- Removed: `module/identity/key/setting/this.cs`.
+- The core surface golden is re-pinned for 83.
+- Tests are listed in `v4/plan.md`.
 
 ## Code example
 ```csharp
-// Default.cs: a first run's identity is held before its row is signed and saved
-system.Identity!.Take(identity);
-var result = await Keep(context, identity);
-if (result.Success) result = await Store(context, setting, [identity], Archived(setting, context));
-if (result.Success) return context.Ok<Identity>(identity);
-system.Identity = null;
-return context.Error<Identity>(result.Error!);
+// %MyIdentity%: a pointer that asks at every door
+public override async ValueTask<item> Value(data data)
+{
+    var target = await Target(data.Context);          // code.Default(System.Context) in the asker's app
+    if (target.Peek() is Identity identity) return identity;
+    data.Fail(target.Error!); return data.Empty;
+}
 ```
+
+## Open
+- The identity lookup is repeated in four places: Self.Target, sign, snapshot and the wire.
+- The identity's hand reader stays: the tag read can't make `Created` (a CLR DateTimeOffset) from a string. Making `Created` a plang datetime would let it go.
+- A signed copy of `%MyIdentity%` holds the pointer, so its value follows a later set default.
+
+## Next
+The codeanalyzer reviews the branch.

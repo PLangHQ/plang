@@ -28,5 +28,13 @@ public partial class sign : IContext
     [Code]
     public partial ISigning Signer { get; }
 
-    public async Task<data.@this> Start() => await Signer.Sign(this, Context.App.actor.list.System.Identity!);
+    /// <summary>Signs as the identity the app signs as now, the identity code's answer, whole.</summary>
+    public async Task<data.@this> Start()
+    {
+        var (identities, missing) = Context.App.Code.Get<global::app.module.identity.code.IIdentity>();
+        if (identities == null) return Context.Error(missing!);
+        var identity = await identities.Default(Context.App.actor.list.System.Context);
+        if (identity.Peek() is not global::app.module.identity.Identity signer) return identity;
+        return await Signer.Sign(this, signer);
+    }
 }

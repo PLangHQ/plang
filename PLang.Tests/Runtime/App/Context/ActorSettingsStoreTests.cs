@@ -73,8 +73,7 @@ public class ActorSettingsStoreTests
     {
         // The seam every module author uses: store an Identity, read it back typed.
         // The store persists the Store view and hands back a Data<Identity> face; the typed lift (.Value())
-        // reconstructs the item. The private key the identity held in memory is no written member: read back, it
-        // has none (an app keeps keys in their own row).
+        // reconstructs the item, its private key ([Store, Sensitive]) with it.
         await using var engine = new global::app.@this(_testDir, global::PLang.Tests.Parent.Actor).TestSigning();
         await engine.test.list.Open();
 
@@ -90,6 +89,7 @@ public class ActorSettingsStoreTests
         await Assert.That((object?)loaded).IsNotNull();
         await Assert.That(loaded!.Name).IsEqualTo("work");
         await Assert.That(loaded.PublicKey).IsEqualTo("pub-abc");
-        await Assert.That((await loaded.Key(context)).Error?.Key).IsEqualTo("NoPrivateKey");
+        // the store keeps the identity's private key with it
+        await Assert.That(loaded.Secret?.ToString()).IsEqualTo("priv-xyz");
     }
 }

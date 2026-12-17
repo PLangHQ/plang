@@ -127,11 +127,9 @@ public class SameRootSubAppProbeTests : System.IAsyncDisposable
     public async Task Q1d_ASubAppOfATestingMaker_OnItsFolder_SignsAsItsOwnIdentity_NotTheMakers()
     {
         await using var sub = new global::app.@this(root, app.actor.list.User);
-        var makers = app.actor.list.System.Identity!;
-        var subs = sub.actor.list.System.Identity!;
-        // each loaded in its own app, from its own store
-        await Assert.That(await makers.Load(app.actor.list.System.Context)).IsNull();
-        await Assert.That(await subs.Load(sub.actor.list.System.Context)).IsNull();
+        // each asked in its own app: the identity code's answer, from its own store
+        var makers = await app.Identity();
+        var subs = await sub.Identity();
         await Assert.That(sub.Mode.Value).IsEqualTo(global::app.Mode.Test);
         await Assert.That(subs.PublicKey).IsNotEqualTo(makers.PublicKey);
     }

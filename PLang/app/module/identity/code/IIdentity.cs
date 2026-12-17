@@ -38,8 +38,4 @@ public interface IIdentity : ICode
 
     /// <summary>The identity the app signs as: the first in use, made on a first run.</summary>
     Task<data.@this<Identity>> Default(global::app.actor.context.@this context);
-
-    /// <summary>The private key of <paramref name="identity"/>, from the row it is kept in; an error naming the identity
-    /// when there is none.</summary>
-    Task<data.@this<global::app.type.item.text.@this>> Key(Identity identity, global::app.actor.context.@this context);
 }

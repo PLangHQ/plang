@@ -998,7 +998,9 @@ public class DynamicData : @this
         global::app.type.item.signature.@this? signature = null)
     {
         var ctx = context ?? Context;
-        return new @this(name, _cell.Compute(ctx), context: ctx) { Attachment = Carried?.Copy() };
+        var copy = new @this(name, _cell.Compute(ctx), context: ctx) { Attachment = Carried?.Copy() };
+        // a signed copy holds its layer, as the base's does
+        return signature == null ? copy : copy.Copy(signature);
     }
 }
 

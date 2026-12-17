@@ -163,25 +163,37 @@
       "timestamp_start": "2026-12-17T21:00:00Z",
       "timestamp_end": "2026-12-17T21:50:00Z",
       "intent": "Re-review identity stage 1 (1aef05afa, f7492eb87)",
-      "before": { "assumptions": "v1 report fixed per 77 and 78", "risk": "deadlock in the one-time load; masking tests vacuous" },
+      "before": {
+        "assumptions": "v1 report fixed per 77 and 78",
+        "risk": "deadlock in the one-time load; masking tests vacuous"
+      },
       "plan": ".bot/identity/codeanalyzer/v2/report.md",
       "actions": [
         {
-          "paths": ["PLang/app/type/item/this.cs", "PLang/app/View.cs"],
+          "paths": [
+            "PLang/app/type/item/this.cs",
+            "PLang/app/View.cs"
+          ],
           "type": "review",
           "category": "test",
           "confidence": "high",
           "context": "announced mutations of the masking path, reverted: the masking tests fail when the key leaks"
         },
         {
-          "paths": [".bot/identity/codeanalyzer/v2/report.md"],
+          "paths": [
+            ".bot/identity/codeanalyzer/v2/report.md"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "PASS: v1 blocking closed; swallowed Key error in origin.Identity and a bool fork remain, non-blocking"
         }
       ],
-      "after": { "status": "PASS", "health": "plang 323 pass 0 fail 0 stale; C# only the baseline red; bench flat", "notes": "next: tester" }
+      "after": {
+        "status": "PASS",
+        "health": "plang 323 pass 0 fail 0 stale; C# only the baseline red; bench flat",
+        "notes": "next: tester"
+      }
     },
     {
       "id": "5e2b9c41-7a3d-4f80-9d16-c84e0a2f7b53",
@@ -189,32 +201,54 @@
       "timestamp_start": "2026-12-17T22:10:00Z",
       "timestamp_end": "2026-12-18T00:20:00Z",
       "intent": "identity stage 2: each app's key is in its folder's store (49); the handoff replaced by Identity.Take (79)",
-      "before": { "assumptions": "stage 1 tip 29eed1f55 is the baseline", "risk": "removing the handoff deadlocks a first run's signed save" },
+      "before": {
+        "assumptions": "stage 1 tip 29eed1f55 is the baseline",
+        "risk": "removing the handoff deadlocks a first run's signed save"
+      },
       "plan": ".bot/identity/coder/v3/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/origin/this.cs", "PLang/app/origin/code.cs", "PLang/app/actor/this.cs", "PLang/app/module/snapshot/resume.cs"],
+          "paths": [
+            "PLang/app/origin/this.cs",
+            "PLang/app/origin/code.cs",
+            "PLang/app/actor/this.cs",
+            "PLang/app/module/snapshot/resume.cs"
+          ],
           "type": "delete",
           "category": "code",
           "confidence": "high",
           "context": "origin.Identity and the sub app's maker's-key stopgap removed"
         },
         {
-          "paths": ["PLang/app/module/identity/type/identity.cs", "PLang/app/module/identity/code/Default.cs"],
+          "paths": [
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/module/identity/code/Default.cs"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "Identity.Take (79); Load's first task set atomically; Default.Key reads a stored key row as text"
         },
         {
-          "paths": ["PLang.Tests/Runtime/App/Identity/SubAppFullPassProbeTests.cs", "PLang.Tests/Runtime/App/FileSystem/PermissionTests/SameRootSubAppProbeTests.cs", "PLang.Tests/Runtime/App/Events/SubNoneSnapshotProbeTests.cs", "PLang.Tests/Data/App/Core/ChildSystemTests.cs", "PLang.Tests/Modules/App/Modules/identity/IdentityErrorPathTests.cs", "PLang.Tests/Shared/Parent.cs"],
+          "paths": [
+            "PLang.Tests/Runtime/App/Identity/SubAppFullPassProbeTests.cs",
+            "PLang.Tests/Runtime/App/FileSystem/PermissionTests/SameRootSubAppProbeTests.cs",
+            "PLang.Tests/Runtime/App/Events/SubNoneSnapshotProbeTests.cs",
+            "PLang.Tests/Data/App/Core/ChildSystemTests.cs",
+            "PLang.Tests/Modules/App/Modules/identity/IdentityErrorPathTests.cs",
+            "PLang.Tests/Shared/Parent.cs"
+          ],
           "type": "modify",
           "category": "test",
           "confidence": "high",
           "context": "sub app tests rewritten for 49; stage 2's tests; the restart key read; the first save's failure and parallel first asks"
         }
       ],
-      "after": { "status": "done", "health": "C# only the baseline red; plang 323 pass 0 fail 0 stale", "notes": "next: codeanalyzer" }
+      "after": {
+        "status": "done",
+        "health": "C# only the baseline red; plang 323 pass 0 fail 0 stale",
+        "notes": "next: codeanalyzer"
+      }
     },
     {
       "id": "d1f8a3c5-7b26-4a94-9e0d-3c5b8a1f6e27",
@@ -222,18 +256,97 @@
       "timestamp_start": "2026-12-17T22:00:00Z",
       "timestamp_end": "2026-12-17T22:40:00Z",
       "intent": "Review identity stage 2 (42f67bf86)",
-      "before": { "assumptions": "79's Take; the maker's-key stopgap removed", "risk": "load race; cross-app compare; failed first save" },
+      "before": {
+        "assumptions": "79's Take; the maker's-key stopgap removed",
+        "risk": "load race; cross-app compare; failed first save"
+      },
       "plan": ".bot/identity/codeanalyzer/v3/report.md",
       "actions": [
         {
-          "paths": [".bot/identity/codeanalyzer/v3/report.md"],
+          "paths": [
+            ".bot/identity/codeanalyzer/v3/report.md"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "PASS; four non-blocking; views on questions 2 and 3"
         }
       ],
-      "after": { "status": "PASS", "health": "plang 323 pass 0 fail 0 stale; bench flat", "notes": "next: tester" }
+      "after": {
+        "status": "PASS",
+        "health": "plang 323 pass 0 fail 0 stale; bench flat",
+        "notes": "next: tester"
+      }
+    },
+    {
+      "id": "f487068d-8423-437a-aad6-ab92167edbd1",
+      "bot": "coder",
+      "timestamp_start": "2026-12-17T20:00:00Z",
+      "timestamp_end": "2026-12-17T23:12:55Z",
+      "intent": "Build identity decisions 81-83 (84 dropped by 85)",
+      "before": {
+        "assumptions": "the identity code's Default is the one answer; the key moves back onto the identity",
+        "risk": "first-run re-entrancy, a key leaking through a view"
+      },
+      "plan": ".bot/identity/coder/v4/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/identity/type/self.cs",
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/module/identity/code/Default.cs",
+            "PLang/app/module/identity/code/IIdentity.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "pointer Self; Secret on the identity; copy-on-change; one save"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/setting/this.cs",
+            "PLang/app/module/identity/setting/this.cs",
+            "PLang/app/actor/setting/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Signer virtual; Save signs each row in View.Store"
+        },
+        {
+          "paths": [
+            "PLang/app/module/identity/serializer/Reader.cs",
+            "PLang/app/data/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "root-cause fixes: reader skipped secret; DynamicData.Copy dropped its signature"
+        },
+        {
+          "paths": [
+            "PLang/app/module/identity/key/setting/this.cs"
+          ],
+          "type": "delete",
+          "category": "code",
+          "confidence": "high",
+          "context": "decision 83"
+        },
+        {
+          "paths": [
+            "PLang.Tests/"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "tests rewritten for 81-83, new stage 1/2 tests, surface re-pinned"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "C# sweep: only the baseline red ATeachingFileThatCantBeRead; plang 324/323/0 fail/1 skipped",
+        "notes": "84 dropped by 85; the identity's hand reader is kept (Created is a CLR DateTimeOffset)"
+      }
     }
   ]
 }

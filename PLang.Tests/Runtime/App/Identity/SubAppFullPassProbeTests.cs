@@ -45,11 +45,12 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
     private static async Task<global::app.data.@this> Run(global::app.actor.context.@this ctx, string formal)
         => await (await ctx.Action(formal)).Start(ctx);
 
-    // what an identity writes, in every view a step's value goes out in: its write loads it first
+    // what an identity writes, in every view a step's value goes out in (only plang's databases, the store view, keep
+    // its key)
     private static async Task<string> Written(IdentityRecord identity, global::app.actor.context.@this ctx)
     {
         var written = new System.Text.StringBuilder();
-        foreach (var view in new[] { global::app.View.Out, global::app.View.Store, global::app.View.Snapshot, global::app.View.Debug })
+        foreach (var view in new[] { global::app.View.Out, global::app.View.Snapshot, global::app.View.Debug })
         {
             using var stream = new System.IO.MemoryStream();
             await (await ctx.App.type.list.Plang.Encode(stream, ctx.Ok(identity), ctx, view)).IsSuccess();
@@ -58,22 +59,19 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
         return written.ToString();
     }
 
-    // the identity a variable holds, loaded
+    // the identity a variable answers in its app (%MyIdentity%: the identity code's answer, asked there)
     private static async Task<IdentityRecord> Loaded(string variable, global::app.actor.context.@this ctx)
-    {
-        var identity = (IdentityRecord)(await ctx.Variable.Get(variable)).Peek()!;
-        await Assert.That(await identity.Load(ctx)).IsNull();
-        return identity;
-    }
+        => (IdentityRecord)(await (await ctx.Variable.Get(variable)).Held())!;
 
     // ---- decision 49: an app's key is in the store of the folder it sits on ----
 
-    // the identity's key row in an app's own store, by its public key; null when that store holds none
+    // the identity's private key as an app's own store holds it, in its identity row; null when that store holds none
     private static async Task<object?> KeyRow(global::app.@this app, IdentityRecord identity)
     {
         var ctx = app.actor.list.System.Context;
-        var keys = await app.actor.list.System.Setting.Get<global::app.module.identity.key.setting.@this>();
-        return keys.Key.Get(identity.PublicKey, ctx)?.Peek();
+        var setting = await app.actor.list.System.Setting.Get<global::app.module.identity.setting.@this>();
+        return setting.Identity.Items(ctx).Concat(setting.Archived.Items(ctx)).Select(row => row.Peek()).OfType<IdentityRecord>()
+            .FirstOrDefault(each => each.PublicKey == identity.PublicKey)?.Secret;
     }
 
     // a sub app on its maker's folder opens its maker's .data: it is its maker's identity, its key the same row
@@ -89,7 +87,7 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
         await Assert.That(subs.PublicKey).IsEqualTo(makers.PublicKey);
         await Assert.That(await KeyRow(sub, subs)).IsNotNull();
         // what a step holds of it writes no key in any view, though the app holds it
-        await Assert.That((await subs.Key(sub.actor.list.System.Context)).Peek()?.ToString()).IsEqualTo(Key);
+        await Assert.That(subs.Secret?.ToString()).IsEqualTo(Key);
         await Assert.That(await Written(subs, sub.actor.list.User.Context)).DoesNotContain(Key);
     }
 
@@ -106,7 +104,7 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
         var read = await Loaded("MyIdentity", again.actor.list.System.Context);
 
         await Assert.That(read.PublicKey).IsEqualTo(made.PublicKey);
-        await Assert.That((await read.Key(again.actor.list.System.Context)).Peek()?.ToString()).IsEqualTo(Key);
+        await Assert.That(read.Secret?.ToString()).IsEqualTo(Key);
     }
 
     // a sub app in its own folder has its own %MyIdentity%, not its maker's, whoever made it; its key is in its own .data
@@ -170,8 +168,8 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
         var ctx = sub.actor.list.User.Context;
         var mine = await Loaded("MyIdentity", ctx);
         await Assert.That(await Written(mine, ctx)).DoesNotContain(Key);
-        // the sub app's own key, held in memory and written nowhere
-        await Assert.That((await mine.Key(ctx)).Peek()?.ToString()).IsEqualTo(Key);
+        // the sub app's own key, held by its identity, written only to its own database
+        await Assert.That(mine.Secret?.ToString()).IsEqualTo(Key);
         // the sub's User acts for nobody until its start sets it
         var id = await (await ctx.Variable.Get("Identity")).Held();
         await Assert.That(id is null or global::app.type.item.@null.@this).IsTrue();

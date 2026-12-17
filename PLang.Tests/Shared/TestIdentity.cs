@@ -51,9 +51,6 @@ public sealed class TestIdentity : global::app.module.identity.code.IIdentity
     public Task<IdData> Rename(global::app.module.identity.Rename action) => Task.FromResult(Ok(action.Context));
     public Task<IdData> Export(global::app.module.identity.Export action) => Task.FromResult(Ok(action.Context));
 
-    public Task<global::app.data.@this<global::app.type.item.text.@this>> Key(Identity identity, global::app.actor.context.@this context)
-        => Task.FromResult(context.Ok(context.Text(_keys.PrivateKey)));
-
     public Task<global::app.data.@this<global::app.module.identity.type.list>> List(global::app.actor.context.@this context)
         => Task.FromResult(context.Ok(new global::app.module.identity.type.list(new global::app.data.@this[] { Ok(context) },
             new global::app.type.item.list.@this<Identity>(context.App.type.list[typeof(global::app.type.item.list.@this<Identity>)]),

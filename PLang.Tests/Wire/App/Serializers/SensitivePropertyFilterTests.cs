@@ -181,16 +181,15 @@ public class SensitivePropertyFilterTests
     [Test]
     public async Task Sensitive_IdentityData_PrivateKeyExcluded()
     {
-        // End-to-end: create real identity, serialize, verify its private key (the key row's) absent
+        // End-to-end: create real identity, serialize, verify its private key ([Store, Sensitive]) absent
         var create = new Create(_app.actor.list.System.Context) { Name = (global::app.type.item.text.@this)"e2e", Default = (global::app.type.item.@bool.@this)true };
         await create.Attach(null, _app.actor.list.System.Context);
         await (await create.Start()).IsSuccess();
-        // the identity as its owner holds it, and the private key the app keeps for it in the key row
+        // the identity as its owner holds it, with its private key
         Identity? identity = null;
         foreach (var row in (await _app.actor.list.System.Setting.Get<global::app.module.identity.setting.@this>()).Identity.Items(Ctx))
             if ((await row.Value()) is Identity stored && stored.Name == "e2e") identity = stored;
-        var privateKey = (await _app.actor.list.System.Setting.Get<global::app.module.identity.key.setting.@this>())
-            .Key.Get(identity!.PublicKey, Ctx)?.Peek()?.ToString() ?? "";
+        var privateKey = identity!.Secret?.ToString() ?? "";
         await Assert.That(privateKey).IsNotEmpty();
 
         var json = (await Json.Serialize(_app.Ok(identity), Ctx).Value())!.Clr<string>()!;

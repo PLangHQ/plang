@@ -21,9 +21,11 @@ public class Ed25519 : ISigning
 
     public virtual async Task<data.@this> Sign(sign action, Identity identity)
     {
-        // the identity's private key, which it holds in memory, loaded on its first ask
-        var privateKey = await identity.Key(action.Context);
-        if (await privateKey.Value() is not { } key) return privateKey;
+        // the identity's own private key: one with none (another's, read from a signature) can't sign
+        if (identity.Secret is not { } key)
+            return action.Context.Error(new global::app.error.@this(
+                $"The identity '{identity.Name}' ({identity.PublicKey}) has no private key in this app: it is not one of the app's identities.",
+                "NoPrivateKey", 404));
 
         // The data as the view it is signed in takes it, settled once — plang's own store as written, anything that
         // crosses a copy of what it names — and the signature hashes and holds that one Data: the variable changing
