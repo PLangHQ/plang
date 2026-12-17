@@ -8,6 +8,7 @@ Changes to the locked core, each Ingi's yes:
 - A channel list is born over its parent's (3d, decision 51), and the origin answers the channels under a new app's actors.
 - The module registry finds an action directly in `app.module` as module `app` (3c, decision 52).
 - The one door takes its folder as a file path, and `file.Combine` declares the file it returns (3a, decision 53).
+- `on.event` takes an `on.error` clause as its action, so an app-wide error event filters, recovers and retries as a step's own `on error` does (stage 5, decision 62).
 
 Nothing is added to `data`, `app`'s properties or the type system.
 
@@ -734,8 +735,10 @@ internal Glob? Glob => _glob ??= /* a Glob over this path when it holds a wildca
 ## Stage 5 — `/system` handles `noaccess` (decisions 16, 22, 23, 32)
 
 ```
-os/system/event/NoAccess.goal          NEW: in every app
-- on error key 'noaccess', call /system/access/Request, then retry
+os/system/event/NoAccess.goal          NEW: in every app (a sub app takes in its maker's, run for its own actor, events.md:70)
+- on error key 'noaccess' in any action, call /system/access/Request, then retry
+  → on.event { Event = %!app.type.action.on.error%, When = before,
+               Action = on.error { Key = 'noaccess', Recovery = [call /system/access/Request], RetryCount = 1, Order = GoalFirst } }
 
 os/system/access/Request.goal          NEW: runs in the app that threw
 - request access to %!error.path%, %!error.verb%
@@ -796,6 +799,8 @@ public async Task<data.@this> Request(data.@this<global::app.type.item.path.@thi
 ```
 
 The handler runs in the app the path is in, in that app's context. An inherited event would run in the asker's context and sign with the asker's key (`events.md:70`), so an inherited event can't be used here.
+
+**The event retries (decision 62).** Today an app-wide error event runs only a goal call (`event/call/this.cs:61-63`, `EventNoGoalCall`): it has no key filter, and its answer is never the failure handed back, so it takes every failure (`event/on/before.cs:67`) and never runs the failed action again. `on.event` takes an `on.error` clause as its action, and the clause runs on the action the moment came for (`goal/step/action/this.cs:215` hands it, `on.error.before.Catch(this, …)`). So the clause's own code does the rest, unchanged (`module/on/error.cs`): a failure whose key isn't `noaccess` is handed back as it is (`:59`) and the next event sees it; a `noaccess` runs `Request`, then the action again (`GoalFirst`, `:70-94`); a refusal or a 404 lets the retry fail with `noaccess` again, the refusal in that error's list (`Chain`, `:128-131`); the retry's own `noaccess` doesn't run the event again (`before.cs:64-65`, an event already running in this flow is passed by). The user's step names no retry. Where the event's kind (call or clause) is decided: next item.
 
 ## Stage 6 — a value says who signed it (decision 34)
 
