@@ -128,13 +128,14 @@ return Context.Error(new global::app.error.@this(… "SnapshotNotTheApps", 403))
 … && !await setting.IsOwn(signature.Identity, _context)
 
 // type/item/setting/this.cs:130-141, the base: a row is the app's when the identity that signed it is one of the
-// app's. It has no Data return, so a list that can't be read is thrown whole
+// app's. The identity code is reached through the composed door, as the signature reaches verify
+// (signature/this.cs:97-98): no Code.Get tuple. Its caller makes a setting and has no Data return
+// (actor/setting/this.cs:366-382), so a list that can't be read is thrown whole
 internal virtual async System.Threading.Tasks.ValueTask<bool> IsOwn(Identity identity, global::app.actor.context.@this context)
 {
-    var (code, error) = context.App.Code.Get<global::app.module.identity.code.IIdentity>();
-    if (code == null) throw new global::app.error.AppException(error!);
-    var identities = await code.List(context);
-    if (await identities.Value() is not { } list) throw new global::app.error.AppException(identities.Error!);
+    var identities = await new global::app.goal.step.action.composed.@this(
+        new global::app.module.identity.list(context), context).Start(context);
+    if (await identities.Value</* the list */>() is not { } list) throw new global::app.error.AppException(identities.Error!);
     return await list.Contains(context.Ok(identity));
 }
 
