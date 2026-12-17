@@ -86,8 +86,8 @@ Its body holds the moves the identity actions make. Today `Default.cs` does them
 /// <summary>The identities in use, the one the app signs as first.</summary>
 [Out, Store] public global::app.module.identity./* the list */ Identity { get; set; }
 
-/// <summary>The archived identities: out of use, kept so `unarchive identity` can bring one back. What one of them
-/// signed is not the app's.</summary>
+/// <summary>The archived identities: out of use, kept so `unarchive identity` can bring one back. A settings row one
+/// of them signed is still the app's; a snapshot one of them signed is not resumed (decision 67).</summary>
 [Store] public global::app.type.item.list.@this<global::app.module.identity.Identity> Archived { get; set; }
 ```
 
