@@ -383,38 +383,67 @@ Every app's stores are in `<folder>/.data` (`filesystem/this.cs:22`). The root a
 
 After, one birth method for every app (pattern 10): its folder and its origin. It is today's private one (`:328`), made `internal` (the origin is internal; nothing outside PLang makes an app). `environment` goes with the public one: no caller passes it, and it is the app's setting (`%!app.setting.environment%`), given as any setting is.
 
+The folder is a path, passed on whole (decision 53): the app hands it to its origin, the origin to the disk, and the disk, the one place a path meets `System.IO`, is the only one that uses it. No caller reads `.Absolute` to make an app.
+
 ```csharp
 // app/this.cs: the one door
-internal @this(string absolutePath, global::app.origin.@this origin) { … }
+internal @this(global::app.type.item.path.file.@this folder, global::app.origin.@this origin) { … }
+
+// origin/this.cs: the origin makes the app's disk from its folder
+global::app.type.item.path.file.filesystem.@this Filesystem(global::app.type.item.path.file.@this folder);
 
 // origin/code.cs: a root app, made by C#: its stores are where its maker says
-internal code(Wiring wiring, string store) { … }
-public filesystem.@this Filesystem(string absolutePath) => new(absolutePath, _store);
+internal code(Wiring wiring, global::app.type.item.path.file.@this store) { … }
+public filesystem.@this Filesystem(global::app.type.item.path.file.@this folder) => new(folder, _store);
 
-// actor/this.cs:184, a sub app's origin: its stores are in its own folder's .data, as today
-… new filesystem.@this(absolutePath, /* <absolutePath>/.data */)
+// actor/this.cs:184-196, a sub app's origin: the folder answers whether it is in its maker's (path.IsUnder,
+// path/this.cs:169); its stores are in its own folder's .data, as today
+global::app.type.item.path.file.filesystem.@this global::app.origin.@this.Filesystem(global::app.type.item.path.file.@this folder)
+{
+    if (!folder.IsUnder(App.filesystem.root).Value) throw new global::app.error.AppException(/* OutsideItsMaker, as today */);
+    if (folder.IsUnder(App.filesystem.store).Value) throw new global::app.error.AppException(/* OutsideItsMaker, as today */);
+    return new(folder, folder.Combine(global::app.store.@this.Folder));
+}
 
-// filesystem/this.cs:18-23: the stores' folder is handed in at birth, never worked out here
-public @this(string folder, string store) { … _store = new(() => Land(store)); }
+// filesystem/this.cs:18-23, 41-45: born of its folders, each landed on its first ask
+public @this(global::app.type.item.path.file.@this folder, global::app.type.item.path.file.@this store)
+{
+    _root = new(() => Land(folder));
+    _store = new(() => Land(store));
+    _os = … // as today
+}
+private global::app.type.item.path.file.@this Land(global::app.type.item.path.file.@this folder)
+    => folder.Landing(this, last: true) is { } landed ? Long(landed) : folder;
 ```
+
+`file.Combine` (`path/file/this.Derivation.cs:38`) answers a file, which it already makes; its declared return becomes `file.@this` (C#'s covariant return, NEW).
 
 The callers say what they mean:
 
 ```csharp
-// Executor: the machine's root at /, its stores in the user's app data folder (decision 21): %LocalAppData% on
-// Windows, ~/.local/share on Linux, ~/Library/Application Support on macOS, which .NET answers at the perimeter
-new global::app.@this("/", new global::app.origin.code(global::app.Wiring.none, /* <app data>/plang */));
+// Executor, the perimeter: the command line's folder and the OS's app data folder (%LocalAppData% on Windows,
+// ~/.local/share on Linux, ~/Library/Application Support on macOS) become paths here, once, with the type the disk
+// gives its own folders today (filesystem/this.cs:43); there is no app yet to make them
+var type = new global::app.type.@this("path", typeof(global::app.type.item.path.file.@this), "file");
+var root = new global::app.@this(new global::app.type.item.path.file.@this("/", type),
+    new global::app.origin.code(global::app.Wiring.none, new global::app.type.item.path.file.@this(/* <app data>/plang */, type)));
 
-// snapshot resume, the test runner, app.start: a sub app, as today
-new global::app.@this(folder, context.Actor);
+// snapshot resume, the test runner: a sub app on the app's own folder, the path as it is
+new global::app.@this(context.App.filesystem.root, context.Actor);
 ```
 
-**Tests, through one wrapper.** Most test apps are already sub apps of the test process's root (`PLang.Tests/Shared/Parent.cs`, `new app(folder, Parent.Actor)`), and those calls don't change. `Parent` names its stores once. About 500 test lines make a root of their own (`new app("/app")`, `new app("/test", wiring: none)`, a temp folder). Each goes through one helper in `PLang.Tests/Shared/` (the coder names it) that hands `<folder>/.data`, so no test names a store:
+**Tests, through one wrapper.** No test makes a path to make an app. `PLang.Tests/Shared/Parent.cs` gains the door the ~1,200 sub-app calls go through (`new app("/app", Parent.Actor)` becomes `Parent.App("/app")`), and the ~500 own-root calls go through one helper beside it; the coder names both:
 
 ```csharp
-// PLang.Tests/Shared: a test's own root app; its stores are in its folder's .data, as every app's are
+// PLang.Tests/Shared/Parent.cs: a test's app, a sub app of the test process's root, at a folder under its root
+public static global::app.@this App(string folder) => new(_app.Value.filesystem.root.Combine(folder), Actor);
+
+// a test's own root app; its stores are in its folder's .data, as every app's are
 public static global::app.@this Root(string folder, global::app.Wiring wiring = global::app.Wiring.console)
-    => new(folder, new global::app.origin.code(wiring, /* <folder>/.data */));
+{
+    var at = new global::app.type.item.path.file.@this(folder, new global::app.type.@this("path", typeof(global::app.type.item.path.file.@this), "file"));
+    return new(at, new global::app.origin.code(wiring, at.Combine(global::app.store.@this.Folder)));
+}
 ```
 
 ### 3b. Executor (`PLang/Executor.cs:42-44`)
@@ -431,7 +460,7 @@ After:
 
 ```csharp
 // the machine's root app first (decision 14), at the OS root, its stores in app data (3a)
-var root = new global::app.@this("/", new global::app.origin.code(global::app.Wiring.none, /* <app data>/plang */));
+var root = new global::app.@this(/* the folder / and the stores' folder as paths, as 3a shows */);
 var context = root.actor.list.System.Context;
 // the requested app is started by the root through the one door, the step a plangOS daemon runs (3c). The command line
 // is parsed here, at the perimeter, as today; its settings and variables ride in as the action's parameters
@@ -471,7 +500,7 @@ public partial class start : IContext
         // the path is opened where the app is made from it; one that didn't resolve is the answer as it is
         return await Path.Use(async path =>
         {
-            // the one door (3a), with this app's System as the parent; NEW: the door takes the path whole
+            // the one door (3a), the path whole, with this app's System as the parent; its origin judges the folder
             var app = new global::app.@this(path, Context.App.actor.list.System);
             // the local start: the User acts for the app's identity, the System's own object; nothing is loaded here (1d)
             app.actor.list.User.Identity = app.actor.list.System.Identity;
