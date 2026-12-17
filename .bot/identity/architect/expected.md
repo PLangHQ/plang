@@ -12,6 +12,8 @@ Changes to the locked core, each Ingi's yes:
 
 Nothing is added to `data`, `app`'s properties or the type system.
 
+The stages run in the order 1, 2, 7, 3, 6, 4, 5. Stage 7 (decision 70: a sub app owns the kinds and actions it adds) has no expected code yet; its design is still to be talked through.
+
 ## Stage 1 — the Identity answers for itself
 
 Decisions 4, 5, 8, 24 and 35–45. Every variable, parameter and field in this stage is named for what it holds. The names that change from today are listed at the end.

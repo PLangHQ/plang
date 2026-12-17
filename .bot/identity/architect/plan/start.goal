@@ -2,10 +2,11 @@
 / holds the identity its start set, and access to a path is signed by the app the path is in. This goal is the plan's
 / index and its proof: each comment a behaviour, the step under it runs its test. The text is start.md.
 / The wording is high level; the coder rewrites each test in plang that builds, keeping what it proves.
-/ The stages run in the order 1, 2, 3, 6, 4, 5.
+/ The stages run in the order 1, 2, 7, 3, 6, 4, 5.
 Start
 - call Stage1
 - call Stage2
+- call Stage7
 - call Stage3
 - call Stage6
 - call Stage4
@@ -26,6 +27,10 @@ Stage1
 
 Stage2
 / a sub app in its own folder has its own %MyIdentity%, not its parent's, and its key is in its own .data — C# test
+
+Stage7
+/ a sub app loads a plugin that adds a kind to text and an action to a built-in module: the sub app uses both, and
+/ the app that made it finds neither — C# test (today's TypesShared and ModuleShared make it red)
 
 Stage3
 / `plang` started in a folder runs that folder's Start as a sub app of the root app, and its %MyIdentity% is its

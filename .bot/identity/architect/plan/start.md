@@ -47,14 +47,15 @@ An app replaces either file with its own: `system/event/NoAccess.goal` changes w
 
 ## Stages
 
-The expected code for each stage is in `expected.md`. That file is Ingi's, never the coder's. **The order is 1, 2, 3, 6, 4, 5**: 1 and 2 stand alone, 4 needs 3 (the tree needs a root) and 6 (it compares by the signature's Identity), and 5 needs 4.
+The expected code for each stage is in `expected.md`. That file is Ingi's, never the coder's. **The order is 1, 2, 7, 3, 6, 4, 5**: 1 and 2 stand alone, 3 needs 7 (every app the CLI starts becomes a sub app, 70), 4 needs 3 (the tree needs a root) and 6 (it compares by the signature's Identity), and 5 needs 4.
 
 1. **The Identity answers for itself.** Identity compares itself by public key (`Order`); `Made` goes. The app's identities are a list of their own type, its archived ones inside it; `IsDefault`, `IsArchived`, `Public()` go, and the identity code answers `List` and `Default`. Each system variable is its own class; `%Identity%` is the actor's Identity with no fallback, `%MyIdentity%` the System's. The actor holds its identity, its role answering until one is set; the System's loads itself on its first use. The signer is handed the identity.
 2. **Each app's key is in its folder's store.** One answer, the identity code's `Default`, from the `.data` of the folder the app sits on. `origin.Identity` goes, and the handoff `System.Identity = identity` with it.
 3. **The root app and `app.start`.** `app` has one birth method; a root's stores are where its maker says. The disk takes its folders as paths and asks each where the OS lands for it. `Executor` makes the root at the OS root, with its stores in the user's app data folder, and runs `app.start` through the composed door; the command line's settings and variables are its parameters, the requested app's. A sub app's channels are a layer over its parent's. Tests make apps through `Parent.App(folder)` and one own-root helper.
 4. **Access by the app tree.** `App(path)` on the app and its origin. The access type with its exact and glob kinds, the access list, the provider's `Check`, `access.check` and `give access`. The gate: in the app's folder or reading and running the os folder, yes; else `access.check`'s answer. `noaccess` replaces `PermissionDenied` as the gate's answer. The per-actor grants, the roles' standing grants and the y/n/a question go.
 5. **`/system` handles `noaccess`.** `on.event` takes an `on.error` clause as its action; the held action answers which event runs it (63). `NoAccess.goal`, `HandleNoAccess.goal`, `request access` and the provider's `Request`.
-6. **A value says who signed it.** The signature holds the Identity object; on the wire it writes itself, and the signed bytes cover that form.
+6. **A value says who signed it.** The signature holds the Identity object; on the wire it writes itself, and the signed bytes cover that form. The private key is never one of the Identity's written members: the identity holds it in memory, and the identity code keeps it in a row of its own (69).
+7. **A sub app owns the kinds and actions it adds** (70; the backlog's "Sub apps own their code", part (a)). A kind a sub app adds to a type it shares, and an action it adds to a module it shares, go into its own layer, and a lookup starts from the asking app. The DLL unloading with its app stays in the backlog. Its design is still to be talked through with Ingi.
 
 Changes to the locked core, each Ingi's yes: `App(path)` (4); one birth method for `app` (3, 50); a channel list born over its parent's (3, 51); the registry finds an action directly in `app.module` as module `app` (3, 52); the door takes a file path and `file.Combine` declares the file it returns (3, 53); `on.event` takes an `on.error` clause (5, 62). Nothing is added to `data`, `app`'s properties or the type system.
 
@@ -75,6 +76,9 @@ The plang proof is `start.goal`: one goal per stage, each behaviour a comment wi
 **Stage 2**
 - [ ] `origin.Identity`: from the origin interface, `origin/code.cs:67` and `actor/this.cs:234`.
 - [ ] The handoff `System.Identity = identity` (`identity/code/Default.cs:341,345`): the System's identity makes its key and holds it before its row is saved (42).
+
+**Stage 7**
+- [ ] `actor/this.cs:236-244`: `Hold`'s `TypesShared` and `Register`'s `ModuleShared` refusals for adding (70). The rest follows the stage's design.
 
 **Stage 3**
 - [ ] `app`'s public constructor and its `environment` (50).
@@ -129,4 +133,4 @@ Decisions 1–68 read against each other on 2026-12-17; 67 and 68 came out of th
 
 ## For the coder
 
-Push back on any verdict that looks wrong against real callers, and never silently keep a member. The order is 1, 2, 3, 6, 4, 5.
+Push back on any verdict that looks wrong against real callers, and never silently keep a member. The order is 1, 2, 7, 3, 6, 4, 5.
