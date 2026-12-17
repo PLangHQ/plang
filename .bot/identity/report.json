@@ -156,6 +156,32 @@
         "health": "plang goals unbuilt: no store holds the decider key",
         "notes": "see summary.md"
       }
+    },
+    {
+      "id": "c7a4e1b9-2d58-4e63-8b0f-5a91d3c6e742",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-17T21:00:00Z",
+      "timestamp_end": "2026-12-17T21:50:00Z",
+      "intent": "Re-review identity stage 1 (1aef05afa, f7492eb87)",
+      "before": { "assumptions": "v1 report fixed per 77 and 78", "risk": "deadlock in the one-time load; masking tests vacuous" },
+      "plan": ".bot/identity/codeanalyzer/v2/report.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/type/item/this.cs", "PLang/app/View.cs"],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "announced mutations of the masking path, reverted: the masking tests fail when the key leaks"
+        },
+        {
+          "paths": [".bot/identity/codeanalyzer/v2/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "PASS: v1 blocking closed; swallowed Key error in origin.Identity and a bool fork remain, non-blocking"
+        }
+      ],
+      "after": { "status": "PASS", "health": "plang 323 pass 0 fail 0 stale; C# only the baseline red; bench flat", "notes": "next: tester" }
     }
   ]
 }
