@@ -81,12 +81,9 @@ Its body holds the moves the identity actions make. Today `Default.cs` does them
 /// <summary>The archived identities: out of use, kept so `unarchive identity` can bring one back. What one of them
 /// signed is not the app's.</summary>
 [Store] public global::app.type.item.list.@this<global::app.module.identity.Identity> Archived { get; set; }
-
-/// <summary>The identities' row is the app's when one of the identities in use signed it.</summary>
-internal override async System.Threading.Tasks.ValueTask<bool> IsOwn(global::app.type.item.signature.@this signature,
-    global::app.actor.context.@this context)
-    => await Identity.Contains(context.Ok(signature.Identity));
 ```
+
+Its `IsOwn` is below, with the base's.
 
 `IsDefault` and `IsArchived` go from `identity.cs` (:37, :40), from `Public()` and from the identity reader (`serializer/Reader.cs:29-30`). runtime2 has no release, so no stored row is moved.
 
@@ -116,12 +113,27 @@ if (await list.Contains(Context.Ok(signature.Identity))) return null;
 return Context.Error(new global::app.error.@this(… "SnapshotNotTheApps", 403));   // as today, :71-73
 ```
 
-The setting base's `IsOwn` (`type/item/setting/this.cs:130-141`) asks the same list. It has no Data return, so the list's error is thrown whole:
+`IsOwn` takes the identity, not the signature: a setting answers whether an identity is one of the app's, and the signature stays with its caller, the settings read that holds it (`actor/setting/this.cs:376`):
 
 ```csharp
-var identities = await provider.List(context);
-if (await identities.Value() is not { } list) throw new global::app.error.AppException(identities.Error!);
-return await list.Contains(context.Ok(signature.Identity));
+// actor/setting/this.cs:376, the caller: the row's signature names who signed it
+… && !await setting.IsOwn(signature.Identity, _context)
+
+// type/item/setting/this.cs:130-141, the base: a row is the app's when the identity that signed it is one of the
+// app's. It has no Data return, so a list that can't be read is thrown whole
+internal virtual async System.Threading.Tasks.ValueTask<bool> IsOwn(Identity identity, global::app.actor.context.@this context)
+{
+    var (code, error) = context.App.Code.Get<global::app.module.identity.code.IIdentity>();
+    if (code == null) throw new global::app.error.AppException(error!);
+    var identities = await code.List(context);
+    if (await identities.Value() is not { } list) throw new global::app.error.AppException(identities.Error!);
+    return await list.Contains(context.Ok(identity));
+}
+
+// identity/setting/this.cs:21-28, the identity setting: its own row is signed by a key it brings, so it asks the
+// identities it holds
+internal override async System.Threading.Tasks.ValueTask<bool> IsOwn(Identity identity, global::app.actor.context.@this context)
+    => await Identity.Contains(context.Ok(identity));
 ```
 
 `signature.Identity` is an Identity from stage 6 on (decision 34).
@@ -262,15 +274,19 @@ internal override Identity? Identity(global::app.@this app) => new(app.type.list
 internal override Identity? Identity(global::app.@this app) => null;
 ```
 
-`identity.cs`, **NEW**: the identity loads itself, once, through the identity code:
+`identity.cs`, **NEW**: the identity loads itself, once, through the identity code, and nobody else calls the load. Each door it is read through (its key, a compare, a write) loads it first. An identity made from its members (a text read as a key, a stored row, a request's signer) has nothing to load:
 
 ```csharp
-/// <summary>Loads this identity, once, from the identity code's Default (1b): the app's selected identity, its private key
-/// included, made on the app's first run. Every door it is read through (a compare, a write, a member, signing) loads it first; an identity made from its
-/// members (a text read as a key, a stored row, a request's signer) has nothing to load. Null once it is loaded, else
-/// why it couldn't be, as the identity code answered it.</summary>
-internal async ValueTask<global::app.data.@this?> Load(global::app.actor.context.@this context) { … }
+/// <summary>Its private key, for whoever signs with it, asked for where it is used. The System's identity loads itself
+/// on this first ask, from the identity code's Default (1b), made on the app's first run. An identity that holds no
+/// private key answers that it has none.</summary>
+internal async ValueTask<global::app.data.@this<global::app.type.item.text.@this>> Key(global::app.actor.context.@this context) { … }
+
+// loads it once from the identity code's Default; its doors ask it, nobody else
+private async ValueTask Load(global::app.actor.context.@this context) { … }
 ```
+
+`PrivateKey` (`identity.cs:33-34`) stays where it is kept, and is read only through `Key`.
 
 The local start (stage 3's `app.start`) sets `user.Identity = system.Identity`. Both actors then hold the same object, and nothing is read until something uses it. When `set default identity` changes the selection, the identity code has the System's identity load again. It is the same object, so a User holding it follows.
 
@@ -306,9 +322,11 @@ public async Task<data.@this> Start() => await Signer.Sign(this, Context.App.act
 // only inside Ed25519 (:69, :123), so they leave the interface and are Ed25519's own
 public virtual async Task<data.@this> Sign(sign action, Identity identity)
 {
-    // its first use loads it (1d); why it couldn't is the answer as it is
-    if (await identity.Load(action.Context) is { } error) return error;
-    …   // :32-75 as today: the private key is opened only at NSec (Sign, :194)
+    …   // :32-64 as today: the data settled, its hash, the unsigned signature, the identity on it whole (stage 6)
+    // the key is asked for where it is used; the identity loads itself on that ask (1d), and a key it can't give is the answer
+    return await (await identity.Key(action.Context)).Use(async key => data.Copy(unsigned.Signed(Sign(unsigned, key))));
+    // … :66-75's catch as today: the primitive throws, and its error is the answer
+}
 ```
 
 ### Names that change

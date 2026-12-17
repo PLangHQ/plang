@@ -89,6 +89,17 @@
       "drifted": true
     },
     {
+      "id": "64ebf5cb86",
+      "line": 121,
+      "text": "hmmm... not sure here, you are working with identieis, then you do siganture.Identity, strange how two things mix up in this code, not following",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T15:08:18",
+      "drifted": true
+    },
+    {
       "id": "96a3b33868",
       "line": 136,
       "text": "GetOrCreateDefaultAsync? What is the saying about noun+verbs in obp?",
@@ -97,7 +108,7 @@
       "status": "resolved",
       "parent_id": null,
       "ts": "2026-12-17T14:49:54",
-      "drifted": false
+      "drifted": true
     },
     {
       "id": "057bf007e2",
@@ -108,6 +119,17 @@
       "status": "resolved",
       "parent_id": null,
       "ts": "2026-12-17T14:50:47",
+      "drifted": true
+    },
+    {
+      "id": "c9f4389186",
+      "line": 300,
+      "text": "so why is Sign responsible for loading identity?",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T15:09:46",
       "drifted": true
     }
   ]
