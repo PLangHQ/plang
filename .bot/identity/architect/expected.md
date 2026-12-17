@@ -406,18 +406,21 @@ global::app.type.item.path.file.filesystem.@this global::app.origin.@this.Filesy
     return new(folder, folder.Combine(global::app.store.@this.Folder));
 }
 
-// filesystem/this.cs:18-23, 41-45: born of its folders, each landed on its first ask
+// filesystem/this.cs:18-23: born of its folders; each folder answers where the OS lands for it, on the first ask
+// (decision 54). Land (:41-45), the disk's copy of the path's own answer, goes
 public @this(global::app.type.item.path.file.@this folder, global::app.type.item.path.file.@this store)
 {
-    _root = new(() => Land(folder));
-    _store = new(() => Land(store));
-    _os = … // as today
+    _root = new(() => folder.Location(this) ?? folder);   // a link loop: the folder as written, as today
+    _store = new(() => store.Location(this) ?? store);
+    _os = … // the runtime's os folder, which .NET answers here: made a path once, then asked its Location the same way
 }
-private global::app.type.item.path.file.@this Land(global::app.type.item.path.file.@this folder)
-    => folder.Landing(this, last: true) is { } landed ? Long(landed) : folder;
+
+// path/file/this.cs:63: the body as today; it declares the file path it returns, so the disk needs no cast
+internal override global::app.type.item.path.file.@this? Location(global::app.type.item.path.file.filesystem.@this filesystem)
+    => Landing(filesystem, last: true) is { } landing ? filesystem.Long(landing) : null;
 ```
 
-`file.Combine` (`path/file/this.Derivation.cs:38`) answers a file, which it already makes; its declared return becomes `file.@this` (C#'s covariant return, NEW).
+`file.Combine` (`path/file/this.Derivation.cs:38`) answers a file, which it already makes; its declared return becomes `file.@this` (C#'s covariant return, NEW). `Location` is internal, so its narrower return is no change to path's public surface.
 
 The callers say what they mean:
 
