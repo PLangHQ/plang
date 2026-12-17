@@ -370,7 +370,7 @@ public partial class Request : IContext
 
 The handler runs in the app the path is in, in that app's context. An inherited event would run in the asker's context and sign with the asker's key (`events.md:70`), so an inherited event can't be used here.
 
-## Stage 6 — a value says who signed it (decision 28, pending Ingi)
+## Stage 6 — a value says who signed it (decision 34)
 
 `%x!signature.identity%` already answers who signed, verified first (`type/item/signature/this.cs:90-102`). But it answers text (`:104-105`):
 
@@ -388,5 +388,3 @@ public Identity Identity { get; }
 ```
 
 On the wire a signature still carries the key as it is. The signature writes its identity as the key, and the coder checks this against the signing tests. Then `if %price!signature.identity% is %TrustedService%` compares by key, `Made` can go (1a), and nothing is added to `data`.
-
-If Ingi keeps `%price!Identity%` as well, it is a second door to the same fact, and it is an addition to `data`, which is locked.

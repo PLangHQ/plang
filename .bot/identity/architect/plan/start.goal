@@ -51,7 +51,6 @@ Stage5
 - call /plan/identity/HandleNoAccessKeepsWhatItWasTold
 
 Stage6
-/ a value the app signed says who signed it: `if %x!signature.identity% is %MyIdentity%` is true (pending Ingi on
-/ decision 28: the door's name)
+/ a value the app signed says who signed it: `if %x!signature.identity% is %MyIdentity%` is true
 - call /plan/identity/ValueSaysWhoSignedIt
 / a tampered value's %x!signature.identity% is the verify's failure, never a name — C# test

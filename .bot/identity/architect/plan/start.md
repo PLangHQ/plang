@@ -23,7 +23,7 @@ The design answers both with one idea: **each app answers for itself, in a tree 
 | a request | whoever signed it, else empty |
 | a schedule | whoever set the schedule up |
 
-`%Identity%` and `%MyIdentity%` are Identity objects, and an Identity compares itself by its public key (5). Who signed a value is `%x!Identity%`, and there is no `%ServiceIdentity%` (28).
+`%Identity%` and `%MyIdentity%` are Identity objects, and an Identity compares itself by its public key (5). Who signed a value is `%x!signature.identity%`, an Identity, and there is no other door to it (34).
 
 **Access.** Access follows the app, never the actor (19).
 - In its own folder, `.data` included, an app needs no access (9, 20). A direct GET of `/.data/…` is the webserver's dot-folder rule, not access (20).
@@ -57,7 +57,7 @@ The expected code for each stage is in `expected.md`. That file is Ingi's, never
 3. **The root app and `app.start`.** `Executor` makes the root app at the OS root. Its origin, the code, makes its disk the machine's, whose store is the user's app data folder (`filesystem.machine`). The root then starts the requested app as a sub app through a NEW action, `app.start`, run through the composed door. That is the same step a plangOS daemon would run. The command line's settings and variables are its parameters, and they are the requested app's, not the root's. The C# tests already make every app under one parent rooted at `/` (`PLang.Tests/Shared/Parent.cs`), which is the same shape.
 4. **Access by the app tree.** The gate answers yes in the app's folder (`.data` included) and for reading and running the os folder. Elsewhere it asks the access module whether the app was given an access by the app the place is in (NEW `App(place)` on the app and its origin, each app answering for its own folder; the one core addition, for Ingi's yes). Otherwise it throws `noaccess` (the place and the verb). `access` is the access module's type: it names the app's identity, the path, the match and the verbs, and whether it is for the session only. Its signature says who gave it and until when. It replaces `type/item/permission`. NEW `give access` signs one with the running app's key. An app's accesses are a row in its System's settings, as identities are. The per-actor grant view, the roles' standing grants and the y/n/a question go (Demolition).
 5. **`/system` handles `noaccess`.** A default binding in `os/system/event/` catches `noaccess` and runs `request access`. That finds the app the path is in, runs that app's `/system/access/HandleNoAccess` in that app's context (Ingi's sketch), and keeps the access it gives. The step then runs again through `on.error`'s retry.
-6. **A value says who signed it.** `%x!signature.identity%`, which already verifies first (`type/item/signature/this.cs:90-102`), answers an Identity instead of text, so it compares by key. **Pending Ingi:** decision 28's `%x!Identity%` would be a second door to the same fact and an addition to `data`, which is locked.
+6. **A value says who signed it.** `%x!signature.identity%`, which already verifies first (`type/item/signature/this.cs:90-102`), answers an Identity instead of text, so it compares by key (34). Nothing is added to `data`.
 
 ## Tests (each red without its stage)
 
