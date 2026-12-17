@@ -698,8 +698,8 @@ public partial class check : IContext
 public partial class Give : IContext
 {
     /// <summary>The app it is for: its identity, public only.</summary>
-    public partial data.@this<Identity>? Identity { get; init; }
-    public partial data.@this<global::app.type.item.path.@this>? Path { get; init; }
+    [IsNotNull] public partial data.@this<Identity> Identity { get; init; }
+    [IsNotNull] public partial data.@this<global::app.type.item.path.@this> Path { get; init; }
     public partial data.@this<global::app.type.item.list.@this>? Verbs { get; init; }
     /// <summary>For the run only, never saved.</summary>
     [Default(false)] public partial data.@this<global::app.type.item.@bool.@this>? Session { get; init; }
@@ -708,13 +708,26 @@ public partial class Give : IContext
 
     public async Task<data.@this> Start()
     {
-        // the carriers ride whole into the access's birth
-        var access = new global::app.module.access.access(Identity, Path, Verbs, Session, Context);
-        // signed with this app's key (Ed25519.cs:26-30), through the composed door (signature/this.cs:97-98 does the same for verify)
-        return await new global::app.goal.step.action.composed.@this(
-            new global::app.module.signing.sign(Context) { Data = Context.Ok(access), Expires = Expires }, Context).Start(Context);
+        // the path is opened where the access's kind is decided, at its birth (58, 59); the other carriers ride in whole
+        return await Path.Use(async path =>
+        {
+            global::app.module.access.type.access.@this access = path.Glob is { } glob
+                ? new global::app.module.access.type.access.glob(Identity, path, glob, Verbs, Session, Context)
+                : new global::app.module.access.type.access.exact(Identity, path, Verbs, Session, Context);
+            // signed with this app's key (Ed25519.cs:26-30), through the composed door (signature/this.cs:97-98 does the same for verify)
+            return await new global::app.goal.step.action.composed.@this(
+                new global::app.module.signing.sign(Context) { Data = Context.Ok(access), Expires = Expires }, Context).Start(Context);
+        });
     }
 }
+```
+
+`path/this.cs`, **NEW**, internal (no change to path's public surface): the path answers whether it is a pattern (decision 59).
+
+```csharp
+// this path's glob when its text holds a wildcard, else null; made on the first ask (pattern 11). Today only a grant
+// makes a Glob, from its text (permission/this.cs:67)
+internal Glob? Glob => _glob ??= /* a Glob over this path when it holds a wildcard */;
 ```
 
 ## Stage 5 — `/system` handles `noaccess` (decisions 16, 22, 23, 32)
