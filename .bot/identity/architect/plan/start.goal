@@ -13,8 +13,8 @@ Start
 Stage1
 / in a local run, `if %Identity% is %MyIdentity%` is true, and the same identity read twice is the same identity
 - call /plan/identity/IdentityIsMyIdentityLocally
-/ a public key kept as text compares with %Identity%: the same key is equal, its case changed is not
-- call /plan/identity/IdentityComparesWithItsKey
+/ two identities with the same public key are the same identity, with the private key or without; a key differing only
+/ in case is another identity — C# test
 / a User whose door brought no signer has an empty %Identity%, never the app's: `if %Identity% is %MyIdentity%` is
 / false — C# test (a door that answers none; today's fallback makes it red)
 / %Identity% holds no private key, and nothing a User does signs — C# test
@@ -51,6 +51,7 @@ Stage5
 - call /plan/identity/HandleNoAccessKeepsWhatItWasTold
 
 Stage6
-/ a value the app signed says who signed it: %x!Identity% is %MyIdentity%; an unsigned value's %x!Identity% is empty
+/ a value the app signed says who signed it: `if %x!signature.identity% is %MyIdentity%` is true (pending Ingi on
+/ decision 28: the door's name)
 - call /plan/identity/ValueSaysWhoSignedIt
-/ a tampered value's %x!Identity% is the verify's failure, never a name — C# test
+/ a tampered value's %x!signature.identity% is the verify's failure, never a name — C# test

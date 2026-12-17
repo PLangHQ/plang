@@ -50,12 +50,14 @@ HandleNoAccess                            / Ingi's sketch, runs at the path's ho
 
 ## Stages
 
-1. **The Identity answers for itself.** `%Identity%` becomes the User's public Identity, with no fallback. Identity compares by public key (ordinal; a text is read as a key). The User's identity is answered by its door on the first ask: today's only door is the local start, which answers the app's own. The request and schedule doors are only a contract here (see Not in this branch).
-2. **Each app's key is its folder's.** A sub app takes its parent's key only when it sits on the parent's folder. In its own folder it makes its own, in its own `.data`. Today a sub app with no stored identity takes its maker actor's `Identity ?? DefaultIdentity` (`actor/this.cs:234`, read at `identity/code/Default.cs:385`), so it can end up with a copy of the parent's key in its own store.
-3. **The root app and "start app".** `Executor` makes the root app instead of the requested one, and the root app's key comes from settings in the user's app data folder. A NEW module action starts the requested app as the root's sub app, with the local-start door for its User. The command line's flags, variables and modes are the requested app's, not the root's. The requested app owns the terminal: today a sub app's input is EOF (`actor/this.cs:198-200`), so the root hands its terminal on. The C# tests already make every app under one parent rooted at `/` (`PLang.Tests/Shared/Parent.cs`), which is the same shape.
-4. **Access by the app tree.** The gate answers yes in the app's folder (`.data` included). Elsewhere it answers yes for an access the app holds that names the app's key and covers the path and verb, unexpired and signed by the path's holder in the tree. Otherwise it throws `noaccess`. A NEW `access` item replaces the grant record's `Actor` with the app's public key; the expiry is the signature's. NEW `give access` signs one with the running app's key. The app keeps its accesses: for the session in memory, for days or for ever in its settings. The per-actor grant view, the roles' standing grants and the y/n/a question go (Demolition).
-5. **`/system` handles `noaccess`.** A default binding in `os/system/event/` catches `noaccess` and sends the request to the parent app. Each app passes it up until the holder runs its handler, which is Ingi's HandleNoAccess as `/system`'s default. The access comes back down and the step runs again.
-6. **A value says who signed it.** `%x!Identity%` is the signer of a value as a public Identity, verified first, as `%x!signature.identity%` already is (`type/item/signature/this.cs:90-102`); empty when unsigned.
+The expected code for each stage, and the OBP review of its first draft, are in `expected.md`. That file is Ingi's, never the coder's.
+
+1. **The Identity answers for itself.** `%Identity%` becomes the actor's public Identity, with no fallback. Identity compares itself with another identity by public key (ordinal, pattern 8), and `Identity.Made` goes, since there is one answer to "same key?". An actor's identity is answered on the first ask by the door its run came through, which is a fact the actor is born with. Today's only door is the local start, which answers the app's own identity and owns the terminal. The request and schedule doors are only a contract here (see Not in this branch).
+2. **Each app's key is in its folder's store.** The identity store answers from the `.data` the app sits on, and nothing else. `origin.Identity` goes, and with it the parent actor's `Identity ?? DefaultIdentity` (`actor/this.cs:234`). The handoff of the identity being made moves from `System.Identity` into the store's own flow. A sub app on its parent's folder becomes a kind decided at its birth (pattern 2). It answers its events, its goals (today two ternaries, `actor/this.cs:223,232`) and its settings store, which is its parent's, so a test's sub app has its parent's key, as production already does through the same file.
+3. **The root app and `app.start`.** `Executor` makes the root app at the OS root. Its origin, the code, makes its disk the machine's, whose store is the user's app data folder (`filesystem.machine`). The root then starts the requested app as a sub app through a NEW action, `app.start`, run through the composed door. That is the same step a plangOS daemon would run. The command line's settings and variables are its parameters, and they are the requested app's, not the root's. The C# tests already make every app under one parent rooted at `/` (`PLang.Tests/Shared/Parent.cs`), which is the same shape.
+4. **Access by the app tree.** The gate answers yes in the app's folder (`.data` included) and for reading and running the os folder. Elsewhere it asks the access module whether the app was given an access by the app the place is in (NEW `App(place)` on the app and its origin, each app answering for its own folder; the one core addition, for Ingi's yes). Otherwise it throws `noaccess` (the place and the verb). `access` is the access module's type: it names the app's identity, the path, the match and the verbs, and whether it is for the session only. Its signature says who gave it and until when. It replaces `type/item/permission`. NEW `give access` signs one with the running app's key. An app's accesses are a row in its System's settings, as identities are. The per-actor grant view, the roles' standing grants and the y/n/a question go (Demolition).
+5. **`/system` handles `noaccess`.** A default binding in `os/system/event/` catches `noaccess` and runs `request access`. That finds the app the path is in, runs that app's `/system/access/HandleNoAccess` in that app's context (Ingi's sketch), and keeps the access it gives. The step then runs again through `on.error`'s retry.
+6. **A value says who signed it.** `%x!signature.identity%`, which already verifies first (`type/item/signature/this.cs:90-102`), answers an Identity instead of text, so it compares by key. **Pending Ingi:** decision 28's `%x!Identity%` would be a second door to the same fact and an addition to `data`, which is locked.
 
 ## Tests (each red without its stage)
 
@@ -65,19 +67,23 @@ The plang proof is `start.goal`: one goal per stage, each behaviour a comment wi
 
 **Stage 1**
 - [ ] `variable/list/system.cs:24-25`: `(Identity ?? DefaultIdentity)?.PublicKey` → the User's Identity object, no fallback.
-- [ ] `actor/this.cs:125` `Identity { get; set; }`: the User's is answered by its door, never set. No production code sets it today; tests do (`ActorIdentityTests.cs:41,85`, `SubAppFullPassProbeTests.cs:99,131,139,149`). The identity store writes `System.Identity` as the handoff of an identity being made (`identity/code/Default.cs:31,74,175,216,341,345`, read at `origin/code.cs:67`). That handoff must keep working; the coder decides whether it moves into the store.
+- [ ] `actor/this.cs:125` `Identity { get; set; }`: answered by the actor's door, never set. Tests set it (`ActorIdentityTests.cs:41,85`, `SubAppFullPassProbeTests.cs:99,131,139,149`); they move to a door.
+- [ ] `identity.cs:56-57` `Made`: `Order` answers "same key?", and resume (`snapshot/resume.cs:67,70`) compares.
+- [ ] `actor/this.cs:198-200` origin `Console => true` deciding the terminal: the door answers it.
 
 **Stage 2**
-- [ ] `actor/this.cs:234` origin `Identity(app) => Identity ?? DefaultIdentity` → the parent app's System key when the sub app shares its folder, else none. This is the same rule `Goal` already uses at `:231-232`.
+- [ ] `origin.Identity`: from the origin interface, `origin/code.cs:67` and `actor/this.cs:234`. The identity store answers from its own `.data` alone.
+- [ ] `System.Identity` as the handoff of the identity being made (`identity/code/Default.cs:31,74,175,216,341,345`) → the store's own flow, an `AsyncLocal` beside `_inside` (the provider is shared by every app).
+- [ ] `actor/this.cs:223-224` and `:231-232`, the two ternaries on the folder → the sub-app-on-its-parent's-folder kind.
 
 **Stage 4**
 - [ ] `actor/permission/this.cs`: `_standing`, `_once`, `Stand`, both `Find`, `Stands`, `Allowing`, `Add`, `Revoke`, `Saved`, `Save` and the `ISetting<setting>` side. **Stays:** `Ask`, which is the consent door for the identity module (`identity/code/Default.cs:245-253`) and build's "Create new app?" (`module/build/this.cs:62`). Those are not access and not in this branch.
 - [ ] `actor/permission/setting/this.cs`, the per-actor grant row → the app's access setting.
 - [ ] `actor/role/this.cs:89-102` `Stand`, `role/system.cs:77-81`, `role/user.cs:115-116`. The roles keep `Name` and `In`.
-- [ ] `type/item/permission/this.cs`: `Actor` (→ the app's public key), `Request(actor, …)`, `AllVerbs`. **Stays:** `Verbs`, `Match`, the glob, `PathMatches`, and its write/create.
+- [ ] `type/item/permission/this.cs` → the access module's `access` type. `Actor` becomes the app's identity. `PathMatches`'s switch on the match becomes each match answering whether it covers the place (pattern 2). `Verb` and `Match` stay, since the gate speaks them.
 - [ ] `path/this.Authorize.cs`: the `Ask` in `Authorize` (`:46-47`), `Keep`, `Request`, `Standing`'s stores refusal and `Permission.Find`, `IsInRoot`'s stores exclusion, and `Question` with its http override (`path/http/this.cs:116-119`). **Stays:** `Location`/`Spot`/`Loop`, `named` + `AskedByOs` + `Anchors` (what ships with plang naming its own path).
 - [ ] `path/file/this.Operations.cs:448-556`: the bundled `Ask` (`:508`) and `Keep` per place (`:513`). The walk's per-entry check and `List`'s filter (`:148`) read the new gate. **Stays:** `:464`, the stores folder is never moved away.
-- [ ] `error/PermissionDenied.cs` as the gate's answer → `noaccess`, carrying the path, the verbs and the app's key. **Stays** for `Ask`'s consent denials.
+- [ ] `error/PermissionDenied.cs` as the gate's answer → `noaccess`, carrying the place and the verb (the app is the context's). **Stays** for `Ask`'s consent denials.
 - [ ] Tests: the grant, consent and standing pins go with their code: `AuthorizeTests/` (ConsentAsk, AskAnswer, GrantKeep, PersistedGrantCannotOverrideStores, StoresFolder*), `StorageTests/`, `RoleStandingProbe`, `StoreStandingProbe`, `Standing`, `OsFolderGrantTests`, `MoveCopyBundledConsentTests`, `FileSystemPermissionFlowTests`, `Stage5MessagesEndToEndTests`, `StepWrittenGrantTests`, terminal `PermissionTests`, `HttpPathConsentFidelityTests`, and `test/app/permission/`. The coder lists each file as rewritten for the new gate or deleted. **Stays:** the place tests (LinkSpot, LinkLoop, LinkEntry, RealPathGate*, EntryGate, DeleteMoveWindow, the sub app containment and stores-shape probes), which test where a verb is judged and not who may.
 
 ## Not in this branch
@@ -97,11 +103,16 @@ The plang proof is `start.goal`: one goal per stage, each behaviour a comment wi
 
 | piece | pattern | check |
 |---|---|---|
-| an identity compares itself | 8, 12 | `Order` on Identity; no comparer beside it |
+| an identity compares itself | 8, 12 | `Order` on Identity, the one answer; `Made` goes |
+| an app's key | 12 | the store in the folder's `.data` alone; `origin.Identity` goes |
+| a sub app on its parent's folder | 2 | a kind decided at its birth; no ternary on the folder |
+| the root's disk | 2 | made by the code origin, which knows it is the root |
+| starting the requested app | 7 | one door, `app.start`, run by the Executor and by a daemon's step alike |
 | the User's identity | 11, 12 | answered by its door on the first ask; no `if (external)`, the door is a different object |
 | who holds a path | 12, ABP "first wins" | each app answers for its own folder, walking up from the asker; no outsider decides |
 | the holder's key | 18 | read from the app in the tree, never handed down |
-| an access | 12 | answers "do you cover this app, path and verb?" itself; the expiry is its signature's |
+| an access | 12, 8 | answers who, where and what itself; its signature answers whether it has expired; the identity of the app the place is in answers whether it signed |
+| where accesses live | locked core | the access module's type and a settings row, as identity's; `App(place)` is the one core addition |
 | the root's key | 11 | read from settings when the root first signs |
 
 ## Collision check
