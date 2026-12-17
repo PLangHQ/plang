@@ -297,7 +297,14 @@ internal async ValueTask<global::app.data.@this<global::app.type.item.text.@this
 private async ValueTask Load(global::app.actor.context.@this context) { … }
 ```
 
-`PrivateKey` (`identity.cs:33-34`) stays where it is kept, and is read only through `Key`.
+`PrivateKey` (`identity.cs:33-34`, `[Sensitive, Store]`) stops being a written member (decision 69). The Store view writes `[Sensitive]` members ("nothing is hidden from plang's own store", `View.cs:192-195`), so with the signature holding the Identity (66) every signed row would carry the key, and the signed bytes would differ between views. After, the identity holds its key in memory only, loaded on the first `Key` ask, and writes the same in every view:
+
+```csharp
+// identity.cs: never tagged, never written; loaded from the identity code on the first ask
+private global::app.type.item.text.@this? _key;
+```
+
+The identity code keeps each key in a row of its own, beside the identity, read by the public key, and hands it over on that first ask. A first run makes the key and the identity holds it before either row is saved.
 
 The local start (stage 3's `app.start`) sets `user.Identity = system.Identity`. Both actors then hold the same object, and nothing is read until something uses it. When `set default identity` changes the selection, the identity code has the System's identity load again. It is the same object, so a User holding it follows.
 
