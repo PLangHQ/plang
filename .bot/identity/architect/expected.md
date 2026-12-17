@@ -5,6 +5,7 @@ The code we're going to write, for Ingi to see before any of it exists. "Today" 
 Changes to the locked core, each Ingi's yes:
 - `App(place)` on the app and its origin (4a).
 - One birth method for `app` (3a, decision 50): the public constructor goes, and the one left takes the folder and the origin.
+- A channel list is born over its parent's (3d, decision 51), and the origin answers the channels under a new app's actors.
 
 Nothing is added to `data`, `app`'s properties or the type system.
 
@@ -468,6 +469,34 @@ public partial class /* name open: C# refuses a class Start holding Start() */ :
     }
 }
 ```
+
+### 3d. A sub app's channels are a layer over its parent's (decision 51)
+
+Today a sub app's input is always EOF (`actor/this.cs:198-200`, `Console => true`, so `actor/this.cs:151` makes its channel list with the console's channels and an EOF input). After 3b the requested app is a sub app of the root, so `ask user` could not read what the user types; the root holds the terminal, and nothing asks the root.
+
+After, a sub app's actors take their parent actor's channels, as its types, modules and goals are layers over its parent's:
+
+```csharp
+// origin, NEW member: the channels a new app's actors are layered over. An actor answers its own; the code (a root)
+// answers none, and wires its own as today
+global::app.channel.list.@this? Channel { get; }
+
+// actor/this.cs:151: an actor's channels, over its app's origin's
+_channels = new global::app.channel.list.@this(app, this, console, app.origin.Channel);
+
+// actor/this.cs:200: a sub app makes no console channels of its own: its parent's are under it
+bool global::app.origin.@this.Console => false;
+
+// channel/list/this.cs:95: born over its parent's (NEW parameter)
+internal @this(app.@this app, global::app.actor.@this? actor, bool console, @this? parent) { … _parent = parent; }
+
+// channel/list/this.cs:143: a name it doesn't hold is its parent's; this[name] and Verify read the same way. What it
+// registers is its own (Register, Set), never written onto its parent's
+public channel.@this? Get(string name)
+    => Rows.TryGetValue(name, out var channel) && channel.Available ? channel : _parent?.Get(name);
+```
+
+So the app started under the CLI's root writes to and reads from the user's terminal, and a test's sub app reads the test's EOF input. A write by a sub app on its parent's channel is that channel's, so the parent's channel events see it, in the parent's context, as the parent sees its own output. The channel list is locked core, and this change is Ingi's yes.
 
 ## Stage 4 — access by the app tree (decisions 9, 16–20)
 
