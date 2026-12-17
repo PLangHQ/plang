@@ -311,22 +311,14 @@ internal override global::app.type.item.@this Identity(global::app.actor.@this a
 public override async ValueTask<@this> Value(global::app.data.@this data) => await Compute(data.Context).Value(data);
 ```
 
-An Identity is always a real one, made from its members (a stored row, a text read as a key, a request's signer, a first run's make). Nothing loads it and nothing makes it "selected": `_selected`, `_load`, `Load`, `From`, `Take` and `Fact` go. Its key still loads on its first `Key` ask from the key row:
+An Identity is always a real one, made from its members (a stored row, a text read as a key, a request's signer, a first run's make). Nothing loads it and nothing makes it "selected": `_selected`, `_load`, `Load`, `From`, `Take` and `Fact` go.
+
+The private key is the Identity's own member again, saved with it (decision 83). Stage 1 had moved it to a row of its own (69), because the Store view writes `[Sensitive]` members (`View.cs:192-195`) and a signature holding the Identity (66) would have written it into every signed row. That is met where it arises: a signature points at its signer by public key (stage 6), never writing the identity whole. So the identity row holds each identity with its key, making one is one save signed by itself (82), and the key setting, `Keep`, the key-row lookup and the loader `Key(context)` go:
 
 ```csharp
-/// <summary>Its private key, for whoever signs with it, asked for where it is used, from the identity code's key row; a
-/// first run's identity holds it from its make. An identity that holds no private key answers that it has none.</summary>
-internal async ValueTask<global::app.data.@this<global::app.type.item.text.@this>> Key(global::app.actor.context.@this context) { … }
+// identity.cs: its private key, saved with it in the identity row; a step never reaches it (not [LlmBuilder], 44)
+[Store, Sensitive] … /* name to come: not Key, which is what finds the identity */
 ```
-
-`PrivateKey` (`identity.cs:33-34`, `[Sensitive, Store]`) stops being a written member (decision 69). The Store view writes `[Sensitive]` members ("nothing is hidden from plang's own store", `View.cs:192-195`), so with the signature holding the Identity (66) every signed row would carry the key, and the signed bytes would differ between views. After, the identity holds its key in memory only, loaded on the first `Key` ask, and writes the same in every view:
-
-```csharp
-// identity.cs: never tagged, never written; loaded from the identity code on the first ask
-private global::app.type.item.text.@this? _key;
-```
-
-The identity code keeps each key in a row of its own, beside the identity, read by the public key, and hands it over on that first ask. A first run makes the key and the identity holds it before either row is saved.
 
 The local start (stage 3's `app.start`) sets `user.Identity = system.Identity`: both actors hold the pointer. When the selection changes (`set default identity`, a new default, the default renamed), nothing is dropped: the next use of the pointer asks the code and gets the new one, so `%Identity% is %MyIdentity%` stays true on a local run, and a variable set from `%MyIdentity%` follows too. A signature keeps the identity that signed it (66): the signer was handed the real one.
 
@@ -379,8 +371,8 @@ public async Task<data.@this> Start()
 public virtual async Task<data.@this> Sign(sign action, Identity identity)
 {
     …   // :32-64 as today: the data settled, its hash, the unsigned signature, the identity on it whole (stage 6)
-    // the key is asked for where it is used; the identity loads itself on that ask (1d), and a key it can't give is the answer
-    return await (await identity.Key(action.Context)).Use(async key => data.Copy(unsigned.Signed(Sign(unsigned, key))));
+    // the key is the identity's own member (83); an identity holding none (someone else's) is the answer, named
+    …   // signs with the identity's private key member
     // … :66-75's catch as today: the primitive throws, and its error is the answer
 }
 ```
@@ -1035,4 +1027,15 @@ identity: identity,
 // reads itself; it has no private key, since it is someone else's
 ```
 
-On the wire the identity writes itself: `this.cs:243` stays as it is (`w.Name("identity"); await Identity.Output(w);`), its `Out` view `{name, publicKey}`; the private key is no member of it (decision 69). The signed bytes (`this.Wire.cs:38`, today `Identity.ToString()`) cover the identity in that same form, so no part of it travels unsigned. Verify reads the key only at the NSec boundary: `signature.Identity.PublicKey` (`Ed25519.cs:205`, today `ToString()`). No old form is kept. Then `if %price!signature.identity% is %TrustedService%` compares by key, `Made` can go (1a), and nothing is added to `data`.
+A signature points at its signer, never owns it (decision 83). It writes the identity by what finds it, its public key, as the snapshot view writes a value something finds (`View.cs:226-230`), so no view ever writes a private key from a signature:
+
+```csharp
+// identity.cs, NEW: what finds an identity is its public key
+internal override ValueTask<global::app.type.item.@this?> Key(global::app.actor.context.@this context)
+    => new(new global::app.type.item.text.@this(PublicKey, context.App.type.list[typeof(global::app.type.item.text.@this)]));
+
+// signature/this.cs:243: who signed, by what finds it
+w.Name("identity"); await (await Identity.Key(w.Context))!.Output(w);
+```
+
+It reads back as a text read as a key (36). The signed bytes (`this.Wire.cs:38`, today `Identity.ToString()`) cover the identity in that same form, so no part of it travels unsigned. Verify reads the key only at the NSec boundary: `signature.Identity.PublicKey` (`Ed25519.cs:205`, today `ToString()`). No old form is kept. Then `if %price!signature.identity% is %TrustedService%` compares by key, `Made` can go (1a), and nothing is added to `data`.

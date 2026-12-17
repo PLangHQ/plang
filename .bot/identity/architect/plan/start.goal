@@ -37,6 +37,8 @@ Stage2
 / the next ask makes and saves one identity, the same for %MyIdentity% and a local run's %Identity% — C# test
 / two parallel first asks on a fresh app make one identity and don't hang — C# test
 / the identity row is signed by its own first identity; any other settings row by the app's identity — C# test
+/ making an identity is one row: the identity row holds each identity with its key, and a failed save leaves no
+/ identity and no key behind — C# test
 / a failed create, archive, set default or rename leaves %MyIdentity% and the app's identities as they were — C# test
 
 Stage7
@@ -64,10 +66,10 @@ Stage6
 / a value the app signed says who signed it: `if %x!signature.identity% is %MyIdentity%` is true
 - call /plan/identity/ValueSaysWhoSignedIt
 / a tampered value's %x!signature.identity% is the verify's failure, never a name — C# test
-/ the signature's identity on the wire is the identity as it writes itself, never its private key; a changed name
-/ breaks the signature — C# test
-/ a signed settings row, a snapshot and a value sent out hold the signer's identity the same in the Out, Store,
-/ Snapshot and Debug views, and none of them holds its private key — C# test (today the Store view writes it)
+/ the signature writes its signer by public key, never the identity whole; a changed public key breaks the signature
+/ — C# test
+/ a signed settings row, a snapshot and a value sent out hold the signer's public key the same in the Out, Store,
+/ Snapshot and Debug views, and none of them holds a private key — C# test
 
 Stage4
 / a step writes and reads its own folder, as the System and as the User, and nothing asks — plang test
