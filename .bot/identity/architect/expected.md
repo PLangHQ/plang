@@ -736,12 +736,11 @@ internal Glob? Glob => _glob ??= /* a Glob over this path when it holds a wildca
 
 ```
 os/system/event/NoAccess.goal          NEW: in every app (a sub app takes in its maker's, run for its own actor, events.md:70)
-- on error key 'noaccess' in any action, call /system/access/Request, then retry
+- on error key 'noaccess' in any action, request access to %!error.path%, %!error.verb%, then retry
   → on.event { Event = %!app.type.action.on.error%, When = before,
-               Action = on.error { Key = 'noaccess', Recovery = [call /system/access/Request], RetryCount = 1, Order = GoalFirst } }
-
-os/system/access/Request.goal          NEW: runs in the app that threw
-- request access to %!error.path%, %!error.verb%
+               Action = on.error { Key = 'noaccess', Recovery = [access.request(Path=%!error.path%, Verbs=%!error.verb%)],
+                                   RetryCount = 1, Order = GoalFirst } }
+  (no Request.goal: the recovery holds the action itself, module/on/error.cs:26-27; decision 65)
 
 os/system/access/HandleNoAccess.goal   NEW: Ingi's sketch as plang (decision 64), runs in the app the path is in, as its System
 / Another app (%identity%) was refused %verbs% on %path%, which is in this app. Asks the user; answers the signed
