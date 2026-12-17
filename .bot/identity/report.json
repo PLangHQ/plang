@@ -87,6 +87,25 @@
         "health": "C# green but the baseline red; plang 2 report-masking reds and 1 unbuilt test (no decider key)",
         "notes": "see summary.md"
       }
+    },
+    {
+      "id": "b3e1c7d2-5a64-4f08-9c1e-72d0a4f6e815",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-17T20:10:00Z",
+      "timestamp_end": "2026-12-17T20:50:00Z",
+      "intent": "Review identity stage 1 (787ca56b3)",
+      "before": { "assumptions": "plan at eedc10217", "risk": "identity load on the birth path; plang tests asserting the old private key" },
+      "plan": ".bot/identity/codeanalyzer/v1/report.md",
+      "actions": [
+        {
+          "paths": [".bot/identity/codeanalyzer/v1/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "FAIL: 2 plang tests red, plang proof unbuilt; structural findings 1-9; bench flat"
+        }
+      ],
+      "after": { "status": "FAIL", "health": "C# sweep only the baseline red; ptest 2 fail 1 stale", "notes": "not committed: the architect's LIMITS say no commits on identity" }
     }
   ]
 }
