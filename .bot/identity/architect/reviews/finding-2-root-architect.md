@@ -23,3 +23,10 @@ Written before reading the codeanalyzer's, to compare. Bound by Ingi's rule: `da
 Open before it's code:
 - the System's `Identity` is stored once (`actor/this.cs:129`, `??=`), and a local start copies it to the User (`Executor.cs:46`, `test/list/this.cs:187`). A stored pointer that keeps its first answer goes stale after a switch. What answers a local User's `%Identity%` without a stored pointer?
 - whether the write door opens through the Data, so that the identity is kept, or asks the item directly (`self.cs:44`).
+
+## Comparison with the codeanalyzer's trace (read after this was pushed)
+
+- **The same chain:** settle → `named.Copy` (`data/this.cs:151`) → `DynamicData.Copy` captures `Compute` → `System.Identity` is the `Self` → `Self.Write` asks again on every write. Why a pointer at all: the answer must be awaited, and `Peek`/`Copy` can't wait.
+- **Its root:** `Settle` captures through the sync `Copy` and keeps a deferred item unopened. **Its fix:** in `Settle`, open an `IsFinal: false` item after the copy (four lines). Proven by mutation: all three signs verify after a switch.
+- **My concern with it:** `Settle` has twelve callers (a set, a call, `list.add`, `foreach`, the views). Opening every non-final item there reads a file, source, list or dict at a set or call, against Settle's own rule "nothing is read through a value door" (`:133-135`), and puts the decision in data, about its item (pattern 8).
+- **Mine, sharper after reading the code:** the value answers whether its holder keeps what it answered: `Cacheable` (`type/item/this.cs:358`, read at `data/this.cs:371`). `Self` says false (`self.cs:23`), so no Data ever keeps the identity it opened. With true, a Data that opens `Self` keeps A, as a file's content is kept; the `Self` on the actor holds nothing and never changes; `%MyIdentity%` stays fresh per read (its DynamicData holds the computed, not cacheable). One line. Not proven: sent to the codeanalyzer to probe as a mutation.
