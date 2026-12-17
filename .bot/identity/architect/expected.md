@@ -412,7 +412,13 @@ public @this(global::app.type.item.path.file.@this folder, global::app.type.item
 {
     _root = new(() => folder.Location(this) ?? folder);   // a link loop: the folder as written, as today
     _store = new(() => store.Location(this) ?? store);
-    _os = … // the runtime's os folder, which .NET answers here: made a path once, then asked its Location the same way
+    // the runtime's os folder: a path made from the runtime's folder, which .NET answers (the perimeter), with the
+    // folder's own type; the path joins "os" and answers its location, as the others do
+    _os = new(() =>
+    {
+        var os = new global::app.type.item.path.file.@this(AppContext.BaseDirectory, folder.Type).Combine("os");
+        return os.Location(this) ?? os;
+    });
 }
 
 // path/file/this.cs:63: the body as today; it declares the file path it returns, so the disk needs no cast
