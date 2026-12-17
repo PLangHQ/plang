@@ -18,3 +18,12 @@ Written before reading the codeanalyzer's, to compare.
 - **b** gives the key setting's copy a field naming whose key the change adds: state carried for one save.
 - **c, at the root:** the identity setting holds the keys in a `[Store, Sensitive]` slot of its own beside `Identity` and `Archived`, by public key, as the key setting's dict does today. The Identity's members are untouched, so 69's reason holds: an Identity writes the same in every view and never carries its key. One fact, one row, one save, one signer (itself, 82). #8 holds by construction: the identity and its key are stored together or not at all. The key setting and `Keep` go; `Default.Key` reads the slot.
 - c's cost: it reverses 69's "a row of its own" (not its reason), and removes a settings class added in stage 1.
+
+## Comparison with the codeanalyzer's (read after this was pushed)
+
+- **The same:** the conflict is real; a undoes #8; b is out.
+- **Better in its:** b is worse than state carried: if the identity row's save fails after the key row's, the orphan key row is signed by a key the list doesn't hold, so the next read refuses it as foreign (SettingForeign, 403) and the app can't make an identity at all.
+- **Where we differ:**
+  - it reads c as a key slot on the Identity, which would put the key in every signature again (69). My c is a slot on the identity *setting*, beside `Identity` and `Archived`, a dict by public key as the key setting holds today; the Identity is untouched and a signature never carries it. Its own atomic fallback (a stored `identity.kept` type in the list) is the same one-row idea, with a bigger change.
+  - its d (flow-local pending in the identity code, plus removing the first row when the second fails) brings back the pending state Ingi turned down in 82, and adds compensation for a split that c removes.
+- **Lesson:** a proposal that names a slot must say whose slot; the coder's c read as either.
