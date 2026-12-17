@@ -766,24 +766,32 @@ public partial class Request : IContext
 
     public async Task<data.@this> Start()
     {
-        // the path is opened where its value is used: to find the app it is in (4a); one that didn't resolve is the
-        // answer as it is
-        return await Path.Use(async path =>
-        {
-            // that app's System runs its handler, so what it gives is signed with that app's key (decision 60)
-            var actor = Context.App.App(path).actor.list.System;
-            // its own /system goal before the os's (goal/list/this.cs:198). The user may delete it: a miss is NotFound
-            // (404), which rides into the call whole and is the answer as it is
-            var goal = await actor.App.goal.list.Find("/system/access/HandleNoAccess");
-            // goal.call through the composed door, started in that app's System context; the verbs and this app's
-            // identity ride in whole as its parameters
-            var access = await new global::app.goal.step.action.composed.@this(
-                new global::app.module.goal.Call(actor.Context) { Name = goal, Parameter = /* path, verbs, identity */ },
-                actor.Context).Start(actor.Context);
-            // a refusal or a 404 is the answer as it is; a signed access joins this app's accesses (saved unless Session)
-            return await Access.Add(access, Context);
-        });
+        // the provider answers, as it answers check (4c); the carriers ride in whole (decision 61)
+        return await Access.Request(Path, Verbs, Context);
     }
+}
+
+// the access module's provider (IAccess), NEW member beside Check (4b): a custom provider answers a request its own way
+public async Task<data.@this> Request(data.@this<global::app.type.item.path.@this> path,
+    data.@this<global::app.type.item.list.@this>? verbs, global::app.actor.context.@this context)
+{
+    // the path is opened where its value is used: to find the app it is in (4a); one that didn't resolve is the
+    // answer as it is
+    return await path.Use(async path =>
+    {
+        // that app's System runs its handler, so what it gives is signed with that app's key (decision 60)
+        var actor = context.App.App(path).actor.list.System;
+        // its own /system goal before the os's (goal/list/this.cs:198). The user may delete it: a miss is NotFound
+        // (404), which rides into the call whole and is the answer as it is
+        var goal = await actor.App.goal.list.Find("/system/access/HandleNoAccess");
+        // goal.call through the composed door, started in that app's System context; the verbs and this app's
+        // identity ride in whole as its parameters
+        var access = await new global::app.goal.step.action.composed.@this(
+            new global::app.module.goal.Call(actor.Context) { Name = goal, Parameter = /* path, verbs, identity */ },
+            actor.Context).Start(actor.Context);
+        // a refusal or a 404 is the answer as it is; a signed access joins this app's accesses (saved unless Session)
+        return await Add(access, context);
+    });
 }
 ```
 
