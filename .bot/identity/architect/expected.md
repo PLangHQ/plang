@@ -352,15 +352,12 @@ Today the store's `Current` (`identity/code/Default.cs:379-388`) answers the sto
 - the code origin answers `System.Identity`, the handoff the store itself set (`origin/code.cs:67`);
 - an actor origin answers `Identity ?? DefaultIdentity` (`actor/this.cs:234`). That is the parent actor's identity, whatever folder the sub app sits in.
 
-After, there is one answer: the store in the `.data` of the folder the app sits on. `origin.Identity` goes from the origin interface, from `origin/code.cs:67` and from `actor/this.cs:234`. The handoff goes too (`Default.cs:341,345`): on a first run the System's identity makes its key and holds it before its row is saved (1d), so nothing has to be handed over. `Current` answers the stored default and nothing else; it takes the context (45) and `LoadAll`'s answer whole, so rows that can't be read are its answer, never "no default".
+After, there is one answer: the identity code's `Default` (1b), read from the store in the `.data` of the folder the app sits on.
+- `origin.Identity` goes from the origin interface, from `origin/code.cs:67` and from `actor/this.cs:234`.
+- The handoff goes too (`Default.cs:341,345`). On a first run the System's identity makes its key and holds it before its row is saved (1d), so nothing has to be handed over.
+- `Current` goes with `LoadAll` (47).
 
-**A sub app on its parent's folder.** In production it already reads its parent's key, because it opens the same file (`actor/setting/this.cs:61`, `/.data/setting/data.sqlite` in its folder). While testing, each app's store is in memory (`:62`), so that sub app would make a key of its own. Three answers today come from the same ternary on the folder. Here they become one kind, decided where the folders are first compared, at the sub app's birth (`actor/this.cs:184`):
-
-| question | a sub app on its parent's folder (NEW kind, name open) | a sub app in a folder of its own (the actor, as today) |
-|---|---|---|
-| its `system/event/` (today `:223`) | none of its own | its own |
-| its goals (today `:232`) | its parent's, while it holds no code | none from its parent |
-| its settings store | its parent's: the same `.data` | its own |
+A sub app on its parent's folder opens the same file (`actor/setting/this.cs:61`), so it already has its parent's key. Nothing changes for it (decision 49).
 
 ## Stage 3 — the root app and `app.start` (decisions 14, 21, 31)
 
