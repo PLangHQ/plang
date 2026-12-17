@@ -216,10 +216,12 @@ After:
 
 ```csharp
 // sign.cs: the System's identity signs (decision 24), handed whole; the System's role always answers one (1d)
-public async Task<data.@this> Start() => await Signer.SignAsync(this, Context.App.actor.list.System.Identity!);
+public async Task<data.@this> Start() => await Signer.Sign(this, Context.App.actor.list.System.Identity!);
 
-// ISigning and Ed25519: signs with the identity it is handed; it never asks where a key is kept
-public virtual async Task<data.@this> SignAsync(sign action, Identity identity)
+// ISigning and Ed25519: signs with the identity it is handed; it never asks where a key is kept. VerifyAsync is Verify
+// too. The two crypto primitives ISigning also declares, Sign(unsigned, privateKey) and Verify(signature), are called
+// only inside Ed25519 (:69, :123), so they leave the interface and are Ed25519's own
+public virtual async Task<data.@this> Sign(sign action, Identity identity)
 {
     // its first use loads it (1d); why it couldn't is the answer as it is
     if (await identity.Load(action.Context) is { } error) return error;

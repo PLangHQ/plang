@@ -65,6 +65,50 @@
       "parent_id": null,
       "ts": "2026-12-17T13:44:36",
       "drifted": true
+    },
+    {
+      "id": "4b05b8216e",
+      "line": 73,
+      "text": "here is Known doing logic is should not be doing, why does Known need to know about IsArchived? what is list in 'foreach (var item in list.Items().Where(item => !item.IsArchived))'? and does this code always return null or error? not following. Also LoadAll, hmmm.... obp pattern says .list",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "open",
+      "parent_id": null,
+      "ts": "2026-12-17T14:48:03",
+      "drifted": false
+    },
+    {
+      "id": "ecf647fc1f",
+      "line": 112,
+      "text": "static?? static is generally banned in obp. This name also \"Table\", wtf is that? What is Table. I feel like this is bad design",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "open",
+      "parent_id": null,
+      "ts": "2026-12-17T14:49:20",
+      "drifted": false
+    },
+    {
+      "id": "96a3b33868",
+      "line": 136,
+      "text": "GetOrCreateDefaultAsync? What is the saying about noun+verbs in obp?",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "open",
+      "parent_id": null,
+      "ts": "2026-12-17T14:49:54",
+      "drifted": false
+    },
+    {
+      "id": "057bf007e2",
+      "line": 217,
+      "text": "No need for Async in method names, just Sign, everything is pretty much async in the plang runtime",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T14:50:47",
+      "drifted": false
     }
   ]
 }
