@@ -21,8 +21,8 @@ Stage1
 / a User nobody set an identity on has an empty %Identity%, never the app's: `if %Identity% is %MyIdentity%` is
 / false — C# test (today's fallback makes it red)
 / a step holding %MyIdentity% can't read or write out its private key — C# test
-/ nothing is read at the app's start: the first sign asks the identity code, and a first run puts the new identity, with
-/ its key, in its rows before they are saved, so the first row is signed by it and nothing waits on itself — C# test
+/ nothing is read at the app's start: the first sign asks the identity code, and a first run's identity row is signed
+/ by the identity it holds, so nothing waits on itself — C# test
 / an identity archived after it signed a settings row: the row is still read; a snapshot it signed does not resume
 / — C# test
 / after `set default identity`, %MyIdentity% and a local run's %Identity% are the new one at once, and so is a
