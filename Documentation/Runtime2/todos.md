@@ -148,6 +148,10 @@ A `%variable%` inside a quoted text still counts as covering the step's variable
 
 ## small
 
+### 2026-12-17 — an item's `Order` is named for half of what it answers
+
+`Order` (`type/item/this.cs:179`) is the comparison each item type overrides (about 14 do). It answers Equal and NotEqual as well as Less and Greater, and `==`/`is` is the common question, but its name says only ordering. It must stay a separate member from `Compare` (`:166`), which picks the side that drives by rank and calls the other side's `Order`; one name for both would recurse. Rename the pair later, with `Compare` in view. Locked core: Ingi's call. (Ingi, identity talk: "lets keep Order for now … we can do the Compare later".)
+
 ### 2026-05-29 — Audio transcription module: voice-agent reference
 
 When an audio transcription module is built, read https://nemorize.com/roadmaps/building-real-time-voice-agents-from-scratch as design reference. No module exists yet.
