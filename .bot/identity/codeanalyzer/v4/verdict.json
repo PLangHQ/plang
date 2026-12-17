@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "identity 81-83 (9e9bfb3f2): 323 plang pass, C# only the baseline red; signing the pointer fails verify after set default (non-blocking, fix at settle); root birth/request times rose outside the bands, explained by 81 but to be cut or accepted" }

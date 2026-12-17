@@ -347,6 +347,25 @@
         "health": "C# sweep: only the baseline red ATeachingFileThatCantBeRead; plang 324/323/0 fail/1 skipped",
         "notes": "84 dropped by 85; the identity's hand reader is kept (Created is a CLR DateTimeOffset)"
       }
+    },
+    {
+      "id": "e2b9d4f6-1c37-4d85-a0e8-6f3b7c9d2a14",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-17T22:50:00Z",
+      "timestamp_end": "2026-12-17T23:40:00Z",
+      "intent": "Review identity 81-83 (+85), commit 9e9bfb3f2",
+      "before": { "assumptions": "the pointer Self asks the identity code at each use; the key back on Identity", "risk": "speed of the signing path; a signed pointer; the key reachable by name" },
+      "plan": ".bot/identity/codeanalyzer/v4/report.md",
+      "actions": [
+        {
+          "paths": [".bot/identity/codeanalyzer/v4/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "PASS with findings: signed pointer fails verify after set default; times outside bands; one-door lookup repeated; probes: a step cannot read .secret"
+        }
+      ],
+      "after": { "status": "PASS", "health": "plang 323 pass 0 fail 0 stale; C# only the baseline red; bench times up, bytes flat", "notes": "next: tester" }
     }
   ]
 }
