@@ -289,16 +289,34 @@ internal override Identity? Identity(global::app.@this app) => new(app.type.list
 internal override Identity? Identity(global::app.@this app) => null;
 ```
 
-`identity.cs`, **NEW**: the identity loads itself, once, through the identity code, and nobody else calls the load. Each door it is read through (its key, a compare, its write, its navigation) is async and loads it first, with the asker's context: the identity code's `Default` is asked with `context.App.actor.list.System.Context`. It holds no actor and never blocks on async code. Once loaded it is fixed: it never loads again (decision 77). A sync member read before it loaded is plang broken, and throws. An identity made from its members (a text read as a key, a stored row, a request's signer) has nothing to load:
+"Who is this app?" has one answer, the identity code's `Default` (1b), read from the app's own identity rows (decision 81). The System's role answers the app's identity **by pointer**, the identity module's own NEW type: born holding the app's identity type, so plang reads it as an identity; it holds nothing and never becomes an identity. Each door it is used through asks the identity code, in the asker's app, and answers through the identity it gets:
 
 ```csharp
-/// <summary>Its private key, for whoever signs with it, asked for where it is used. The System's identity loads itself
-/// on this first ask, from the identity code's Default (1b), made on the app's first run. An identity that holds no
-/// private key answers that it has none.</summary>
-internal async ValueTask<global::app.data.@this<global::app.type.item.text.@this>> Key(global::app.actor.context.@this context) { … }
+// actor/this.cs and the roles: who an actor acts for is an item of the identity type, the app's pointer or an
+// identity, so no C# reads an identity's facts off a pointer (nothing in production reads them off an actor today:
+// only %Identity% and the start's copy read it)
+public global::app.type.item.@this? Identity { get => _identity ??= Role.Identity(this); set => _identity = value; }
 
-// loads it once from the identity code's Default; its doors ask it, nobody else
-private async ValueTask Load(global::app.actor.context.@this context) { … }
+// role/system.cs: the app's identity, by pointer (81)
+internal override global::app.type.item.@this Identity(global::app.actor.@this actor)
+    => new /* pointer */(actor.App.type.list[typeof(Identity)]);
+
+// the pointer, NEW: no field; each door asks the one answer
+//   Value(data)        → await code.Default(data.Context.App.actor.list.System.Context), the identity, whole
+//   Get(parent, key)   → that identity's Get
+//   Write(writer)      → that identity's Output
+//   Order(item, ctx)   → that identity's compare; it ranks above Identity's 120, so with a pointer on either side of `is` it drives
+
+// type/item/computed.cs: a computed answers what its answer answers (today it stops at the pointer)
+public override async ValueTask<@this> Value(global::app.data.@this data) => await Compute(data.Context).Value(data);
+```
+
+An Identity is always a real one, made from its members (a stored row, a text read as a key, a request's signer, a first run's make). Nothing loads it and nothing makes it "selected": `_selected`, `_load`, `Load`, `From`, `Take` and `Fact` go. Its key still loads on its first `Key` ask from the key row:
+
+```csharp
+/// <summary>Its private key, for whoever signs with it, asked for where it is used, from the identity code's key row; a
+/// first run's identity holds it from its make. An identity that holds no private key answers that it has none.</summary>
+internal async ValueTask<global::app.data.@this<global::app.type.item.text.@this>> Key(global::app.actor.context.@this context) { … }
 ```
 
 `PrivateKey` (`identity.cs:33-34`, `[Sensitive, Store]`) stops being a written member (decision 69). The Store view writes `[Sensitive]` members ("nothing is hidden from plang's own store", `View.cs:192-195`), so with the signature holding the Identity (66) every signed row would carry the key, and the signed bytes would differ between views. After, the identity holds its key in memory only, loaded on the first `Key` ask, and writes the same in every view:
@@ -310,27 +328,11 @@ private global::app.type.item.text.@this? _key;
 
 The identity code keeps each key in a row of its own, beside the identity, read by the public key, and hands it over on that first ask. A first run makes the key and the identity holds it before either row is saved.
 
-The local start (stage 3's `app.start`) sets `user.Identity = system.Identity`. Both actors then hold the same object, and nothing is read until something uses it. When the selection changes (`set default identity`, a new default, the default renamed; `Default.cs:74, :175, :216`), the identity code drops the System's identity, and the next ask answers a new one that loads the new selection (decision 77):
-
-```csharp
-context.App.actor.list.System.Identity = null;
-```
-
-Whatever holds the old one keeps it: a signature keeps the identity that signed it (66), and a User the start set keeps who it acts for, so after a `set default` mid-run `%Identity% is %MyIdentity%` is false until the next start.
+The local start (stage 3's `app.start`) sets `user.Identity = system.Identity`: both actors hold the pointer. When the selection changes (`set default identity`, a new default, the default renamed), nothing is dropped: the next use of the pointer asks the code and gets the new one, so `%Identity% is %MyIdentity%` stays true on a local run, and a variable set from `%MyIdentity%` follows too. A signature keeps the identity that signed it (66): the signer was handed the real one.
 
 The first identity is the default (decision 78): `create identity alice` on a fresh app makes alice the one the app signs as, holding her key before her row is saved, as a first run's identity does (42). No 'default' is made beside her.
 
-On the first run, the key is made inside that load, and the System's identity holds it before its settings row is saved. So when that row is signed, the key is already on the same object. The identity takes it through one member (decision 79):
-
-```csharp
-// identity.cs, NEW: the selected identity becomes `made` and counts as loaded; the load (From) copies through it too
-internal void Take(Identity made) { /* name, public key, created, key; then _load = Task.FromResult<error?>(null) */ }
-
-// the identity code, a first run: the System's identity holds the made one before its rows are kept and stored
-context.App.actor.list.System.Identity!.Take(identity);
-// a failed save: the same identity goes back to not loaded (its facts reset), System.Identity stays, so every holder
-// retries together (decision 80); its error is the answer, whole
-``` The handoff `System.Identity = identity` (`Default.cs:341,345`, read at `origin/code.cs:67`) goes (stage 2).
+On the first run, the identity code makes the identity holding its key and puts it in its rows in memory before they are saved. The save signs the rows: the signer asks the code again, inside the same make, and finds the made one in the rows, so nothing waits on itself (81). A failed save leaves the rows in memory as they were, and its error is the answer, whole. The handoff `System.Identity = identity` (`Default.cs:341,345`, read at `origin/code.cs:67`) goes (stage 2).
 
 ### 1e. The signer is handed the identity (decision 40)
 
@@ -354,8 +356,10 @@ public virtual async Task<data.@this> SignAsync(sign action)
 After:
 
 ```csharp
-// sign.cs: the System's identity signs (decision 24), handed whole; the System's role always answers one (1d)
-public async Task<data.@this> Start() => await Signer.Sign(this, Context.App.actor.list.System.Identity!);
+// sign.cs: the app's identity signs (decision 24), the one the identity code answers, handed whole (81); the same in
+// this.Snapshot.cs:31 and wire/kind/plang/this.cs:46
+public async Task<data.@this> Start()
+    => await (await Identity.Default(Context.App.actor.list.System.Context)).Use(identity => Signer.Sign(this, identity));
 
 // ISigning and Ed25519: signs with the identity it is handed; it never asks where a key is kept. VerifyAsync is Verify
 // too. The two crypto primitives ISigning also declares, Sign(unsigned, privateKey) and Verify(signature), are called
