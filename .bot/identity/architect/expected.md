@@ -14,7 +14,7 @@ Changes to the locked core, each Ingi's yes:
 
 Nothing is added to `data`, `app`'s properties or the type system.
 
-The stages run in the order 1, 2, 7, 3, 6, 4, 5. Stage 7 (decision 70: a sub app owns the kinds and actions it adds) has no expected code yet; its design is still to be talked through.
+The stages run in the order 1, 2, 7, 3, 6, 4, 5. Stage 7 (decisions 70, 74–76) sits before stage 3 in this file.
 
 ## Stage 1 — the Identity answers for itself
 
@@ -380,6 +380,103 @@ After, there is one answer: the identity code's `Default` (1b), read from the st
 - `Current` goes with `LoadAll` (47).
 
 A sub app on its parent's folder opens the same file (`actor/setting/this.cs:61`), so it already has its parent's key. Nothing changes for it (decision 49).
+
+## Stage 7 — an app owns the kinds and actions it adds (decisions 70, 74, 75, 76)
+
+Every app's type list and module registry are layers over its origin's (`type/list/this.cs:32-40`, `app/this.cs:365`). Today a kind or an action added to something below the layer goes to the origin: the code writes it onto its own type or module (`origin/code.cs:69-75`), an actor refuses (`actor/this.cs:236-244`). After, every app, the root included (75), holds what it adds in its own layer of the element, made by the first thing it adds there. Nothing below is written, and nothing is made for an app that adds nothing.
+
+### 7a. The type list: a kind is born holding the list's own type
+
+`type/list/Registry.cs:301-304` today (and the same at `:319`, `:324`, `:329`, `:350`: each kind `Enlist` makes is born holding the type as `Named` finds it, here or below):
+
+```csharp
+foreach (var (clr, type) in library.Kind)
+    if (Named(type) is { } owner
+        && Hold((global::app.type.kind.@this)System.Activator.CreateInstance(clr, owner)!) is { } refused)
+        return refused;
+```
+
+After: born holding this list's own type of that name, so holding it never writes below:
+
+```csharp
+foreach (var (clr, type) in library.Kind)
+    if (Named(type) is { } named)
+        Put((global::app.type.kind.@this)System.Activator.CreateInstance(clr, Own(named))!);
+
+// NEW: this list's own type for `type`: itself when this list holds it, else its layer, made on this first ask and
+// held in this list's rows, so Named and Classed find it before the one under (their own maps first, :69, :87)
+private global::app.type.@this Own(global::app.type.@this type)
+{
+    if (ReferenceEquals(type.Types, this)) return type;
+    lock (_lock)
+    {
+        if (_named.GetValueOrDefault(type.Name) is { } own) return own;
+        var layer = new global::app.type.@this(type.Name, type.ClrType!, this, under: type);
+        base.Add(layer);
+        return layer;
+    }
+}
+```
+
+`Hold` (`:241-246`), `Holds` (`:250`) and the list's `_origin` (`type/list/this.cs:43`, asked only by them) go; `Add(kinds)` (`:227-238`) guards the formats, then puts each. A kind of the same name the app adds replaces the one below only in its own layer.
+
+The type's list birth (`type/this.cs:856`) takes **NEW** `under`: the layer's name, class and facts are the one under's; its empty kind is born over the one under's (`kind/empty/this.cs:62`, **NEW** `under`), and answers from its own kinds first, then the one under's: `this[name]` (`:115`), `Kinds` (`:110`), `Coin` (`:137`), and its format members (`Mime`, `Extension`, `Encode`, `Decode`).
+
+A walk of the list sees a layer in place of the type it lies over: `Find(key)` (`type/list/this.cs:75-87`) would otherwise meet `text` twice and throw. "The same type" needs nothing: a type is equal by `{Name, Kind, Strict}` (`type/this.cs:629-633`), so the layer equals the type it lies over.
+
+### 7b. The module registry: an action goes into the registry's own module
+
+`module/this.cs:126-141` today:
+
+```csharp
+public void Register(string module, string actionName, System.Type type)
+{
+    var owner = Of(module);
+    if (owner[actionName]?.Class == type) return;
+    owner.Root.Register(owner, actionName, type, Root);
+}
+private void Register(@this module, string action, System.Type type, @this asker)
+{
+    if (!ReferenceEquals(this, asker)) asker.App.origin.Register(module, action, type);
+    else module.Add(action, type);
+}
+```
+
+After: `Of` answers this registry's own module, so the action goes into it:
+
+```csharp
+public void Register(string module, string actionName, System.Type type)
+{
+    var owner = Of(module);
+    // the same action again is the same answer, whichever layer holds it
+    if (owner[actionName]?.Class == type) return;
+    owner.Add(actionName, type);
+}
+
+// The registry's own module of the name: its own when it holds one, else a module made now over the one below (or
+// over none), listed here so Named finds it first — under the lock, so parallel registrations reach one module
+private @this Of(string name)
+{
+    lock (Root._registering!)
+    {
+        if (Own(name) is { } own) return own;
+        var born = new @this(name, Root, under: Named(name));
+        list.Add(born);
+        System.Threading.Interlocked.Increment(ref Root._own);
+        return born;
+    }
+}
+```
+
+`Own(name)` is **NEW**: this registry's own module of the name, never one below. `Named` (`:121-122`) answers this registry's own module first, then the one under's. The module's birth (`:85-90`) takes **NEW** `under`; its actions answer from its own first, then the one under's: `this[actionName]` (`:235-236`), `Action` (`:230-231`), and `Has` (`:222`), so an event bound on `file` runs for the layer's actions too. The private `Register(module, action, type, asker)` goes. `Remove` stays as it is: taking out its own layer drops only the layer, and the module below shows again; taking out a module below is still refused for a sub app (`ModuleShared`).
+
+### 7c. The origin
+
+`Hold` and `Register` leave the origin interface (`origin/this.cs:61-67`), with `origin/code.cs:69-75` and `actor/this.cs:236-244` (75). `Remove` stays.
+
+### What it costs (76)
+
+An app that adds nothing makes no layer and copies nothing; a lookup misses its own empty map once, then reads the one under, as today. An app that loads a DLL makes one layer per type and module the DLL touches, and they go with the app. It then holds code of its own (`app.HasCode`, `app/this.cs:66`), so it reads its own goals: the goals its maker read were bound to the maker's types and modules (`actor/this.cs:228-232`). The DLL stays in the process (`Assembly.LoadFrom`, `file/this.Operations.cs:34`, answers the same assembly for the same path); unloading it is backlog item "Sub apps own their code" (b).
 
 ## Stage 3 — the root app and `app.start` (decisions 14, 21, 31)
 
@@ -904,4 +1001,4 @@ identity: identity,
 // reads itself; it has no private key, since it is someone else's
 ```
 
-On the wire the identity writes itself: `this.cs:243` stays as it is (`w.Name("identity"); await Identity.Output(w);`), its `Out` view `{name, publicKey}`, `[Sensitive]` dropping the private key. The signed bytes (`this.Wire.cs:38`, today `Identity.ToString()`) cover the identity in that same form, so no part of it travels unsigned. Verify reads the key only at the NSec boundary: `signature.Identity.PublicKey` (`Ed25519.cs:205`, today `ToString()`). No old form is kept. Then `if %price!signature.identity% is %TrustedService%` compares by key, `Made` can go (1a), and nothing is added to `data`.
+On the wire the identity writes itself: `this.cs:243` stays as it is (`w.Name("identity"); await Identity.Output(w);`), its `Out` view `{name, publicKey}`; the private key is no member of it (decision 69). The signed bytes (`this.Wire.cs:38`, today `Identity.ToString()`) cover the identity in that same form, so no part of it travels unsigned. Verify reads the key only at the NSec boundary: `signature.Identity.PublicKey` (`Ed25519.cs:205`, today `ToString()`). No old form is kept. Then `if %price!signature.identity% is %TrustedService%` compares by key, `Made` can go (1a), and nothing is added to `data`.
