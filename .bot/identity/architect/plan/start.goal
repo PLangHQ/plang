@@ -16,7 +16,8 @@ Stage1
 / in a local run, `if %Identity% is %MyIdentity%` is true, and the same identity read twice is the same identity
 - call /plan/identity/IdentityIsMyIdentityLocally
 / two identities with the same public key are the same identity, with the private key or without; a key differing only
-/ in case is another identity; an identity and a text holding its key are the same — C# test
+/ in case is another identity; an identity and a text holding its key are the same, with the text on either side
+/ of `is`, and a text differing only in case is not — C# test (text's case-blind compare drives today)
 / a User nobody set an identity on has an empty %Identity%, never the app's: `if %Identity% is %MyIdentity%` is
 / false — C# test (today's fallback makes it red)
 / a step holding %MyIdentity% can't read or write out its private key — C# test
@@ -48,6 +49,8 @@ Stage6
 / a tampered value's %x!signature.identity% is the verify's failure, never a name — C# test
 / the signature's identity on the wire is the identity as it writes itself, never its private key; a changed name
 / breaks the signature — C# test
+/ a signed settings row, a snapshot and a value sent out hold the signer's identity the same in the Out, Store,
+/ Snapshot and Debug views, and none of them holds its private key — C# test (today the Store view writes it)
 
 Stage4
 / a step writes and reads its own folder, as the System and as the User, and nothing asks — plang test
