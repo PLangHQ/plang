@@ -6,90 +6,236 @@ Additions to the locked core: one, `App(place)` on the app and its origin (4a), 
 
 ## Stage 1 — the Identity answers for itself
 
-### 1a. Identity compares itself by its public key (decision 5)
+Decisions 4, 5, 8, 24 and 35–45. Every variable, parameter and field in this stage is named for what it holds. The names that change from today are listed at the end.
 
-Today Identity has no `Order`, so the base answers by reference (`type/item/this.cs:179-180`), and every read of `%MyIdentity%` makes a new copy (`Public()`, `identity.cs:61-67`). So `%MyIdentity% == %MyIdentity%` is false. The builder already turns `if %Identity% is %MyIdentity%` into `==`: "`is` and `isnot` take only a type name; a value after "is" is `==`" (`os/system/modules/condition/if.notes.md:25`). So the whole change is on the Identity.
+### 1a. Identity compares itself, with an identity or a text (decisions 5, 35, 36, 37)
+
+Today Identity has no `Order`, so the base answers by reference (`type/item/this.cs:179-180`). Every read of `%MyIdentity%` makes a new copy (`Public()`, `identity.cs:61-67`), so `%MyIdentity% == %MyIdentity%` is false. The builder already turns `if %Identity% is %MyIdentity%` into `==` (`os/system/modules/condition/if.notes.md:25`), and `==` asks the driving side's `Order` (`data/Operator.cs:226`). So the change is on the Identity.
 
 `PLang/app/module/identity/type/identity.cs`, **NEW**:
 
 ```csharp
+/// <summary>Just above text (as tag is, tag/this.cs:64), so an identity answers when it meets a text: the text is read
+/// as its public key.</summary>
+public override int Rank => 120;
+
+/// <summary>The identity <paramref name="value"/> is: an identity as it is, a text read as its public key (the key's
+/// setter makes a standard base64 key URL-safe, :27). Anything else is no identity.</summary>
+public static Identity? Create(object? value, global::app.type.@this type) => value switch
+{
+    Identity identity => identity,
+    global::app.type.item.text.@this text => new Identity(type) { PublicKey = text.Clr<string>() },
+    _ => null,
+};
+
 /// <summary>The same identity when the public keys are, exactly: a key's case is part of it, so never the case-blind
-/// text compare. The private key never takes part, so a public copy and the stored identity are the same identity. An
-/// identity has no order, only same or not.</summary>
-protected override ValueTask<global::app.data.Comparison> Order(global::app.type.item.@this other,
+/// text compare. The private key never takes part. An identity has no order, only same or not.</summary>
+protected override ValueTask<global::app.data.Comparison> Order(global::app.type.item.@this item,
     global::app.actor.context.@this context)
 {
-    // the crossing every Order starts with (guid/this.cs:87): the other side as this type. An identity is made from
-    // nothing else, so anything else is Incomparable
-    if (other is not Identity identity) return new(global::app.data.Comparison.Incomparable);
+    if (Create(item, Type) is not { } identity) return new(global::app.data.Comparison.Incomparable);
     return new(string.Equals(PublicKey, identity.PublicKey, System.StringComparison.Ordinal)
         ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual);
 }
 ```
 
-`Made` (`identity.cs:56-57`) goes. Resume asks the one answer (`snapshot/resume.cs:67,70`):
+`Made` (`identity.cs:56-57`) goes: `Order` is the one answer to "same key?".
+
+### 1b. Resume asks the identity code (decisions 38, 45)
+
+`PLang/app/module/snapshot/resume.cs:61-70` today:
 
 ```csharp
-if (await current.Compare(signature.Identity, Context) == global::app.data.Comparison.Equal) return null;
-```
-
-This needs stage 6, where `signature.Identity` is an Identity.
-
-### 1b. The two variables are Identity objects, public only, with no fallback (decisions 5, 8, 24)
-
-`PLang/app/type/item/variable/list/system.cs:21-25` today:
-
-```csharp
-("MyIdentity", system => new data.DynamicData("MyIdentity", asker => asker.Ok(asker.Actor.DefaultIdentity?.Public()), system._context)),
-("Identity", system => new data.DynamicData("Identity",
-    asker => asker.Ok((asker.Actor.Identity ?? asker.Actor.DefaultIdentity)?.PublicKey), system._context)),
+var (identities, missing) = Context.App.Code.Get<global::app.module.identity.code.IIdentity>();
+if (identities == null) return Context.Error(missing!);
+var signing = await identities.GetOrCreateDefaultAsync(new global::app.module.identity.Get(Context));
+if (await signing.Value() is not { } current) return signing;
+if (current.Made(signature)) return null;
+var listed = await identities.ListAsync(new global::app.module.identity.list(Context));
+if (await listed.Value() is not { } list) return listed;
+if (list.Items().Any(identity => identity.Made(signature))) return null;
 ```
 
 After:
 
 ```csharp
-// the app's own identity, public only: its key stays in the app's settings, and only the System signs with it
-("MyIdentity", system => new data.DynamicData("MyIdentity", asker => asker.Ok(asker.Actor.DefaultIdentity?.Public()), system._context)),
-// who signed what this run acts for, public only; empty when nobody signed. Never the app's own by default: the door
-// the run came through answers it (1c)
-("Identity", system => new data.DynamicData("Identity", asker => asker.Ok(asker.Actor.Identity), system._context)),
+var (code, error) = Context.App.Code.Get<global::app.module.identity.code.IIdentity>();
+if (code == null) return Context.Error(error!);
+// one of this app's identities signed it, an earlier default included: the identity code answers
+var answer = await code.Has(signature.Identity, Context);
+if (!answer.Success) return answer;
+if ((await answer.Value())!.Value) return null;
 ```
 
-`Identity` changes in two ways. It answers the object instead of `.PublicKey` (text), and it has no `?? DefaultIdentity`. That fallback is what gives an unsigned web caller the app's identity.
+`signature.Identity` is an Identity from stage 6 on (decision 34).
 
-### 1c. An actor's identity is answered by the door its run came through (decisions 4, 8, 24, 26)
+`PLang/app/module/identity/code/IIdentity.cs` and `Default.cs`, **NEW**:
 
-`PLang/app/actor/this.cs:121-125` today:
+```csharp
+/// <summary>Whether <paramref name="identity"/> is one of this app's own, archived ones excluded: each compares itself
+/// with it (1a). Rows that can't be read are the answer's error, never a no.</summary>
+public async Task<data.@this<global::app.type.item.@bool.@this>> Has(Identity identity, global::app.actor.context.@this context)
+{
+    var (list, error) = await LoadAll(context);
+    if (error != null) return context.Error<global::app.type.item.@bool.@this>(error);
+    foreach (var item in list!.Where(item => !item.IsArchived))
+        if (await item.Compare(identity, context) == global::app.data.Comparison.Equal) return /* yes */;
+    return /* no */;
+}
+```
+
+`IIdentity.cs` and `Default.cs` have 13 `IContext action` parameters that read only `.Context` (`GetOrCreateDefaultAsync` and `LoadAll` among them). Each becomes `global::app.actor.context.@this context`. Members that take a real action (`GetAsync(Get action)` with its `Name`, `CreateAsync(Create action)`, …) keep it.
+
+### 1c. The two variables are the actors' identities, with no fallback (decisions 8, 39)
+
+`PLang/app/type/item/variable/list/system.cs:15-29` today:
+
+```csharp
+private static readonly (string Name, System.Func<system, data.@this> Make)[] Table =
+[
+    ("Now", system => new data.DynamicData("Now", asker => asker.Ok(DateTimeOffset.Now), system._context, system.Datetime)),
+    ("NowUtc", system => new data.DynamicData("NowUtc", asker => asker.Ok(DateTimeOffset.UtcNow), system._context, system.Datetime)),
+    ("GUID", system => new data.DynamicData("GUID", asker => asker.Ok(Guid.NewGuid()), system._context,
+        system._context.App.type.list[typeof(global::app.type.item.guid.@this)])),
+    // the app's own identity, without its private key
+    ("MyIdentity", system => new data.DynamicData("MyIdentity", asker => asker.Ok(asker.Actor.DefaultIdentity?.Public()), system._context)),
+    // who the asking actor acts for: its identity's public key, else, in a local run, the app's own
+    ("Identity", system => new data.DynamicData("Identity",
+        asker => asker.Ok((asker.Actor.Identity ?? asker.Actor.DefaultIdentity)?.PublicKey), system._context)),
+    ("!app", system => new data.DynamicData("!app", asker => asker.Ok(system._context.App), system._context)),
+    ("!context", system => new data.DynamicData("!context", asker => asker.Ok(system._memory.Context), system._context)),
+];
+```
+
+After (the whole table, since the file is touched):
+
+```csharp
+private static readonly (string Name, System.Func<system, data.@this> Make)[] Table =
+[
+    ("Now", system => new data.DynamicData("Now", context => context.Ok(DateTimeOffset.Now), system._context, system.Datetime)),
+    ("NowUtc", system => new data.DynamicData("NowUtc", context => context.Ok(DateTimeOffset.UtcNow), system._context, system.Datetime)),
+    ("GUID", system => new data.DynamicData("GUID", context => context.Ok(Guid.NewGuid()), system._context,
+        system._context.App.type.list[typeof(global::app.type.item.guid.@this)])),
+    // the app's identity: the System's, the one selected, whoever selected it
+    ("MyIdentity", system => new data.DynamicData("MyIdentity", context => context.Ok(context.App.actor.list.System.Identity), system._context)),
+    // who the reading actor acts for; none when nobody signed. Never the app's by default
+    ("Identity", system => new data.DynamicData("Identity", context => context.Ok(context.Actor.Identity), system._context)),
+    ("!app", system => new data.DynamicData("!app", context => context.Ok(system._context.App), system._context)),
+    ("!context", system => new data.DynamicData("!context", context => context.Ok(system._memory.Context), system._context)),
+];
+```
+
+`%MyIdentity%` is the System's own object, private key included (decision 40), but a step can't read or use the key (decision 44):
+- plang reaches only `[LlmBuilder]` members (`type/list/this.cs:362-387`), and `PrivateKey` isn't one;
+- every view a step writes through drops or masks `[Sensitive]`.
+
+### 1d. An actor holds its identity; the System's loads itself (decisions 39, 41, 42)
+
+`PLang/app/actor/this.cs:121-125` and `:157-171` today:
 
 ```csharp
 /// This actor's own identity. The system's is held by the identity store as the app's default once it is
 /// resolved (<c>%MyIdentity%</c>); a user's or a service's is set by the HTTP/signing layer.
 public Identity? Identity { get; set; }
+
+internal Identity? DefaultIdentity
+{
+    get
+    {
+        var (provider, _) = App.Code.Get<IIdentity>();
+        if (provider == null) return null;
+        // sync over async: a computed value answers synchronously on read
+        var result = provider.GetOrCreateDefaultAsync(new global::app.module.identity.Get(App.actor.list.System.Context)).GetAwaiter().GetResult();
+        return result.Success
+            ? (result.Peek() as global::app.type.item.@this)?.Clr<Identity>() ?? result.Peek() as Identity
+            : null;
+    }
+}
 ```
 
-After, with no setter. It is answered on the first ask, from a fact the actor is born with:
+After. `DefaultIdentity` goes:
 
 ```csharp
-/// <summary>Who this actor acts for, public only: an actor never signs as itself (signing is the System's, with the
-/// app's key). Answered by the door the actor's run came through, on the first ask: a local start answers the app's
-/// own identity, a request the identity that signed it, a schedule the identity of whoever set it up; none when nobody
-/// signed.</summary>
-public Identity? Identity => _door.Identity;   // NEW
+/// <summary>Who this actor acts for. Whoever starts the run sets it: the local start the System's, a request the
+/// identity that signed it (or none), a schedule the identity of whoever set it up. Until one is set, the actor's role
+/// answers: the System's is the app's selected identity, made on the first ask and loading itself on its first use; a
+/// User's is none, never the app's.</summary>
+public Identity? Identity
+{
+    get => _identity ??= Role.Identity(App);
+    set => _identity = value;
+}
+private Identity? _identity;
 ```
 
-`_door` is **NEW**. It is one reference the actor is born with, and each kind answers `Identity` itself. The kind's name is open:
+`role/this.cs`, `role/system.cs` and `role/user.cs`, **NEW**, each role answering for itself:
 
-| door | `Identity` answers | where it is born |
-|---|---|---|
-| a local start (console, window, the root starting the requested app; the System's own runs) | `App.actor.list.System.DefaultIdentity?.Public()` | stage 3's `app.start` |
-| a request | the identity that signed it, or null | the webserver (not in runtime2 yet) |
-| a schedule | the identity of the run that set it up, read when it was set up | the scheduler (not in runtime2 yet) |
+```csharp
+// role/this.cs
+internal abstract Identity? Identity(global::app.@this app);
+// role/system.cs: the app's selected identity, not loaded yet
+internal override Identity? Identity(global::app.@this app) => new(app.type.list[typeof(Identity)]);
+// role/user.cs: nobody, until a start sets one
+internal override Identity? Identity(global::app.@this app) => null;
+```
 
-There is no `if (external)`: the door is a different object, so the actor never asks where it came from.
+`identity.cs`, **NEW**: the identity loads itself, once, through the identity code:
 
-Today, a sub app's actors read input that is EOF (`actor/this.cs:198-200`). Whether an app's actors own the terminal is also a fact of the way the app was started, so the local start answers that too. The origin's `Console => true` stops deciding it.
+```csharp
+/// <summary>Loads this identity, once: the app's selected identity, its private key included, made on the app's first
+/// run. Every door it is read through (a compare, a write, a member, signing) loads it first; an identity made from its
+/// members (a text read as a key, a stored row, a request's signer) has nothing to load.</summary>
+internal async ValueTask<global::app.data.@this> Load(global::app.actor.context.@this context) { … }
+```
 
-The setter's only production writer is the identity store, which uses it to hand over the identity it is making (`Default.cs:341,345`). That handoff moves into the store (stage 2).
+The local start (stage 3's `app.start`) sets `user.Identity = system.Identity`. Both actors then hold the same object, and nothing is read until something uses it. When `set default identity` changes the selection, the identity code has the System's identity load again. It is the same object, so a User holding it follows.
+
+On the first run, the key is made inside that load, and the System's identity holds it before its settings row is saved. So when that row is signed, the key is already on the same object. The handoff `System.Identity = identity` (`Default.cs:341,345`, read at `origin/code.cs:67`) goes. Stage 2 below is not yet rewritten for this.
+
+### 1e. The signer is handed the identity (decision 40)
+
+`PLang/app/module/signing/sign.cs:31` and `signing/code/Ed25519.cs:22-30` today:
+
+```csharp
+public async Task<data.@this> Start() => await Signer.SignAsync(this);
+
+public virtual async Task<data.@this> SignAsync(sign action)
+{
+    // The app's identity, its key whole, from its owner (the identity setting) — never through identity.get, which
+    // hands a step the identity without its key
+    var (provider, missing) = action.Context.App.Code.Get<global::app.module.identity.code.IIdentity>();
+    if (provider == null) return action.Context.Error(missing!);
+    var identityResult = await provider.GetOrCreateDefaultAsync(new identity.Get(action.Context));
+    if (!identityResult.Success) return identityResult;
+    var identity = (Identity)(await identityResult.Value())!;
+    …
+```
+
+After:
+
+```csharp
+// sign.cs: the System's identity signs (decision 24), handed whole
+public async Task<data.@this> Start() => await Signer.SignAsync(this, Context.App.actor.list.System.Identity!);
+
+// ISigning and Ed25519: signs with the identity it is handed; it never asks where a key is kept
+public virtual async Task<data.@this> SignAsync(sign action, Identity identity)
+{
+    // its first use loads it (1d): the private key is on it after this
+    if (await identity.Load(action.Context) is { Success: false } error) return error;
+    …
+```
+
+### Names that change
+
+| where | today | after | why |
+|---|---|---|---|
+| `identity.cs`, `Order` | `other` | `item` | the base types it `item`: whatever meets the identity (37) |
+| `identity.cs`, `Create` | `raw` | `value` | a value of any kind |
+| `variable/list/system.cs` | `asker` | `context` | the reader's context (39) |
+| `snapshot/resume.cs` | `identities`, `missing` | `code`, `error` | the identity code, and the error |
+| `snapshot/resume.cs` | `signing`, `current`, `listed`, `list` | gone | `Has` answers (38) |
+| `IIdentity.cs`, `Default.cs` | `IContext action` ×13 | `context` | they read only `.Context` (45) |
+| `signing/code/Ed25519.cs` | `provider`, `missing`, `identityResult` | gone | the identity is handed in (40) |
 
 ## Stage 2 — each app's key is in its folder's store (decision 25)
 

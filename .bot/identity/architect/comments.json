@@ -1,0 +1,59 @@
+{
+  "expected.md": [
+    {
+      "id": "941287d5f8",
+      "line": 15,
+      "text": "why is it called Order? why not Equals? isn´t that the default behaviour for items, is x equals y",
+      "anchor": "`PLang/app/module/identity/type/identity.cs`, **NEW**:",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T13:37:26",
+      "drifted": false
+    },
+    {
+      "id": "2b029d5426",
+      "line": 15,
+      "text": "why is it called 'other', rule is to called variables what they are, what is other?\n is the type identity? or is it something else, could it be text? since you have it as type item?",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T13:39:07",
+      "drifted": true
+    },
+    {
+      "id": "2f7e901b1b",
+      "line": 32,
+      "text": "why is resume with logic to compare to identities, the identity should answer that?",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T13:39:45",
+      "drifted": true
+    },
+    {
+      "id": "bf0ca68afd",
+      "line": 50,
+      "text": "didn´t we say MyIdentity is system identity, so asker.Actor.DefaultIdentity?.Public() so how does that work with that code? what is asker? and Public?? no, it should be the identity object, we always work with objects, and never decompose an object unless we are really working with the property. The only time we use work with the property public is when we compare them.",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T13:42:59",
+      "drifted": true
+    },
+    {
+      "id": "022ec18cfc",
+      "line": 72,
+      "text": "really dont like variable names like _door, this makes for a bad code smell. I dont understand what you are doing here, but can explain why isn´t it public Identity? Identity { get; set; }. obp is all about I own my object at this execution point, Identity should just be identity. Wrapping identity into a door is smell",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T13:44:36",
+      "drifted": true
+    }
+  ]
+}
