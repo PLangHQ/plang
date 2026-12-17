@@ -6,6 +6,7 @@ Changes to the locked core, each Ingi's yes:
 - `App(place)` on the app and its origin (4a).
 - One birth method for `app` (3a, decision 50): the public constructor goes, and the one left takes the folder and the origin.
 - A channel list is born over its parent's (3d, decision 51), and the origin answers the channels under a new app's actors.
+- The module registry finds an action directly in `app.module` as module `app` (3c, decision 52).
 
 Nothing is added to `data`, `app`'s properties or the type system.
 
@@ -435,17 +436,28 @@ var context = root.actor.list.System.Context;
 // the requested app is started by the root through the one door, the step a plangOS daemon runs (3c). The command line
 // is parsed here, at the perimeter, as today; its settings and variables ride in as the action's parameters
 return await new global::app.goal.step.action.composed.@this(
-    new global::app.module.app.start(context) { Path = …, Goal = …, Setting = …, Variable = … }, context).Start(context);
+    new global::app.module.start(context) { Path = …, Goal = …, Setting = …, Variable = … }, context).Start(context);
 ```
 
-### 3c. The action (`PLang/app/module/app/start.cs`, **NEW**)
+### 3c. The app's own action, `app.start` (`PLang/app/module/start.cs`, **NEW**, decision 52)
+
+A step that runs another app (`- run app '/myapp', goal=Start, name="Ingi"`) is the app's own action, `app.start` in plang. Its C# can't sit in a module folder named `app`: a namespace `app.module.app` would hide the root `app` inside every module (each writes `app.type…` unqualified, e.g. `module/list/last.cs:8`). So it sits directly in `app.module`, beside the registry, and the registry gains one rule (`module/this.cs:153-154`, locked core, Ingi's yes):
+
+```csharp
+// today: the module is the namespace segment after app.module; an action directly in app.module is skipped
+if (type.Namespace == null || !type.Namespace.StartsWith(baseNamespace + ".")) continue;
+Register(type.Namespace[(baseNamespace.Length + 1)..], attr.Name ?? type.Name.ToLowerInvariant(), type);
+// after: an action directly in app.module is the app's own, module "app"
+```
+
+Its teaching is `os/system/modules/app/{module,start}.{description,notes,examples}.md`, so the builder maps "run app …" and "start app …" to it.
 
 ```csharp
 /// <summary>Starts the app in Path as a sub app of the app the step runs in, with the command line's settings and
 /// variables, and runs its goal. It is the local start: the app's User acts for the app's own identity (decisions 4,
 /// 41). In plangOS the daemon's goal is this step.</summary>
 [Action("start")]
-public partial class /* name open: C# refuses a class Start holding Start() */ : IContext
+public partial class start : IContext
 {
     /// <summary>The app's folder: under the app the step runs in (actor/this.cs:184-196 refuses anything else).</summary>
     [IsNotNull]
