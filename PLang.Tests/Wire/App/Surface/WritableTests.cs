@@ -21,8 +21,6 @@ public class WritableTests
         "app.error.this.Variables",
         "app.error.this.call",
         "app.module.identity.Identity.Created",
-        "app.module.identity.Identity.IsArchived",
-        "app.module.identity.Identity.IsDefault",
         "app.module.identity.Identity.Name",
         "app.module.identity.Identity.PublicKey",
         "app.module.llm.type.message.this.Content",

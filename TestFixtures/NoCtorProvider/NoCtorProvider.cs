@@ -17,15 +17,9 @@ public class NoCtorSigningProvider : ISigning
     public (KeyPair? keys, app.error.@this? error) GenerateKeyPair()
         => (new KeyPair("pub", "priv"), null);
 
-    public global::app.type.item.binary.@this Sign(global::app.type.item.signature.@this unsigned, global::app.type.item.text.@this privateKey)
-        => new global::app.type.item.binary.@this(new byte[64]);
-
-    public global::app.type.item.@bool.@this Verify(global::app.type.item.signature.@this signature)
-        => new global::app.type.item.@bool.@this(true);
-
-    public Task<app.data.@this> SignAsync(sign action)
+    public Task<app.data.@this> Sign(sign action, app.module.identity.Identity identity)
         => Task.FromResult(action.Context.Ok());
 
-    public Task<app.data.@this<global::app.type.item.@bool.@this>> VerifyAsync(verify action)
+    public Task<app.data.@this<global::app.type.item.@bool.@this>> Verify(verify action)
         => Task.FromResult(action.Context.Ok<global::app.type.item.@bool.@this>(true));
 }

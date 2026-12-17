@@ -6,7 +6,7 @@ namespace app.module.identity.serializer;
 /// <see cref="app.module.identity.Identity.Output"/>. Streams the identity's fields off the
 /// single decode pass into a typed <c>Identity</c> so a stored identity reconstructs as itself
 /// (not a generic property-bag whose view-blind output would diverge from the signed hash).
-/// Field set is the Store wire: {name, publicKey, privateKey, isDefault, isArchived, created}.
+/// Field set is the Store wire: {name, publicKey, created}; the private key is kept in a row of its own.
 /// </summary>
 public sealed class Reader : global::app.type.reader.ITypeReader
 {
@@ -25,9 +25,6 @@ public sealed class Reader : global::app.type.reader.ITypeReader
             {
                 case "name":       id.Name = reader.String(); break;
                 case "publickey":  id.PublicKey = reader.String(); break;
-                case "privatekey": id.PrivateKey = reader.String(); break;
-                case "isdefault":  id.IsDefault = reader.Bool(); break;
-                case "isarchived": id.IsArchived = reader.Bool(); break;
                 case "created":    id.Created = reader.DateTimeOffset(); break;
                 default:           reader.Skip(); break;
             }

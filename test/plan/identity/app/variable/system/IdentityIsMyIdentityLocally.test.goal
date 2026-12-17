@@ -1,0 +1,11 @@
+/ In a local run the user acts for the app itself: %Identity% is %MyIdentity%, and the same identity read twice is the
+/ same identity.
+Start
+- if %Identity% is %MyIdentity%, call Same
+- assert %same% is true, "a local run's user acts for the app: %Identity% is %MyIdentity%"
+- set %first% = %MyIdentity%
+- set %second% = %MyIdentity%
+- assert %first% equals %second%, "the same identity read twice is the same identity"
+
+Same
+- set %same% = true

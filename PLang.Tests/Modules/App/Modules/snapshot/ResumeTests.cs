@@ -15,8 +15,8 @@ public class ResumeTests
     {
         var (signer, _) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
         // signed as a program signs it: in its own type's view, the one a verify re-hashes it in
-        var signed = await signer!.SignAsync(new global::app.module.signing.sign(context)
-            { Data = new global::app.data.@this("snap", value, context: context) });
+        var signed = await signer!.Sign(new global::app.module.signing.sign(context)
+            { Data = new global::app.data.@this("snap", value, context: context) }, context.App.actor.list.System.Identity!);
         await context.Variable.Set("snap", signed);
         return await context.Action("snapshot.resume(Snapshot=%snap%)");
     }

@@ -33,6 +33,18 @@ public class IdentityHandlerTests
 
     private global::app.actor.context.@this Ctx => _app.actor.list.System.Context;
 
+    // the app's identity setting: its identities in use, the first the default, and the archived ones
+    private async Task<global::app.module.identity.setting.@this> Identities(PLangEngine? app = null)
+        => await (app ?? _app).actor.list.System.Setting.Get<global::app.module.identity.setting.@this>();
+
+    // the name of the first identity in use: the default, the one the app signs as
+    private async Task<string?> FirstName(PLangEngine? app = null)
+        => ((await Identities(app)).Identity.Items((app ?? _app).actor.list.System.Context).FirstOrDefault()?.Peek() as Identity)?.Name;
+
+    // whether the identity named is among the archived ones
+    private async Task<bool> IsArchived(string name)
+        => (await Identities()).Archived.Items(Ctx).Any(row => row.Peek() is Identity identity && identity.Name == name);
+
     // --- the app's identities: the system actor's row ---
 
     // The identity created in one App is the one the next App on the same root reads — asked from a user
@@ -78,18 +90,18 @@ public class IdentityHandlerTests
         await handler.Attach(null, realCtx);
         var result = await handler.Start();
         await result.IsSuccess();
-        // create hands the step the identity without its key; the key pair is the one its owner's row holds
-        await Assert.That(((await result.Value()) as Identity)!.PrivateKey).IsEqualTo("");
+        // the identity writes no key; the key pair is the one the key row holds
         Identity? identity = null;
         foreach (var row in (await realApp.actor.list.System.Setting.Get<global::app.module.identity.setting.@this>()).Identity.Items(realCtx))
             if ((await row.Value()) is Identity stored && stored.Name == "test") identity = stored;
         await Assert.That(identity).IsNotNull();
         await Assert.That(identity!.PublicKey).IsNotNull();
-        await Assert.That(identity.PrivateKey).IsNotNull();
+        var privateKey = await StoredKey("test", realApp);
+        await Assert.That(privateKey).IsNotEqualTo("");
 
         // Base64-decodable, correct lengths (32 bytes each for Ed25519)
         var pubBytes = System.Buffers.Text.Base64Url.DecodeFromChars(identity.PublicKey);
-        var privBytes = Convert.FromBase64String(identity.PrivateKey);
+        var privBytes = Convert.FromBase64String(privateKey);
         await Assert.That(pubBytes.Length).IsEqualTo(32);
         await Assert.That(privBytes.Length).IsEqualTo(32);
     }
@@ -102,8 +114,7 @@ public class IdentityHandlerTests
         var result = await handler.Start();
         await result.IsSuccess();
 
-        var identity = (await result.Value()) as Identity;
-        await Assert.That(identity!.IsDefault).IsFalse();
+        await Assert.That(await FirstName()).IsNotEqualTo("test");
     }
 
     [Test]
@@ -114,8 +125,7 @@ public class IdentityHandlerTests
         var result = await handler.Start();
         await result.IsSuccess();
 
-        var identity = (await result.Value()) as Identity;
-        await Assert.That(identity!.IsDefault).IsTrue();
+        await Assert.That(await FirstName()).IsEqualTo("test");
     }
 
     [Test]
@@ -129,18 +139,12 @@ public class IdentityHandlerTests
         await h2.Attach(null, Ctx);
         await h2.Start();
 
-        // First should no longer be default
+        // the second is the first in use now, and the first is still in use, no longer first
+        await Assert.That(await FirstName()).IsEqualTo("second");
         var __ia0 = new Get(Ctx) { Name = (global::app.type.item.text.@this)"first" };
         await __ia0.Attach(null, Ctx);
-        var firstResult = await __ia0.Start();
-        var first = (await firstResult.Value()) as Identity;
-        await Assert.That(first!.IsDefault).IsFalse();
-
-        var __ia1 = new Get(Ctx) { Name = (global::app.type.item.text.@this)"second" };
-        await __ia1.Attach(null, Ctx);
-        var secondResult = await __ia1.Start();
-        var second = (await secondResult.Value()) as Identity;
-        await Assert.That(second!.IsDefault).IsTrue();
+        await (await __ia0.Start()).IsSuccess();
+        await Assert.That(await IsArchived("first")).IsFalse();
     }
 
     [Test]
@@ -221,27 +225,25 @@ public class IdentityHandlerTests
     }
 
     [Test]
-    public async Task Get_NullName_NoDefaultExists_PromotesExisting()
+    public async Task Get_NullName_AfterNonDefaultCreates_AnswersTheDefaultMadeFirst()
     {
-        // Create two non-default identities
+        // Create two non-default identities: the first create makes the app's default before it
         var h1 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"a", Default = (global::app.type.item.@bool.@this)false };
         await h1.Attach(null, Ctx);
-        var r1 = await h1.Start();
-        var originalKey = ((await r1.Value()) as Identity)!.PublicKey;
+        await (await h1.Start()).IsSuccess();
         var h2 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"b", Default = (global::app.type.item.@bool.@this)false };
         await h2.Attach(null, Ctx);
         await h2.Start();
 
-        // Get(null) should promote the first non-archived identity as default
+        // Get(null) answers the first in use: the default the first create made, never one of the two
         var handler = new Get(Ctx) { Name = null };
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsSuccess();
 
         var identity = (await result.Value()) as Identity;
-        await Assert.That(identity!.IsDefault).IsTrue();
-        await Assert.That(identity.Name).IsEqualTo("a");
-        await Assert.That(identity.PublicKey).IsEqualTo(originalKey);
+        await Assert.That(identity!.Name).IsEqualTo("default");
+        await Assert.That(await FirstName()).IsEqualTo("default");
     }
 
     [Test]
@@ -274,7 +276,7 @@ public class IdentityHandlerTests
 
         var identity = (await result.Value()) as Identity;
         await Assert.That(identity!.Name).IsEqualTo("mydefault");
-        await Assert.That(identity.IsDefault).IsTrue();
+        await Assert.That(await FirstName()).IsEqualTo("mydefault");
     }
 
     [Test]
@@ -287,7 +289,7 @@ public class IdentityHandlerTests
 
         var identity = (await result.Value()) as Identity;
         await Assert.That(identity!.Name).IsEqualTo("default");
-        await Assert.That(identity.IsDefault).IsTrue();
+        await Assert.That(await FirstName()).IsEqualTo("default");
         await Assert.That(identity.PublicKey).IsNotNull();
     }
 
@@ -305,9 +307,9 @@ public class IdentityHandlerTests
 
         await Assert.That(identity!.Name).IsEqualTo("full");
         await Assert.That(identity.PublicKey).IsNotNull();
-        await Assert.That(identity.PrivateKey).IsNotNull();
-        await Assert.That(identity.IsDefault).IsTrue();
-        await Assert.That(identity.IsArchived).IsFalse();
+        await (await identity.Key(Ctx)).IsSuccess();
+        await Assert.That(await FirstName()).IsEqualTo("full");
+        await Assert.That(await IsArchived("full")).IsFalse();
         await Assert.That(identity.Created).IsNotEqualTo(default(DateTimeOffset));
     }
 
@@ -335,8 +337,9 @@ public class IdentityHandlerTests
         var result = await handler.Start();
         await result.IsSuccess();
 
+        // the default the first create made, and the two in use
         var list = result.GetValue<List<Identity>>();
-        await Assert.That(list!.Count).IsEqualTo(2);
+        await Assert.That(list!.Count(i => i.Name != "default")).IsEqualTo(2);
         await Assert.That(list.Any(i => i.Name == "archived")).IsFalse();
     }
 
@@ -356,14 +359,15 @@ public class IdentityHandlerTests
         var result = await handler.Start();
         await result.IsSuccess();
 
+        // only the default the first create made
         var list = result.GetValue<List<Identity>>();
-        await Assert.That(list!.Count).IsEqualTo(0);
+        await Assert.That(list!.Count(i => i.Name != "default")).IsEqualTo(0);
     }
 
     // --- archive ---
 
     [Test]
-    public async Task Archive_NonDefaultIdentity_SetsIsArchivedTrue()
+    public async Task Archive_NonDefaultIdentity_MovesItToTheArchived()
     {
         var create = new Create(Ctx) { Name = (global::app.type.item.text.@this)"toarchive", Default = (global::app.type.item.@bool.@this)false };
         await create.Attach(null, Ctx);
@@ -374,16 +378,7 @@ public class IdentityHandlerTests
         var result = await handler.Start();
         await result.IsSuccess();
 
-        var __ia3 = new Get(Ctx) { Name = (global::app.type.item.text.@this)"toarchive" };
-        await __ia3.Attach(null, Ctx);
-        var loadResult = await __ia3.Start();
-        // Archived identities may not be returned by Get — verify via the archive result itself
-        // If Get returns it, check IsArchived; if not, the archive succeeded (already asserted above)
-        if (loadResult.Success)
-        {
-            var loaded = (await loadResult.Value()) as Identity;
-            await Assert.That(loaded!.IsArchived).IsTrue();
-        }
+        await Assert.That(await IsArchived("toarchive")).IsTrue();
     }
 
     [Test]
@@ -444,17 +439,8 @@ public class IdentityHandlerTests
         var result = await handler.Start();
         await result.IsSuccess();
 
-        var __ia4 = new Get(Ctx) { Name = (global::app.type.item.text.@this)"old" };
-        await __ia4.Attach(null, Ctx);
-        var oldResult = await __ia4.Start();
-        var oldId = (await oldResult.Value()) as Identity;
-        await Assert.That(oldId!.IsDefault).IsFalse();
-
-        var __ia5 = new Get(Ctx) { Name = (global::app.type.item.text.@this)"new" };
-        await __ia5.Attach(null, Ctx);
-        var newResult = await __ia5.Start();
-        var newId = (await newResult.Value()) as Identity;
-        await Assert.That(newId!.IsDefault).IsTrue();
+        await Assert.That(await FirstName()).IsEqualTo("new");
+        await Assert.That(await IsArchived("old")).IsFalse();
     }
 
     [Test]
@@ -494,8 +480,7 @@ public class IdentityHandlerTests
         var result = await handler.Start();
         await result.IsSuccess();
 
-        var identity = (await result.Value()) as Identity;
-        await Assert.That(identity!.IsDefault).IsTrue();
+        await Assert.That(await FirstName()).IsEqualTo("already");
     }
 
     // --- unarchive ---
@@ -520,8 +505,7 @@ public class IdentityHandlerTests
         await __ia6.Attach(null, Ctx);
         var loadResult = await __ia6.Start();
         await loadResult.IsSuccess();
-        var loaded = (await loadResult.Value()) as Identity;
-        await Assert.That(loaded!.IsArchived).IsFalse();
+        await Assert.That(await IsArchived("restore")).IsFalse();
     }
 
     [Test]
@@ -633,12 +617,18 @@ public class IdentityHandlerTests
         await Assert.That(result.Error!.Key).IsEqualTo("ValidationError");
     }
 
-    // The private key the identity's owner holds — its row in the system's identity setting.
-    private async Task<string> StoredKey(string name)
+    // The private key the app keeps for the identity named — its key row, by the identity's public key; empty when the
+    // app holds no identity by that name.
+    private async Task<string> StoredKey(string name, PLangEngine? app = null)
     {
-        foreach (var row in (await _app.actor.list.System.Setting.Get<global::app.module.identity.setting.@this>()).Identity.Items(Ctx))
-            if ((await row.Value()) is Identity identity && identity.Name == name) return identity.PrivateKey;
-        return "";
+        var owner = app ?? _app;
+        var context = owner.actor.list.System.Context;
+        var setting = await Identities(owner);
+        var identity = setting.Identity.Items(context).Concat(setting.Archived.Items(context))
+            .Select(row => row.Peek()).OfType<Identity>().FirstOrDefault(each => each.Name == name);
+        if (identity == null) return "";
+        var keys = await owner.actor.list.System.Setting.Get<global::app.module.identity.key.setting.@this>();
+        return keys.Key.Get(identity.PublicKey, context)?.Peek()?.ToString() ?? "";
     }
 
     // --- get by-name does NOT overwrite %MyIdentity% ---
@@ -646,7 +636,7 @@ public class IdentityHandlerTests
     [Test]
     public async Task Get_ByName_DoesNotOverwriteMyIdentity()
     {
-        var h1 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"default", Default = (global::app.type.item.@bool.@this)true };
+        var h1 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"main", Default = (global::app.type.item.@bool.@this)true };
         await h1.Attach(null, Ctx);
         await h1.Start();
         var h2 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"other", Default = (global::app.type.item.@bool.@this)false };
@@ -660,31 +650,7 @@ public class IdentityHandlerTests
 
         // %MyIdentity% should still be the default, not "other"
         var myIdentity = _app.actor.list.System.Identity;
-        await Assert.That(myIdentity!.Name).IsEqualTo("default");
-    }
-
-    // --- auto-create promotes existing identity instead of overwriting ---
-
-    [Test]
-    public async Task GetOrCreateDefault_ExistingNonDefault_PromotesInsteadOfOverwriting()
-    {
-        // Create an identity named "default" but NOT as the default
-        var create = new Create(Ctx) { Name = (global::app.type.item.text.@this)"default", Default = (global::app.type.item.@bool.@this)false };
-        await create.Attach(null, Ctx);
-        var createResult = await create.Start();
-        var originalKey = ((await createResult.Value()) as Identity)!.PublicKey;
-
-        // Now trigger auto-create by getting default (none marked as default yet)
-        var get = new Get(Ctx) { Name = null };
-        await get.Attach(null, Ctx);
-        var getResult = await get.Start();
-        await getResult.IsSuccess();
-
-        var identity = (await getResult.Value()) as Identity;
-        // Should have promoted the existing "default", not created a new one
-        await Assert.That(identity!.Name).IsEqualTo("default");
-        await Assert.That(identity.PublicKey).IsEqualTo(originalKey);
-        await Assert.That(identity.IsDefault).IsTrue();
+        await Assert.That(myIdentity!.Name).IsEqualTo("main");
     }
 
     // --- export refuses until critical actions, and makes no identity to give out ---

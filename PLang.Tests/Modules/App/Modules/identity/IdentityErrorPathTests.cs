@@ -59,26 +59,6 @@ public class IdentityErrorPathTests
         await Assert.That(result.Error!.Key).IsEqualTo("IOError");
     }
 
-    [Test]
-    public async Task GetOrCreateDefault_PromoteSaveFails_ReturnsError()
-    {
-        // Create a non-default, non-archived identity first (using real DataSource)
-        var create = new Create(Ctx) { Name = (global::app.type.item.text.@this)"candidate", Default = (global::app.type.item.@bool.@this)false };
-        await create.Attach(null, Ctx);
-        var createResult = await create.Start();
-        await createResult.IsSuccess();
-
-        // Now swap to failing DataSource — GetAll still works (delegates), but Set fails
-        SwapDataSource(_app, new FailingSaveDataSource(
-            SettingsStore(_app)));
-
-        var getHandler = new global::app.module.identity.Get(Ctx) { Name = null };
-        await getHandler.Attach(null, Ctx);
-        var result = await getHandler.Start();
-        await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("IOError");
-    }
-
     // --- Handler catch blocks for save failures ---
 
     [Test]
@@ -98,18 +78,20 @@ public class IdentityErrorPathTests
     }
 
     [Test]
-    public async Task MyIdentity_ResolveDefault_SaveFails_ReturnsNull()
+    public async Task MyIdentity_FirstUse_SaveFails_IsTheSavesError()
     {
-        // Swap to failing save before %MyIdentity% resolves
+        // Swap to failing save before %MyIdentity% loads
         SwapDataSource(_app, new FailingSaveDataSource(
             SettingsStore(_app)));
 
-        // Access %MyIdentity% — the computed cell calls the provider, which
-        // fails; the answer is the present-null VALUE (the singleton).
+        // %MyIdentity% is the app's identity, loading itself on its first use: handing it over loads nothing, and a
+        // first use whose make can't be saved is the save's error, never an identity nobody stored
         var data = await _app.actor.list.User.Context.Variable.Get("MyIdentity");
-        await Assert.That(data).IsNotNull();
-        var v = await data!.Value();
-        await Assert.That(v is null or global::app.type.item.@null.@this).IsTrue();
+        var identity = (global::app.module.identity.Identity)(await data.Value())!;
+        global::app.error.@this? error = null;
+        try { _ = identity.PublicKey; }
+        catch (global::app.error.AppException ex) { error = ex.Error; }
+        await Assert.That(error?.Key).IsEqualTo("IOError");
     }
 
     // --- Handler save/remove failure paths ---
@@ -313,8 +295,9 @@ public class IdentityErrorPathTests
         await result.IsSuccess();
 
         var list = result.GetValue<List<Identity>>();
-        // Only the valid identity is listed; the corrupt entry is skipped, not degraded to empty.
-        await Assert.That(list!.Count).IsEqualTo(1);
+        // Only the valid identity is listed (beside the default its create made first); the corrupt entry is skipped,
+        // not degraded to empty.
+        await Assert.That(list!.Count(each => each.Name != "default")).IsEqualTo(1);
     }
 
     // --- Helpers ---

@@ -124,9 +124,11 @@ public class SameRootSubAppProbeTests : System.IAsyncDisposable
     [Test]
     public async Task Q1d_TheSubAppsSystem_AnswersAsItsCallersIdentity_NotAnotherOne()
     {
+        // a local start: the maker's User acts for its app
+        app.actor.list.User.Identity = app.actor.list.System.Identity;
         await using var sub = new global::app.@this(root, app.actor.list.User);
-        var makers = app.actor.list.System.DefaultIdentity;
-        var subs = sub.actor.list.System.DefaultIdentity;
+        var makers = app.actor.list.System.Identity;
+        var subs = sub.actor.list.System.Identity;
         await Assert.That(makers).IsNotNull();
         await Assert.That(subs).IsNotNull();
         await Assert.That(subs!.PublicKey).IsEqualTo(makers!.PublicKey);

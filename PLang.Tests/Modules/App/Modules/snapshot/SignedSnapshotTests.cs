@@ -473,11 +473,11 @@ public class SignedSnapshotTests
     // A Data signed for the store (store: true) or for the wire, by the app's identity.
     // Signed through the signer itself, as C# that knows its view signs: the view handed whole.
     private static async Task<global::app.data.@this> Signed(global::app.actor.context.@this context, bool store)
-        => await context.App.Code.Get<global::app.module.signing.code.ISigning>().Provider!.SignAsync(new global::app.module.signing.sign(context)
+        => await context.App.Code.Get<global::app.module.signing.code.ISigning>().Provider!.Sign(new global::app.module.signing.sign(context)
         {
             Data = context.Ok("hello"),
             View = store ? global::app.View.Store : global::app.View.Out,
-        });
+        }, context.App.actor.list.System.Identity!);
 
     // The signing setting's window made a millisecond, so a signature read live is past it at once.
     private static async Task Short(global::app.actor.context.@this context)
@@ -490,37 +490,9 @@ public class SignedSnapshotTests
     // An identity provider holding one keypair of its own, its default and only listed identity. Archived, the keypair
     // is held no more as the app's: the app signs as a new default, and the provider lists only that one (archived
     // identities are never listed, nor ever the default).
-    private sealed class Keys : global::app.module.identity.code.IIdentity
+    // An identity provider holding one keypair of its own, its default and only listed identity.
+    private sealed class Keys(string name) : PLang.Tests.Shared.OneIdentity(name)
     {
-        private readonly (string PublicKey, string PrivateKey) _keys;
-        public Keys(string name) { Name = name; _keys = Make(); }
         public Keys Archived() => new(Name + "-archived");
-
-        private static (string, string) Make()
-        {
-            var (pair, _) = new global::app.module.signing.code.Ed25519().GenerateKeyPair();
-            return (pair!.PublicKey, pair.PrivateKey);
-        }
-
-        public string Name { get; }
-        public bool IsBuiltIn { get; set; } = true;
-        public string? Source { get; set; }
-
-        private Identity Mine(global::app.module.IContext a) => new("default", a.Context.App.type.list[typeof(Identity)])
-            { PublicKey = _keys.PublicKey, PrivateKey = _keys.PrivateKey, IsDefault = true };
-        private global::app.data.@this<Identity> Ok(global::app.module.IContext a) => a.Context.Ok<Identity>(Mine(a));
-
-        public Task<global::app.data.@this<Identity>> GetAsync(global::app.module.identity.Get action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> GetOrCreateDefaultAsync(global::app.module.IContext action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> CreateAsync(global::app.module.identity.Create action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> ArchiveAsync(global::app.module.identity.Archive action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> UnarchiveAsync(global::app.module.identity.Unarchive action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> SetDefaultAsync(global::app.module.identity.SetDefault action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> RenameAsync(global::app.module.identity.Rename action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> ExportAsync(global::app.module.identity.Export action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<global::app.type.item.list.@this<Identity>>> ListAsync(global::app.module.identity.list action)
-            => Task.FromResult(action.Context.Ok<global::app.type.item.list.@this<Identity>>(new global::app.type.item.list.@this<Identity>(
-                new global::app.data.@this[] { action.Context.Ok<Identity>(Mine(action)) },
-                action.Context.App.type.list[typeof(global::app.type.item.list.@this<Identity>)])));
     }
 }

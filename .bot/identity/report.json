@@ -14,21 +14,28 @@
       "plan": ".bot/identity/architect/plan/start.md",
       "actions": [
         {
-          "paths": [".bot/identity/architect/summary.md"],
+          "paths": [
+            ".bot/identity/architect/summary.md"
+          ],
           "type": "decision",
           "category": "doc",
           "confidence": "high",
           "context": "Decisions 1-30 with Ingi's words; 3, 4 (scheduled), 13 and 15 replaced"
         },
         {
-          "paths": [".bot/identity/architect/plan/start.md", ".bot/identity/architect/plan/start.goal"],
+          "paths": [
+            ".bot/identity/architect/plan/start.md",
+            ".bot/identity/architect/plan/start.goal"
+          ],
           "type": "create",
           "category": "doc",
           "confidence": "medium",
           "context": "Six stages; demolition from an inventory of today's identity, permission and signing call sites; four questions left open for Ingi"
         },
         {
-          "paths": [".bot/identity/architect/expected.md"],
+          "paths": [
+            ".bot/identity/architect/expected.md"
+          ],
           "type": "create",
           "category": "doc",
           "confidence": "medium",
@@ -39,6 +46,46 @@
         "status": "plan written, waiting for Ingi's review and the open questions",
         "health": "no production code changed",
         "notes": "Next: Ingi reads expected.md; open question 1 (the root app's folder) first"
+      }
+    },
+    {
+      "id": "77b0c0fe-110d-4dd6-81da-9058c781d58c",
+      "bot": "coder",
+      "timestamp_start": "2026-12-17T12:00:00Z",
+      "timestamp_end": "2026-12-17T20:00:00Z",
+      "intent": "Build stage 1 of the identity plan: the Identity answers for itself",
+      "before": {
+        "assumptions": "start.md at 6645fc18c holds stage 1's verdicts; expected.md is not the coder's",
+        "risk": "the private key's own row and the selected identity loading itself are new shapes; about 30 test files pin removed members"
+      },
+      "plan": ".bot/identity/coder/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "identity module",
+            "actor",
+            "system variables",
+            "signing module"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "stage 1: identity compares by key, key in its own row, selected identity loads itself, system variable classes, signer handed the identity"
+        },
+        {
+          "paths": [
+            "tests"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "7 new tests; about 30 files migrated; surface re-pinned for 47 and 69"
+        }
+      ],
+      "after": {
+        "status": "stage 1 built, waiting for the codeanalyzer",
+        "health": "C# green but the baseline red; plang 2 report-masking reds and 1 unbuilt test (no decider key)",
+        "notes": "see summary.md"
       }
     }
   ]

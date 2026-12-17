@@ -183,6 +183,8 @@ public sealed class @this : global::app.type.item.list.@this<global::app.test.@t
         if (test.Status == Status.Ready)
         {
             await using var app = new global::app.@this(_app.filesystem.root.Absolute, context.Actor!);
+            // a local start: the test's user acts for its app, the same identity object, nothing read until it is used
+            app.actor.list.User.Identity = app.actor.list.System.Identity;
             await app.test.list.Open(test);
             await test.Start(app, context);
             Report.Coverage.Merge(app.test.list.Report.Coverage);

@@ -30,12 +30,11 @@ public class IdentityDataTests
         catch { /* best effort cleanup */ }
     }
 
-    private Identity CreateTestIdentity() => new("test", _app.type.list[typeof(global::app.module.identity.Identity)])
+    // an identity holding its private key in memory, as one just made does
+    private Identity CreateTestIdentity() => new("test", _app.actor.list.System.Context.Text("dGVzdHByaXZhdGVrZXk="),
+        _app.type.list[typeof(global::app.module.identity.Identity)])
     {
         PublicKey = "dGVzdHB1YmxpY2tleQ",
-        PrivateKey = "dGVzdHByaXZhdGVrZXk=",
-        IsDefault = true,
-        IsArchived = false,
         Created = new DateTimeOffset(2026, 1, 15, 10, 30, 0, TimeSpan.Zero)
     };
 
@@ -70,33 +69,13 @@ public class IdentityDataTests
         await Assert.That(identity.Created).IsTypeOf<DateTimeOffset>();
     }
 
-    [Test]
-    public async Task DotNavigation_IsArchived_ReturnsIsArchived()
-    {
-        var identity = CreateTestIdentity();
-        var data = new Data("test", identity, context: _app.actor.list.System.Context);
-        var child = await data.Get("IsArchived");
-        await Assert.That(child).IsNotNull();
-        await Assert.That((await child!.Value())?.ToString()).IsEqualTo("false");
-    }
-
-    [Test]
-    public async Task DotNavigation_IsDefault_ReturnsIsDefault()
-    {
-        var identity = CreateTestIdentity();
-        var data = new Data("test", identity, context: _app.actor.list.System.Context);
-        var child = await data.Get("IsDefault");
-        await Assert.That(child).IsNotNull();
-        await Assert.That((await child!.Value())?.ToString()).IsEqualTo("true");
-    }
-
     // a private key is no member a program reads: navigating to it finds nothing
     [Test]
     public async Task DotNavigation_PrivateKey_IsNotNavigable()
     {
         var identity = CreateTestIdentity();
         var data = new Data("test", identity, context: _app.actor.list.System.Context);
-        var child = await data.Get("PrivateKey");
-        await Assert.That(child.IsInitialized).IsFalse();
+        await Assert.That((await data.Get("PrivateKey")).IsInitialized).IsFalse();
+        await Assert.That((await data.Get("Key")).IsInitialized).IsFalse();
     }
 }

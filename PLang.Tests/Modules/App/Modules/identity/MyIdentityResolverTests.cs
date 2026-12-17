@@ -41,7 +41,7 @@ public class MyIdentityResolverTests
         var identity = (await data!.Value()) as Identity;
         await Assert.That(identity).IsNotNull();
         await Assert.That(identity!.Name).IsEqualTo("default");
-        await Assert.That(identity.IsDefault).IsTrue();
+        await Assert.That(identity).IsSameReferenceAs(_app.actor.list.System.Identity);
     }
 
     [Test]

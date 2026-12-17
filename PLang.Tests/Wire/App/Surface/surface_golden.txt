@@ -3583,6 +3583,8 @@ type app.module.debug.setting.length
 
 type app.module.debug.setting.llm
 
+type app.module.identity.key.setting
+
 type app.module.identity.setting
 
 type app.module.llm.decider.setting
@@ -3786,8 +3788,6 @@ type held
 type identity
   .name : text
   .publicKey : text
-  .isDefault : bool
-  .isArchived : bool
   .created : datetime
 
 type image

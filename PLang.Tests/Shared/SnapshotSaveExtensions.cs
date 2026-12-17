@@ -26,11 +26,11 @@ public static class SnapshotSaveExtensions
     {
         var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
         if (signer == null) return context.Error(missing!);
-        var signed = await signer.SignAsync(new global::app.module.signing.sign(context)
+        var signed = await signer.Sign(new global::app.module.signing.sign(context)
         {
             Data = new global::app.data.@this("snapshot", snapshot, context: context),
             View = global::app.View.Snapshot,
-        });
+        }, context.App.actor.list.System.Identity!);
         if (!signed.Success) return signed;
         await context.Variable.Set("resumed", signed);
         return await (await context.Action(parallel ? "snapshot.resume(Snapshot=%resumed%, Parallel=true)" : "snapshot.resume(Snapshot=%resumed%)")).Start(context);

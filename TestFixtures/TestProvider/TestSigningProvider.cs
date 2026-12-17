@@ -18,15 +18,9 @@ public class TestSigningProvider : ISigning
         => (new KeyPair("testPub", "testPriv"), null);
 
     // signs and verifies as the built-in does: an app whose default this is still signs what it takes (its snapshots)
-    public global::app.type.item.binary.@this Sign(global::app.type.item.signature.@this unsigned, global::app.type.item.text.@this privateKey)
-        => new Ed25519().Sign(unsigned, privateKey);
+    public Task<app.data.@this> Sign(sign action, app.module.identity.Identity identity)
+        => new Ed25519().Sign(action, identity);
 
-    public global::app.type.item.@bool.@this Verify(global::app.type.item.signature.@this signature)
-        => new Ed25519().Verify(signature);
-
-    public Task<app.data.@this> SignAsync(sign action)
-        => new Ed25519().SignAsync(action);
-
-    public Task<app.data.@this<global::app.type.item.@bool.@this>> VerifyAsync(verify action)
-        => new Ed25519().VerifyAsync(action);
+    public Task<app.data.@this<global::app.type.item.@bool.@this>> Verify(verify action)
+        => new Ed25519().Verify(action);
 }

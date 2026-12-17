@@ -125,19 +125,18 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         : null;
 
     /// <summary>Whether a saved row of this setting signed by <paramref name="signature"/> is the app's own — signed by
-    /// one of the app's identities. A row signed by any other key (a store shipped with a cloned app) verifies against
-    /// the key it carries, and is not the app's.</summary>
+    /// one of the app's identities, in use or archived (archived means it no longer signs, not that it was never the
+    /// app's). A row signed by any other key (a store shipped with a cloned app) verifies against the key it carries, and
+    /// is not the app's.</summary>
     internal virtual async System.Threading.Tasks.ValueTask<bool> IsOwn(global::app.type.item.signature.@this signature,
         global::app.actor.context.@this context)
     {
         var (provider, missing) = context.App.Code.Get<global::app.module.identity.code.IIdentity>();
         if (provider == null) throw new global::app.error.AppException(missing!);
-        var identities = await provider.ListAsync(new global::app.module.identity.list(context));
-        if (!identities.Success) throw new global::app.error.AppException(identities.Error!);
-        foreach (var each in (await identities.Value())!.Items(context))
-            if (await each.Value<global::app.module.identity.Identity>() is { } identity
-                && string.Equals(identity.PublicKey, signature.Identity.ToString(), System.StringComparison.Ordinal)) return true;
-        return false;
+        var listed = await provider.List(context);
+        if (await listed.Value() is not { } identities) throw new global::app.error.AppException(listed.Error!);
+        var signer = global::app.module.identity.Identity.Create(signature.Identity, context.App.type.list[typeof(global::app.module.identity.Identity)])!;
+        return (await identities.Contains(signer, context)).Value || (await identities.Archived.Contains(signer, context)).Value;
     }
 
     /// <summary>Writes an option for this run: the value lands in the writer's settings under this class's

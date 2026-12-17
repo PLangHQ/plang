@@ -25,7 +25,7 @@ public sealed class TestSigning : global::app.module.signing.code.ISigning
     private static global::app.module.crypto.type.hash.kind.@this Sha256(global::app.actor.context.@this context)
         => (global::app.module.crypto.type.hash.kind.@this)context.App.type.list[typeof(global::app.module.crypto.type.hash.@this)].kind["sha256"]!;
 
-    public async Task<global::app.data.@this> SignAsync(global::app.module.signing.sign action)
+    public async Task<global::app.data.@this> Sign(global::app.module.signing.sign action, global::app.module.identity.Identity identity)
     {
         // the data as the view it is signed in takes it, and its digest in the view its signature re-hashes it in — as
         // the real signer settles and hashes it
@@ -38,7 +38,7 @@ public sealed class TestSigning : global::app.module.signing.code.ISigning
             nonce: action.Context.Text("test-nonce"),
             created: new global::app.type.item.datetime.@this(System.DateTimeOffset.FromUnixTimeSeconds(0),
                 action.Context.App.type.list[typeof(global::app.type.item.datetime.@this)]),
-            identity: action.Context.Text(TestIdentity.PublicKey),
+            identity: action.Context.Text(identity.PublicKey),
             hash: await data.Digest(view, Sha256(action.Context), action.Context),
             signature: new global::app.type.item.binary.@this(System.Array.Empty<byte>(), action.Context.App.type.list[typeof(global::app.type.item.binary.@this)]));
         // the Data it settled, holding its layer — as the real signer answers
@@ -47,7 +47,7 @@ public sealed class TestSigning : global::app.module.signing.code.ISigning
 
     // The crypto is faked, but the Data is read as the real verifier reads it: one that holds no signature is refused, and
     // one whose value is no longer what was signed — re-hashed in the view it was signed in — is refused.
-    public async Task<global::app.data.@this<global::app.type.item.@bool.@this>> VerifyAsync(global::app.module.signing.verify action)
+    public async Task<global::app.data.@this<global::app.type.item.@bool.@this>> Verify(global::app.module.signing.verify action)
     {
         var bearer = action.Data == null ? null : await action.Data.Follow(action.Context);
         if (bearer?.Signature is not { } signature)
@@ -59,10 +59,4 @@ public sealed class TestSigning : global::app.module.signing.code.ISigning
         return action.Context.Ok<global::app.type.item.@bool.@this>(new global::app.type.item.@bool.@this(true,
             action.Context.App.type.list[typeof(global::app.type.item.@bool.@this)]));
     }
-
-    public global::app.type.item.binary.@this Sign(global::app.type.item.signature.@this unsigned, global::app.type.item.text.@this privateKey)
-        => new global::app.type.item.binary.@this(System.Array.Empty<byte>(), unsigned.Signature.Type);
-
-    public global::app.type.item.@bool.@this Verify(global::app.type.item.signature.@this signature)
-        => global::app.type.item.@bool.@this.True;
 }

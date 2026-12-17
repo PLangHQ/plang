@@ -51,16 +51,18 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
     public async Task D4_TheSubsSystem_IsTheMakersUsersIdentity_NoMoreThanTheUserAlreadyHas()
     {
         var maker = Maker();
-        var makersDefault = maker.actor.list.System.DefaultIdentity!;
+        var makersDefault = maker.actor.list.System.Identity!;
+        // a local start: the maker's User acts for its app
+        maker.actor.list.User.Identity = makersDefault;
         var sub = SubOf(maker.actor.list.User);
 
-        var subs = sub.actor.list.System.DefaultIdentity;
+        var subs = sub.actor.list.System.Identity;
 
         await Assert.That(subs).IsNotNull();
         await Assert.That(subs!.PublicKey).IsEqualTo(makersDefault.PublicKey);
         // what the maker's user holds of it as a step: the public key only
-        var userSees = (IdentityRecord)(await (await maker.actor.list.User.Context.Variable.Get("MyIdentity")).Value())!;
-        await Assert.That(userSees.PrivateKey).IsNotEqualTo(Key);
+        var userSees = await maker.actor.list.User.Context.Variable.GetValue("MyIdentity");
+        await Assert.That(userSees?.ToString()).DoesNotContain(Key);
     }
 
     // a sub app's identity is not written into its own store (it is the maker's, not a row of the sub's)
@@ -68,9 +70,9 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
     public async Task D4_TheMakersKey_IsNotWrittenIntoTheSubsStore()
     {
         var maker = Maker();
-        _ = maker.actor.list.System.DefaultIdentity;
+        maker.actor.list.User.Identity = maker.actor.list.System.Identity;
         var sub = SubOf(maker.actor.list.User);
-        _ = sub.actor.list.System.DefaultIdentity;
+        _ = sub.actor.list.System.Identity;
 
         var setting = await sub.actor.list.System.Context.Setting.Get<global::app.module.identity.setting.@this>();
         await Assert.That(setting.Identity?.Count ?? 0).IsEqualTo(0);
@@ -81,13 +83,13 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
     public async Task D4_TheSubsUser_ReadsNoPrivateKey_ThroughItsVariables()
     {
         var maker = Maker();
-        _ = maker.actor.list.System.DefaultIdentity;
+        maker.actor.list.User.Identity = maker.actor.list.System.Identity;
         var sub = SubOf(maker.actor.list.User);
 
-        var mine = (IdentityRecord)(await (await sub.actor.list.User.Context.Variable.Get("MyIdentity")).Value())!;
-        await Assert.That(mine.PrivateKey).IsNotEqualTo(Key);
+        var mine = await sub.actor.list.User.Context.Variable.GetValue("MyIdentity");
+        await Assert.That(mine?.ToString()).DoesNotContain(Key);
         var id = await sub.actor.list.User.Context.Variable.GetValue("Identity");
-        await Assert.That(id?.ToString()).DoesNotContain(Key);
+        await Assert.That(id?.ToString() ?? "").DoesNotContain(Key);
     }
 
     // identity.export in the sub: the sub's actor answers the question, and the key it hands is the MAKER's. The maker's
@@ -96,12 +98,13 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
     public async Task D4_ExportInTheSub_WithTheSubsYes_DoesNotHandTheMakersKey()
     {
         var maker = Maker();
-        maker.actor.list.User.Identity = new IdentityRecord(maker.type.list[typeof(IdentityRecord)]) { Name = "makers", PublicKey = "MAKER-PUB", PrivateKey = "MAKER-PRIV" };
+        maker.actor.list.User.Identity = new IdentityRecord("makers", maker.actor.list.User.Context.Text("MAKER-PRIV"), maker.type.list[typeof(IdentityRecord)]) { PublicKey = "MAKER-PUB" };
         var sub = SubOf(maker.actor.list.User).Consenting();
 
         var got = await Run(sub.actor.list.User.Context, "identity.export()");
 
-        var key = got.Success ? ((IdentityRecord?)await got.Value())?.PrivateKey : null;
+        var exported = got.Success ? (IdentityRecord?)await got.Value() : null;
+        var key = exported == null ? null : (await exported.Key(sub.actor.list.User.Context)).Peek()?.ToString();
         await Assert.That(key).IsNotEqualTo("MAKER-PRIV").Because("the sub's yes handed the maker's private key");
     }
 
@@ -110,7 +113,7 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
     public async Task D4_CreateInTheSub_NeverReachesTheMakersIdentities()
     {
         var maker = Maker();
-        _ = maker.actor.list.System.DefaultIdentity;
+        maker.actor.list.User.Identity = maker.actor.list.System.Identity;
         var sub = SubOf(maker.actor.list.User).Consenting();
 
         var made = await Run(sub.actor.list.User.Context, "identity.create(Name=\"intruder\")");
@@ -127,14 +130,14 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
     public async Task D4_AUsersOwnIdentity_IsTheSubsOnlyWhenThatUserMadeIt()
     {
         var maker = Maker();
-        var theirs = new IdentityRecord(maker.type.list[typeof(IdentityRecord)]) { Name = "visitor", PublicKey = "VISITOR-PUB", PrivateKey = "VISITOR-PRIV" };
+        var theirs = new IdentityRecord("visitor", maker.actor.list.User.Context.Text("VISITOR-PRIV"), maker.type.list[typeof(IdentityRecord)]) { PublicKey = "VISITOR-PUB" };
         maker.actor.list.User.Identity = theirs;
 
         var byUser = SubOf(maker.actor.list.User, System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker.filesystem.root.Absolute, "u")).FullName);
         var bySystem = SubOf(maker.actor.list.System, System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker.filesystem.root.Absolute, "s")).FullName);
 
-        await Assert.That(byUser.actor.list.System.DefaultIdentity!.PublicKey).IsEqualTo("VISITOR-PUB");
-        await Assert.That(bySystem.actor.list.System.DefaultIdentity!.PublicKey).IsNotEqualTo("VISITOR-PUB");
+        await Assert.That(byUser.actor.list.System.Identity!.PublicKey).IsEqualTo("VISITOR-PUB");
+        await Assert.That(bySystem.actor.list.System.Identity!.PublicKey).IsNotEqualTo("VISITOR-PUB");
         // a sub's own set never changes its maker's
         byUser.actor.list.User.Identity = null;
         await Assert.That(maker.actor.list.User.Identity).IsSameReferenceAs(theirs);
@@ -145,12 +148,14 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
     public async Task D4_AChainOfMakers_AnswersAsTheNearestMakersActor()
     {
         var maker = Maker();
-        var theirs = new IdentityRecord(maker.type.list[typeof(IdentityRecord)]) { Name = "visitor", PublicKey = "VISITOR-PUB", PrivateKey = "VISITOR-PRIV" };
+        var theirs = new IdentityRecord("visitor", maker.actor.list.User.Context.Text("VISITOR-PRIV"), maker.type.list[typeof(IdentityRecord)]) { PublicKey = "VISITOR-PUB" };
         maker.actor.list.User.Identity = theirs;
         var sub = SubOf(maker.actor.list.User);
-        var grand = SubOf(sub.actor.list.User, System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker.filesystem.root.Absolute, "g")).FullName);
+        // a local start of the sub app: its User acts for it
+        sub.actor.list.User.Identity = sub.actor.list.System.Identity;
+        var grand = SubOf(sub.actor.list.User,System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker.filesystem.root.Absolute, "g")).FullName);
 
-        await Assert.That(grand.actor.list.System.DefaultIdentity!.PublicKey).IsEqualTo("VISITOR-PUB");
+        await Assert.That(grand.actor.list.System.Identity!.PublicKey).IsEqualTo("VISITOR-PUB");
     }
 
     // ---- the hold (26) ----

@@ -19,15 +19,11 @@ public class Ed25519 : ISigning
 
     // --- High-level pipeline ---
 
-    public virtual async Task<data.@this> SignAsync(sign action)
+    public virtual async Task<data.@this> Sign(sign action, Identity identity)
     {
-        // The app's identity, its key whole, from its owner (the identity setting) — never through identity.get, which
-        // hands a step the identity without its key
-        var (provider, missing) = action.Context.App.Code.Get<global::app.module.identity.code.IIdentity>();
-        if (provider == null) return action.Context.Error(missing!);
-        var identityResult = await provider.GetOrCreateDefaultAsync(new identity.Get(action.Context));
-        if (!identityResult.Success) return identityResult;
-        var identity = (Identity)(await identityResult.Value())!;
+        // the identity's private key, which it holds in memory, loaded on its first ask
+        var privateKey = await identity.Key(action.Context);
+        if (await privateKey.Value() is not { } key) return privateKey;
 
         // The data as the view it is signed in takes it, settled once — plang's own store as written, anything that
         // crosses a copy of what it names — and the signature hashes and holds that one Data: the variable changing
@@ -66,7 +62,7 @@ public class Ed25519 : ISigning
         try
         {
             // the Data it hashed, holding its layer — what a read off the wire answers too
-            var signed = unsigned.Signed(Sign(unsigned, new global::app.type.item.text.@this(identity.PrivateKey, text)));
+            var signed = unsigned.Signed(Sign(unsigned, key));
             return data.Copy(signed);
         }
         catch (Exception ex)
@@ -75,7 +71,7 @@ public class Ed25519 : ISigning
         }
     }
 
-    public virtual async Task<data.@this<global::app.type.item.@bool.@this>> VerifyAsync(verify action)
+    public virtual async Task<data.@this<global::app.type.item.@bool.@this>> Verify(verify action)
     {
         // what the step gives, as it is now: a %variable% is the signed Data it holds, holding its layer
         var bearer = action.Data == null ? null : await action.Data.Follow(action.Context);
@@ -184,11 +180,11 @@ public class Ed25519 : ISigning
     }
 
     // Low-level crypto primitives: no context (a shared provider serves every actor), so they
-    // return the VALUE and THROW on failure. The context-ful [Code] boundary (SignAsync /
-    // VerifyAsync, which hold action.Context) borns the data.error. Same shape as number ops.
+    // return the VALUE and THROW on failure. The context-ful pipeline (Sign / Verify, which hold
+    // action.Context) borns the data.error. Same shape as number ops.
     // They speak plang types; CLR appears only at the NSec call (the 3rd-party perimeter), where
     // the signature is decomposed into its signing bytes / identity / signature bytes.
-    public global::app.type.item.binary.@this Sign(global::app.type.item.signature.@this unsigned, global::app.type.item.text.@this privateKey)
+    private global::app.type.item.binary.@this Sign(global::app.type.item.signature.@this unsigned, global::app.type.item.text.@this privateKey)
     {
         var algorithm = SignatureAlgorithm.Ed25519;
         var privateKeyBytes = Convert.FromBase64String(privateKey.ToString());
@@ -197,7 +193,7 @@ public class Ed25519 : ISigning
         return new global::app.type.item.binary.@this(algorithm.Sign(key, unsigned.ToSigningBytes()), unsigned.Signature.Type);
     }
 
-    public global::app.type.item.@bool.@this Verify(global::app.type.item.signature.@this signature)
+    private global::app.type.item.@bool.@this Verify(global::app.type.item.signature.@this signature)
     {
         var algorithm = SignatureAlgorithm.Ed25519;
         // the signer's key as it signed it, in an identity's one form (URL-safe, unpadded, from its birth): a key that

@@ -63,11 +63,11 @@ public partial class @this
     public @this(actor.context.@this context)
     {
         _context = context;
-        _system = new system(this);
+        _system = new system.@this(this);
     }
 
     // The system's variables, under this memory's own: what a name nothing else holds reads last.
-    private readonly system _system;
+    private readonly system.@this _system;
 
     /// <summary>
     /// Stores a Data under its own Data.Name.
@@ -343,13 +343,13 @@ public partial class @this
     }
 
     /// <summary>
-    /// Checks if a variable exists — the chain <see cref="Peek"/> reads, asked without making a system variable.
+    /// Checks if a variable exists — the chain <see cref="Peek"/> reads.
     /// </summary>
     public bool Contains(string name)
     {
         if (_context.call.Current is { } frame && frame.TryGet(name, out _))
             return true;
-        return _variables.ContainsKey(name) || _system.Contains(name) || (Outer?.Contains(name) ?? false);
+        return _variables.ContainsKey(name) || _system[name] is not null || (Outer?.Contains(name) ?? false);
     }
 
     /// <summary>
@@ -375,7 +375,7 @@ public partial class @this
         get
         {
             // the current call's, then this memory's own, then the system's under it
-            var names = (_context.call.Current?.Names ?? []).Concat(_variables.Keys).Concat(_system.Names)
+            var names = (_context.call.Current?.Names ?? []).Concat(_variables.Keys).Concat(_system.All.Select(variable => variable.Name))
                 .Where(n => !IsSystem(n))
                 .Distinct(StringComparer.OrdinalIgnoreCase);
             var variables = new global::app.type.item.list.@this<global::app.type.item.variable.@this>(
@@ -403,8 +403,8 @@ public partial class @this
                     yield return new(name, framed);
         foreach (var kvp in _variables.Where(kvp => !IsSystem(kvp.Key)).OrderByDescending(kvp => kvp.Value.Updated))
             if (seen.Add(kvp.Key)) yield return kvp;
-        foreach (var kvp in _system.All)
-            if (!IsSystem(kvp.Key) && seen.Add(kvp.Key)) yield return kvp;
+        foreach (var variable in _system.All)
+            if (!IsSystem(variable.Name) && seen.Add(variable.Name)) yield return new(variable.Name, variable);
     }
 
     /// <summary>

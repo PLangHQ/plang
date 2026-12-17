@@ -119,10 +119,16 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public CancellationToken CancellationToken => _cts.Token;
 
     /// <summary>
-    /// This actor's own identity. The system's is held by the identity store as the app's default once it is
-    /// resolved (<c>%MyIdentity%</c>); a user's or a service's is set by the HTTP/signing layer.
+    /// Who this actor acts for (<c>%Identity%</c>), set by whoever starts the run: a local start the system's own, a
+    /// request whoever signed it. Until one is set, the actor's role answers: the system's is the app's selected
+    /// identity (<c>%MyIdentity%</c>), which loads itself on its first use; a user's is none, never the app's.
     /// </summary>
-    public Identity? Identity { get; set; }
+    public Identity? Identity
+    {
+        get => _identity ??= Role.Identity(this);
+        set => _identity = value;
+    }
+    private Identity? _identity;
 
     // the system actor, whose settings answer what this one's don't; none for the system itself
     private readonly @this? _system;
@@ -152,22 +158,6 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         @event = new(this, app.type.list[typeof(global::app.@event.list.@this)]);
         // %MyIdentity% and %Identity% are not set here: the memory is born holding them (variable.list), computed from
         // whoever asks, so an actor born at any time has them at once and no set — nor anything bound to one — runs.
-    }
-
-    /// <summary>The app's default identity — the system actor's, made on first ask. Not <see cref="Identity"/>'s
-    /// fallback: the identity store reads the system's own slot while it makes the default.</summary>
-    internal Identity? DefaultIdentity
-    {
-        get
-        {
-            var (provider, _) = App.Code.Get<IIdentity>();
-            if (provider == null) return null;
-            // sync over async: a computed value answers synchronously on read
-            var result = provider.GetOrCreateDefaultAsync(new global::app.module.identity.Get(App.actor.list.System.Context)).GetAwaiter().GetResult();
-            return result.Success
-                ? (result.Peek() as global::app.type.item.@this)?.Clr<Identity>() ?? result.Peek() as Identity
-                : null;
-        }
     }
 
     // As what a sub app is made from: the actor answers each part from its own app, the sub app's life ends with its
@@ -231,7 +221,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     async Task<global::app.data.@this?> global::app.origin.@this.Goal(global::app.type.item.path.@this source, global::app.@this app)
         => app.HasCode || !app.filesystem.root.Equals(App.filesystem.root) ? null : await App.goal.list.Load(source);
 
-    Identity? global::app.origin.@this.Identity(global::app.@this app) => Identity ?? DefaultIdentity;
+    Identity? global::app.origin.@this.Identity(global::app.@this app) => Identity;
 
     // a type of its app is not a sub app's to change, until sub apps own their code
     global::app.error.@this? global::app.origin.@this.Hold(global::app.type.kind.@this kind)

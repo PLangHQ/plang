@@ -191,9 +191,10 @@ public class SignActionTests
         var result = await SignData("test");
         await result.IsSuccess();
 
-        var sd = Layer(result);
+        await Assert.That(Layer(result)).IsNotNull();
         var provider = new Ed25519();
-        await Assert.That(provider.Verify(sd).Value).IsTrue();
+        var ctx = _app.actor.list.System.Context;
+        await (await provider.Verify(new verify(ctx) { Data = result })).IsSuccess();
     }
 
     #endregion
@@ -285,10 +286,8 @@ public class SignActionTests
         public MockSigningProvider(string name) { Name = name; }
 
         public (KeyPair? keys, global::app.error.@this? error) GenerateKeyPair() => _inner.GenerateKeyPair();
-        public global::app.type.item.binary.@this Sign(global::app.type.item.signature.@this unsigned, global::app.type.item.text.@this privateKey) => _inner.Sign(unsigned, privateKey);
-        public global::app.type.item.@bool.@this Verify(global::app.type.item.signature.@this signature) => _inner.Verify(signature);
-        public async Task<global::app.data.@this> SignAsync(sign action) { SignCalled = true; return await _inner.SignAsync(action); }
-        public Task<global::app.data.@this<global::app.type.item.@bool.@this>> VerifyAsync(verify action) => _inner.VerifyAsync(action);
+        public async Task<global::app.data.@this> Sign(sign action, global::app.module.identity.Identity identity) { SignCalled = true; return await _inner.Sign(action, identity); }
+        public Task<global::app.data.@this<global::app.type.item.@bool.@this>> Verify(verify action) => _inner.Verify(action);
     }
 
     private class ThrowingSigningProvider : ISigning
@@ -299,10 +298,8 @@ public class SignActionTests
 
         public string? Source { get; set; }
         public (KeyPair? keys, global::app.error.@this? error) GenerateKeyPair() => (null, new ActionError("Key generation failed", "KeyGenerationError", 500));
-        public global::app.type.item.binary.@this Sign(global::app.type.item.signature.@this unsigned, global::app.type.item.text.@this privateKey) => throw new global::app.error.AppException("Sign failed", "SigningError", 500);
-        public global::app.type.item.@bool.@this Verify(global::app.type.item.signature.@this signature) => throw new global::app.error.AppException("Verify failed", "SignatureInvalid", 400);
-        public Task<global::app.data.@this> SignAsync(sign action) => Task.FromResult(global::app.data.@this.FromError(new ActionError("Sign failed", "SigningError", 500), action.Context));
-        public Task<global::app.data.@this<global::app.type.item.@bool.@this>> VerifyAsync(verify action) => Task.FromResult(global::app.data.@this<global::app.type.item.@bool.@this>.FromError(new ActionError("Verify failed", "SignatureInvalid", 400), action.Context));
+        public Task<global::app.data.@this> Sign(sign action, global::app.module.identity.Identity identity) => Task.FromResult(global::app.data.@this.FromError(new ActionError("Sign failed", "SigningError", 500), action.Context));
+        public Task<global::app.data.@this<global::app.type.item.@bool.@this>> Verify(verify action) => Task.FromResult(global::app.data.@this<global::app.type.item.@bool.@this>.FromError(new ActionError("Verify failed", "SignatureInvalid", 400), action.Context));
     }
 
     private class ThrowingKeyProvider : IKey

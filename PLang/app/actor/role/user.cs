@@ -10,6 +10,9 @@ internal sealed class user : @this
 
     internal override global::app.actor.@this In(global::app.actor.list.@this list) => list.User;
 
+    /// <summary>None: a user acts for whoever its start says, never the app.</summary>
+    internal override global::app.module.identity.Identity? Identity(global::app.actor.@this actor) => null;
+
     internal override void Stand(global::app.actor.permission.@this view, global::app.@this app)
         => view.Stand(app.filesystem.os, Verb.read, Verb.execute);
 }

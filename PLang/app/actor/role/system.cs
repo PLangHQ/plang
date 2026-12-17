@@ -10,6 +10,10 @@ internal sealed class system : @this
 
     internal override global::app.actor.@this In(global::app.actor.list.@this list) => list.System;
 
+    /// <summary>The app's selected identity, which loads itself on its first use: handing it over loads nothing.</summary>
+    internal override global::app.module.identity.Identity Identity(global::app.actor.@this actor)
+        => new(actor.App.type.list[typeof(global::app.module.identity.Identity)], actor);
+
     internal override void Stand(global::app.actor.permission.@this view, global::app.@this app)
     {
         view.Stand(app.filesystem.os, Verb.read, Verb.execute, Verb.write, Verb.delete);

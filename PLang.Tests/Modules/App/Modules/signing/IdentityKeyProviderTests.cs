@@ -24,11 +24,14 @@ public class IdentityKeyProviderTests
         _app = new PLangEngine(_tempDir, global::PLang.Tests.Parent.Actor).Consenting();
     }
 
-    // The private key the identity's owner holds — its row in the system's identity setting (a step holds none).
+    // The private key the app keeps for the identity named — its key row, by the identity's public key (an identity
+    // writes none).
     private async Task<string> StoredKey(string name)
     {
         foreach (var row in (await _app.actor.list.System.Setting.Get<global::app.module.identity.setting.@this>()).Identity.Items(Ctx))
-            if ((await row.Value()) is Identity identity && identity.Name == name) return identity.PrivateKey;
+            if ((await row.Value()) is Identity identity && identity.Name == name)
+                return (await _app.actor.list.System.Setting.Get<global::app.module.identity.key.setting.@this>())
+                    .Key.Get(identity.PublicKey, Ctx)?.Peek()?.ToString() ?? "";
         return "";
     }
 
@@ -117,8 +120,7 @@ public class IdentityKeyProviderTests
         var loaded = (await getResult.Value()) as Identity;
         await Assert.That(loaded).IsNotNull();
         await Assert.That(loaded!.PublicKey).IsEqualTo(mockProvider.Keys.PublicKey);
-        // get hands the step no key; the stored row holds the provider's
-        await Assert.That(loaded.PrivateKey).IsEqualTo("");
+        // the identity writes no key; the key row holds the provider's
         await Assert.That(await StoredKey("stored-test")).IsEqualTo(mockProvider.Keys.PrivateKey);
     }
 

@@ -60,7 +60,7 @@ public class IdentityPrivateKeyLeakTests : System.IAsyncDisposable
         app.actor.list.User.Channel.Register(new Asking(app.actor.list.User.Channel, User, "a"));
         var got = await Export();
         await Assert.That(got.Error?.Key).IsEqualTo("ExportWaitsForCriticalActions");
-        await Assert.That(got.Success ? ((IdentityRecord?)await got.Value())?.PrivateKey : null).IsNotEqualTo(Key);
+        await Assert.That(got.Success).IsFalse();
     }
 
     // the refusal is no "no": the actor is never asked
@@ -87,7 +87,8 @@ public class IdentityPrivateKeyLeakTests : System.IAsyncDisposable
     public async Task MyIdentity_HoldsNoPrivateKey()
     {
         var mine = await User.Variable.Get("MyIdentity");
-        await Assert.That(((IdentityRecord)(await mine.Value())!).PrivateKey).IsNotEqualTo(Key);
+        // an identity writes no key member; what a step reads of it is its public key
+        await Assert.That((await mine.Value())?.ToString()).DoesNotContain(Key);
     }
 
     // An input that answers whatever it is asked with one answer, counting the asks.
@@ -111,7 +112,7 @@ public class IdentityPrivateKeyLeakTests : System.IAsyncDisposable
     {
         var got = await Run("identity.get()");
         await Assert.That(got.Success).IsTrue();
-        await Assert.That(((IdentityRecord)(await got.Value())!).PrivateKey).IsNotEqualTo(Key);
+        await Assert.That((await got.Value())?.ToString()).DoesNotContain(Key);
     }
 
     [Test]
@@ -122,7 +123,7 @@ public class IdentityPrivateKeyLeakTests : System.IAsyncDisposable
         await Assert.That(got.Success).IsTrue();
         var keys = new List<string>();
         foreach (var each in ((global::app.type.item.list.@this<IdentityRecord>)(await got.Value())!).Items(User))
-            keys.Add(((IdentityRecord)(await each.Value())!).PrivateKey);
+            keys.Add(((IdentityRecord)(await each.Value())!).ToString());
         await Assert.That(keys.Any(k => k == Key)).IsFalse();
     }
 

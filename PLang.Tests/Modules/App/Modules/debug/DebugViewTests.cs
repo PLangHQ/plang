@@ -40,9 +40,9 @@ public class DebugViewTests : System.IAsyncDisposable
         var action = await Ctx.Action("file.read(Path=\"a.txt\")");
         action.Property.Set(new global::app.type.property.@this
         {
-            Name = "Identity",
-            Type = Ctx.App.type.list["identity"],
-            Value = new global::app.module.identity.Identity("k", Ctx.App.type.list[typeof(global::app.module.identity.Identity)]) { PrivateKey = "the-private-key" },
+            Name = "Setting",
+            Type = Ctx.App.type.list[typeof(global::app.module.llm.decider.setting)],
+            Value = new global::app.module.llm.decider.setting(Ctx.App.type.list[typeof(global::app.module.llm.decider.setting)]) { Key = "the-private-key" },
         });
         var goal = Make.Goal(Ctx, "Start", "/Start.goal", Make.Step("read a.txt", action));
 

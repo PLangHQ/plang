@@ -63,8 +63,8 @@ internal sealed class code : @this
     public System.Threading.Tasks.Task<global::app.data.@this?> Goal(global::app.type.item.path.@this source, global::app.@this app)
         => System.Threading.Tasks.Task.FromResult<global::app.data.@this?>(null);
 
-    // the identity the System is making now, before its row is stored
-    public global::app.module.identity.Identity? Identity(global::app.@this app) => app.actor.list.System.Identity;
+    // none: an app the code made is who its own store says, and the System's identity holds the one it is making
+    public global::app.module.identity.Identity? Identity(global::app.@this app) => null;
 
     public global::app.error.@this? Hold(global::app.type.kind.@this kind)
     {

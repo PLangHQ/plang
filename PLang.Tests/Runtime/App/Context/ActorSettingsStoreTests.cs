@@ -72,13 +72,15 @@ public class ActorSettingsStoreTests
     public async Task SettingsStore_Identity_RoundTripsViaGetOfIdentity()
     {
         // The seam every module author uses: store an Identity, read it back typed.
-        // The store persists the Store view (incl. [Sensitive] PrivateKey) and hands
-        // back a Data<Identity> face; the typed lift (.Value()) reconstructs the item.
+        // The store persists the Store view and hands back a Data<Identity> face; the typed lift (.Value())
+        // reconstructs the item. The private key the identity held in memory is no written member: read back, it
+        // has none (an app keeps keys in their own row).
         await using var engine = new global::app.@this(_testDir, global::PLang.Tests.Parent.Actor).TestSigning();
         await engine.test.list.Open();
 
-        var original = new global::app.module.identity.Identity("work", engine.type.list[typeof(global::app.module.identity.Identity)])
-            { PublicKey = "pub-abc", PrivateKey = "priv-xyz", IsDefault = true };
+        var context = engine.actor.list.User.Context;
+        var original = new global::app.module.identity.Identity("work", context.Text("priv-xyz"),
+            engine.type.list[typeof(global::app.module.identity.Identity)]) { PublicKey = "pub-abc" };
         await engine.store.Set("identity", "work",
             new Data("work", original, context: engine.actor.list.User.Context));
 
@@ -88,7 +90,6 @@ public class ActorSettingsStoreTests
         await Assert.That((object?)loaded).IsNotNull();
         await Assert.That(loaded!.Name).IsEqualTo("work");
         await Assert.That(loaded.PublicKey).IsEqualTo("pub-abc");
-        await Assert.That(loaded.PrivateKey).IsEqualTo("priv-xyz");
-        await Assert.That(loaded.IsDefault).IsTrue();
+        await Assert.That((await loaded.Key(context)).Error?.Key).IsEqualTo("NoPrivateKey");
     }
 }

@@ -697,9 +697,13 @@ public class SnapshotWireTests
     {
         var app = new global::app.@this("/sensitive", global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
         var context = app.actor.list.User.Context;
-        var identity = new global::app.module.identity.Identity("me", app.type.list[typeof(global::app.module.identity.Identity)])
-            { PrivateKey = "the-private-key" };
+        // an identity holding its key in memory, and a setting whose key is a [Sensitive, Store] member
+        var identity = new global::app.module.identity.Identity("me", context.Text("the-private-key"),
+            app.type.list[typeof(global::app.module.identity.Identity)]);
         await context.Variable.Set("id", identity);
+        var setting = new global::app.module.llm.decider.setting(app.type.list[typeof(global::app.module.llm.decider.setting)])
+            { Key = "the-private-key" };
+        await context.Variable.Set("setting", setting);
 
         var text = await app.Snapshot(context).Saved().Text(context);
 

@@ -13,6 +13,8 @@ public class ChildSystemTests
     public void Setup()
     {
         _parent = new global::app.@this("/parent", global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        // a local start: the caller acts for its app
+        Caller.Identity = _parent.actor.list.System.Identity;
         _child = new global::app.@this("/parent/child", Caller).Testing();
     }
 

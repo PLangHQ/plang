@@ -45,7 +45,7 @@ public class FirstIdentityTests
             var (provider, _) = app.Code.Get<global::app.module.identity.code.IIdentity>();
 
             var answers = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() =>
-                provider!.GetOrCreateDefaultAsync(new global::app.module.identity.Get(ctx)))));
+                provider!.Default(ctx))));
 
             var keys = new List<string?>();
             foreach (var answer in answers) { await answer.IsSuccess(); keys.Add((await answer.Value())?.PublicKey); }
@@ -69,13 +69,16 @@ public class FirstIdentityTests
             var ctx = app.actor.list.User.Context;
             var names = Enumerable.Range(0, 8).Select(i => $"id{i}").ToArray();
             async Task<global::app.data.@this> Run(string line) => await (await ctx.Action(line)).Start(ctx);
-            async Task<List<global::app.module.identity.Identity>> Stored()
+            async Task<List<global::app.module.identity.Identity>> Rows(Func<global::app.module.identity.setting.@this, global::app.type.item.list.@this<global::app.module.identity.Identity>> list)
             {
-                var rows = (await app.actor.list.System.Setting.Get<global::app.module.identity.setting.@this>()).Identity;
+                var rows = list(await app.actor.list.System.Setting.Get<global::app.module.identity.setting.@this>());
                 var all = new List<global::app.module.identity.Identity>();
                 foreach (var row in rows.Items(ctx)) all.Add((await row.Value<global::app.module.identity.Identity>())!);
                 return all;
             }
+            // every identity, in use or archived; the archived ones alone
+            async Task<List<global::app.module.identity.Identity>> Stored() => [.. await Rows(s => s.Identity), .. await Rows(s => s.Archived)];
+            async Task<List<global::app.module.identity.Identity>> Archived() => await Rows(s => s.Archived);
 
             // the app's default made first, so none of these is it (the default isn't archived without force)
             await (await Run("identity.get()")).IsSuccess();
@@ -85,14 +88,15 @@ public class FirstIdentityTests
 
             foreach (var archived in await Task.WhenAll(names.Take(4).Select(n => Task.Run(() => Run($"identity.archive(Name=\"{n}\")")))))
                 await archived.IsSuccess();
-            await Assert.That((await Stored()).Count(i => names.Take(4).Contains(i.Name) && i.IsArchived)).IsEqualTo(4);
+            await Assert.That((await Archived()).Count(i => names.Take(4).Contains(i.Name))).IsEqualTo(4);
 
             foreach (var renamed in await Task.WhenAll(names.Skip(4).Select(n => Task.Run(() => Run($"identity.rename(Name=\"{n}\", NewName=\"{n}x\")")))))
                 await renamed.IsSuccess();
             var after = await Stored();
+            var archivedAfter = await Archived();
             await Assert.That(after.Count(i => names.Skip(4).Select(n => n + "x").Contains(i.Name))).IsEqualTo(4);
             await Assert.That(after.Count(i => names.Skip(4).Contains(i.Name))).IsEqualTo(0);
-            await Assert.That(after.Count(i => names.Take(4).Contains(i.Name) && i.IsArchived)).IsEqualTo(4);
+            await Assert.That(archivedAfter.Count(i => names.Take(4).Contains(i.Name))).IsEqualTo(4);
         }
         finally { System.IO.Directory.Delete(root, recursive: true); }
     }
@@ -119,9 +123,11 @@ public class FirstIdentityTests
                     Task.Run(() => Run($"identity.setDefault(Name=\"{name}\")")));
 
                 await Assert.That(answers.Count(a => a.Success)).IsEqualTo(1);
-                var rows = (await app.actor.list.System.Setting.Get<global::app.module.identity.setting.@this>()).Identity;
-                foreach (var row in rows.Items(ctx))
-                    await Assert.That((await row.Value<global::app.module.identity.Identity>()) is { IsDefault: true, IsArchived: true }).IsFalse();
+                // the default is the first in use: never among the archived
+                var setting = await app.actor.list.System.Setting.Get<global::app.module.identity.setting.@this>();
+                var first = await setting.Identity.Items(ctx).First().Value<global::app.module.identity.Identity>();
+                foreach (var row in setting.Archived.Items(ctx))
+                    await Assert.That((await row.Value<global::app.module.identity.Identity>())!.Name).IsNotEqualTo(first!.Name);
             }
         }
         finally { System.IO.Directory.Delete(root, recursive: true); }

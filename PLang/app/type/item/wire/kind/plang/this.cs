@@ -42,7 +42,8 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
                 // bytes (a step's run carries only what a step can give, and no step gives a view)
                 var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
                 if (signer == null) return context.Error(missing!);
-                var signed = await signer.SignAsync(new global::app.module.signing.sign(context) { Data = data, View = view });
+                var signed = await signer.Sign(new global::app.module.signing.sign(context) { Data = data, View = view },
+                    context.App.actor.list.System.Identity!);
                 // A Data that should cross signed and couldn't be is the write's failure — never sent unsigned. A failed
                 // result signs as itself, so what tells is the signature it holds.
                 if (signed.Signature == null) return signed;

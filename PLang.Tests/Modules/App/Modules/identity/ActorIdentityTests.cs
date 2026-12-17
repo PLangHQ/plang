@@ -24,15 +24,15 @@ public class ActorIdentityTests : System.IAsyncDisposable
     }
 
     [Test]
-    public async Task InALocalRun_TheUserActsAsTheSystem()
+    public async Task AUserNobodySet_ActsForNoIdentity_TheSystemsIsItsOwn()
     {
         var mine = (await (await _app.actor.list.System.Context.Variable.Get("MyIdentity")).Value()) as Identity;
 
-        var identity = await _app.actor.list.User.Context.Variable.Get("Identity");
+        var identity = await _app.actor.list.User.Context.Variable.GetValue("Identity");
 
         await Assert.That(mine).IsNotNull();
-        await Assert.That((await identity.Value())?.ToString()).IsEqualTo(mine!.PublicKey);
-        await Assert.That(mine.PublicKey.IndexOfAny(['+', '/', '='])).IsEqualTo(-1);
+        await Assert.That(identity is null or global::app.type.item.@null.@this).IsTrue();
+        await Assert.That(mine!.PublicKey.IndexOfAny(['+', '/', '='])).IsEqualTo(-1);
     }
 
     [Test]

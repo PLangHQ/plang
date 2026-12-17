@@ -13,17 +13,22 @@ public sealed class @this : global::app.type.item.setting.module.@this
     /// <summary>A settings class is a type but never LLM vocabulary — kept out of the catalog.</summary>
     public static bool Internal => true;
 
-    /// <summary>Each identity, its keys with it; the one marked default signs for the actor.</summary>
+    /// <summary>The identities in use; the first is the one the app signs as.</summary>
     [Out, Store] public global::app.type.item.list.@this<global::app.module.identity.Identity> Identity { get; set; }
 
-    /// <summary>The identities' row is the app's when one of the identities it holds signed it — the first is signed by
-    /// the key it brings, so it can't ask the app's identities, which it is.</summary>
+    /// <summary>The identities archived: no longer signing, still the app's.</summary>
+    [Out, Store] public global::app.type.item.list.@this<global::app.module.identity.Identity> Archived { get; set; }
+
+    /// <summary>The identities as one list, the archived ones inside it.</summary>
+    internal global::app.module.identity.type.list List(global::app.actor.context.@this context)
+        => new(Identity.Items(context), Archived, context.App.type.list[typeof(global::app.module.identity.type.list)]);
+
+    /// <summary>The identities' row is the app's when one of the identities it holds signed it, in use or archived — the
+    /// first is signed by the key it brings, so it can't ask the app's identities, which it is.</summary>
     internal override async System.Threading.Tasks.ValueTask<bool> IsOwn(global::app.type.item.signature.@this signature,
         global::app.actor.context.@this context)
     {
-        foreach (var each in Identity.Items(context))
-            if (await each.Value<global::app.module.identity.Identity>() is { } identity
-                && string.Equals(identity.PublicKey, signature.Identity.ToString(), System.StringComparison.Ordinal)) return true;
-        return false;
+        var signer = global::app.module.identity.Identity.Create(signature.Identity, context.App.type.list[typeof(global::app.module.identity.Identity)])!;
+        return (await Identity.Contains(signer, context)).Value || (await Archived.Contains(signer, context)).Value;
     }
 }
