@@ -800,7 +800,32 @@ public async Task<data.@this> Request(data.@this<global::app.type.item.path.@thi
 
 The handler runs in the app the path is in, in that app's context. An inherited event would run in the asker's context and sign with the asker's key (`events.md:70`), so an inherited event can't be used here.
 
-**The event retries (decision 62).** Today an app-wide error event runs only a goal call (`event/call/this.cs:61-63`, `EventNoGoalCall`): it has no key filter, and its answer is never the failure handed back, so it takes every failure (`event/on/before.cs:67`) and never runs the failed action again. `on.event` takes an `on.error` clause as its action, and the clause runs on the action the moment came for (`goal/step/action/this.cs:215` hands it, `on.error.before.Catch(this, …)`). So the clause's own code does the rest, unchanged (`module/on/error.cs`): a failure whose key isn't `noaccess` is handed back as it is (`:59`) and the next event sees it; a `noaccess` runs `Request`, then the action again (`GoalFirst`, `:70-94`); a refusal or a 404 lets the retry fail with `noaccess` again, the refusal in that error's list (`Chain`, `:128-131`); the retry's own `noaccess` doesn't run the event again (`before.cs:64-65`, an event already running in this flow is passed by). The user's step names no retry. Where the event's kind (call or clause) is decided: next item.
+**The event retries (decision 62).** Today an app-wide error event runs only a goal call (`event/call/this.cs:61-63`, `EventNoGoalCall`): it has no key filter, and its answer is never the failure handed back, so it takes every failure (`event/on/before.cs:67`) and never runs the failed action again. `on.event` takes an `on.error` clause as its action, and the clause runs on the action the moment came for (`goal/step/action/this.cs:215` hands it, `on.error.before.Catch(this, …)`). So the clause's own code does the rest, unchanged (`module/on/error.cs`): a failure whose key isn't `noaccess` is handed back as it is (`:59`) and the next event sees it; a `noaccess` runs `Request`, then the action again (`GoalFirst`, `:70-94`); a refusal or a 404 lets the retry fail with `noaccess` again, the refusal in that error's list (`Chain`, `:128-131`); the retry's own `noaccess` doesn't run the event again (`before.cs:64-65`, an event already running in this flow is passed by). The user's step names no retry.
+
+**The held action answers which event runs it (decision 63).** An action is born its kind when its module registers it: a clause is `goal.step.action.clause.@this` (`module/this.cs:207-210`). So `on.event` asks the action, one virtual, and the clause overrides it; `on.event` has no `if`.
+
+```csharp
+// module/on/event.cs, Start (today :74-79, which always makes a call event): the held action answers
+return data.@this<global::app.@event.@this>.From(await When.Use(when => Action.Use(action => Sub.Use(async sub =>
+{
+    var @event = await Context.Actor!.@event.Add(action.Event(item, moment.Name, when.Value, __action!, Context.Actor!, sub.Value));
+    return (data.@this)Context.Ok<global::app.@event.@this>(@event);
+}))));
+
+// goal/step/action/this.cs, NEW virtual: the event that runs this action on item's moment, bound by the on.event action
+// `action`; a goal call is a call event, as today (event/call/this.cs:16)
+internal virtual global::app.@event.@this Event(global::app.type.item.@this item, string name, global::app.@event.When when,
+    global::app.goal.step.action.@this action, global::app.actor.@this actor, global::app.@event.Sub sub)
+    => new global::app.@event.call.@this(item, name, when, action, actor, sub);
+
+// goal/step/action/clause/this.cs, NEW override: a clause event made through its handler (IClause), as Attach makes
+// a step's own (:24); it runs the clause on the action the moment hands it (goal/step/action/this.cs:215)
+internal override global::app.@event.@this Event(global::app.type.item.@this item, string name, global::app.@event.When when,
+    global::app.goal.step.action.@this action, global::app.actor.@this actor, global::app.@event.Sub sub)
+    => /* this clause's event over item's moment, held for actor, taken in by a sub app as sub says */;
+```
+
+Today's clause event holds the one action it follows (`event/clause/this.cs:11`, `_action`) and fires on it (`:33`). The moment already hands that action as its item (`goal/step/action/this.cs:214-215`), so the coder makes it fire on the action the moment hands it, typed, with no cast and no `is`: one clause event then serves a step's own `on error` and the app-wide one.
 
 ## Stage 6 — a value says who signed it (decision 34)
 
