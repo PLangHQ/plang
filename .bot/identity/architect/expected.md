@@ -320,7 +320,16 @@ Whatever holds the old one keeps it: a signature keeps the identity that signed 
 
 The first identity is the default (decision 78): `create identity alice` on a fresh app makes alice the one the app signs as, holding her key before her row is saved, as a first run's identity does (42). No 'default' is made beside her.
 
-On the first run, the key is made inside that load, and the System's identity holds it before its settings row is saved. So when that row is signed, the key is already on the same object. The handoff `System.Identity = identity` (`Default.cs:341,345`, read at `origin/code.cs:67`) goes (stage 2).
+On the first run, the key is made inside that load, and the System's identity holds it before its settings row is saved. So when that row is signed, the key is already on the same object. The identity takes it through one member (decision 79):
+
+```csharp
+// identity.cs, NEW: the selected identity becomes `made` and counts as loaded; the load (From) copies through it too
+internal void Take(Identity made) { /* name, public key, created, key; then _load = Task.FromResult<error?>(null) */ }
+
+// the identity code, a first run: the System's identity holds the made one before its rows are kept and stored
+context.App.actor.list.System.Identity!.Take(identity);
+// a failed save: context.App.actor.list.System.Identity = null (77), and its error is the answer, whole
+``` The handoff `System.Identity = identity` (`Default.cs:341,345`, read at `origin/code.cs:67`) goes (stage 2).
 
 ### 1e. The signer is handed the identity (decision 40)
 
