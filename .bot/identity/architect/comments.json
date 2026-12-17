@@ -45,6 +45,17 @@
       "drifted": true
     },
     {
+      "id": "87ef57c385",
+      "line": 61,
+      "text": "why are decomposing the answer? var answer = await code.Has(signature.Identity, Context);\nif (!answer.Success) return answer;\nif ((await answer.Value())!.Value) return null;\n\nwhy not return the answer? it is not the job of that specific code to know if it was success or not is it? does it care, it just asks the code implementation to give it some result",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T14:36:07",
+      "drifted": false
+    },
+    {
       "id": "022ec18cfc",
       "line": 72,
       "text": "really dont like variable names like _door, this makes for a bad code smell. I dont understand what you are doing here, but can explain why isn´t it public Identity? Identity { get; set; }. obp is all about I own my object at this execution point, Identity should just be identity. Wrapping identity into a door is smell",

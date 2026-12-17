@@ -56,35 +56,35 @@ if (await listed.Value() is not { } list) return listed;
 if (list.Items().Any(identity => identity.Made(signature))) return null;
 ```
 
-After:
+After. The identity code is a slot of the action, as `identity.list` declares it (`list.cs:12-13`), and Refusal returns its answer as it is:
 
 ```csharp
-var (code, error) = Context.App.Code.Get<global::app.module.identity.code.IIdentity>();
-if (code == null) return Context.Error(error!);
-// one of this app's identities signed it, an earlier default included: the identity code answers
-var answer = await code.Has(signature.Identity, Context);
-if (!answer.Success) return answer;
-if ((await answer.Value())!.Value) return null;
+[Code]
+public partial global::app.module.identity.code.IIdentity Identity { get; }
+
+// Refusal's last line: why the signer is none of this app's identities, or null when it is one
+return await Identity.Known(signature.Identity, Context);
 ```
 
 `signature.Identity` is an Identity from stage 6 on (decision 34).
 
-`PLang/app/module/identity/code/IIdentity.cs` and `Default.cs`, **NEW**:
+`PLang/app/module/identity/code/IIdentity.cs` and `Default.cs`, **NEW**. It answers as `Consent` does in the same file (`Default.cs:242-253`): null on a yes, else the answer:
 
 ```csharp
-/// <summary>Whether <paramref name="identity"/> is one of this app's own, archived ones excluded: each compares itself
-/// with it (1a). Rows that can't be read are the answer's error, never a no.</summary>
-public async Task<data.@this<global::app.type.item.@bool.@this>> Has(Identity identity, global::app.actor.context.@this context)
+/// <summary>Null when <paramref name="identity"/> is one of this app's own, archived ones excluded: each compares itself
+/// with it (1a). Else why not: the rows' own error when they can't be read, never a no.</summary>
+public async Task<data.@this?> Known(Identity identity, global::app.actor.context.@this context)
 {
-    var (list, error) = await LoadAll(context);
-    if (error != null) return context.Error<global::app.type.item.@bool.@this>(error);
-    foreach (var item in list!.Where(item => !item.IsArchived))
-        if (await item.Compare(identity, context) == global::app.data.Comparison.Equal) return /* yes */;
-    return /* no */;
+    var identities = await LoadAll(context);
+    if (await identities.Value() is not { } list) return identities;
+    foreach (var item in list.Items().Where(item => !item.IsArchived))
+        if (await item.Compare(identity, context) == global::app.data.Comparison.Equal) return null;
+    return context.Error(new global::app.error.@this(
+        "the signer is none of this app's identities: what it signed goes on only in the app that signed it", "IdentityUnknown", 403));
 }
 ```
 
-`IIdentity.cs` and `Default.cs` have 13 `IContext action` parameters that read only `.Context` (`GetOrCreateDefaultAsync` and `LoadAll` among them). Each becomes `global::app.actor.context.@this context`. Members that take a real action (`GetAsync(Get action)` with its `Name`, `CreateAsync(Create action)`, …) keep it.
+`LoadAll` (`Default.cs:279-283`) answers `data<list<Identity>>` in place of its tuple, as `ListAsync` does (`:222`), and its callers take that answer whole. `IIdentity.cs` and `Default.cs` have 13 `IContext action` parameters that read only `.Context` (`GetOrCreateDefaultAsync` and `LoadAll` among them). Each becomes `global::app.actor.context.@this context`. Members that take a real action (`GetAsync(Get action)` with its `Name`, `CreateAsync(Create action)`, …) keep it.
 
 ### 1c. The two variables are the actors' identities, with no fallback (decisions 8, 39)
 
@@ -184,13 +184,14 @@ internal override Identity? Identity(global::app.@this app) => null;
 ```csharp
 /// <summary>Loads this identity, once: the app's selected identity, its private key included, made on the app's first
 /// run. Every door it is read through (a compare, a write, a member, signing) loads it first; an identity made from its
-/// members (a text read as a key, a stored row, a request's signer) has nothing to load.</summary>
-internal async ValueTask<global::app.data.@this> Load(global::app.actor.context.@this context) { … }
+/// members (a text read as a key, a stored row, a request's signer) has nothing to load. Null once it is loaded, else
+/// why it couldn't be, as the identity code answered it.</summary>
+internal async ValueTask<global::app.data.@this?> Load(global::app.actor.context.@this context) { … }
 ```
 
 The local start (stage 3's `app.start`) sets `user.Identity = system.Identity`. Both actors then hold the same object, and nothing is read until something uses it. When `set default identity` changes the selection, the identity code has the System's identity load again. It is the same object, so a User holding it follows.
 
-On the first run, the key is made inside that load, and the System's identity holds it before its settings row is saved. So when that row is signed, the key is already on the same object. The handoff `System.Identity = identity` (`Default.cs:341,345`, read at `origin/code.cs:67`) goes. Stage 2 below is not yet rewritten for this.
+On the first run, the key is made inside that load, and the System's identity holds it before its settings row is saved. So when that row is signed, the key is already on the same object. The handoff `System.Identity = identity` (`Default.cs:341,345`, read at `origin/code.cs:67`) goes (stage 2).
 
 ### 1e. The signer is handed the identity (decision 40)
 
@@ -214,15 +215,15 @@ public virtual async Task<data.@this> SignAsync(sign action)
 After:
 
 ```csharp
-// sign.cs: the System's identity signs (decision 24), handed whole
+// sign.cs: the System's identity signs (decision 24), handed whole; the System's role always answers one (1d)
 public async Task<data.@this> Start() => await Signer.SignAsync(this, Context.App.actor.list.System.Identity!);
 
 // ISigning and Ed25519: signs with the identity it is handed; it never asks where a key is kept
 public virtual async Task<data.@this> SignAsync(sign action, Identity identity)
 {
-    // its first use loads it (1d): the private key is on it after this
-    if (await identity.Load(action.Context) is { Success: false } error) return error;
-    …
+    // its first use loads it (1d); why it couldn't is the answer as it is
+    if (await identity.Load(action.Context) is { } error) return error;
+    …   // :32-75 as today: the private key is opened only at NSec (Sign, :194)
 ```
 
 ### Names that change
@@ -232,8 +233,9 @@ public virtual async Task<data.@this> SignAsync(sign action, Identity identity)
 | `identity.cs`, `Order` | `other` | `item` | the base types it `item`: whatever meets the identity (37) |
 | `identity.cs`, `Create` | `raw` | `value` | a value of any kind |
 | `variable/list/system.cs` | `asker` | `context` | the reader's context (39) |
-| `snapshot/resume.cs` | `identities`, `missing` | `code`, `error` | the identity code, and the error |
-| `snapshot/resume.cs` | `signing`, `current`, `listed`, `list` | gone | `Has` answers (38) |
+| `snapshot/resume.cs` | `identities`, `missing` | the slot `Identity` | the identity code, a `[Code]` slot as in `identity.list` |
+| `snapshot/resume.cs` | `signing`, `current`, `listed`, `list` | gone | `Known` answers (38) |
+| `identity/code/Default.cs`, `LoadAll`'s callers | `items`, `err` | `identities` | its answer, taken whole |
 | `IIdentity.cs`, `Default.cs` | `IContext action` ×13 | `context` | they read only `.Context` (45) |
 | `signing/code/Ed25519.cs` | `provider`, `missing`, `identityResult` | gone | the identity is handed in (40) |
 
@@ -243,26 +245,7 @@ Today the store's `Current` (`identity/code/Default.cs:379-388`) answers the sto
 - the code origin answers `System.Identity`, the handoff the store itself set (`origin/code.cs:67`);
 - an actor origin answers `Identity ?? DefaultIdentity` (`actor/this.cs:234`). That is the parent actor's identity, whatever folder the sub app sits in.
 
-After, there is one answer: the store in the `.data` of the folder the app sits on. `origin.Identity` goes from the origin interface, from `origin/code.cs:67` and from `actor/this.cs:234`.
-
-```csharp
-// Default.cs, Current after: the stored default, else the one this make is storing now (its own row is signed with it
-// on the way in, and that signing asks here). Nothing else
-private async Task<data.@this<Identity>?> Current(IContext action)
-{
-    var (items, err) = await LoadAll(action);
-    if (err != null) return null;
-    if (items!.Find(i => i.IsDefault && !i.IsArchived) is { } row) return action.Context.Ok<Identity>(row);
-    if (items.Exists(i => !i.IsArchived)) return null;
-    return _identity.Value is { } identity ? action.Context.Ok<Identity>(identity) : null;
-}
-
-// NEW: the identity this flow is making, before its row is stored. It is the flow's, beside _inside (:357), never a
-// field: the provider is shared by every app, and a run never writes an object its app shares
-private readonly AsyncLocal<Identity?> _identity = new();
-```
-
-`Default.cs:341` becomes `_identity.Value = identity;` and `:345` becomes `_identity.Value = null;`.
+After, there is one answer: the store in the `.data` of the folder the app sits on. `origin.Identity` goes from the origin interface, from `origin/code.cs:67` and from `actor/this.cs:234`. The handoff goes too (`Default.cs:341,345`): on a first run the System's identity makes its key and holds it before its row is saved (1d), so nothing has to be handed over. `Current` answers the stored default and nothing else; it takes the context (45) and `LoadAll`'s answer whole, so rows that can't be read are its answer, never "no default".
 
 **A sub app on its parent's folder.** In production it already reads its parent's key, because it opens the same file (`actor/setting/this.cs:61`, `/.data/setting/data.sqlite` in its folder). While testing, each app's store is in memory (`:62`), so that sub app would make a key of its own. Three answers today come from the same ternary on the folder. Here they become one kind, decided where the folders are first compared, at the sub app's birth (`actor/this.cs:184`):
 
@@ -337,17 +320,22 @@ return await new global::app.goal.step.action.composed.@this(
 public partial class /* name open: C# refuses a class Start holding Start() */ : IContext
 {
     /// <summary>The app's folder: under the app the step runs in (actor/this.cs:184-196 refuses anything else).</summary>
-    public partial data.@this<global::app.type.item.path.@this>? Path { get; init; }
+    [IsNotNull]
+    public partial data.@this<global::app.type.item.path.@this> Path { get; init; }
     public partial data.@this<global::app.goal.@this>? Goal { get; init; }   // as goal.call's Name (module/goal/call.cs:18)
     public partial data.@this<global::app.type.item.dict.@this>? Setting { get; init; }
     public partial data.@this<global::app.type.item.dict.@this>? Variable { get; init; }
 
     public async Task<data.@this> Start()
     {
-        // the internal door (app/this.cs:326), with this app's System as the parent; NEW: the door takes the path whole
-        var app = new global::app.@this(await Path!.Value(), Context.App.actor.list.System);
-        // … Goal, Setting and Variable set on it, as Executor.Configure sets them today; then it runs (app/this.cs:492)
-        return await app.Start();
+        // the path is opened where the app is made from it; one that didn't resolve is the answer as it is
+        return await Path.Use(async path =>
+        {
+            // the internal door (app/this.cs:326), with this app's System as the parent; NEW: the door takes the path whole
+            var app = new global::app.@this(path, Context.App.actor.list.System);
+            // … Goal, Setting and Variable set on it, as Executor.Configure sets them today; then it runs (app/this.cs:492)
+            return await app.Start();
+        });
     }
 }
 ```
@@ -402,13 +390,19 @@ An app's accesses are kept the way identities are: a row in its System's setting
 // was signed by the app the place is in, whose own identity answers (decision 16)
 internal async Task<bool> Allows(global::app.type.item.path.@this place, Verb verb, global::app.actor.context.@this context)
 {
-    var identity = context.App.actor.list.System.DefaultIdentity;
-    var signer = context.App.App(place).actor.list.System.DefaultIdentity;
-    foreach (var access in await Accesses(context))          // Data<access>, each signed by who gave it
-        if (await (await access.Value())!.Allows(identity!, place, verb, context)
-            && access.Signature is { } signature && !(await signature.Expired(context)).Value
-            && await signer!.Compare(signature.Identity, context) == global::app.data.Comparison.Equal)
+    // this app's identity and the identity of the app the place is in: each its System's, loaded on its first use (1d)
+    var identity = context.App.actor.list.System.Identity!;
+    var signer = context.App.App(place).actor.list.System.Identity!;
+    // each a Data<access>: the access says to whom, where and what; its signature who gave it and until when. Both are
+    // used here, so both are opened here
+    foreach (var access in await Accesses(context))
+    {
+        if (access.Signature is not { } signature || await access.Value() is not { } item) continue;
+        if (await item.Allows(identity, place, verb, context)
+            && !(await signature.Expired(context)).Value
+            && await signer.Compare(signature.Identity, context) == global::app.data.Comparison.Equal)
             return true;
+    }
     return false;
 }
 ```
@@ -500,16 +494,21 @@ os/system/access/HandleNoAccess.goal   NEW: Ingi's sketch, runs in the app the p
 [Action("request")]
 public partial class Request : IContext
 {
-    public partial data.@this<global::app.type.item.path.@this>? Path { get; init; }
+    [IsNotNull]
+    public partial data.@this<global::app.type.item.path.@this> Path { get; init; }
     public partial data.@this<global::app.type.item.list.@this>? Verbs { get; init; }
 
     public async Task<data.@this> Start()
     {
-        var app = Context.App.App(await Path!.Value());
-        // NEW door, the coder's (no goal.call into another app's context exists today): app's
-        // /system/access/HandleNoAccess, run in app.actor.list.System.Context, handed the path, the verbs and this app's
-        // identity. Its answer is a signed access or its error
-        // … an error answers as it is; a signed access is added to this app's accesses (saved unless Session)
+        // the path is opened where the app it is in is found; one that didn't resolve is the answer as it is
+        return await Path.Use(async path =>
+        {
+            var app = Context.App.App(path);
+            // NEW door, the coder's (no goal.call into another app's context exists today): app's
+            // /system/access/HandleNoAccess, run in app.actor.list.System.Context, handed the path, the verbs (whole) and
+            // this app's identity. Its answer is a signed access or its error
+            // … an error answers as it is; a signed access is added to this app's accesses (saved unless Session)
+        });
     }
 }
 ```
