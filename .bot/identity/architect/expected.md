@@ -592,29 +592,43 @@ public sealed class access : global::app.type.item.@this
 
 `Match.Covers` replaces today's `PathMatches` switch on the match (`permission/this.cs:101`). Each match is its own kind (exact, glob) that answers whether it covers the place.
 
-An app's accesses are kept the way identities are: a row in its System's settings (`Default.cs:288-309`), read on its first ask. A session access is never saved, and the coder picks its layer. The gate reaches them through the access module's provider, as the actor reaches identities (`App.Code.Get<IIdentity>()`, `actor/this.cs:163`). The provider composes:
+An app's accesses are an access list type (decision 57), held by the access setting as the identities are (47): a row in its System's settings, read on its first ask. A session access is never saved, and the coder picks its layer. The list answers; the provider and the gate (4c, `access.check`) pass its answer on whole.
 
 ```csharp
-// the access module's provider: one of this app's accesses lets it, its signature is not past its expiry, and it
-// was signed by the app the place is in, whose own identity answers (decision 16)
-internal async Task<bool> Allows(global::app.type.item.path.@this place, Verb verb, global::app.actor.context.@this context)
+// PLang/app/module/access/type/list.cs, NEW: an app's accesses
+public sealed class list : global::app.type.item.list.@this<access>
 {
-    // this app's identity and the identity of the app the place is in: each its System's, loaded on its first use (1d)
-    var identity = context.App.actor.list.System.Identity!;
-    var signer = context.App.App(place).actor.list.System.Identity!;
-    // each a Data<access>: the access says to whom, where and what; its signature who gave it and until when. Both are
-    // used here, so both are opened here
-    foreach (var access in await Accesses(context))
+    /// <summary>Ok when one of these accesses lets this app <paramref name="verb"/> <paramref name="place"/>, signed by
+    /// the app the place is in and not past its expiry; else noaccess (decision 16).</summary>
+    internal async Task<data.@this> Check(global::app.type.item.path.@this place, Verb verb, global::app.actor.context.@this context)
     {
-        if (access.Signature is not { } signature || await access.Value() is not { } item) continue;
-        if (await item.Allows(identity, place, verb, context)
-            && !(await signature.Expired(context)).Value
-            && await signer.Compare(signature.Identity, context) == global::app.data.Comparison.Equal)
-            return true;
+        // this app's identity and the identity of the app the place is in: each its System's, loaded on its first use (1d)
+        var identity = context.App.actor.list.System.Identity!;
+        var signer = context.App.App(place).actor.list.System.Identity!;
+        // each element is a Data<access> (list/this.cs:307): the access says to whom, where and what; its signature who
+        // gave it and until when. Both are used here, so both are opened here
+        foreach (var access in Items(context))
+        {
+            if (access.Signature is not { } signature || await access.Value() is not { } item) continue;
+            if (await item.Allows(identity, place, verb, context)
+                && !(await signature.Expired(context)).Value
+                && await signer.Compare(signature.Identity, context) == global::app.data.Comparison.Equal)
+                return context.Ok();
+        }
+        return context.Error(new global::app.error.NoAccess(place, verb));
     }
-    return false;
+}
+
+// the access module's provider (IAccess): the slots are opened where they are used; a failed one is the answer as it is
+public async Task<data.@this> Check(data.@this<global::app.type.item.path.@this> path, data.@this</* the verb */> verb,
+    global::app.actor.context.@this context)
+{
+    var accesses = await List(context);
+    return await path.Use(place => verb.Use(v => accesses.Use(list => list.Check(place, v, context))));
 }
 ```
+
+`signature.Identity` is an `Identity` here, which stage 6 makes it; so stage 6 runs before this stage (decision 57).
 
 The signature's bytes are verified when the row is read, as a stored grant's are today (`filesystem-permission.md`, "Grant verification").
 
