@@ -7,6 +7,7 @@ Changes to the locked core, each Ingi's yes:
 - One birth method for `app` (3a, decision 50): the public constructor goes, and the one left takes the folder and the origin.
 - A channel list is born over its parent's (3d, decision 51), and the origin answers the channels under a new app's actors.
 - The module registry finds an action directly in `app.module` as module `app` (3c, decision 52).
+- The one door takes its folder as a file path, and `file.Combine` declares the file it returns (3a, decision 53).
 
 Nothing is added to `data`, `app`'s properties or the type system.
 
