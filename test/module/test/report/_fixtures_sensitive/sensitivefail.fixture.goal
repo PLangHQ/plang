@@ -1,9 +1,7 @@
 / Fails an assertion whose Actual is the decider's setting, holding a [Sensitive] key the
-/ fixture sets, with the app's identity captured in the Variables snapshot. The outer
-/ test verifies test.report masks the key as '****' before writing, and that the identity
-/ writes its public key and no private key.
+/ fixture sets. The outer test verifies test.report masks the key as '****' before writing.
+/ The key is read from secret.txt, so no step's text holds it.
 SensitiveFail
-/ the secret the report must never show
-- set %!llm.decider.setting.key% = 'fixture-secret-key-7f3a'
-- set %me% = %MyIdentity%
+- read file '/module/test/report/_fixtures_sensitive/secret.txt', write to %secret%
+- set %!llm.decider.setting.key% = %secret%
 - assert %!llm.decider.setting% equals 'will-not-match'

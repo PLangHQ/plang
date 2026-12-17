@@ -1,12 +1,170 @@
 {
   "name": "SensitiveFail",
-  "comment": "Fails an assertion where %MyIdentity% (which carries a [Sensitive] PrivateKey)\nis the Actual value. Drives Identity into both AssertionError.Actual and the\ncaptured Variables snapshot — the outer test verifies test.report masks the\nPrivateKey as '******' before writing. %MyIdentity% is a reserved DynamicData\nthat lazily get-or-creates the default identity, so the fixture is idempotent\nacross runs (no \"already exists\" error).",
+  "comment": "Fails an assertion whose Actual is the decider's setting, holding a [Sensitive] key the\nfixture sets. The outer test verifies test.report masks the key as '****' before writing.\nThe key is read from secret.txt, so no step's text holds it.",
   "step": [
     {
       "index": 0,
-      "text": "assert %MyIdentity% equals 'will-not-match'",
+      "text": "read file '/module/test/report/_fixtures_sensitive/secret.txt', write to %secret%",
       "line": {
-        "number": 8
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "read",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/module/test/report/_fixtures_sensitive/secret.txt"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%secret%",
+              "variable": [
+                {
+                  "text": "%secret%",
+                  "code": [
+                    {
+                      "variable": "secret"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": {
+                "name": "file"
+              }
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "set %!llm.decider.setting.key% = %secret%",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%!llm.decider.setting.key%",
+              "variable": [
+                {
+                  "text": "%!llm.decider.setting.key%",
+                  "code": [
+                    {
+                      "variable": "!llm"
+                    },
+                    {
+                      "property": "decider"
+                    },
+                    {
+                      "property": "setting"
+                    },
+                    {
+                      "property": "key"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%secret%",
+              "variable": [
+                {
+                  "text": "%secret%",
+                  "code": [
+                    {
+                      "variable": "secret"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 1 uses variable.set, which the decider was not sure of (0.89)"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %!llm.decider.setting% equals 'will-not-match'",
+      "line": {
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -26,13 +184,19 @@
                 "name": "item",
                 "template": "plang"
               },
-              "value": "%MyIdentity%",
+              "value": "%!llm.decider.setting%",
               "variable": [
                 {
-                  "text": "%MyIdentity%",
+                  "text": "%!llm.decider.setting%",
                   "code": [
                     {
-                      "variable": "MyIdentity"
+                      "variable": "!llm"
+                    },
+                    {
+                      "property": "decider"
+                    },
+                    {
+                      "property": "setting"
                     }
                   ]
                 }
@@ -43,9 +207,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/test/report/_fixtures_sensitive/sensitivefail.fixture.goal",
-  "prPath": "/module/test/report/_fixtures_sensitive/.build/sensitivefail.fixture.pr",
-  "hash": "e0bd94cb525644f9b2c74a36d317409a79f60ca81247c5c32bc7c7a54f8d9e93"
+  "file": "sensitivefail.fixture.goal",
+  "hash": "d2a362af843457d372f6e10116bf80178696e3ce7f45471bf6ce964011db2e3d"
 }

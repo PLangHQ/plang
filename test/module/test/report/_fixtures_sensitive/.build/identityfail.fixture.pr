@@ -1,0 +1,50 @@
+{
+  "name": "IdentityFail",
+  "comment": "Fails an assertion whose Actual is the app's identity, so the report writes it: its public\nkey, and no private key, which an identity never writes.",
+  "step": [
+    {
+      "index": 0,
+      "text": "assert %MyIdentity% equals 'will-not-match'",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "will-not-match"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%MyIdentity%",
+              "variable": [
+                {
+                  "text": "%MyIdentity%",
+                  "code": [
+                    {
+                      "variable": "MyIdentity"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "identityfail.fixture.goal",
+  "hash": "5212cd3e69202391b79e59ce09906003f2c195988209298e63ae377bdf364575"
+}
