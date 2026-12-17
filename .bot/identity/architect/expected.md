@@ -441,8 +441,8 @@ return await new global::app.goal.step.action.composed.@this(
 
 ```csharp
 /// <summary>Starts the app in Path as a sub app of the app the step runs in, with the command line's settings and
-/// variables, and runs its goal. Its actors' door is the local start: their identity is the app's own (decision 4),
-/// and the terminal is theirs. In plangOS the daemon's goal is this step.</summary>
+/// variables, and runs its goal. It is the local start: the app's User acts for the app's own identity (decisions 4,
+/// 41). In plangOS the daemon's goal is this step.</summary>
 [Action("start")]
 public partial class /* name open: C# refuses a class Start holding Start() */ : IContext
 {
@@ -458,8 +458,10 @@ public partial class /* name open: C# refuses a class Start holding Start() */ :
         // the path is opened where the app is made from it; one that didn't resolve is the answer as it is
         return await Path.Use(async path =>
         {
-            // the internal door (app/this.cs:326), with this app's System as the parent; NEW: the door takes the path whole
+            // the one door (3a), with this app's System as the parent; NEW: the door takes the path whole
             var app = new global::app.@this(path, Context.App.actor.list.System);
+            // the local start: the User acts for the app's identity, the System's own object; nothing is loaded here (1d)
+            app.actor.list.User.Identity = app.actor.list.System.Identity;
             // … Goal, Setting and Variable set on it, as Executor.Configure sets them today; then it runs (app/this.cs:492)
             return await app.Start();
         });
