@@ -10,6 +10,7 @@ Changes to the locked core, each Ingi's yes:
 - The one door takes its folder as a file path, and `file.Combine` declares the file it returns (3a, decision 53).
 - `on.event` takes an `on.error` clause as its action, so an app-wide error event filters, recovers and retries as a step's own `on error` does (stage 5, decision 62).
 - A NEW internal kind of path, the stores' (`path/file/store/this.cs`), which only plang's stores hold (4c, decision 71).
+- `Verb` moves to path, `path.Verb` (4c, decision 72).
 
 Nothing is added to `data`, `app`'s properties or the type system.
 
@@ -714,6 +715,25 @@ public partial class check : IContext
 ```
 
 `NoAccess` is **NEW** (key `noaccess`, 403, carrying the path and the verb), made by the provider. It replaces `PermissionDenied` as the gate's answer. The actor is gone from every line.
+
+**The verb is path's (decision 72).** The four verbs leave the permission type's file (`type/item/permission/this.cs:21-27`), which becomes the access type:
+
+```csharp
+// NEW type/item/path/Verb.cs: what a path is asked to do. The gate, the access type and NoAccess all use it
+public enum Verb { read, write, delete, execute, }
+```
+
+**The kept consent door takes the question only (decision 73).** Today `Ask(string question, Grant request, context, Func<bool, Task<data>> granted)` (`actor/permission/this.cs:69`) takes a grant only to put it in its denial, and both kept callers make a fake one (`identity/code/Default.cs:249`, `"identity:" + name`; `module/build/this.cs:63`) and ignore `granted`. After:
+
+```csharp
+// actor/permission/this.cs: the consent door alone. y is Ok; n, no answer, or nobody to answer is the denial
+public async Task<data.@this> Ask(global::app.type.item.text.@this question, actor.context.@this context)
+
+// error/PermissionDenied.cs: carries the question the actor said no to
+public PermissionDenied(global::app.type.item.text.@this question)
+```
+
+"a" goes: nothing is kept. `Consent`'s `verb` parameter and its request go.
 
 ### 4d. `give access` (`PLang/app/module/access/give.cs`, **NEW**)
 
