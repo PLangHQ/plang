@@ -743,14 +743,24 @@ os/system/event/NoAccess.goal          NEW: in every app (a sub app takes in its
 os/system/access/Request.goal          NEW: runs in the app that threw
 - request access to %!error.path%, %!error.verb%
 
-os/system/access/HandleNoAccess.goal   NEW: Ingi's sketch, runs in the app the path is in
-* ask system 'Can he have access....', write to %result%
-* if %result% == 'no' then throw no access
-* if %result% == 'yes', then give access to %data.path% for session
-* if %result% == 'a' then give access to %data.path% for ever
-* system: what period of time does user want, user: %result%, scheme: {days:number}, write to %llmresult%
-* give access to %path%, %llmresult.days%
+os/system/access/HandleNoAccess.goal   NEW: Ingi's sketch as plang (decision 64), runs in the app the path is in, as its System
+/ Another app (%identity%) was refused %verbs% on %path%, which is in this app. Asks the user; answers the signed
+/ access, or noaccess.
+HandleNoAccess
+- ask user 'An app asks to %verbs% %path%. y: for this run, a: always, n: no, or say for how long', write to %answer%
+- if %answer% is 'n', throw no access to %path%, %verbs%
+- if %answer% is 'y'
+    - give access to %identity%, %path%, %verbs% for session, write to %access%
+    - return %access%
+- if %answer% is 'a'
+    - give access to %identity%, %path%, %verbs%, write to %access%
+    - return %access%
+- system: how long does the user give, user: %answer%, scheme: {days: number}, write to %length%
+- give access to %identity%, %path%, %verbs%, expires in %length.days% days, write to %access%
+- return %access%
 ```
+
+Its parameters are the provider's `Request` (61): `%identity%`, the asking app's, public only; `%path%`; `%verbs%`. `give` names who the access is for (its `Identity` is `[IsNotNull]`, 59), the goal returns the signed access for the provider's `Add`, and the `y` and `a` branches end the goal, so the LLM is asked only for an answer in words.
 
 `request access` (`PLang/app/module/access/request.cs`, **NEW**):
 
