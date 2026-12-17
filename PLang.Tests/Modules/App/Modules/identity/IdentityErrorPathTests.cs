@@ -94,6 +94,54 @@ public class IdentityErrorPathTests
         await Assert.That((await identity.Key(context)).Error?.Key).IsEqualTo("IOError");
     }
 
+    // a hang is a failure, not a stalled run
+    private static readonly TimeSpan Hang = TimeSpan.FromSeconds(10);
+
+    // a fresh app whose first save fails: the first ask doesn't hang (its row is signed by the identity that took it), the
+    // save's error comes back whole, and the next ask tries again and makes the app's identity once the store saves
+    [Test]
+    public async Task AFreshApp_FirstSaveFails_DoesNotHang_TheErrorIsWhole_AndTheNextAskTriesAgain()
+    {
+        var store = SettingsStore(_app);
+        SwapDataSource(_app, new FailingSaveDataSource(store));
+        var context = _app.actor.list.User.Context;
+        var first = (global::app.module.identity.Identity)(await (await context.Variable.Get("MyIdentity")).Value())!;
+
+        var failed = await first.Key(context).AsTask().WaitAsync(Hang);
+
+        await Assert.That(failed.Error?.Key).IsEqualTo("IOError");
+        await Assert.That(failed.Error?.Message).Contains("Simulated save failure");
+        // the System dropped the identity that took the unsaved one: the next ask is a new one
+        await Assert.That(_app.actor.list.System.Identity).IsNotSameReferenceAs(first);
+
+        SwapDataSource(_app, store);
+        var next = (global::app.module.identity.Identity)(await (await context.Variable.Get("MyIdentity")).Value())!;
+        await (await next.Key(context).AsTask().WaitAsync(Hang)).IsSuccess();
+        var setting = await Ctx.Setting.Get<global::app.module.identity.setting.@this>();
+        await Assert.That(setting.Identity!.Items(Ctx).Select(r => ((global::app.module.identity.Identity)r.Peek()).PublicKey))
+            .IsEquivalentTo([next.PublicKey]);
+    }
+
+    // two first asks at once on a fresh app (the selected identity's load and the identity code's default) make one
+    // identity, and neither hangs
+    [Test]
+    public async Task AFreshApp_TwoParallelFirstAsks_MakeOneIdentity_AndDoNotHang()
+    {
+        var context = _app.actor.list.User.Context;
+        var selected = (global::app.module.identity.Identity)(await (await context.Variable.Get("MyIdentity")).Value())!;
+        var (code, _) = _app.Code.Get<global::app.module.identity.code.IIdentity>();
+
+        var loading = selected.Key(context).AsTask();
+        var asking = code!.Default(Ctx);
+        await Task.WhenAll(loading, asking).WaitAsync(Hang);
+
+        await (await loading).IsSuccess();
+        var answered = (global::app.module.identity.Identity)(await (await asking).Value())!;
+        await Assert.That(answered.PublicKey).IsEqualTo(selected.PublicKey);
+        var setting = await Ctx.Setting.Get<global::app.module.identity.setting.@this>();
+        await Assert.That(setting.Identity!.Count).IsEqualTo(1);
+    }
+
     // the app already holds its identity, "main": the first identity is the default, so what a test creates after it
     // is not
     private async Task Main()

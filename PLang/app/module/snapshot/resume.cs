@@ -60,12 +60,9 @@ public partial class resume : IContext
 
         var (identities, missing) = Context.App.Code.Get<global::app.module.identity.code.IIdentity>();
         if (identities == null) return Context.Error(missing!);
-        // the app's identities: the one it signs as now (a sub app's is who made it, stored nowhere of its own) and every
-        // other in use (a rotated default still opens what it signed); an archived one's snapshot goes on nowhere
+        // the app's identities in use: the one it signs as now, and every other (a rotated default still opens what it
+        // signed); an archived one's snapshot goes on nowhere
         var signer = global::app.module.identity.Identity.Create(signature.Identity, Context.App.type.list[typeof(global::app.module.identity.Identity)])!;
-        var signing = await identities.Default(Context);
-        if (await signing.Value() is not { } current) return signing;
-        if (await current.Compare(signer, Context) == global::app.data.Comparison.Equal) return null;
         var listed = await identities.List(Context);
         if (await listed.Value() is not { } list) return listed;
         if ((await list.Contains(signer, Context)).Value) return null;

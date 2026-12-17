@@ -54,10 +54,6 @@ internal interface @this
     /// Null when it takes none.</summary>
     System.Threading.Tasks.Task<global::app.data.@this?> Goal(global::app.type.item.path.@this source, global::app.@this app);
 
-    /// <summary>Who <paramref name="app"/> is while its store holds no identity: the code, none (its System makes one);
-    /// an actor, the actor's, loaded in the actor's own app. Null when none; an error when the actor's could not load.</summary>
-    System.Threading.Tasks.Task<global::app.data.@this<global::app.module.identity.Identity>?> Identity(global::app.@this app);
-
     /// <summary>A kind on a type below the app's layer: the code holds it on its own type; an actor refuses it — its
     /// app's type isn't the sub app's to change. The refusal; null when the kind is held.</summary>
     global::app.error.@this? Hold(global::app.type.kind.@this kind);

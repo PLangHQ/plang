@@ -1,49 +1,53 @@
-# identity — coder summary
+# identity: coder summary
 
-**Version:** v2 (stage 1 of `test/plan/identity/start.md`, after the codeanalyzer's v1 review and Ingi's 77/78)
+**Version:** v3 (stage 2). Stage 1 passed review at 29eed1f55.
 
 ## What this is
+Each app's key is in the store of the folder the app sits on (decision 49), with one answer: the identity code's
+`Default`, read from that folder's `.data`.
+- A sub app in its own folder has its own identity.
+- A sub app on its maker's folder opens the maker's `.data`, so it is the maker's identity.
+- A testing app's store is in memory, so a sub app of a testing maker has its own.
 
-Stage 1 of the identity plan: the Identity answers for itself. It compares by its public key, its private key is no
-written member (held in memory, kept in a key row of its own), an actor holds who it acts for (`%Identity%` has no
-fallback to the app), `%MyIdentity%` is the System's identity, and the app's identities are a list with the first the
-default and the archived ones inside.
+The `origin.Identity` fallback, a sub app signing with its maker's key, is gone.
 
-## What was done in v2
+## What was done
+- **`origin.Identity` removed:** from `PLang/app/origin/this.cs`, `origin/code.cs` and `actor/this.cs`.
+  `Default.First` reads only the app's own store.
+- **`snapshot/resume.cs`:** the maker comment is gone, and so is the separate signer-equals-`Default` check (the list
+  check holds the default).
+- **Decision 79:**
+  - `Identity.Take(made)`, in `module/identity/type/identity.cs`, takes a made identity's facts and key and marks it
+    loaded. `From` copies through it.
+  - `Default.Take` calls it before keeping the key and saving the rows, replacing the handoff
+    `System.Identity = identity`.
+  - A failed save sets `System.Identity = null` and answers the save's error.
+- **`Identity.Load`:** the first load is set atomically (CompareExchange; only the winner starts `From`), so a later
+  first ask can't replace what `Take` marked loaded.
+- **`Default.Key` fix:** stage 1 read the key row with `Peek() is text`. A row read from disk is an undecoded wire
+  value, so a restart, or a sub app on its maker's folder, answered `NoPrivateKey`. It now reads
+  `row.Value<text>()`.
+- **Tests rewritten for 49:**
+  - `SubAppFullPassProbeTests`: the D49 tests, plus the export and create tests.
+  - `SameRootSubAppProbeTests` Q1d.
+  - `SubNoneSnapshotProbeTests` (`SnapshotNotTheApps`).
+  - `ChildSystemTests`: now on the real identity code; the `TestIdentity` fake gives every app one identity.
+  - `Shared/Parent.cs` doc.
+- **New tests:**
+  - `D49_ASubInItsOwnFolder_HasItsOwnMyIdentity_ItsKeyInItsOwnData` (stage 2's test).
+  - `D49_AnAppMadeAgainOnItsFolder_ReadsItsKeyFromItsData`.
+  - `IdentityErrorPathTests.AFreshApp_FirstSaveFails_…`.
+  - `IdentityErrorPathTests.AFreshApp_TwoParallelFirstAsks_…`.
 
-- **77 — fixed once loaded** (`PLang/app/module/identity/type/identity.cs`): the selected identity (born
-  `selected: true` by the System role) holds no actor and no context. It loads once, on its first use through an async
-  door (`Key`, `Order`, `Write(IWriter)`, `Get(parent, key)`), asking the identity code's `Default` as the asker's app's
-  System; then it is fixed. A sync member read before it loaded throws `InvalidOperationException` (plang broken).
-- **A new selection drops it** (`code/Default.cs`): a new default, set default, the default renamed or archived set
-  `System.Identity = null`; the next ask answers a new one. Whoever held the old one keeps it.
-- **78 — the first identity is the default** (`Default.cs` `Take`): a create on a fresh app, or the make on first use,
-  becomes the System's identity, its key kept before its row (review #8), no 'default' beside it.
-- **Review #7:** identities compared by their own compare (`At`), never by reference.
-- **Review #4:** each system variable's name is a `const Called` in its class; `this[name]` and `Names` read it;
-  `Contains` asks `Names` and makes no variable.
-- **origin.Identity is async:** the actor origin loads its identity (and its key) in its own app, so a sub app never
-  loads its maker's identity in the sub's context. A sub app signs with its maker's key until stage 2, as before the
-  branch (the plang test runner's sub apps rely on it).
-- **Tests:** three new (set default, the first create, the selected identity's doors); the sub-app tests write the
-  identity in four views; the test signer gives each pair its own public key; the report-masking plang tests mask the
-  decider's key instead of the removed `privateKey`.
-
-## Still open
-
-- The three changed/new plang goals are unbuilt: no store in the workspace holds the decider's key (checked by row
-  name only). Waiting on the architect.
+Next: the codeanalyzer reviews stage 2. Then stage 7.
 
 ## Code example
-
 ```csharp
-// identity.cs — one load, through an async door, with the asker's context
-internal async ValueTask<error?> Load(context context)
-{
-    if (!_selected) return null;
-    var load = _load ??= From(context);
-    var error = await load;
-    if (error != null) _load = null;
-    return error;
-}
+// Default.cs: a first run's identity is held before its row is signed and saved
+system.Identity!.Take(identity);
+var result = await Keep(context, identity);
+if (result.Success) result = await Store(context, setting, [identity], Archived(setting, context));
+if (result.Success) return context.Ok<Identity>(identity);
+system.Identity = null;
+return context.Error<Identity>(result.Error!);
 ```

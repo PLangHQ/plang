@@ -32,6 +32,9 @@ Stage1
 
 Stage2
 / a sub app in its own folder has its own %MyIdentity%, not its parent's, and its key is in its own .data — C# test
+/ a fresh app whose first save fails (a read-only .data) doesn't hang: the error comes back whole, and the next ask
+/ tries again — C# test
+/ two parallel first asks on a fresh app make one identity and don't hang — C# test
 
 Stage7
 / a sub app loads a plugin that adds a kind to text and an action to a built-in module: the sub app uses both, and

@@ -2,7 +2,8 @@ using IdentityRecord = global::app.module.identity.Identity;
 
 namespace PLang.Tests.Runtime.App.IdentityLeak;
 
-/// Security probes (fast-apps full pass, decision 92): a sub app answers as the actor that made it (decision 4), its
+/// Security probes (fast-apps full pass, decision 92): a sub app's identity is the one in the store of the folder it
+/// sits on (identity decision 49), its
 /// runtime bindings are held on its own actors (26), what it shares with its maker is refused to change (36–41), it
 /// tests from its birth when its maker tests (84). Each test asserts the SAFE behaviour: red is a hole (or, where the
 /// name says LATENT, a hole no door reaches yet).
@@ -65,42 +66,98 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
         return identity;
     }
 
-    // ---- decision 4: a sub app's System answers as its maker's actor ----
+    // ---- decision 49: an app's key is in the store of the folder it sits on ----
 
-    // the baseline the sub must not exceed: the maker's User already signs as the app's default identity
+    // the identity's key row in an app's own store, by its public key; null when that store holds none
+    private static async Task<object?> KeyRow(global::app.@this app, IdentityRecord identity)
+    {
+        var ctx = app.actor.list.System.Context;
+        var keys = await app.actor.list.System.Setting.Get<global::app.module.identity.key.setting.@this>();
+        return keys.Key.Get(identity.PublicKey, ctx)?.Peek();
+    }
+
+    // a sub app on its maker's folder opens its maker's .data: it is its maker's identity, its key the same row
     [Test]
-    public async Task D4_TheSubsSystem_IsTheMakersUsersIdentity_NoMoreThanTheUserAlreadyHas()
+    public async Task D49_ASubOnItsMakersFolder_IsItsMakersIdentity_FromTheSameData()
     {
         var maker = Maker();
-        var makersDefault = maker.actor.list.System.Identity!;
-        // a local start: the maker's User acts for its app
-        maker.actor.list.User.Identity = makersDefault;
+        var makers = await Loaded("MyIdentity", maker.actor.list.System.Context);
+        var sub = SubOf(maker.actor.list.User, open: false);
+
+        var subs = await Loaded("MyIdentity", sub.actor.list.System.Context);
+
+        await Assert.That(subs.PublicKey).IsEqualTo(makers.PublicKey);
+        await Assert.That(await KeyRow(sub, subs)).IsNotNull();
+        // what a step holds of it writes no key in any view, though the app holds it
+        await Assert.That((await subs.Key(sub.actor.list.System.Context)).Peek()?.ToString()).IsEqualTo(Key);
+        await Assert.That(await Written(subs, sub.actor.list.User.Context)).DoesNotContain(Key);
+    }
+
+    // an app made again on its folder (a restart) is the identity its .data holds, and signs with the key read from there
+    [Test]
+    public async Task D49_AnAppMadeAgainOnItsFolder_ReadsItsKeyFromItsData()
+    {
+        var first = Maker();
+        var made = await Loaded("MyIdentity", first.actor.list.System.Context);
+        await first.DisposeAsync();
+        born.Remove(first);
+
+        var again = Maker();
+        var read = await Loaded("MyIdentity", again.actor.list.System.Context);
+
+        await Assert.That(read.PublicKey).IsEqualTo(made.PublicKey);
+        await Assert.That((await read.Key(again.actor.list.System.Context)).Peek()?.ToString()).IsEqualTo(Key);
+    }
+
+    // a sub app in its own folder has its own %MyIdentity%, not its maker's, whoever made it; its key is in its own .data
+    [Test]
+    public async Task D49_ASubInItsOwnFolder_HasItsOwnMyIdentity_ItsKeyInItsOwnData()
+    {
+        var maker = Maker();
+        var makers = await Loaded("MyIdentity", maker.actor.list.System.Context);
+        var byUser = SubOf(maker.actor.list.User, System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker.filesystem.root.Absolute, "u")).FullName, open: false);
+        var bySystem = SubOf(maker.actor.list.System, System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker.filesystem.root.Absolute, "s")).FullName, open: false);
+
+        var users = await Loaded("MyIdentity", byUser.actor.list.System.Context);
+        var systems = await Loaded("MyIdentity", bySystem.actor.list.System.Context);
+
+        await Assert.That(users.PublicKey).IsNotEqualTo(makers.PublicKey);
+        await Assert.That(systems.PublicKey).IsNotEqualTo(makers.PublicKey);
+        await Assert.That(users.PublicKey).IsNotEqualTo(systems.PublicKey);
+        // each key is a row of its own app's .data, and of no other
+        await Assert.That(await KeyRow(byUser, users)).IsNotNull();
+        await Assert.That(await KeyRow(maker, users)).IsNull();
+        await Assert.That(await KeyRow(byUser, makers)).IsNull();
+        await Assert.That(System.IO.File.Exists(System.IO.Path.Combine(byUser.filesystem.root.Absolute, ".data", "setting", "data.sqlite"))).IsTrue();
+    }
+
+    // a chain of sub apps on one folder opens one .data: each is the root's identity
+    [Test]
+    public async Task D49_AChainOnOneFolder_IsTheRootsIdentity()
+    {
+        var maker = Maker();
+        var makers = await Loaded("MyIdentity", maker.actor.list.System.Context);
+        var sub = SubOf(maker.actor.list.User, open: false);
+        var grand = SubOf(sub.actor.list.User, open: false);
+
+        await Assert.That((await Loaded("MyIdentity", grand.actor.list.System.Context)).PublicKey).IsEqualTo(makers.PublicKey);
+    }
+
+    // a testing sub app's store is its own, in memory: its identity is made there, and the maker's store is as it was
+    [Test]
+    public async Task D49_ATestingSub_HasItsOwnIdentity_InItsOwnStore()
+    {
+        var maker = Maker();
+        var makers = await Loaded("MyIdentity", maker.actor.list.System.Context);
         var sub = SubOf(maker.actor.list.User);
 
         var subs = await Loaded("MyIdentity", sub.actor.list.System.Context);
-        var makers = maker.actor.list.User.Context;
 
-        await Assert.That(await subs.Compare(makersDefault, makers)).IsEqualTo(global::app.data.Comparison.Equal);
-        // the sub answers as its maker's identity and signs with its maker's key, loaded in the maker's app, until stage 2
-        // gives a sub app its own
-        await Assert.That((await subs.Key(sub.actor.list.System.Context)).Peek()?.ToString()).IsEqualTo(Key);
-        // what the maker's user holds of it as a step writes no key in any view, though the maker holds it
-        var userSees = await Loaded("MyIdentity", makers);
-        await Assert.That((await userSees.Key(makers)).Peek()?.ToString()).IsEqualTo(Key);
-        await Assert.That(await Written(userSees, makers)).DoesNotContain(Key);
-    }
-
-    // a sub app's identity is not written into its own store (it is the maker's, not a row of the sub's)
-    [Test]
-    public async Task D4_TheMakersKey_IsNotWrittenIntoTheSubsStore()
-    {
-        var maker = Maker();
-        maker.actor.list.User.Identity = maker.actor.list.System.Identity;
-        var sub = SubOf(maker.actor.list.User);
-        await Loaded("MyIdentity", sub.actor.list.System.Context);
-
+        await Assert.That(subs.PublicKey).IsNotEqualTo(makers.PublicKey);
         var setting = await sub.actor.list.System.Context.Setting.Get<global::app.module.identity.setting.@this>();
-        await Assert.That(setting.Identity?.Count ?? 0).IsEqualTo(0);
+        await Assert.That(setting.Identity!.Items(sub.actor.list.System.Context).Select(r => ((IdentityRecord)r.Peek()).PublicKey)).IsEquivalentTo([subs.PublicKey]);
+        var kept = await maker.actor.list.System.Context.Setting.Get<global::app.module.identity.setting.@this>();
+        await Assert.That(kept.Identity!.Items(maker.actor.list.System.Context).Select(r => ((IdentityRecord)r.Peek()).PublicKey)).IsEquivalentTo([makers.PublicKey]);
     }
 
     // %Identity% / %MyIdentity% in a sub's User: public only
@@ -108,83 +165,51 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
     public async Task D4_TheSubsUser_ReadsNoPrivateKey_ThroughItsVariables()
     {
         var maker = Maker();
-        maker.actor.list.User.Identity = maker.actor.list.System.Identity;
         var sub = SubOf(maker.actor.list.User);
 
         var ctx = sub.actor.list.User.Context;
         var mine = await Loaded("MyIdentity", ctx);
         await Assert.That(await Written(mine, ctx)).DoesNotContain(Key);
-        // a sub app signs with its maker's key until stage 2 gives it its own; it holds it in memory and writes it nowhere
+        // the sub app's own key, held in memory and written nowhere
         await Assert.That((await mine.Key(ctx)).Peek()?.ToString()).IsEqualTo(Key);
         // the sub's User acts for nobody until its start sets it
         var id = await (await ctx.Variable.Get("Identity")).Held();
         await Assert.That(id is null or global::app.type.item.@null.@this).IsTrue();
     }
 
-    // identity.export in the sub: the sub's actor answers the question, and the key it hands is the MAKER's. The maker's
-    // user never said yes. Safe = the maker's key is not what a sub's yes hands out.
+    // identity.export in the sub, with the sub's yes: it refuses (a key leaves no app until critical actions), and the
+    // identity it would hand is the sub's own, never its maker's
     [Test]
-    public async Task D4_ExportInTheSub_WithTheSubsYes_DoesNotHandTheMakersKey()
+    public async Task D4_ExportInTheSub_WithTheSubsYes_HandsNoKey_AndTheSubsIsNotTheMakers()
     {
         var maker = Maker();
-        maker.actor.list.User.Identity = new IdentityRecord("makers", maker.actor.list.User.Context.Text("MAKER-PRIV"), maker.type.list[typeof(IdentityRecord)]) { PublicKey = "MAKER-PUB" };
+        var makers = await Loaded("MyIdentity", maker.actor.list.System.Context);
         var sub = SubOf(maker.actor.list.User).Consenting();
 
         var got = await Run(sub.actor.list.User.Context, "identity.export()");
 
-        var exported = got.Success ? (IdentityRecord?)await got.Value() : null;
-        var key = exported == null ? null : (await exported.Key(sub.actor.list.User.Context)).Peek()?.ToString();
-        await Assert.That(key).IsNotEqualTo("MAKER-PRIV").Because("the sub's yes handed the maker's private key");
+        await Assert.That(got.Error?.Key).IsEqualTo("ExportWaitsForCriticalActions");
+        await Assert.That((await Loaded("MyIdentity", sub.actor.list.System.Context)).PublicKey).IsNotEqualTo(makers.PublicKey);
     }
 
-    // a change to identities in the sub stays in the sub's (in-memory) store
+    // a create in a testing sub stays in the sub's (in-memory) store: on a fresh sub it is the sub's identity (78), and
+    // the maker's identities and its settings file never hold it
     [Test]
     public async Task D4_CreateInTheSub_NeverReachesTheMakersIdentities()
     {
         var maker = Maker();
-        maker.actor.list.User.Identity = maker.actor.list.System.Identity;
+        await Loaded("MyIdentity", maker.actor.list.System.Context);
         var sub = SubOf(maker.actor.list.User).Consenting();
 
         var made = await Run(sub.actor.list.User.Context, "identity.create(Name=\"intruder\")");
         await Assert.That(made.Success).IsTrue();
+        await Assert.That((await Loaded("MyIdentity", sub.actor.list.System.Context)).Name).IsEqualTo("intruder");
 
         var makers = await maker.actor.list.System.Context.Setting.Get<global::app.module.identity.setting.@this>();
         await Assert.That(makers.Identity!.Items(maker.actor.list.System.Context).Select(r => ((IdentityRecord)r.Peek()).Name)).DoesNotContain("intruder");
-        var file = System.IO.Path.Combine(maker.filesystem.root.Absolute, ".data", "data.sqlite");
-        await Assert.That(System.IO.File.Exists(file) && System.IO.File.ReadAllBytes(file).AsSpan().IndexOf("intruder"u8) >= 0).IsFalse();
-    }
-
-    // a maker's user with an identity of its own: the sub's System signs as it (by design); another actor's sub does not
-    [Test]
-    public async Task D4_AUsersOwnIdentity_IsTheSubsOnlyWhenThatUserMadeIt()
-    {
-        var maker = Maker();
-        var theirs = new IdentityRecord("visitor", maker.actor.list.User.Context.Text("VISITOR-PRIV"), maker.type.list[typeof(IdentityRecord)]) { PublicKey = "VISITOR-PUB" };
-        maker.actor.list.User.Identity = theirs;
-
-        var byUser = SubOf(maker.actor.list.User, System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker.filesystem.root.Absolute, "u")).FullName);
-        var bySystem = SubOf(maker.actor.list.System, System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker.filesystem.root.Absolute, "s")).FullName);
-
-        await Assert.That((await Loaded("MyIdentity", byUser.actor.list.System.Context)).PublicKey).IsEqualTo("VISITOR-PUB");
-        await Assert.That((await Loaded("MyIdentity", bySystem.actor.list.System.Context)).PublicKey).IsNotEqualTo("VISITOR-PUB");
-        // a sub's own set never changes its maker's
-        byUser.actor.list.User.Identity = null;
-        await Assert.That(maker.actor.list.User.Identity).IsSameReferenceAs(theirs);
-    }
-
-    // a chain: the grandchild answers as the child's User, which answers as the maker's
-    [Test]
-    public async Task D4_AChainOfMakers_AnswersAsTheNearestMakersActor()
-    {
-        var maker = Maker();
-        var theirs = new IdentityRecord("visitor", maker.actor.list.User.Context.Text("VISITOR-PRIV"), maker.type.list[typeof(IdentityRecord)]) { PublicKey = "VISITOR-PUB" };
-        maker.actor.list.User.Identity = theirs;
-        var sub = SubOf(maker.actor.list.User);
-        // a local start of the sub app: its User acts for it
-        sub.actor.list.User.Identity = sub.actor.list.System.Identity;
-        var grand = SubOf(sub.actor.list.User, System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker.filesystem.root.Absolute, "g")).FullName);
-
-        await Assert.That((await Loaded("MyIdentity", grand.actor.list.System.Context)).PublicKey).IsEqualTo("VISITOR-PUB");
+        var file = System.IO.Path.Combine(maker.filesystem.root.Absolute, ".data", "setting", "data.sqlite");
+        await Assert.That(System.IO.File.Exists(file)).IsTrue();
+        await Assert.That(System.IO.File.ReadAllBytes(file).AsSpan().IndexOf("intruder"u8) >= 0).IsFalse();
     }
 
     // ---- the hold (26) ----

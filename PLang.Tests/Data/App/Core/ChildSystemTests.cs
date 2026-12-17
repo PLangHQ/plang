@@ -1,7 +1,7 @@
 namespace PLang.Tests.App.Core;
 
-/// <summary>An app made by an actor: its System is born from that actor — it answers as the caller's identity and
-/// stops when the caller stops — but it is its own actor, with its own memory, channels and settings.</summary>
+/// <summary>An app made by an actor: its System is born from that actor — it stops when the caller stops — but it is
+/// its own actor, with its own memory, channels and settings, and, in a folder of its own, its own identity.</summary>
 public class ChildSystemTests
 {
     private global::app.@this _parent = null!;
@@ -12,9 +12,8 @@ public class ChildSystemTests
     [Before(Test)]
     public void Setup()
     {
-        _parent = new global::app.@this("/parent", global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
-        // a local start: the caller acts for its app
-        Caller.Identity = _parent.actor.list.System.Identity;
+        // the real identity code (its keys stubbed): each app's identity comes from its own store
+        _parent = new global::app.@this("/parent", global::PLang.Tests.Parent.Actor).Testing().TestSigning();
         _child = new global::app.@this("/parent/child", Caller).Testing();
     }
 
@@ -26,15 +25,14 @@ public class ChildSystemTests
     }
 
     [Test]
-    public async Task AChildsSystem_HasItsCallersIdentity()
+    public async Task AChildInItsOwnFolder_HasItsOwnIdentity_NotItsCallers()
     {
-        // as `==` compares them: the values held, the identity driving its load
-        var callers = (await (await Caller.Context.Variable.Get("Identity")).Held())!;
-        var childs = (await (await System.Context.Variable.Get("Identity")).Held())!;
-        await Assert.That(await childs.Compare(callers, System.Context)).IsEqualTo(global::app.data.Comparison.Equal);
-        var mine = (await (await System.Context.Variable.Get("MyIdentity")).Held())!;
-        var callersMine = (await (await Caller.Context.Variable.Get("MyIdentity")).Held())!;
-        await Assert.That(await mine.Compare(callersMine, System.Context)).IsEqualTo(global::app.data.Comparison.Equal);
+        // each %MyIdentity% loaded in its own app, from the store of the folder it sits on
+        var callers = (global::app.module.identity.Identity)(await (await Caller.Context.Variable.Get("MyIdentity")).Held())!;
+        var childs = (global::app.module.identity.Identity)(await (await System.Context.Variable.Get("MyIdentity")).Held())!;
+        await Assert.That(await callers.Load(Caller.Context)).IsNull();
+        await Assert.That(await childs.Load(System.Context)).IsNull();
+        await Assert.That(childs.PublicKey).IsNotEqualTo(callers.PublicKey);
     }
 
     [Test]

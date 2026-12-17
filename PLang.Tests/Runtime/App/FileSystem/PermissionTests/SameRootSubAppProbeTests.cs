@@ -120,19 +120,20 @@ public class SameRootSubAppProbeTests : System.IAsyncDisposable
         await Assert.That(viaSub.Select(r => r.Item2).ToArray()).IsEquivalentTo(viaOwn.Select(r => r.Item2).ToArray());
     }
 
-    // decision 4: the sub app's System answers as its caller — does it read/sign with the maker's identity, not its own
+    // identity decision 49: an app's identity is in its own store. This maker tests (its store is in memory), so a sub app
+    // on its folder has a store of its own, in memory too: its own identity, never signing as the maker. (On disk, a sub
+    // app on its maker's folder opens the maker's .data: SubAppFullPassProbeTests.D49_ASubOnItsMakersFolder_….)
     [Test]
-    public async Task Q1d_TheSubAppsSystem_AnswersAsItsCallersIdentity_NotAnotherOne()
+    public async Task Q1d_ASubAppOfATestingMaker_OnItsFolder_SignsAsItsOwnIdentity_NotTheMakers()
     {
-        // a local start: the maker's User acts for its app
-        app.actor.list.User.Identity = app.actor.list.System.Identity;
         await using var sub = new global::app.@this(root, app.actor.list.User);
-        var makers = app.actor.list.System.Identity;
-        var subs = sub.actor.list.System.Identity;
-        await Assert.That(makers).IsNotNull();
-        await Assert.That(subs).IsNotNull();
-        // compared as `==` compares them, each loading on its first use
-        await Assert.That(await subs!.Compare(makers!, sub.actor.list.System.Context)).IsEqualTo(global::app.data.Comparison.Equal);
+        var makers = app.actor.list.System.Identity!;
+        var subs = sub.actor.list.System.Identity!;
+        // each loaded in its own app, from its own store
+        await Assert.That(await makers.Load(app.actor.list.System.Context)).IsNull();
+        await Assert.That(await subs.Load(sub.actor.list.System.Context)).IsNull();
+        await Assert.That(sub.Mode.Value).IsEqualTo(global::app.Mode.Test);
+        await Assert.That(subs.PublicKey).IsNotEqualTo(makers.PublicKey);
     }
 
     // ── Q2 the CopyTo / MoveTo ask path as a view's first touch ───────────────

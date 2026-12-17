@@ -182,6 +182,39 @@
         }
       ],
       "after": { "status": "PASS", "health": "plang 323 pass 0 fail 0 stale; C# only the baseline red; bench flat", "notes": "next: tester" }
+    },
+    {
+      "id": "5e2b9c41-7a3d-4f80-9d16-c84e0a2f7b53",
+      "bot": "coder",
+      "timestamp_start": "2026-12-17T22:10:00Z",
+      "timestamp_end": "2026-12-18T00:20:00Z",
+      "intent": "identity stage 2: each app's key is in its folder's store (49); the handoff replaced by Identity.Take (79)",
+      "before": { "assumptions": "stage 1 tip 29eed1f55 is the baseline", "risk": "removing the handoff deadlocks a first run's signed save" },
+      "plan": ".bot/identity/coder/v3/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/origin/this.cs", "PLang/app/origin/code.cs", "PLang/app/actor/this.cs", "PLang/app/module/snapshot/resume.cs"],
+          "type": "delete",
+          "category": "code",
+          "confidence": "high",
+          "context": "origin.Identity and the sub app's maker's-key stopgap removed"
+        },
+        {
+          "paths": ["PLang/app/module/identity/type/identity.cs", "PLang/app/module/identity/code/Default.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Identity.Take (79); Load's first task set atomically; Default.Key reads a stored key row as text"
+        },
+        {
+          "paths": ["PLang.Tests/Runtime/App/Identity/SubAppFullPassProbeTests.cs", "PLang.Tests/Runtime/App/FileSystem/PermissionTests/SameRootSubAppProbeTests.cs", "PLang.Tests/Runtime/App/Events/SubNoneSnapshotProbeTests.cs", "PLang.Tests/Data/App/Core/ChildSystemTests.cs", "PLang.Tests/Modules/App/Modules/identity/IdentityErrorPathTests.cs", "PLang.Tests/Shared/Parent.cs"],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "sub app tests rewritten for 49; stage 2's tests; the restart key read; the first save's failure and parallel first asks"
+        }
+      ],
+      "after": { "status": "done", "health": "C# only the baseline red; plang 323 pass 0 fail 0 stale", "notes": "next: codeanalyzer" }
     }
   ]
 }

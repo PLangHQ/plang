@@ -2,8 +2,9 @@ using Make = global::PLang.Tests.Shared.Make;
 
 namespace PLang.Tests.App.Events;
 
-// Security probe (event-action, item 3): an event bound with Sub=none must never reach a sub app. A sub app's identity is its maker's, so
-// a snapshot the maker took verifies in the sub app. Resumed there, does its saved Sub=none event bind onto the sub app's actor?
+// Security probe (event-action, item 3): an event bound with Sub=none must never reach a sub app. A sub app in a folder of its own has its
+// own identity, from its own .data, so a snapshot the maker took is signed by none of the sub app's identities. Resumed there, it is refused
+// before its saved Sub=none event can bind onto the sub app's actor.
 [NotInParallel]
 public class SubNoneSnapshotProbeTests
 {
@@ -39,8 +40,6 @@ public class SubNoneSnapshotProbeTests
     private async Task<(int before, int after, string? resumed)> Run(string sub)
     {
         await using var maker = new global::app.@this(_dir).Consenting();
-        // a local start: the maker's User acts for its app
-        maker.actor.list.User.Identity = maker.actor.list.System.Identity;
         var ctx = maker.actor.list.User.Context;
         var log = Make.Goal(ctx, "Log", Make.Step("set x", Make.Action(ctx, "variable", "set", Make.Param(ctx, "Name", "x", "variable"), ("Value", "1"))));
         maker.goal.list.Add(log);
@@ -63,8 +62,8 @@ public class SubNoneSnapshotProbeTests
         var (before, after, resumed) = await Run("none");
         await TestContext.Current!.OutputWriter.WriteLineAsync($"P8e Sub=none: sub events before resume={before} after={after} resume={resumed}");
         await Assert.That(before).IsEqualTo(0);
-        // the maker's snapshot is refused in the sub app, so it binds nothing there
-        await Assert.That(resumed).IsEqualTo("SnapshotAppMismatch");
+        // the maker's snapshot is signed by none of the sub app's identities: refused there, it binds nothing
+        await Assert.That(resumed).IsEqualTo("SnapshotNotTheApps");
         await Assert.That(after).IsEqualTo(0);
     }
 
@@ -75,7 +74,7 @@ public class SubNoneSnapshotProbeTests
         var (before, after, resumed) = await Run("inherit");
         await TestContext.Current!.OutputWriter.WriteLineAsync($"P8e Sub=inherit: sub events before resume={before} after={after} resume={resumed}");
         await Assert.That(before).IsEqualTo(1);
-        await Assert.That(resumed).IsEqualTo("SnapshotAppMismatch");
+        await Assert.That(resumed).IsEqualTo("SnapshotNotTheApps");
         await Assert.That(after).IsEqualTo(1);
     }
 }

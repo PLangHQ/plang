@@ -225,8 +225,8 @@ public sealed class Default : IIdentity
             "Exporting a private key waits for critical actions, which ask more than a yes before a key leaves the app; until then identity.export refuses.",
             "ExportWaitsForCriticalActions", 403)));
 
-    /// <summary>The identity the app signs as: the first in use; with none, who the app is as its origin answers (a sub
-    /// app's maker); else one made now, its key made and held by the System's identity before its row is saved.</summary>
+    /// <summary>The identity the app signs as: the first in use in the store of the folder the app sits on; with none, one
+    /// made now, its key made and held by the System's identity before its row is saved.</summary>
     async Task<data.@this<Identity>> IIdentity.Default(global::app.actor.context.@this context)
     {
         // what is there answers at once, nothing made
@@ -246,23 +246,26 @@ public sealed class Default : IIdentity
         });
     }
 
-    // The app takes its first identity: the System's from here, holding its key, so the rows saved now are signed by it;
-    // its key is kept before its row, so a failed save never leaves a default with no key. Not saved: not the app's.
+    // The app takes its first identity: the System's identity takes it, its key with it, so the rows saved now are signed
+    // by it; its key is kept before its row, so a failed save never leaves a default with no key. Not saved: the System
+    // drops the identity that took it, so the next ask loads again, and the save's error is the answer.
     private async Task<data.@this<Identity>> Take(global::app.actor.context.@this context, setting.@this setting, Identity identity)
     {
         var system = context.App.actor.list.System;
-        system.Identity = identity;
+        system.Identity!.Take(identity);
         var result = await Keep(context, identity);
         if (result.Success) result = await Store(context, setting, [identity], Archived(setting, context));
         if (result.Success) return context.Ok<Identity>(identity);
         system.Identity = null;
-        return data.@this<Identity>.From(result);
+        return context.Error<Identity>(result.Error!);
     }
 
     public async Task<data.@this<global::app.type.item.text.@this>> Key(Identity identity, global::app.actor.context.@this context)
     {
         var keys = await context.App.actor.list.System.Setting.Get<global::app.module.identity.key.setting.@this>();
-        return keys.Key.Get(identity.PublicKey, context)?.Peek() is global::app.type.item.text.@this key
+        // a row read from the store holds what it read until it is asked as text
+        var row = keys.Key.Get(identity.PublicKey, context);
+        return row != null && await row.Value<global::app.type.item.text.@this>() is { } key
             ? context.Ok(key)
             : context.Error<global::app.type.item.text.@this>(new ActionError(
                 $"The identity '{identity.Name}' ({identity.PublicKey}) has no private key in this app: it was kept before keys had a row of their own, or it is another app's. An old .data is deleted, and the app makes its identity again.",
@@ -297,14 +300,13 @@ public sealed class Default : IIdentity
             : context.Error<Identity>(new ActionError($"Identity '{name}' not found", "NotFound", 404));
     }
 
-    // The first identity in use, or who the app is as its origin answers when it holds none (a sub app's maker); null when
-    // there is none, or when the stored rows can't be read (the make reads them again and answers why).
+    // The first identity in use, from the store of the folder the app sits on; null when there is none, or when the stored
+    // rows can't be read (the make reads them again and answers why).
     private async Task<data.@this<Identity>?> First(global::app.actor.context.@this context)
     {
         var (setting, err) = await Setting(context);
         if (err != null) return null;
-        if (InUse(setting!, context) is [var first, ..]) return context.Ok<Identity>(first);
-        return await context.App.origin.Identity(context.App);
+        return InUse(setting!, context) is [var first, ..] ? context.Ok<Identity>(first) : null;
     }
 
     // The app's own identities are the system actor's: its identity setting, whichever actor asks. Its rows

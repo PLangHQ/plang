@@ -39,15 +39,23 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     internal async System.Threading.Tasks.ValueTask<global::app.error.@this?> Load(global::app.actor.context.@this context)
     {
         if (!_selected) return null;
-        var load = _load ??= From(context);
+        var load = _load;
+        if (load == null)
+        {
+            // one load: of two first asks at once, the one that sets it starts it and the other awaits it, so a load that
+            // started later never replaces the one a first run's Take marked loaded
+            var start = new System.Threading.Tasks.Task<System.Threading.Tasks.Task<global::app.error.@this?>>(() => From(context));
+            var started = start.Unwrap();
+            load = System.Threading.Interlocked.CompareExchange(ref _load, started, null) ?? started;
+            if (ReferenceEquals(load, started)) start.RunSynchronously();
+        }
         var error = await load;
         if (error != null) _load = null;
         return error;
     }
 
-    // what the app's selected identity is: the identity code's default, its facts taken once, and its key when the one
-    // loaded holds it (a first make's, or a sub app's maker's, loaded in the maker's app); else the key loads on its first
-    // ask from the asker's app's key row
+    // what the app's selected identity is: the identity code's default, taken; its key loads on its first ask from the
+    // asker's app's key row when the default doesn't hold it
     private async System.Threading.Tasks.Task<global::app.error.@this?> From(global::app.actor.context.@this context)
     {
         var (code, missing) = context.App.Code.Get<global::app.module.identity.code.IIdentity>();
@@ -55,11 +63,19 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         var answer = await code.Default(context.App.actor.list.System.Context);
         if (answer.Peek() is not Identity identity)
             return answer.Error ?? new global::app.error.@this("the app's identity could not be loaded", "IdentityUnloaded", 500);
-        _name = identity._name;
-        _publicKey = identity._publicKey;
-        _created = identity._created;
-        _key = identity._key;
+        Take(identity);
         return null;
+    }
+
+    /// <summary>This identity becomes <paramref name="made"/>: its facts and its key, and it is loaded from here. A first
+    /// run's identity is taken before its row is signed and saved, so the signing finds its key held.</summary>
+    internal void Take(Identity made)
+    {
+        _name = made._name;
+        _publicKey = made._publicKey;
+        _created = made._created;
+        _key = made._key;
+        _load = System.Threading.Tasks.Task.FromResult<global::app.error.@this?>(null);
     }
 
     // a fact of this identity: an unloaded selected identity read by a member that cannot load it is plang broken

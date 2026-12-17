@@ -80,7 +80,7 @@ The plang proof is `start.goal`: one goal per stage, each behaviour a comment wi
 
 **Stage 2**
 - [ ] `origin.Identity`: from the origin interface, `origin/code.cs:67` and `actor/this.cs:234`.
-- [ ] The handoff `System.Identity = identity` (`identity/code/Default.cs:341,345`): the System's identity makes its key and holds it before its row is saved (42).
+- [ ] The handoff `System.Identity = identity` (`identity/code/Default.cs:341,345`): the System's identity makes its key and holds it before its row is saved (42), through the identity's one NEW internal `Take(Identity made)`, which its load copies through too; a failed first save sets `System.Identity = null` and returns its error whole (79).
 - [ ] A sub app made by a User is no longer its caller (49): `PLang.Tests/Runtime/App/Identity/SubAppFullPassProbeTests.cs:136,153` and `…/FileSystem/PermissionTests/SameRootSubAppProbeTests.cs:128-129` are rewritten for it; the comment at `module/snapshot/resume.cs:63` ("a sub app's is who made it, stored nowhere of its own") goes.
 
 **Stage 7**

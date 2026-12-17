@@ -221,15 +221,6 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     async Task<global::app.data.@this?> global::app.origin.@this.Goal(global::app.type.item.path.@this source, global::app.@this app)
         => app.HasCode || !app.filesystem.root.Equals(App.filesystem.root) ? null : await App.goal.list.Load(source);
 
-    async Task<global::app.data.@this<Identity>?> global::app.origin.@this.Identity(global::app.@this app)
-    {
-        if (Identity is not { } identity) return null;
-        if (await identity.Load(Context) is { } unloaded) return Context.Error<Identity>(unloaded);
-        // the sub app signs as this actor until it holds an identity of its own: its key, loaded in this actor's app
-        await identity.Key(Context);
-        return Context.Ok<Identity>(identity);
-    }
-
     // a type of its app is not a sub app's to change, until sub apps own their code
     global::app.error.@this? global::app.origin.@this.Hold(global::app.type.kind.@this kind)
         => new($"'{kind.Name}' is a kind of {kind.Owner?.Name}, which this app shares with the app that made it: a sub app "
