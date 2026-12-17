@@ -1,6 +1,6 @@
 # identity
 
-Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–66 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp." This file says only what holds; the replaced decisions are the table at the top of the log.
+Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–68 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp." This file says only what holds; the replaced decisions are the table at the top of the log.
 
 ## Why
 
@@ -25,7 +25,7 @@ An actor holds its identity, set by whoever starts the run (41). Until one is se
 | a request | whoever signed it, else empty (8) |
 | a schedule | whoever set the schedule up (26) |
 
-`%Identity%` is `context.Actor.Identity`, `%MyIdentity%` the System's (39); each system variable is its own class (48). An Identity compares itself by its public key, exactly, with another identity or a text read as a key (5, 35–37). The app's identities are a list of their own type, held by the identity setting, the one the app signs as first; whether an identity is one of the app's is that list's `Contains` (47). Who signed a value is `%x!signature.identity%`, the signer's Identity, verified first; there is no other door (34, 66).
+`%Identity%` is `context.Actor.Identity`, `%MyIdentity%` the System's (39); each system variable is its own class (48). An Identity compares itself by its public key, exactly, with another identity or a text read as a key (5, 35–37). The app's identities are a list of their own type, held by the identity setting, the one the app signs as first, its archived ones its own `Archived` (47, 68). A settings row is the app's when one of them signed it, in use or archived; a snapshot resumes only when one in use signed it (67). Who signed a value is `%x!signature.identity%`, the signer's Identity, verified first; there is no other door (34, 66).
 
 **Access.** Access follows the app, never the actor (19).
 - In its own folder, `.data` included, an app needs no access (9, 20). It reads and runs what ships with plang, the os folder (32). A direct GET of `/.data/…` is the webserver's dot-folder rule, not access (20).
@@ -49,7 +49,7 @@ An app replaces either file with its own: `system/event/NoAccess.goal` changes w
 
 The expected code for each stage is in `expected.md`. That file is Ingi's, never the coder's. **The order is 1, 2, 3, 6, 4, 5**: 1 and 2 stand alone, 4 needs 3 (the tree needs a root) and 6 (it compares by the signature's Identity), and 5 needs 4.
 
-1. **The Identity answers for itself.** Identity compares itself by public key (`Order`); `Made` goes. The app's identities are a list of their own type; `IsDefault`, `IsArchived`, `Public()` go, and the identity code answers `List` and `Default`. Each system variable is its own class; `%Identity%` is the actor's Identity with no fallback, `%MyIdentity%` the System's. The actor holds its identity, its role answering until one is set; the System's loads itself on its first use. The signer is handed the identity.
+1. **The Identity answers for itself.** Identity compares itself by public key (`Order`); `Made` goes. The app's identities are a list of their own type, its archived ones inside it; `IsDefault`, `IsArchived`, `Public()` go, and the identity code answers `List` and `Default`. Each system variable is its own class; `%Identity%` is the actor's Identity with no fallback, `%MyIdentity%` the System's. The actor holds its identity, its role answering until one is set; the System's loads itself on its first use. The signer is handed the identity.
 2. **Each app's key is in its folder's store.** One answer, the identity code's `Default`, from the `.data` of the folder the app sits on. `origin.Identity` goes, and the handoff `System.Identity = identity` with it.
 3. **The root app and `app.start`.** `app` has one birth method; a root's stores are where its maker says. The disk takes its folders as paths and asks each where the OS lands for it. `Executor` makes the root at the OS root, with its stores in the user's app data folder, and runs `app.start` through the composed door; the command line's settings and variables are its parameters, the requested app's. A sub app's channels are a layer over its parent's. Tests make apps through `Parent.App(folder)` and one own-root helper.
 4. **Access by the app tree.** `App(path)` on the app and its origin. The access type with its exact and glob kinds, the access list, the provider's `Check`, `access.check` and `give access`. The gate: in the app's folder or reading and running the os folder, yes; else `access.check`'s answer. `noaccess` replaces `PermissionDenied` as the gate's answer. The per-actor grants, the roles' standing grants and the y/n/a question go.
@@ -69,7 +69,7 @@ The plang proof is `start.goal`: one goal per stage, each behaviour a comment wi
 - [ ] `actor/this.cs`: `DefaultIdentity` goes (39). **Stays:** `Identity { get; set; }`, now answered by the role until set (41, 46); the tests that set it stay.
 - [ ] `identity.cs`: `Made`, `IsDefault`, `IsArchived`, `Public()`; the identity reader's two flags (`serializer/Reader.cs:29-30`) (47).
 - [ ] `IIdentity.cs`, `Default.cs`: `LoadAll`, `Current`, `GetOrCreateDefaultAsync` → `List`, `Default`; every `…Async` name loses `Async`; an `IContext action` that reads only `.Context` → `context` (45, 47).
-- [ ] Both `IsOwn`s (`type/item/setting/this.cs:130-141`, `identity/setting/this.cs:21-28`) and resume (`snapshot/resume.cs:61-73`): each key-string compare → the identity list's `Contains` (47).
+- [ ] Both `IsOwn`s (`type/item/setting/this.cs:130-141`, `identity/setting/this.cs:21-28`) and resume (`snapshot/resume.cs:61-73`): each key-string compare → the identity list's `Contains`, the `IsOwn`s its `Archived` too (47, 67, 68).
 - [ ] `ISigning.cs`, `Ed25519.cs`: `SignAsync(action)` → `Sign(action, identity)`, its identity lookup gone; `VerifyAsync` → `Verify`; the two primitives leave the interface (40).
 
 **Stage 2**
@@ -125,7 +125,7 @@ The plang proof is `start.goal`: one goal per stage, each behaviour a comment wi
 
 ## Collision check
 
-Decisions 1–66 read against each other on 2026-12-17. Replaced: 3 by 19, 4's scheduled run by 26, 13 by 16, 15 by 14, 28 by 34, 38 by 47, and 32's last sentence by 62 (the table in `summary.md`). Earlier drafts this file no longer holds: the actor's identity as a door (41), a sub app on its parent's folder as a kind (49), `filesystem.machine` (50), `Request.goal` (65), and a signature's identity written as a bare key (66). This file says only what holds.
+Decisions 1–68 read against each other on 2026-12-17; 67 and 68 came out of this check (a row an archived identity signed). Replaced: 3 by 19, 4's scheduled run by 26, 13 by 16, 15 by 14, 28 by 34, 38 by 47, and 32's last sentence by 62 (the table in `summary.md`). Earlier drafts this file no longer holds: the actor's identity as a door (41), a sub app on its parent's folder as a kind (49), `filesystem.machine` (50), `Request.goal` (65), and a signature's identity written as a bare key (66). This file says only what holds.
 
 ## For the coder
 

@@ -21,6 +21,8 @@ Stage1
 / a step holding %MyIdentity% can't read or write out its private key — C# test
 / the System's identity is not read at the app's start: the first sign loads it, and a first run makes the key before
 / its row is saved, so the row is signed by it — C# test
+/ an identity archived after it signed a settings row: the row is still read; a snapshot it signed does not resume
+/ — C# test
 
 Stage2
 / a sub app in its own folder has its own %MyIdentity%, not its parent's, and its key is in its own .data — C# test

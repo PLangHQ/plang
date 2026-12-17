@@ -74,21 +74,23 @@ if (list.Items().Any(identity => identity.Made(signature))) return null;
 ```csharp
 /// <summary>The app's identities in use. The first is the one the app signs as: a first run makes it, and `set default
 /// identity` moves one to the front. Whether an identity is one of them is the list's own Contains
-/// (type/item/list/this.cs:807), each comparing itself (1a). An archived identity is not in it.</summary>
-public sealed class list : global::app.type.item.list.@this<Identity> { … }
+/// (type/item/list/this.cs:807), each comparing itself (1a). An archived identity is not in it: it is in Archived.</summary>
+public sealed class list : global::app.type.item.list.@this<Identity>
+{
+    /// <summary>The archived identities: out of use, kept so `unarchive identity` can bring one back. A settings row
+    /// one of them signed is still the app's; a snapshot one of them signed is not resumed (decisions 67, 68).</summary>
+    [Store] public global::app.type.item.list.@this<Identity> Archived { get; }
+    …
+}
 ```
 
-Its body holds the moves the identity actions make. Today `Default.cs` does them on a CLR `List` with the flags. `set default identity` moves one to the front. `archive identity` moves one from this list to the setting's `Archived`, and `unarchive identity` moves it back.
+Its body holds the moves the identity actions make. Today `Default.cs` does them on a CLR `List` with the flags. `set default identity` moves one to the front. `archive identity` moves one from this list to its `Archived`, and `unarchive identity` moves it back: both inside the one type (68). The identity code's `List` hands the list whole, its archived ones with it, so a custom provider answers both through one member.
 
 `PLang/app/module/identity/setting/this.cs` after:
 
 ```csharp
-/// <summary>The identities in use, the one the app signs as first.</summary>
+/// <summary>The identities in use, the one the app signs as first, and the archived ones (the list's Archived).</summary>
 [Out, Store] public global::app.module.identity./* the list */ Identity { get; set; }
-
-/// <summary>The archived identities: out of use, kept so `unarchive identity` can bring one back. A settings row one
-/// of them signed is still the app's; a snapshot one of them signed is not resumed (decision 67).</summary>
-[Store] public global::app.type.item.list.@this<global::app.module.identity.Identity> Archived { get; set; }
 ```
 
 Its `IsOwn` is below, with the base's.
@@ -128,21 +130,21 @@ return Context.Error(new global::app.error.@this(… "SnapshotNotTheApps", 403))
 … && !await setting.IsOwn(signature.Identity, _context)
 
 // type/item/setting/this.cs:130-141, the base: a row is the app's when the identity that signed it is one of the
-// app's. The identity code is reached through the composed door, as the signature reaches verify
-// (signature/this.cs:97-98): no Code.Get tuple. Its caller makes a setting and has no Data return
+// app's, in use or archived (67). The identity code is reached through the composed door, as the signature reaches
+// verify (signature/this.cs:97-98): no Code.Get tuple. Its caller makes a setting and has no Data return
 // (actor/setting/this.cs:366-382), so a list that can't be read is thrown whole
 internal virtual async System.Threading.Tasks.ValueTask<bool> IsOwn(Identity identity, global::app.actor.context.@this context)
 {
     var identities = await new global::app.goal.step.action.composed.@this(
         new global::app.module.identity.list(context), context).Start(context);
     if (await identities.Value</* the list */>() is not { } list) throw new global::app.error.AppException(identities.Error!);
-    return await list.Contains(context.Ok(identity));
+    return await list.Contains(context.Ok(identity)) || await list.Archived.Contains(context.Ok(identity));
 }
 
 // identity/setting/this.cs:21-28, the identity setting: its own row is signed by a key it brings, so it asks the
-// identities it holds
+// identities it holds, in use or archived (67)
 internal override async System.Threading.Tasks.ValueTask<bool> IsOwn(Identity identity, global::app.actor.context.@this context)
-    => await Identity.Contains(context.Ok(identity));
+    => await Identity.Contains(context.Ok(identity)) || await Identity.Archived.Contains(context.Ok(identity));
 ```
 
 `signature.Identity` is an Identity from stage 6 on (decision 34).
