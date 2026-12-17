@@ -41,7 +41,12 @@ protected override ValueTask<global::app.data.Comparison> Order(global::app.type
 
 `Made` (`identity.cs:56-57`) goes: `Order` is the one answer to "same key?".
 
-### 1b. Resume asks the identity code (decisions 38, 45)
+### 1b. The app's identities are a list, and the list answers (decisions 38, 45, 47)
+
+Today the identities are a `list<Identity>` in the identity setting (`identity/setting/this.cs:17`). Each one carries an `IsDefault` and an `IsArchived` flag (`identity.cs:37,40`), and every reader filters on them. Three members answer "did one of the app's identities sign this?", each by comparing key strings:
+- the setting base's `IsOwn` (`type/item/setting/this.cs:130-141`);
+- the identity setting's `IsOwn` (`identity/setting/this.cs:21-28`), which keeps archived ones in;
+- resume (`snapshot/resume.cs:61-73`, below).
 
 `PLang/app/module/snapshot/resume.cs:61-70` today:
 
@@ -56,35 +61,73 @@ if (await listed.Value() is not { } list) return listed;
 if (list.Items().Any(identity => identity.Made(signature))) return null;
 ```
 
-After. The identity code is a slot of the action, as `identity.list` declares it (`list.cs:12-13`), and Refusal returns its answer as it is:
+**The list, NEW** (the identity module's own type, beside `identity.cs`; its C# name is the coder's, because the `list` action holds `app.module.identity.list`):
+
+```csharp
+/// <summary>The app's identities in use. The first is the one the app signs as: a first run makes it, and `set default
+/// identity` moves one to the front. Whether an identity is one of them is the list's own Contains
+/// (type/item/list/this.cs:807), each comparing itself (1a). An archived identity is not in it.</summary>
+public sealed class list : global::app.type.item.list.@this<Identity> { … }
+```
+
+Its body holds the moves the identity actions make. Today `Default.cs` does them on a CLR `List` with the flags. `set default identity` moves one to the front. `archive identity` moves one from this list to the setting's `Archived`, and `unarchive identity` moves it back.
+
+`PLang/app/module/identity/setting/this.cs` after:
+
+```csharp
+/// <summary>The identities in use, the one the app signs as first.</summary>
+[Out, Store] public global::app.module.identity./* the list */ Identity { get; set; }
+
+/// <summary>The archived identities: out of use, kept so `unarchive identity` can bring one back. What one of them
+/// signed is not the app's.</summary>
+[Store] public global::app.type.item.list.@this<global::app.module.identity.Identity> Archived { get; set; }
+
+/// <summary>The identities' row is the app's when one of the identities in use signed it.</summary>
+internal override async System.Threading.Tasks.ValueTask<bool> IsOwn(global::app.type.item.signature.@this signature,
+    global::app.actor.context.@this context)
+    => await Identity.Contains(context.Ok(signature.Identity));
+```
+
+`IsDefault` and `IsArchived` go from `identity.cs` (:37, :40), from `Public()` and from the identity reader (`serializer/Reader.cs:29-30`). runtime2 has no release, so no stored row is moved.
+
+**The identity code** (`IIdentity.cs`, `Default.cs`). `LoadAll`, `Current` and `GetOrCreateDefaultAsync` go. Two members answer instead:
+
+```csharp
+/// <summary>The app's identities in use. `list identities` answers it too.</summary>
+Task<data.@this</* the list */>> List(global::app.actor.context.@this context);
+
+/// <summary>The identity the app signs as: the first of its identities, made on a first run. It is made once: of two
+/// first asks at once, the second finds what the first made (Change, Default.cs:362).</summary>
+Task<data.@this<Identity>> Default(global::app.actor.context.@this context);
+```
+
+`list identities` answers the list itself, with no copies made without the key: a step holds the identities as it holds `%MyIdentity%`, and it can't reach a key (decision 44). So `Public()` goes.
+
+**Resume** names the identity code as a slot, as the `list` action does (`list.cs:12-13`), and asks the list:
 
 ```csharp
 [Code]
 public partial global::app.module.identity.code.IIdentity Identity { get; }
 
-// Refusal's last line: why the signer is none of this app's identities, or null when it is one
-return await Identity.Known(signature.Identity, Context);
+// Refusal's last lines: the app's identities answer whether one of them signed it, each comparing itself (1a)
+var identities = await Identity.List(Context);
+if (await identities.Value() is not { } list) return identities;
+if (await list.Contains(Context.Ok(signature.Identity))) return null;
+return Context.Error(new global::app.error.@this(… "SnapshotNotTheApps", 403));   // as today, :71-73
+```
+
+The setting base's `IsOwn` (`type/item/setting/this.cs:130-141`) asks the same list. It has no Data return, so the list's error is thrown whole:
+
+```csharp
+var identities = await provider.List(context);
+if (await identities.Value() is not { } list) throw new global::app.error.AppException(identities.Error!);
+return await list.Contains(context.Ok(signature.Identity));
 ```
 
 `signature.Identity` is an Identity from stage 6 on (decision 34).
 
-`PLang/app/module/identity/code/IIdentity.cs` and `Default.cs`, **NEW**. It answers as `Consent` does in the same file (`Default.cs:242-253`): null on a yes, else the answer:
+Every other `IContext action` parameter in `IIdentity.cs` and `Default.cs` that reads only `.Context` becomes `global::app.actor.context.@this context` (decision 45). The members that take a real action (`Get(Get action)` with its `Name`, `Create(Create action)`, …) keep it. No member is named `…Async`.
 
-```csharp
-/// <summary>Null when <paramref name="identity"/> is one of this app's own, archived ones excluded: each compares itself
-/// with it (1a). Else why not: the rows' own error when they can't be read, never a no.</summary>
-public async Task<data.@this?> Known(Identity identity, global::app.actor.context.@this context)
-{
-    var identities = await LoadAll(context);
-    if (await identities.Value() is not { } list) return identities;
-    foreach (var item in list.Items().Where(item => !item.IsArchived))
-        if (await item.Compare(identity, context) == global::app.data.Comparison.Equal) return null;
-    return context.Error(new global::app.error.@this(
-        "the signer is none of this app's identities: what it signed goes on only in the app that signed it", "IdentityUnknown", 403));
-}
-```
-
-`LoadAll` (`Default.cs:279-283`) answers `data<list<Identity>>` in place of its tuple, as `ListAsync` does (`:222`), and its callers take that answer whole. `IIdentity.cs` and `Default.cs` have 13 `IContext action` parameters that read only `.Context` (`GetOrCreateDefaultAsync` and `LoadAll` among them). Each becomes `global::app.actor.context.@this context`. Members that take a real action (`GetAsync(Get action)` with its `Name`, `CreateAsync(Create action)`, …) keep it.
 
 ### 1c. The two variables are the actors' identities, with no fallback (decisions 8, 39)
 
@@ -182,8 +225,8 @@ internal override Identity? Identity(global::app.@this app) => null;
 `identity.cs`, **NEW**: the identity loads itself, once, through the identity code:
 
 ```csharp
-/// <summary>Loads this identity, once: the app's selected identity, its private key included, made on the app's first
-/// run. Every door it is read through (a compare, a write, a member, signing) loads it first; an identity made from its
+/// <summary>Loads this identity, once, from the identity code's Default (1b): the app's selected identity, its private key
+/// included, made on the app's first run. Every door it is read through (a compare, a write, a member, signing) loads it first; an identity made from its
 /// members (a text read as a key, a stored row, a request's signer) has nothing to load. Null once it is loaded, else
 /// why it couldn't be, as the identity code answered it.</summary>
 internal async ValueTask<global::app.data.@this?> Load(global::app.actor.context.@this context) { … }
@@ -235,10 +278,13 @@ public virtual async Task<data.@this> Sign(sign action, Identity identity)
 | `identity.cs`, `Order` | `other` | `item` | the base types it `item`: whatever meets the identity (37) |
 | `identity.cs`, `Create` | `raw` | `value` | a value of any kind |
 | `variable/list/system.cs` | `asker` | `context` | the reader's context (39) |
-| `snapshot/resume.cs` | `identities`, `missing` | the slot `Identity` | the identity code, a `[Code]` slot as in `identity.list` |
-| `snapshot/resume.cs` | `signing`, `current`, `listed`, `list` | gone | `Known` answers (38) |
-| `identity/code/Default.cs`, `LoadAll`'s callers | `items`, `err` | `identities` | its answer, taken whole |
-| `IIdentity.cs`, `Default.cs` | `IContext action` ×13 | `context` | they read only `.Context` (45) |
+| `snapshot/resume.cs` | `identities`, `missing` | the slot `Identity` | the identity code, a `[Code]` slot as in the `list` action |
+| `snapshot/resume.cs` | `signing`, `current`, `listed` | `identities`, `list` | the identity code's answer, and the list it holds (47) |
+| `IIdentity.cs`, `Default.cs` | `LoadAll`, `Current`, `GetOrCreateDefaultAsync` | `List`, `Default` | nouns for what they answer; the list holds the identities (47) |
+| `IIdentity.cs`, `Default.cs` | `GetAsync`, `CreateAsync`, … `ListAsync`, `ExportAsync` | `Get`, `Create`, … `List`, `Export` | no `Async` in a name |
+| `IIdentity.cs`, `Default.cs` | `IContext action` | `context` | they read only `.Context` (45) |
+| `identity.cs` | `IsDefault`, `IsArchived` | gone | the default is the list's first, an archived one is in `Archived` (47) |
+| `ISigning.cs`, `Ed25519.cs` | `SignAsync`, `VerifyAsync` | `Sign`, `Verify` | no `Async` in a name |
 | `signing/code/Ed25519.cs` | `provider`, `missing`, `identityResult` | gone | the identity is handed in (40) |
 
 ## Stage 2 — each app's key is in its folder's store (decision 25)

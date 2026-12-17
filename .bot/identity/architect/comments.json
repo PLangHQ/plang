@@ -53,7 +53,7 @@
       "status": "resolved",
       "parent_id": null,
       "ts": "2026-12-17T14:36:07",
-      "drifted": false
+      "drifted": true
     },
     {
       "id": "022ec18cfc",
@@ -72,10 +72,10 @@
       "text": "here is Known doing logic is should not be doing, why does Known need to know about IsArchived? what is list in 'foreach (var item in list.Items().Where(item => !item.IsArchived))'? and does this code always return null or error? not following. Also LoadAll, hmmm.... obp pattern says .list",
       "anchor": "```csharp",
       "author": "user",
-      "status": "open",
+      "status": "resolved",
       "parent_id": null,
       "ts": "2026-12-17T14:48:03",
-      "drifted": false
+      "drifted": true
     },
     {
       "id": "ecf647fc1f",
@@ -86,7 +86,7 @@
       "status": "open",
       "parent_id": null,
       "ts": "2026-12-17T14:49:20",
-      "drifted": false
+      "drifted": true
     },
     {
       "id": "96a3b33868",
@@ -94,7 +94,7 @@
       "text": "GetOrCreateDefaultAsync? What is the saying about noun+verbs in obp?",
       "anchor": "```csharp",
       "author": "user",
-      "status": "open",
+      "status": "resolved",
       "parent_id": null,
       "ts": "2026-12-17T14:49:54",
       "drifted": false
@@ -108,7 +108,7 @@
       "status": "resolved",
       "parent_id": null,
       "ts": "2026-12-17T14:50:47",
-      "drifted": false
+      "drifted": true
     }
   ]
 }
