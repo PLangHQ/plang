@@ -2,7 +2,11 @@
 
 The code we're going to write, for Ingi to see before any of it exists. "Today" is the code as it is, quoted by file:line; **NEW** is new. Names and placement are proposals, and the coder owns the implementation. Decision numbers are the log's (`summary.md`).
 
-Additions to the locked core: one, `App(place)` on the app and its origin (4a), which is Ingi's yes. Nothing is added to `data`, `app`'s properties or the type system.
+Changes to the locked core, each Ingi's yes:
+- `App(place)` on the app and its origin (4a).
+- One birth method for `app` (3a, decision 50): the public constructor goes, and the one left takes the folder and the origin.
+
+Nothing is added to `data`, `app`'s properties or the type system.
 
 ## Stage 1 — the Identity answers for itself
 
@@ -361,35 +365,55 @@ A sub app on its parent's folder opens the same file (`actor/setting/this.cs:61`
 
 ## Stage 3 — the root app and `app.start` (decisions 14, 21, 31)
 
-### 3a. The root's disk is the machine's (`origin/code.cs:31`)
+### 3a. One birth method; a root's stores are where its maker says (decisions 21, 50)
 
-The code is the root app's origin, and the origin makes the app's disk. So the one that knows it is the root makes the root's disk:
-
-```csharp
-// today
-public global::app.type.item.path.file.filesystem.@this Filesystem(string absolutePath) => new(absolutePath);
-// after: the root app's disk is the machine's
-public global::app.type.item.path.file.filesystem.@this Filesystem(string absolutePath) => new global::app.type.item.path.file.filesystem.machine(absolutePath);
-```
-
-`PLang/app/type/item/path/file/filesystem/machine.cs`, **NEW** (a kind, as the overlay already is through `protected @this(@this under)`, `filesystem/this.cs:26`):
+Today `app` has two constructors, one per origin (`app/this.cs:319-322`, `:326`):
 
 ```csharp
-/// <summary>The machine's disk, as the root app reads it: / is the OS root (decision 31), and its stores, the root key
-/// among them, are in the user's app data folder (decision 21), found on the first ask.</summary>
-internal sealed class machine : @this
-{
-    internal machine(string folder) : base(folder)
-        => _machine = new(() => Land(PathHelper.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "plang")));
-
-    // %LocalAppData% on Windows, ~/.local/share on Linux, ~/Library/Application Support on macOS: .NET answers each
-    private readonly Lazy<global::app.type.item.path.file.@this> _machine;
-    internal override global::app.type.item.path.file.@this store => _machine.Value;
-}
+// a root app, made by C# (the CLI, a test): its origin is the code
+public @this(string absolutePath, string? environment = null, Wiring wiring = Wiring.console)
+    : this(absolutePath, new global::app.origin.code(wiring), environment) { }
+// a sub app, made by a running app (snapshot resume, the test runner): its origin is the actor
+internal @this(string absolutePath, global::app.actor.@this actor) : this(absolutePath, actor, null) { }
 ```
 
-`store` (`filesystem/this.cs:38`) becomes `internal virtual`, and `Land` (`:41`) becomes `private protected`. Nothing else changes for the key. The root's settings live in its store (`<store>/setting/data.sqlite`), and its identity is read the first time the root signs.
+Every app's stores are in `<folder>/.data` (`filesystem/this.cs:22`). The root app at the OS root (decisions 14, 31) can't write `/.data`; its stores, the root key among them, are in the user's app data folder (decision 21). Only its maker, the Executor, knows that.
+
+After, one birth method for every app (pattern 10): its folder and its origin. It is today's private one (`:328`), made `internal` (the origin is internal; nothing outside PLang makes an app). `environment` goes with the public one: no caller passes it, and it is the app's setting (`%!app.setting.environment%`), given as any setting is.
+
+```csharp
+// app/this.cs: the one door
+internal @this(string absolutePath, global::app.origin.@this origin) { … }
+
+// origin/code.cs: a root app, made by C#: its stores are where its maker says
+internal code(Wiring wiring, string store) { … }
+public filesystem.@this Filesystem(string absolutePath) => new(absolutePath, _store);
+
+// actor/this.cs:184, a sub app's origin: its stores are in its own folder's .data, as today
+… new filesystem.@this(absolutePath, /* <absolutePath>/.data */)
+
+// filesystem/this.cs:18-23: the stores' folder is handed in at birth, never worked out here
+public @this(string folder, string store) { … _store = new(() => Land(store)); }
+```
+
+The callers say what they mean:
+
+```csharp
+// Executor: the machine's root at /, its stores in the user's app data folder (decision 21): %LocalAppData% on
+// Windows, ~/.local/share on Linux, ~/Library/Application Support on macOS, which .NET answers at the perimeter
+new global::app.@this("/", new global::app.origin.code(global::app.Wiring.none, /* <app data>/plang */));
+
+// snapshot resume, the test runner, app.start: a sub app, as today
+new global::app.@this(folder, context.Actor);
+```
+
+**Tests, through one wrapper.** Most test apps are already sub apps of the test process's root (`PLang.Tests/Shared/Parent.cs`, `new app(folder, Parent.Actor)`), and those calls don't change. `Parent` names its stores once. About 500 test lines make a root of their own (`new app("/app")`, `new app("/test", wiring: none)`, a temp folder). Each goes through one helper in `PLang.Tests/Shared/` (the coder names it) that hands `<folder>/.data`, so no test names a store:
+
+```csharp
+// PLang.Tests/Shared: a test's own root app; its stores are in its folder's .data, as every app's are
+public static global::app.@this Root(string folder, global::app.Wiring wiring = global::app.Wiring.console)
+    => new(folder, new global::app.origin.code(wiring, /* <folder>/.data */));
+```
 
 ### 3b. Executor (`PLang/Executor.cs:42-44`)
 
@@ -404,9 +428,8 @@ global::app.@this.WireDefaultConsoleChannels(app.actor.list.User);
 After:
 
 ```csharp
-// the machine's root app first (decision 14): the public constructor as today, at the OS root. Its origin is the code,
-// so its disk is the machine's (3a)
-var root = new global::app.@this("/", wiring: global::app.Wiring.none);
+// the machine's root app first (decision 14), at the OS root, its stores in app data (3a)
+var root = new global::app.@this("/", new global::app.origin.code(global::app.Wiring.none, /* <app data>/plang */));
 var context = root.actor.list.System.Context;
 // the requested app is started by the root through the one door, the step a plangOS daemon runs (3c). The command line
 // is parsed here, at the perimeter, as today; its settings and variables ride in as the action's parameters
