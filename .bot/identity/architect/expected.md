@@ -129,9 +129,9 @@ return await list.Contains(context.Ok(signature.Identity));
 Every other `IContext action` parameter in `IIdentity.cs` and `Default.cs` that reads only `.Context` becomes `global::app.actor.context.@this context` (decision 45). The members that take a real action (`Get(Get action)` with its `Name`, `Create(Create action)`, …) keep it. No member is named `…Async`.
 
 
-### 1c. The two variables are the actors' identities, with no fallback (decisions 8, 39)
+### 1c. Each system variable is its own kind; the two identity ones are the actors' identities, with no fallback (decisions 8, 39, 48)
 
-`PLang/app/type/item/variable/list/system.cs:15-29` today:
+`PLang/app/type/item/variable/list/system.cs:15-29` today: a static array of (name, maker) pairs, found by its row number (`:45-52`, `:73-78`):
 
 ```csharp
 private static readonly (string Name, System.Func<system, data.@this> Make)[] Table =
@@ -150,23 +150,63 @@ private static readonly (string Name, System.Func<system, data.@this> Make)[] Ta
 ];
 ```
 
-After (the whole table, since the file is touched):
+After, a folder `variable/list/system/`, with a file per variable (`obp-smells.md`, "folder per concept, file per variant"). There is no static, no table and no row number. Each variable's value is in its own class, handed to `DynamicData`'s constructor as it is today (`data/this.cs:964`), so nothing is added to `data`.
+
+`variable/list/system/now.cs`, `nowutc.cs`, `guid.cs`, `myidentity.cs`, `identity.cs`, and the two for `!app` and `!context`, **NEW** (the last two class names are the coder's, since `app` and `context` would shadow names in scope):
 
 ```csharp
-private static readonly (string Name, System.Func<system, data.@this> Make)[] Table =
-[
-    ("Now", system => new data.DynamicData("Now", context => context.Ok(DateTimeOffset.Now), system._context, system.Datetime)),
-    ("NowUtc", system => new data.DynamicData("NowUtc", context => context.Ok(DateTimeOffset.UtcNow), system._context, system.Datetime)),
-    ("GUID", system => new data.DynamicData("GUID", context => context.Ok(Guid.NewGuid()), system._context,
-        system._context.App.type.list[typeof(global::app.type.item.guid.@this)])),
-    // the app's identity: the System's, the one selected, whoever selected it
-    ("MyIdentity", system => new data.DynamicData("MyIdentity", context => context.Ok(context.App.actor.list.System.Identity), system._context)),
-    // who the reading actor acts for; none when nobody signed. Never the app's by default
-    ("Identity", system => new data.DynamicData("Identity", context => context.Ok(context.Actor.Identity), system._context)),
-    ("!app", system => new data.DynamicData("!app", context => context.Ok(system._context.App), system._context)),
-    ("!context", system => new data.DynamicData("!context", context => context.Ok(system._memory.Context), system._context)),
-];
+// a system variable is its own kind: its value is worked out each time it is read, in the reader's context
+internal sealed class now(global::app.type.item.variable.list.@this memory)
+    : data.DynamicData("Now", context => context.Ok(DateTimeOffset.Now), memory.Context,
+        memory.Context.App.type.list[typeof(global::app.type.item.datetime.@this)]);
+
+internal sealed class nowutc(global::app.type.item.variable.list.@this memory)
+    : data.DynamicData("NowUtc", context => context.Ok(DateTimeOffset.UtcNow), memory.Context,
+        memory.Context.App.type.list[typeof(global::app.type.item.datetime.@this)]);
+
+internal sealed class guid(global::app.type.item.variable.list.@this memory)
+    : data.DynamicData("GUID", context => context.Ok(Guid.NewGuid()), memory.Context,
+        memory.Context.App.type.list[typeof(global::app.type.item.guid.@this)]);
+
+// the app's identity: the System's, the one selected, whoever selected it
+internal sealed class myidentity(global::app.type.item.variable.list.@this memory)
+    : data.DynamicData("MyIdentity", context => context.Ok(context.App.actor.list.System.Identity), memory.Context);
+
+// who the reading actor acts for; none when nobody signed. Never the app's by default
+internal sealed class identity(global::app.type.item.variable.list.@this memory)
+    : data.DynamicData("Identity", context => context.Ok(context.Actor.Identity), memory.Context);
+
+// the app and the context this memory is, as the app's shortcuts (/system/shortcut/) read their reader's place
+… ("!app", context => context.Ok(memory.Context.App), memory.Context)
+… ("!context", context => context.Ok(memory.Context), memory.Context)
 ```
+
+`variable/list/system/this.cs`, the system variables under a memory, in place of `system.cs`:
+
+```csharp
+/// <summary>The system's variables under a memory: what a name the memory holds nothing for reads last. Each is made
+/// the first time it is asked for, and its value is worked out on each read. A name set in the memory shadows its
+/// system variable.</summary>
+internal sealed class @this(global::app.type.item.variable.list.@this memory)
+{
+    internal data.@this Now => _now ??= new now(memory);
+    internal data.@this NowUtc => _nowutc ??= new nowutc(memory);
+    internal data.@this GUID => _guid ??= new guid(memory);
+    internal data.@this MyIdentity => _myidentity ??= new myidentity(memory);
+    internal data.@this Identity => _identity ??= new identity(memory);
+    // … !app and !context the same way
+    private data.@this? _now, _nowutc, _guid, _myidentity, _identity;
+
+    /// <summary>The system variable <paramref name="name"/> names, whatever its case, made on this ask; null for any
+    /// other name. It compares the name with each variable's without making the others.</summary>
+    internal data.@this? this[string name] => …;
+
+    /// <summary>Every system variable, in the order they are read, each made as it is reached.</summary>
+    internal IEnumerable<data.@this> All { get { yield return Now; yield return NowUtc; … } }
+}
+```
+
+`Contains(name)` goes, because `this[name] is not null` answers it. `Names` goes too: a variable's name is its own (`All`). The variable list (`variable/list/this.cs:66, 306, 352, 378, 406`) asks the same through these members.
 
 `%MyIdentity%` is the System's own object, private key included (decision 40), but a step can't read or use the key (decision 44):
 - plang reaches only `[LlmBuilder]` members (`type/list/this.cs:362-387`), and `PrivateKey` isn't one;
@@ -278,6 +318,7 @@ public virtual async Task<data.@this> Sign(sign action, Identity identity)
 | `identity.cs`, `Order` | `other` | `item` | the base types it `item`: whatever meets the identity (37) |
 | `identity.cs`, `Create` | `raw` | `value` | a value of any kind |
 | `variable/list/system.cs` | `asker` | `context` | the reader's context (39) |
+| `variable/list/system.cs` | `Table`, `Row`, `_made`, `Contains`, `Names` | a class per variable, a member each, `this[name]`, `All` | no static, no table (48) |
 | `snapshot/resume.cs` | `identities`, `missing` | the slot `Identity` | the identity code, a `[Code]` slot as in the `list` action |
 | `snapshot/resume.cs` | `signing`, `current`, `listed` | `identities`, `list` | the identity code's answer, and the list it holds (47) |
 | `IIdentity.cs`, `Default.cs` | `LoadAll`, `Current`, `GetOrCreateDefaultAsync` | `List`, `Default` | nouns for what they answer; the list holds the identities (47) |
