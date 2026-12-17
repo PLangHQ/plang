@@ -289,7 +289,7 @@ internal override Identity? Identity(global::app.@this app) => new(app.type.list
 internal override Identity? Identity(global::app.@this app) => null;
 ```
 
-`identity.cs`, **NEW**: the identity loads itself, once, through the identity code, and nobody else calls the load. Each door it is read through (its key, a compare, a write) loads it first. An identity made from its members (a text read as a key, a stored row, a request's signer) has nothing to load:
+`identity.cs`, **NEW**: the identity loads itself, once, through the identity code, and nobody else calls the load. Each door it is read through (its key, a compare, its write, its navigation) is async and loads it first, with the asker's context: the identity code's `Default` is asked with `context.App.actor.list.System.Context`. It holds no actor and never blocks on async code. Once loaded it is fixed: it never loads again (decision 77). A sync member read before it loaded is plang broken, and throws. An identity made from its members (a text read as a key, a stored row, a request's signer) has nothing to load:
 
 ```csharp
 /// <summary>Its private key, for whoever signs with it, asked for where it is used. The System's identity loads itself
@@ -310,7 +310,15 @@ private global::app.type.item.text.@this? _key;
 
 The identity code keeps each key in a row of its own, beside the identity, read by the public key, and hands it over on that first ask. A first run makes the key and the identity holds it before either row is saved.
 
-The local start (stage 3's `app.start`) sets `user.Identity = system.Identity`. Both actors then hold the same object, and nothing is read until something uses it. When `set default identity` changes the selection, the identity code has the System's identity load again. It is the same object, so a User holding it follows.
+The local start (stage 3's `app.start`) sets `user.Identity = system.Identity`. Both actors then hold the same object, and nothing is read until something uses it. When the selection changes (`set default identity`, a new default, the default renamed; `Default.cs:74, :175, :216`), the identity code drops the System's identity, and the next ask answers a new one that loads the new selection (decision 77):
+
+```csharp
+context.App.actor.list.System.Identity = null;
+```
+
+Whatever holds the old one keeps it: a signature keeps the identity that signed it (66), and a User the start set keeps who it acts for, so after a `set default` mid-run `%Identity% is %MyIdentity%` is false until the next start.
+
+The first identity is the default (decision 78): `create identity alice` on a fresh app makes alice the one the app signs as, holding her key before her row is saved, as a first run's identity does (42). No 'default' is made beside her.
 
 On the first run, the key is made inside that load, and the System's identity holds it before its settings row is saved. So when that row is signed, the key is already on the same object. The handoff `System.Identity = identity` (`Default.cs:341,345`, read at `origin/code.cs:67`) goes (stage 2).
 

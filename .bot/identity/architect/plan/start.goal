@@ -25,6 +25,10 @@ Stage1
 / its row is saved, so the row is signed by it — C# test
 / an identity archived after it signed a settings row: the row is still read; a snapshot it signed does not resume
 / — C# test
+/ after `set default identity`, %MyIdentity% is the new one, and an identity held before (a User's) stays what it
+/ was — C# test
+/ `create identity alice` on a fresh app makes alice the identity the app signs as, and no other — C# test
+/ nothing holds an actor or blocks on async to load an identity: its first use through any door loads it — C# test
 
 Stage2
 / a sub app in its own folder has its own %MyIdentity%, not its parent's, and its key is in its own .data — C# test
