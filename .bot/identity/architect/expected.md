@@ -332,7 +332,19 @@ The local start (stage 3's `app.start`) sets `user.Identity = system.Identity`: 
 
 The first identity is the default (decision 78): `create identity alice` on a fresh app makes alice the one the app signs as, holding her key before her row is saved, as a first run's identity does (42). No 'default' is made beside her.
 
-On the first run, the identity code makes the identity holding its key and puts it in its rows in memory before they are saved. The save signs the rows: the signer asks the code again, inside the same make, and finds the made one in the rows, so nothing waits on itself (81). A failed save leaves the rows in memory as they were, and its error is the answer, whole. The handoff `System.Identity = identity` (`Default.cs:341,345`, read at `origin/code.cs:67`) goes (stage 2).
+The identity row signs itself (decision 82). A setting answers who signs its row, beside `IsOwn`, and the settings' `Save` signs with that answer before it stores the row, so the wire finds it signed and leaves it:
+
+```csharp
+// type/item/setting/this.cs, NEW: who signs a row of this setting; the app's identity, from the identity code
+internal virtual async ValueTask<data.@this<Identity>> Signer(global::app.actor.context.@this context) { … code.Default(…) … }
+
+// identity/setting/this.cs, NEW: its own first identity, on the copy being saved; a first run's holds its key from its make
+internal override async ValueTask<data.@this<Identity>> Signer(global::app.actor.context.@this context) { … Identity's first … }
+
+// actor/setting/this.cs, Save: the row is signed by the one its setting names, in the view the store writes, before it is stored
+```
+
+The identity code changes its own copy of the setting, never the one `Get` serves: the two lists copied too (`Build` shares a list option, `actor/setting/this.cs:395`), and a rename makes a renamed Identity. A failed save leaves memory as it was, and its error is the answer, whole. The handoff `System.Identity = identity` (`Default.cs:341,345`, read at `origin/code.cs:67`) goes (stage 2).
 
 ### 1e. The signer is handed the identity (decision 40)
 

@@ -1,6 +1,6 @@
 # identity
 
-Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–81 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp." This file says only what holds; the replaced decisions are the table at the top of the log.
+Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–82 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp." This file says only what holds; the replaced decisions are the table at the top of the log.
 
 ## Why
 
@@ -80,7 +80,7 @@ The plang proof is `start.goal`: one goal per stage, each behaviour a comment wi
 
 **Stage 2**
 - [ ] `origin.Identity`: from the origin interface, `origin/code.cs:67` and `actor/this.cs:234`.
-- [ ] The handoff `System.Identity = identity` (`identity/code/Default.cs:341,345`): on a first run the identity code puts the made identity, holding its key, in its rows in memory before they are saved, and the save's signing asks the code again inside the same make and finds it; a failed save leaves the rows in memory as they were, and its error is the answer, whole (81).
+- [ ] The handoff `System.Identity = identity` (`identity/code/Default.cs:341,345`): the identity row signs itself: a setting answers who signs its row (NEW internal virtual `Signer` beside `IsOwn`; the base the app's identity, the identity setting its own first identity), and the settings' `Save` signs every row with it, in the view the store writes, before `Store.Set`, so the wire skips it. The identity code changes its own copy, never the one `Get` serves: the two lists copied too, a rename making a renamed Identity. A failed save leaves memory as it was, and its error is the answer, whole (81, 82).
 - [ ] The placeholder (81): Identity's `selected` constructor, `_selected`, `_load`, `Load`, `From`, `Take`, `Fact`; the four `System.Identity = null` lines in `Default.cs`; `role/system.cs` answers the pointer, and the actor's `Identity` (with the roles' answer) holds an item of the identity type, the pointer or an identity, so no C# reads an identity's facts off a pointer; `sign.cs:31`, `this.Snapshot.cs:31` and `wire/kind/plang/this.cs:46` ask the identity code; `computed.Value` answers what its answer answers.
 - [ ] A sub app made by a User is no longer its caller (49): `PLang.Tests/Runtime/App/Identity/SubAppFullPassProbeTests.cs:136,153` and `…/FileSystem/PermissionTests/SameRootSubAppProbeTests.cs:128-129` are rewritten for it; the comment at `module/snapshot/resume.cs:63` ("a sub app's is who made it, stored nowhere of its own") goes.
 
