@@ -50,8 +50,10 @@ Stage6
 / breaks the signature — C# test
 
 Stage4
-/ a step writes and reads its own folder and .data, as the System and as the User, and nothing asks — plang test
+/ a step writes and reads its own folder, as the System and as the User, and nothing asks — plang test
 - call /plan/identity/OwnFolderNeedsNoAccess
+/ a step reading its own .data/system.sqlite by a file verb, as the System or the User, gets noaccess; the app's
+/ stores still open their files there — C# test (after stage 4 without 71, the read is a yes)
 / a read outside the app's folder, with no access held and no noaccess event, fails with noaccess and asks nobody
 - call /plan/identity/OutsideThrowsNoAccess
 / `check access to /x for write` answers noaccess, and ok once an access is given — plang test

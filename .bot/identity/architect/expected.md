@@ -9,6 +9,7 @@ Changes to the locked core, each Ingi's yes:
 - The module registry finds an action directly in `app.module` as module `app` (3c, decision 52).
 - The one door takes its folder as a file path, and `file.Combine` declares the file it returns (3a, decision 53).
 - `on.event` takes an `on.error` clause as its action, so an app-wide error event filters, recovers and retries as a step's own `on error` does (stage 5, decision 62).
+- A NEW internal kind of path, the stores' (`path/file/store/this.cs`), which only plang's stores hold (4c, decision 71).
 
 Nothing is added to `data`, `app`'s properties or the type system.
 
@@ -665,7 +666,8 @@ After:
 ```csharp
 private protected async Task<data.@this> Authorize(Verb verb, @this path, actor.context.@this context, bool named = false)
 {
-    // its own folder, .data included, whatever the actor; what ships with plang, read and run (decisions 9, 19, 20, 32)
+    // its own folder but not its stores, whatever the actor; what ships with plang, read and run (decisions 9, 19, 32,
+    // 71); a store's own file answers for itself
     if (path.Standing(verb, context.Filesystem)) return context.Ok();
     // what ships with plang naming its own path: trusted, as today (:44); left as it is (decision 56)
     if (named && AskedByOs(context)) return context.Ok();
@@ -676,11 +678,22 @@ private protected async Task<data.@this> Authorize(Verb verb, @this path, actor.
         new global::app.module.access.check(context) { Path = /* path */, Verb = /* verb */ }, context).Start(context);
 }
 
-// in the app's folder (.data included now), or the os folder to read and run: no actor, no grant
-internal bool Standing(Verb verb, file.filesystem.@this filesystem)
-    => IsUnder(filesystem.root).Value && !IsUnder(filesystem.os).Value
+// in the app's folder but not its stores (case-blind, IsStore :85), or the os folder to read and run: no actor, no grant
+internal virtual bool Standing(Verb verb, file.filesystem.@this filesystem)
+    => IsUnder(filesystem.root).Value && !IsUnder(filesystem.os).Value && !IsStore(filesystem)
        || IsUnder(filesystem.os).Value && verb is Verb.read or Verb.execute;
 ```
+
+**The stores' own kind of path (decision 71).** A step's file verbs treat `.data` as outside the app, so `read file %request.file%` in a web goal can't hand a caller `.data/system.sqlite` and the app's key in it: the read goes to `access.check`, noaccess, and the user is asked. plang's stores still open their files there (`store/sqlite/this.cs:104`), through a kind only they hold:
+
+```csharp
+// NEW path/file/store/this.cs: the stores' folder lands as this kind (filesystem/this.cs:22), and a path combined
+// from it stays this kind. filesystem.store is internal (:38), so only plang's stores ever hold one; a path a step
+// names is born a plain file
+internal override bool Standing(Verb verb, file.filesystem.@this filesystem) => true;
+```
+
+`App(path)` (4a) still answers the app whose folder holds `.data`: an access to it is that app's to give.
 
 `PLang/app/module/access/check.cs`, **NEW**: "check access to /x for write" answers ok or noaccess, so a plang program can ask before it writes.
 
