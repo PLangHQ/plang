@@ -28,12 +28,13 @@ public class ChildSystemTests
     [Test]
     public async Task AChildsSystem_HasItsCallersIdentity()
     {
-        var callers = await Caller.Context.Variable.GetValue("Identity");
-        await Assert.That(callers).IsNotNull();
-
-        await Assert.That((await System.Context.Variable.GetValue("Identity"))?.ToString()).IsEqualTo(callers!.ToString());
-        await Assert.That((await System.Context.Variable.GetValue("MyIdentity"))?.ToString())
-            .IsEqualTo((await Caller.Context.Variable.GetValue("MyIdentity"))?.ToString());
+        // as `==` compares them: the values held, the identity driving its load
+        var callers = (await (await Caller.Context.Variable.Get("Identity")).Held())!;
+        var childs = (await (await System.Context.Variable.Get("Identity")).Held())!;
+        await Assert.That(await childs.Compare(callers, System.Context)).IsEqualTo(global::app.data.Comparison.Equal);
+        var mine = (await (await System.Context.Variable.Get("MyIdentity")).Held())!;
+        var callersMine = (await (await Caller.Context.Variable.Get("MyIdentity")).Held())!;
+        await Assert.That(await mine.Compare(callersMine, System.Context)).IsEqualTo(global::app.data.Comparison.Equal);
     }
 
     [Test]

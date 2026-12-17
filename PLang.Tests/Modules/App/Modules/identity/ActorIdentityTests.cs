@@ -32,7 +32,8 @@ public class ActorIdentityTests : System.IAsyncDisposable
 
         await Assert.That(mine).IsNotNull();
         await Assert.That(identity is null or global::app.type.item.@null.@this).IsTrue();
-        await Assert.That(mine!.PublicKey.IndexOfAny(['+', '/', '='])).IsEqualTo(-1);
+        await Assert.That(await mine!.Load(_app.actor.list.System.Context)).IsNull();
+        await Assert.That(mine.PublicKey.IndexOfAny(['+', '/', '='])).IsEqualTo(-1);
     }
 
     [Test]
@@ -89,6 +90,8 @@ public class ActorIdentityTests : System.IAsyncDisposable
         var apps = await born.Context.Variable.Get("MyIdentity");
 
         await Assert.That((await identity.Value())?.ToString()).IsEqualTo("ab-c_d");
-        await Assert.That(((await apps.Value()) as Identity)?.PublicKey).IsEqualTo(mine!.PublicKey);
+        // the app's identity, whoever asks: the same, compared as `==` compares it
+        var theirs = (Identity)(await apps.Value())!;
+        await Assert.That(await theirs.Compare(mine!, born.Context)).IsEqualTo(global::app.data.Comparison.Equal);
     }
 }

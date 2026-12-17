@@ -349,7 +349,7 @@ public partial class @this
     {
         if (_context.call.Current is { } frame && frame.TryGet(name, out _))
             return true;
-        return _variables.ContainsKey(name) || _system[name] is not null || (Outer?.Contains(name) ?? false);
+        return _variables.ContainsKey(name) || _system.Names.Contains(name, Comparer) || (Outer?.Contains(name) ?? false);
     }
 
     /// <summary>
@@ -375,7 +375,7 @@ public partial class @this
         get
         {
             // the current call's, then this memory's own, then the system's under it
-            var names = (_context.call.Current?.Names ?? []).Concat(_variables.Keys).Concat(_system.All.Select(variable => variable.Name))
+            var names = (_context.call.Current?.Names ?? []).Concat(_variables.Keys).Concat(_system.Names)
                 .Where(n => !IsSystem(n))
                 .Distinct(StringComparer.OrdinalIgnoreCase);
             var variables = new global::app.type.item.list.@this<global::app.type.item.variable.@this>(

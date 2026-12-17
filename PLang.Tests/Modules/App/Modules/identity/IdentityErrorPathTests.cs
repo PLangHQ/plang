@@ -86,12 +86,21 @@ public class IdentityErrorPathTests
 
         // %MyIdentity% is the app's identity, loading itself on its first use: handing it over loads nothing, and a
         // first use whose make can't be saved is the save's error, never an identity nobody stored
-        var data = await _app.actor.list.User.Context.Variable.Get("MyIdentity");
+        var context = _app.actor.list.User.Context;
+        var data = await context.Variable.Get("MyIdentity");
         var identity = (global::app.module.identity.Identity)(await data.Value())!;
-        global::app.error.@this? error = null;
-        try { _ = identity.PublicKey; }
-        catch (global::app.error.AppException ex) { error = ex.Error; }
-        await Assert.That(error?.Key).IsEqualTo("IOError");
+        await Assert.That((await identity.Key(context)).Error?.Key).IsEqualTo("IOError");
+        // not stored: not the app's identity, so the next use asks again
+        await Assert.That((await identity.Key(context)).Error?.Key).IsEqualTo("IOError");
+    }
+
+    // the app already holds its identity, "main": the first identity is the default, so what a test creates after it
+    // is not
+    private async Task Main()
+    {
+        var create = new Create(Ctx) { Name = (global::app.type.item.text.@this)"main" };
+        await create.Attach(null, Ctx);
+        await (await create.Start()).IsSuccess();
     }
 
     // --- Handler save/remove failure paths ---
@@ -139,10 +148,10 @@ public class IdentityErrorPathTests
         // Create two identities: one default, one not
         var h1 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"old", Default = (global::app.type.item.@bool.@this)true };
         await h1.Attach(null, Ctx);
-        await h1.Start();
+        await (await h1.Start()).IsSuccess();
         var h2 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"new", Default = (global::app.type.item.@bool.@this)false };
         await h2.Attach(null, Ctx);
-        await h2.Start();
+        await (await h2.Start()).IsSuccess();
 
         // Swap to failing save — clearing old default fails
         SwapDataSource(_app, new FailingSaveDataSource(
@@ -160,7 +169,8 @@ public class IdentityErrorPathTests
     [Test]
     public async Task SetDefault_SaveNewDefaultFails_ReturnsError()
     {
-        // Create a single non-default identity (no existing defaults to clear)
+        // Create a non-default identity beside the app's own
+        await Main();
         var h = new Create(Ctx) { Name = (global::app.type.item.text.@this)"target", Default = (global::app.type.item.@bool.@this)false };
         await h.Attach(null, Ctx);
         await h.Start();
@@ -201,6 +211,7 @@ public class IdentityErrorPathTests
     [Test]
     public async Task Archive_SaveFails_ReturnsError()
     {
+        await Main();
         var h = new Create(Ctx) { Name = (global::app.type.item.text.@this)"toarchive", Default = (global::app.type.item.@bool.@this)false };
         await h.Attach(null, Ctx);
         await h.Start();
@@ -221,7 +232,8 @@ public class IdentityErrorPathTests
     [Test]
     public async Task Unarchive_SaveFails_ReturnsError()
     {
-        // Create and archive an identity
+        // Create and archive an identity beside the app's own
+        await Main();
         var h = new Create(Ctx) { Name = (global::app.type.item.text.@this)"tounarchive", Default = (global::app.type.item.@bool.@this)false };
         await h.Attach(null, Ctx);
         await h.Start();

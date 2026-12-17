@@ -131,7 +131,8 @@ public class SameRootSubAppProbeTests : System.IAsyncDisposable
         var subs = sub.actor.list.System.Identity;
         await Assert.That(makers).IsNotNull();
         await Assert.That(subs).IsNotNull();
-        await Assert.That(subs!.PublicKey).IsEqualTo(makers!.PublicKey);
+        // compared as `==` compares them, each loading on its first use
+        await Assert.That(await subs!.Compare(makers!, sub.actor.list.System.Context)).IsEqualTo(global::app.data.Comparison.Equal);
     }
 
     // ── Q2 the CopyTo / MoveTo ask path as a view's first touch ───────────────

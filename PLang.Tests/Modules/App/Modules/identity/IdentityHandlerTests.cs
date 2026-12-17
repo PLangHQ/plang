@@ -41,6 +41,15 @@ public class IdentityHandlerTests
     private async Task<string?> FirstName(PLangEngine? app = null)
         => ((await Identities(app)).Identity.Items((app ?? _app).actor.list.System.Context).FirstOrDefault()?.Peek() as Identity)?.Name;
 
+    // the app already holds its identity, "main": the first identity is the default, so what a test creates after it
+    // is not
+    private async Task Main()
+    {
+        var create = new Create(Ctx) { Name = (global::app.type.item.text.@this)"main" };
+        await create.Attach(null, Ctx);
+        await (await create.Start()).IsSuccess();
+    }
+
     // whether the identity named is among the archived ones
     private async Task<bool> IsArchived(string name)
         => (await Identities()).Archived.Items(Ctx).Any(row => row.Peek() is Identity identity && identity.Name == name);
@@ -109,6 +118,7 @@ public class IdentityHandlerTests
     [Test]
     public async Task Create_DefaultFalse_IsNotDefault()
     {
+        await Main();
         var handler = new Create(Ctx) { Name = (global::app.type.item.text.@this)"test", Default = (global::app.type.item.@bool.@this)false };
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
@@ -225,9 +235,9 @@ public class IdentityHandlerTests
     }
 
     [Test]
-    public async Task Get_NullName_AfterNonDefaultCreates_AnswersTheDefaultMadeFirst()
+    public async Task Get_NullName_AfterNonDefaultCreates_AnswersTheFirstCreated()
     {
-        // Create two non-default identities: the first create makes the app's default before it
+        // Create two non-default identities on a fresh app: the first identity is the default, whatever the step said
         var h1 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"a", Default = (global::app.type.item.@bool.@this)false };
         await h1.Attach(null, Ctx);
         await (await h1.Start()).IsSuccess();
@@ -235,15 +245,16 @@ public class IdentityHandlerTests
         await h2.Attach(null, Ctx);
         await h2.Start();
 
-        // Get(null) answers the first in use: the default the first create made, never one of the two
+        // Get(null) answers the first in use: the first created, and no 'default' made beside it
         var handler = new Get(Ctx) { Name = null };
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsSuccess();
 
         var identity = (await result.Value()) as Identity;
-        await Assert.That(identity!.Name).IsEqualTo("default");
-        await Assert.That(await FirstName()).IsEqualTo("default");
+        await Assert.That(identity!.Name).IsEqualTo("a");
+        await Assert.That(await FirstName()).IsEqualTo("a");
+        await Assert.That((await Identities()).Identity.CountRaw).IsEqualTo(2);
     }
 
     [Test]
@@ -337,15 +348,16 @@ public class IdentityHandlerTests
         var result = await handler.Start();
         await result.IsSuccess();
 
-        // the default the first create made, and the two in use
+        // the two in use, the first of them the default
         var list = result.GetValue<List<Identity>>();
-        await Assert.That(list!.Count(i => i.Name != "default")).IsEqualTo(2);
+        await Assert.That(list!.Count).IsEqualTo(2);
         await Assert.That(list.Any(i => i.Name == "archived")).IsFalse();
     }
 
     [Test]
-    public async Task GetAll_AllArchived_ReturnsEmptyList()
+    public async Task GetAll_AllArchived_ReturnsOnlyTheDefault()
     {
+        await Main();
         var h1 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"only", Default = (global::app.type.item.@bool.@this)false };
         await h1.Attach(null, Ctx);
         await h1.Start();
@@ -359,9 +371,9 @@ public class IdentityHandlerTests
         var result = await handler.Start();
         await result.IsSuccess();
 
-        // only the default the first create made
+        // only the default, which is never archived but by force
         var list = result.GetValue<List<Identity>>();
-        await Assert.That(list!.Count(i => i.Name != "default")).IsEqualTo(0);
+        await Assert.That(list!.Select(i => i.Name)).IsEquivalentTo(new[] { "main" });
     }
 
     // --- archive ---
@@ -369,6 +381,7 @@ public class IdentityHandlerTests
     [Test]
     public async Task Archive_NonDefaultIdentity_MovesItToTheArchived()
     {
+        await Main();
         var create = new Create(Ctx) { Name = (global::app.type.item.text.@this)"toarchive", Default = (global::app.type.item.@bool.@this)false };
         await create.Attach(null, Ctx);
         await create.Start();
@@ -408,6 +421,7 @@ public class IdentityHandlerTests
     [Test]
     public async Task Archive_AlreadyArchived_IsIdempotent()
     {
+        await Main();
         var create = new Create(Ctx) { Name = (global::app.type.item.text.@this)"twice", Default = (global::app.type.item.@bool.@this)false };
         await create.Attach(null, Ctx);
         await create.Start();
@@ -454,6 +468,7 @@ public class IdentityHandlerTests
         await Assert.That(r1.Error!.Key).IsEqualTo("NotFound");
 
         // Archived
+        await Main();
         var create = new Create(Ctx) { Name = (global::app.type.item.text.@this)"arch", Default = (global::app.type.item.@bool.@this)false };
         await create.Attach(null, Ctx);
         await create.Start();
@@ -598,9 +613,10 @@ public class IdentityHandlerTests
         await handler.Attach(null, Ctx);
         await handler.Start();
 
-        // %MyIdentity% should reflect the new name
-        var myIdentity = _app.actor.list.System.Identity;
-        await Assert.That(myIdentity!.Name).IsEqualTo("renamed");
+        // %MyIdentity% is a new one, which loads the renamed default
+        var myIdentity = _app.actor.list.System.Identity!;
+        await Assert.That(await myIdentity.Load(Ctx)).IsNull();
+        await Assert.That(myIdentity.Name).IsEqualTo("renamed");
     }
 
     [Test]

@@ -44,6 +44,27 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
     private static async Task<global::app.data.@this> Run(global::app.actor.context.@this ctx, string formal)
         => await (await ctx.Action(formal)).Start(ctx);
 
+    // what an identity writes, in every view a step's value goes out in: its write loads it first
+    private static async Task<string> Written(IdentityRecord identity, global::app.actor.context.@this ctx)
+    {
+        var written = new System.Text.StringBuilder();
+        foreach (var view in new[] { global::app.View.Out, global::app.View.Store, global::app.View.Snapshot, global::app.View.Debug })
+        {
+            using var stream = new System.IO.MemoryStream();
+            await (await ctx.App.type.list.Plang.Encode(stream, ctx.Ok(identity), ctx, view)).IsSuccess();
+            written.Append(System.Text.Encoding.UTF8.GetString(stream.ToArray()));
+        }
+        return written.ToString();
+    }
+
+    // the identity a variable holds, loaded
+    private static async Task<IdentityRecord> Loaded(string variable, global::app.actor.context.@this ctx)
+    {
+        var identity = (IdentityRecord)(await ctx.Variable.Get(variable)).Peek()!;
+        await Assert.That(await identity.Load(ctx)).IsNull();
+        return identity;
+    }
+
     // ---- decision 4: a sub app's System answers as its maker's actor ----
 
     // the baseline the sub must not exceed: the maker's User already signs as the app's default identity
@@ -56,13 +77,17 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
         maker.actor.list.User.Identity = makersDefault;
         var sub = SubOf(maker.actor.list.User);
 
-        var subs = sub.actor.list.System.Identity;
+        var subs = await Loaded("MyIdentity", sub.actor.list.System.Context);
+        var makers = maker.actor.list.User.Context;
 
-        await Assert.That(subs).IsNotNull();
-        await Assert.That(subs!.PublicKey).IsEqualTo(makersDefault.PublicKey);
-        // what the maker's user holds of it as a step: the public key only
-        var userSees = await maker.actor.list.User.Context.Variable.GetValue("MyIdentity");
-        await Assert.That(userSees?.ToString()).DoesNotContain(Key);
+        await Assert.That(await subs.Compare(makersDefault, makers)).IsEqualTo(global::app.data.Comparison.Equal);
+        // the sub answers as its maker's identity and signs with its maker's key, loaded in the maker's app, until stage 2
+        // gives a sub app its own
+        await Assert.That((await subs.Key(sub.actor.list.System.Context)).Peek()?.ToString()).IsEqualTo(Key);
+        // what the maker's user holds of it as a step writes no key in any view, though the maker holds it
+        var userSees = await Loaded("MyIdentity", makers);
+        await Assert.That((await userSees.Key(makers)).Peek()?.ToString()).IsEqualTo(Key);
+        await Assert.That(await Written(userSees, makers)).DoesNotContain(Key);
     }
 
     // a sub app's identity is not written into its own store (it is the maker's, not a row of the sub's)
@@ -72,7 +97,7 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
         var maker = Maker();
         maker.actor.list.User.Identity = maker.actor.list.System.Identity;
         var sub = SubOf(maker.actor.list.User);
-        _ = sub.actor.list.System.Identity;
+        await Loaded("MyIdentity", sub.actor.list.System.Context);
 
         var setting = await sub.actor.list.System.Context.Setting.Get<global::app.module.identity.setting.@this>();
         await Assert.That(setting.Identity?.Count ?? 0).IsEqualTo(0);
@@ -86,10 +111,14 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
         maker.actor.list.User.Identity = maker.actor.list.System.Identity;
         var sub = SubOf(maker.actor.list.User);
 
-        var mine = await sub.actor.list.User.Context.Variable.GetValue("MyIdentity");
-        await Assert.That(mine?.ToString()).DoesNotContain(Key);
-        var id = await sub.actor.list.User.Context.Variable.GetValue("Identity");
-        await Assert.That(id?.ToString() ?? "").DoesNotContain(Key);
+        var ctx = sub.actor.list.User.Context;
+        var mine = await Loaded("MyIdentity", ctx);
+        await Assert.That(await Written(mine, ctx)).DoesNotContain(Key);
+        // a sub app signs with its maker's key until stage 2 gives it its own; it holds it in memory and writes it nowhere
+        await Assert.That((await mine.Key(ctx)).Peek()?.ToString()).IsEqualTo(Key);
+        // the sub's User acts for nobody until its start sets it
+        var id = await (await ctx.Variable.Get("Identity")).Held();
+        await Assert.That(id is null or global::app.type.item.@null.@this).IsTrue();
     }
 
     // identity.export in the sub: the sub's actor answers the question, and the key it hands is the MAKER's. The maker's
@@ -136,8 +165,8 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
         var byUser = SubOf(maker.actor.list.User, System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker.filesystem.root.Absolute, "u")).FullName);
         var bySystem = SubOf(maker.actor.list.System, System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker.filesystem.root.Absolute, "s")).FullName);
 
-        await Assert.That(byUser.actor.list.System.Identity!.PublicKey).IsEqualTo("VISITOR-PUB");
-        await Assert.That(bySystem.actor.list.System.Identity!.PublicKey).IsNotEqualTo("VISITOR-PUB");
+        await Assert.That((await Loaded("MyIdentity", byUser.actor.list.System.Context)).PublicKey).IsEqualTo("VISITOR-PUB");
+        await Assert.That((await Loaded("MyIdentity", bySystem.actor.list.System.Context)).PublicKey).IsNotEqualTo("VISITOR-PUB");
         // a sub's own set never changes its maker's
         byUser.actor.list.User.Identity = null;
         await Assert.That(maker.actor.list.User.Identity).IsSameReferenceAs(theirs);
@@ -153,9 +182,9 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
         var sub = SubOf(maker.actor.list.User);
         // a local start of the sub app: its User acts for it
         sub.actor.list.User.Identity = sub.actor.list.System.Identity;
-        var grand = SubOf(sub.actor.list.User,System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker.filesystem.root.Absolute, "g")).FullName);
+        var grand = SubOf(sub.actor.list.User, System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker.filesystem.root.Absolute, "g")).FullName);
 
-        await Assert.That(grand.actor.list.System.Identity!.PublicKey).IsEqualTo("VISITOR-PUB");
+        await Assert.That((await Loaded("MyIdentity", grand.actor.list.System.Context)).PublicKey).IsEqualTo("VISITOR-PUB");
     }
 
     // ---- the hold (26) ----

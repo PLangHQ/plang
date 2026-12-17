@@ -22,44 +22,56 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         _key = key;
     }
 
-    /// <summary>The app's selected identity, <paramref name="actor"/>'s (the System's): born holding nothing, it loads
-    /// itself in its actor on its first use — the identity code's default — and again when the app selects another
-    /// (<see cref="Load"/>). Handing it over loads nothing.</summary>
-    internal Identity(global::app.type.@this type, global::app.actor.@this actor) : base(type) => _actor = actor;
+    /// <summary>The app's selected identity: born holding nothing, it loads itself once, on its first use through one of
+    /// its async doors (<see cref="Key"/>, a compare, a write, a member read by name), from the identity code's default as
+    /// the asker's app has it; from then on it is fixed. Handing it over loads nothing. <paramref name="selected"/> false
+    /// is an identity holding what it is from its birth.</summary>
+    internal Identity(global::app.type.@this type, bool selected) : base(type) => _selected = selected;
 
-    // the actor whose selected identity this is, which it loads itself in; null for any other identity, which is what
-    // it holds
-    private readonly global::app.actor.@this? _actor;
+    // the app's selected identity, which loads what it is; any other holds it from its birth
+    private readonly bool _selected;
 
-    // the identity the app's selected one loaded, null until its first use
-    private Identity? _stored;
+    // the selected identity's one load, null until its first use (and again after a load that failed)
+    private System.Threading.Tasks.Task<global::app.error.@this?>? _load;
 
-    // what this identity is: itself, or for the app's selected identity, the one it loaded
-    private Identity Stored => _actor == null ? this : _stored ??= Loaded();
-
-    // the identity code's default, loaded on first use. Sync over async: an identity's members answer synchronously.
-    private Identity Loaded()
+    /// <summary>Loads the app's selected identity once, in <paramref name="context"/>'s app: the identity code's default,
+    /// asked as the System. Null when loaded; else why it could not be. Any other identity is loaded already.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.error.@this?> Load(global::app.actor.context.@this context)
     {
-        var (code, missing) = _actor!.App.Code.Get<global::app.module.identity.code.IIdentity>();
-        if (code == null) throw new global::app.error.AppException(missing!);
-        var answer = code.Default(_actor.Context).GetAwaiter().GetResult();
-        // another app's selected identity (a sub app's maker's) is what it loaded
-        return (answer.Peek() as Identity)?.Stored ?? throw new global::app.error.AppException(answer.Error
-            ?? new global::app.error.@this("the app's identity could not be loaded", "IdentityUnloaded", 500));
+        if (!_selected) return null;
+        var load = _load ??= From(context);
+        var error = await load;
+        if (error != null) _load = null;
+        return error;
     }
 
-    /// <summary>The app's selected identity takes <paramref name="stored"/> as what it is; null loads it again on its next
-    /// use. Any other identity is what it holds, and takes nothing.</summary>
-    internal void Load(Identity? stored)
+    // what the app's selected identity is: the identity code's default, its facts taken once, and its key when the one
+    // loaded holds it (a first make's, or a sub app's maker's, loaded in the maker's app); else the key loads on its first
+    // ask from the asker's app's key row
+    private async System.Threading.Tasks.Task<global::app.error.@this?> From(global::app.actor.context.@this context)
     {
-        if (_actor != null) _stored = stored?.Stored;
+        var (code, missing) = context.App.Code.Get<global::app.module.identity.code.IIdentity>();
+        if (code == null) return missing;
+        var answer = await code.Default(context.App.actor.list.System.Context);
+        if (answer.Peek() is not Identity identity)
+            return answer.Error ?? new global::app.error.@this("the app's identity could not be loaded", "IdentityUnloaded", 500);
+        _name = identity._name;
+        _publicKey = identity._publicKey;
+        _created = identity._created;
+        _key = identity._key;
+        return null;
     }
+
+    // a fact of this identity: an unloaded selected identity read by a member that cannot load it is plang broken
+    private T Fact<T>(T value) => !_selected || _load is { IsCompletedSuccessfully: true, Result: null }
+        ? value
+        : throw new System.InvalidOperationException("the app's identity was read before it loaded: it loads through its async doors");
 
     /// <summary>Identity name (e.g., "default", "work").</summary>
     [LlmBuilder, Out, Store] public string Name
     {
-        get => Stored._name;
-        set => Stored._name = value;
+        get => Fact(_name);
+        set => _name = value;
     }
     private string _name = "Identity";
 
@@ -67,16 +79,16 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     /// segment, a URL part or a file name. A key in the standard alphabet reads in that form.</summary>
     [LlmBuilder, Out, Store] public string PublicKey
     {
-        get => Stored._publicKey;
-        set => Stored._publicKey = value.Replace('+', '-').Replace('/', '_').TrimEnd('=');
+        get => Fact(_publicKey);
+        set => _publicKey = value.Replace('+', '-').Replace('/', '_').TrimEnd('=');
     }
     private string _publicKey = "";
 
     /// <summary>When this identity was created (UTC).</summary>
     [LlmBuilder, Store] public DateTimeOffset Created
     {
-        get => Stored._created;
-        set => Stored._created = value;
+        get => Fact(_created);
+        set => _created = value;
     }
     private DateTimeOffset _created;
 
@@ -87,13 +99,24 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     /// key row (one stored before keys had their own, or another app's) answers an error naming it.</summary>
     internal async System.Threading.Tasks.ValueTask<data.@this<global::app.type.item.text.@this>> Key(global::app.actor.context.@this context)
     {
-        var stored = Stored;
-        if (stored._key is { } key) return context.Ok(key);
+        if (await Load(context) is { } unloaded) return context.Error<global::app.type.item.text.@this>(unloaded);
+        if (_key is { } key) return context.Ok(key);
         var (code, missing) = context.App.Code.Get<global::app.module.identity.code.IIdentity>();
         if (code == null) return context.Error<global::app.type.item.text.@this>(missing!);
-        var answer = await code.Key(stored, context);
-        if (answer.Peek() is global::app.type.item.text.@this loaded) stored._key = loaded;
+        var answer = await code.Key(this, context);
+        if (answer.Peek() is global::app.type.item.text.@this loaded) _key = loaded;
         return answer;
+    }
+
+    /// <summary>A member read by name (<c>%MyIdentity.publicKey%</c>) loads the app's selected identity first.</summary>
+    public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
+        => await Load(parent.Context) is { } unloaded ? parent.Context.Error(unloaded) : await base.Get(parent, key);
+
+    /// <summary>A write loads the app's selected identity first, then writes its tagged members.</summary>
+    protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
+    {
+        if (await Load(writer.Context) is { } unloaded) throw new global::app.error.AppException(unloaded);
+        await base.Write(writer);
     }
 
     /// <summary>String context returns the public key — %MyIdentity% in a string gives the public key.</summary>
@@ -105,14 +128,16 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
 
     /// <summary>An identity is its public key: two are the same when their keys are, exactly (a key's case is part of it).
     /// A text is read as a key (<see cref="Create(object?, global::app.type.@this)"/>); anything else is incomparable.</summary>
-    protected override System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(global::app.type.item.@this item,
+    protected override async System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(global::app.type.item.@this item,
         global::app.actor.context.@this context)
     {
-        if (Create(item, Type) is not { } identity) return new(global::app.data.Comparison.Incomparable);
+        if (Create(item, Type) is not { } identity) return global::app.data.Comparison.Incomparable;
+        if ((await Load(context) ?? await identity.Load(context)) is { } unloaded)
+            throw new global::app.error.AppException(unloaded);
         var c = string.CompareOrdinal(PublicKey, identity.PublicKey);
-        return new(c < 0 ? global::app.data.Comparison.Less
+        return c < 0 ? global::app.data.Comparison.Less
             : c > 0 ? global::app.data.Comparison.Greater
-            : global::app.data.Comparison.Equal);
+            : global::app.data.Comparison.Equal;
     }
 
     /// <summary>An identity as <paramref name="raw"/> holds it: an identity itself, or a text read as its public key;

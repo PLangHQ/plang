@@ -1,14 +1,15 @@
 / Proves test.report writes an assertion failure through the diagnostic face, so a
-/ sensitive value is masked. The fixture fails with an Identity (carrying a sensitive
-/ PrivateKey) as the failure's Actual and in the Variables snapshot. The written
-/ report content keeps the key name ('privateKey') with its value masked ('****'),
-/ while the non-sensitive 'publicKey' still serializes. A regression that writes the
-/ value itself would fail the '****' assertion.
+/ sensitive value is masked. The fixture fails with the decider's setting (its key
+/ [Sensitive]) as the failure's Actual, and the app's identity in the Variables snapshot.
+/ The written report masks the key ('****', never the key itself); the identity writes its
+/ 'publicKey' and no private key at all. A regression that writes the key itself fails the
+/ 'does not contain' assertions.
 TestReportMasksSensitiveVariables
 - test.discover tests in '_fixtures_sensitive', pattern='*.fixture.goal', recursive, write to %tests%
 - test.run tests %tests%, write to %results%
 - test.report, write to %report%
 - assert %report!summaryFail% equals 1
-- assert %report!content% contains 'privateKey'
 - assert %report!content% contains '****'
+- assert %report!content% does not contain 'fixture-secret-key-7f3a'
 - assert %report!content% contains 'publicKey'
+- assert %report!content% does not contain 'privateKey'

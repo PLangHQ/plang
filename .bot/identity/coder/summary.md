@@ -1,57 +1,49 @@
 # identity — coder summary
 
-**Version:** v1 (stage 1 of `test/plan/identity/start.md`)
+**Version:** v2 (stage 1 of `test/plan/identity/start.md`, after the codeanalyzer's v1 review and Ingi's 77/78)
 
 ## What this is
 
-Stage 1 of the identity plan: the Identity answers for itself. Before it, `%Identity%` fell back to the app's own key
-when the User had none (so an unsigned caller passed `if %Identity% is %MyIdentity%`), an identity compared by
-reference (`%MyIdentity% == %MyIdentity%` was false), its private key was a `[Store]` member (so every Store-view write
-of the signing identity carried it), and archived/default were flags on each identity.
+Stage 1 of the identity plan: the Identity answers for itself. It compares by its public key, its private key is no
+written member (held in memory, kept in a key row of its own), an actor holds who it acts for (`%Identity%` has no
+fallback to the app), `%MyIdentity%` is the System's identity, and the app's identities are a list with the first the
+default and the archived ones inside.
 
-## What was done
+## What was done in v2
 
-- **Identity** (`PLang/app/module/identity/type/identity.cs`): compares by public key, ordinal, with an identity or a text
-  read as a key (`Order`, `Create(raw, type)`), ranks 120 (above text). `Made`, `IsDefault`, `IsArchived`, `Public()`
-  and the `PrivateKey` member are gone: the key is held in memory, answered by `Key(context)`, loaded on its first ask
-  from the key row. The app's selected identity (`Identity(type, actor)`) loads itself from the identity code's
-  `Default` on its first use; `Load(stored)` makes it take one now, or load again (null).
-- **Key row** (`module/identity/key/setting/this.cs`): the private keys by public key, an own (signed) row.
-- **Identity list** (`module/identity/type/list.cs`): the identities in use, first the default, `Archived` inside.
-  Stored as the identity setting's two lists, `Identity` and `Archived`; `setting.List(context)` builds the list.
-- **IIdentity / Default**: no `Async` names; `List(context)`, `Default(context)`, `Key(identity, context)`;
-  `LoadAll`/`Current`/`GetOrCreateDefaultAsync` gone; set default, a new default and renaming the default make the
-  System's identity load again; a first make is held by the System's identity before its rows are saved.
-- **Actor** (`actor/this.cs`, `actor/role/*`): `Identity` is set by the start, else the role answers (System: the
-  selected identity; User: none). `DefaultIdentity` gone. The code origin's `Identity` answers none.
-- **System variables** (`type/item/variable/list/system/`): one class per variable; the list holds one member each,
-  `this[name]`, `All`. `%Identity%` = `context.Actor.Identity`, `%MyIdentity%` = the System's.
-- **IsOwn ×2, resume**: the identity list's `Contains` (the IsOwns also its `Archived`).
-- **Signing**: `ISigning.Sign(action, identity)` / `Verify(action)`; the primitives are private to Ed25519. The sign
-  action, the wire and the snapshot save hand the System's identity.
-- **Executor and the test runner's sub apps**: `User.Identity = System.Identity`.
-- Tests: `IdentityAnswersForItselfTests` (7, new), ~30 test files migrated, surface golden re-pinned (47, 69).
-- plang: `test/plan/identity/app/variable/system/IdentityIsMyIdentityLocally.test.goal` — not built (no decider key).
+- **77 — fixed once loaded** (`PLang/app/module/identity/type/identity.cs`): the selected identity (born
+  `selected: true` by the System role) holds no actor and no context. It loads once, on its first use through an async
+  door (`Key`, `Order`, `Write(IWriter)`, `Get(parent, key)`), asking the identity code's `Default` as the asker's app's
+  System; then it is fixed. A sync member read before it loaded throws `InvalidOperationException` (plang broken).
+- **A new selection drops it** (`code/Default.cs`): a new default, set default, the default renamed or archived set
+  `System.Identity = null`; the next ask answers a new one. Whoever held the old one keeps it.
+- **78 — the first identity is the default** (`Default.cs` `Take`): a create on a fresh app, or the make on first use,
+  becomes the System's identity, its key kept before its row (review #8), no 'default' beside it.
+- **Review #7:** identities compared by their own compare (`At`), never by reference.
+- **Review #4:** each system variable's name is a `const Called` in its class; `this[name]` and `Names` read it;
+  `Contains` asks `Names` and makes no variable.
+- **origin.Identity is async:** the actor origin loads its identity (and its key) in its own app, so a sub app never
+  loads its maker's identity in the sub's context. A sub app signs with its maker's key until stage 2, as before the
+  branch (the plang test runner's sub apps rely on it).
+- **Tests:** three new (set default, the first create, the selected identity's doors); the sub-app tests write the
+  identity in four views; the test signer gives each pair its own public key; the report-masking plang tests mask the
+  decider's key instead of the removed `privateKey`.
+
+## Still open
+
+- The three changed/new plang goals are unbuilt: no store in the workspace holds the decider's key (checked by row
+  name only). Waiting on the architect.
 
 ## Code example
 
 ```csharp
-// actor/this.cs
-public Identity? Identity
+// identity.cs — one load, through an async door, with the asker's context
+internal async ValueTask<error?> Load(context context)
 {
-    get => _identity ??= Role.Identity(this);
-    set => _identity = value;
-}
-
-// identity.cs
-protected override ValueTask<Comparison> Order(item item, context context)
-{
-    if (Create(item, Type) is not { } identity) return new(Comparison.Incomparable);
-    var c = string.CompareOrdinal(PublicKey, identity.PublicKey);
-    ...
+    if (!_selected) return null;
+    var load = _load ??= From(context);
+    var error = await load;
+    if (error != null) _load = null;
+    return error;
 }
 ```
-
-## Next
-
-The codeanalyzer reviews stage 1; then stage 2.

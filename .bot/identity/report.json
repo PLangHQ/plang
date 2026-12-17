@@ -94,18 +94,68 @@
       "timestamp_start": "2026-12-17T20:10:00Z",
       "timestamp_end": "2026-12-17T20:50:00Z",
       "intent": "Review identity stage 1 (787ca56b3)",
-      "before": { "assumptions": "plan at eedc10217", "risk": "identity load on the birth path; plang tests asserting the old private key" },
+      "before": {
+        "assumptions": "plan at eedc10217",
+        "risk": "identity load on the birth path; plang tests asserting the old private key"
+      },
       "plan": ".bot/identity/codeanalyzer/v1/report.md",
       "actions": [
         {
-          "paths": [".bot/identity/codeanalyzer/v1/report.md"],
+          "paths": [
+            ".bot/identity/codeanalyzer/v1/report.md"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "FAIL: 2 plang tests red, plang proof unbuilt; structural findings 1-9; bench flat"
         }
       ],
-      "after": { "status": "FAIL", "health": "C# sweep only the baseline red; ptest 2 fail 1 stale", "notes": "not committed: the architect's LIMITS say no commits on identity" }
+      "after": {
+        "status": "FAIL",
+        "health": "C# sweep only the baseline red; ptest 2 fail 1 stale",
+        "notes": "not committed: the architect's LIMITS say no commits on identity"
+      }
+    },
+    {
+      "id": "2250a671-7d52-407a-a9b4-5a3ccf7a2931",
+      "bot": "coder",
+      "timestamp_start": "2026-12-17T20:40:00Z",
+      "timestamp_end": "2026-12-17T23:30:00Z",
+      "intent": "Fix the codeanalyzer's stage 1 findings and build Ingi's rulings 77 and 78",
+      "before": {
+        "assumptions": "the selected identity can load through its async doors with the asker's context",
+        "risk": "sub apps loading a maker's identity; tests that read an unloaded identity"
+      },
+      "plan": ".bot/identity/coder/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/identity",
+            "PLang/app/actor",
+            "PLang/app/origin",
+            "PLang/app/type/item/variable/list/system"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "77 load once through async doors; 78 first identity is the default; compare by key; names once"
+        },
+        {
+          "paths": [
+            "PLang.Tests",
+            "test/module/test/report"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "three new tests; sub-app tests assert written views; masking tests mask the decider key"
+        }
+      ],
+      "after": {
+        "status": "C# green but the baseline red; plang 0 fail, 3 stale",
+        "health": "plang goals unbuilt: no store holds the decider key",
+        "notes": "see summary.md"
+      }
     }
   ]
 }

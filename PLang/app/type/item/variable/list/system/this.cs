@@ -46,14 +46,29 @@ internal sealed class @this
     /// <summary>The system variable <paramref name="name"/> names, whatever its case, made on its first ask; null for any
     /// other name.</summary>
     internal global::app.data.@this? this[string name]
-        => Is(name, "Now") ? Now
-            : Is(name, "NowUtc") ? NowUtc
-            : Is(name, "GUID") ? Guid
-            : Is(name, "MyIdentity") ? MyIdentity
-            : Is(name, "Identity") ? Identity
-            : Is(name, "!app") ? App
-            : Is(name, "!context") ? Context
+        => Is(name, now.Called) ? Now
+            : Is(name, nowutc.Called) ? NowUtc
+            : Is(name, guid.Called) ? Guid
+            : Is(name, myidentity.Called) ? MyIdentity
+            : Is(name, identity.Called) ? Identity
+            : Is(name, app.Called) ? App
+            : Is(name, context.Called) ? Context
             : null;
+
+    /// <summary>Every system variable's name, in the order they are read — asking a name makes no variable.</summary>
+    internal IEnumerable<string> Names
+    {
+        get
+        {
+            yield return now.Called;
+            yield return nowutc.Called;
+            yield return guid.Called;
+            yield return myidentity.Called;
+            yield return identity.Called;
+            yield return app.Called;
+            yield return context.Called;
+        }
+    }
 
     /// <summary>Every system variable, in the order they are read — each made as it is reached.</summary>
     internal IEnumerable<global::app.data.@this> All

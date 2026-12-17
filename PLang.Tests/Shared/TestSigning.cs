@@ -19,7 +19,10 @@ public sealed class TestSigning : global::app.module.signing.code.ISigning
     public string? Source { get; set; }
 
     public (global::app.module.signing.code.KeyPair? keys, global::app.error.@this? error) GenerateKeyPair()
-        => (new global::app.module.signing.code.KeyPair("test-public-key", "test-private-key"), null);
+        // each pair its own public key, as a real keygen's: an identity is its key, so two may not share one
+        => (new global::app.module.signing.code.KeyPair(
+            System.Buffers.Text.Base64Url.EncodeToString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
+            "test-private-key"), null);
 
     // the kind the mock hashes by: sha256, cheaper than the real setting's default
     private static global::app.module.crypto.type.hash.kind.@this Sha256(global::app.actor.context.@this context)
@@ -29,6 +32,8 @@ public sealed class TestSigning : global::app.module.signing.code.ISigning
     {
         // the data as the view it is signed in takes it, and its digest in the view its signature re-hashes it in — as
         // the real signer settles and hashes it
+        // the identity handed in may be the app's selected one, which loads on its first use
+        if (await identity.Load(action.Context) is { } unloaded) return action.Context.Error(unloaded);
         var data = await action.Data!.Settle(action.View ?? global::app.View.Out);
         var view = action.View ?? data.Type?.View ?? global::app.View.Out;
         var unsigned = new global::app.type.item.signature.@this(

@@ -87,8 +87,15 @@ public class IdentityPrivateKeyLeakTests : System.IAsyncDisposable
     public async Task MyIdentity_HoldsNoPrivateKey()
     {
         var mine = await User.Variable.Get("MyIdentity");
-        // an identity writes no key member; what a step reads of it is its public key
-        await Assert.That((await mine.Value())?.ToString()).DoesNotContain(Key);
+        var identity = (global::app.module.identity.Identity)mine.Peek()!;
+        // the app holds the key; the identity writes it in no view a step's value goes out in
+        await Assert.That((await identity.Key(User)).Peek()?.ToString()).IsEqualTo(Key);
+        foreach (var view in new[] { global::app.View.Out, global::app.View.Store, global::app.View.Snapshot, global::app.View.Debug })
+        {
+            using var stream = new System.IO.MemoryStream();
+            await (await User.App.type.list.Plang.Encode(stream, mine, User, view)).IsSuccess();
+            await Assert.That(System.Text.Encoding.UTF8.GetString(stream.ToArray())).DoesNotContain(Key);
+        }
     }
 
     // An input that answers whatever it is asked with one answer, counting the asks.
