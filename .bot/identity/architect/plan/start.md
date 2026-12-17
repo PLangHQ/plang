@@ -1,6 +1,6 @@
 # identity
 
-Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–30 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp."
+Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–66 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp." This file says only what holds; the replaced decisions are the table at the top of the log.
 
 ## Why
 
@@ -13,51 +13,50 @@ The design answers both with one idea: **each app answers for itself, in a tree 
 
 ## The design
 
-**Keys.** An app's key is the one in the `.data/system.sqlite` of the folder it sits on (decision 25; default settings, and a provider may keep keys anywhere, 21). A sub app in its own folder has its own key. A sub app on its parent's folder (a test's sub app, a request app) has the parent's. The root app's key comes from settings, kept by default in the user's OS app data folder (`%LocalAppData%\plang`, `~/.local/share/plang`, `~/Library/Application Support/plang`; 21).
+**Keys.** An app's key is the one in the `.data/system.sqlite` of the folder it sits on (25; default settings, and a provider may keep keys anywhere, 1, 21). A sub app in its own folder has its own key. A sub app on its parent's folder opens the parent's `.data`, so it already has the parent's key, and nothing changes for it (49). The root app's key comes from settings, kept by default in the user's OS app data folder (`%LocalAppData%\plang`, `~/.local/share/plang`, `~/Library/Application Support/plang`; 21).
 
-**Identity.** Only the System signs, always with the app's key (24; it already does, `signing/code/Ed25519.cs:26-30`). The User's identity is public only, and the door its run came through answers it (4, 8, 26):
+**Identity.** The Identity owns its private key, and only the System's has one (40). Only the System signs (24): the signer is handed the System's identity and signs with it, never looking up where keys are kept (40). A step can hold the System's identity and still never reach its key: plang reaches only `[LlmBuilder]` members, and every view a step writes through drops `[Sensitive]` (44).
+
+An actor holds its identity, set by whoever starts the run (41). Until one is set, its role answers: the System's is the app's selected identity, which loads itself on its first use (42, 46); a User's is none, never the app's.
 
 | the run came through | `%Identity%` |
 |---|---|
-| a local start (console, window, the root starting the requested app) | the app's own, so `%Identity%` is `%MyIdentity%` |
-| a request | whoever signed it, else empty |
-| a schedule | whoever set the schedule up |
+| a local start (the root starting the requested app, `app.start`) | the System's, the same object, so `%Identity%` is `%MyIdentity%` (4, 41) |
+| a request | whoever signed it, else empty (8) |
+| a schedule | whoever set the schedule up (26) |
 
-`%Identity%` and `%MyIdentity%` are Identity objects, and an Identity compares itself by its public key (5). Who signed a value is `%x!signature.identity%`, an Identity, and there is no other door to it (34).
+`%Identity%` is `context.Actor.Identity`, `%MyIdentity%` the System's (39); each system variable is its own class (48). An Identity compares itself by its public key, exactly, with another identity or a text read as a key (5, 35–37). The app's identities are a list of their own type, held by the identity setting, the one the app signs as first; whether an identity is one of the app's is that list's `Contains` (47). Who signed a value is `%x!signature.identity%`, the signer's Identity, verified first; there is no other door (34, 66).
 
 **Access.** Access follows the app, never the actor (19).
-- In its own folder, `.data` included, an app needs no access (9, 20). A direct GET of `/.data/…` is the webserver's dot-folder rule, not access (20).
-- Outside it, the step throws `noaccess` (10). The runtime asks nobody.
-- By default `/system` binds that error and a goal decides (22). Delete that goal and the error text goes up to the console, with no question (10, 22).
-- The request goes up the app tree to the path's holder: the app whose folder the path is in, else the root (16). Each app answers "is this path in my folder?" for itself, the nearest first (18).
-- The holder's handler (Ingi's sketch, 23) asks its person and gives access. That is a signed access with an expiry, not y/n/a (11).
-- An access is bound to the public key of the app it was given to, so only that app can use it (17). The runtime checks it against the holder's key, which it finds in the app tree, never from what a parent says (18).
+- In its own folder, `.data` included, an app needs no access (9, 20). It reads and runs what ships with plang, the os folder (32). A direct GET of `/.data/…` is the webserver's dot-folder rule, not access (20).
+- Anywhere else, the gate asks the access module (`access.check`, through the composed door) and returns its answer whole: ok, or `noaccess` carrying the path and the verb (10, 55). The runtime asks nobody.
+- An access is the access module's type: the identity it is for, the path, the verbs, whether it is for the session only. Its kind is decided at its birth: a path with a wildcard is a glob, any other exact (58, 59). Its signature says who gave it and until when (11). An app's accesses are a list of their own type, held by the access setting, and the list answers the check (57).
+- An access is bound to the app it was given to (17) and counts only when the app the path is in signed it. Each app answers "is this path in my folder?" for itself, the nearest first, up to the root, which answers for whatever no app holds (16, 18; `App(path)`).
+
+**`noaccess`.** The runtime ships an app-wide error event, `os/system/event/NoAccess.goal` (22, 62, 65):
 
 ```
-- read /etc/passwd, write to %pws%        / throws noaccess, /system catches it
-* on key: 'noaccess', call HandleNoAccess
-
-HandleNoAccess                            / Ingi's sketch, runs at the path's holder
-* ask system 'Can he have access....', write to %result%
-* if %result% == 'no' then throw no access
-* if %result% == 'yes', then give access to %data.path% for session
-* if %result% == 'a' then give access to %data.path% for ever
-* system: what period of time does user want, user: %result%, scheme: {days:number}, write to %llmresult%
-* give access to %path%, %llmresult.days%
+- on error key 'noaccess' in any action, request access to %!error.path%, %!error.verb%, then retry
 ```
 
-**Start.** The runtime always starts the root app first, in C#. The root app starts the requested app as a sub app through one module call ("start app"), with no goal (14). `os/Start.goal` starts plangOS and is not part of this.
+`request access` is a door to the access provider's `Request` (61). The provider finds the app the path is in and runs that app's `/system/access/HandleNoAccess` as that app's own System, so what it gives is signed with that app's key (60). The handler asks the person (Ingi's sketch as plang, 64) and returns the signed access, or throws `noaccess`. The access joins the asking app's accesses, and the failed action runs again by itself: the user's step names no retry (62). An error with any other key passes by untouched.
+
+An app replaces either file with its own: `system/event/NoAccess.goal` changes what it does when it is refused, `system/access/HandleNoAccess.goal` how it answers for its own folder (65). A missing handler is a 404, which the retry's `noaccess` carries in its list (60). Whether a user can change the root's handler, the one asked for paths outside every app, is parked in the backlog.
+
+**Start.** The runtime always starts the root app first, in C#, at the OS root (14, 31). The root starts the requested app as a sub app through the app's own action, `app.start`, the door a plangOS daemon would use too (52). `os/Start.goal` starts plangOS and is not part of this. Every app has one birth method, its folder (a file path, passed on whole) and its origin; a root's stores are where its maker says (50, 53). A sub app's actors take their parent actor's channels, so the app started under the CLI's root owns the terminal (51).
 
 ## Stages
 
-The expected code for each stage is in `expected.md`. That file is Ingi's, never the coder's.
+The expected code for each stage is in `expected.md`. That file is Ingi's, never the coder's. **The order is 1, 2, 3, 6, 4, 5**: 1 and 2 stand alone, 4 needs 3 (the tree needs a root) and 6 (it compares by the signature's Identity), and 5 needs 4.
 
-1. **The Identity answers for itself.** `%Identity%` becomes the actor's public Identity, with no fallback. Identity compares itself with another identity by public key (ordinal, pattern 8), and `Identity.Made` goes, since there is one answer to "same key?". An actor's identity is answered on the first ask by the door its run came through, which is a fact the actor is born with. Today's only door is the local start, which answers the app's own identity and owns the terminal. The request and schedule doors are only a contract here (see Not in this branch).
-2. **Each app's key is in its folder's store.** The identity store answers from the `.data` the app sits on, and nothing else. `origin.Identity` goes, and with it the parent actor's `Identity ?? DefaultIdentity` (`actor/this.cs:234`). The handoff of the identity being made moves from `System.Identity` into the store's own flow. A sub app on its parent's folder becomes a kind decided at its birth (pattern 2). It answers its events, its goals (today two ternaries, `actor/this.cs:223,232`) and its settings store, which is its parent's, so a test's sub app has its parent's key, as production already does through the same file.
-3. **The root app and `app.start`.** `Executor` makes the root app at the OS root. Its origin, the code, makes its disk the machine's, whose store is the user's app data folder (`filesystem.machine`). The root then starts the requested app as a sub app through a NEW action, `app.start`, run through the composed door. That is the same step a plangOS daemon would run. The command line's settings and variables are its parameters, and they are the requested app's, not the root's. The C# tests already make every app under one parent rooted at `/` (`PLang.Tests/Shared/Parent.cs`), which is the same shape.
-4. **Access by the app tree.** The gate answers yes in the app's folder (`.data` included) and for reading and running the os folder. Elsewhere it asks the access module whether the app was given an access by the app the place is in (NEW `App(place)` on the app and its origin, each app answering for its own folder; the one core addition, for Ingi's yes). Otherwise it throws `noaccess` (the place and the verb). `access` is the access module's type: it names the app's identity, the path, the match and the verbs, and whether it is for the session only. Its signature says who gave it and until when. It replaces `type/item/permission`. NEW `give access` signs one with the running app's key. An app's accesses are a row in its System's settings, as identities are. The per-actor grant view, the roles' standing grants and the y/n/a question go (Demolition).
-5. **`/system` handles `noaccess`.** A default binding in `os/system/event/` catches `noaccess` and runs `request access`. That finds the app the path is in, runs that app's `/system/access/HandleNoAccess` in that app's context (Ingi's sketch), and keeps the access it gives. The step then runs again through `on.error`'s retry.
-6. **A value says who signed it.** `%x!signature.identity%`, which already verifies first (`type/item/signature/this.cs:90-102`), answers an Identity instead of text, so it compares by key (34). Nothing is added to `data`.
+1. **The Identity answers for itself.** Identity compares itself by public key (`Order`); `Made` goes. The app's identities are a list of their own type; `IsDefault`, `IsArchived`, `Public()` go, and the identity code answers `List` and `Default`. Each system variable is its own class; `%Identity%` is the actor's Identity with no fallback, `%MyIdentity%` the System's. The actor holds its identity, its role answering until one is set; the System's loads itself on its first use. The signer is handed the identity.
+2. **Each app's key is in its folder's store.** One answer, the identity code's `Default`, from the `.data` of the folder the app sits on. `origin.Identity` goes, and the handoff `System.Identity = identity` with it.
+3. **The root app and `app.start`.** `app` has one birth method; a root's stores are where its maker says. The disk takes its folders as paths and asks each where the OS lands for it. `Executor` makes the root at the OS root, with its stores in the user's app data folder, and runs `app.start` through the composed door; the command line's settings and variables are its parameters, the requested app's. A sub app's channels are a layer over its parent's. Tests make apps through `Parent.App(folder)` and one own-root helper.
+4. **Access by the app tree.** `App(path)` on the app and its origin. The access type with its exact and glob kinds, the access list, the provider's `Check`, `access.check` and `give access`. The gate: in the app's folder or reading and running the os folder, yes; else `access.check`'s answer. `noaccess` replaces `PermissionDenied` as the gate's answer. The per-actor grants, the roles' standing grants and the y/n/a question go.
+5. **`/system` handles `noaccess`.** `on.event` takes an `on.error` clause as its action; the held action answers which event runs it (63). `NoAccess.goal`, `HandleNoAccess.goal`, `request access` and the provider's `Request`.
+6. **A value says who signed it.** The signature holds the Identity object; on the wire it writes itself, and the signed bytes cover that form.
+
+Changes to the locked core, each Ingi's yes: `App(path)` (4); one birth method for `app` (3, 50); a channel list born over its parent's (3, 51); the registry finds an action directly in `app.module` as module `app` (3, 52); the door takes a file path and `file.Combine` declares the file it returns (3, 53); `on.event` takes an `on.error` clause (5, 62). Nothing is added to `data`, `app`'s properties or the type system.
 
 ## Tests (each red without its stage)
 
@@ -66,59 +65,68 @@ The plang proof is `start.goal`: one goal per stage, each behaviour a comment wi
 ## Demolition (verdicts are the contract; order inside a stage is the coder's)
 
 **Stage 1**
-- [ ] `variable/list/system.cs:24-25`: `(Identity ?? DefaultIdentity)?.PublicKey` → the User's Identity object, no fallback.
-- [ ] `actor/this.cs:125` `Identity { get; set; }`: answered by the actor's door, never set. Tests set it (`ActorIdentityTests.cs:41,85`, `SubAppFullPassProbeTests.cs:99,131,139,149`); they move to a door.
-- [ ] `identity.cs:56-57` `Made`: `Order` answers "same key?", and resume (`snapshot/resume.cs:67,70`) compares.
-- [ ] `actor/this.cs:198-200` origin `Console => true` deciding the terminal: the door answers it.
+- [ ] `variable/list/system.cs`: the fallback `(Identity ?? DefaultIdentity)?.PublicKey` (`:24-25`) → the actor's Identity object; the static `Table`, its rows, `Contains`, `Names` → a class per variable in `variable/list/system/` (48).
+- [ ] `actor/this.cs`: `DefaultIdentity` goes (39). **Stays:** `Identity { get; set; }`, now answered by the role until set (41, 46); the tests that set it stay.
+- [ ] `identity.cs`: `Made`, `IsDefault`, `IsArchived`, `Public()`; the identity reader's two flags (`serializer/Reader.cs:29-30`) (47).
+- [ ] `IIdentity.cs`, `Default.cs`: `LoadAll`, `Current`, `GetOrCreateDefaultAsync` → `List`, `Default`; every `…Async` name loses `Async`; an `IContext action` that reads only `.Context` → `context` (45, 47).
+- [ ] Both `IsOwn`s (`type/item/setting/this.cs:130-141`, `identity/setting/this.cs:21-28`) and resume (`snapshot/resume.cs:61-73`): each key-string compare → the identity list's `Contains` (47).
+- [ ] `ISigning.cs`, `Ed25519.cs`: `SignAsync(action)` → `Sign(action, identity)`, its identity lookup gone; `VerifyAsync` → `Verify`; the two primitives leave the interface (40).
 
 **Stage 2**
-- [ ] `origin.Identity`: from the origin interface, `origin/code.cs:67` and `actor/this.cs:234`. The identity store answers from its own `.data` alone.
-- [ ] `System.Identity` as the handoff of the identity being made (`identity/code/Default.cs:31,74,175,216,341,345`) → the store's own flow, an `AsyncLocal` beside `_inside` (the provider is shared by every app).
-- [ ] `actor/this.cs:223-224` and `:231-232`, the two ternaries on the folder → the sub-app-on-its-parent's-folder kind.
+- [ ] `origin.Identity`: from the origin interface, `origin/code.cs:67` and `actor/this.cs:234`.
+- [ ] The handoff `System.Identity = identity` (`identity/code/Default.cs:341,345`): the System's identity makes its key and holds it before its row is saved (42).
+
+**Stage 3**
+- [ ] `app`'s public constructor and its `environment` (50).
+- [ ] `filesystem.Land(string)` (`filesystem/this.cs:41-45`): the path answers its `Location` (54).
+- [ ] The actor origin's `Console => true` (`actor/this.cs:198-200`) → false (51).
+- [ ] The tests' direct `new app(...)` calls → `Parent.App(folder)` and the own-root helper (53).
 
 **Stage 4**
-- [ ] `actor/permission/this.cs`: `_standing`, `_once`, `Stand`, both `Find`, `Stands`, `Allowing`, `Add`, `Revoke`, `Saved`, `Save` and the `ISetting<setting>` side. **Stays:** `Ask`, which is the consent door for the identity module (`identity/code/Default.cs:245-253`) and build's "Create new app?" (`module/build/this.cs:62`). Those are not access and not in this branch.
+- [ ] `actor/permission/this.cs`: `_standing`, `_once`, `Stand`, both `Find`, `Stands`, `Allowing`, `Add`, `Revoke`, `Saved`, `Save` and the `ISetting<setting>` side. **Stays:** `Ask`, the consent door for the identity module (`identity/code/Default.cs:245-253`) and build's "Create new app?" (`module/build/this.cs:62`), which are not access.
 - [ ] `actor/permission/setting/this.cs`, the per-actor grant row → the app's access setting.
 - [ ] `actor/role/this.cs:89-102` `Stand`, `role/system.cs:77-81`, `role/user.cs:115-116`. The roles keep `Name` and `In`.
-- [ ] `type/item/permission/this.cs` → the access module's `access` type. `Actor` becomes the app's identity. `PathMatches`'s switch on the match becomes each match answering whether it covers the place (pattern 2). `Verb` and `Match` stay, since the gate speaks them.
-- [ ] `path/this.Authorize.cs`: the `Ask` in `Authorize` (`:46-47`), `Keep`, `Request`, `Standing`'s stores refusal and `Permission.Find`, `IsInRoot`'s stores exclusion, and `Question` with its http override (`path/http/this.cs:116-119`). **Stays:** `Location`/`Spot`/`Loop`, `named` + `AskedByOs` + `Anchors` (what ships with plang naming its own path).
+- [ ] `type/item/permission/this.cs` → the access module's `access` type with its exact and glob kinds. `Actor` becomes the identity it is for; the `Match` choice and its switch (`:101`) go (58). **Stays:** `Verb`, which the gate speaks.
+- [ ] `path/this.Authorize.cs`: the `Ask` in `Authorize` (`:46-47`), `Keep`, `Request`, `Standing`'s stores refusal and `Permission.Find`, `IsInRoot`'s stores exclusion, and `Question` with its http override (`path/http/this.cs:116-119`). **Stays:** `Location`/`Spot`/`Loop`, and `named` + `AskedByOs` + `Anchors` (56; the backlog holds the open question).
 - [ ] `path/file/this.Operations.cs:448-556`: the bundled `Ask` (`:508`) and `Keep` per place (`:513`). The walk's per-entry check and `List`'s filter (`:148`) read the new gate. **Stays:** `:464`, the stores folder is never moved away.
-- [ ] `error/PermissionDenied.cs` as the gate's answer → `noaccess`, carrying the place and the verb (the app is the context's). **Stays** for `Ask`'s consent denials.
+- [ ] `error/PermissionDenied.cs` as the gate's answer → `NoAccess`, carrying the path and the verb. **Stays** for `Ask`'s consent denials.
 - [ ] Tests: the grant, consent and standing pins go with their code: `AuthorizeTests/` (ConsentAsk, AskAnswer, GrantKeep, PersistedGrantCannotOverrideStores, StoresFolder*), `StorageTests/`, `RoleStandingProbe`, `StoreStandingProbe`, `Standing`, `OsFolderGrantTests`, `MoveCopyBundledConsentTests`, `FileSystemPermissionFlowTests`, `Stage5MessagesEndToEndTests`, `StepWrittenGrantTests`, terminal `PermissionTests`, `HttpPathConsentFidelityTests`, and `test/app/permission/`. The coder lists each file as rewritten for the new gate or deleted. **Stays:** the place tests (LinkSpot, LinkLoop, LinkEntry, RealPathGate*, EntryGate, DeleteMoveWindow, the sub app containment and stores-shape probes), which test where a verb is judged and not who may.
+
+**Stage 5**
+- [ ] `module/on/event.cs:76-77`, the call event made for every action → the held action's `Event` (63).
+- [ ] `event/clause/this.cs`: `_action`, the one action a clause event follows → the action the moment hands it (63).
+
+**Stage 6**
+- [ ] `signature/this.cs:105` `text Identity` → `Identity`; `this.Wire.cs:38` and `Ed25519.cs:205` read it through `ToString()` → the signed bytes cover the identity as it writes itself, and verify reads `PublicKey` at the NSec boundary (66).
 
 ## Not in this branch
 
-- **The request and schedule doors.** runtime2 has no webserver and no scheduler (the timer module is a stopwatch). Stage 1 defines the door every run comes through, and these two plug in when they are built.
+- **The request and schedule doors.** runtime2 has no webserver and no scheduler (the timer module is a stopwatch). They set the actor's identity when they are built (41).
 - plangOS's daemon as the root (a custom root, through settings).
 - The identity module's consent asks and build's "Create new app?".
 - A web caller's own grants: none are needed, since access follows the app (19).
-
-## Settled after the write-up
-
-- **The root app is the OS root (31).** How a path names it belongs to path/file: in an app `/file.txt` is the app's own root, and `//read.txt` is the OS root (noaccess, then the ask).
-- **path/file as today, with 19 applied (32).** Every app reads and runs the os folder, which is what ships with plang. Anything else outside the app's folder, URLs included, throws noaccess and goes to its holder.
-- **Running the step again** after the handler gives access is the coder's, through `on.error`'s retry (32).
+- In the backlog: whether plang's own goals may start any program they name in full without an access (56); whether a user can change the root's `noaccess` handler; the two ternaries on the folder in `actor/this.cs` (`:223`, `:232`; 49); renaming `Order` with `Compare` (35, in `todos.md`).
 
 ## OBP
 
 | piece | pattern | check |
 |---|---|---|
 | an identity compares itself | 8, 12 | `Order` on Identity, the one answer; `Made` goes |
+| the app's identities | naked collection, 12 | a list of their own type; its `Contains` answers resume and both `IsOwn`s |
+| an actor's identity | 11, 12 | held by the actor, set by the start; its role answers until then; the System's loads itself on its first use |
 | an app's key | 12 | the store in the folder's `.data` alone; `origin.Identity` goes |
-| a sub app on its parent's folder | 2 | a kind decided at its birth; no ternary on the folder |
-| the root's disk | 2 | made by the code origin, which knows it is the root |
+| an app's birth | 10 | one birth method, folder and origin; a root's stores are its maker's say |
+| the folder | data flows | a path passed on whole to the disk, which alone meets `System.IO`; no `.Absolute` |
 | starting the requested app | 7 | one door, `app.start`, run by the Executor and by a daemon's step alike |
-| the User's identity | 11, 12 | answered by its door on the first ask; no `if (external)`, the door is a different object |
 | who holds a path | 12, ABP "first wins" | each app answers for its own folder, walking up from the asker; no outsider decides |
-| the holder's key | 18 | read from the app in the tree, never handed down |
-| an access | 12, 8 | answers who, where and what itself; its signature answers whether it has expired; the identity of the app the place is in answers whether it signed |
-| where accesses live | locked core | the access module's type and a settings row, as identity's; `App(place)` is the one core addition |
-| the root's key | 11 | read from settings when the root first signs |
+| an access | 2, 8, 12 | exact or glob, decided at birth, each answers `Covers`; the list answers the check; the provider's answer goes on whole |
+| `noaccess` | 7, 12 | one app-wide event, the clause a step already has; the held action answers which event runs it, no `if` |
+| who signed | 7, 12 | `%x!signature.identity%` alone, the Identity itself; it writes itself |
 
 ## Collision check
 
-Decisions 1–30 read against each other: 3, 4 (scheduled), 13 and 15 are replaced (the table in `summary.md`). This file says only what holds.
+Decisions 1–66 read against each other on 2026-12-17. Replaced: 3 by 19, 4's scheduled run by 26, 13 by 16, 15 by 14, 28 by 34, 38 by 47, and 32's last sentence by 62 (the table in `summary.md`). Earlier drafts this file no longer holds: the actor's identity as a door (41), a sub app on its parent's folder as a kind (49), `filesystem.machine` (50), `Request.goal` (65), and a signature's identity written as a bare key (66). This file says only what holds.
 
 ## For the coder
 
-Push back on any verdict that looks wrong against real callers, and never silently keep a member. The stage order is a proposal: 1 and 2 stand alone, and 4 needs 3 (the tree has to have a root).
+Push back on any verdict that looks wrong against real callers, and never silently keep a member. The order is 1, 2, 3, 6, 4, 5.

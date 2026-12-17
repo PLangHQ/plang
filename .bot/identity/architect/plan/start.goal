@@ -1,27 +1,29 @@
-/ identity: each app answers for itself in a tree of apps. Every app has its own key, only the System signs, the User's
-/ identity comes from the door its run came through, and access to a path is signed by whoever holds it. This goal is
-/ the plan's index and its proof: each comment a behaviour, the step under it runs its test. The text is start.md.
+/ identity: each app answers for itself in a tree of apps. Every app has its own key, only the System signs, an actor
+/ holds the identity its start set, and access to a path is signed by the app the path is in. This goal is the plan's
+/ index and its proof: each comment a behaviour, the step under it runs its test. The text is start.md.
 / The wording is high level; the coder rewrites each test in plang that builds, keeping what it proves.
+/ The stages run in the order 1, 2, 3, 6, 4, 5.
 Start
 - call Stage1
 - call Stage2
 - call Stage3
+- call Stage6
 - call Stage4
 - call Stage5
-- call Stage6
 
 Stage1
 / in a local run, `if %Identity% is %MyIdentity%` is true, and the same identity read twice is the same identity
 - call /plan/identity/IdentityIsMyIdentityLocally
 / two identities with the same public key are the same identity, with the private key or without; a key differing only
-/ in case is another identity — C# test
-/ a User whose door brought no signer has an empty %Identity%, never the app's: `if %Identity% is %MyIdentity%` is
-/ false — C# test (a door that answers none; today's fallback makes it red)
-/ %Identity% holds no private key, and nothing a User does signs — C# test
+/ in case is another identity; an identity and a text holding its key are the same — C# test
+/ a User nobody set an identity on has an empty %Identity%, never the app's: `if %Identity% is %MyIdentity%` is
+/ false — C# test (today's fallback makes it red)
+/ a step holding %MyIdentity% can't read or write out its private key — C# test
+/ the System's identity is not read at the app's start: the first sign loads it, and a first run makes the key before
+/ its row is saved, so the row is signed by it — C# test
 
 Stage2
 / a sub app in its own folder has its own %MyIdentity%, not its parent's, and its key is in its own .data — C# test
-/ a sub app on its parent's folder (a test's sub app) has its parent's %MyIdentity% — C# test
 
 Stage3
 / `plang` started in a folder runs that folder's Start as a sub app of the root app, and its %MyIdentity% is its
@@ -29,28 +31,41 @@ Stage3
 / the root app's key is read from settings, kept by default in the user's app data folder, and only when the root
 / first signs — C# test (settings in memory)
 / the command line's flags and variables reach the requested app, not the root — C# test
-
-Stage4
-/ a step writes and reads its own folder and .data, as the System and as the User, and nothing asks — plang test
-- call /plan/identity/OwnFolderNeedsNoAccess
-/ a read outside the app's folder, with no access held, fails with noaccess and asks nobody (the /system goal
-/ deleted: the error text, no question)
-- call /plan/identity/OutsideThrowsNoAccess
-/ an access signed by the path's holder, for this app's key, covers the read until it expires — C# test
-/ the same access read by another app is refused: it names the first app's key — C# test
-/ an access a non-holder signed is refused: B signs `give access /etc/passwd` for itself, and the read still fails
-/ — C# test
-/ an expired access is refused — C# test
-
-Stage5
-/ B (a sub app) reads a file in A's folder: noaccess goes up to A, A's handler gives access, the read runs again and
-/ succeeds — C# test with a handler that answers yes
-/ B reads /etc/passwd: the request passes A (not its holder) and reaches the root, whose handler decides — C# test
-/ HandleNoAccess answered "a" keeps the access past the session (a new run reads it from the app's settings); "yes"
-/ keeps it for the session only — plang test with the ask answered
-- call /plan/identity/HandleNoAccessKeepsWhatItWasTold
+/ the app started under the root owns the terminal: its `ask user` reads what the user types — C# test
+/ `- run app '/myapp', goal=Start` runs that app as a sub app, its identity its own — plang test
+- call /plan/identity/RunAppStartsASubApp
 
 Stage6
 / a value the app signed says who signed it: `if %x!signature.identity% is %MyIdentity%` is true
 - call /plan/identity/ValueSaysWhoSignedIt
 / a tampered value's %x!signature.identity% is the verify's failure, never a name — C# test
+/ the signature's identity on the wire is the identity as it writes itself, never its private key; a changed name
+/ breaks the signature — C# test
+
+Stage4
+/ a step writes and reads its own folder and .data, as the System and as the User, and nothing asks — plang test
+- call /plan/identity/OwnFolderNeedsNoAccess
+/ a read outside the app's folder, with no access held and no noaccess event, fails with noaccess and asks nobody
+- call /plan/identity/OutsideThrowsNoAccess
+/ `check access to /x for write` answers noaccess, and ok once an access is given — plang test
+- call /plan/identity/CheckAccess
+/ an access signed by the app the path is in, for this app, covers the read until it expires — C# test
+/ an access to /data/** covers /data/x; an access to /data/x covers only it — C# test
+/ the same access read by another app is refused: it is for the first app — C# test
+/ an access a non-holder signed is refused: B signs `give access /etc/passwd` for itself, and the read still fails
+/ — C# test
+/ an expired access is refused — C# test
+
+Stage5
+/ B (a sub app) reads a file in A's folder: noaccess goes up to A, A's HandleNoAccess gives access, and the read runs
+/ again by itself; B's step names no retry — C# test with a handler that answers yes
+/ B reads /etc/passwd: the request passes A (not its holder) and reaches the root, whose handler decides — C# test
+/ an error with another key passes the runtime's noaccess event untouched, and the app's own error events see it
+/ — C# test
+/ HandleNoAccess missing: the read fails with noaccess, the 404 in its list — C# test
+/ an app's own system/event/NoAccess.goal replaces the runtime's; its own system/access/HandleNoAccess.goal answers
+/ for its folder — C# test
+/ HandleNoAccess answered "a" keeps the access past the session (a new run reads it from the app's settings); "y"
+/ keeps it for the session only; an answer in words gives it for the days the LLM reads — plang test with the ask
+/ answered
+- call /plan/identity/HandleNoAccessKeepsWhatItWasTold
