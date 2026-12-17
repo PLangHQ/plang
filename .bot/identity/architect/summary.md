@@ -1,0 +1,59 @@
+# identity — the architect's log
+
+Plan: `.bot/identity/architect/plan/start.md`. Expected code for Ingi (not for the coder): `.bot/identity/architect/expected.md`.
+
+The design was talked through with Ingi in Icelandic, one question at a time, on 2026-11-21, 11-24, 12-10 and 12-17. Each decision below holds his words or names who made it.
+
+## Replaced decisions
+
+| replaced | by | what changed |
+|---|---|---|
+| 3: a local permission is on the actor | 19 | access follows the app, never the actor |
+| 4: scheduled → the User gets the app's identity | 26 | a scheduled run gets the identity of whoever set up the schedule |
+| 13: the runtime accepts only the root's key | 16 | the app whose folder holds the path signs; the root signs only what lies outside every app |
+| 15: an app run directly is its own root | 14 | the runtime always starts the root app first, so the requested app is never its own root |
+
+## 2026-11-21 and 11-24 — who is who
+
+| # | decision | why | who |
+|---|---|---|---|
+| 1 | By default the private key lives in the app's `.data`; a provider may keep it elsewhere | "default uppsetning er að það lifi í .data en ekkert segir að provider geti ekki verið að fá hann utan apps" | Ingi |
+| 2 | Apps travel through a plang app that leaves `.data` out by default (`system.sqlite` above all), not as a zipped folder | "Við gerum ráð fyrir að fólk er ekki að zippa app möppunni heldur nota plang app til að senda app á milli" | Ingi |
+| 3 | ~~A local permission is on the actor~~ (replaced by 19) | Ingi's reading on 11-21 | Ingi |
+| 4 | Console, window app and scheduled: the User gets the same identity as the System. External: the identity comes from that party, else empty. `%Identity%` is the User's, `%MyIdentity%` the System's. (Scheduled: replaced by 26) | "þegar við keyrum console/windowapp/scheduled þá fær user sama identity og system, þegar það er external þá kemur identity frá þeim aðila annars er það tómt" | Ingi |
+| 5 | `%Identity%` and `%MyIdentity%` are the Identity object itself, and the Identity compares itself, so `if %Identity% is %MyIdentity%` works | "í nýja ætti þetta að vera objectið sjálft, en þannig að það virkar að gera * if %Identity% is %MyIdentity% then... þá kann Identity objectið að bera sig saman" | Ingi |
+| 6 | The User gets no folder of its own in `.data` | "þetta með að user fái möppu, þá er svarið við því nei, eins og er" | Ingi |
+| 7 | Export of a private key is always asked and is not part of this design | "jú alltaf á export þá er spurt. en þetta er ekki fundimental partur af architecture sem við erum að leysa" | Ingi |
+
+## 2026-12-10 — access
+
+| # | decision | why | who |
+|---|---|---|---|
+| 8 | External identity is optional, per request: a browser's first request comes unsigned, later ones signed once the JS has taken over. The app never fills its own identity in for a caller, so `if %Identity% is %MyIdentity%` is true only in a local run | "external identity er optional"; every browser has its own Identity, and `%MyIdentity%` never equals an external one unless the private key was exported | Ingi |
+| 9 | The app may do anything in its own folder, whatever identity runs the code | "app-ið er með leyfi á möppuna sem það er í … kemur málinu ekki við hvaða identity er að keyra það" | Ingi |
+| 10 | Outside its folder a step throws 'no access'. The runtime asks nobody: what handles the error decides. No handler: the error text goes up to the console, no question | "það er bara köstuð villa, hvað er gert við þá villu fer eftir því hvað er gert við þá villu" | Ingi |
+| 11 | What a handler gets back is a signed access with an expiry, not y/n/a | "asksomebody gerir eitthvað, skilar signed access (ekki y/n/a) með expire" | Ingi |
+| 12 | The access check guards the machine from an app (an app from someone else reading `/etc/passwd`) | "við þurfum þá einhvernvegin að fá signature frá computer eða root app til að signe-a að það sé í lagi" | Ingi |
+
+## 2026-12-17 — keys, the root, the app tree
+
+| # | decision | why | who |
+|---|---|---|---|
+| 13 | ~~The app's runtime knows the root's public key and refuses an access any other key signed~~ (replaced by 16) | "1. sammála" | Ingi |
+| 14 | The runtime always starts the root app first, in C#; the root app starts the requested app as a sub app through a module call ("start app"). No goal: `os/Start.goal` starts the operating system (plangOS), not this | "já, lýst vel á það"; "hvað þarf til að starta appinu, er þetta ekki bara module kall í start app? þarf ekkert goal myndi ég segja, bara lína í c# kóða" | Ingi |
+| 15 | ~~The app at the top of the cascade is the root; an app run directly is its own root~~ (replaced by 14) | "1. já" | Ingi |
+| 16 | The app whose folder holds the path signs the access; the root signs everything outside every app. A request goes up the app tree until it reaches the path's holder, and the handler runs there | "hvað ef ég er með sub app b, sem vill fá les rétt að parent app A, þá er nóg fyrir parent app A að signa"; then "já" | Ingi |
+| 17 | A signed access is bound to the key of the app it was given to: only that app can use it | "aðeins app B getur notað leyfið frá rótinni, því app B er eini sem á sinn private key" | Ingi |
+| 18 | The runtime knows each app's key and folder from the app tree, never from what a parent says; each app answers for itself, the nearest holder first | "já, held það. hver layer svarar fyrir sig, það er obp leiðin. og abp meikar sense með því" | Ingi |
+| 19 | Access follows the app only, never the actor (System or User) | "já" | Ingi |
+| 20 | `.data` is part of the app's folder: the app's code reads and writes it whatever the actor. A direct GET of `/.data/…` is refused by the webserver's rule for dot folders, not by access. Closes the 11-21 inconsistency (console User may use `.data`, a web User may not) | "já" | Ingi |
+| 21 | The root's key comes from settings. Default settings keep it in the user's OS app data folder (`%LocalAppData%\plang`, `~/.local/share/plang`, `~/Library/Application Support/plang`); a provider (a custom settings) may keep keys anywhere. The root app starts with it as its private key | "það kemur úr settings já, rótar appið byrjar með það sem sinn private key"; "já, notandans" | Ingi |
+| 22 | By default `/system` binds the 'no access' error with a plang event and a goal decides; deleting that goal brings back 10's "error text, no question" | "system mappan ætti að binda á access request error með plang event"; "það á ennþá við, ef ég eyði út goal skránni í /system, en by default já þá ætti /system að ráða þessu" | Ingi |
+| 23 | The handler's shape is Ingi's HandleNoAccess sketch (ask; no → throw; yes → for the session; a → for ever; a number of days through the LLM; give access) | his sketch, 2026-12-17, quoted in `plan/start.md` | Ingi |
+| 24 | The User never signs: its identity is public only. Signing is always the System's, with the app's key | "identity á user er í raun aldrei með private key svo það getur aldrei signað neitt, signin kemur alltaf frá system" | Ingi |
+| 25 | An app's key is the one in the `.data/system.sqlite` of the folder it sits on (default settings). A sub app in its own folder has its own key; a sub app on its maker's folder (a request app) uses the maker's | "já, lykill apps er alltaf sá sem er í .data/system.sqlite (þ.e. ef hann notar default implementationið af plang)" | Ingi |
+| 26 | A scheduled run gets the identity of whoever set up the schedule: a local schedule the app's, a request's the caller's or empty | "já" | Ingi |
+| 27 | `sign` in a goal using the app's key is no longer a concern: the app's key signs only what the app holds already | "já" (parked item dropped) | Ingi |
+| 28 | Who signed a value is the value's own property `%price!Identity%`; no `%ServiceIdentity%` | "þá er spurning hvort það ætti bara vera %price!Identity%?"; "já" | Ingi |
+| 29 | The design is ready in text; write it up, then draft code for Ingi to see | "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp. Eftir að þú hefur skrifað upp, þá vilj ég að þú draftir kóða fyrir mig" | Ingi |
+| 30 | Branch `identity` from runtime2 4fb4d5043 | 29 | architect |

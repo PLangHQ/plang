@@ -1,0 +1,45 @@
+{
+  "branch": "identity",
+  "sessions": [
+    {
+      "id": "6f0d2a8e-3c41-4b7e-9a25-1d8e7c0b5f19",
+      "bot": "architect",
+      "timestamp_start": "2026-11-21T00:00:00Z",
+      "timestamp_end": "2026-12-17T23:00:00Z",
+      "intent": "Write up the identity design talked through with Ingi (2026-11-21 to 12-17) as a plan, and draft the expected code for Ingi to see",
+      "before": {
+        "assumptions": "The design is settled in text (Ingi, 2026-12-17); nothing goes to the coder until Ingi says so",
+        "risk": "Stage 4 removes the per-actor grant system and about 300 C# tests that pin it; the root app's folder on Windows is open"
+      },
+      "plan": ".bot/identity/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [".bot/identity/architect/summary.md"],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Decisions 1-30 with Ingi's words; 3, 4 (scheduled), 13 and 15 replaced"
+        },
+        {
+          "paths": [".bot/identity/architect/plan/start.md", ".bot/identity/architect/plan/start.goal"],
+          "type": "create",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "Six stages; demolition from an inventory of today's identity, permission and signing call sites; four questions left open for Ingi"
+        },
+        {
+          "paths": [".bot/identity/architect/expected.md"],
+          "type": "create",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "Expected C# per stage for Ingi only, never for the coder; each member quoted from a file read or marked NEW"
+        }
+      ],
+      "after": {
+        "status": "plan written, waiting for Ingi's review and the open questions",
+        "health": "no production code changed",
+        "notes": "Next: Ingi reads expected.md; open question 1 (the root app's folder) first"
+      }
+    }
+  ]
+}

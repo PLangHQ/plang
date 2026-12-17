@@ -1,0 +1,56 @@
+/ identity: each app answers for itself in a tree of apps. Every app has its own key, only the System signs, the User's
+/ identity comes from the door its run came through, and access to a path is signed by whoever holds it. This goal is
+/ the plan's index and its proof: each comment a behaviour, the step under it runs its test. The text is start.md.
+/ The wording is high level; the coder rewrites each test in plang that builds, keeping what it proves.
+Start
+- call Stage1
+- call Stage2
+- call Stage3
+- call Stage4
+- call Stage5
+- call Stage6
+
+Stage1
+/ in a local run, `if %Identity% is %MyIdentity%` is true, and the same identity read twice is the same identity
+- call /plan/identity/IdentityIsMyIdentityLocally
+/ a public key kept as text compares with %Identity%: the same key is equal, its case changed is not
+- call /plan/identity/IdentityComparesWithItsKey
+/ a User whose door brought no signer has an empty %Identity%, never the app's: `if %Identity% is %MyIdentity%` is
+/ false — C# test (a door that answers none; today's fallback makes it red)
+/ %Identity% holds no private key, and nothing a User does signs — C# test
+
+Stage2
+/ a sub app in its own folder has its own %MyIdentity%, not its parent's, and its key is in its own .data — C# test
+/ a sub app on its parent's folder (a test's sub app) has its parent's %MyIdentity% — C# test
+
+Stage3
+/ `plang` started in a folder runs that folder's Start as a sub app of the root app, and its %MyIdentity% is its
+/ own — C# test through the Executor
+/ the root app's key is read from settings, kept by default in the user's app data folder, and only when the root
+/ first signs — C# test (settings in memory)
+/ the command line's flags and variables reach the requested app, not the root — C# test
+
+Stage4
+/ a step writes and reads its own folder and .data, as the System and as the User, and nothing asks — plang test
+- call /plan/identity/OwnFolderNeedsNoAccess
+/ a read outside the app's folder, with no access held, fails with noaccess and asks nobody (the /system goal
+/ deleted: the error text, no question)
+- call /plan/identity/OutsideThrowsNoAccess
+/ an access signed by the path's holder, for this app's key, covers the read until it expires — C# test
+/ the same access read by another app is refused: it names the first app's key — C# test
+/ an access a non-holder signed is refused: B signs `give access /etc/passwd` for itself, and the read still fails
+/ — C# test
+/ an expired access is refused — C# test
+
+Stage5
+/ B (a sub app) reads a file in A's folder: noaccess goes up to A, A's handler gives access, the read runs again and
+/ succeeds — C# test with a handler that answers yes
+/ B reads /etc/passwd: the request passes A (not its holder) and reaches the root, whose handler decides — C# test
+/ HandleNoAccess answered "a" keeps the access past the session (a new run reads it from the app's settings); "yes"
+/ keeps it for the session only — plang test with the ask answered
+- call /plan/identity/HandleNoAccessKeepsWhatItWasTold
+
+Stage6
+/ a value the app signed says who signed it: %x!Identity% is %MyIdentity%; an unsigned value's %x!Identity% is empty
+- call /plan/identity/ValueSaysWhoSignedIt
+/ a tampered value's %x!Identity% is the verify's failure, never a name — C# test
