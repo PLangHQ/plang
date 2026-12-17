@@ -19,3 +19,9 @@ Written before reading the codeanalyzer's, to compare.
 - The stage 1 test: in Out, Snapshot and Debug the identity holds no private key; in the store view, plang's databases', it does.
 - The backlog note on the `.pr` format writing any value stays a pattern-9 smell, not a leak.
 - 84 is replaced, and I say so to Ingi plainly: I sent it on a chain whose first link I didn't verify.
+
+## Comparison with the codeanalyzer's (read after this was pushed)
+
+- **The same:** the store view keeps a step's value as written; no step door gives the store encoder an opened value; drop `View.Build`; keep the save tests as guards; the stage 1 test says the store view holds the key.
+- **Better in its:** it ran a probe of five doors, the strongest a list holding an opened identity (`list.add %MyIdentity%`, then `save %l% to d3.pr`): every file holds only the variable's name. And it adds that list case to the guards. Mine was read only.
+- **Lesson:** a chain's first link is a run, not a reading. The codeanalyzer settled in one throwaway test what two readings (84's and mine) argued about.
