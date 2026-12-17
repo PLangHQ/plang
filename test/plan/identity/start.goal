@@ -32,6 +32,13 @@ Stage2
 Stage7
 / a sub app loads a plugin that adds a kind to text and an action to a built-in module: the sub app uses both, and
 / the app that made it finds neither — C# test (today's TypesShared and ModuleShared make it red)
+/ a sub app made after another one loaded the plugin finds neither the kind nor the action — C# test
+/ an app loads the plugin, then makes a sub app: the sub app uses the kind and the action, read through its maker's
+/ layer — C# test
+/ a sub app that adds nothing makes no layer of any type or module — C# byte pin, its bound between no layer and a
+/ layer made at birth
+/ held memory after 1,000 sub apps that each load the plugin is no more than after 100 — C# test; the codeanalyzer
+/ runs the bench's request row (Tools/Bench/run.sh) for the stage
 
 Stage3
 / `plang` started in a folder runs that folder's Start as a sub app of the root app, and its %MyIdentity% is its
