@@ -20,10 +20,10 @@ Stage1
 / of `is`, and a text differing only in case is not — C# test (text's case-blind compare drives today)
 / a User nobody set an identity on has an empty %Identity%, never the app's: `if %Identity% is %MyIdentity%` is
 / false — C# test (today's fallback makes it red)
-/ a step holding %MyIdentity% can't read or write out its private key: written in Out, Build (a .pr), Snapshot and
-/ Debug the identity holds none; only plang's databases (the store view) keep it — C# test
-/ `save %MyIdentity% to me.pr` writes no private key into the file, and neither does saving the llm setting to a .pr
-/ (its api key) — red today — C# test
+/ a step holding %MyIdentity% can't read or write out its private key: written in Out, Snapshot and Debug the
+/ identity holds none; only plang's databases (the store view) keep it — C# test
+/ a step's .pr holds a variable's name, never its value: `save %MyIdentity% to me.pr`, a list holding the identity,
+/ and the llm setting each write only the name — C# test (a guard)
 / nothing is read at the app's start: the first sign asks the identity code, and a first run's identity row is signed
 / by the identity it holds, so nothing waits on itself — C# test
 / an identity archived after it signed a settings row: the row is still read; a snapshot it signed does not resume
