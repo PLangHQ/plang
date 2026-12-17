@@ -31,3 +31,16 @@ Read before the codeanalyzer's, to compare. Diff against 42f67bf86, 22 productio
 - The names: `Self` (the pointer), `Secret` (the private key member; he said "secret == sensitive" of an attribute, so a member named `Secret` may sit wrong too), `Signer` (the setting's virtual).
 - Finding 1 (the `sign` action owns who signs) and finding 4 (signing settles the pointer) are design rulings.
 - Finding 3 is a branch fix in a module-owned type.
+
+## Comparison with the codeanalyzer's v4 (read after this was pushed)
+
+- **The same:** five copies of one lookup (1); the hand reader's cause is `Created` as a CLR DateTimeOffset, and a plang datetime lets it go (3); a signed `%MyIdentity%` breaks after `set default`, and signing should take what the pointer answers now (4); the old save tests get the guard shape (5). The `DynamicData.Copy` fix holds.
+- **Better in its:**
+  - it proved 4 with a probe: sign, `setDefault`, verify gives "Data hash does not match signed hash", while a signed `%Now%` verifies. And it asks for a test of the `Copy` fix on its own: sign `%Now%`, verify;
+  - `Default` asks as the System itself, so no caller spells `actor.list.System.Context`;
+  - a check I missed: `Self.Value` fails the memory's `%MyIdentity%` Data; an error stamped there must not outlive a later ask that succeeds;
+  - a step can't read the key by any name (probe);
+  - the bench: root birth +4.4–4.9 ms, root request +4–6 ms, two runs, bytes and held memory flat.
+- **Where we differ:**
+  - **1:** it makes `Self.Target` internal and calls it from the other four. That keeps a static helper, and each caller still opens it. I'd go one level up: the `sign` action holds who signs, by default the System's identity (the pointer), and the signer opens it once.
+  - **The bench:** it guesses `Default` building its in-use list per ask, and passes the rows as 81's cost. A birth should ask no identity at all (pattern 11). So before cutting a list or accepting rows, measure where the 5 ms at a root's birth go: if a birth now asks the identity, that's an eager ask, not a cost.
