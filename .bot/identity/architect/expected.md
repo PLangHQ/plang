@@ -570,13 +570,12 @@ internal global::app.@this App(global::app.type.item.path.@this place)
 /// when; the access says to whom, where and what. It replaces today's grant (type/item/permission/this.cs), whose
 /// Actor goes with the per-actor grants.</summary>
 [PlangType("access")]
-public sealed class access : global::app.type.item.@this
+public abstract class @this : global::app.type.item.@this   // PLang/app/module/access/type/access/this.cs
 {
     /// <summary>The app it is for, public key only: only that app can use it (decision 17).</summary>
     [Out, Store] public Identity Identity { get; }
-    /// <summary>Where, and how the place is matched: exactly, or by a glob.</summary>
+    /// <summary>Where; how a place is matched is the access's kind (exact, glob).</summary>
     [Out, Store] public global::app.type.item.path.@this Path { get; }
-    [Out, Store] public Match Match { get; }
     [Out, Store] public IReadOnlySet<Verb> Verbs { get; }
     /// <summary>For the run only, never saved ("give access … for session").</summary>
     [Out, Store] public bool Session { get; }
@@ -585,12 +584,23 @@ public sealed class access : global::app.type.item.@this
     /// facts. Who signed it and until when are its signature's.</summary>
     internal async ValueTask<bool> Allows(Identity identity, global::app.type.item.path.@this place, Verb verb,
         global::app.actor.context.@this context)
-        => Verbs.Contains(verb) && Match.Covers(Path, place)
+        => Verbs.Contains(verb) && await Covers(place, context)
            && await Identity.Compare(identity, context) == global::app.data.Comparison.Equal;
+
+    // whether its place covers place: each kind answers
+    private protected abstract ValueTask<bool> Covers(global::app.type.item.path.@this place, global::app.actor.context.@this context);
 }
+
+// access/type/access/exact.cs: the place itself, compared as paths compare (item.Compare, item/this.cs:166)
+private protected override async ValueTask<bool> Covers(global::app.type.item.path.@this place, global::app.actor.context.@this context)
+    => await Path.Compare(place, context) == global::app.data.Comparison.Equal;
+
+// access/type/access/glob.cs: the places its pattern matches; the glob is born once with it (path/Glob.cs)
+private protected override ValueTask<bool> Covers(global::app.type.item.path.@this place, global::app.actor.context.@this context)
+    => new(_glob.Matches(place));
 ```
 
-`Match.Covers` replaces today's `PathMatches` switch on the match (`permission/this.cs:101`). Each match is its own kind (exact, glob) that answers whether it covers the place.
+The match is a kind of access, decided at its birth (decision 58): a path with a wildcard (`/data/**`) is a glob, any other is exact. It replaces today's `Match` choice and its switch (`permission/this.cs:101`). `Glob.Matches` (`path/Glob.cs:14`) gains an overload that takes the path; the string is read inside the path's own code.
 
 An app's accesses are an access list type (decision 57), held by the access setting as the identities are (47): a row in its System's settings, read on its first ask. A session access is never saved, and the coder picks its layer. The list answers; the provider and the gate (4c, `access.check`) pass its answer on whole.
 
