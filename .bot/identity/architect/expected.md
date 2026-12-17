@@ -629,13 +629,13 @@ private protected async Task<data.@this> Authorize(Verb verb, @this place, actor
 {
     // its own folder, .data included, whatever the actor; what ships with plang, read and run (decisions 9, 19, 20, 32)
     if (place.Standing(verb, context.Filesystem)) return context.Ok();
-    // what ships with plang naming its own path: trusted, as today (:44)
+    // what ships with plang naming its own path: trusted, as today (:44); left as it is (decision 56)
     if (named && AskedByOs(context)) return context.Ok();
-    // an access this app was given by the app the place is in (4b)
-    var (access, _) = context.App.Code.Get<global::app.module.access.code.IAccess>();
-    if (access != null && await access.Allows(place, verb, context)) return context.Ok();
-    // nobody is asked: the error goes to whoever handles it (decision 10)
-    return context.Error(new global::app.error.NoAccess(place, verb));
+    // the access module answers, through the composed door signature uses for verify (signature/this.cs:97-98): an
+    // access this app was given by the app the place is in, or noaccess; its answer is the gate's, whole (decision 55).
+    // Nobody is asked: a noaccess goes to whoever handles it (decision 10)
+    return await new global::app.goal.step.action.composed.@this(
+        new global::app.module.access.check(context) { Path = /* place */, Verb = /* verb */ }, context).Start(context);
 }
 
 // in the app's folder (.data included now), or the os folder to read and run: no actor, no grant
@@ -644,7 +644,25 @@ internal bool Standing(Verb verb, file.filesystem.@this filesystem)
        || IsUnder(filesystem.os).Value && verb is Verb.read or Verb.execute;
 ```
 
-`NoAccess` is **NEW** (key `noaccess`, 403, carrying the place and the verb). It replaces `PermissionDenied` as the gate's answer. The actor is gone from every line.
+`PLang/app/module/access/check.cs`, **NEW**: "check access to /x for write" answers ok or noaccess, so a plang program can ask before it writes.
+
+```csharp
+[Action("check")]
+public partial class check : IContext
+{
+    [Code] public partial global::app.module.access.code.IAccess Access { get; }
+    [IsNotNull] public partial data.@this<global::app.type.item.path.@this> Path { get; init; }
+    [IsNotNull] public partial data.@this</* the verb */> Verb { get; init; }
+
+    public async Task<data.@this> Start()
+    {
+        // the provider's answer, whole: ok, or noaccess carrying the place and the verb
+        return await Access.Check(Path, Verb, Context);
+    }
+}
+```
+
+`NoAccess` is **NEW** (key `noaccess`, 403, carrying the place and the verb), made by the provider. It replaces `PermissionDenied` as the gate's answer. The actor is gone from every line.
 
 ### 4d. `give access` (`PLang/app/module/access/give.cs`, **NEW**)
 

@@ -174,6 +174,7 @@ Equality asked from outside, as strings, where the value has its own `Equals` (e
 - **The build reads `.data/setting/data.sqlite` and is refused** (doc2): why a builder goal reads it is untraced. The builder bot's.
 - **Ingi replaces the TypeSafe, OpenAI and GitHub keys** doc2 printed (windows, Finding H): "later".
 - **Unused `app.KeepAlive` and `app.Services`** (snapshot inventory, `this.cs:289–291`): a removal pass; `app`'s members, so Ingi's.
+- **May a goal that ships with plang run any program it names in full, without an access?** (identity, decision 56, 2026-12-17: "a bit out of scope, so lets leave it as is"). Today `named && AskedByOs` (`path/this.Authorize.cs:44`, `:102`) lets a goal under the runtime's `os` folder start any program, a bare name on PATH too, when the step writes every part itself (`terminal/type/program/this.cs:76`); its one user is `/system/browser/*.goal` starting Chromium. Open: the general rule under the access model, and its shape: the question is the step's (where its goal ships from, whether it wrote every part), not the path gate's; `AskedByOs` and `Anchors` are statics, and `named` is a gate flag only `terminal.start` sets.
 
 ### Code shape in files a branch may touch again (boy scout candidates)
 
