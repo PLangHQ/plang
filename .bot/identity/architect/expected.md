@@ -328,7 +328,8 @@ internal void Take(Identity made) { /* name, public key, created, key; then _loa
 
 // the identity code, a first run: the System's identity holds the made one before its rows are kept and stored
 context.App.actor.list.System.Identity!.Take(identity);
-// a failed save: context.App.actor.list.System.Identity = null (77), and its error is the answer, whole
+// a failed save: the same identity goes back to not loaded (its facts reset), System.Identity stays, so every holder
+// retries together (decision 80); its error is the answer, whole
 ``` The handoff `System.Identity = identity` (`Default.cs:341,345`, read at `origin/code.cs:67`) goes (stage 2).
 
 ### 1e. The signer is handed the identity (decision 40)

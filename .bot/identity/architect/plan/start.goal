@@ -32,8 +32,8 @@ Stage1
 
 Stage2
 / a sub app in its own folder has its own %MyIdentity%, not its parent's, and its key is in its own .data — C# test
-/ a fresh app whose first save fails (a read-only .data) doesn't hang: the error comes back whole, and the next ask
-/ tries again — C# test
+/ a fresh app whose first save fails doesn't hang: the error comes back whole, the System and the User still hold one
+/ object, and the next ask loads it again into one identity for both — C# test
 / two parallel first asks on a fresh app make one identity and don't hang — C# test
 
 Stage7
