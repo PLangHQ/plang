@@ -26,3 +26,12 @@ Written before reading the codeanalyzer's, to compare.
 - **What carries forward:** when a db module comes, a step's store writes in a step's view, never plang's Store view. That is 44 restated, and the place a future branch could break it.
 
 To check against the codeanalyzer: the coder named `set %!cache%`. I found no cache that serializes.
+
+## Comparison with the codeanalyzer's (read after this was pushed)
+
+- **The same:** no step action names a view; the cache and `variable.set` are memory; Out, Snapshot and Debug keep a key out; the Store view is the sqlite store's and the `.pr` format's.
+- **Better in its:** two step paths I missed.
+  - `setting.save` (`module/setting/save.cs`) writes a settings row in the Store view. It refuses an actor's own setting, and the row lands in plang's `.data`, which a step's file verbs treat as outside the app (71), so a key there stays in plang's store.
+  - A file save writes by its extension's format (`path/file/this.Operations.cs:181-189`, the file channel), and `.pr` is the one Store format. Whether a non-goal value goes through it is unconfirmed: that is the one real question.
+- **Where we differ:** its `identity.kept` record (the key on a second type, the signer looking it up through the identity code) is the table-apart shape Ingi turned down for 83, and 66/83 say the identity holds its key. I'd keep 83 and settle the `.pr` question by its probe: if a step can write a value through `.pr`, the fault is that door (a goal's format taking a value that isn't a goal), not the identity.
+- **Lesson:** I listed the Store writers by who calls `View.Store`, not by which step actions reach them; `setting.save` and the file channel are one hop further.
