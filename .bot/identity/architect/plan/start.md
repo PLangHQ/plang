@@ -50,7 +50,7 @@ HandleNoAccess                            / Ingi's sketch, runs at the path's ho
 
 ## Stages
 
-The expected code for each stage, and the OBP review of its first draft, are in `expected.md`. That file is Ingi's, never the coder's.
+The expected code for each stage is in `expected.md`. That file is Ingi's, never the coder's.
 
 1. **The Identity answers for itself.** `%Identity%` becomes the actor's public Identity, with no fallback. Identity compares itself with another identity by public key (ordinal, pattern 8), and `Identity.Made` goes, since there is one answer to "same key?". An actor's identity is answered on the first ask by the door its run came through, which is a fact the actor is born with. Today's only door is the local start, which answers the app's own identity and owns the terminal. The request and schedule doors are only a contract here (see Not in this branch).
 2. **Each app's key is in its folder's store.** The identity store answers from the `.data` the app sits on, and nothing else. `origin.Identity` goes, and with it the parent actor's `Identity ?? DefaultIdentity` (`actor/this.cs:234`). The handoff of the identity being made moves from `System.Identity` into the store's own flow. A sub app on its parent's folder becomes a kind decided at its birth (pattern 2). It answers its events, its goals (today two ternaries, `actor/this.cs:223,232`) and its settings store, which is its parent's, so a test's sub app has its parent's key, as production already does through the same file.

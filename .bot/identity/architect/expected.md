@@ -1,38 +1,8 @@
 # identity — expected code (for Ingi, never for the coder)
 
-What I expect the coder to write, so Ingi can see the shape before any code exists. Each member is quoted from a file read on 2026-12-17 (file:line), or marked **NEW** with its body. Names and placement are proposals; the coder owns the implementation, and this file is compared with its work after it reports. Decision numbers are the log's (`summary.md`); pattern numbers are `Documentation/v0.2/obp-patterns.md`'s.
+The code we're going to write, for Ingi to see before any of it exists. "Today" is the code as it is, quoted by file:line; **NEW** is new. Names and placement are proposals, and the coder owns the implementation. Decision numbers are the log's (`summary.md`).
 
-## OBP review of the first draft (2026-12-17)
-
-The first draft (594c7d27d) broke OBP in 15 places. Each is fixed below.
-
-| # | pattern / smell | where | what was wrong | fix |
-|---|---|---|---|---|
-| 1 | 12 second answer | 1a | "same key?" answered twice: `Identity.Made(signature)` (`identity.cs:56-57`) and the new `Order` | `Order` is the one answer. `Made` goes, and resume (`snapshot/resume.cs:67,70`) compares |
-| 2 | 12 second answer, locked core | 6 | `%x!Identity%` on `data`, beside `%x!signature.identity%`, which already answers who signed and verifies first (`signature/this.cs:90-102`). And `data` is locked | one door: the signature's identity is an Identity. **This changes decision 28: Ingi's call** |
-| 3 | 12 second answer, locked core | 1b, 2, 4 | "the app's identity" had four answers: `actor.DefaultIdentity`, `origin.Identity`, the `System.Identity` handoff, and a NEW `app.Key` (an `app` member, which is locked) | the folder's store answers (decision 25), read through the existing `DefaultIdentity`. `app.Key` and `origin.Identity` go. The handoff moves into the store's own make |
-| 4 | 12 element answers, broken seal | 4b | `access.Allows(signed, …)` was handed its own carrier and read the signature off it | each answers its own part. The access answers who, where and what. The signature answers whether it has expired. The identity of the app the place is in answers whether it signed (pattern 8) |
-| 5 | 2 kind at birth (boy scout) | 2 | `app.filesystem.root.Equals(App.filesystem.root) ? … : …` added a third copy of a ternary already at `actor/this.cs:223` and `:232` | a sub app on its parent's folder is a kind, decided once at its birth. It answers its events, its goals and its settings store |
-| 6 | 2 kind at birth | 3a | a second filesystem constructor that took the store as a string | the root's disk is a kind. It is made by the one that knows it is the root: the code origin (`origin/code.cs:31`) |
-| 7 | 7 one door | 3b | `root.Start(folder)` ("made, not running") sat beside the action: two doors, and a name that lies | the Executor runs the same `app.start` action. The command line's settings and variables ride in as its parameters |
-| 8 | 7 one door | 4d | `new sign(Context){…}.Start()` started an action by its class | the composed door, as `signature/this.cs:97-98` starts verify |
-| 9 | creative name | 3c, 4a, 4b, 4d | `Holder` and `To` are roles, `made` is an origin, and `Key` is an identity | `App(place)`, `Identity`, `app`. `Key` is gone (3) |
-| 10 | locked core | 4b, 4c | `type/item/access` (a new core type), `app.access` (an `app` member) and `origin.Holder` | the access is the access module's type, as identity is the identity module's. An app's accesses are a row in its System's settings, as identities are (`Default.cs:288-309`). `App(place)` is the one core addition left, marked |
-| 11 | data flows, clr leak | 3c, 4b | `Path!.Value.Absolute` was handed to a constructor, `access.Path` was a string, and the code called `PathMatches(place.Absolute)` | paths ride whole. The access's match answers whether it covers the place |
-| 12 | flat copy | 4c | `NoAccess` carried the app's key, which is already in the context that handles it | the error carries the place and the verb |
-| 13 | simple rule | 1a | `Rank 610` and a text read as a key, there only to compare with the signature's text key | gone with 2: both sides are Identities |
-| 14 | simple rule | 5 | "each app on the way may refuse it", which was never decided | gone |
-| 15 | 7 one door | 5 | `keep %access%`, a step beside the request | the request keeps what it gets, in the way the access says (session or saved) |
-
-Two more errors in the first draft. It marked Identity's `Create` as NEW, but `ICreate<Identity>` already answers it (`type/item/ICreate.cs:40`). It also put the schedule door in "stage 6", but the scheduler is not in this branch.
-
-**What held:**
-- The two variables are objects with no fallback (8).
-- The door is a birth fact, and the identity is read on its first ask (5, 11).
-- The root key is read when the root first signs (11).
-- The gate answers from the asker's own facts. The os folder and the trust of what ships with plang stay as today.
-
-**Pre-existing, parked for Ingi:** `actor.DefaultIdentity` is on every actor, yet it answers the app's (the System's) identity. It does so by sync over async (`actor/this.cs:159-171`), and its name is glued. Its owner is the app (`app.identity`), but that would be a new `app` member, which is locked. So it stays where it is in this branch unless Ingi says otherwise.
+Additions to the locked core: one, `App(place)` on the app and its origin (4a), which is Ingi's yes. Nothing is added to `data`, `app`'s properties or the type system.
 
 ## Stage 1 — the Identity answers for itself
 
@@ -97,7 +67,7 @@ After:
 public Identity? Identity { get; set; }
 ```
 
-After, with no setter. It is answered on the first ask (11), from a fact the actor is born with (5):
+After, with no setter. It is answered on the first ask, from a fact the actor is born with:
 
 ```csharp
 /// <summary>Who this actor acts for, public only: an actor never signs as itself (signing is the System's, with the
@@ -148,7 +118,7 @@ private readonly AsyncLocal<Identity?> _identity = new();
 
 `Default.cs:341` becomes `_identity.Value = identity;` and `:345` becomes `_identity.Value = null;`.
 
-**A sub app on its parent's folder** (finding 5, boy scout: `actor/this.cs` is touched). In production it already reads its parent's key, because it opens the same file (`actor/setting/this.cs:61`, `/.data/setting/data.sqlite` in its folder). While testing, each app's store is in memory (`:62`), so that sub app would make a key of its own. Three answers today come from the same ternary on the folder. Here they become one kind, decided where the folders are first compared, at the sub app's birth (`actor/this.cs:184`):
+**A sub app on its parent's folder.** In production it already reads its parent's key, because it opens the same file (`actor/setting/this.cs:61`, `/.data/setting/data.sqlite` in its folder). While testing, each app's store is in memory (`:62`), so that sub app would make a key of its own. Three answers today come from the same ternary on the folder. Here they become one kind, decided where the folders are first compared, at the sub app's birth (`actor/this.cs:184`):
 
 | question | a sub app on its parent's folder (NEW kind, name open) | a sub app in a folder of its own (the actor, as today) |
 |---|---|---|
@@ -277,7 +247,7 @@ public sealed class access : global::app.type.item.@this
 }
 ```
 
-`Match.Covers` replaces today's `PathMatches` switch on the match (`permission/this.cs:101`). Each match is its own kind (exact, glob) that answers whether it covers the place (2).
+`Match.Covers` replaces today's `PathMatches` switch on the match (`permission/this.cs:101`). Each match is its own kind (exact, glob) that answers whether it covers the place.
 
 An app's accesses are kept the way identities are: a row in its System's settings (`Default.cs:288-309`), read on its first ask. A session access is never saved, and the coder picks its layer. The gate reaches them through the access module's provider, as the actor reaches identities (`App.Code.Get<IIdentity>()`, `actor/this.cs:163`). The provider composes:
 
@@ -400,7 +370,7 @@ public partial class Request : IContext
 
 The handler runs in the app the path is in, in that app's context. An inherited event would run in the asker's context and sign with the asker's key (`events.md:70`), so an inherited event can't be used here.
 
-## Stage 6 — a value says who signed it (decision 28, pending Ingi: finding 2)
+## Stage 6 — a value says who signed it (decision 28, pending Ingi)
 
 `%x!signature.identity%` already answers who signed, verified first (`type/item/signature/this.cs:90-102`). But it answers text (`:104-105`):
 
