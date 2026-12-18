@@ -115,3 +115,15 @@ The digging, counted (grep, 18 Dec):
 
 - "data must contain error, but wasn't the test about if item could contain error message": the trial was meant to test the item holding its error, not taking it off `data`. Run 5 did both.
 - "data does not define the variable, so reading missing file, shouldn't define %doc% as initialized=true". Today it doesn't: a missing file fails at the read (`path/file/this.Operations.cs:53-54`), `%doc%` stays unset. My example to him was wrong. 88 is the file there at the read, gone at the first use, back before the second; today the second use fails because the first use's failure was stamped on `%doc%`'s own Data (`source.cs:182` asks `resolved.Value()`, the item fails `resolved`).
+
+## The trace with Ingi: what `%doc%` holds
+
+- After `read late.txt into %doc%`: a `file` item, a reference with nothing read (`path/file/this.Operations.cs:59-60`, `file/this.cs:4-5`). The `source` is `write out`'s slot, `%doc%` as written.
+- First `write out %doc%`: text's Encode asks the slot (`text/this.cs:57`); the source asks `%doc%`'s own Data (`source.cs:182`, memory `Get` hands back the stored Data, `variable/list/this.cs:322`); the file's read fails, it marks `%doc%`'s Data and answers `null` (`content/this.cs:93`); `%doc%`'s Data keeps the `null` in place of the file (`data/this.cs:371-372`).
+- Second write: `%doc%` is `null` with the error; nothing is left to read. The root: a failure's empty answer replaced the value.
+
+**Probe (codeanalyzer), `:93` answers `this`:** 88 green; Runtime, Types, Data 0 reds. Modules 6 (one baseline) and Wire 3: an absent teaching file now looks present. The error stays stamped on `%doc%` after the second read succeeds; the test passes only because text is written straight out (`text/this.cs:59-60`).
+
+**The teaching-file reds:** `{% if m.Examples %}` asks `Fluid.cs:277-283`; the read of the absent file fails NotFound, is not thrown (`:281`), and its `null` answer was the nil. Ingi: "it should count on 404 for file not being there".
+
+Decision 95. Probe v2 sent: run 1 `:93` + `Carry` clears the error (and %doc% says success after), run 2 adds `:95`/`:100`, run 3 adds the three Fluid readers answering nil on a 404.
