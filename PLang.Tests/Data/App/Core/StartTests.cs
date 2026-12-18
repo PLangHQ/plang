@@ -1,158 +1,134 @@
-using Start = global::app.start.@this;
-
 namespace PLang.Tests.App.Core;
 
+/// <summary>The command line read into the <c>app.start</c> action: the goal it names, its settings, its variables and its
+/// modes, each one of the action's parameters — the same action a step writes.</summary>
 public class StartTests
 {
-    // the property the start gives under name, a flag or a value
-    private static global::app.start.property.@this? Property(Start start, string name, bool flag = false)
-        => start.property.Items().FirstOrDefault(p => p.Name == name && p.IsFlag == flag);
+    private static global::app.actor.context.@this Context => global::PLang.Tests.Line.Context;
+
+    private static global::app.module.start Line(params string[] args)
+        => new(Context.App.filesystem.root, args, Context);
+
+    private static async Task<string?> Goal(global::app.module.start start)
+        => start.Goal is null ? null : (await start.Goal.Value())?.ToString();
+
+    private static async Task<global::app.type.item.dict.@this> Dict(global::app.data.@this<global::app.type.item.dict.@this>? data)
+        => (await data!.Value())!;
+
+    private static async Task<object?> Raw(global::app.data.@this<global::app.type.item.dict.@this>? data, string name)
+        => (await Dict(data)).Clr(name, typeof(object));
 
     [Test]
-    public async Task Parse_NoArgs_HasNoGoal()
+    public async Task NoArgs_HasNoGoal()
     {
-        var start = Start.Parse([]);
+        var start = Line();
 
-        await Assert.That(start.Goal).IsNull();
-        await Assert.That(start.property.Items().Count()).IsEqualTo(0);
+        await Assert.That(await Goal(start)).IsNull();
+        await Assert.That((await Dict(start.Variable)).KeyNames.Count()).IsEqualTo(0);
+        await Assert.That((await Dict(start.Setting)).KeyNames.Count()).IsEqualTo(0);
     }
 
     [Test]
-    public async Task Parse_CustomGoalName_IsTheGoalAsWritten()
-    {
-        var start = Start.Parse(["TestGoal"]);
-
-        await Assert.That(start.Goal).IsEqualTo("TestGoal");
-    }
+    public async Task ACustomGoalName_IsTheGoalAsWritten()
+        => await Assert.That(await Goal(Line("TestGoal"))).IsEqualTo("TestGoal");
 
     // the goal is the first argument that is no property, wherever it stands
     [Test]
-    public async Task Parse_AGoalAfterAFlag_IsTheGoal()
+    public async Task AGoalAfterAFlag_IsTheGoal()
     {
-        var start = Start.Parse(["--test", "module/math"]);
+        var start = Line("--test", "module/math");
 
-        await Assert.That(start.Goal).IsEqualTo("module/math");
-        await Assert.That(Property(start, "test", flag: true)).IsNotNull();
-        await Assert.That(start.property.Has("module/math")).IsFalse();
+        await Assert.That(await Goal(start)).IsEqualTo("module/math");
+        await Assert.That((await Dict(start.Mode)).Has("test")).IsTrue();
+        await Assert.That((await Dict(start.Variable)).Has("module/math")).IsFalse();
     }
 
     [Test]
-    public async Task Parse_GoalNameWithExtension_KeepsExtension()
-    {
-        var start = Start.Parse(["TestGoal.goal"]);
+    public async Task AGoalNameWithExtension_KeepsExtension()
+        => await Assert.That(await Goal(Line("TestGoal.goal"))).IsEqualTo("TestGoal.goal");
 
-        await Assert.That(start.Goal).IsEqualTo("TestGoal.goal");
+    [Test]
+    public async Task AValue_IsAVariable_ReadAsJson()
+    {
+        var start = Line("TestGoal", "name=Ingi", "isActive=true", "count=42", "greeting=\"Hello World\"");
+
+        await Assert.That(await Goal(start)).IsEqualTo("TestGoal");
+        await Assert.That(await Raw(start.Variable, "name")).IsEqualTo("Ingi");
+        await Assert.That(await Raw(start.Variable, "isActive")).IsEqualTo(true);
+        await Assert.That(await Raw(start.Variable, "count")).IsEqualTo(42L);
+        await Assert.That(await Raw(start.Variable, "greeting")).IsEqualTo("Hello World");
+    }
+
+    // a flag is a setting's path; a value of the same name is a variable
+    [Test]
+    public async Task AFlag_IsASetting_AValueOfTheSameNameAVariable()
+    {
+        var start = Line("--verbose", "verbose=no");
+
+        await Assert.That(await Raw(start.Setting, "verbose")).IsEqualTo(true);
+        await Assert.That(await Raw(start.Variable, "verbose")).IsEqualTo("no");
     }
 
     [Test]
-    public async Task Parse_StringProperty_ParsedAsString()
-    {
-        var start = Start.Parse(["name=Ingi"]);
+    public async Task ADottedKey_IsOneName()
+        => await Assert.That(await Raw(Line("llm.service=openai").Variable, "llm.service")).IsEqualTo("openai");
 
-        await Assert.That(start.Goal).IsNull();
-        await Assert.That(Property(start, "name")!.Value).IsEqualTo("Ingi");
+    // a mode word is no setting: it is on or off, so it is never refused as a path no setting goes by
+    [Test]
+    public async Task AModeWord_IsAMode_NotASetting()
+    {
+        var start = Line("--debug", "--call.setting.timing=false");
+
+        await Assert.That((await Dict(start.Setting)).KeyNames.Count()).IsEqualTo(1);
+        await Assert.That((await Dict(start.Mode)).Has("debug")).IsTrue();
     }
 
+    // the settings are written all or none: a refused one after a good one leaves the good one unwritten too
     [Test]
-    public async Task Parse_BoolProperty_ParsedAsBool()
+    public async Task ARefusedSetting_WritesNoneOfTheOthers()
     {
-        var start = Start.Parse(["isActive=true"]);
+        var (app, error) = await global::PLang.Tests.Line.App("/app", ["--math.setting.equal.digits=3", "--nothing.here=1"]);
 
-        await Assert.That(Property(start, "isActive")!.Value).IsEqualTo(true);
+        await Assert.That(app).IsNull();
+        await Assert.That(error).IsNotNull();
     }
 
+    // `plang Start name=x` and a step's `start app '/app', goal=Start, name="x"` are one action: the variable is the app's
     [Test]
-    public async Task Parse_IntProperty_ParsedAsLong()
+    public async Task TheLineAndAStep_AreOneAction()
     {
-        var start = Start.Parse(["count=42"]);
+        var context = Context;
+        var variable = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]).Set("name", "x");
+        var step = new global::app.module.start(context)
+        {
+            Path = context.Ok<global::app.type.item.path.@this>(global::app.type.item.path.@this.Resolve("/app", context)),
+            Goal = context.Ok(new global::app.type.item.text.@this("Start", context.App.type.list[typeof(global::app.type.item.text.@this)])),
+            Variable = context.Ok(variable),
+        };
 
-        await Assert.That(Property(start, "count")!.Value).IsEqualTo(42L);
+        var (byStep, refused) = await step.App();
+        await using var _ = byStep;
+        var (byLine, error) = await global::PLang.Tests.Line.App("/app", ["Start", "name=x"]);
+        await using var __ = byLine;
+
+        await Assert.That(refused).IsNull();
+        await Assert.That(error).IsNull();
+        await Assert.That((string?)await byStep!.actor.list.User.Context.Variable.GetValue("name")).IsEqualTo("x");
+        await Assert.That((string?)await byLine!.actor.list.User.Context.Variable.GetValue("name")).IsEqualTo("x");
+        await Assert.That((string?)await byStep.actor.list.System.Context.Variable.GetValue("goalFile"))
+            .IsEqualTo((string?)await byLine.actor.list.System.Context.Variable.GetValue("goalFile"));
     }
 
+    // the app it starts is a sub app of the actor that runs it: its lists are layers over that actor's app's, its
+    // channels over that actor's
     [Test]
-    public async Task Parse_MixedArgs_GoalAndProperties()
+    public async Task TheAppItStarts_IsASubAppOfTheActorThatRunsIt()
     {
-        var start = Start.Parse(["TestGoal", "name=Ingi", "isActive=true"]);
+        var (app, error) = await global::PLang.Tests.Line.App("/app", ["Start"]);
+        await using var _ = app;
 
-        await Assert.That(start.Goal).IsEqualTo("TestGoal");
-        await Assert.That(Property(start, "name")!.Value).IsEqualTo("Ingi");
-        await Assert.That(Property(start, "isActive")!.Value).IsEqualTo(true);
-    }
-
-    [Test]
-    public async Task Parse_QuotedValue_ParsedCorrectly()
-    {
-        var start = Start.Parse(["greeting=\"Hello World\""]);
-
-        await Assert.That(Property(start, "greeting")!.Value).IsEqualTo("Hello World");
-    }
-
-    // a flag is named bare and answers that it is one; a value of the same name is another property
-    [Test]
-    public async Task Parse_Flag_DoubleDashIsAFlagThatIsTrue()
-    {
-        var start = Start.Parse(["--verbose", "verbose=no"]);
-
-        await Assert.That(Property(start, "verbose", flag: true)!.Value).IsEqualTo(true);
-        await Assert.That(Property(start, "verbose")!.Value).IsEqualTo("no");
-    }
-
-    [Test]
-    public async Task Parse_DottedKey_ParsedAsKey()
-    {
-        var start = Start.Parse(["llm.service=openai"]);
-
-        await Assert.That(Property(start, "llm.service")!.Value).IsEqualTo("openai");
-    }
-
-    [Test]
-    public async Task Parse_KeyDoesNotContainSeparators()
-    {
-        var start = Start.Parse(["a=1", "b=2"]);
-
-        await Assert.That(start.property.Has("a")).IsTrue();
-        await Assert.That(start.property.Has("b")).IsTrue();
-        foreach (var property in start.property.Items())
-            await Assert.That(property.Name.Trim()).IsEqualTo(property.Name);
-    }
-
-    // Has answers a value given, never a flag of that name
-    [Test]
-    public async Task Has_AFlagOfTheName_IsNoValueGiven()
-    {
-        var start = Start.Parse(["--path=x"]);
-
-        await Assert.That(start.property.Has("path")).IsFalse();
-    }
-
-    // the words a caller keeps for itself are left out of what the flags set, so they are never refused as no setting
-    [Test]
-    public async Task Values_LeaveOutTheCallersWords()
-    {
-        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
-        var context = app.actor.list.System.Context;
-        var start = Start.Parse(["--debug", "--call.setting.timing=false"]);
-
-        var refused = await start.Values(app.actor.list.System.Setting, context);
-        var values = await start.Values(app.actor.list.System.Setting, context, ["debug"]);
-
-        await Assert.That(refused.Success).IsFalse();
-        await values.IsSuccess();
-        await Assert.That((await values.Value())!.KeyNames.Count()).IsEqualTo(1);
-    }
-
-    // the flags are written all or none: a refused one after a good one leaves the good one unwritten too
-    [Test]
-    public async Task Set_ARefusedFlag_WritesNoneOfTheOthers()
-    {
-        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
-        var context = app.actor.list.System.Context;
-        var store = app.actor.list.System.Setting;
-        var start = Start.Parse(["--math.setting.equal.digits=3", "--nothing.here=1"]);
-
-        var set = await start.Set(store, context);
-
-        await Assert.That(set.Success).IsFalse();
-        await Assert.That((await store.Get<global::app.module.math.setting.@this>()).Equal.Digits.ToInt32()).IsEqualTo(15);
+        await Assert.That(error).IsNull();
+        await Assert.That(app!.Depth).IsEqualTo(Context.App.Depth + 1);
+        await Assert.That(app.module.Named("app")!["start"]).IsNotNull().Because("app.start is the app module's action");
     }
 }

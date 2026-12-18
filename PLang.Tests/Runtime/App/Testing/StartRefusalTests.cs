@@ -26,7 +26,7 @@ public class StartRefusalTests
 
     private async Task Refused(string[] line, string names)
     {
-        var (app, error) = await new Executor(_root).Configure(line);
+        var (app, error) = await global::PLang.Tests.Line.App(_root, line);
         if (app != null) await app.DisposeAsync();
         await Assert.That(error).IsNotNull().Because($"plang {string.Join(" ", line)} was read without a word");
         await Assert.That(error!.Error!.Message).Contains(names);
@@ -59,7 +59,7 @@ public class StartRefusalTests
     [Arguments("--debug=false")]
     public async Task ALineItReads_IsNotRefused(string line)
     {
-        var (app, error) = await new Executor(_root).Configure(line.Split(' '));
+        var (app, error) = await global::PLang.Tests.Line.App(_root, line.Split(' '));
         await Assert.That(error).IsNull().Because(error?.Error?.Message ?? "");
         if (app != null) await app.DisposeAsync();
     }
@@ -72,7 +72,7 @@ public class StartRefusalTests
     {
         var typed = System.IO.Path.Combine(_root, "sub", "..");
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_root, "sub"));
-        var (app, error) = await new Executor(typed).Configure([mode]);
+        var (app, error) = await global::PLang.Tests.Line.App(typed, [mode]);
         await Assert.That(error).IsNull();
         await using var _ = app!;
         var path = await app.actor.list.User.Context.Variable.Get("path");

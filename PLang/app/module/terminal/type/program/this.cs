@@ -175,9 +175,14 @@ public sealed partial class @this(IProgram asked)
         var address = context.Setting.Address(typeof(global::app.channel.setting.@this), "format");
         global::app.data.@this? format = null;
         foreach (var argument in Info!.ArgumentList)
-            if (await global::app.start.@this.Parse([argument]).Values(context.Setting, context) is { Success: true } values
+        {
+            global::app.module.start start;
+            try { start = new global::app.module.start(context.App.filesystem.root, [argument], context); }
+            catch (global::app.error.AppException) { continue; }
+            if (await start.Values(context.Setting, context) is { Success: true } values
                 && (await values.Value())!.Get(address, context) is { } value)
                 format = value;
+        }
         return format != null && context.App.type.list[typeof(global::app.channel.format.@this)].Make(format.Peek(), format)
             is global::app.channel.format.@this { IsPlang: true };
     }

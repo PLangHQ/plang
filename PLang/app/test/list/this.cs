@@ -44,7 +44,8 @@ public sealed class @this : global::app.type.item.list.@this<global::app.test.@t
         if (actor == global::app.actor.Name.user) return session;
         var name = session.Name;
         session = Open(_app.actor.list[actor], test);
-        if (channel != null) await user.Channel.Set(channel);
+        // its own: a channel by that name read through the channels under it (its maker's) was never the user's to give back
+        if (channel != null && ReferenceEquals(channel.Channels, user.Channel)) await user.Channel.Set(channel);
         else await user.Channel.Remove(name, user.Context);
         return session;
     }

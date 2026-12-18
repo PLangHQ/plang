@@ -175,7 +175,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     }
 
     /// <summary>Registers every [Action] class under <paramref name="baseNamespace"/> in an assembly — the module is
-    /// the namespace segment after it. The built-ins at birth; an external DLL through <c>module.add</c>.</summary>
+    /// the namespace segment after it; an action directly in <c>app.module</c> is the app's own, module <c>app</c>
+    /// (<c>app.start</c>). The built-ins at birth; an external DLL through <c>module.add</c>.</summary>
     public int Discover(Assembly assembly, string? baseNamespace = null)
     {
         baseNamespace ??= "app.module";
@@ -184,8 +185,11 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         {
             if (type.IsAbstract || !typeof(ICodeGenerated).IsAssignableFrom(type)) continue;
             if (type.GetCustomAttribute<ActionAttribute>() is not { } attr) continue;
-            if (type.Namespace == null || !type.Namespace.StartsWith(baseNamespace + ".")) continue;
-            Register(type.Namespace[(baseNamespace.Length + 1)..], attr.Name ?? type.Name.ToLowerInvariant(), type);
+            var module = type.Namespace == baseNamespace ? (baseNamespace == "app.module" ? "app" : null)
+                : type.Namespace?.StartsWith(baseNamespace + ".") == true ? type.Namespace[(baseNamespace.Length + 1)..]
+                : null;
+            if (module is null) continue;
+            Register(module, attr.Name ?? type.Name.ToLowerInvariant(), type);
             count++;
         }
         return count;

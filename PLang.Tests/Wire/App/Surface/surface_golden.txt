@@ -943,6 +943,27 @@ class app.module.list.query : app.module.IClass, app.module.ICodeGenerated, app.
   protected Data(System.Object value, app.type.this type) : app.data.this
   protected Error(app.error.this error) : app.data.this
 
+class app.module.start : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action]
+  Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
+  Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
+  Context : app.actor.context.this { get; set; }
+  Given() : System.Threading.Tasks.Task<app.data.this>
+  Goal : app.data.this<app.type.item.text.this> { get; init; }
+  Mode : app.data.this<app.type.item.dict.this> { get; init; }
+  Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
+  Path : app.data.this<app.type.item.path.this> { get; init; } [IsNotNull]
+  Resolve(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<System.ValueTuple<app.module.ICodeGenerated, app.error.this>>
+  Setting : app.data.this<app.type.item.dict.this> { get; init; }
+  SnapshotParams() : System.Collections.Generic.List<app.error.ParamSnapshot>
+  Start() : System.Threading.Tasks.Task<app.data.this>
+  Variable : app.data.this<app.type.item.dict.this> { get; init; }
+  ctor(app.actor.context.this __ctx)
+  ctor(app.actor.context.this __ctx, System.Object path, System.String goal = …, System.Object setting = …, System.Object variable = …, System.Object mode = …)
+  protected Data() : app.data.this
+  protected Data(System.Object value) : app.data.this
+  protected Data(System.Object value, app.type.this type) : app.data.this
+  protected Error(app.error.this error) : app.data.this
+
 class app.module.this : app.type.item.this, app.type.item.ICreate<app.module.this>, app.type.item.ILoad<app.module.this>, app.type.item.IMatch<app.module.this>, app.type.item.property.IOwner [PlangType]
   Action : app.type.item.list.this { get; } [LlmBuilder]
   Description : app.type.item.file.this { get; } [LlmBuilder]
@@ -3964,6 +3985,13 @@ type window
   .title : text
 
 type wire
+
+action app.start
+  Path : path required
+  Goal : text
+  Setting : dict
+  Variable : dict
+  Mode : dict
 
 action archive.pack
   Value : item required

@@ -84,7 +84,9 @@ public class NumberParseTests
         }
         var json = Token(written);
         var value = new global::app.type.format.value.Reader(written);
-        var cli = global::app.start.@this.Parse(new[] { "Start.goal", "n=" + written }).property.Items().Single(p => p.Name == "n").Value;
+        var context = global::PLang.Tests.Parent.Actor.Context;
+        var start = new global::app.module.start(context.App.filesystem.root, new[] { "Start.goal", "n=" + written }, context);
+        var cli = (await start.Variable!.Value())!.Clr("n", typeof(object));
 
         await Assert.That(((number)json).Kind.Name).IsEqualTo(kind);
         await Assert.That(((number)value.Number()).Kind.Name).IsEqualTo(kind);

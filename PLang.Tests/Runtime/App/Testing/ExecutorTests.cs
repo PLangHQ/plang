@@ -3,13 +3,9 @@ using global::PLang;
 namespace PLang.Tests.App.Tester;
 
 /// <summary>
-/// Coverage for PLang.Executor.Configure — the CLI argv parsing and routing layer:
-/// the argv → start → engine-state pipeline. Mis-mapped flags (e.g. --test silently
-/// not enabling, --debug= value not reaching the debug setting) are caught here.
-///
-/// Tests exercise Configure() — the split that returns the configured engine without
-/// executing Start(). Run() is Configure() + Start(), so covering Configure covers the
-/// entire argv-to-engine-state path.
+/// The command line read into the <c>app.start</c> action, and the app it starts: argv → the action's parameters → the
+/// requested app's state, observed before its goal runs (<see cref="global::PLang.Tests.Line"/>). Mis-mapped flags
+/// (--test silently not enabling, a --debug value not reaching the debug setting) are caught here.
 /// </summary>
 public class ExecutorTests
 {
@@ -38,8 +34,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_TestFlag_SetsTestingIsEnabled_RoutesToSystemTestPr()
     {
-        var executor = NewExecutor();
-        var (engine, error) = await executor.Configure(new[] { "Start.goal", "--test" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "Start.goal", "--test" });
 
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
@@ -56,7 +51,7 @@ public class ExecutorTests
     {
         var executor = NewExecutor();
         // Keys are property names — the setting walk maps them (no "timeout" alias).
-        var (engine, error) = await executor.Configure(new[] { "--test.setting={\"timeout\":\"5s\",\"parallel\":3}" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--test.setting={\"timeout\":\"5s\",\"parallel\":3}" });
 
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
@@ -72,8 +67,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_TestFlagWithInvalidConfig_ReturnsApplyError()
     {
-        var executor = NewExecutor();
-        var (engine, error) = await executor.Configure(new[] { "--test.setting.format=csv" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--test.setting.format=csv" });
 
         await Assert.That(error).IsNotNull();
         await error!.IsFailure();
@@ -85,7 +79,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_Test_OpensTheSettingsInMemory()
     {
-        var (engine, error) = await NewExecutor().Configure(new[] { "Start.goal", "--test" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "Start.goal", "--test" });
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
@@ -96,7 +90,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_TestSettingActor_RunsTheSessionThere()
     {
-        var (engine, error) = await NewExecutor().Configure(new[] { "Start.goal", "--test.setting.actor=system" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "Start.goal", "--test.setting.actor=system" });
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
@@ -108,7 +102,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_AnOptionTypo_IsRefused()
     {
-        var (engine, error) = await NewExecutor().Configure(new[] { "--channel.setting.formt=json" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--channel.setting.formt=json" });
 
         await Assert.That(engine).IsNull();
         await error!.IsFailure();
@@ -119,8 +113,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_DebugFlag_InvokesDebugApply()
     {
-        var executor = NewExecutor();
-        var (engine, error) = await executor.Configure(new[] { "Start.goal", "--debug.setting.goal=Start" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "Start.goal", "--debug.setting.goal=Start" });
 
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
@@ -133,8 +126,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_BuildFlag_SetsBuildingIsEnabled_SyncsCacheVar()
     {
-        var executor = NewExecutor();
-        var (engine, error) = await executor.Configure(new[] { "--build" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--build" });
 
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
@@ -149,8 +141,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_BuildCacheSkip_ReachesBuildCacheSetting()
     {
-        var executor = NewExecutor();
-        var (engine, error) = await executor.Configure(new[] { "--build.setting.cache=skip" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--build.setting.cache=skip" });
 
         await Assert.That(error).IsNull();
         await using var _ = engine!;
@@ -162,8 +153,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_PositionalBuild_NormalizedToBuildFlag()
     {
-        var executor = NewExecutor();
-        var (engine, error) = await executor.Configure(new[] { "build" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "build" });
 
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
@@ -176,8 +166,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_CliParameters_InjectedIntoUserVariables()
     {
-        var executor = NewExecutor();
-        var (engine, error) = await executor.Configure(new[] { "Start.goal", "count=42", "label=hello" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "Start.goal", "count=42", "label=hello" });
 
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
@@ -192,8 +181,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_NoSpecialFlags_RoutesToGoalPrPath()
     {
-        var executor = NewExecutor();
-        var (engine, error) = await executor.Configure(new[] { "Start.goal" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "Start.goal" });
 
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
@@ -209,8 +197,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_ASubfolderGoal_IsThatGoal()
     {
-        var executor = NewExecutor();
-        var (engine, error) = await executor.Configure(new[] { "sub/Run" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "sub/Run" });
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
@@ -224,8 +211,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_TestAndDebugFlags_BothApplied()
     {
-        var executor = NewExecutor();
-        var (engine, error) = await executor.Configure(new[] { "--test", "--debug" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--test", "--debug" });
 
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
@@ -243,7 +229,7 @@ public class ExecutorTests
     [Arguments(new[] { "--test", "path=module/list", "module/math" }, "module/list")]
     public async Task Configure_TestWithAPositional_TestsThatPath(string[] args, string tested)
     {
-        var (engine, error) = await NewExecutor().Configure(args);
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, args);
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
@@ -256,7 +242,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_APositionalAfterAFlag_IsTheGoalToRun()
     {
-        var (engine, error) = await NewExecutor().Configure(new[] { "--call.setting.timing=true", "sub/Run" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--call.setting.timing=true", "sub/Run" });
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
@@ -272,7 +258,7 @@ public class ExecutorTests
     [Arguments("--channel.setting={\"format\":\"bin\"}")]
     public async Task Configure_ASettingPath_IsThisRunsValue(string flag)
     {
-        var (engine, error) = await NewExecutor().Configure(new[] { "Start.goal", flag });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "Start.goal", flag });
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
@@ -287,7 +273,7 @@ public class ExecutorTests
     [Arguments("--callstack={\"timing\":true}", "callstack")]
     public async Task Configure_APathNoSettingAnswers_IsRefused(string flag, string named)
     {
-        var (engine, error) = await NewExecutor().Configure(new[] { "Start.goal", flag });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "Start.goal", flag });
 
         await Assert.That(engine).IsNull();
         await error!.IsFailure();
@@ -298,7 +284,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_AModeWordWithADict_IsRefused_NamingItsSettingsPath()
     {
-        var (engine, error) = await NewExecutor().Configure(new[] { "--debug={\"goal\":\"Start\"}" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--debug={\"goal\":\"Start\"}" });
 
         await Assert.That(engine).IsNull();
         await error!.IsFailure();
@@ -309,7 +295,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_ADebugSettingAlone_SwitchesDebugOn()
     {
-        var (engine, error) = await NewExecutor().Configure(new[] { "Start.goal", "--debug.setting.goal=Start" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "Start.goal", "--debug.setting.goal=Start" });
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
@@ -320,7 +306,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_ATestSettingAlone_SwitchesTestOn()
     {
-        var (engine, error) = await NewExecutor().Configure(new[] { "--test.setting.parallel=3" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--test.setting.parallel=3" });
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
@@ -330,7 +316,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_ABuildSettingAlone_SwitchesBuildOn()
     {
-        var (engine, error) = await NewExecutor().Configure(new[] { "--build.setting.cache=skip" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--build.setting.cache=skip" });
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
@@ -343,7 +329,7 @@ public class ExecutorTests
     [Arguments(new[] { "--debug", "--call.setting.timing=false" }, false)]
     public async Task Configure_ADebugRun_TimesItsFrames_UnlessTheCommandLineSaysNot(string[] flags, bool timed)
     {
-        var (engine, error) = await NewExecutor().Configure(flags);
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, flags);
         await using var _ = engine;
 
         await Assert.That(error).IsNull();

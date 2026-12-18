@@ -1,11 +1,17 @@
 namespace PLang.Tests.Shared;
 
-/// <summary>A value written as the command line writes a flag (<c>--&lt;path&gt;=&lt;value&gt;</c>): the start it makes
-/// checks it, writes it into the store, and answers where each value it set is kept. A refusal is the answer, and
-/// nothing is written.</summary>
+/// <summary>A value written as the command line writes a flag (<c>--&lt;path&gt;=&lt;value&gt;</c>): the start it is read
+/// into checks it, it is written into the store, and the answer is where each value it set is kept. A refusal is the
+/// answer, and nothing is written.</summary>
 public static class SettingFlagExtensions
 {
     public static async Task<global::app.data.@this> Flag(this global::app.actor.setting.@this store, string path, object? value,
         global::app.actor.context.@this context)
-        => await global::app.start.@this.Parse([$"--{path}={System.Text.Json.JsonSerializer.Serialize(value)}"]).Set(store, context);
+    {
+        var start = new global::app.module.start(context.App.filesystem.root, [$"--{path}={System.Text.Json.JsonSerializer.Serialize(value)}"], context);
+        var values = await start.Values(store, context);
+        if (!values.Success) return values;
+        foreach (var entry in (await values.Value())!.Entries(context)) store.Set(entry.Name, entry);
+        return values;
+    }
 }
