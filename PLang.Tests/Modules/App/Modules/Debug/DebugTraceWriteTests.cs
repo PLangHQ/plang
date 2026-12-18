@@ -18,9 +18,9 @@ public class DebugTraceWriteTests
         app.actor.list.System.Channel.Register(new global::app.channel.type.stream.@this(app.actor.list.System.Channel,
             global::app.channel.list.@this.Debug, captured,
             global::app.channel.ChannelDirection.Output, ownsStream: false) { Mime = "text/plain" });
-        app.debug = new global::app.module.debug.@this(app.actor.list.System.Context);
+        app.debug = new global::app.module.debug.@this(app.type.list[typeof(global::app.module.debug.@this)]);
 
-        await app.debug.Show("LLM TEST", new[] { "line one", "line two" });
+        await app.debug.Show("LLM TEST", new[] { "line one", "line two" }, app.actor.list.System.Context);
 
         var written = System.Text.Encoding.UTF8.GetString(captured.ToArray());
         await Assert.That(written).Contains("=== LLM TEST ===");

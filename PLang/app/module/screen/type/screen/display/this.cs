@@ -60,7 +60,7 @@ public sealed class @this : screen.@this
         {
             // the debug channel is there with --debug only
             await foreach (var note in notes.Reader.ReadAllAsync())
-                if (context.App.debug is { } debug) await debug.Write(note);
+                if (context.App.debug is { } debug) await debug.Write(note, context);
         });
         var display = new Wayland(new code.Size(width, height), "is", socket.Absolute, output,
             font == null ? null : (await font.Value())?.RawBytes, note => notes.Writer.TryWrite(note));
@@ -155,7 +155,7 @@ public sealed class @this : screen.@this
         _ = Task.Run(async () =>
         {
             await foreach (var note in watched.Reader.ReadAllAsync())
-                if (context.App.debug is { } debug) await debug.Write(note);
+                if (context.App.debug is { } debug) await debug.Write(note, context);
                 else await context.App.actor.list.System.Channel[global::app.channel.list.@this.Error].WriteText(note);
         });
     }

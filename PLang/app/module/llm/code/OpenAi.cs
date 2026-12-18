@@ -24,14 +24,6 @@ public sealed class OpenAi : ILlm
     public bool IsBuiltIn { get; set; }
     public string? Source { get; set; }
 
-    /// <summary>Fired before each LLM API call with resolved messages and the schema string (if any). Debug subscribes to this.</summary>
-    /// Each subscriber is awaited before the request goes out.
-    public event Func<List<LlmMessage>, string?, Task>? OnBeforeRequest;
-
-    /// <summary>Fired with the raw LLM response string after each successful API call. Debug subscribes to this.
-    /// Each subscriber is awaited before the result is built.</summary>
-    public event Func<string, Task>? OnAfterResponse;
-
     private const string CacheTable = "LlmCache";
 
     // USD per 1M tokens. Longest matching prefix wins; missing model → null cost.
@@ -135,9 +127,8 @@ public sealed class OpenAi : ILlm
                 messages.Insert(0, new LlmMessage { Role = "system", Content = formatInstruction });
         }
 
-        if (OnBeforeRequest is { } before)
-            foreach (Func<List<LlmMessage>, string?, Task> hook in before.GetInvocationList())
-                await hook(messages, schema);
+        // the app's debugger, when the run debugs, shows the request before it goes out
+        await (context.App.debug?.Request(messages, schema, context) ?? Task.CompletedTask);
 
         // --- Cache check ---
         // The cache decision reads only action.Cache — no build-mode sniff: a build that skips the cache says so in
@@ -247,7 +238,7 @@ public sealed class OpenAi : ILlm
                 else if (!unknownModelLogged)
                 {
                     unknownModelLogged = true;
-                    await (context.App.debug?.Write($"llm.query: no pricing entry for model {model}, cost not computed") ?? Task.CompletedTask);
+                    await (context.App.debug?.Write($"llm.query: no pricing entry for model {model}, cost not computed", context) ?? Task.CompletedTask);
                 }
             }
 
@@ -420,9 +411,7 @@ public sealed class OpenAi : ILlm
             originalMessages.Add(new LlmMessage { Role = "assistant", Content = rawResponse });
             var conversed = global::app.type.item.@this.Create(originalMessages, context);
 
-            if (OnAfterResponse is { } after)
-                foreach (Func<string, Task> hook in after.GetInvocationList())
-                    await hook(rawResponse);
+            await (context.App.debug?.Response(rawResponse, context) ?? Task.CompletedTask);
 
             // --- Cache store ---
             // Properties are [JsonIgnore] on Data, so store metadata as the value itself

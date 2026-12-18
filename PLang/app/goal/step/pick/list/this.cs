@@ -361,7 +361,7 @@ public sealed class @this
         if (line.Count == 0) return new(_step.Code.Type);
         var read = await new global::app.goal.step.action.formal.Reader(_step, modules).Read(string.Join("; ", line), context);
         if (read.Success) return (global::app.goal.step.action.list.@this)read.Peek()!;
-        await (context.App.debug?.Write($"build.pick: step {_step.Index}'s known code does not read: {read.Error?.Message}") ?? Task.CompletedTask);
+        await (context.App.debug?.Write($"build.pick: step {_step.Index}'s known code does not read: {read.Error?.Message}", context) ?? Task.CompletedTask);
         return new(_step.Code.Type);
     }
 

@@ -211,9 +211,10 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     private readonly Lazy<global::app.store.@this> _store;
 
     /// <summary>
-    /// Debug mode controller. null = off; non-null = on (born under --debug).
-    /// Presence is the enable signal — there is no IsEnabled.
+    /// The app's debugger — <c>%!app.debug%</c>: null on a plain run; there when the run debugs, its setting at
+    /// <c>%!app.debug.setting%</c>. Presence is the enable signal — there is no IsEnabled.
     /// </summary>
+    [global::app.LlmBuilder]
     public Debug? debug { get; set; }
 
     /// <summary>
@@ -499,7 +500,7 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         var loaded = await goal.Load("/system/error/Show.goal");
         if (!loaded.Success || await loaded.Value() is not Goal show)
         {
-            await (debug?.Write($"error show: /system/error/Show could not load — {loaded.Error}") ?? Task.CompletedTask);
+            await (debug?.Write($"error show: /system/error/Show could not load — {loaded.Error}", context) ?? Task.CompletedTask);
             return failed;
         }
 
@@ -507,7 +508,7 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         await using (context.call.Push(new[] { new data.@this("error", error, context: context) }, await context.call.Setting()))
             shown = await show.Start(context);
         if (shown.Success) failed.Properties.Set("shown", true);
-        else await (debug?.Write($"error show: /system/error/Show failed — {shown.Error}") ?? Task.CompletedTask);
+        else await (debug?.Write($"error show: /system/error/Show failed — {shown.Error}", context) ?? Task.CompletedTask);
         return failed;
     }
 

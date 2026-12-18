@@ -114,7 +114,7 @@ public partial class OnError : IContext, IClause, IAction
         {
             if (erroredCall != null) erroredCall.Handled = true;
             await (context.App.debug?.Write(
-                $"on.error: ignored error {failed.Error?.Key}: {failed.Error?.Message}") ?? Task.CompletedTask);
+                $"on.error: ignored error {failed.Error?.Key}: {failed.Error?.Message}", context) ?? Task.CompletedTask);
             return context.Ok();
         }
 

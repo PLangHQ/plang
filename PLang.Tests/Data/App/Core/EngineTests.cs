@@ -192,7 +192,7 @@ public class EngineTests : System.IAsyncDisposable
     {
         await using var engine = global::PLang.Tests.Root.App("/app").Testing();
 
-        engine.debug = new global::app.module.debug.@this(engine.actor.list.System.Context);
+        engine.debug = new global::app.module.debug.@this(engine.type.list[typeof(global::app.module.debug.@this)]);
 
         await Assert.That(engine.debug != null).IsTrue();
     }

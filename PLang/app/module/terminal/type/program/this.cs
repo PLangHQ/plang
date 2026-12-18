@@ -90,7 +90,7 @@ public sealed partial class @this(IProgram asked)
                     named = false;
                     // said, so an os goal that asks because of a setting isn't a mystery
                     if (context.App.debug is { } debug)
-                        await debug.Write($"terminal: a setting gives {asking.Module}.{asking.Name} its {option.Name}, so the start is the actor's and asked");
+                        await debug.Write($"terminal: a setting gives {asking.Module}.{asking.Name} its {option.Name}, so the start is the actor's and asked", context);
                     break;
                 }
 
@@ -130,7 +130,7 @@ public sealed partial class @this(IProgram asked)
             foreach (var (key, value) in Sandbox.Environment) info.Environment[key] = value;
             foreach (var variable in names)
                 if (variables.TryGetValue(variable, out var value) && value != null) info.Environment[variable] = value;
-                else if (context.App.debug is { } debug) await debug.Write($"{program.Name}: plang has no {variable} to keep");
+                else if (context.App.debug is { } debug) await debug.Write($"{program.Name}: plang has no {variable} to keep", context);
         }
         // a start trusted by its origin (an os goal naming it all) takes nothing of the actor's settings that changes what
         // runs: the settings are the actor's, a user program sets them, and an LD_PRELOAD there would run the user's code

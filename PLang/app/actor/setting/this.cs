@@ -297,7 +297,7 @@ public sealed class @this : IDisposable
         var all = await Store.GetAll<global::app.type.item.@this>(Table);
         if (!all.Success)
         {
-            await (_context.App.debug?.Write($"settings: the {_actor.Name} actor's rows could not be read — {all.Error?.Message}") ?? Task.CompletedTask);
+            await (_context.App.debug?.Write($"settings: the {_actor.Name} actor's rows could not be read — {all.Error?.Message}", _context) ?? Task.CompletedTask);
             _unread = all.Error ?? new global::app.error.@this($"the {_actor.Name} actor's saved settings could not be read", "SettingsUnreadable", 500);
             return rows;
         }
@@ -312,7 +312,7 @@ public sealed class @this : IDisposable
             // is simply absent.
             if (!row.Success)
             {
-                await (_context.App.debug?.Write($"settings: '{address}' could not be read — {row.Error?.Message}") ?? Task.CompletedTask);
+                await (_context.App.debug?.Write($"settings: '{address}' could not be read — {row.Error?.Message}", _context) ?? Task.CompletedTask);
                 rows[address] = _context.Error(new global::app.error.@this(
                     $"setting '{address}' could not be read — delete it and set it again", "SettingsUnreadable", 400)
                     { list = row.Error is { } why ? [why] : [] });
@@ -321,7 +321,7 @@ public sealed class @this : IDisposable
             // and is refused — held with why, so a read of that setting is loud, never a grant nobody asked for
             else if (Own(address) && row.Signature == null)
             {
-                await (_context.App.debug?.Write($"settings: '{address}' is the actor's own and arrived unsigned — refused") ?? Task.CompletedTask);
+                await (_context.App.debug?.Write($"settings: '{address}' is the actor's own and arrived unsigned — refused", _context) ?? Task.CompletedTask);
                 rows[address] = _context.Error(new global::app.error.@this(
                     $"setting '{address}' is the actor's own and its stored row is not signed — it was written outside plang, and is not read",
                     "SettingUnsigned", 403));

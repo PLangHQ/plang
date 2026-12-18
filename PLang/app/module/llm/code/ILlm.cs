@@ -12,13 +12,7 @@ public interface ILlm : ICode
     // Polymorphic — response shape depends on Schema/tool config (raw string,
     // structured object, tool-call object). The action declares Data<object>;
     // every implementation must match.
+    // A provider shows each request and its response to the app's debugger when the run debugs
+    // (context.App.debug?.Request / Response), at the moment it holds them.
     Task<data.@this> Query(query action);
-
-    /// <summary>Fired before each request goes out, with its resolved messages and its schema (if any); each subscriber
-    /// is awaited first. Debug's LLM tracing subscribes to it, whichever provider answers.</summary>
-    event Func<List<LlmMessage>, string?, Task>? OnBeforeRequest;
-
-    /// <summary>Fired with the raw response after each successful request; each subscriber is awaited before the result
-    /// is built.</summary>
-    event Func<string, Task>? OnAfterResponse;
 }

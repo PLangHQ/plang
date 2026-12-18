@@ -53,15 +53,17 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
     internal System.Threading.Tasks.ValueTask<on.@this> On(global::app.type.item.@this item, System.Threading.CancellationToken cancel = default)
     {
         var loaded = Loaded(cancel);
-        if (!loaded.IsCompletedSuccessfully) return Awaited(loaded, item);
+        if (!loaded.IsCompletedSuccessfully || !Taken) return Awaited(loaded, item);
         if (_on.TryGetValue(item, out var on)) return new(on);
         lock (_gate) return new(_on.GetOrAdd(item, List));
     }
 
-    // The first ask of an actor whose events never loaded: they load, then the list.
+    // The first ask of an actor whose events never loaded, or that holds another debugger than the app's: they load,
+    // the app's debugger is taken in, then the list.
     private async System.Threading.Tasks.ValueTask<on.@this> Awaited(System.Threading.Tasks.ValueTask loaded, global::app.type.item.@this item)
     {
         await loaded;
+        await Take();
         return await On(item);
     }
 
@@ -73,19 +75,83 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
         System.Threading.CancellationToken cancel = default)
     {
         var loaded = Loaded(cancel);
-        if (!loaded.IsCompletedSuccessfully) return Awaited(loaded, variable);
+        if (!loaded.IsCompletedSuccessfully || !Taken) return Awaited(loaded, variable);
         if (_on.TryGetValue(variable, out var on)) return new(on);
         foreach (var @event in _events)
             if (@event.Item.Equals(variable)) return On(variable);
         return On(_actor.App.variable.type);
     }
 
-    // The first ask of an actor whose events never loaded: they load, then the variable's moments.
+    // The first ask of an actor whose events never loaded, or that holds another debugger than the app's: they load,
+    // the app's debugger is taken in, then the variable's moments.
     private async System.Threading.Tasks.ValueTask<on.@this> Awaited(System.Threading.Tasks.ValueTask loaded,
         global::app.type.item.variable.@this variable)
     {
         await loaded;
+        await Take();
         return await Moments(variable);
+    }
+
+    // ---- the app's debugger ----
+
+    // The debugger these events took in (the User's only), and the events it gave them, once bound: app.debug as it
+    // stood at their last ask. None at birth, so a run with no debugger takes in nothing and binds nothing.
+    private (global::app.module.debug.@this? Debug, System.Threading.Tasks.Task<global::app.@event.@this[]> Events) _debug
+        = (null, System.Threading.Tasks.Task.FromResult<global::app.@event.@this[]>([]));
+
+    // the flow taking a debugger in: what it asks goes on with the events as they stand
+    private readonly System.Threading.AsyncLocal<bool> _taking = new();
+
+    // Whether these events hold the app's debugger as it stands: a User's take app.debug in at an ask, so one made or
+    // swapped after they loaded joins what is loaded; any other actor's never take one in.
+    private bool Taken => _taking.Value || !ReferenceEquals(_actor, _actor.App.actor.list.User)
+        || ReferenceEquals(_debug.Debug, _actor.App.debug) && _debug.Events.IsCompletedSuccessfully;
+
+    // The app's debugger taken in: the one held before let go (its events off), the app's own bound. Claimed under the
+    // gate, done outside it; every asker meanwhile awaits the same.
+    private System.Threading.Tasks.Task Take()
+    {
+        var debug = _actor.App.debug;
+        System.Threading.Tasks.Task<global::app.@event.@this[]> before;
+        var taken = new System.Threading.Tasks.TaskCompletionSource<global::app.@event.@this[]>();
+        lock (_gate)
+        {
+            if (ReferenceEquals(_debug.Debug, debug)) return _debug.Events;
+            before = _debug.Events;
+            _debug = (debug, taken.Task);
+        }
+        _ = Swap(before, debug, taken);
+        return taken.Task;
+    }
+
+    // The swap, answered on taken: the events the debugger before gave taken off, then the ones debug gives joined. A
+    // take that failed is let go (what it joined comes off), so the next ask takes the debugger in again.
+    private async System.Threading.Tasks.Task Swap(System.Threading.Tasks.Task<global::app.@event.@this[]> before,
+        global::app.module.debug.@this? debug, System.Threading.Tasks.TaskCompletionSource<global::app.@event.@this[]> taken)
+    {
+        _taking.Value = true;
+        var joined = new List<global::app.@event.@this>();
+        try
+        {
+            // a take before that failed took off what it joined
+            await ((System.Threading.Tasks.Task)before).ConfigureAwait(System.Threading.Tasks.ConfigureAwaitOptions.SuppressThrowing);
+            if (before.IsCompletedSuccessfully)
+                foreach (var @event in before.Result) Remove(@event);
+            if (debug != null)
+                foreach (var @event in await debug.Events(_actor))
+                {
+                    Join(@event);
+                    joined.Add(@event);
+                }
+            taken.SetResult([.. joined]);
+        }
+        catch (System.Exception ex)
+        {
+            foreach (var @event in joined) Remove(@event);
+            lock (_gate)
+                if (_debug.Events == taken.Task) _debug = (null, System.Threading.Tasks.Task.FromResult<global::app.@event.@this[]>([]));
+            taken.SetException(ex);
+        }
     }
 
     // A list for item: every event whose Item has it, in the order bound.

@@ -111,10 +111,6 @@ public partial class start : IContext
             ? values.KeyNames.FirstOrDefault(address => store.Of(address) == setting) : null;
         bool On(string name) => Word(name) == true || Written(name) != null;
 
-        // a debug run shows each step's time, so its call stacks time their frames, unless the run set timing itself
-        var timing = store.Address(typeof(global::app.call.setting.@this), "timing");
-        if (On("debug") && !values.Has(timing)) store.Set(timing, true);
-
         var user = app.actor.list.User.Context;
         // test mode's session first: the app is testing from here, so what a set loads opens in memory
         if (On("test")) await app.test.list.Open();
@@ -123,10 +119,12 @@ public partial class start : IContext
         if (variable != null)
             foreach (var entry in variable.Entries(user)) await user.Variable.Set(entry.Name, entry);
 
+        // the app's debugger, empty: the User's events take it in at their first ask. A grep that isn't a regex is
+        // refused before the run
         if (On("debug"))
         {
-            app.debug = new Debug(system.Context);
-            if (await app.debug.Activate() is { } refused) return system.Context.Error(refused);
+            app.debug = (Debug)app.type.list[typeof(Debug)].Empty(system.Context);
+            if ((await app.debug.Grep(system.Context)).Refused is { } refused) return system.Context.Error(refused);
         }
 
         var goal = Goal is null ? null : (await Goal.Value())?.ToString();

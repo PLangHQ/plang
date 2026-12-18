@@ -8,8 +8,8 @@ namespace PLang.Tests.App.Surface;
 public class WritableTests
 {
     // Kept writable on purpose: a frame's own place, which a program sets in a snapshot to say where its run goes on. The
-    // rest are a run's own objects (an error, an llm message, a screen, a process). An identity is none of them: each of
-    // its members is set at its birth only.
+    // rest are a run's own objects (an error, an llm message, a screen, a process), and the app's debugger, which a write
+    // makes (decision 108). An identity is none of them: each of its members is set at its birth only.
     private static readonly string[] Writable =
     [
         "app.call.action.this.index",
@@ -26,6 +26,7 @@ public class WritableTests
         "app.module.screen.type.screen.this.Verbose",
         "app.module.terminal.type.process.this.Id",
         "app.module.terminal.type.process.this.Program",
+        "app.this.debug",
     ];
 
     [Test]

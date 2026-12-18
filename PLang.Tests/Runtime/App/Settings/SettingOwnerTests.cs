@@ -49,11 +49,11 @@ public class SettingOwnerTests
     [Test] public async Task Debug_TakesALaterValue()
     {
         await using var app = global::PLang.Tests.Root.App("/test").Testing();
-        app.debug = new global::app.module.debug.@this(app.actor.list.System.Context);
-        await Assert.That((await app.debug.Setting()).Length.Max.ToInt32()).IsEqualTo(500);
+        app.debug = new global::app.module.debug.@this(app.type.list[typeof(global::app.module.debug.@this)]);
+        await Assert.That((await app.actor.list.System.Context.Setting.Get<global::app.module.debug.setting.@this>()).Length.Max.ToInt32()).IsEqualTo(500);
 
         await (await app.actor.list.System.Setting.Flag("debug.setting", new Dictionary<string, object?> { ["length"] = new Dictionary<string, object?> { ["max"] = 10 } }, app.actor.list.System.Context)).IsSuccess();
-        await Assert.That((await app.debug.Setting()).Length.Max.ToInt32()).IsEqualTo(10);
+        await Assert.That((await app.actor.list.System.Context.Setting.Get<global::app.module.debug.setting.@this>()).Length.Max.ToInt32()).IsEqualTo(10);
     }
 
     // A value the option can't take is refused at the flag, and nothing is written.

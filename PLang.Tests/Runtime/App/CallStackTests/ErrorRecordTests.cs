@@ -25,7 +25,7 @@ public class ErrorRecordTests : System.IAsyncDisposable
     [Test]
     public async Task Record_UnderDebug_CapturesTheVariablesWhole()
     {
-        _app.debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
+        _app.debug = new global::app.module.debug.@this(_app.type.list[typeof(global::app.module.debug.@this)]);
 
         var error = await Recorded();
 

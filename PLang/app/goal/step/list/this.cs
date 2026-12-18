@@ -162,7 +162,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
             if (step.Code.Count > 0)
             {
                 if (lines.ContainsKey(i))
-                    await (context.App.debug?.Write($"build.match: step {i} already has its code; its line in the answer is set aside") ?? System.Threading.Tasks.Task.CompletedTask);
+                    await (context.App.debug?.Write($"build.match: step {i} already has its code; its line in the answer is set aside", context) ?? System.Threading.Tasks.Task.CompletedTask);
                 continue;
             }
             // a step written in formal is its own line: read as written, whatever the answer says

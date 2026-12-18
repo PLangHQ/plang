@@ -300,7 +300,7 @@ public class ExecutorTests
 
         await Assert.That(error).IsNull();
         await Assert.That(engine!.debug != null).IsTrue();
-        await Assert.That((await engine.debug!.Setting()).Goal?.ToString()).IsEqualTo("Start");
+        await Assert.That((await engine.actor.list.System.Context.Setting.Get<global::app.module.debug.setting.@this>()).Goal?.ToString()).IsEqualTo("Start");
     }
 
     [Test]
@@ -323,17 +323,69 @@ public class ExecutorTests
         await Assert.That(engine!.build != null).IsTrue();
     }
 
-    // A debug run times its frames, unless the command line says otherwise.
+    // Call timing is its own setting: a debug run leaves it as the line writes it (debug times what it shows itself).
     [Test]
-    [Arguments(new[] { "--debug" }, true)]
-    [Arguments(new[] { "--debug", "--call.setting.timing=false" }, false)]
-    public async Task Configure_ADebugRun_TimesItsFrames_UnlessTheCommandLineSaysNot(string[] flags, bool timed)
+    [Arguments(new[] { "--debug" }, false)]
+    [Arguments(new[] { "--debug", "--call.setting.timing=true" }, true)]
+    public async Task ADebugRun_LeavesCallTimingItsOwn(string[] flags, bool timed)
     {
         var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, flags);
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
         await Assert.That((await engine!.actor.list.System.Context.Setting.Get<global::app.call.setting.@this>()).Timing.Value).IsEqualTo(timed);
+    }
+
+    // A plain run has no debugger, and its User's events take in nothing: no event of debug's is bound.
+    [Test]
+    public async Task APlainRun_HasNoDebugger_AndBindsNothing()
+    {
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, []);
+        await using var _ = engine;
+        await Assert.That(error).IsNull();
+        var user = engine!.actor.list.User;
+
+        await user.Context.Variable.Set("x", 1);
+
+        await Assert.That(engine.debug).IsNull();
+        await Assert.That(user.@event.Items().OfType<global::app.@event.code.@this>().Count()).IsEqualTo(0);
+    }
+
+    // Each app's debugger is its own object: the type's empty value is made fresh for each holder, never shared.
+    [Test]
+    public async Task TwoAppsDebuggers_AreTwoObjects()
+    {
+        var (one, oneError) = await global::PLang.Tests.Line.App(_tempDir, ["--debug"]);
+        await using var _ = one;
+        var (two, twoError) = await global::PLang.Tests.Line.App(_tempDir, ["--debug"]);
+        await using var __ = two;
+
+        await Assert.That(oneError).IsNull();
+        await Assert.That(twoError).IsNull();
+        await Assert.That(one!.debug).IsNotNull();
+        await Assert.That(one.debug).IsNotSameReferenceAs(two!.debug);
+        var type = one.type.list[typeof(global::app.module.debug.@this)];
+        await Assert.That(type.Empty(one.actor.list.System.Context)).IsNotSameReferenceAs(type.Empty(one.actor.list.System.Context));
+    }
+
+    // Debug reads its setting at each event, so a setting the line writes is read whichever side of --debug it stands.
+    [Test]
+    [Arguments("--debug", "--debug.setting.variables=[\"x\"]")]
+    [Arguments("--debug.setting.variables=[\"x\"]", "--debug")]
+    public async Task ADebugSettingOnTheLine_IsRead_InEitherOrder(string first, string second)
+    {
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, [first, second]);
+        await using var _ = engine;
+        await Assert.That(error).IsNull();
+        var system = engine!.actor.list.System;
+        system.Channel.Register(global::app.channel.type.stream.@this.Memory(system.Channel, global::app.channel.list.@this.Error));
+        var capture = (global::app.channel.type.stream.@this)system.Channel.Get(global::app.channel.list.@this.Error)!;
+
+        await engine.actor.list.User.Context.Variable.Set("x", 1);
+
+        capture.Stream.Position = 0;
+        using var reader = new StreamReader(capture.Stream, leaveOpen: true);
+        await Assert.That(await reader.ReadToEndAsync()).Contains("WATCH [x] SET");
     }
 
     // Covers Start()'s composition with Configure(): an invalid --test config produces
