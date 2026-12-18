@@ -40,3 +40,11 @@ Read before the codeanalyzer's review. The diff against e4d72721d, the touched m
 | 5 the rebuilt fixture DLLs: built from repo source? | missed | agree, the coder confirms |
 | missed | my 2: `Ask` opens the answer to rebuild it | folds into 2: each class answers a Data whole |
 | missed | my 5: `computed.cs` lost its doc line | a nit, with the rest |
+
+## The coder's fixes at 5d29d503a: my read (the codeanalyzer on hold)
+
+- 1 done another way: Fluid's undefined delegate drops member access (`{{ user.name }}` rendered the dict), so the memory is the template's model (`Fluid.cs`, `Memory : ObjectValueBase`), asked per name as read. Good.
+- 2 done: one array of system variables, one door `Ask`, each class its own `Read`. Good.
+- Mine, small: `Memory.GetValueAsync` lets a NotFound read pass as a value (`Status.IsNotFound: false`), so a file variable whose file is gone renders empty instead of failing the render; "there but unreadable fails" should hold for NotFound too, unless NotFound means the variable isn't there (already caught by `IsInitialized`).
+- Mine, small: `myidentity.Read` copies then stamps `Name` (late stamp); the `Copy(name, context)` door exists (`data/this.cs:151`).
+- The coder's OPEN 1: Fluid's `variable.Value()` on the stored Data is one more of 88's hops; stage 8 covers it.
