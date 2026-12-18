@@ -30,6 +30,8 @@ Stage1
 / — C# test
 / after `set default identity`, %MyIdentity% and a local run's %Identity% are the new one at once, and so is a
 / variable set from %MyIdentity% before; a signature made before keeps the identity that signed it — C# test
+/ a signed %MyIdentity% holds the identity it was at signing: sign it, `set default identity`, verify is true; the
+/ same for a signed %me% set from %MyIdentity%, and a signed %Now% (red at 9e9bfb3f2) — C# test
 / `create identity alice` on a fresh app makes alice the identity the app signs as, and no other — C# test
 / %MyIdentity% holds nothing: writing it, reading %MyIdentity.publicKey% and comparing it each ask the identity code,
 / and nothing holds an actor or blocks on async — C# test
