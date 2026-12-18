@@ -200,6 +200,7 @@ Equality asked from outside, as strings, where the value has its own `Equals` (e
 - doc2's build findings (json-lines): A (`call Early done=true` built as a name), B (two on-error clauses on one line fail StepsBroken), D (counts with `after each goal` + `before action output.write`, untraced), E (`ask the model …` built with the prompt as `Model`), F (`call tools/Shout` built as `Shout`), G (`drop the empty ones` built with no `Empty`), and `- make it better` building, then dying with NullReferenceException (the coder fixes the throw).
 - The build's per-step `[✓]`/`[≡]` lines never print (`build-output.template`, `EmitBuildEvent.goal`).
 - StepsBroken names a variable the step never says.
+- `DurationPartsAndCompare.test.goal` (the one skipped `plang --test`) run directly recurses until the stack overflows: its step 0 is built as `test.tag + output.write + goal.call(itself)` (identity coder, 2026-12-18).
 - The nothing-altered check misses a dict literal's keys (`build-checks.md`).
 - A variable inside quoted text fails to build (`write out "decider key: %!llm.decider.setting.key%"`).
 - **BareLiteralJudgedByForm** (the baseline's one plang fail; windows): no teaching edit gets it green. Ingi's question: a deterministic rule (each candidate type's strict parse judges a quoted literal) or drop the claim from the test and `set.notes.md:2`, `set.examples.md:7–8`.
