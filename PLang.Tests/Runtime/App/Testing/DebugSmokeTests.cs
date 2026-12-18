@@ -47,9 +47,55 @@ public class DebugSmokeTests
         _app.debug = new global::app.module.debug.@this(_app.type.list[typeof(global::app.module.debug.@this)]);
         await _app.actor.list.System.Setting.Flag("debug.setting", new Dictionary<string, object?> { ["grep"] = "a(b" }, _app.actor.list.System.Context);
 
-        var refused = (await _app.debug.Grep(_app.actor.list.System.Context)).Refused;
+        var grep = await _app.debug.Grep(_app.actor.list.System.Context);
 
-        await Assert.That(refused?.Key).IsEqualTo("InvalidPattern");
+        await Assert.That(grep.Error?.Key).IsEqualTo("InvalidPattern");
+    }
+
+    // A grep keeps only the lines it matches.
+    [Test]
+    public async Task Debug_Grep_KeepsTheLinesItMatches()
+    {
+        _app.debug = new global::app.module.debug.@this(_app.type.list[typeof(global::app.module.debug.@this)]);
+        await _app.actor.list.System.Setting.Flag("debug.setting", new Dictionary<string, object?> { ["grep"] = "AFTER" }, _app.actor.list.System.Context);
+        var ctx = _app.actor.list.User.Context;
+        var goal = await RealGoalLoad.ViaChannel(_app, Make.Goal(ctx, "Dbg",
+            Make.Step("set x", Make.Action(ctx, "variable", "set", Make.Param(ctx, "Name", "x", "variable"), ("Value", 1)))));
+        _app.goal.list.Add(goal);
+
+        await goal.Start(ctx);
+
+        var debugOut = ReadCapture();
+        await Assert.That(debugOut).Contains("DEBUG [AFTER]");
+        await Assert.That(debugOut).DoesNotContain("DEBUG [BEFORE]");
+    }
+
+    // A watched variable set in a program's goal is shown; one set inside one of plang's own goals isn't (debug's watch is
+    // a general event, which plang's own goals never run), unless the run's events reach every goal (event.setting.goal all).
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Debug_AWatchedSetInPlangsOwnGoal_IsShownOnlyWhenEventsReachEveryGoal(bool all)
+    {
+        _app.debug = new global::app.module.debug.@this(_app.type.list[typeof(global::app.module.debug.@this)]);
+        await _app.actor.list.System.Setting.Flag("debug.setting", new Dictionary<string, object?> { ["variables"] = new List<object?> { "%trace%" } }, _app.actor.list.System.Context);
+        if (all)
+            await _app.actor.list.System.Setting.Flag("event.setting", new Dictionary<string, object?> { ["goal"] = "all" }, _app.actor.list.System.Context);
+        var ctx = _app.actor.list.User.Context;
+        var users = await RealGoalLoad.ViaChannel(_app, Make.Goal(ctx, "Mine",
+            Make.Step("set trace", Make.Action(ctx, "variable", "set", Make.Param(ctx, "Name", "trace", "variable"), ("Value", "user")))));
+        var plangs = await RealGoalLoad.ViaChannel(_app, Make.Goal(ctx, "Sys", "/system/Sys.goal",
+            Make.Step("set trace", Make.Action(ctx, "variable", "set", Make.Param(ctx, "Name", "trace", "variable"), ("Value", "system")))));
+        _app.goal.list.Add(users);
+        _app.goal.list.Add(plangs);
+
+        await users.Start(ctx);
+        var afterUsers = ReadCapture();
+        await plangs.Start(ctx);
+        var afterPlangs = ReadCapture();
+
+        await Assert.That(afterUsers).Contains("WATCH [trace] SET");
+        await Assert.That(afterPlangs.Length > afterUsers.Length && afterPlangs[afterUsers.Length..].Contains("WATCH [trace] SET")).IsEqualTo(all);
     }
 
     // Debug config (level="action") set via the walk, then Activate() attaches BeforeAction +

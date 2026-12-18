@@ -124,7 +124,8 @@ public partial class start : IContext
         if (On("debug"))
         {
             app.debug = (Debug)app.type.list[typeof(Debug)].Empty(system.Context);
-            if ((await app.debug.Grep(system.Context)).Refused is { } refused) return system.Context.Error(refused);
+            var grep = await app.debug.Grep(system.Context);
+            if (!grep.Success) return grep;
         }
 
         var goal = Goal is null ? null : (await Goal.Value())?.ToString();

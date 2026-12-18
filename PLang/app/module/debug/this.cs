@@ -237,12 +237,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
             await Show("LLM RESPONSE", [response ?? "(null)"], context);
     }
 
-    /// <summary>
-    /// Writes a labeled LLM trace block (e.g. "LLM SYSTEM", "LLM RESPONSE") through
-    /// the same filter/truncate pipeline as the rest of debug output.
-    /// </summary>
-    // internal for DebugTraceWriteTests (driving the LLM event lifecycle requires a real LLM call)
-    internal Task Show(string title, IEnumerable<string> chunks, actor.context.@this context)
+    // A labeled LLM trace block ("LLM SYSTEM", "LLM RESPONSE"), through the same filter and cut as the rest of debug's
+    // output.
+    private Task Show(string title, IEnumerable<string> chunks, actor.context.@this context)
     {
         var sb = new StringBuilder();
         sb.AppendLine($"=== {title} ===");
@@ -257,21 +254,21 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
     private async Task Show(StringBuilder sb, actor.context.@this context)
     {
         var maxLen = (await Setting(context)).Length.Max.ToInt32();
-        var (grep, refused) = await Grep(context);
+        var grep = await Grep(context);
         var output = sb.ToString();
 
         // Grep first on full content
-        if (grep != null)
+        if (grep.Success && grep.Clr<Regex>() is { } regex)
         {
             var filtered = new StringBuilder();
             foreach (var line in output.Split('\n'))
             {
-                if (grep.IsMatch(line))
+                if (regex.IsMatch(line))
                     filtered.AppendLine(line);
             }
             output = filtered.ToString();
         }
-        if (refused != null) output = refused.Message + Environment.NewLine + output;
+        if (grep.Error is { } refused) output = refused.Message + Environment.NewLine + output;
 
         // Then truncate lines for display
         if (maxLen > 0)
@@ -289,24 +286,30 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
         await Write(output, context);
     }
 
-    // The grep last compiled, with its text: compiled again only when the setting names another.
-    private (string Text, Regex? Regex, global::app.error.@this? Refused)? _grep;
+    // A grep compiled from its text: the regex, or why the text is none.
+    private sealed record Compiled(string Text, Regex? Regex, global::app.error.@this? Refused);
 
-    /// <summary>The grep debug's setting names, as a regex: none when it names none; the refusal (InvalidPattern) when
-    /// its text isn't a regex — never a quiet literal match. A start answers that refusal before its run.</summary>
-    internal async System.Threading.Tasks.ValueTask<(Regex? Regex, global::app.error.@this? Refused)> Grep(actor.context.@this context)
+    // The grep last compiled, replaced whole: compiled again only when the setting names another text.
+    private Compiled? _grep;
+
+    /// <summary>The grep debug's setting names: the regex it compiles to, nothing when it names none, or the refusal
+    /// (InvalidPattern) when its text isn't a regex — never a quiet literal match. A start answers that refusal before
+    /// its run.</summary>
+    internal async System.Threading.Tasks.ValueTask<data.@this> Grep(actor.context.@this context)
     {
-        if ((await Setting(context)).Grep?.ToString() is not { Length: > 0 } text) return (null, null);
-        if (_grep is { } held && held.Text == text) return (held.Regex, held.Refused);
-        (string, Regex?, global::app.error.@this?) made;
-        try { made = (text, new Regex(text, RegexOptions.IgnoreCase), null); }
-        catch (ArgumentException ex)
+        if ((await Setting(context)).Grep?.ToString() is not { Length: > 0 } text) return context.Ok();
+        var compiled = System.Threading.Volatile.Read(ref _grep);
+        if (compiled?.Text != text)
         {
-            made = (text, null, new global::app.error.@this($"--debug grep '{text}' is not a valid regex: {ex.Message}", "InvalidPattern", 400)
-                { Exception = ex });
+            try { compiled = new(text, new Regex(text, RegexOptions.IgnoreCase), null); }
+            catch (ArgumentException ex)
+            {
+                compiled = new(text, null, new global::app.error.@this($"--debug grep '{text}' is not a valid regex: {ex.Message}", "InvalidPattern", 400)
+                    { Exception = ex });
+            }
+            System.Threading.Volatile.Write(ref _grep, compiled);
         }
-        _grep = made;
-        return (made.Item2, made.Item3);
+        return compiled.Refused is { } refused ? context.Error(refused) : new data.@this("grep", compiled.Regex, context: context);
     }
 
     // A goal that ran, as debug shows it.
