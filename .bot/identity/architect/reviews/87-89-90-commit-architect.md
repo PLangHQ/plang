@@ -28,3 +28,15 @@ Read before the codeanalyzer's review. The diff against e4d72721d, the touched m
 - `Self`, the two cells, the local copy: gone, by grep. `IIdentity.Default` is asked only by `role/system.cs` (and the identity code's own `Get`).
 - 87: the signer works out who signs once (`Ed25519.cs:26`); `sign.cs`, `this.Snapshot.cs` and the wire only say what to sign.
 - The coder's numbers equal 9e9bfb3f2 apart from 88's red-by-design test.
+
+## Compared with the codeanalyzer's v5 (a88381687): FAIL, 2 blockers
+
+| Its finding | Mine | Ruling |
+|---|---|---|
+| 1 (pattern 11) Fluid fills the model from `GetAll` and opens every variable at render start | my 3, the same root | agree: `TemplateContext.Undefined`/`TemplateOptions.Undefined` asks each name the template reads; its signature in 2.40 to check first. `GetAll` is then left with only test callers, and it is on the locked surface (`surface_golden.txt:2985`): its removal is Ingi's |
+| 2 (pattern 12) `Ask` is a name switch beside the held cells; fix an `asked` class per variable, one array | my 1, two doors for one question | both: every system variable is its own class answering its read in the asker's context, a new Data each read, one array, one door (`Ask`); `Find` no longer reaches `_system` (its only sync caller, `Peek`, asks `!data` alone, `app/this.cs:135`). The held cells go: they computed at each read anyway |
+| 3 `Ed25519.cs:24-30` wraps a named Identity in a Data to `Peek` it a line later; the `NoIdentity` arm unreachable | missed | agree |
+| 4 nothing sets a request's `%Identity%` | my 4 | agree: stage 3 |
+| 5 the rebuilt fixture DLLs: built from repo source? | missed | agree, the coder confirms |
+| missed | my 2: `Ask` opens the answer to rebuild it | folds into 2: each class answers a Data whole |
+| missed | my 5: `computed.cs` lost its doc line | a nit, with the rest |
