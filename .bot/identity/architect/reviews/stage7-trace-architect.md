@@ -13,3 +13,14 @@ Locked surface: only 75's `Own` (public on the type list). Everything else is pr
 ## Compared with the codeanalyzer's view
 
 Same picks on 4b–4e; it adds a loud refusal in `Add(kinds)` for a kind owned below (4b), a strict-type check on `Guard`'s Equals (4c), and a pin that `Remove` of a layer module removes only the layer (4d). On 4a its shape is better than mine: the layer lives in `_named` (the name answers), no second row, so the one walk `Types` resolves each row through `Named` and nothing has to skip. Taken. Its open risk is mine too: the plang-visible type list (`%!app.type.list%`, `list/this.cs:307`) would still list the shared `text`, a second answer beside `Named`. That's for Ingi (an override on the locked type list).
+
+## The build, b2ced83dd: v16 (a533f5854)
+
+FAIL, sent to the coder:
+1. The module layer was a row, answered by order, which is a second answer beside the type side's names. It goes into a name table, as my 4a pick and the codeanalyzer's had it for both sides.
+2. The choice family walked the unresolved rows; it gets an internal resolved walk.
+3. Enlist's bare `Own("choice")` was called for its side effect.
+4. `Types` costs nothing with no layer.
+5. Nits.
+
+The type side holds and is pinned by mutation. Bench not run (load 16–18).
