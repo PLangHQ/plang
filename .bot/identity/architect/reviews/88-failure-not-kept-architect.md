@@ -78,3 +78,7 @@ return await resolved.Value(data);                                           // 
 ```
 
 A change to `data`'s surface (locked): Ingi's. The same two risks as its pick; the probe first.
+
+## `Value(asker)` probed (the codeanalyzer): works, with one line more
+
+88's test green, `JsonParseContextTests` green, the sweep green but the surface golden (`Value` gains a parameter). One hole: what a read brings (a signed file's signature, `content/this.cs:102` `data.Carry(read)`) lands on the asker, not the variable; no test covered it. The holder takes it on a success: `Carry(use)` (`data/this.cs:90`). Its pick: `Value(asker)` + that line, over `Keep`. Mine too. To Ingi: the parameter on `data.Value` (locked).
