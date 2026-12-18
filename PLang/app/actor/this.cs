@@ -139,7 +139,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <param name="system">The system actor, whose settings answer what this one's don't — given for the user.</param>
     /// <param name="role">What the actor is in its app: the system or a user.</param>
     /// <param name="console">Whether this actor's channels begin as the console's standard ones, wired when first used.</param>
-    internal @this(role.@this role, app.@this app, CancellationToken parentToken = default, @this? system = null, bool console = false)
+    /// <param name="under">The channels this actor's are over — its app's maker's actor's — when there are any.</param>
+    internal @this(role.@this role, app.@this app, CancellationToken parentToken = default, @this? system = null, bool console = false,
+        global::app.channel.list.@this? under = null)
         : base(app.type.list[typeof(@this)])
     {
         Role = role;
@@ -150,7 +152,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             ? new CancellationTokenSource()
             : CancellationTokenSource.CreateLinkedTokenSource(parentToken);
         Context = new context.@this(app, this, parentToken: _cts.Token);
-        _channels = new global::app.channel.list.@this(app, this, console);
+        _channels = new global::app.channel.list.@this(app, this, console, under);
         @event = new(this, app.type.list[typeof(global::app.@event.list.@this)]);
         // %MyIdentity% and %Identity% are not set here: the memory asks them at each read (variable.list), so an actor
         // born at any time has them at once and no set, nor anything bound to one, runs.
@@ -181,9 +183,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         return filesystem;
     }
 
-    // a sub app is never the terminal's owner: its actors write to the console and read an input that is EOF, whatever
-    // its maker wired for itself
-    bool global::app.origin.@this.Console => true;
+    // a sub app's actors wire no console of their own: they write and read through this actor's channels
+    bool global::app.origin.@this.Console => false;
+
+    global::app.channel.list.@this? global::app.origin.@this.Channel => _channels;
 
     bool global::app.origin.@this.Testing => App.Mode.Value == global::app.Mode.Test;
 

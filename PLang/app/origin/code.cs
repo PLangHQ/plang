@@ -38,6 +38,8 @@ internal sealed class code : @this
     // the one place the wiring is asked: the app's actors are born with the console's channels, or with none
     public bool Console => _wiring == Wiring.console;
 
+    public global::app.channel.list.@this? Channel => null;
+
     public bool Testing => false;
 
     public global::app.type.list.@this type

@@ -11,8 +11,9 @@ public sealed class @this : global::app.type.item.list.@this<actor.@this>, IAsyn
     public @this(global::app.@this app) : base(new List<object?>(), app.type.list[typeof(@this)])
     {
         // each born with its role: what it stands on the app's folders is its permission view's, made at its first ask
-        System = new actor.@this(new actor.role.system(), app, app.ShutdownToken, null, app.origin.Console);
-        User = new actor.@this(new actor.role.user(), app, System.CancellationToken, System, app.origin.Console);
+        // each born with its role, and its channels over the ones its app's origin answers (its maker's, for a sub app)
+        System = new actor.@this(new actor.role.system(), app, app.ShutdownToken, null, app.origin.Console, app.origin.Channel);
+        User = new actor.@this(new actor.role.user(), app, System.CancellationToken, System, app.origin.Console, app.origin.Channel);
         Add(System);
         Add(User);
     }

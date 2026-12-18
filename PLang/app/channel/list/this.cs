@@ -91,13 +91,19 @@ public sealed class @this : global::app.type.item.@this, IAsyncDisposable
     public @this(app.@this app, global::app.actor.@this? actor) : this(app, actor, console: false) { }
 
     /// <summary>The channels of <paramref name="actor"/>, whose first rows, when <paramref name="console"/>, are the
-    /// console's standard channels, wired at the list's first use with an input that reads as EOF (no shared stdin).</summary>
-    internal @this(app.@this app, global::app.actor.@this? actor, bool console) : base(app.type.list[typeof(@this)])
+    /// console's standard channels, wired at the list's first use with an input that reads as EOF (no shared stdin); over
+    /// <paramref name="under"/>, the channels of the actor that made its app, when there is one: a name this list holds
+    /// none of is that list's, and what it registers stays its own.</summary>
+    internal @this(app.@this app, global::app.actor.@this? actor, bool console, @this? under = null) : base(app.type.list[typeof(@this)])
     {
         _app = app;
         Actor = actor;
         _console = console;
+        _under = under;
     }
+
+    // the channels this list reads a name through when it holds none of it: its app's maker's actor's; null for none
+    private readonly @this? _under;
 
     /// <summary>
     /// Boot invariant: every name in <see cref="Defaults"/> must be registered.
@@ -110,7 +116,7 @@ public sealed class @this : global::app.type.item.@this, IAsyncDisposable
         var context = Actor?.Context ?? _app.actor.list.System.Context;
         foreach (var name in Defaults)
         {
-            if (!Rows.ContainsKey(name))
+            if (!Contains(name))
                 return context.Error(new ServiceError(
                     $"Channel '{name}' not registered. Default channels ({string.Join(", ", Defaults)}) must be wired before goals run.",
                     "MissingRequiredChannelAtBoot", 500));
@@ -138,10 +144,10 @@ public sealed class @this : global::app.type.item.@this, IAsyncDisposable
     /// <summary>
     /// The channel registered under <paramref name="name"/> that takes writes now (<see cref="channel.@this.Available"/>),
     /// or null — a user-named channel's miss is the caller's result to make. Sibling and late-registered
-    /// channels stay visible.
+    /// channels stay visible. A name this list holds none of is the one under's.
     /// </summary>
     public channel.@this? Get(string name)
-        => Rows.TryGetValue(name, out var channel) && channel.Available ? channel : null;
+        => Rows.TryGetValue(name, out var channel) ? (channel.Available ? channel : null) : _under?.Get(name);
 
     /// <summary>Makes <paramref name="channel"/>, one born of these channels, reached here by its name.</summary>
     public void Register(channel.@this channel)
@@ -182,7 +188,8 @@ public sealed class @this : global::app.type.item.@this, IAsyncDisposable
         return context.Ok();
     }
 
-    public bool Contains(string name) => Rows.ContainsKey(name);
+    /// <summary>Whether a channel goes by <paramref name="name"/> here: this list's own, or the one under's.</summary>
+    public bool Contains(string name) => Rows.ContainsKey(name) || _under?.Contains(name) == true;
 
     /// <summary>Index by name. Throws on miss — index-miss is a hard error.</summary>
     public channel.@this this[string name]
@@ -190,12 +197,24 @@ public sealed class @this : global::app.type.item.@this, IAsyncDisposable
 
     /// <summary>The open channel of the C# class <paramref name="clrType"/>, whatever name it is under;
     /// null when there is none. What a channel IS, beside where it writes (its name). Asked without making the rows:
-    /// a list never used holds no channel registered on it.</summary>
+    /// a list never used holds no channel registered on it. Only this list's own: what a channel is here is what was
+    /// registered here, never the one under's (a test app's session is its own, not its runner's).</summary>
     public channel.@this? this[System.Type clrType]
         => System.Threading.Volatile.Read(ref _rows)?.Values.FirstOrDefault(c => c.IsOpen && clrType.IsInstanceOfType(c));
 
-    /// <summary>Enumerate registered channels.</summary>
-    public IEnumerable<channel.@this> list => Rows.Values;
+    /// <summary>Every channel by its name here: this list's own, then the one under's by the names this list holds none
+    /// of.</summary>
+    public IEnumerable<channel.@this> list
+    {
+        get
+        {
+            var rows = Rows;
+            foreach (var channel in rows.Values) yield return channel;
+            if (_under is null) yield break;
+            foreach (var channel in _under.list)
+                if (!rows.ContainsKey(channel.Name)) yield return channel;
+        }
+    }
 
     /// <summary>One step down: the list's own members first, then a channel by name —
     /// <c>%!app.actor["user"].channel.output%</c> is the channel a program binds its events on.</summary>

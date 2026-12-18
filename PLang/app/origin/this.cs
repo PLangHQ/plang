@@ -17,9 +17,13 @@ internal interface @this
     global::app.type.item.path.file.filesystem.@this Filesystem(global::app.type.item.path.file.@this folder);
 
     /// <summary>Whether the app's System and User are born with the console's standard channels (an input that reads as
-    /// EOF): the code, as the app it is made for was asked to be; an actor, always — a sub app is never the terminal's
-    /// owner, which wires its own.</summary>
+    /// EOF): the code, as the app it is made for was asked to be; an actor, never — a sub app's actors write and read
+    /// through its maker's channels (<see cref="Channel"/>).</summary>
     bool Console { get; }
+
+    /// <summary>The channels the app's actors' channels are over: the code, none; an actor, its own — so the app started
+    /// under the terminal's owner reads what the user types, and what the app registers stays its own.</summary>
+    global::app.channel.list.@this? Channel { get; }
 
     /// <summary>Whether the app is testing from its birth, before any session of its own opens: the code, never; an
     /// actor, when its own app is testing — so every app a testing app's actors make, a chain of them too, keeps its
