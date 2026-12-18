@@ -27,3 +27,10 @@ Mine: b. To confirm before Ingi: whether a step reaches the stored Data (an `is`
 - A program's Data, shared by every run: `Settle` already asks a copy for that reason ("this Data may be a program's, shared by every run", `data/this.cs:158-159`). Whether `Value()`'s rebind (`:371-372`) or `Open`'s narrow (`:393`) writes a program's Data from a run: sent to the codeanalyzer's sweep.
 
 **Why I didn't find it in my 81–83 read:** I read `self.cs` whole and checked who asks and who answers, but not what each door writes, or onto whose object. The codeanalyzer flagged it as an unprobed check; I didn't flag it at all.
+
+## Comparison with the codeanalyzer's (read after mine was pushed)
+
+- **The same chain**, sharper in its: the answer is fresh, but the holder keeps the old outcome (`Value()` never clears an `Error`, `Success` is `Error == null`, `data/this.Result.cs:62`). A step reaches it through `source.cs:182`. `%Identity%` is the same.
+- **Its pick:** a (`Self.Value` throws). Probed: with a failing store then a repaired one, every read recovers. **Mine:** b. Both now wait: Ingi says `Self` itself is the wrong architecture (a stand-in that holds nothing), so a fix inside `Self` may go with it.
+- **Wider than identity (by reading, not probed):** any variable holding an item whose `Value(data)` fails (a file or url content, a source, `base64`, `duration`, `culture`) stamps the variable's own Data, and nothing resets it. Sent to the codeanalyzer to probe: a file variable that fails, is repaired, and is read again through a step.
+- **Its why-not-before:** it saw it in v4 ("not probed") and left it as a note. What would catch it: for every `Fail`/`Error =`/rebind inside a door, who owns the Data it is handed; a "fail, repair, read again" test kind; a smell name for an outcome written on a shared holder.
