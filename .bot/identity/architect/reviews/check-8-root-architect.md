@@ -19,3 +19,11 @@ Written before reading the codeanalyzer's, to compare. The coder's test is red a
 - **c** (clear an Error at the next read): a second rule hiding the first; no.
 
 Mine: b. To confirm before Ingi: whether a step reaches the stored Data (an `is` compare follows it and opens it, `Operator.cs:174-182`), and what `set %me% = %MyIdentity%` holds after b (today `Replace` keeps the DynamicData itself, `data/this.cs:992-993`).
+
+## Other places like it (Ingi: "are there other places like that?"), my own first pass
+
+- **`%Identity%`, the same bug:** `identity.cs:6` answers `context.Actor.Identity`, which for the System and for a local start's User is the same `Self` (`system.cs:14-15`, `Executor.cs:46`). A failed read stamps the stored `identity` DynamicData the same way.
+- The other system variables (`Now`, `NowUtc`, `GUID`, `app`, `context`) answer final values that don't fail.
+- A program's Data, shared by every run: `Settle` already asks a copy for that reason ("this Data may be a program's, shared by every run", `data/this.cs:158-159`). Whether `Value()`'s rebind (`:371-372`) or `Open`'s narrow (`:393`) writes a program's Data from a run: sent to the codeanalyzer's sweep.
+
+**Why I didn't find it in my 81–83 read:** I read `self.cs` whole and checked who asks and who answers, but not what each door writes, or onto whose object. The codeanalyzer flagged it as an unprobed check; I didn't flag it at all.
