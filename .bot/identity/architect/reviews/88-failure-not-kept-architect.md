@@ -92,3 +92,13 @@ The digging, counted (grep, 18 Dec):
 - About 19 `data.Fail` sites in those 13 (source 5, content 3, image 3, text 2, note, directory, dict, list, variable 1 each); `content` alone also `Carry`s.
 - About 97 places check `Success`/`Error` within three lines after a `.Value()`, out of about 408 `.Value()` calls; and the generator's slot guards check `Success` after resolving (`Emission/Property/Data/this.cs:155,183,213,238`, `Emission/Action/this.cs:203`).
 - 88's bug itself is narrow: only the variable lookup (three copies, plus Fluid's `Memory`) asks the shared stored Data.
+
+## 94 traced: the codeanalyzer's shape, compared with mine
+
+**Mine (before its reply):** the same crux. If `data.Value()` stamps `this`, the variable's own Data is stamped, so the failure must ride the answer and the callers that check `Success` after `.Value()` must read the answer. I counted about 97 and the generator's guards.
+
+**Its shape:** the item door answers its failure (an error is an item) and takes the asker's context, not a Data; `data.Value()` keeps only a success and stamps nothing; the typed ask (`Value<T>`, `data/this.cs:605-607`) is the use and stamps its own slot. The three lookups stay as they are. Its corrections to my count: the generator's guards check a slot at its birth (`__Copy`/`As<T>` declines), before anything is opened, so they don't change; typed `Data<T>.Value()` callers read the slot the typed ask stamps, so they don't change. A floor of about 45 untyped callers, plus some plain-`Data` slots. The ICreate creators (60+ `data.Fail` sites) stamp a per-run slot, never a stored one: out of scope. Carry (`content/this.cs:102`) doesn't fit "an item or an error": it would take the item door answering a Data.
+
+**Its doubts, which I share:** (1) an error item reaching a caller that forgets to check rides on as a value; making `error`'s own doors loud would show it. (2) `Value<T>()` on a stored Data (C# only) still stamps it. (4) a Data born failed answers its error from `Value()`.
+
+**Mine, added:** `answer is error` inside `data.Value()` and the typed ask is a type check (pattern 12); if the item door answers a Data (its Carry fix), `answer.Success` says it without one.
