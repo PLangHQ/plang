@@ -26,3 +26,7 @@ Decision 95. Read: `data/this.cs` Carry and Value with their docs, `Fluid.cs` th
 - **Only mine:** the null-forgiving `!` on the accessor's nil (nit).
 - **Only its:** the `builtin` lambda parameter named like its type (nit).
 - Sweep and `plang --test` agree with the coder's. Bench pending (load 5.4).
+
+## Nit 4, probed (the coder)
+
+Ingi: "why cant it just give me the identity?" The identity code already makes a new Data at each ask (`Default.cs:287`); the copy only added the asker's context and a name nothing reads. Probe: the two reads answer the code's Data as it comes, `Default(asker)` makes its answer in the asker's context (the store still the System's). No new red; `plang --test` as the baseline. The probe gave `Settle` an optional answering context because `Create` shares it (`Default.cs:56`): a fork; each caller makes its own answer instead. Decision 96; built with the review's fixes.
