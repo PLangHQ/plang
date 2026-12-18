@@ -28,3 +28,7 @@ Read whole: `module/identity/setting/this.cs`, `module/identity/code/Default.cs:
 - **Choice 3:** I called the throwaway copy fine; its point is better: a question answered by trying the change, pinned by accident through shared instances. Sent: the rule as the setting's question, asked before consent.
 - **Names:** `Holding` → `Of`; its `Taken` for `Duplicate` not taken (a participle; `Duplicate` is a noun).
 - **ObpScan** (Ingi asked it): NU1903 on `Microsoft.AspNetCore.WebUtilities 10.0.13` stops the workspace load. Root: the vulnerable package; sent to the coder as a bump, not NuGetAudit off.
+
+## v10 (451ce7863): f2f694a63 (98), 22d2e422a, a0cb16e4a (99)
+
+FAIL on two unpinned guards, both sent to the coder: `Change`'s "saves nothing when the lists are unchanged" (`Default.cs:265`, dropped if no path reaches it) and the rename birth's `Created`. Notes sent: the action head still repeated four times, and the sync changes through `Task.FromResult`; the setting's class summary to say its context-less members are right on a served setting. Boy scout from ObpScan: `CallGoal` (verb+noun), `Names` (plural), `Render` (167 lines). Checks that held: key equality once, the held identity placed, nothing writes the four members outside a birth, the rename birth copies every member, the package clean, ObpScan loads.
