@@ -24,3 +24,7 @@ FAIL, sent to the coder:
 5. Nits.
 
 The type side holds and is pinned by mutation. Bench not run (load 16–18).
+
+## v17 (cabe29e5e): PASS
+
+The module layer is a name, pinned by mutation; the coder's `For(clr, Own("choice"))` shape is agreed over the codeanalyzer's first one (a read must not make a layer); `Types` costs nothing with no layer, pinned. The family-choice gap is on the backlog. The bench (the request row and a sub app's birth row) is owed; the codeanalyzer runs it when the load is under 3. Open with Ingi: whether `%!app.type.list%` and `%!app.module.list%` show this app's own layer.
