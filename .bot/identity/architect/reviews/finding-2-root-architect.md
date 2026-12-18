@@ -42,3 +42,11 @@ The codeanalyzer ran `Self.Cacheable => true` as a mutation: the signed `%MyIden
 ## Agreed (the codeanalyzer's probe of the two lines)
 
 Both mutations applied: the three signs (`%MyIdentity%`, `%me%`, `%Now%`) verify before and after `setDefault`; `%MyIdentity%`, `%me%` and `%Identity%` answer `second` after the switch. The C# sweep (Modules 1509 / 1 baseline red, Types 1049, Wire 656, Data 882, Generator 191, Runtime 1517) and `plang --test` (324 / 323 / 0 / 1 skipped) are the same as 9e9bfb3f2. The codeanalyzer picks the two lines over its flags form: they ask the item. Its two checks go with the fix as tests: `me` opened through `Value()` before the switch; signing a file reads its content (intended: a signature hashes the content).
+
+## 86's open breaks five pins (the coder, from runs)
+
+With the mock signer given 86's open too, five tests that were green at 9e9bfb3f2 go red: a path-backed image loads and a directory lists inside an encode (sign-if-missing at the wire, `wire/kind/plang/this.cs:38`, signs every unsigned write, and the signer now opens it), and a file narrows to text. The codeanalyzer's probe and sweep didn't show it because the suites sign with the mock (`PLang.Tests/Shared/TestSigning`), which doesn't open. So 86's open puts every wire write's content open before the channel, against "a value's content is opened at the last moment by the layer that sends it out".
+
+**What it says:** the open was needed only because `Self` is a value that writes differently each time. Another fix at the spot of the stand-in, spreading to every signed write. With no stand-in, signing needs no open: 86 waits on `Self`'s root.
+
+**My miss:** I proposed the open without asking where else the signer runs (every unsigned wire write). The test I relied on ran with a mock that doesn't do what the real signer does.
