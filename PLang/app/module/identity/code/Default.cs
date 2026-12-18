@@ -51,9 +51,8 @@ public sealed class Default : IIdentity
             if (await made.Value() is not { } identity) return made;
 
             // a new default goes first, in the same write: the store never holds a moment with another first
+            // the first identity in an empty store is the default either way
             var inUse = InUse(now!, context);
-            // the first identity is the default
-            if (inUse.Count == 0) return await Settle(context, now!, identity);
             if (first) inUse.Insert(0, identity); else inUse.Add(identity);
             var result = await Store(context, now!, inUse, Archived(now!, context));
             if (!result.Success) return data.@this<Identity>.From(result);
@@ -221,33 +220,29 @@ public sealed class Default : IIdentity
             "ExportWaitsForCriticalActions", 403)));
 
     /// <summary>The identity the app signs as: the first in use in the store of the folder the app sits on; with none, one
-    /// made now and saved, its row signed by itself. Asked as the app's System, whoever asks.</summary>
+    /// made now and saved, its row signed by itself (the settings' save signs it). The store is read and written as the
+    /// app's System, whoever asks; the answer is the asker's.</summary>
     async Task<data.@this<Identity>> IIdentity.Default(global::app.actor.context.@this asker)
     {
         var context = asker.App.actor.list.System.Context;
         // what is there answers at once, nothing made
-        if (await First(context) is { } first) return first;
+        if (await First(context) is { } first) return asker.Ok<Identity>(first);
 
         // the default is made once: of two first asks at once, the second waits, finds what the first made, and
         // answers it — never a second identity, which would leave what the first one signed verifying against none
         return await Change(async () =>
         {
-            if (await First(context) is { } now) return now;
+            if (await First(context) is { } now) return asker.Ok<Identity>(now);
             var (setting, err) = await Setting(context);
-            if (err != null) return context.Error<Identity>(err);
+            if (err != null) return asker.Error<Identity>(err);
 
             var made = await Make(context, "default");
             if (await made.Value() is not { } identity) return made;
-            return await Settle(context, setting!, identity);
+            // nothing is in memory before the store holds it: not saved, the save's answer is the answer, whole
+            var result = await Store(context, setting!, [identity], Archived(setting!, context));
+            if (!result.Success) return data.@this<Identity>.From(result);
+            return asker.Ok<Identity>(identity);
         });
-    }
-
-    // Settles the app's first identity: one row, holding it with its key, signed by itself. Nothing is in memory before
-    // the store holds it: not saved, the save's error is the answer, whole.
-    private async Task<data.@this<Identity>> Settle(global::app.actor.context.@this context, setting.@this setting, Identity identity)
-    {
-        var result = await Store(context, setting, [identity], Archived(setting, context));
-        return result.Success ? context.Ok<Identity>(identity) : context.Error<Identity>(result.Error!);
     }
 
     // --- Internal helpers ---
@@ -280,11 +275,11 @@ public sealed class Default : IIdentity
 
     // The first identity in use, from the store of the folder the app sits on; null when there is none, or when the stored
     // rows can't be read (the make reads them again and answers why).
-    private async Task<data.@this<Identity>?> First(global::app.actor.context.@this context)
+    private async Task<Identity?> First(global::app.actor.context.@this context)
     {
         var (setting, err) = await Setting(context);
         if (err != null) return null;
-        return InUse(setting!, context) is [var first, ..] ? context.Ok<Identity>(first) : null;
+        return InUse(setting!, context) is [var first, ..] ? first : null;
     }
 
     // The app's own identities are the system actor's: its identity setting, whichever actor asks. Its rows

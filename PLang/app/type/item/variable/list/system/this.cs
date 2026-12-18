@@ -18,8 +18,8 @@ internal sealed class @this
     /// <summary>What the system variable <paramref name="name"/> names (whatever its case) holds now, read in
     /// <paramref name="context"/>; null for any other name.</summary>
     internal System.Threading.Tasks.ValueTask<global::app.data.@this>? Ask(string name, global::app.actor.context.@this context)
-        => Builtin.FirstOrDefault(builtin => list.@this.Comparer.Equals(name, builtin.Called))?.Read(context);
+        => Builtin.FirstOrDefault(variable => list.@this.Comparer.Equals(name, variable.Called))?.Read(context);
 
     /// <summary>Every system variable's name, in the order they are read; naming one reads none.</summary>
-    internal IEnumerable<string> Names => Builtin.Select(builtin => builtin.Called);
+    internal IEnumerable<string> Names => Builtin.Select(variable => variable.Called);
 }

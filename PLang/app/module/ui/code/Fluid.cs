@@ -31,10 +31,10 @@ public class Fluid : ITemplate
         parser.RegisterExpressionTag("callGoal", CallGoal);
         // A template's order (`>`, `<`, `>=`, `<=`) is the values' own: liquid's operators order only its own number
         // and string classes, so a plang value would never order.
-        parser.RegisteredOperators[">"] = (left, right) => new Ordered(left, right, global::app.data.Comparison.Greater, false);
-        parser.RegisteredOperators[">="] = (left, right) => new Ordered(left, right, global::app.data.Comparison.Greater, true);
-        parser.RegisteredOperators["<"] = (left, right) => new Ordered(left, right, global::app.data.Comparison.Less, false);
-        parser.RegisteredOperators["<="] = (left, right) => new Ordered(left, right, global::app.data.Comparison.Less, true);
+        parser.RegisteredOperators[">"] = (left, right) => new Ordered(this, left, right, global::app.data.Comparison.Greater, false);
+        parser.RegisteredOperators[">="] = (left, right) => new Ordered(this, left, right, global::app.data.Comparison.Greater, true);
+        parser.RegisteredOperators["<"] = (left, right) => new Ordered(this, left, right, global::app.data.Comparison.Less, false);
+        parser.RegisteredOperators["<="] = (left, right) => new Ordered(this, left, right, global::app.data.Comparison.Less, true);
         return parser;
     }
 
@@ -44,7 +44,7 @@ public class Fluid : ITemplate
     /// <paramref name="wanted"/>, or equal when <paramref name="orEqual"/>; a value with no order to the other
     /// (nil, a dict against a number) is false.
     /// </summary>
-    private sealed class Ordered(global::Fluid.Ast.Expression left, global::Fluid.Ast.Expression right,
+    private sealed class Ordered(Fluid template, global::Fluid.Ast.Expression left, global::Fluid.Ast.Expression right,
         global::app.data.Comparison wanted, bool orEqual) : global::Fluid.Ast.BinaryExpression(left, right)
     {
         public override async ValueTask<FluidValue> EvaluateAsync(TemplateContext ctx)
@@ -53,13 +53,33 @@ public class Fluid : ITemplate
             var a = await Left.EvaluateAsync(ctx);
             var b = await Right.EvaluateAsync(ctx);
             if (a.IsNil() || b.IsNil()) return BooleanValue.False;
-            var order = await Plang(a, context).Compare(Plang(b, context), context);
+            var order = await template.Plang(a, context).Compare(template.Plang(b, context), context);
             return BooleanValue.Create(order == wanted || (orEqual && order == global::app.data.Comparison.Equal));
         }
+    }
 
-        // the plang value a liquid value stands for: one it holds whole, else the value its raw form makes
-        private static global::app.type.item.@this Plang(FluidValue value, global::app.actor.context.@this context)
-            => value is Item plang ? plang.Held : global::app.type.item.@this.Create(value.ToObjectValue(), context);
+    // the plang value a liquid value stands for: one it holds whole, else the value its raw form makes
+    private global::app.type.item.@this Plang(FluidValue value, global::app.actor.context.@this context)
+        => value is Item plang ? plang.Held : global::app.type.item.@this.Create(value.ToObjectValue(), context);
+
+    /// <summary><paramref name="value"/> in the liquid shape it holds its children in, its numbers shown in
+    /// <paramref name="culture"/> (the render's, read once before it starts: liquid asks for text synchronously).</summary>
+    private FluidValue Liquid(global::app.type.item.@this value, global::app.actor.context.@this context,
+        TemplateOptions options, global::app.type.item.culture.@this culture)
+        => value.IsSequence
+            ? new ArrayValue(value.EnumerateItems(context).Select(pair => FluidValue.Create(pair.value.Peek(), options)).ToList())
+            : new Item(this, value, context, options, culture);
+
+    /// <summary>A value as a template reads it, a variable, a member or an index: one that is not there (nothing bound,
+    /// or its read answers 404, as an absent file's does: <c>{% if m.Examples %}</c>) is nil; one there that could not
+    /// be read (an I/O error, a timeout, a refused read) fails the render, never an empty value.</summary>
+    private async ValueTask<global::app.type.item.@this?> Read(global::app.data.@this value)
+    {
+        if (!value.IsInitialized) return null;
+        var answer = await value.Value();
+        if (value.Error is not { } failed) return answer;
+        if (failed.Status.IsNotFound) return null;
+        throw new AppException(failed);
     }
 
     public async Task<global::app.data.@this> Render(Render action)
@@ -115,7 +135,7 @@ public class Fluid : ITemplate
         // Get so a host, a scalar's backing, and a navigated child all resolve through one door;
         // everything else falls back to reflection. A container is converted before member access
         // (Item, below), so this catches a leaf handed to Fluid whole (a date's .Ticks).
-        options.MemberAccessStrategy = new PlangDoorStrategy(action.Context) { IgnoreCasing = true };
+        options.MemberAccessStrategy = new PlangDoorStrategy(this, action.Context) { IgnoreCasing = true };
 
         // The null citizen (typeless or typed-empty slot) renders as nothing and is
         // falsy — same as an undefined variable. Without this it would stringify via
@@ -129,7 +149,7 @@ public class Fluid : ITemplate
         // variable-binding loops below and every member or element a render reaches.
         var culture = (await action.Context.Setting.Get<global::app.setting.@this>()).Culture;
         options.ValueConverters.Add(value =>
-            value is global::app.type.item.@this item ? Item.Liquid(item, action.Context, options, culture) : null);
+            value is global::app.type.item.@this item ? Liquid(item, action.Context, options, culture) : null);
 
         // `{{ x | json }}` writes the value through plang's json format, as the json writer shows it (liquid's
         // `json: true` indent is not honoured). Liquid's own json filter reflects the C# object behind the value
@@ -139,8 +159,7 @@ public class Fluid : ITemplate
         // Safe as it is, a page writes it unescaped: a `"` stays a `"`, so it belongs in a script, never an attribute.
         options.Filters.AddFilter("json", async (input, _, _) =>
         {
-            var value = new global::app.data.@this("", input is Item plang ? plang.Held
-                : global::app.type.item.@this.Create(input.ToObjectValue(), action.Context), context: action.Context);
+            var value = new global::app.data.@this("", Plang(input, action.Context), context: action.Context);
             using var json = new MemoryStream();
             var answer = await action.Context.App.type.list.Mime("application/json").Encode(json, value, action.Context);
             if (!answer.Success) throw new AppException(answer.Error!);
@@ -160,8 +179,7 @@ public class Fluid : ITemplate
         // the value's own text form, never the C# object's ToString.
         options.Filters.AddFilter("text", async (input, _, _) =>
         {
-            var value = new global::app.data.@this("", input is Item plang ? plang.Held
-                : global::app.type.item.@this.Create(input.ToObjectValue(), action.Context), context: action.Context);
+            var value = new global::app.data.@this("", Plang(input, action.Context), context: action.Context);
             using var text = new MemoryStream();
             var answer = await action.Context.App.type.list.Mime("text/plain").Encode(text, value, action.Context);
             if (!answer.Success) throw new AppException(answer.Error!);
@@ -172,7 +190,7 @@ public class Fluid : ITemplate
         var includes = new PlangFileProvider(Folder(action), action.Context);
         options.FileProvider = includes;
 
-        var fluidContext = new TemplateContext(new Memory(action.Context), options, false);
+        var fluidContext = new TemplateContext(new Memory(this, action.Context), options, false);
 
         // Store app + Actor.Context.@this for callGoal tag access
         fluidContext.AmbientValues["app"] = action.Context.App;
@@ -245,9 +263,9 @@ public class Fluid : ITemplate
         private readonly PlangDoorAccessor _door;
         private readonly UnsafeMemberAccessStrategy _reflection = new() { IgnoreCasing = true, MemberNameStrategy = MemberNameStrategies.Default };
 
-        public PlangDoorStrategy(global::app.actor.context.@this context)
+        public PlangDoorStrategy(Fluid template, global::app.actor.context.@this context)
         {
-            _door = new PlangDoorAccessor(context);
+            _door = new PlangDoorAccessor(template, context);
             IgnoreCasing = true;
         }
 
@@ -265,17 +283,17 @@ public class Fluid : ITemplate
     /// <summary>Navigates a plang item by member name through its <c>Data.Get</c> door — the same
     /// navigation <c>list.query</c>/<c>condition</c> use, so templates and predicates read a value
     /// the one way. Async because a door can be I/O (a path's existence, a computed value).</summary>
-    private sealed class PlangDoorAccessor(global::app.actor.context.@this context) : IAsyncMemberAccessor
+    private sealed class PlangDoorAccessor(Fluid template, global::app.actor.context.@this context) : IAsyncMemberAccessor
     {
         public async Task<object> GetAsync(object obj, string name, TemplateContext ctx)
         {
             // Resolve through the Value door (references/computed/prose resolve); the value passes through as its
             // item, which the converter makes the one Fluid value that answers for it (its text, truth, order and
-            // members its own). A value wanted in
-            // its AUTHORED form is never member-accessed here — it's embedded via the `store` filter,
-            // which drives the value's own Store writer (%refs% literal) instead of this resolve door.
-            // the plang value whole: it answers for itself in the template (Item, below); one not there is nil
-            return (await Item.Read(await new global::app.data.@this("", obj, context: context).Get(name)))!;
+            // members its own). A value wanted in its AUTHORED form is never member-accessed here — it's embedded via
+            // the `store` filter, which drives the value's own Store writer (%refs% literal) instead of this door.
+            // A member not there is liquid's nil.
+            return await template.Read(await new global::app.data.@this("", obj, context: context).Get(name))
+                ?? (object)NilValue.Instance;
         }
 
         // The value door is async (a path stat, a computed render). Templates render via
@@ -289,11 +307,11 @@ public class Fluid : ITemplate
     /// <summary>The memory as liquid's model: a name the template reads is asked of the memory when it is read, never
     /// before. A variable the template doesn't name is never opened, and a system one (<c>%MyIdentity%</c>) answers in
     /// the reader's context. A name not there, or one whose file is gone (its read answers 404), is nil; one that can't
-    /// be read for any other reason fails the render (<see cref="Item.Read"/>).</summary>
-    private sealed class Memory(global::app.actor.context.@this context) : ObjectValueBase(context.Variable)
+    /// be read for any other reason fails the render (<see cref="Read"/>).</summary>
+    private sealed class Memory(Fluid template, global::app.actor.context.@this context) : ObjectValueBase(context.Variable)
     {
         public override async ValueTask<FluidValue> GetValueAsync(string name, TemplateContext ctx)
-            => FluidValue.Create(await Item.Read(await context.Variable.Get(name)), ctx.Options);
+            => FluidValue.Create(await template.Read(await context.Variable.Get(name)), ctx.Options);
     }
 
     /// <summary>
@@ -306,40 +324,20 @@ public class Fluid : ITemplate
     /// <c>map</c>, <c>where</c> act on it; any other iterates as <c>[key, value]</c> pairs
     /// (<c>{% for c in decider.common %}{{ c[0] }}</c>).
     /// </summary>
-    private sealed class Item(global::app.type.item.@this item, global::app.actor.context.@this context, TemplateOptions options,
-            global::app.type.item.culture.@this culture)
+    private sealed class Item(Fluid template, global::app.type.item.@this item, global::app.actor.context.@this context,
+            TemplateOptions options, global::app.type.item.culture.@this culture)
         : ObjectValueBase(item)
     {
-        /// <summary><paramref name="value"/> in the liquid shape it holds its children in, its numbers shown in
-        /// <paramref name="culture"/> (the render's, read once before it starts: liquid asks for text synchronously).</summary>
-        internal static FluidValue Liquid(global::app.type.item.@this value, global::app.actor.context.@this context,
-            TemplateOptions options, global::app.type.item.culture.@this culture)
-            => value.IsSequence
-                ? new ArrayValue(value.EnumerateItems(context).Select(pair => FluidValue.Create(pair.value.Peek(), options)).ToList())
-                : new Item(value, context, options, culture);
-
         /// <summary>What liquid takes the value for when it compares (<c>where:</c>, <c>==</c>, <c>size</c>): a leaf
         /// what its raw form is to liquid (a text a string, a number a number), anything else an object.</summary>
         public override FluidValues Type
             => item.IsLeaf ? FluidValue.Create(item.Backing, options).Type : FluidValues.Object;
 
         public override async ValueTask<FluidValue> GetValueAsync(string name, TemplateContext ctx)
-            => FluidValue.Create(await Read(await item.Get(Parent, name)), ctx.Options);
+            => FluidValue.Create(await template.Read(await item.Get(Parent, name)), ctx.Options);
 
         public override async ValueTask<FluidValue> GetIndexAsync(FluidValue index, TemplateContext ctx)
-            => FluidValue.Create(await Read(await item.Get(Parent, index.ToStringValue(), isIndex: index.Type == FluidValues.Number)), ctx.Options);
-
-        /// <summary>A value as a template reads it, a variable, a member or an index: one that is not there (nothing
-        /// bound, or its read answers 404, as an absent file's does: <c>{% if m.Examples %}</c>) is nil; one there that
-        /// could not be read (an I/O error, a timeout, a refused read) fails the render, never an empty value.</summary>
-        internal static async ValueTask<global::app.type.item.@this?> Read(global::app.data.@this value)
-        {
-            if (!value.IsInitialized) return null;
-            var answer = await value.Value();
-            if (value.Error is not { } failed) return answer;
-            if (failed.Status.IsNotFound) return null;
-            throw new AppException(failed);
-        }
+            => FluidValue.Create(await template.Read(await item.Get(Parent, index.ToStringValue(), isIndex: index.Type == FluidValues.Number)), ctx.Options);
 
         // A hash iterates as [key, value] pairs.
         public override IEnumerable<FluidValue> Enumerate(TemplateContext ctx)
