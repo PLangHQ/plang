@@ -21,5 +21,5 @@ internal sealed class @this
         => Builtin.FirstOrDefault(variable => list.@this.Comparer.Equals(name, variable.Called))?.Read(context);
 
     /// <summary>Every system variable's name, in the order they are read; naming one reads none.</summary>
-    internal IEnumerable<string> Names => Builtin.Select(variable => variable.Called);
+    internal IEnumerable<string> Name => Builtin.Select(variable => variable.Called);
 }

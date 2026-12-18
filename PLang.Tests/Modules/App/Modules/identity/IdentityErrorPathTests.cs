@@ -189,6 +189,36 @@ public class IdentityErrorPathTests
         await Assert.That(other.Signature!.Identity.ToString()).IsEqualTo(next.PublicKey);
     }
 
+    // a change that leaves the identities as they are is as asked already: it answers the identity and writes no row
+    [Test]
+    public async Task AChangeAsAskedAlready_WritesNoRow()
+    {
+        await Main();
+        foreach (var name in new[] { "other", "gone" })
+        {
+            var create = new Create(Ctx) { Name = (global::app.type.item.text.@this)name };
+            await create.Attach(null, Ctx);
+            await (await create.Start()).IsSuccess();
+        }
+        var archive = new Archive(Ctx) { Name = (global::app.type.item.text.@this)"gone" };
+        await archive.Attach(null, Ctx);
+        await (await archive.Start()).IsSuccess();
+
+        var recording = new RecordingDataSource(SettingsStore(_app));
+        SwapDataSource(_app, recording);
+        var again = new Archive(Ctx) { Name = (global::app.type.item.text.@this)"gone" };
+        var back = new Unarchive(Ctx) { Name = (global::app.type.item.text.@this)"other" };
+        var first = new SetDefault(Ctx) { Name = (global::app.type.item.text.@this)"main" };
+        await again.Attach(null, Ctx);
+        await back.Attach(null, Ctx);
+        await first.Attach(null, Ctx);
+        await (await again.Start()).IsSuccess();
+        await (await back.Start()).IsSuccess();
+        await (await first.Start()).IsSuccess();
+
+        await Assert.That(recording.Written.Count).IsEqualTo(0);
+    }
+
     // on a fresh app, identity.create makes the first identity, and the identity row it saves is signed by that identity
     [Test]
     public async Task AFreshApp_CreateMakesTheFirstIdentity_ItsRowSignedByIt()

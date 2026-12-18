@@ -5,6 +5,8 @@ namespace app.module.identity.setting;
 /// the system's (it would sign as the system). The app's identities are the system actor's. The setting answers for its
 /// identities: which is the default, one by name, and each change a copy of it makes on itself. An identity is found
 /// by its own equality (its key), and a change always places the identity this setting holds, whatever instance named it.
+/// These members read the lists without a context, so they answer on a setting the settings served (its rows read);
+/// while its row is being read, only <see cref="IsOwn"/> is asked, and it reads through the context.
 /// </summary>
 [global::app.type.item.setting.Own]
 public sealed class @this : global::app.type.item.setting.module.@this
@@ -33,6 +35,7 @@ public sealed class @this : global::app.type.item.setting.module.@this
         set
         {
             if (Match(Identity, value) is not { } match) throw new global::app.error.AppException(Missing(value?.Name));
+            if (ReferenceEquals(match, Default)) return;
             Identity = Of([match, .. Identity.Items().Where(identity => !ReferenceEquals(identity, match))]);
         }
     }
@@ -42,6 +45,11 @@ public sealed class @this : global::app.type.item.setting.module.@this
     internal global::app.module.identity.Identity? Get(string name)
         => Identity.Items().Concat(Archived.Items())
             .FirstOrDefault(identity => string.Equals(identity.Name, name, System.StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The identity this setting holds that is <paramref name="identity"/> (its key), in use or archived; null
+    /// when it holds none.</summary>
+    internal global::app.module.identity.Identity? Get(global::app.module.identity.Identity identity)
+        => Match(Identity, identity) ?? Match(Archived, identity);
 
     /// <summary>Whether <paramref name="identity"/> is one in use.</summary>
     internal bool IsInUse(global::app.module.identity.Identity identity) => Match(Identity, identity) != null;

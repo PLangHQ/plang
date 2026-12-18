@@ -93,6 +93,8 @@ public class IdentitySettingTests
         var back = next.Get("back")!;
         await Assert.That(back == gone).IsTrue().Because("the renamed copy is the same identity, its key");
         await Assert.That(back.Secret).IsNotNull();
+        await Assert.That(back.Created).IsNotNull();
+        await Assert.That(back.Created).IsEqualTo(gone.Created).Because("a rename keeps when the identity was made");
         await Assert.That(gone.Name).IsEqualTo("gone").Because("the held one keeps its name: the rename is a copy");
     }
 

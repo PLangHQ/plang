@@ -38,17 +38,11 @@ public sealed class Default : IIdentity
         if (string.IsNullOrWhiteSpace(name))
             return context.Error<Identity>(new ActionError("Identity name cannot be empty", "ValidationError", 400));
 
-        var (setting, err) = await Setting(context);
-        if (err != null) return context.Error<Identity>(err);
-        if (setting!.Get(name) != null) return context.Error<Identity>(setting.Duplicate(name));
-        if (await Consent(context, $"create the identity '{name}'", name) is { } refused)
-            return data.@this<Identity>.From(refused);
-
         var first = await action.Default.ToBooleanAsync();
         var provider = action.Provider == null ? null : (await action.Provider.Value())?.Clr<string>();
-        return await Change(context, async next =>
+        return await Change(context, name, $"create the identity '{name}'", async next =>
         {
-            // a name taken meanwhile is refused before a key is made
+            // a name taken is refused before a key is made
             if (next.Get(name) != null) return context.Error<Identity>(next.Duplicate(name));
             var made = await Make(context, name, provider);
             if (await made.Value() is not { } identity) return made;
@@ -63,43 +57,18 @@ public sealed class Default : IIdentity
         var context = action.Context;
         var name = (await action.Name.Value())!.Clr<string>()!;
         var force = await action.Force.ToBooleanAsync();
-        var (setting, err) = await Setting(context);
-        if (err != null) return context.Error<Identity>(err);
-
-        if (setting!.Get(name) is not { } identity) return context.Error<Identity>(setting.Missing(name));
-        if (setting.IsArchived(identity)) return context.Ok<Identity>(identity);
-        // a refused archive asks no consent
-        if (setting.Objection(identity, force) is { } objection) return context.Error<Identity>(objection);
-        if (await Consent(context, $"archive the identity '{identity.Name}'", identity.Name) is { } refused)
-            return data.@this<Identity>.From(refused);
-
-        return await Change(context, next =>
-        {
-            if (next.IsArchived(identity)) return Task.FromResult(context.Ok<Identity>(identity));
-            // asked again as the identities are now: one made the default meanwhile is archived only by force
-            if (next.Archive(identity, force) is { } error) return Task.FromResult(context.Error<Identity>(error));
-            return Task.FromResult(context.Ok<Identity>(identity));
-        });
+        // one archived already is as asked; the default is archived only by force
+        return await Change(context, name, $"archive the identity '{name}'",
+            (next, identity) => next.IsArchived(identity) ? null : next.Archive(identity, force));
     }
 
     public async Task<data.@this<Identity>> Unarchive(Unarchive action)
     {
         var context = action.Context;
         var name = (await action.Name.Value())!.Clr<string>()!;
-        var (setting, err) = await Setting(context);
-        if (err != null) return context.Error<Identity>(err);
-
-        if (setting!.Get(name) is not { } identity) return context.Error<Identity>(setting.Missing(name));
-        if (!setting.IsArchived(identity)) return context.Ok<Identity>(identity);
-        if (await Consent(context, $"unarchive the identity '{identity.Name}'", identity.Name) is { } refused)
-            return data.@this<Identity>.From(refused);
-
-        return await Change(context, next =>
-        {
-            if (next.IsInUse(identity)) return Task.FromResult(context.Ok<Identity>(identity));
-            if (next.Unarchive(identity) is { } error) return Task.FromResult(context.Error<Identity>(error));
-            return Task.FromResult(context.Ok<Identity>(identity));
-        });
+        // one in use already is as asked
+        return await Change(context, name, $"unarchive the identity '{name}'",
+            (next, identity) => next.IsInUse(identity) ? null : next.Unarchive(identity));
     }
 
     public async Task<data.@this<Identity>> SetDefault(SetDefault action)
@@ -107,22 +76,12 @@ public sealed class Default : IIdentity
         var context = action.Context;
         var name = (await action.Name.Value())?.Clr<string>() ?? "";
         var archived = new ActionError($"Cannot set archived identity '{name}' as default", "ArchivedIdentity", 400);
-        var (setting, err) = await Setting(context);
-        if (err != null) return context.Error<Identity>(err);
-
-        if (setting!.Get(name) is not { } identity) return context.Error<Identity>(setting.Missing(name));
-        if (setting.IsArchived(identity)) return context.Error<Identity>(archived);
-        if (identity == setting.Default) return context.Ok<Identity>(identity);
-        if (await Consent(context, $"make the identity '{identity.Name}' the app's default", identity.Name) is { } refused)
-            return data.@this<Identity>.From(refused);
-
-        return await Change(context, next =>
+        // the first moves in one write: the store never holds a moment with another first; the default already is as asked
+        return await Change(context, name, $"make the identity '{name}' the app's default", (next, identity) =>
         {
-            if (next.IsArchived(identity)) return Task.FromResult(context.Error<Identity>(archived));
-            if (!next.IsInUse(identity)) return Task.FromResult(context.Error<Identity>(next.Missing(name)));
-            // the first moves in one write: the store never holds a moment with another first
+            if (next.IsArchived(identity)) return archived;
             next.Default = identity;
-            return Task.FromResult(context.Ok<Identity>(next.Default!));
+            return null;
         });
     }
 
@@ -133,21 +92,10 @@ public sealed class Default : IIdentity
         if (string.IsNullOrWhiteSpace(newName))
             return context.Error<Identity>(new ActionError("New name cannot be empty", "ValidationError", 400));
         var name = (await action.Name.Value())!.Clr<string>()!;
-
-        var (setting, err) = await Setting(context);
-        if (err != null) return context.Error<Identity>(err);
-        if (setting!.Get(name) is not { } identity) return context.Error<Identity>(setting.Missing(name));
-        if (setting.Get(newName) != null) return context.Error<Identity>(setting.Duplicate(newName));
-        if (await Consent(context, $"rename the identity '{identity.Name}' to '{newName}'", identity.Name) is { } refused)
-            return data.@this<Identity>.From(refused);
-
         // one row holds every identity, so the rename is one write, of the identities as they are now: a change made
         // meanwhile is kept
-        return await Change(context, next =>
-        {
-            if (next.Rename(identity, newName) is { } error) return Task.FromResult(context.Error<Identity>(error));
-            return Task.FromResult(context.Ok<Identity>(next.Get(newName)!));
-        });
+        return await Change(context, name, $"rename the identity '{name}' to '{newName}'",
+            (next, identity) => next.Rename(identity, newName));
     }
 
     public async Task<data.@this<global::app.module.identity.type.list>> List(global::app.actor.context.@this context)
@@ -176,7 +124,8 @@ public sealed class Default : IIdentity
 
         // the default is made once: of two first asks at once, the second waits, finds what the first made, and
         // answers it — never a second identity, which would leave what the first one signed verifying against none
-        return await Change(asker, async next =>
+        // the app making its own default asks no one
+        return await Change(asker, "default", null, async next =>
         {
             if (next.Default is { } identity) return asker.Ok<Identity>(identity);
             var made = await Make(context, "default");
@@ -239,14 +188,26 @@ public sealed class Default : IIdentity
     // default (and make it) — inside the same flow it goes on at once, never waiting on the change it is part of.
     private readonly AsyncLocal<bool> _inside = new();
 
-    // One change of the app's identities: the setting as it is now, a copy of it the change makes on itself, and the copy
-    // saved; its answer, in context, is the change's. A change that fails, or one that leaves the copy as it was (both
-    // lists the served ones: a change makes new lists, never changes one), saves nothing. A failed save answers
-    // its error whole.
-    // One at a time: a change waits its turn, unless this flow already holds it. What runs inside a change in the same
-    // flow goes through the gate unheld — so a key or signing provider, called from inside a change, must not start
-    // identity changes in parallel there: they would all be inside, none waiting on another.
-    private async Task<data.@this<Identity>> Change(global::app.actor.context.@this context,
+    // A change of the identity the app holds under the name: the change answers why it can't, or nothing; the answer is
+    // that identity as the copy holds it after (a renamed one under its new name).
+    private Task<data.@this<Identity>> Change(global::app.actor.context.@this context, string name, string ask,
+        Func<setting.@this, Identity, global::app.error.@this?> change)
+        => Change(context, name, ask, next =>
+        {
+            if (next.Get(name) is not { } identity) return Task.FromResult(context.Error<Identity>(next.Missing(name)));
+            if (change(next, identity) is { } error) return Task.FromResult(context.Error<Identity>(error));
+            return Task.FromResult(context.Ok<Identity>(next.Get(identity)!));
+        });
+
+    // One change of the app's identities: the setting as it is now, a copy of it the change makes on itself, the asking
+    // actor's consent to it (<paramref name="ask"/>; the app's own default asks no one), and the copy saved; its answer,
+    // in context, is the change's. A change that fails answers at once, and one that leaves the copy as it was (both
+    // lists the served ones: a change makes new lists, never changes one) is as asked already: neither asks consent or
+    // saves. A refused consent, or a failed save, answers whole.
+    // One at a time: a change waits its turn, unless this flow already holds it, the consent's ask included. What runs
+    // inside a change in the same flow goes through the gate unheld — so a key or signing provider, called from inside a
+    // change, must not start identity changes in parallel there: they would all be inside, none waiting on another.
+    private async Task<data.@this<Identity>> Change(global::app.actor.context.@this context, string name, string? ask,
         Func<setting.@this, Task<data.@this<Identity>>> change)
     {
         var gate = !_inside.Value;
@@ -263,6 +224,7 @@ public sealed class Default : IIdentity
             var answer = await change(next);
             if (!answer.Success) return answer;
             if (ReferenceEquals(next.Identity, now.Identity) && ReferenceEquals(next.Archived, now.Archived)) return answer;
+            if (ask != null && await Consent(context, ask, name) is { } refused) return data.@this<Identity>.From(refused);
             var saved = await context.App.actor.list.System.Setting.Save(next);
             if (!saved.Success) return context.Error<Identity>(saved.Error!);
             return answer;
