@@ -82,3 +82,13 @@ A change to `data`'s surface (locked): Ingi's. The same two risks as its pick; t
 ## `Value(asker)` probed (the codeanalyzer): works, with one line more
 
 88's test green, `JsonParseContextTests` green, the sweep green but the surface golden (`Value` gains a parameter). One hole: what a read brings (a signed file's signature, `content/this.cs:102` `data.Carry(read)`) lands on the asker, not the variable; no test covered it. The holder takes it on a success: `Carry(use)` (`data/this.cs:90`). Its pick: `Value(asker)` + that line, over `Keep`. Mine too. To Ingi: the parameter on `data.Value` (locked).
+
+## Ingi: "objects are responsible for themselves, so there shouldn't be any data as parameter"
+
+`Value(asker)` refused. The same shape is one level down: an item takes `data` (`item/this.cs:141`) and writes its failure on it (`:134-139`, "the blessed surface of data here is Fail alone"). The idea: an item answers its failure (an error is an item), `data.Value()` keeps only a success. Ingi: "feels cleaner, but I feel like there was a reason error wasn't on item". The written reason: couriers read success and error state without opening the package (`object_pattern_formal.md:189`); errors stay in Data (`type-system.md:154`).
+
+The digging, counted (grep, 18 Dec):
+- 13 item types override `Value(data)`. 12 of them read `data.Context`: an item is shared by every run (a source in a `.pr`), so it can't hold a context, and the asker's comes in with `data`. Without `data` the item still needs the context passed.
+- About 19 `data.Fail` sites in those 13 (source 5, content 3, image 3, text 2, note, directory, dict, list, variable 1 each); `content` alone also `Carry`s.
+- About 97 places check `Success`/`Error` within three lines after a `.Value()`, out of about 408 `.Value()` calls; and the generator's slot guards check `Success` after resolving (`Emission/Property/Data/this.cs:155,183,213,238`, `Emission/Action/this.cs:203`).
+- 88's bug itself is narrow: only the variable lookup (three copies, plus Fluid's `Memory`) asks the shared stored Data.
