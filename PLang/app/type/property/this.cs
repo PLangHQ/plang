@@ -128,14 +128,20 @@ public sealed class @this : global::app.type.item.note.IAbout
     /// <summary>Writes <paramref name="value"/> as this member of <paramref name="owner"/>: read as this member's type by
     /// that type's reader (its own, else as a record its Create makes), then set through the setter it was born with. A
     /// member born with none — a birth fact (a step's place in its goal), a slot of an object apps share (a goal's steps) —
-    /// is read-only, and says so, as does a value that doesn't read as its type. The value is the running program's, so it
-    /// is read in the view a run's values live in: Out.</summary>
+    /// is read-only, and says so, as does a value that doesn't read as its type; how to change it, when the member's own
+    /// note says (its line, read only then), is the refusal's fix. The value is the running program's, so it is read in
+    /// the view a run's values live in: Out.</summary>
     public async System.Threading.Tasks.ValueTask<global::app.data.@this> Write(global::app.type.item.@this owner,
         object? value, global::app.actor.context.@this context)
     {
         if (_set is not { } set || Member is not PropertyInfo slot)
-            return context.Error(new global::app.error.@this(
-                $"'{owner.Type.Name}.{Name}' is read-only", "ReadOnly", 400));
+        {
+            var note = Note(context);
+            if (note != null) await note.Value(new global::app.data.@this(Name, note, context: context));
+            var line = note?.Line.FirstOrDefault(line => string.Equals(line.Name?.ToString(), Name, System.StringComparison.OrdinalIgnoreCase));
+            return context.Error(new global::app.error.@this($"'{owner.Type.Name}.{Name}' is read-only", "ReadOnly", 400)
+                { FixSuggestion = line?.Prose.ToString() });
+        }
         var item = value is global::app.data.@this data ? await data.Value() : value as global::app.type.item.@this;
         object? member = item ?? value;
         if (item != null && !slot.PropertyType.IsInstanceOfType(item))

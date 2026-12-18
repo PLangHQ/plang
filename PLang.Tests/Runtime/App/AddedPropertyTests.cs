@@ -145,7 +145,27 @@ public class AddedPropertyTests
 
         await set.IsFailure();
         await Assert.That(set.Error!.Key).IsEqualTo("ReadOnly");
+        await Assert.That(set.Error!.FixSuggestion).IsNull().Because("a member with no note says only that it is read-only");
         await Assert.That(await Read(ctx, "%!app.module%")).IsNotEqualTo("mine");
+    }
+
+    // a read-only member's own note says how to change it: an identity's name is changed by renaming the identity
+    [Test]
+    public async Task AReadOnlyMember_WithANote_TellsHowToChangeIt()
+    {
+        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        var ctx = app.actor.list.User.Context;
+        var identity = new global::app.module.identity.Identity("default", app.type.list[typeof(global::app.module.identity.Identity)])
+            { PublicKey = "a-key" };
+        await ctx.Variable.Set("id", new global::app.data.@this("id", identity, context: ctx));
+
+        var set = await Set(ctx, "%id.name%", ctx.Text("x"));
+
+        await set.IsFailure();
+        await Assert.That(set.Error!.Key).IsEqualTo("ReadOnly");
+        await Assert.That(set.Error!.Message).IsEqualTo("'identity.name' is read-only");
+        await Assert.That(set.Error!.FixSuggestion).Contains("rename identity");
+        await Assert.That(identity.Name).IsEqualTo("default");
     }
 
     [Test]
