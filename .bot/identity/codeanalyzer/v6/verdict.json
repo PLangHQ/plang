@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "v6 nits f5db04a53 + 88 3969701c5 match decision 95; blocker: Item.Read (and Item.Liquid, Plang) are statics: the template's read rule belongs on the Fluid instance" }
