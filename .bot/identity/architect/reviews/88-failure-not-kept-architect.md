@@ -102,3 +102,7 @@ The digging, counted (grep, 18 Dec):
 **Its doubts, which I share:** (1) an error item reaching a caller that forgets to check rides on as a value; making `error`'s own doors loud would show it. (2) `Value<T>()` on a stored Data (C# only) still stamps it. (4) a Data born failed answers its error from `Value()`.
 
 **Mine, added:** `answer is error` inside `data.Value()` and the typed ask is a type check (pattern 12); if the item door answers a Data (its Carry fix), `answer.Success` says it without one.
+
+## 94 trial (the codeanalyzer, run 4, loud doors on)
+
+88's pins green: `AFailedUseTests`, `JsonParseContextTests`, the signed-file Carry test (Carry needs one line once the item door answers a Data). The cost: 65 reds, `plang --test` aborted by the loud doors. By cause: about 30 read a failure off `Success` after an untyped `.Value()` (http module readers, path/url reads, variable-read handlers); about 16 lost the error's key, probably the loud doors' noise; 13 pages and goldens read an absent teaching file's failure by `Success`; 6 null dereferences; a few unset-variable reads. Its read: about 35 tests and 25 callers depend on the stamp, and no third way exists besides "callers change" or "the hop asks without stamping" (refused). A second run without the loud doors to get the real count, and `plang --test` to finish.
