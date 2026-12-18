@@ -381,11 +381,11 @@ public class source : @this
 
     /// <summary>In JSON Lines, opened, its records are what it stands for's (a list's elements); else it is one record.</summary>
     protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.item.kind.jsonl.Writer writer)
-        => Held(writer.Context) is { } held ? held.Output(writer) : base.Write(writer);
+        => Pending(writer.Context) is { } value ? value.Output(writer) : base.Write(writer);
 
     /// <summary>What it stands for, when the one writing it out opened it in <paramref name="context"/>; else null.
     /// Handed once, to the write that opened it: a later write (a store's) finds nothing and writes it as written.</summary>
-    private protected global::app.type.item.@this? Held(global::app.actor.context.@this context)
+    private protected global::app.type.item.@this? Pending(global::app.actor.context.@this context)
     {
         if (!_read.TryGetValue(context, out var value)) return null;
         _read.Remove(context);
@@ -410,7 +410,7 @@ public class source : @this
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
     {
         // Opened to be written out, it is the value it stands for, and that value writes itself.
-        if (Held(writer.Context) is { } held) { await held.Output(writer); return; }
+        if (Pending(writer.Context) is { } value) { await value.Output(writer); return; }
         // The raw is content of its declared kind, as bytes or as characters: the writer decides how it looks.
         if (_value is byte[] b) { writer.Bytes(b, Type.kind); return; }
         // A whole %ref% in a slot not typed text is the variable itself (`Value: item = %!data%`); inside a

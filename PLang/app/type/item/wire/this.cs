@@ -79,13 +79,13 @@ public class @this : global::app.type.item.source
     // signatures hold) — unless the one writing it out opened it, when it is the value it stands for.
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.item.kind.json.Writer writer)
     {
-        if (Held(writer.Context) is { } held) { await held.Output(writer); return; }
+        if (Pending(writer.Context) is { } value) { await value.Output(writer); return; }
         writer.Raw((string)Raw);
     }
 
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.item.wire.kind.plang.Writer writer)
     {
-        if (Held(writer.Context) is { } held) { await held.Output(writer); return; }
+        if (Pending(writer.Context) is { } value) { await value.Output(writer); return; }
         writer.Raw((string)Raw);
     }
 
