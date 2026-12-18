@@ -91,7 +91,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         Name = name;
         _root = root;
         _under = under;
-        property = new(root.property.Type);
+        property = under is null ? new(root.property.Type) : new(root.property.Type, under.property);
     }
 
     // What this one is a layer over: for a module, the module of that name its registry's under holds; for an app's
@@ -297,6 +297,20 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         => _root == null && (isIndex || !Declares(key)) && Named(key) is not null
             ? new global::app.data.@this(key, Of(key), parent: parent)
             : await base.Child(parent, key, isIndex);
+
+    /// <summary>A write of one of this module's members, as any item's. A property a program adds is taken only by a module
+    /// of the asker's own app (its registry answers for <c>context.App</c>); a module of the app it was made from, held in
+    /// a variable, refuses it (ModuleShared), naming that app: the asker's own is reached at
+    /// <c>%!app.module["name"]%</c>.</summary>
+    public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex, object? value,
+        global::app.actor.context.@this context)
+    {
+        if (isIndex || Listed(key, context) is not null || ReferenceEquals(App, context.App))
+            return await base.Set(key, isIndex, value, context);
+        return context.Error(new global::app.error.@this(
+            $"module '{Name}' is the app at {App.filesystem.root}'s, which this app was made from: a property goes on this "
+            + $"app's own, %!app.module[\"{Name}\"].{key}%", "ModuleShared", 400));
+    }
 
     // Whether key is one of the module class's own members.
     private bool Declares(string key)

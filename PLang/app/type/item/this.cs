@@ -244,7 +244,7 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
 
     // The member named key of what this value is — its own class's list, the one its type's offer is made of. A name is
     // read ignoring its case, so two members it names is the error naming both, never one picked over the other.
-    private global::app.type.property.@this? Listed(string key, global::app.actor.context.@this context)
+    private protected global::app.type.property.@this? Listed(string key, global::app.actor.context.@this context)
     {
         var named = context.App.type.list.Member(GetType())
             .Where(member => string.Equals(member.Name, key, System.StringComparison.OrdinalIgnoreCase)).ToList();

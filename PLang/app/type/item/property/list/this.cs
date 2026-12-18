@@ -16,8 +16,16 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, global::app.data.@this> _property =
         new(System.StringComparer.OrdinalIgnoreCase);
 
+    // What this list is a layer over: a module layer's properties read through to the module under's, its own first.
+    // Null for any other thing's.
+    private readonly @this? _under;
+
     /// <summary>A thing's properties, none yet, born holding their type.</summary>
     public @this(global::app.type.@this type) : base(type) { }
+
+    /// <summary>A layer's properties, none of its own yet, over <paramref name="under"/>'s: what it adds is its own, and
+    /// a name it holds none of is the one under's — what is added there later too.</summary>
+    internal @this(global::app.type.@this type, @this under) : base(type) => _under = under;
 
     /// <summary>A structure, navigated by name.</summary>
     public override bool IsLeaf => false;
@@ -25,28 +33,31 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>A collection: holding none, it says nothing where it is written.</summary>
     public override bool IsSequence => true;
 
-    /// <summary>Whether a program added anything.</summary>
-    public override bool IsTruthy() => !_property.IsEmpty;
+    /// <summary>Whether a program added anything (here, or under a layer).</summary>
+    public override bool IsTruthy() => !_property.IsEmpty || _under?.IsTruthy() == true;
 
-    /// <summary>The property named <paramref name="name"/>; null when none is.</summary>
-    public global::app.data.@this? this[string name] => _property.TryGetValue(name, out var property) ? property : null;
+    /// <summary>The property named <paramref name="name"/>: its own, else the one under's; null when none is.</summary>
+    public global::app.data.@this? this[string name] => _property.TryGetValue(name, out var property) ? property : _under?[name];
 
-    /// <summary>Keeps <paramref name="value"/> as <paramref name="name"/>, over what was kept by that name.</summary>
+    /// <summary>Keeps <paramref name="value"/> as <paramref name="name"/>, over what was kept by that name — its own, so
+    /// one under a layer is shadowed, never written.</summary>
     internal void Add(string name, global::app.data.@this value) => _property[name] = value;
 
-    /// <summary>How many properties were added.</summary>
-    internal int Count => _property.Count;
+    /// <summary>How many properties it answers.</summary>
+    internal int Count => Members.Count();
 
-    /// <summary>The properties, each the Data it was given, under its name — by name, as names are case-blind, so the
-    /// same properties answer in the same order however they were added (a Data's digest covers them).</summary>
+    /// <summary>The properties, each the Data it was given, under its name: its own, then each of the one under's it holds
+    /// none of — by name, as names are case-blind, so the same properties answer in the same order however they were
+    /// added (a Data's digest covers them).</summary>
     internal System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, global::app.data.@this>> Members
-        => _property.OrderBy(member => member.Key, System.StringComparer.OrdinalIgnoreCase);
+        => (_under is null ? _property : _property.Concat(_under.Members.Where(member => !_property.ContainsKey(member.Key))))
+            .OrderBy(member => member.Key, System.StringComparer.OrdinalIgnoreCase);
 
     /// <summary>A list holding the same properties — the list is copied, the properties shared, as a variable's copy keeps
-    /// what its value was given.</summary>
+    /// what its value was given; a layer's copy is over the same one under.</summary>
     internal @this Copy()
     {
-        var copy = new @this(Type);
+        var copy = _under is null ? new @this(Type) : new @this(Type, _under);
         foreach (var (name, property) in _property) copy._property[name] = property;
         return copy;
     }
