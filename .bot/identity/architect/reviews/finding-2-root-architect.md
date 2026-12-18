@@ -38,3 +38,7 @@ The codeanalyzer ran `Self.Cacheable => true` as a mutation: the signed `%MyIden
 **The next link of the chain:** the signer sends a value out (into a hash and a signature) and never uses it. Every other layer that sends a value out opens it at the last moment (CLAUDE.md "A value always writes itself"; the file channel, `channel/type/file/this.cs:38`).
 
 **Candidate, both existing doors:** `Self.Cacheable => true`, and the signer uses what it signs (`await data.Value()` after its settle, `Ed25519.cs:34`), so the Data keeps A. Sent to the codeanalyzer to probe, with the sweep and `plang --test`. Its own second form, a flags check in `Ed25519` (`Cacheable: false, IsFinal: false, HasVariable: false`), works by probe, but it is a check about the item made by the signer (pattern 12).
+
+## Agreed (the codeanalyzer's probe of the two lines)
+
+Both mutations applied: the three signs (`%MyIdentity%`, `%me%`, `%Now%`) verify before and after `setDefault`; `%MyIdentity%`, `%me%` and `%Identity%` answer `second` after the switch. The C# sweep (Modules 1509 / 1 baseline red, Types 1049, Wire 656, Data 882, Generator 191, Runtime 1517) and `plang --test` (324 / 323 / 0 / 1 skipped) are the same as 9e9bfb3f2. The codeanalyzer picks the two lines over its flags form: they ask the item. Its two checks go with the fix as tests: `me` opened through `Value()` before the switch; signing a file reads its content (intended: a signature hashes the content).
