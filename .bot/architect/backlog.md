@@ -183,6 +183,15 @@ Equality asked from outside, as strings, where the value has its own `Equals` (e
 - **May a goal that ships with plang run any program it names in full, without an access?** (identity, decision 56, 2026-12-17: "a bit out of scope, so lets leave it as is"). Today `named && AskedByOs` (`path/this.Authorize.cs:44`, `:102`) lets a goal under the runtime's `os` folder start any program, a bare name on PATH too, when the step writes every part itself (`terminal/type/program/this.cs:76`); its one user is `/system/browser/*.goal` starting Chromium. Open: the general rule under the access model, and its shape: the question is the step's (where its goal ships from, whether it wrote every part), not the path gate's; `AskedByOs` and `Anchors` are statics, and `named` is a gate flag only `terminal.start` sets.
 - **May a user change the root's `noaccess` handler?** (identity, after decision 65, 2026-12-17: "park it"). An app answers for paths in its own folder with its own `system/access/HandleNoAccess.goal`, found before the os's (`goal/list/this.cs:198`). A path outside every app (`c:\file.txt`) is answered by the root (decision 16), whose folder is `/`, so it uses the os's handler, which asks in the console. Open: whether a user can change it (for example, to ask over the network), and where that file would live.
 
+### The app and actor trees, maybe at the end of identity (Ingi, 2026-12-18: "I think those are good points, write it down, we might take it at the end of this branch")
+
+From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor/this.cs`:
+1. **Identity isn't on the actor.** The thing an actor most is, reached only through the system variables `%Identity%` / `%MyIdentity%` over settings. Proposed: `actor.identity` (`%!app.actor.current.identity%`), the two variables its shortcuts. The one most this branch's.
+2. **`app.environment` is a second answer**: it only repeats `app.setting.environment` (`this.cs:120-122`). `app.name` stays: it falls back to the folder's name.
+3. **`store` names two things**: `app.store` the database, `filesystem.store` the stores folder.
+4. **Names left over**: the actor's `Channel`, `Task`, `Context` are nodes, PascalCase (`actor/this.cs:77,99,106`); `StartedAt` is glued (`this.cs:150`); `AppCode` is the flat `App<X>` shape (`this.cs:177`).
+5. **`actor.context` is reachable but not a plang value**: `[LlmBuilder]` on a class that isn't an item (`actor/context/this.cs:17`), nothing in it tagged, so the path dead-ends.
+
 ### Code shape in files a branch may touch again (boy scout candidates)
 
 - **The decider's pick list switches on a pick's kind to mark it** (codeanalyzer, set-add-order 4; older, fb14118e0 and e10c4c4689; pattern 3): `goal/step/pick/list/this.cs` `Listing` decides Certain/Popular/Possible by `From is YesNo or Choice`, then `popular.ContainsKey`, then the score. "Is this pick certain?" is the pick's question: each kind (`Common`, `YesNo`, `Choice`, `Branch`) answers it, and `Part` belongs to the two through-a-module kinds.
@@ -200,6 +209,7 @@ Equality asked from outside, as strings, where the value has its own `Equals` (e
 - doc2's build findings (json-lines): A (`call Early done=true` built as a name), B (two on-error clauses on one line fail StepsBroken), D (counts with `after each goal` + `before action output.write`, untraced), E (`ask the model …` built with the prompt as `Model`), F (`call tools/Shout` built as `Shout`), G (`drop the empty ones` built with no `Empty`), and `- make it better` building, then dying with NullReferenceException (the coder fixes the throw).
 - The build's per-step `[✓]`/`[≡]` lines never print (`build-output.template`, `EmitBuildEvent.goal`).
 - StepsBroken names a variable the step never says.
+- `DurationPartsAndCompare.test.goal` (the one skipped `plang --test`) run directly recurses until the stack overflows: its step 0 is built as `test.tag + output.write + goal.call(itself)` (identity coder, 2026-12-18).
 - The nothing-altered check misses a dict literal's keys (`build-checks.md`).
 - A variable inside quoted text fails to build (`write out "decider key: %!llm.decider.setting.key%"`).
 - **BareLiteralJudgedByForm** (the baseline's one plang fail; windows): no teaching edit gets it green. Ingi's question: a deterministic rule (each candidate type's strict parse judges a quoted literal) or drop the claim from the test and `set.notes.md:2`, `set.examples.md:7–8`.
