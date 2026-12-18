@@ -636,6 +636,81 @@
         "health": "gate green but the baseline Modules red; plang --test 324/323/0 fail, 1 skipped",
         "notes": "finding 2 needs a design answer: family sets are enlisted on the code's list"
       }
+    },
+    {
+      "id": "17ef4950-16fb-4358-84a3-d7a7f5d1602a",
+      "bot": "coder",
+      "timestamp_start": "2026-12-18T17:00:00Z",
+      "timestamp_end": "2026-12-18T23:00:00Z",
+      "intent": "Decision 105, then stage 3: one birth method, channels over the maker's, the command line as app.start run by a root",
+      "before": {
+        "assumptions": "the trace (v9/trace.md) and the architect's answers hold",
+        "risk": "the Executor's behaviour change reaching every plang run"
+      },
+      "plan": ".bot/identity/coder/v9/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/list/Registry.cs",
+            "PLang/app/module/this.cs",
+            "PLang/app/type/item/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "105: the plang-visible lists and At(index) read the resolved layers"
+        },
+        {
+          "paths": [
+            "PLang/app/this.cs",
+            "PLang/app/origin/code.cs",
+            "PLang/app/actor/this.cs",
+            "PLang/app/type/item/path/file/filesystem/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "50/53/54: one birth method, the folder a path, the disk born (folder, store)"
+        },
+        {
+          "paths": [
+            "PLang/app/channel/list/this.cs",
+            "PLang/app/actor/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "51: a channel list over the maker actor's"
+        },
+        {
+          "paths": [
+            "PLang/app/module/start.cs",
+            "PLang/Executor.cs",
+            "PLang/app/start/this.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "medium",
+          "context": "14/52/106: app.start, the Executor's root, the parsed line folded into the action"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Shared/Root.cs",
+            "PLang.Tests/Shared/Line.cs",
+            "PLang.Tests/Runtime/App/SubApp/ChannelLayerTests.cs",
+            "PLang.Tests/Data/App/Core/StartTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "test helpers for the one birth method; tests for 51 and app.start"
+        }
+      ],
+      "after": {
+        "status": "stage 3 built",
+        "health": "gate green but the baseline Modules red and two flakes; plang --test 324/323/0, 1 skipped",
+        "notes": "Path is data<path> (ICreate); start.Modes is static; root opens its settings store in app data"
+      }
     }
   ]
 }
