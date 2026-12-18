@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "b51cb6cea: take is the first asker, no second door for the take, activate/Watch gone; but _debug and _grep are two-field tuples read unlocked (torn), Grep answers a tuple, app.event.list/Items skip the take, watched-in-system-goals unpinned" }
