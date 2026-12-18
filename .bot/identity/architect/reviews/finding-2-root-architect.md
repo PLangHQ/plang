@@ -30,3 +30,11 @@ Open before it's code:
 - **Its root:** `Settle` captures through the sync `Copy` and keeps a deferred item unopened. **Its fix:** in `Settle`, open an `IsFinal: false` item after the copy (four lines). Proven by mutation: all three signs verify after a switch.
 - **My concern with it:** `Settle` has twelve callers (a set, a call, `list.add`, `foreach`, the views). Opening every non-final item there reads a file, source, list or dict at a set or call, against Settle's own rule "nothing is read through a value door" (`:133-135`), and puts the decision in data, about its item (pattern 8).
 - **Mine, sharper after reading the code:** the value answers whether its holder keeps what it answered: `Cacheable` (`type/item/this.cs:358`, read at `data/this.cs:371`). `Self` says false (`self.cs:23`), so no Data ever keeps the identity it opened. With true, a Data that opens `Self` keeps A, as a file's content is kept; the `Self` on the actor holds nothing and never changes; `%MyIdentity%` stays fresh per read (its DynamicData holds the computed, not cacheable). One line. Not proven: sent to the codeanalyzer to probe as a mutation.
+
+## My fix probed: it failed, and where
+
+The codeanalyzer ran `Self.Cacheable => true` as a mutation: the signed `%MyIdentity%` still moves. The link I missed: the hash writes the Data through `Record` (`View.cs:79-84`, `data.Peek().Output(writer)`), not through `Template`/`Open`, since a Data holding `Self` holds no variable. No Data door is ever asked, so there is nothing to keep.
+
+**The next link of the chain:** the signer sends a value out (into a hash and a signature) and never uses it. Every other layer that sends a value out opens it at the last moment (CLAUDE.md "A value always writes itself"; the file channel, `channel/type/file/this.cs:38`).
+
+**Candidate, both existing doors:** `Self.Cacheable => true`, and the signer uses what it signs (`await data.Value()` after its settle, `Ed25519.cs:34`), so the Data keeps A. Sent to the codeanalyzer to probe, with the sweep and `plang --test`. Its own second form, a flags check in `Ed25519` (`Cacheable: false, IsFinal: false, HasVariable: false`), works by probe, but it is a check about the item made by the signer (pattern 12).
