@@ -24,3 +24,11 @@ Ingi asked to investigate before deciding "the console start sets no identity on
 Signing is always the System's (Ingi is right: `%Identity%` plays no part in signing). But `%Identity%` is not for signing: it is "who is asking", which a goal reads to decide what the caller may do. With none at the console, `if %Identity% is %MyIdentity%` is false for the owner at the console, the same as for an unsigned stranger, so an owner-only goal (8's purpose) refuses its owner locally, and a local schedule (26) runs as nobody. It reverses 4, 8 and 26, not only 41.
 
 So the console sets it, as 4 says. What is left is how, with no `Self`: the console start sets the User's identity to the System's (Ingi's "when console starts, set user identity same as system").
+
+## The codeanalyzer's read of the code (after mine was pushed)
+
+- **Nothing in the repo breaks:** no permission, grant, consent, store or path is keyed on the User's identity; no signature, snapshot or saved row reads it (all ask the identity code). Nothing under `os/` (the builder included) reads `%Identity%`. The only setters are `Executor.cs:46` and `test/list/this.cs:187`; a sub app made by an actor already has none (`SubAppFullPassProbeTests:161-176`).
+- **What changes:** three C# tests (`ALocalStartsUser_ActsForTheApp_TheSameIdentity`, the `%Identity%` half of `SetDefault_IsSeenAtOnce_…`, and of `AFreshApp_FirstSaveFails_…`), one plang test (`IdentityIsMyIdentityLocally.test.goal`), and the plan's lines (`start.md:24,52,64`, `start.goal:16,21,31,40`).
+- **Outside the repo:** an app with the owner check `if %Identity% is %MyIdentity%` treats its owner at the console as not the owner.
+
+**Together:** the code doesn't need the console User's identity today; decision 4's purpose (8: the owner check in a user's app, 26: a local schedule) does. Keeping or dropping it is Ingi's call on 4, 8 and 26.
