@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "stage 7: type side holds (pinned by mutation); module layer is a row where the type layer is a name (second answer, Coverage walker duplicates); two walkers bypass Types; Own(choice) hidden order; bench not run" }
