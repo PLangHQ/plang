@@ -17,3 +17,9 @@ The shape I'd expect, a sketch:
 - Each action: consent, then inside `Change`: the setting as it is now → its next copy, or why not → save → the identity.
 
 Module-owned, not locked. `Default.cs` is a file this branch touches, so the boy-scout rule puts it here; its size makes it Ingi's call whether it is this branch's.
+
+## Compared with the codeanalyzer's (v7, 6c62a81fb)
+
+- **Both:** the failed make at `Default.cs:240` answers in the System's context. **Only its:** the failed save at `:243` (`From(result)`) does too; I missed it. Its verdict FAIL on the pair; sent to the coder with the fix (`asker.Error<Identity>(…Error!)`, whole).
+- **82:** the same chain (`Default.cs:239` → `:242` → `:331` → `actor/setting/this.cs:218,234` → `setting/this.cs:28-29`), pinned by `IdentityAnswersForItselfTests…:138` and `FirstIdentityTests…:7`. **Only its:** no test makes the first identity through `identity.create` on a fresh app; sent to the coder.
+- **The proposal:** both agree on the owner (patterns 8, 12). **Only its:** "the first in use" is answered twice (`Default.First` `:278` and `setting.Signer` `:28`), and `Signer` becomes `=> First(context)`; names for the members (`First`, `Find`, `Rank`, and one copy per change: `Added`, `Retired`, `Restored`, `Named`, `Chosen`); a new `identity.list` type is ruled out (a flat copy of the two `[Store]` members). **Only mine:** none beyond its.
