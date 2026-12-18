@@ -489,9 +489,9 @@ public class RenderTests : IDisposable
         await Assert.That(doc.Peek()).IsTypeOf<global::app.type.item.file.@this>().Because("never read, so still the file it was set to");
     }
 
-    // a variable the template names that can't be read fails the render: its file gone, it never renders empty
+    // a variable the template names whose file is gone is nil: it renders nothing, and the render succeeds
     [Test]
-    public async Task Render_AVariableTheTemplateNames_WhoseFileIsGone_FailsTheRender()
+    public async Task Render_AVariableTheTemplateNames_WhoseFileIsGone_RendersNothing()
     {
         var context = _app.actor.list.User.Context;
         WriteTemplateFile("late.txt", "the late text");
@@ -505,8 +505,8 @@ public class RenderTests : IDisposable
 
         var result = await _provider.Render(action);
 
-        await Assert.That(result.Success).IsFalse().Because("a named variable that can't be read fails the render");
-        await Assert.That(result.Error!.Key).IsEqualTo("NotFound");
+        await result.IsSuccess();
+        await Assert.That((await result.Value())?.ToString()).IsEqualTo("Doc: ").Because("a file that isn't there renders nothing");
     }
 
     [Test]

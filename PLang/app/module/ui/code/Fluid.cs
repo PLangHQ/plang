@@ -274,13 +274,8 @@ public class Fluid : ITemplate
             // members its own). A value wanted in
             // its AUTHORED form is never member-accessed here — it's embedded via the `store` filter,
             // which drives the value's own Store writer (%refs% literal) instead of this resolve door.
-            var member = await new global::app.data.@this("", obj, context: context).Get(name);
-            var resolved = await member.Value();
-            // a member that is not there is nil (`{% if a.Examples %}` over an absent file); one that is there and
-            // could not be read (an I/O error, a timeout, a refused read) fails the render — never an empty value
-            if (member.Error is { Status.IsNotFound: false } failed) throw new AppException(failed);
-            // the plang value whole: it answers for itself in the template (Item, below)
-            return resolved!;
+            // the plang value whole: it answers for itself in the template (Item, below); one not there is nil
+            return (await Item.Read(await new global::app.data.@this("", obj, context: context).Get(name)))!;
         }
 
         // The value door is async (a path stat, a computed render). Templates render via
@@ -293,17 +288,12 @@ public class Fluid : ITemplate
 
     /// <summary>The memory as liquid's model: a name the template reads is asked of the memory when it is read, never
     /// before. A variable the template doesn't name is never opened, and a system one (<c>%MyIdentity%</c>) answers in
-    /// the reader's context. A name not there is nil; one there that can't be read (a file gone) fails the render.</summary>
+    /// the reader's context. A name not there, or one whose file is gone (its read answers 404), is nil; one that can't
+    /// be read for any other reason fails the render (<see cref="Item.Read"/>).</summary>
     private sealed class Memory(global::app.actor.context.@this context) : ObjectValueBase(context.Variable)
     {
         public override async ValueTask<FluidValue> GetValueAsync(string name, TemplateContext ctx)
-        {
-            var variable = await context.Variable.Get(name);
-            if (!variable.IsInitialized) return NilValue.Instance;
-            var value = await variable.Value();
-            if (variable.Error is { } failed) throw new AppException(failed);
-            return FluidValue.Create(value, ctx.Options);
-        }
+            => FluidValue.Create(await Item.Read(await context.Variable.Get(name)), ctx.Options);
     }
 
     /// <summary>
@@ -339,12 +329,16 @@ public class Fluid : ITemplate
         public override async ValueTask<FluidValue> GetIndexAsync(FluidValue index, TemplateContext ctx)
             => FluidValue.Create(await Read(await item.Get(Parent, index.ToStringValue(), isIndex: index.Type == FluidValues.Number)), ctx.Options);
 
-        // a child that is not there is nil; one that is there and could not be read fails the render
-        private async ValueTask<global::app.type.item.@this?> Read(global::app.data.@this child)
+        /// <summary>A value as a template reads it, a variable, a member or an index: one that is not there (nothing
+        /// bound, or its read answers 404, as an absent file's does: <c>{% if m.Examples %}</c>) is nil; one there that
+        /// could not be read (an I/O error, a timeout, a refused read) fails the render, never an empty value.</summary>
+        internal static async ValueTask<global::app.type.item.@this?> Read(global::app.data.@this value)
         {
-            var value = await child.Value();
-            if (child.Error is { Status.IsNotFound: false } failed) throw new AppException(failed);
-            return value;
+            if (!value.IsInitialized) return null;
+            var answer = await value.Value();
+            if (value.Error is not { } failed) return answer;
+            if (failed.Status.IsNotFound) return null;
+            throw new AppException(failed);
         }
 
         // A hash iterates as [key, value] pairs.

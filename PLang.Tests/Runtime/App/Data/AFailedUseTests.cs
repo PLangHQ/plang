@@ -42,5 +42,6 @@ public class AFailedUseTests : System.IAsyncDisposable
         var again = await Run("output.write(Data=%doc%)");
         await again.IsSuccess();
         await Assert.That(output.Text).Contains("the late text");
+        await Assert.That((await User.Variable.Get("doc")).Success).IsTrue().Because("a read that succeeds clears the last failure");
     }
 }

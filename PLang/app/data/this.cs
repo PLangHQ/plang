@@ -84,11 +84,12 @@ public partial class @this
     public global::app.type.item.signature.@this? Signature { get => _signature; private protected init => _signature = value; }
     private global::app.type.item.signature.@this? _signature;
 
-    /// <summary>This binding takes what its content's read came with, as its value is taken: the layer the read was
-    /// verified in, its properties and what a program added to it. Asked only by content opening (the read and its
-    /// layer arrive together); a read that came with nothing leaves the binding as it is.</summary>
+    /// <summary>This binding takes what its content's read came with, as its value is taken: the read's result (a read
+    /// that succeeds clears the last read's failure), the layer it was verified in, its properties and what a program
+    /// added to it. Asked only by content opening (the read and its layer arrive together).</summary>
     internal void Carry(@this read)
     {
+        Error = read.Error;
         if (read.Signature is { } signature) _signature = signature;
         if (read.Carried is { } carried) Attachment = carried;
     }
@@ -355,10 +356,11 @@ public partial class @this
     /// <summary>
     /// THE value door — "I am going to use this value, give it to me ready."
     /// The type does everything (loads, parses, renders — it may answer as a
-    /// DIFFERENT type: file → dict); Data keeps the answer only when the type
-    /// itself allows (<see cref="global::app.type.item.@this.Cacheable"/> —
+    /// DIFFERENT type: file → dict); Data keeps the answer only when the read
+    /// succeeded and the type itself allows (<see cref="global::app.type.item.@this.Cacheable"/> —
     /// parse kept, render never); that one assignment IS the narrow. A failure
-    /// surfaces as <see cref="Error"/>, never a throw into a courier.
+    /// keeps nothing: the value stays what it was, so its next use reads again, and the
+    /// failure is on <see cref="Error"/> until a read succeeds — never a throw into a courier.
     /// <para><b>Await once</b> per call site — no store-and-await-twice.</para>
     /// </summary>
     public virtual async ValueTask<global::app.type.item.@this> Value()
@@ -368,7 +370,7 @@ public partial class @this
         // channel catch narrowly: the typed ask (slot error surfaced by the
         // pre-Run guard) and navigation (MaterializeFailed to the developer).
         var answer = await _item.Value(this);
-        if (!ReferenceEquals(answer, _item) && _item.Cacheable)
+        if (Success && !ReferenceEquals(answer, _item) && _item.Cacheable)
             _item = answer;
         return answer;
     }
