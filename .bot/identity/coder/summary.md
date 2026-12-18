@@ -1,56 +1,45 @@
 # identity — coder summary
 
-**Version:** v8. Stage 7 (decisions 70, 74, 75, 76) with the v7 review's fixes.
+**Version:** v9. Stage 3 (decisions 14, 50–54, 106): the root app and `app.start`. Stage 7 (with 105) closed before it.
 
 ## What this is
-Every app's type list and module registry are layers over those of what the app is made from. A kind an app adds to a
-shared type, or an action it adds to a shared module, goes into the app's own layer of that type or module. The shared
-one is never written. Before, such an addition was written onto the code (the root) or refused (a sub app:
-`TypesShared`, `ModuleShared`).
+The command line no longer makes the requested app itself:
+1. The Executor makes a **root app** at `/`, its stores in the user's app data folder, which owns the terminal.
+2. It runs the `app.start` action as the root's user.
+3. That action makes the app in the folder the line starts in as a **sub app**, applies the line's settings, modes and
+   variables, and runs its goal.
 
-## What was done
-- **Types**
-  - `type.list.Own(name)` is the one locked addition (decision 75). It makes a layer type on the first ask, recorded in
-    the names, with no row added.
-  - The internal `Types` walk resolves each row through `Named`. It returns the rows as they are while no list in the
-    chain holds a layer.
-  - A layer's empty kind reads its kinds and format through to the one under.
-  - `Add(kinds)` refuses a kind born below. Enlist makes each kind on `Own`, and choice sets through an internal
-    `set.For(clr, choice)`.
-  - `Hold`, `Holds` and `_origin` are gone.
-- **Modules** (`module/this.cs`)
-  - A layer is a name, not a row. The registry's `_named` holds every module it made, and `_under` is the registry under
-    it.
-  - `Named` reads its own names, then the under's. `Modules` resolves each row through `Named`. `Of` makes a layer when
-    the under holds the name. `Drop` takes a layer out of the names.
-  - A layer module reads its actions through to the one under.
-  - `%!app.module.list%` holds one row per name.
-- **Coverage** (`test/Coverage.cs`): takes the registry and walks `Modules`.
-- **Formal reader**: kept on the registry. It asks `Named`; walking the list's rows would miss a layer's actions.
-- **origin**: `Hold` and `Register` gone; `Remove` stays.
-- **Tests**
-  - `PLang.Tests/Runtime/App/SubApp/LayerTests.cs` (11), including a birth byte pin and a held-memory pin, each proven
-    red by mutation.
-  - `GoalCoverageTests.ASubAppsLayerModule_ListsItsActionsOnce`, proven red by mutation.
-  - The old refusal pins are rewritten as layer tests.
+The same action is what a step writes (`- run app '/myapp', goal=Start, name="x"`).
 
-## v7 review → v8
-- 1: the module layer was a row. It is now a name, the same shape as the type side.
-- 2: the family set reads `Types`, but the test stays red. Family sets are enlisted once, on the code's choice, over the
-  code's list, so a sub app's plugin kind on `size` is never offered. The test is kept at
-  `v8/APluginKindOnASharedType_IsOfferedInItsFamily.cs.txt`. Open.
-- 3: `Own("choice")` is no longer a bare call: Enlist passes it to the internal `For(clr, choice)`. The public `For`
-  asks `types["choice"]`. `For` is also the naming path, so making it call `Own` would make a layer on every naming of a
-  `choice<T>`.
-- 4 and 5: the fast path, `Modules` without allocation, and `Count`.
+Every app has one birth method, `(path.file folder, origin)`, and its disk is born from paths `(folder, store)`. A sub
+app's actors take their maker's channels.
 
-```csharp
-// before: a layer was a row; Named answered by order
-internal @this? Named(string name) => list.Items().LastOrDefault(m => m.Name == name);
-// after: a layer is a name; own first, then the registry under
-internal @this? Named(string name) { var root = Root; return root._named.GetValueOrDefault(name) ?? root._under?.Named(name); }
-```
+## What was done (commits, oldest first)
+- db600fc14: tests make apps through `Parent.App(folder)` and `Root.App(folder)` (mechanical).
+- 356cf672d, e68a53607 (105): `%!app.type.list%` and `%!app.module.list%` show the app's own layers, by index too.
+- 743a59dec (50, 53, 54): one internal constructor. `origin.Filesystem(file)`, `origin.code(wiring, store)`,
+  `filesystem(file folder, file store)` with `Location`, the covariant `file.Combine`, and stores opened in
+  `filesystem.store`.
+- 0bca023df (51): a channel list is born over its maker actor's (`Get`, `Contains` and the enumeration read through;
+  a lookup by class is its own only). The actor origin's `Console` is false.
+- 5280bc161 (14, 52, 106):
+  - `app.start` (`PLang/app/module/start.cs`), with module `app` in the registry;
+  - the Executor's root;
+  - `app/start/` removed;
+  - teaching in `os/system/modules/app/`;
+  - `PLang.Tests/Shared/Line.cs`;
+  - the decider fixture and surface golden re-pinned.
 
 ## Open
-- Finding 2 (above): should a family set answer each app's kinds?
-- `test/plan/identity/start.goal` Stage7's comments; `test/plan/fast-apps/start.goal` :35 and :42.
+- `Path` is `data<path>`: `data<T>` needs `ICreate`, which `path.file` isn't. A folder that is no file path is refused
+  (`NotAFolder`).
+- `start.Modes` is a static readonly table. The parsing helpers moved from `app/start` stay private statics.
+- The root at `/` opens its settings store in `~/.local/share/plang/setting` on each run.
+- Flakes seen: `Kill_EndsTheWholeGroup` (a `/proc` race) and `Q2b_AUsersFirstTouch…` (green on rerun).
+- plang tests for `- run app` need a build with the llm; not written yet.
+
+```csharp
+// Executor: the root runs the line as an action
+var start = new global::app.module.start(folder, args, context);
+return await new global::app.goal.step.action.composed.@this(start, context).Start(context);
+```
