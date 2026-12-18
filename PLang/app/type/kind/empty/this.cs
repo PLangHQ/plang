@@ -65,19 +65,24 @@ public sealed class @this : global::app.type.kind.@this
         _format = format;
     }
 
-    /// <summary>The empty kind of <paramref name="owner"/>, a layer over the type whose empty kind is
-    /// <paramref name="under"/>: the kinds it holds are its own, and one it holds none of by a name is the one under's.</summary>
-    internal @this(global::app.type.@this owner, @this under) : base("")
+    /// <summary>The empty kind of <paramref name="owner"/>, a layer over the empty kind <paramref name="under"/> answers at
+    /// each read (the type its type lies over, as the lists below stand): the kinds it holds are its own, and one it holds
+    /// none of by a name is the one under's.</summary>
+    internal @this(global::app.type.@this owner, System.Func<@this?> under) : base("")
     {
         _owner = owner;
-        _under = under;
+        _layer = under;
     }
 
-    // The empty kind of the type this one's type is a layer over; null for a type that is no layer.
-    private readonly @this? _under;
+    // Asked at each read: the empty kind of the type this one's type is a layer over, as it stands; none for a type that
+    // is no layer.
+    private readonly System.Func<@this?>? _layer;
+
+    // The empty kind under this one now, if any.
+    private @this? Under => _layer?.Invoke();
 
     // The type's own format: the one it holds, else the one under's.
-    private global::app.type.kind.@this? Format => _format ?? _under?.Format;
+    private global::app.type.kind.@this? Format => _format ?? Under?.Format;
 
     /// <summary>The empty kind is its own kind — ends the <c>kind : type</c> ctor's kind-minting chain
     /// without a new allocation. (Serializers are kept off <c>type.kind</c>, so this self-reference
@@ -123,7 +128,7 @@ public sealed class @this : global::app.type.kind.@this
         get
         {
             var kinds = _kinds;
-            return _under is null ? kinds : kinds.Concat(_under.Held.Where(below => !Shadows(below)));
+            return kinds.Concat(Under?.Held.Where(below => !Shadows(below)) ?? []);
         }
     }
 
@@ -145,7 +150,7 @@ public sealed class @this : global::app.type.kind.@this
             if (Names(name)) return this;
             // one of its own, else (a layer) the under's that none of its own shadows by name
             return Find(name)
-                   ?? (_under?[name] is { } below && !ReferenceEquals(below, _under) && !Shadows(below) ? below : null);
+                   ?? (Under is { } under && under[name] is { } below && !ReferenceEquals(below, under) && !Shadows(below) ? below : null);
         }
     }
 

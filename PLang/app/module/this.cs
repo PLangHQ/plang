@@ -83,20 +83,28 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         property = new(app.type.list[typeof(global::app.type.item.property.list.@this)]);
     }
 
-    /// <summary>The module <paramref name="name"/> of the registry <paramref name="root"/> — when the registry it is over
-    /// holds one of that name, <paramref name="under"/>, a layer of its own over it: the actions it adds are its own, and
-    /// one it holds none of by a name is the one under's.</summary>
-    internal @this(string name, @this root, @this? under = null) : base(root.Type)
+    /// <summary>The module <paramref name="name"/> of the registry <paramref name="root"/>: a layer of its own over the
+    /// module of that name the registry it is over answers (<see cref="Under"/>, asked at each read): the actions and
+    /// properties it adds are its own, and one it holds none of by a name is the one under's.</summary>
+    internal @this(string name, @this root, bool isRow) : base(root.Type)
     {
         Name = name;
         _root = root;
-        _under = under;
-        property = under is null ? new(root.property.Type) : new(root.property.Type, under.property);
+        _isRow = isRow;
+        property = new(root.property.Type, () => Under?.property);
     }
 
-    // What this one is a layer over: for a module, the module of that name its registry's under holds; for an app's
-    // module, the registry under it. Null for one that is no layer.
+    // Whether this module is a row of its registry's list: one born where the registry under held none of its name. A
+    // layer born over one has no row (the row is the one under's), whatever the registry under holds later.
+    private readonly bool _isRow;
+
+    // Held by the app's module only: the registry under it. Null for the code's.
     private readonly @this? _under;
+
+    // What this one is a layer over, as it stands: for a module, the module of its name the registry under its own
+    // answers now (a layer that registry made later included); for an app's module, the registry under it. Null for one
+    // that is no layer.
+    private @this? Under => _root is { } root ? root._under?.Named(Name) : _under;
 
     // Held by the app's module only: every module this registry made, by its name — one it added to the app (a row of
     // its list too) and its layer of one under it (no row: the row is the one under's, read through this name). Replaced
@@ -191,10 +199,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         lock (root._registering!)
         {
             if (root._named.GetValueOrDefault(name) is { } own) return own;
-            var under = root._under?.Named(name);
-            var born = new @this(name, root, under);
+            var born = new @this(name, root, isRow: root._under?.Named(name) is null);
             root._named = root._named.SetItem(name, born);
-            if (under is null) list.Add(born);
+            if (born._isRow) list.Add(born);
             System.Threading.Interlocked.Increment(ref root._own);
             return born;
         }
@@ -222,7 +229,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             if (!ReferenceEquals(_named.GetValueOrDefault(module.Name), module)) return context.Ok<global::app.type.item.@bool.@this>(false);
             _named = _named.Remove(module.Name);
         }
-        if (module._under is null) await list.Remove(module, context);
+        if (module._isRow) await list.Remove(module, context);
         System.Threading.Interlocked.Decrement(ref _own);
         module.Clear();
         return context.Ok<global::app.type.item.@bool.@this>(true);
@@ -260,7 +267,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     // The module's actions: its own, then (a layer) those of the module under that none of its own shadows by name.
     private IEnumerable<global::app.goal.step.action.@this> Actions
-        => _under is null ? _action.Values : _action.Values.Concat(_under.Actions.Where(action => !_action.ContainsKey(action.Name)));
+        => Under is not { } under ? _action.Values : _action.Values.Concat(under.Actions.Where(action => !_action.ContainsKey(action.Name)));
 
     /// <summary>The module's actions as the NATIVE plang list — step actions and clauses alike (the type
     /// IS the role). Filterable by the list module, renderable by templates.</summary>
@@ -271,7 +278,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>Select one catalog element by action name — a step action or a clause; the type answers
     /// the role. Null when the name isn't in this module (nor, for a layer, in the one under).</summary>
     public global::app.goal.step.action.@this? this[string actionName]
-        => _action.TryGetValue(actionName, out var action) ? action : _under?[actionName];
+        => _action.TryGetValue(actionName, out var action) ? action : Under?[actionName];
 
     /// <summary>One step by dot: the module's own members first (<c>.name</c>, <c>.list</c>, <c>.action</c>, …), then
     /// one of its children by name — <c>%!module.file.read%</c> is the catalog action a program binds events on. An
@@ -308,7 +315,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         if (isIndex || Listed(key, context) is not null || ReferenceEquals(App, context.App))
             return await base.Set(key, isIndex, value, context);
         return context.Error(new global::app.error.@this(
-            $"module '{Name}' is the app at {App.filesystem.root}'s, which this app was made from: a property goes on this "
+            $"module '{Name}' is the app '{await App.Name(context)}''s, which this app was made from: a property goes on this "
             + $"app's own, %!app.module[\"{Name}\"].{key}%", "ModuleShared", 400));
     }
 
@@ -348,7 +355,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>The names this module answers to — its actions' names.</summary>
     internal IEnumerable<string> ActionNames => Actions.Select(action => action.Name);
 
-    internal int Count => _under is null ? _action.Count : Actions.Count();
+    internal int Count => Under is null ? _action.Count : Actions.Count();
 
     /// <summary>Sheds every action this module owns — a layer its own, never the ones under it. Unregistering a module
     /// must be authoritative even for code already holding the element (a revoked DLL's actions must stop resolving),

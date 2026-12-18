@@ -130,6 +130,22 @@ public class PropertyTests
         await Assert.That((await (await Read(ctx, "%!app.module[\"file\"].mine%")).Value())?.ToString()).IsEqualTo("here");
     }
 
+    // A sub app's layer of a module reads through to the module its maker answers now: a property the maker writes through
+    // its own modules (which makes the maker's own layer) after the sub app's layer exists is the sub app's to read.
+    [Test]
+    public async Task AModulesLayer_SeesItsMakersLaterLayer()
+    {
+        await using var root = Maker();
+        await using var app = root.actor.list.User.Sub("/app").Testing();
+        var ctx = app.actor.list.User.Context;
+        await (await Set(ctx, "%!app.module[\"file\"].mine%", ctx.Text("here"))).IsSuccess();
+        var own = root.actor.list.User.Context;
+
+        await (await Set(own, "%!app.module[\"file\"].x%", own.Text("seen"))).IsSuccess();
+
+        await Assert.That((await (await Read(ctx, "%!app.module[\"file\"].x%")).Value())?.ToString()).IsEqualTo("seen");
+    }
+
     // A sub app's module is its own layer over its maker's: a property written through the app's modules lands in that
     // layer, and the maker's module never sees it.
     [Test]

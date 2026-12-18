@@ -25,7 +25,7 @@ internal sealed class attachment
     private global::app.type.item.property.list.@this? _property;
 
     /// <summary>Whether a program added any property — asked without making the list.</summary>
-    public bool HasProperty => _property is { Count: > 0 };
+    public bool HasProperty => _property?.IsTruthy() == true;
 
     /// <summary>Nothing carried yet.</summary>
     public attachment() { }

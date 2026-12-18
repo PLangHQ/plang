@@ -120,17 +120,20 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
 
     // The type a name names as the guard has recorded it so far — this list's own, else the list under's (the scan
     // reads it as it fills the set).
-    private global::app.type.@this? Named(string name)
-    {
-        if (_named.GetValueOrDefault(name) is { } type) return type;
-        foreach (var under in Under)
-            if (under.Named(name) is { } named) return named;
-        return null;
-    }
+    private global::app.type.@this? Named(string name) => _named.GetValueOrDefault(name) ?? Below(name);
 
     // The lists this one is a layer over, as type lists: the only list a type list admits as a row (Admit). None for the
     // code's, one for a layer.
     private @this[] Under => Chunks<@this>();
+
+    /// <summary>The type <paramref name="name"/> names in the lists under this one, as they stand now — what a layer of it
+    /// here lies over (a layer one of them made later included); null when none names it.</summary>
+    internal global::app.type.@this? Below(string name)
+    {
+        foreach (var under in Under)
+            if (under.Named(name) is { } named) return named;
+        return null;
+    }
 
     // Every type's class to the type, the first that has it, as the set stands (naming reads the set while the scan
     // fills it). Kept by the guard beside the names, so a lookup by class never walks the set.

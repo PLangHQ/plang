@@ -54,6 +54,28 @@ public class LayerTests
         await Assert.That(variable.Count).IsEqualTo(actions);
     }
 
+    // A sub app's layer reads through to what its maker answers at each read: a kind the maker adds to text, and an action
+    // it adds to variable, after the sub app made its own layers of both, are the sub app's too — and the action runs.
+    [Test]
+    public async Task ASubAppsLayers_SeeWhatItsMakerAddsLater()
+    {
+        await using var maker = Root();
+        await using var sub = Sub(maker, "sub");
+        sub.type.list.Add([new ProbeKind(sub.type.list.Own("text"), "subk", "image/subk")]);
+        sub.module.Register("variable", "subprobe", typeof(Probe));
+
+        maker.type.list.Add([new ProbeKind(maker.type.list.Own("text"))]);
+        maker.module.Register("variable", "again", typeof(global::app.module.variable.Set));
+
+        await Assert.That(sub.type.list["text"].kind["subk"]).IsNotNull();
+        await Assert.That(sub.type.list["text"].kind["webpx"]).IsNotNull().Because("the maker's later layer of text is read through");
+        await Assert.That(sub.module.Named("variable")!["subprobe"]).IsNotNull();
+        await Assert.That(sub.module.Named("variable")!["again"]).IsNotNull().Because("the maker's later layer of variable is read through");
+        var context = sub.actor.list.User.Context;
+        await (await (await context.Action("variable.again(Name=%y%, Value=7)")).Start(context)).IsSuccess();
+        await Assert.That((await (await context.Variable.Get("y")).Value())?.ToString()).IsEqualTo("7");
+    }
+
     // what a program reads when it lists the app's types or modules (%!app.type.list%, %!app.module.list%)
     private static async Task<List<object?>> Listed(global::app.type.item.list.@this list, global::app.@this app)
     {

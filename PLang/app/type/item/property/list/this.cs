@@ -16,16 +16,21 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, global::app.data.@this> _property =
         new(System.StringComparer.OrdinalIgnoreCase);
 
-    // What this list is a layer over: a module layer's properties read through to the module under's, its own first.
-    // Null for any other thing's.
-    private readonly @this? _under;
+    // What this list is a layer over, asked at each read: a module layer's properties read through to those of the module
+    // under it as it stands, its own first. None for any other thing's.
+    private readonly System.Func<@this?>? _layer;
+
+    // The list under this one now, if any.
+    private @this? Under => _layer?.Invoke();
 
     /// <summary>A thing's properties, none yet, born holding their type.</summary>
     public @this(global::app.type.@this type) : base(type) { }
 
-    /// <summary>A layer's properties, none of its own yet, over <paramref name="under"/>'s: what it adds is its own, and
-    /// a name it holds none of is the one under's — what is added there later too.</summary>
-    internal @this(global::app.type.@this type, @this under) : base(type) => _under = under;
+    /// <summary>A thing's properties, none of its own yet, over the list <paramref name="under"/> answers at each read (a
+    /// module layer's: the module under's as it stands; none for any other thing's): what it adds is its own, and a name
+    /// it holds none of is the one under's — what is added there later too, and the list of a layer made under it
+    /// later.</summary>
+    internal @this(global::app.type.@this type, System.Func<@this?>? under) : base(type) => _layer = under;
 
     /// <summary>A structure, navigated by name.</summary>
     public override bool IsLeaf => false;
@@ -34,30 +39,27 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public override bool IsSequence => true;
 
     /// <summary>Whether a program added anything (here, or under a layer).</summary>
-    public override bool IsTruthy() => !_property.IsEmpty || _under?.IsTruthy() == true;
+    public override bool IsTruthy() => !_property.IsEmpty || Under?.IsTruthy() == true;
 
     /// <summary>The property named <paramref name="name"/>: its own, else the one under's; null when none is.</summary>
-    public global::app.data.@this? this[string name] => _property.TryGetValue(name, out var property) ? property : _under?[name];
+    public global::app.data.@this? this[string name] => _property.TryGetValue(name, out var property) ? property : Under?[name];
 
     /// <summary>Keeps <paramref name="value"/> as <paramref name="name"/>, over what was kept by that name — its own, so
     /// one under a layer is shadowed, never written.</summary>
     internal void Add(string name, global::app.data.@this value) => _property[name] = value;
 
-    /// <summary>How many properties it answers.</summary>
-    internal int Count => Members.Count();
-
     /// <summary>The properties, each the Data it was given, under its name: its own, then each of the one under's it holds
     /// none of — by name, as names are case-blind, so the same properties answer in the same order however they were
     /// added (a Data's digest covers them).</summary>
     internal System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, global::app.data.@this>> Members
-        => (_under is null ? _property : _property.Concat(_under.Members.Where(member => !_property.ContainsKey(member.Key))))
+        => _property.Concat(Under?.Members.Where(member => !_property.ContainsKey(member.Key)) ?? [])
             .OrderBy(member => member.Key, System.StringComparer.OrdinalIgnoreCase);
 
     /// <summary>A list holding the same properties — the list is copied, the properties shared, as a variable's copy keeps
     /// what its value was given; a layer's copy is over the same one under.</summary>
     internal @this Copy()
     {
-        var copy = _under is null ? new @this(Type) : new @this(Type, _under);
+        var copy = new @this(Type, _layer);
         foreach (var (name, property) in _property) copy._property[name] = property;
         return copy;
     }

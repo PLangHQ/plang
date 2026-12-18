@@ -6,5 +6,5 @@ public static class ModuleTestExtensions
     /// <summary>The module <paramref name="name"/> names — the app's own; for a name the app has no
     /// module for, one outside the app holding no actions (the unknown module a test's action names).</summary>
     public static global::app.module.@this Module(this global::app.@this app, string name)
-        => app.module.Named(name) ?? new global::app.module.@this(name, app.module);
+        => app.module.Named(name) ?? new global::app.module.@this(name, app.module, isRow: false);
 }

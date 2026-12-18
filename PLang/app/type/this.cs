@@ -866,9 +866,10 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
 
     /// <summary>The type <paramref name="types"/> holds as its own over <paramref name="under"/>, a type of a list below
     /// it: the same name and class, its facts read through <paramref name="types"/>, its kinds its own, a kind it holds
-    /// none of read through to the one under.</summary>
+    /// none of read through to the type of its name the lists below answer at that read (a layer one of them made later
+    /// included).</summary>
     internal @this(@this under, list.@this types) : this(under.Name, under.ClrType!, types)
-        => _kind = new global::app.type.kind.empty.@this(this, (global::app.type.kind.empty.@this)under.kind);
+        => _kind = new global::app.type.kind.empty.@this(this, () => (global::app.type.kind.empty.@this?)types.Below(Name)?.kind);
 
     // The list this type is in — its facts name their property types through it; null for a type that is its
     // identity alone.

@@ -52,6 +52,21 @@ public class DebugSmokeTests
         await Assert.That(grep.Error?.Key).IsEqualTo("InvalidPattern");
     }
 
+    // The events a program lists are the ones bound: with a debugger, %!app.event.list% read before any step holds its
+    // events, taken in at that ask.
+    [Test]
+    public async Task Debug_TheEventList_ReadBeforeAnyStep_HoldsTheDebuggersEvents()
+    {
+        _app.debug = new global::app.module.debug.@this(_app.type.list[typeof(global::app.module.debug.@this)]);
+        var ctx = _app.actor.list.User.Context;
+
+        var read = await new global::app.type.item.variable.parser.@this("%!app.event.list%", _app.type.list).Whole!.Start(ctx);
+
+        await read.IsSuccess();
+        var events = (await read.Value<global::app.type.item.list.@this>())!.Items(ctx).Select(each => each.Peek()).ToList();
+        await Assert.That(events.OfType<global::app.@event.code.@this>().Count()).IsGreaterThan(0);
+    }
+
     // A grep keeps only the lines it matches.
     [Test]
     public async Task Debug_Grep_KeepsTheLinesItMatches()
