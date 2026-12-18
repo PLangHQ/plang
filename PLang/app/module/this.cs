@@ -290,6 +290,14 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     // One child by name: the app's module holds modules, a module its actions.
     private global::app.type.item.@this? Child(string key) => _root == null ? Named(key) : this[key];
 
+    /// <summary>The child a write further in goes into: for the app's module, its own module of that name — its layer
+    /// over the one under, made when it isn't yet — so what is written there is this app's alone, and the module under
+    /// never takes it. Any other child is the item's.</summary>
+    public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Child(global::app.data.@this parent, string key, bool isIndex)
+        => _root == null && (isIndex || !Declares(key)) && Named(key) is not null
+            ? new global::app.data.@this(key, Of(key), parent: parent)
+            : await base.Child(parent, key, isIndex);
+
     // Whether key is one of the module class's own members.
     private bool Declares(string key)
         => GetType().GetProperty(key, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance

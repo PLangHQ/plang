@@ -78,6 +78,22 @@ public class PropertyTests
         await Keeps(ctx, (await (await app.module.Get("file", ctx)).Value())!);
     }
 
+    // A sub app's module is its own layer over its maker's: a property written through the app's modules lands in that
+    // layer, and the maker's module never sees it.
+    [Test]
+    public async Task AModulesProperty_WrittenInASubApp_IsTheSubAppsAlone()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
+        var ctx = app.actor.list.User.Context;
+        var maker = global::PLang.Tests.Parent.Actor.App.module.Named("file")!;
+
+        await (await Set(ctx, "%!app.module[\"file\"].porch%", ctx.Text("lights"))).IsSuccess();
+
+        await Assert.That((await (await Read(ctx, "%!app.module[\"file\"].porch%")).Value())?.ToString()).IsEqualTo("lights");
+        await Assert.That(maker.property["porch"]).IsNull();
+        await Assert.That(app.module.Named("file")).IsNotSameReferenceAs(maker);
+    }
+
     // A variable's own value keeps what is added to it on its binding; on the wire that rides as the record's `property`.
     [Test]
     public async Task AValuesAddedProperty_RidesTheWire_AsProperty()
