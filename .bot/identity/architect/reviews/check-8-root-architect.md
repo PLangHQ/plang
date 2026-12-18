@@ -1,0 +1,21 @@
+# Check 8: a failed %MyIdentity% read stays failed — the architect's own trace
+
+Written before reading the codeanalyzer's, to compare. The coder's test is red at 9e9bfb3f2, from its probe.
+
+## The chain
+
+1. **A failed read stays failed:** the error is on the `myidentity` DynamicData that variable memory keeps, one per memory (`_system[name]`, `variable/list/this.cs:306`). Every read gets that same object (`Get`, `:318-320`; the coder's probe: `ReferenceEquals` true).
+2. **Who writes it:** `Self.Value(data)` fails the Data it is asked through (`self.cs`, `data.Fail(target.Error!)`). That's the item convention: a value that can't answer fails the Data it was asked through (`type/item/this.cs:137`).
+3. **Why `Self` is handed the stored Data:** `computed.Value(data)` hands its holder down to its answer: `await Compute(data.Context).Value(data)` (`computed.cs:34-35`, 81's locked line). Before 81, the computed returned its answer without asking it, so nothing could fail the holder.
+4. **Why nobody saw it before:** the other system variables' answers (`Now`, `GUID`, `app`, `context`, `Identity`) never fail. `Self` is the first answer that can fail.
+5. **The shape:** a read's outcome is written onto an object every reader shares. The item convention assumes the Data a value is asked through is the reader's own; a dynamic variable's stored Data isn't. The rule that names it: "a run never writes an object its app shares" (CLAUDE.md, branch rules).
+
+**Root:** a dynamic variable hands every read its one stored Data, so a read's failure lands on all reads. Its own contract is "a Data found at every read" (`data/this.cs:946-951`), so a read should get the Data found now, its own.
+
+## The coder's options against it
+
+- **a** (Self throws instead of `data.Fail`): fixes `Self` only. The next computed answer that can fail repeats it, and it breaks the item convention ("a failure surfaces as Error, never a throw into a courier", `data/this.cs:361`).
+- **b** (memory hands a read its own Data): at the root. Locked core (variable memory, data), so it's Ingi's.
+- **c** (clear an Error at the next read): a second rule hiding the first; no.
+
+Mine: b. To confirm before Ingi: whether a step reaches the stored Data (an `is` compare follows it and opens it, `Operator.cs:174-182`), and what `set %me% = %MyIdentity%` holds after b (today `Replace` keeps the DynamicData itself, `data/this.cs:992-993`).
