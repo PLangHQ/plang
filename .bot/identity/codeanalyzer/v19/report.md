@@ -13,3 +13,6 @@ Verdict: **PASS** with notes. One pin owed (a CLI value holds no variable). Benc
 Modules baseline red only; Types, Wire, Data, Generator, Runtime green; `plang --test` (PlangConsole rebuilt) 324 / 323 / 0 fail / 1 skipped.
 ## Bench
 Not yet: load 17. A = 356cf672d (stage 3's parent), B = fe0a60cde, A B A B; a watcher wakes me under 3.
+
+## Addendum — a miss in the stage 3 review
+`Tools/Bench` did not build at the stage 3 tip (78f11bac2): `born/this.cs:15,23,24` call the removed `app` constructors (3 errors). My v18/v19 reviews ran the C# sweep and `plang --test`; neither builds `Tools/Bench`, so I missed a project that failed to compile. Going forward a review that touches a constructor greps every project outside the sweep (`Tools/*`, `PlangConsole`) for the old signature, or builds them. Baseline A (356cf672d) ran twice: sub birth 54 KB, root birth 2149/2152 KB, sub request 237 KB, root request 3591/3579 KB, held flat; B waits on the port.
