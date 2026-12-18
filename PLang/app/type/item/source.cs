@@ -202,10 +202,15 @@ public class source : @this
             if (Type.kind is { IsEmpty: false } kind
                 && await asking.App.type.list.Kind(Type, asking).Load(_value, asking) is { } loaded)
             {
-                // A kind that RESTS answers its materialize with an unread source (json): the courier
-                // keeps it unread — this source answers itself, parsed only at a use (navigation / enumeration /
-                // is / a typed ask). Any other kind resolves its value now.
-                if (loaded.Peek() is global::app.type.item.source) return this;
+                // A kind that RESTS answers its materialize with an unread source (json): asked for its value, it is
+                // read now, parsed through its kind, this source riding what it parses to. A write never asks
+                // here: unread, it writes its characters as they are.
+                if (loaded.Peek() is global::app.type.item.source)
+                {
+                    if (Parse(asking) is not { } opened) return this;
+                    opened.history.Add(this);
+                    return opened;
+                }
                 var decoded = await loaded.Value();
                 decoded.history.Add(this);   // the source rides the materialized value's history
                 return decoded;
@@ -268,7 +273,7 @@ public class source : @this
     /// enumeration / a typed ask all surface one actionable error at first touch, never thrown to a
     /// courier. A JsonException carries the JSON path + line STJ stamped (which slot in WHICH .pr, at
     /// what line) — appended so a malformed source is pinpointed, not just named. <see cref="Value"/>'s
-    /// own parse and a use opening a resting source (<c>data.Opened</c>) both answer it.
+    /// parse answers it, and so does json content asked whether it is empty or compared.
     /// </summary>
     internal global::app.error.@this Unread(System.Exception ex, global::app.data.@this data)
     {
@@ -281,9 +286,8 @@ public class source : @this
     }
 
     /// <summary>
-    /// A resting kind (json) answered its own <see cref="Value"/> unread — a courier keeps it so. A USE
-    /// opens it: the raw parses through the kind, once (navigation / enumeration), and the holding Data
-    /// narrows to the parsed dict/list. Null when there is no kind to open through (an empty
+    /// A resting kind's (json) raw parsed through its kind — what <see cref="Value"/> answers for it, the holding
+    /// Data keeping the parsed dict/list. Null when there is no kind to parse through (an empty
     /// kind, or one the list doesn't carry): nothing to parse, the value is used as it is. A bad parse throws
     /// — the caller answers it through <see cref="Unread"/>.
     /// </summary>
@@ -338,21 +342,21 @@ public class source : @this
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(
         global::app.data.@this parent, string key)
     {
-        // Navigation is a USE: a resting source (json) opens here — parsed once through its kind, the Data
-        // narrowing to the parsed dict/list — then the parsed value is navigated. A bad parse
-        // fails parent (MaterializeFailed), surfaced here, never a throw to the courier.
-        var materialized = await parent.Open();
+        // Navigation needs the content: its value is read (json parsed once through its kind, the Data keeping the
+        // parsed dict/list), then navigated. A bad parse fails parent (MaterializeFailed), surfaced here, never a
+        // throw to the courier.
+        var materialized = await parent.Value();
         if (!parent.Success) return parent;
         return await materialized.Get(parent, key);
     }
 
-    /// <summary>A fact read with <c>!</c> is a use, as navigation is: a resting source opens, the Data narrowing to
+    /// <summary>A fact read with <c>!</c> needs the content, as navigation does: its value is read, the Data keeping
     /// what it parses to, and that value answers its own facts (a dict's <c>!key</c>).</summary>
     internal override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Fact(string key, global::app.data.@this parent)
     {
-        var opened = await parent.Open();
-        if (!parent.Success || opened is source) return null;
-        return await opened.Fact(key, parent);
+        var value = await parent.Value();
+        if (!parent.Success || value is source) return null;
+        return await value.Fact(key, parent);
     }
 
     // What it stands for, read when the one writing it out opened it, per context that opened it: a source is shared

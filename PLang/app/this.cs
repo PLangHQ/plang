@@ -446,9 +446,9 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         try
         {
             var decoded = await context.App.type.list.Mime("application/json").Decode(raw, context, "app.pr");
-            // app.pr rests as an {item, json} source; reading the identity is a USE, so it opens through
-            // the use door — json parses the bytes into the dict the app's [Store] face reads back from.
-            if (await decoded.Open() is not global::app.type.item.dict.@this identity || !decoded.Success)
+            // app.pr rests as an {item, json} source; reading the identity needs its content, so its value is
+            // read — json parses the bytes into the dict the app's [Store] face reads back from.
+            if (await decoded.Value() is not global::app.type.item.dict.@this identity || !decoded.Success)
                 return Unreadable(decoded.Error ?? new global::app.error.@this("it holds no json object", "NotAnObject", 400));
             ((global::app.type.item.kind.reflection.@this)type.list["item"].kind["*"]!).Read(identity, this, context);
             _stored = true;

@@ -26,8 +26,9 @@ public class UrlDecodesByContentTypeJsonTests : System.IAsyncDisposable
         var held = new global::app.data.@this("u", url, context: Ctx);
         var content = await held.Value();
 
+        // its value is what the json parses to, and the {item, json} its format decoded rides its history
         await held.IsSuccess();
-        await Assert.That(content!.Type.Name).IsEqualTo("item");
-        await Assert.That(content!.Type.kind.Name).IsEqualTo("json");
+        await Assert.That(content).IsTypeOf<global::app.type.item.dict.@this>();
+        await Assert.That(content!.history.list.Any(prior => prior.Type.Name == "item" && prior.Type.kind.Name == "json")).IsTrue();
     }
 }

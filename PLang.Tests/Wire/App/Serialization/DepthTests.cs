@@ -26,7 +26,7 @@ public class DepthTests : System.IAsyncDisposable
         var back = await json.Decode(bytes.ToArray(), context, "x");
 
         await back.IsSuccess();
-        await Assert.That((await back.Open())).IsNotNull();
+        await Assert.That((await back.Value())).IsNotNull();
         await back.IsSuccess();
     }
 

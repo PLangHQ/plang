@@ -45,7 +45,8 @@ public class RenderJsonFileIsItemOfKindJsonTests : IDisposable
         var inline = await _provider.Render(new Render(context) { Template = (global::app.type.item.text.@this)"{\"deep\": \"{{ model }}\"}", IsFile = (global::app.type.item.@bool.@this)false });
 
         await file.IsSuccess();
-        await Assert.That((await file.Value())?.ToString()).IsEqualTo("{\"deep\": \"m-1\"}");
+        // what the render holds before a use: its characters as rendered, unread
+        await Assert.That(file.Peek()?.ToString()).IsEqualTo("{\"deep\": \"m-1\"}");
         await Assert.That(file.Type.Name).IsEqualTo("item");
         await Assert.That(file.Type.kind.Name).IsEqualTo("json");
         await Assert.That(inline.Type.kind.IsEmpty).IsTrue();

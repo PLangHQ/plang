@@ -363,11 +363,11 @@ public sealed class OpenAi : ILlm
             var extracted = ExtractResponse(rawResponse, effectiveFormat);
             var result = await Answer(rawResponse, effectiveFormat, context);
 
-            // --- JSON validation --- a json answer is used now (checked against the schema): a use opens it,
+            // --- JSON validation --- a json answer is used now (checked against the schema): its value is read,
             // parsing once; one that isn't json is the query's error.
             if (effectiveFormat == "json")
             {
-                await result.Open();
+                await result.Value();
                 if (!result.Success)
                     return context.Error(new ActionError(
                         "Response is not valid JSON", "JsonParseError", 400)

@@ -46,7 +46,8 @@ public class ReferenceTests : System.IAsyncDisposable
         var held = new global::app.data.@this("u", url, context: Ctx);
         var content = await held.Value();
 
+        // read, it is what the json parses to; the format its Content-Type named decoded it, riding its history
         await held.IsSuccess();
-        await Assert.That(content!.Type.kind.Name).IsEqualTo("json");
+        await Assert.That(content!.history.list.Any(prior => prior.Type.kind.Name == "json")).IsTrue();
     }
 }

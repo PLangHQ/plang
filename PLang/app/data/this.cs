@@ -376,33 +376,6 @@ public partial class @this
     }
 
     /// <summary>
-    /// A USE opens the value — the door a navigation, an enumeration or a typed ask reaches instead of
-    /// <see cref="Value"/>. A resting source (an unread <c>{item, json}</c>) parses once through its kind
-    /// and this Data narrows to the parsed list/dict, the source riding as history (so it
-    /// parses once, never again). A value that is not a resting source answers exactly as <see cref="Value"/>
-    /// does — nothing narrows. A bad parse answers <c>MaterializeFailed</c> on this Data (never a throw to a
-    /// courier); the use sees <see cref="Success"/> false and surfaces it. A courier never calls this — it
-    /// keeps the resting source unread through <see cref="Value"/>.
-    /// </summary>
-    internal async ValueTask<global::app.type.item.@this> Open()
-    {
-        var value = await Value();
-        if (!Success || _context is null || value is not global::app.type.item.source rest) return value;
-        try
-        {
-            if (rest.Parse(_context) is not { } parsed) return value;
-            parsed.history.Add(rest);               // the source rides the parsed value's history
-            if (rest.Cacheable) _item = parsed;     // narrow — the next use reads the parsed value
-            return parsed;
-        }
-        catch (System.Exception ex) when (ex is System.Text.Json.JsonException or System.FormatException or System.InvalidOperationException or System.NotSupportedException)
-        {
-            Fail(rest.Unread(ex, this));
-            return value;
-        }
-    }
-
-    /// <summary>
     /// The typed instance — THE value. Internal: for type-internal seams (a
     /// file reading itself through the channel) and the wire writer. Couriers
     /// move the whole Data and never reach here.
@@ -562,11 +535,12 @@ public partial class @this
         // that holds nothing enumerates the carrier itself.
         var value = await Follow(_context);
         var walked = value.IsInitialized ? value : this;
-        // Content not yet read (a {item, kind: json} holding its raw) is parsed first: the read yields the
-        // real list/dict and the value narrows to it, so foreach walks its elements — not the
-        // one unread source. A value already walkable (the list/dict a %var% names) keeps its door shut.
+        // Content not yet read (a {item, kind: json} holding its raw) is read first: its value is the
+        // real list/dict, kept by the Data, so foreach walks its elements — not the
+        // one unread source. A value already walkable (the list/dict a %var% names, a template container) is walked
+        // as it is.
         if (walked._item is global::app.type.item.source)
-            return (await walked.Open()).EnumerateItems(_context);
+            return (await walked.Value()).EnumerateItems(_context);
         return walked._item.EnumerateItems(_context);
     }
 
@@ -607,14 +581,6 @@ public partial class @this
         var value = await Value();
         // a read that failed has said why — nothing is made from it
         if (!Success) return null;
-        // A value already a T is held as it is. A value MADE into T from an unread source opens that source
-        // first — a typed ask is a USE, so json parses it once and the Data narrows — then T builds
-        // from what it opened. "Already T, or made into T", not which T it is.
-        if (value is not T && value is global::app.type.item.source)
-        {
-            value = await Open();
-            if (!Success) return null;
-        }
         // a type selected by key answers the one the value names (a goal by its name), as this Data's asker sees it;
         // one it names but can't hand (a goal not built) says why; a key naming none goes on to the type's birth
         if (T.IsSelected && value is not T && Context != null && await T.Select(value, Context) is { IsInitialized: true } chosen)
@@ -679,10 +645,10 @@ public partial class @this
     /// <c>Less</c> means <c>this &lt; other</c>. Null policy is <c>@null</c>'s own
     /// behavior (it outranks every value, so its <c>Order</c> answers <c>%x% == null</c>).
     /// </summary>
-    // Comparing is a USE: both operands open (a resting json source parses once and narrows, 805), so the
-    // compare ranks the real values, not an unread source. A value that doesn't rest opens exactly as Value.
+    // Comparing needs the content: both operands are read (a json source parses once and the Data keeps it), so the
+    // compare ranks the real values, not an unread source.
     public async ValueTask<Comparison> Compare(@this other)
-        => await (await Open()).Compare(await other.Open(), _context);
+        => await (await Value()).Compare(await other.Value(), _context);
 
     /// <summary>
     /// What is in memory now, asked its truthiness — sync, no read. The value answers (empty text, zero,

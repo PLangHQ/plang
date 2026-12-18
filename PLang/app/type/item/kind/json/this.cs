@@ -3,8 +3,8 @@ using System.Text.Json;
 namespace app.type.item.kind.json;
 
 /// <summary>
-/// The json kind — a value of kind json rests as its raw bytes until a use opens it: its
-/// untyped materialize answers an unread <c>{item, json}</c> source (<see cref="Load"/>), and a use parses it
+/// The json kind — a value of kind json rests as its raw bytes until its value is asked: its
+/// untyped materialize answers an unread <c>{item, json}</c> source (<see cref="Load"/>), and its value parses it
 /// once into a plang value through <see cref="Parse"/> (an object into a dict, an array into a list, a scalar
 /// into its native) — no <c>JsonElement</c> carrier, no navigator.
 /// </summary>
@@ -23,10 +23,9 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
     /// <summary>A test run's report in json: the run's tests, written as json.</summary>
     public override string? Report => "results.json";
 
-    // json RESTS: its untyped materialize does NOT parse — an unread {item, json} answers itself, so a courier
-    // (content.Value, a variable set, passing a value on, a url's or a render's result) carries it unread. Only a USE
-    // opens it: navigation, enumeration, `is`, a typed ask each parse once (through Parse) and narrow. The json
-    // content IS the rest: the source materialize sees a source come back and answers itself.
+    // json RESTS: its untyped materialize does NOT parse — it answers an unread {item, json}, so what carries it
+    // (a variable set, passing a value on, a write) carries it unread. Asked for its value, the source parses it once
+    // through Parse and the Data keeps what it parses to; a write never asks, so unread it writes its characters.
     public override System.Threading.Tasks.ValueTask<global::app.data.@this?> Load(
         object raw, global::app.actor.context.@this ctx)
         // The content carries THIS kind as the format its raw is in — the object the raw was decoded by, so a
