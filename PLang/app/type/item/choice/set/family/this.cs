@@ -17,7 +17,7 @@ public sealed class @this : set.@this
                 ? clr.Assembly.GetTypes()
                     .Where(t => clr.IsAssignableFrom(t) && !t.IsAbstract && t.GetConstructor(System.Type.EmptyTypes) != null)
                     .Select(t => (global::app.type.kind.@this)System.Activator.CreateInstance(t)!)
-                : types.Items().Select(type => type.kind).OfType<global::app.type.kind.empty.@this>()
+                : types.Types.Select(type => type.kind).OfType<global::app.type.kind.empty.@this>()
                     .SelectMany(root => root.Kinds).Where(Option(clr).IsInstanceOfType))
             // a kind no program names is no choice a program makes
             .Where(k => !k.Internal)

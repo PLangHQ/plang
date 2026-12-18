@@ -41,7 +41,8 @@ public class LayerTests
         await Assert.That(sub.type.list["text"].kind["md"]).IsNotNull().Because("a layer reads the shared type's kinds through");
         await Assert.That(sub.module.Named("variable")!["probe"]).IsNotNull();
         await Assert.That(sub.module.Named("variable")!["set"]).IsNotNull().Because("a layer reads the shared module's actions through");
-        await Assert.That(sub.module.list.Items().Count(m => m.Name == "variable")).IsEqualTo(2);
+        await Assert.That(sub.module.list.Items().Count(m => m.Name == "variable")).IsEqualTo(1).Because("a layer is a name, not a row");
+        await Assert.That(sub.module.Modules.Single(m => m.Name == "variable")).IsSameReferenceAs(sub.module.Named("variable"));
         await Assert.That((await (await sub.module.Get("variable", sub.actor.list.System.Context)).Value())!["probe"]).IsNotNull();
 
         await Assert.That(maker.type.list["text"]).IsSameReferenceAs(text);

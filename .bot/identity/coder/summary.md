@@ -1,66 +1,56 @@
 # identity — coder summary
 
-**Version:** v7. Stage 7, decisions 70, 74, 75 and 76: an app owns the kinds and actions it adds. Decisions 101–104
-landed before it, each in its own commit (see git log).
+**Version:** v8. Stage 7 (decisions 70, 74, 75, 76) with the v7 review's fixes.
 
 ## What this is
-Every app's type list and module registry were already layers over those of what the app is made from. But a kind added
-to a type below, or an action added to a module below, was written onto the shared object (the root, through its code)
-or refused (`TypesShared`, `ModuleShared`, for a sub app). After stage 3, every app the CLI starts is a sub app, so a
-plugin would be refused everywhere. Now each app holds what it adds in its own layer of that type or module. The one
-below is never written.
+Every app's type list and module registry are layers over those of what the app is made from. A kind an app adds to a
+shared type, or an action it adds to a shared module, goes into the app's own layer of that type or module. The shared
+one is never written. Before, such an addition was written onto the code (the root) or refused (a sub app:
+`TypesShared`, `ModuleShared`).
 
 ## What was done
-- **Type side**
-  - `type.list.Own(name)` (`type/list/Registry.cs`) is the one locked addition, re-pinned under decision 75. It answers
-    this list's own type of that name. For a type of a list below, it makes a layer on the first ask: a new `type`
-    recorded in the names, with no row added.
-  - The private `Types` walk resolves each row through `Named`, so a layered name is met once, as its layer.
-  - The layer type is `type(under, list)`, with `kind.empty(owner, under)`. Its kinds are its own, then the ones under
-    that its own don't shadow by name. Its format is its own, else the one under.
-  - `Add(kinds)` throws `InvalidOperationException` for a kind born on a type below. Enlist makes each kind on `Own`.
-    Guard compares owners by the type's Equals.
-  - `Hold`, `Holds` and the list's `_origin` are gone. The list's constructors are `()` for the code and `(under)` for a
-    layer.
-  - `choice.set.For` finds `choice` by name.
-- **Module side** (`module/this.cs`)
-  - A module holds a private `_under`. `this[action]` reads its own actions, then the ones under. `Actions` is the walk
-    behind the action list, Count, Has and the catalog.
-  - `Of` makes a layer on the first add. `Named` is the last of a name, which is the nearest.
-  - `Modules` (internal) is each name once. Get, `this[clr]` and pick's catalog walk through it.
-  - Removing a layer module removes only the layer.
-  - The formal reader takes the registry (`app.module`) and asks `Named`.
-- **origin:** `Hold` and `Register` left the interface, `origin/code.cs` and `actor/this.cs`. `Remove` stays.
+- **Types**
+  - `type.list.Own(name)` is the one locked addition (decision 75). It makes a layer type on the first ask, recorded in
+    the names, with no row added.
+  - The internal `Types` walk resolves each row through `Named`. It returns the rows as they are while no list in the
+    chain holds a layer.
+  - A layer's empty kind reads its kinds and format through to the one under.
+  - `Add(kinds)` refuses a kind born below. Enlist makes each kind on `Own`, and choice sets through an internal
+    `set.For(clr, choice)`.
+  - `Hold`, `Holds` and `_origin` are gone.
+- **Modules** (`module/this.cs`)
+  - A layer is a name, not a row. The registry's `_named` holds every module it made, and `_under` is the registry under
+    it.
+  - `Named` reads its own names, then the under's. `Modules` resolves each row through `Named`. `Of` makes a layer when
+    the under holds the name. `Drop` takes a layer out of the names.
+  - A layer module reads its actions through to the one under.
+  - `%!app.module.list%` holds one row per name.
+- **Coverage** (`test/Coverage.cs`): takes the registry and walks `Modules`.
+- **Formal reader**: kept on the registry. It asks `Named`; walking the list's rows would miss a layer's actions.
+- **origin**: `Hold` and `Register` gone; `Remove` stays.
 - **Tests**
-  - `PLang.Tests/Runtime/App/SubApp/LayerTests.cs`, 11 tests:
-    - the sub app uses both, and its maker sees neither;
-    - a layered type is walked once;
-    - a sibling made after sees neither;
-    - a child made after its maker loaded sees both;
-    - the root holds what it adds in its own layer;
-    - a sub app that adds nothing makes no layer;
-    - birth bytes `< 58,500` (55,410 measured; 61,628 with both layers made at birth);
-    - a kind born on a type below is refused;
-    - a same-name kind replaces the one under in the layer;
-    - removing a layer module removes only the layer;
-    - held bytes over 200 sub apps that each load stay `< 600,000` (40,288 measured; 7,757,656 with each one held).
-  - The refusal pins are rewritten as layer tests: SharedTypeListTests, SharedModuleTests, SubAppFullPassProbeTests (2),
-    FormatKindTests and OriginTests.
-  - Root tests now make their kinds on `Own`: SchemeRegistryTests, KindCanonicalisationTests, FileHandlerTests,
-    FormatEncodeContractTests.
-  - 18 test files pass `app.module` to the formal reader.
-  - LibrariesTests' no-duplicates check reads `Modules`.
+  - `PLang.Tests/Runtime/App/SubApp/LayerTests.cs` (11), including a birth byte pin and a held-memory pin, each proven
+    red by mutation.
+  - `GoalCoverageTests.ASubAppsLayerModule_ListsItsActionsOnce`, proven red by mutation.
+  - The old refusal pins are rewritten as layer tests.
+
+## v7 review → v8
+- 1: the module layer was a row. It is now a name, the same shape as the type side.
+- 2: the family set reads `Types`, but the test stays red. Family sets are enlisted once, on the code's choice, over the
+  code's list, so a sub app's plugin kind on `size` is never offered. The test is kept at
+  `v8/APluginKindOnASharedType_IsOfferedInItsFamily.cs.txt`. Open.
+- 3: `Own("choice")` is no longer a bare call: Enlist passes it to the internal `For(clr, choice)`. The public `For`
+  asks `types["choice"]`. `For` is also the naming path, so making it call `Own` would make a layer on every naming of a
+  `choice<T>`.
+- 4 and 5: the fast path, `Modules` without allocation, and `Count`.
+
+```csharp
+// before: a layer was a row; Named answered by order
+internal @this? Named(string name) => list.Items().LastOrDefault(m => m.Name == name);
+// after: a layer is a name; own first, then the registry under
+internal @this? Named(string name) { var root = Root; return root._named.GetValueOrDefault(name) ?? root._under?.Named(name); }
+```
 
 ## Open
-- `%!app.module.list%` (plang-visible) lists a module layer and the module under it, both named `variable`. A module
-  layer is a row; a type layer is not. This goes with the architect's hold on `%!app.type.list%`.
-- `test/plan/identity/start.goal` Stage7's comments still say "red today". They have no steps, so I left the goal
-  as built.
-
-## Code example
-```csharp
-// a plugin's kind on text, in a sub app: born on the sub app's own text, a layer over the maker's
-sub.type.list.Add([new kind(new FormatAttribute("webpx", "image/webpx", ".webpx"), sub.type.list.Own("text"))]);
-sub.module.Register("variable", "probe", typeof(Probe));   // the sub app's own variable, a layer over the maker's
-// maker.type.list["text"].kind["webpx"] is null; sub.module.Named("variable")["set"] reads through
-```
+- Finding 2 (above): should a family set answer each app's kinds?
+- `test/plan/identity/start.goal` Stage7's comments; `test/plan/fast-apps/start.goal` :35 and :42.

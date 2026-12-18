@@ -46,16 +46,32 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
         "type", "error", "success", "@schema",
     };
 
-    // Every type, each as this list answers its name: the code's, scanned as its list was made, and what this list's app
-    // loaded; a type of a list under this one that this list holds a layer of is its layer, in the place of the one under.
-    private IEnumerable<global::app.type.@this> Types
+    /// <summary>Every type, each as this list answers its name: the code's, scanned as its list was made, and what this
+    /// list's app loaded; a type of a list under this one that this list (or one under it) holds a layer of is its layer,
+    /// in the place of the one under. The rows as they are while no list holds a layer.</summary>
+    internal IEnumerable<global::app.type.@this> Types => Layered ? Resolved() : Items();
+
+    // The rows, each through the name it goes by here.
+    private IEnumerable<global::app.type.@this> Resolved()
+    {
+        foreach (var type in Items())
+            yield return Named(type.Name) ?? type;
+    }
+
+    // Whether this list or one under it holds a layer of a type (Own made one).
+    private bool Layered
     {
         get
         {
-            foreach (var type in Items())
-                yield return Named(type.Name) ?? type;
+            if (System.Threading.Volatile.Read(ref _layers) > 0) return true;
+            foreach (var under in Under)
+                if (under.Layered) return true;
+            return false;
         }
     }
+
+    // How many layers of a type this list made.
+    private int _layers;
 
     /// <summary>The type <paramref name="name"/> names as this list's own — what a kind this list's app adds is born
     /// holding: one this list holds, or, for one a list under it holds, a layer of this list's own over it, made at the
@@ -72,6 +88,7 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
             foreach (var claim in layer.Claims) named = named.SetItem(claim, layer);
             _named = named;
             if (layer.ClrType is { } clr) _classed = _classed.SetItem(clr, layer);
+            System.Threading.Interlocked.Increment(ref _layers);
             System.Threading.Interlocked.Increment(ref _changes);
             return layer;
         }
@@ -343,9 +360,8 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
             // each class marked a choice ([Choice]) is the closed set a choice<T> draws on, a kind of choice, with its reader
             if (mark.Choice)
             {
-                // the set is born on this list's own choice, which the set finds by its name
-                Own("choice");
-                if (global::app.type.item.choice.set.@this.For(t, this) is not { } set)
+                // the set is born on this list's own choice
+                if (global::app.type.item.choice.set.@this.For(t, Own("choice")) is not { } set)
                     return new error.@this($"{t.FullName} is marked a choice but is no closed set — no enum members, no Choices(context?), no kinds of its own.", "TypeLoadOpenSet", 400);
                 // one name, one set: a second class named as a set is (two enums both `level`) would take its reader
                 if (set.Owner?.kind[set.Name] is global::app.type.item.choice.set.@this taken

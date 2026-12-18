@@ -585,6 +585,57 @@
         "health": "gate green but the baseline Modules red; plang --test 324/323/0 fail, 1 skipped",
         "notes": "%!app.module.list% shows a module layer and its under: open with the type-list hold"
       }
+    },
+    {
+      "id": "851ae9a0-8721-49fa-94d7-678427a1e56c",
+      "bot": "coder",
+      "timestamp_start": "2026-12-18T15:00:00Z",
+      "timestamp_end": "2026-12-18T17:00:00Z",
+      "intent": "Stage 7, the codeanalyzer v16 fixes: the module layer as a name, the resolved type walk, For without a hidden order",
+      "before": {
+        "assumptions": "the type side holds; the module side should take its shape",
+        "risk": "a fix that makes naming eager (For calling Own)"
+      },
+      "plan": ".bot/identity/coder/v8/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/this.cs",
+            "PLang/app/test/Coverage.cs",
+            "PLang/app/test/report/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "module layer recorded in _named with no row; Named own then under; Modules resolves rows; Drop takes a layer from the names"
+        },
+        {
+          "paths": [
+            "PLang/app/type/list/Registry.cs",
+            "PLang/app/type/item/choice/set/this.cs",
+            "PLang/app/type/item/choice/set/family/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "internal Types with a no-layer fast path; internal For(clr, choice); the family reads Types but a sub app's family kinds stay unseen (open)"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Runtime/App/Testing/GoalCoverageTests.cs",
+            "PLang.Tests/Runtime/App/SubApp/LayerTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "the coverage lists a layer module's actions once (red by mutation); one variable row"
+        }
+      ],
+      "after": {
+        "status": "done but finding 2",
+        "health": "gate green but the baseline Modules red; plang --test 324/323/0 fail, 1 skipped",
+        "notes": "finding 2 needs a design answer: family sets are enlisted on the code's list"
+      }
     }
   ]
 }

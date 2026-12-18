@@ -78,6 +78,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         _app = app;
         _modules = new global::app.type.item.list.@this<@this>(app.type.list[typeof(global::app.type.item.list.@this<@this>)]);
         _modules.Add(under._modules!);
+        _under = under;
         _registering = new object();
         property = new(app.type.list[typeof(global::app.type.item.property.list.@this)]);
     }
@@ -93,8 +94,15 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         property = new(root.property.Type);
     }
 
-    // The module of the registry under this one's that this module is a layer over; null for a module that is no layer.
+    // What this one is a layer over: for a module, the module of that name its registry's under holds; for an app's
+    // module, the registry under it. Null for one that is no layer.
     private readonly @this? _under;
+
+    // Held by the app's module only: every module this registry made, by its name — one it added to the app (a row of
+    // its list too) and its layer of one under it (no row: the row is the one under's, read through this name). Replaced
+    // whole under the registration lock, read without it.
+    private volatile System.Collections.Immutable.ImmutableDictionary<string, @this> _named
+        = System.Collections.Immutable.ImmutableDictionary.Create<string, @this>(System.StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether this registry, a layer, holds modules of its own — a module this layer made.</summary>
     internal bool HasOwn => System.Threading.Volatile.Read(ref _own) > 0;
@@ -124,20 +132,22 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     }
 
     /// <summary>The module a <c>.pr</c> row names — for the readers, which read a synchronous pass; null when the
-    /// name isn't one of the app's modules. The list holds the registry under first, then this one's own, so the last of
-    /// a name is the nearest: this registry's layer before the one under.</summary>
+    /// name isn't one of the app's modules. This registry's own first (its layer of one under it included), else the
+    /// registry under's.</summary>
     internal @this? Named(string name)
-        => list.Items().LastOrDefault(m => string.Equals(m.Name, name, System.StringComparison.OrdinalIgnoreCase));
+    {
+        var root = Root;
+        return root._named.GetValueOrDefault(name) ?? root._under?.Named(name);
+    }
 
-    /// <summary>Every module the app has, each name once, as <see cref="Named"/> answers it: a module this registry holds
-    /// a layer of is its layer, in the place of the one under.</summary>
+    /// <summary>Every module the app has, each as <see cref="Named"/> answers its name: a module this registry holds a
+    /// layer of is its layer, in the place of the one under.</summary>
     internal IEnumerable<@this> Modules
     {
         get
         {
-            var named = new Dictionary<string, @this>(System.StringComparer.OrdinalIgnoreCase);
-            foreach (var module in list.Items()) named[module.Name] = module;
-            return named.Values;
+            foreach (var module in list.Items())
+                yield return Named(module.Name) ?? module;
         }
     }
 
@@ -168,17 +178,20 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         return count;
     }
 
-    // This registry's own module by its name, made and listed when it isn't yet — a layer over the one a registry under
-    // it holds of that name — under the app's module's lock, so parallel registrations reach one module.
+    // This registry's own module by its name, made when it isn't yet — a module of its own, listed, or a layer over the
+    // one a registry under it holds of that name, named but not listed — under the app's module's lock, so parallel
+    // registrations reach one module.
     private @this Of(string name)
     {
-        lock (Root._registering!)
+        var root = Root;
+        lock (root._registering!)
         {
-            var module = Named(name);
-            if (module is not null && ReferenceEquals(module.Root, Root)) return module;
-            var born = new @this(name, Root, module);
-            list.Add(born);
-            System.Threading.Interlocked.Increment(ref Root._own);
+            if (root._named.GetValueOrDefault(name) is { } own) return own;
+            var under = root._under?.Named(name);
+            var born = new @this(name, root, under);
+            root._named = root._named.SetItem(name, born);
+            if (under is null) list.Add(born);
+            System.Threading.Interlocked.Increment(ref root._own);
             return born;
         }
     }
@@ -197,10 +210,15 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>Takes <paramref name="module"/>, one this registry holds, out of it, for every app over it too —
     /// emptied, so anyone still holding it finds no actions. True when it was taken out, false when it was no longer
-    /// held.</summary>
+    /// held. A layer goes from the names alone (it has no row): the module under it is the app's again.</summary>
     internal async System.Threading.Tasks.ValueTask<data.@this<global::app.type.item.@bool.@this>> Drop(@this module, actor.context.@this context)
     {
-        if (!await list.Remove(module, context)) return context.Ok<global::app.type.item.@bool.@this>(false);
+        lock (_registering!)
+        {
+            if (!ReferenceEquals(_named.GetValueOrDefault(module.Name), module)) return context.Ok<global::app.type.item.@bool.@this>(false);
+            _named = _named.Remove(module.Name);
+        }
+        if (module._under is null) await list.Remove(module, context);
         System.Threading.Interlocked.Decrement(ref _own);
         module.Clear();
         return context.Ok<global::app.type.item.@bool.@this>(true);
@@ -304,7 +322,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>The names this module answers to — its actions' names.</summary>
     internal IEnumerable<string> ActionNames => Actions.Select(action => action.Name);
 
-    internal int Count => Actions.Count();
+    internal int Count => _under is null ? _action.Count : Actions.Count();
 
     /// <summary>Sheds every action this module owns — a layer its own, never the ones under it. Unregistering a module
     /// must be authoritative even for code already holding the element (a revoked DLL's actions must stop resolving),
