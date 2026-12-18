@@ -115,7 +115,7 @@ public class ResumeInAnAppTests
             for (var index = 0; index < lines.Length; index++)
             {
                 var step = new Step(app.type.list) { Goal = goal, List = goal.Step, Index = index, Text = lines[index] };
-                var read = await new global::app.goal.step.action.formal.Reader(step, app.module.list).Read(lines[index], context);
+                var read = await new global::app.goal.step.action.formal.Reader(step, app.module).Read(lines[index], context);
                 await read.IsSuccess();
                 foreach (var action in ((global::app.goal.step.action.list.@this)read.Peek()).Items()) step.Code.Add(action);
                 step.Code.Attach();
@@ -253,7 +253,7 @@ public class ResumeInAnAppTests
             for (var index = 0; index < lines.Length; index++)
             {
                 var step = new Step(app.type.list) { Goal = goal, List = goal.Step, Index = index, Text = lines[index] };
-                var read = await new global::app.goal.step.action.formal.Reader(step, app.module.list).Read(lines[index], context);
+                var read = await new global::app.goal.step.action.formal.Reader(step, app.module).Read(lines[index], context);
                 await read.IsSuccess();
                 foreach (var action in ((global::app.goal.step.action.list.@this)read.Peek()).Items()) step.Code.Add(action);
                 step.Code.Attach();

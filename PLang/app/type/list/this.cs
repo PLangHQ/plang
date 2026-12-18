@@ -17,30 +17,24 @@ public sealed partial class @this
 {
     /// <summary>The code's types — the bottom, with nothing under it: every type its facts hold, scanned as the list is
     /// made. The types hold no context and no app: a lookup that needs the app's formats takes the caller's context.</summary>
-    internal @this(global::app.origin.code origin) : base(new List<object?>())
+    internal @this() : base(new List<object?>())
     {
         code = new Code();
-        _origin = origin;
         Reader = new reader.code(code);
         Scan();
     }
 
-    /// <summary>An app's types: a layer of its own over the list its <paramref name="origin"/> answers, which it holds
-    /// whole as its first row and reads through — no entry copied, so a type it reaches is that list's own object. What
-    /// it loads is its layer's alone, read from the facts of its own code; what the list it is over loads later is this
-    /// one's too.</summary>
-    internal @this(global::app.origin.@this origin) : base(new List<object?>())
+    /// <summary>An app's types: a layer of its own over <paramref name="under"/>, the list its origin answers, which it
+    /// holds whole as its first row and reads through — no entry copied, so a type it reaches is that list's own object.
+    /// What it loads is its layer's alone, read from the facts of its own code, and a kind it adds to a type below is
+    /// held on its own layer of that type (<see cref="Own"/>); what the list it is over loads later is this one's too.</summary>
+    internal @this(@this under) : base(new List<object?>())
     {
         code = new Code();
-        _origin = origin;
-        var under = origin.type;
         Reader = new reader.layer(under.Reader);
         // the scan is the list under's: this list reads no class of its own until it loads one
         base.Add(under);
     }
-
-    // What the app is made from — asked for a kind on a type below this layer.
-    private readonly global::app.origin.@this _origin;
 
     /// <summary>The type list's own type, <c>{list, type}</c>, asked of itself: it is the maker of types, so it is
     /// born without one and answers from its own entries (one of item's two bootstraps; the root type is the other).</summary>
@@ -340,9 +334,9 @@ public sealed partial class @this
         if (typeof(app.type.node.@this).IsAssignableFrom(type)) return ("node", null);
         // a kind of a family: the family, with the kind whose values are this class (a setting class)
         if (typeof(app.type.item.@this).IsAssignableFrom(type) && FamilyName(type) is { } family)
-            return (family, Items().FirstOrDefault(t => t.Names(family))?.kind[type]?.Name);
+            return (family, Types.FirstOrDefault(t => t.Names(family))?.kind[type]?.Name);
         // An item class is named by its own class above; a raw C# shape by the type that owns it.
-        if (Items().FirstOrDefault(t => t.Owns(type)) is { } owner)
+        if (Types.FirstOrDefault(t => t.Owns(type)) is { } owner)
             return (owner.Name, null);
         if (ContainerFamily(type) is { } fam) return (fam.Family, Face(PlangName(fam.Element)));
         return ("clr", null);
@@ -423,7 +417,7 @@ public sealed partial class @this
         return new property.@this
         {
             Name = char.ToLower(name[0]) + name[1..],
-            Type = new app.type.@this(typeName, Items().FirstOrDefault(t => t.Names(typeName))?.ClrType, kind),
+            Type = new app.type.@this(typeName, Types.FirstOrDefault(t => t.Names(typeName))?.ClrType, kind),
             Arguments = arguments,
             Nullable = optional,
             Owner = owner,

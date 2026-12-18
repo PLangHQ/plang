@@ -40,7 +40,7 @@ public class DebugAttachTests
         foreach (var text in lines)
         {
             var step = new global::app.goal.step.@this(_app.type.list) { Text = text };
-            var read = await new global::app.goal.step.action.formal.Reader(step, _app.module.list).Read(text, ctx);
+            var read = await new global::app.goal.step.action.formal.Reader(step, _app.module).Read(text, ctx);
             steps.Add(Make.Step(text, ((global::app.goal.step.action.list.@this)read.Peek()!).Items().ToArray()));
         }
         var goal = await RealGoalLoad.ViaChannel(_app, Make.Goal(ctx, name, steps.ToArray()));
@@ -71,7 +71,7 @@ public class DebugAttachTests
     {
         var ctx = _app.actor.list.User.Context;
         var step = new global::app.goal.step.@this(_app.type.list) { Text = "variable.set(Name=%s%, Value=1)" };
-        var read = await new global::app.goal.step.action.formal.Reader(step, _app.module.list).Read(step.Text, ctx);
+        var read = await new global::app.goal.step.action.formal.Reader(step, _app.module).Read(step.Text, ctx);
         var sys = await RealGoalLoad.ViaChannel(_app, Make.Goal(ctx, "Sys", "/system/Sys.goal",
             Make.Step(step.Text, ((global::app.goal.step.action.list.@this)read.Peek()!).Items().ToArray())));
         _app.goal.list.Add(sys);

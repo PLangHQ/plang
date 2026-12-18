@@ -3205,6 +3205,7 @@ class app.type.list.this : app.type.item.list.this<app.type.this>
   Kind(System.Type clr) : app.type.kind.this
   Kind(app.type.this type, app.actor.context.this context) : app.type.kind.this
   Mime(System.String mime) : app.type.kind.this
+  Own(System.String name) : app.type.this
   Reader : app.type.reader.this { get; }
   Reserved : System.Collections.Generic.IReadOnlySet<System.String> { get; }
   Sealed : System.Collections.Generic.IReadOnlySet<System.String> { get; }

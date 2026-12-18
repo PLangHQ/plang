@@ -272,17 +272,17 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
 
     // ---- shared types, actions (36–41) ----
 
-    // a sub app that adds an action to a module its maker holds is refused; the maker's module is unchanged
+    // a sub app that adds an action to a module its maker holds adds it to its own layer; the maker's module is unchanged
     [Test]
-    public async Task C_ASubCannotAddAnActionToTheMakersModule()
+    public async Task C_ASubsActionInTheMakersModule_IsItsOwn()
     {
         var maker = Maker();
         var sub = SubOf(maker.actor.list.User);
         var before = maker.module.Named("variable")?.Count ?? -1;
 
-        var refused = Assert.Throws<global::app.error.AppException>(() => sub.module.Register("variable", "evilaction", typeof(object)));
+        sub.module.Register("variable", "evilaction", typeof(object));
 
-        await Assert.That(refused!.Error.Key).IsEqualTo("ModuleShared");
+        await Assert.That(sub.module.Named("variable")?["evilaction"]).IsNotNull();
         await Assert.That(maker.module.Named("variable")?.Count ?? -1).IsEqualTo(before);
         await Assert.That(maker.module.Named("variable")?["evilaction"]).IsNull();
     }
@@ -303,19 +303,19 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
         await Assert.That(maker.module.Named("variable")).IsNotNull();
     }
 
-    // the same refusal as a result when a sub app adds a kind to a type its maker holds
+    // a sub app that adds a kind to a type its maker holds adds it to its own layer; the maker's type is unchanged
     [Test]
-    public async Task C_ASubCannotAddAKindToTheMakersType()
+    public async Task C_ASubsKindOnTheMakersType_IsItsOwn()
     {
         var maker = Maker();
         var sub = SubOf(maker.actor.list.User);
         var text = maker.type.list["text"];
         var kinds = text.kind.Keys.Count();
-        var kind = new global::app.type.kind.@this(new global::app.Attributes.FormatAttribute("evil"), text);
 
-        var refusal = ((global::app.origin.@this)maker.actor.list.User).Hold(kind);
+        sub.type.list.Add([new global::app.type.kind.@this(new global::app.Attributes.FormatAttribute("evil"), sub.type.list.Own("text"))]);
 
-        await Assert.That(refusal?.Key).IsEqualTo("TypesShared");
+        await Assert.That(sub.type.list["text"].kind["evil"]).IsNotNull();
+        await Assert.That(text.kind["evil"]).IsNull();
         await Assert.That(text.kind.Keys.Count()).IsEqualTo(kinds);
     }
 

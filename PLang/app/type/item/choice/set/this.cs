@@ -23,7 +23,7 @@ public abstract class @this : global::app.type.kind.@this
     /// family).</summary>
     public static @this? For(System.Type clr, global::app.type.list.@this types)
     {
-        var choice = types.Items().First(type => type.Names("choice"));
+        var choice = types["choice"];
         return clr.IsEnum ? new member.@this(clr, choice)
              : family.@this.Is(clr) ? new family.@this(clr, choice, types)
              : named.@this.Choices(clr) is { } choices ? new named.@this(clr, choices, choice)

@@ -172,7 +172,7 @@ public sealed class @this
         // A cached step is already built, and a step written in formal is its code: the decider is
         // asked nothing about either.
         if (_step.IsCached || _step.IsFormal) return;
-        _modules = context.App.module.list.Items().ToDictionary(m => m.Name, StringComparer.OrdinalIgnoreCase);
+        _modules = context.App.module.Modules.ToDictionary(m => m.Name, StringComparer.OrdinalIgnoreCase);
         var prefix = Key("");
         foreach (var entry in answer.Entries(context))
         {
@@ -197,7 +197,7 @@ public sealed class @this
         IsUnsure = Unsure(context);
         _listed = await Listing(context);
         Formal = await Prefill(context);
-        Known = await Code(context.App.module.list, context);
+        Known = await Code(context.App.module, context);
     }
 
     // ---------------------------------------------------------------- the answer against the picks
@@ -334,7 +334,7 @@ public sealed class @this
     // The known code, written in formal and read the way an answer is read. A line that doesn't read
     // knows nothing.
     private async Task<global::app.goal.step.action.list.@this> Code(
-        global::app.type.item.list.@this<global::app.module.@this> modules, global::app.actor.context.@this context)
+        global::app.module.@this modules, global::app.actor.context.@this context)
     {
         var certain = _listed.Where(l => l.Mark == listed.Mark.Certain).Select(l => Catalog(l.Name, context))
             .Where(a => a != null).Select(a => a!).ToList();

@@ -298,11 +298,11 @@ public class LibrariesTests : System.IAsyncDisposable
         modulesHost.module.Register("variable", "custom_action", typeof(MockHandler));
         modulesHost.module.Register("exotic", "magic", typeof(MockHandler));
 
-        var names = modulesHost.module.list.Items().Select(m => m.Name).ToList();
+        var names = modulesHost.module.Modules.Select(m => m.Name).ToList();
 
         await Assert.That(names).Contains("variable");
         await Assert.That(names).Contains("exotic");
-        // "variable" should appear only once (flat registry, same key)
+        // "variable" appears once: the app's own layer of it, in the place of the code's
         await Assert.That(names.Count(m => m.Equals("variable", StringComparison.OrdinalIgnoreCase))).IsEqualTo(1);
     }
 

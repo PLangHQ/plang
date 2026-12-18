@@ -54,14 +54,6 @@ internal interface @this
     /// Null when it takes none.</summary>
     System.Threading.Tasks.Task<global::app.data.@this?> Goal(global::app.type.item.path.@this source, global::app.@this app);
 
-    /// <summary>A kind on a type below the app's layer: the code holds it on its own type; an actor refuses it — its
-    /// app's type isn't the sub app's to change. The refusal; null when the kind is held.</summary>
-    global::app.error.@this? Hold(global::app.type.kind.@this kind);
-
-    /// <summary>An action into a module below the app's layer: the code adds it to its own module; an actor refuses
-    /// it.</summary>
-    void Register(global::app.module.@this module, string action, System.Type type);
-
     /// <summary>A module below the app's layer taken out by <paramref name="context"/>: the code takes its own out (for
     /// the sub apps over it too), true or false as it held it; an actor answers its refusal.</summary>
     System.Threading.Tasks.ValueTask<global::app.data.@this<global::app.type.item.@bool.@this>> Remove(global::app.module.@this module, global::app.actor.context.@this context);

@@ -16,7 +16,7 @@ internal sealed class code : @this
     // builds its own path subclass — added as one.
     private global::app.type.list.@this Types()
     {
-        var types = new global::app.type.list.@this(this);
+        var types = new global::app.type.list.@this();
         var path = types[typeof(global::app.type.item.path.@this)];
         types.Add([
             new global::app.type.item.path.scheme.@this("file", path, (raw, context) => global::app.type.item.path.file.@this.Resolve(raw, context)),
@@ -62,14 +62,6 @@ internal sealed class code : @this
 
     public System.Threading.Tasks.Task<global::app.data.@this?> Goal(global::app.type.item.path.@this source, global::app.@this app)
         => System.Threading.Tasks.Task.FromResult<global::app.data.@this?>(null);
-
-    public global::app.error.@this? Hold(global::app.type.kind.@this kind)
-    {
-        type.Put(kind);
-        return null;
-    }
-
-    public void Register(global::app.module.@this module, string action, System.Type type) => module.Add(action, type);
 
     public System.Threading.Tasks.ValueTask<global::app.data.@this<global::app.type.item.@bool.@this>> Remove(global::app.module.@this module, global::app.actor.context.@this context)
         => module.Root.Drop(module, context);

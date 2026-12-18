@@ -519,6 +519,72 @@
         "health": "gate as at 24c1987cf: baseline red + 88's red; plang 324/323/0",
         "notes": "stage 8 traced, not built"
       }
+    },
+    {
+      "id": "3d517fbd-6976-4733-8e83-96afe123c384",
+      "bot": "coder",
+      "timestamp_start": "2026-12-18T10:00:00Z",
+      "timestamp_end": "2026-12-18T14:30:00Z",
+      "intent": "Stage 7 (decisions 70, 74-76): an app owns the kinds and actions it adds, in its own layer of the type or module",
+      "before": {
+        "assumptions": "each app's type list and module registry are already layers; the new piece is a layer per element",
+        "risk": "the locked type list (Own) and walks meeting a layered name twice"
+      },
+      "plan": ".bot/identity/coder/v7/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/list/Registry.cs",
+            "PLang/app/type/list/this.cs",
+            "PLang/app/type/this.cs",
+            "PLang/app/type/kind/empty/this.cs",
+            "PLang/app/type/item/choice/set/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Own makes a layer type in the names; the Types walk resolves through Named; Hold/Holds/_origin go; Guard by Equals"
+        },
+        {
+          "paths": [
+            "PLang/app/module/this.cs",
+            "PLang/app/goal/step/action/formal/reader.cs",
+            "PLang/app/goal/step/list/this.cs",
+            "PLang/app/goal/step/pick/list/this.cs",
+            "PLang/app/module/build/code/Default.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "module _under read-through, Of makes the layer, Named nearest, Modules walk; the formal reader takes the registry"
+        },
+        {
+          "paths": [
+            "PLang/app/origin/this.cs",
+            "PLang/app/origin/code.cs",
+            "PLang/app/actor/this.cs"
+          ],
+          "type": "delete",
+          "category": "code",
+          "confidence": "high",
+          "context": "origin.Hold and origin.Register removed (75); Remove stays"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Runtime/App/SubApp/LayerTests.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "11 layer tests incl. a byte pin and a held-memory pin, each proven red by mutation; golden re-pinned with Own (75)"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "gate green but the baseline Modules red; plang --test 324/323/0 fail, 1 skipped",
+        "notes": "%!app.module.list% shows a module layer and its under: open with the type-list hold"
+      }
     }
   ]
 }

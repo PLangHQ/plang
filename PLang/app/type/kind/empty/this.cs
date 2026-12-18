@@ -65,6 +65,20 @@ public sealed class @this : global::app.type.kind.@this
         _format = format;
     }
 
+    /// <summary>The empty kind of <paramref name="owner"/>, a layer over the type whose empty kind is
+    /// <paramref name="under"/>: the kinds it holds are its own, and one it holds none of by a name is the one under's.</summary>
+    internal @this(global::app.type.@this owner, @this under) : base("")
+    {
+        _owner = owner;
+        _under = under;
+    }
+
+    // The empty kind of the type this one's type is a layer over; null for a type that is no layer.
+    private readonly @this? _under;
+
+    // The type's own format: the one it holds, else the one under's.
+    private global::app.type.kind.@this? Format => _format ?? _under?.Format;
+
     /// <summary>The empty kind is its own kind — ends the <c>kind : type</c> ctor's kind-minting chain
     /// without a new allocation. (Serializers are kept off <c>type.kind</c>, so this self-reference
     /// never loops a walk.)</summary>
@@ -72,43 +86,55 @@ public sealed class @this : global::app.type.kind.@this
 
     protected internal override global::app.type.@this Owner => _owner;
 
-    public override System.Collections.Generic.IReadOnlyList<string> Mime => _format?.Mime ?? [];
-    public override System.Collections.Generic.IReadOnlyList<string> Extension => _format?.Extension ?? [];
-    public override bool Compressible => _format?.Compressible ?? false;
-    public override bool IsText => _format?.IsText ?? false;
+    public override System.Collections.Generic.IReadOnlyList<string> Mime => Format?.Mime ?? [];
+    public override System.Collections.Generic.IReadOnlyList<string> Extension => Format?.Extension ?? [];
+    public override bool Compressible => Format?.Compressible ?? false;
+    public override bool IsText => Format?.IsText ?? false;
 
     /// <summary>The type's own format's view (a .pr's is Store); a type with none crosses to others.</summary>
-    public override global::app.View View => _format?.View ?? base.View;
+    public override global::app.View View => Format?.View ?? base.View;
 
     /// <summary>The type's own format writes it (<c>.pr</c> for goal); a type with none writes nothing.</summary>
     public override System.Threading.Tasks.Task<global::app.data.@this> Encode(System.IO.Stream stream,
         global::app.data.@this data, global::app.actor.context.@this context, global::app.View view,
         System.Text.Encoding? encoding = null, System.Threading.CancellationToken ct = default)
-        => _format != null ? _format.Encode(stream, data, context, view, encoding, ct)
+        => Format is { } format ? format.Encode(stream, data, context, view, encoding, ct)
             : base.Encode(stream, data, context, view, encoding, ct);
 
     /// <summary>The type's own format reads it (<c>.pr</c> for goal); a type with none has its content born lazily.</summary>
     public override System.Threading.Tasks.Task<global::app.data.@this> Decode(byte[] raw,
         global::app.actor.context.@this context, global::app.View view, string name = "",
         System.Threading.CancellationToken ct = default, global::app.type.item.template.kind.@this? template = null, global::app.type.item.path.@this? origin = null)
-        => _format != null ? _format.Decode(raw, context, view, name, ct, template, origin)
+        => Format is { } format ? format.Decode(raw, context, view, name, ct, template, origin)
             : base.Decode(raw, context, view, name, ct, template, origin);
 
     /// <summary>What a value of the type can be in <paramref name="step"/>: its own kind's answer when it has one (a
     /// conversation offers only what can continue one), else the step's variables.</summary>
     public override System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<global::app.type.item.@this>> Offers(global::app.goal.step.@this step)
-        => _format?.Offers(step) ?? base.Offers(step);
+        => Format?.Offers(step) ?? base.Offers(step);
 
     /// <summary>Closed as the type's own kind is (a bool's); a type with none offers an open set.</summary>
-    public override bool IsClosed => _format?.IsClosed ?? false;
+    public override bool IsClosed => Format?.IsClosed ?? false;
 
-    // The kinds this type holds, in the order they came, as an addition last published them.
-    private global::app.type.kind.@this[] Held => _kinds;
+    // The kinds this type holds, in the order they came, as an addition last published them; a layer's then the
+    // under's that none of its own shadows by name.
+    private System.Collections.Generic.IEnumerable<global::app.type.kind.@this> Held
+    {
+        get
+        {
+            var kinds = _kinds;
+            return _under is null ? kinds : kinds.Concat(_under.Held.Where(below => !Shadows(below)));
+        }
+    }
+
+    // Whether a kind this type holds has the name of below, a kind of the type under.
+    private bool Shadows(global::app.type.kind.@this below)
+        => System.Array.Exists(_kinds, kind => string.Equals(kind.Name, below.Name, System.StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Everything this type holds: its own format, if it has one, then its kinds — what a type
     /// object that replaces this one's type takes over.</summary>
     internal System.Collections.Generic.IEnumerable<global::app.type.kind.@this> Kinds
-        => _format is { } format ? Held.Prepend(format) : Held;
+        => Format is { } format ? Held.Prepend(format) : Held;
 
     /// <summary>The type itself when it answers to <paramref name="name"/> (its own MIME or extension), else one
     /// of its kinds that does — by name, alias, MIME or extension; null when none does.</summary>
@@ -117,19 +143,25 @@ public sealed class @this : global::app.type.kind.@this
         get
         {
             if (Names(name)) return this;
-            // as Names reads a key: a key written with its dot is an extension, and only an extension answers it
-            // (`.template` is a file's, never a kind named template); any other as it is, as a MIME without its
-            // parameters, else as an extension
-            // a type that holds no kind answers no key, and makes no table
-            if (_kinds.Length == 0) return null;
-            var semicolon = name.IndexOf(';');
-            // the tables of the kinds as they stand, read once
-            var lookup = Lookup;
-            return name.StartsWith('.') ? lookup.Extensions.GetValueOrDefault(name[1..])
-                   : lookup.Keys.GetValueOrDefault(name)
-                     ?? (semicolon >= 0 ? lookup.Keys.GetValueOrDefault(name[..semicolon].Trim()) : null)
-                     ?? lookup.Extensions.GetValueOrDefault(name);
+            // one of its own, else (a layer) the under's that none of its own shadows by name
+            return Find(name)
+                   ?? (_under?[name] is { } below && !ReferenceEquals(below, _under) && !Shadows(below) ? below : null);
         }
+    }
+
+    // The kind this type holds that answers to name. As Names reads a key: a key written with its dot is an extension,
+    // and only an extension answers it (`.template` is a file's, never a kind named template); any other as it is, as a
+    // MIME without its parameters, else as an extension. Holding no kind, it answers no key and makes no table.
+    private global::app.type.kind.@this? Find(string name)
+    {
+        if (_kinds.Length == 0) return null;
+        var semicolon = name.IndexOf(';');
+        // the tables of the kinds as they stand, read once
+        var lookup = Lookup;
+        return name.StartsWith('.') ? lookup.Extensions.GetValueOrDefault(name[1..])
+               : lookup.Keys.GetValueOrDefault(name)
+                 ?? (semicolon >= 0 ? lookup.Keys.GetValueOrDefault(name[..semicolon].Trim()) : null)
+                 ?? lookup.Extensions.GetValueOrDefault(name);
     }
 
     /// <summary>The kind one of this type's kinds coins for <paramref name="name"/> (a list's element kinds);

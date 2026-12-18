@@ -1,8 +1,8 @@
 namespace PLang.Tests.App.Types;
 
 /// <summary>Every app is made from something, and its lists are a layer over what it is made from: an app made from
-/// the code holds what it loads in its own layer, as a sub app does, and may still change the code under it (the code
-/// was made for it); a sub app may not change its maker's.</summary>
+/// the code holds what it loads in its own layer, as a sub app does — a kind it adds to a type of the code's, or an
+/// action to a module of the code's, in its own layer of that type or module; the code's own are never written.</summary>
 public class OriginTests
 {
     /// <summary>A kind a test adds to a type: born holding the type it is a kind of.</summary>
@@ -24,24 +24,27 @@ public class OriginTests
     }
 
     [Test]
-    public async Task AnAppMadeFromTheCode_AddsAKindToItsCodesType()
+    public async Task AnAppMadeFromTheCode_AddsAKind_InItsOwnLayerOfTheType()
     {
         await using var app = new global::app.@this("/root").Testing();
         var image = app.type.list["image"];
 
-        app.type.list.Add([new ProbeKind(image)]);
+        app.type.list.Add([new ProbeKind(app.type.list.Own("image"))]);
 
-        await Assert.That(image.kind["webpo"]).IsNotNull().Because("the code under an app is its own to change");
+        await Assert.That(app.type.list["image"].kind["webpo"]).IsNotNull();
+        await Assert.That(image.kind["webpo"]).IsNull().Because("the code's type is never written");
     }
 
     [Test]
-    public async Task AnAppMadeFromTheCode_AddsAnActionToABuiltInModule()
+    public async Task AnAppMadeFromTheCode_AddsAnAction_InItsOwnLayerOfTheModule()
     {
         await using var app = new global::app.@this("/root").Testing();
+        var file = app.Module("file");
 
         app.module.Register("file", "probe", typeof(Probe));
 
         await Assert.That(app.Module("file")["probe"]).IsNotNull();
+        await Assert.That(file["probe"]).IsNull().Because("the code's module is never written");
     }
 
     [Test]
@@ -50,7 +53,7 @@ public class OriginTests
         await using var one = new global::app.@this("/one").Testing();
         await using var two = new global::app.@this("/two").Testing();
 
-        one.type.list.Add([new ProbeKind(one.type.list["image"])]);
+        one.type.list.Add([new ProbeKind(one.type.list.Own("image"))]);
 
         await Assert.That(two.type.list["image"]).IsNotSameReferenceAs(one.type.list["image"]).Because("each app's code is its own");
         await Assert.That(two.type.list["image"].kind["webpo"]).IsNull();

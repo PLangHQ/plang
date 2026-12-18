@@ -13,7 +13,7 @@ public class FormalReaderTests : System.IAsyncDisposable
     {
         var goal = FormalWriterTests.Goal(app.actor.list.User.Context);
         step = new global::app.goal.step.@this(app.type.list) { Goal = goal };
-        return new global::app.goal.step.action.formal.Reader(step, app.actor.list.User.Context.App.module.list).Read(formal, app.actor.list.User.Context);
+        return new global::app.goal.step.action.formal.Reader(step, app.actor.list.User.Context.App.module).Read(formal, app.actor.list.User.Context);
     }
 
     private async Task<string> Written(global::app.data.@this read)
@@ -421,7 +421,7 @@ public class FormalReaderTests : System.IAsyncDisposable
         var goal = FormalWriterTests.Goal(app.actor.list.User.Context);
         var step = new global::app.goal.step.@this(app.type.list) { Goal = goal, Line = new() { Number = 12, Indent = 1 } };
 
-        var read = await new global::app.goal.step.action.formal.Reader(step, app.actor.list.User.Context.App.module.list).Read(
+        var read = await new global::app.goal.step.action.formal.Reader(step, app.actor.list.User.Context.App.module).Read(
             "condition.if(Left=%n%, Operator=\"<\", Right=5) { goal.return() }", app.actor.list.User.Context);
 
         await read.IsSuccess();

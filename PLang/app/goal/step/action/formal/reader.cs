@@ -32,11 +32,10 @@ namespace app.goal.step.action.formal;
 public sealed class Reader
 {
     private readonly global::app.goal.step.@this _step;
-    private readonly global::app.type.item.list.@this<global::app.module.@this> _modules;
+    private readonly global::app.module.@this _modules;
 
-    /// <summary>Born with the step it reads for and the modules its actions are picked from
-    /// (<c>app.module.list</c>).</summary>
-    public Reader(global::app.goal.step.@this step, global::app.type.item.list.@this<global::app.module.@this> modules)
+    /// <summary>Born with the step it reads for and the modules its actions are picked from (<c>app.module</c>).</summary>
+    public Reader(global::app.goal.step.@this step, global::app.module.@this modules)
     {
         _step = step;
         _modules = modules;
@@ -85,11 +84,11 @@ public sealed class Reader
         private readonly global::app.goal.step.@this _step;
         private readonly global::app.actor.context.@this _context;
         private readonly int _index;   // the step's index — a body's cursor names the step it is in
-        private readonly global::app.type.item.list.@this<global::app.module.@this> _modules;
+        private readonly global::app.module.@this _modules;
         private int _pos;
 
         public Cursor(string text, global::app.goal.step.@this step, global::app.actor.context.@this context, int index,
-            global::app.type.item.list.@this<global::app.module.@this> modules)
+            global::app.module.@this modules)
         {
             _text = text;
             _step = step;
@@ -211,9 +210,8 @@ public sealed class Reader
             actions.Add(read.Action);
         }
 
-        // The module named, out of the ones this read was handed; null when none answers to it.
-        private global::app.module.@this? Module(string name)
-            => _modules.Items().FirstOrDefault(m => string.Equals(m.Name, name, System.StringComparison.OrdinalIgnoreCase));
+        // The module named, as the modules this read was handed name it; null when none answers to it.
+        private global::app.module.@this? Module(string name) => _modules.Named(name);
 
         // action = module "." name "(" rows ")" [ "{" actions "}" ] — the action, and where it starts
         private async System.Threading.Tasks.Task<(global::app.goal.step.action.@this Action, int At)> Action()

@@ -237,7 +237,7 @@ public class Default : IBuilder
     private async Task<global::app.error.@this?> Route(
         global::app.goal.@this goal, global::app.actor.context.@this context)
     {
-        var modules = context.App.module.list;
+        var modules = context.App.module;
         var steps = goal.Step.Items().ToList();
         for (var s = 0; s < steps.Count; s++)
         {

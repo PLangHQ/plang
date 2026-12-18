@@ -1,8 +1,8 @@
 namespace PLang.Tests.App.Types;
 
 /// <summary>A sub app keeps its parent's type list whole under a layer of its own: a type it reaches is the parent's
-/// own object, what it adds is its own alone, a kind on a type its parent holds is refused naming the type, and what the
-/// parent loads after making it is the sub app's too.</summary>
+/// own object, what it adds is its own alone, a kind on a type its parent holds goes into its own layer of that type, and
+/// what the parent loads after making it is the sub app's too.</summary>
 public class SharedTypeListTests
 {
     /// <summary>A type a test adds to an app.</summary>
@@ -44,20 +44,17 @@ public class SharedTypeListTests
     }
 
     [Test]
-    public async Task AKindOnAParentsType_IsRefused_NamingIt()
+    public async Task AKindOnAParentsType_IsTheSubAppsOwnLayer()
     {
         await using var parent = new global::app.@this("/parent").Testing();
         await using var child = new global::app.@this("/parent/child", parent.actor.list.User).Testing();
-        var image = child.type.list["image"];
+        var image = parent.type.list["image"];
 
-        var refused = await Assert.ThrowsAsync<global::app.error.AppException>(() =>
-        {
-            child.type.list.Add([new ProbeKind(image)]);
-            return Task.CompletedTask;
-        });
+        child.type.list.Add([new ProbeKind(child.type.list.Own("image"))]);
 
-        await Assert.That(refused!.Error.Key).IsEqualTo("TypesShared");
-        await Assert.That(image.kind["webpx"]).IsNull().Because("the parent's entry holds nothing a sub app tried to add");
+        await Assert.That(child.type.list["image"].kind["webpx"]).IsNotNull();
+        await Assert.That(child.type.list["image"]).IsNotSameReferenceAs(image).Because("the child's image is a layer of its own");
+        await Assert.That(image.kind["webpx"]).IsNull().Because("the parent's entry holds nothing a sub app added");
     }
 
     [Test]

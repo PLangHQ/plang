@@ -39,7 +39,7 @@ public class JsonCompareTests
                  })
         {
             var step = new global::app.goal.step.@this(app.type.list) { Text = line };
-            var read = await new global::app.goal.step.action.formal.Reader(step, app.module.list).Read(line, ctx);
+            var read = await new global::app.goal.step.action.formal.Reader(step, app.module).Read(line, ctx);
             await read.IsSuccess();
             steps.Add(Make.Step(line, ((global::app.goal.step.action.list.@this)read.Peek()!).Items().ToArray()));
         }

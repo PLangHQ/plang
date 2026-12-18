@@ -82,12 +82,19 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         property = new(app.type.list[typeof(global::app.type.item.property.list.@this)]);
     }
 
-    internal @this(string name, @this root) : base(root.Type)
+    /// <summary>The module <paramref name="name"/> of the registry <paramref name="root"/> — when the registry it is over
+    /// holds one of that name, <paramref name="under"/>, a layer of its own over it: the actions it adds are its own, and
+    /// one it holds none of by a name is the one under's.</summary>
+    internal @this(string name, @this root, @this? under = null) : base(root.Type)
     {
         Name = name;
         _root = root;
+        _under = under;
         property = new(root.property.Type);
     }
+
+    // The module of the registry under this one's that this module is a layer over; null for a module that is no layer.
+    private readonly @this? _under;
 
     /// <summary>Whether this registry, a layer, holds modules of its own — a module this layer made.</summary>
     internal bool HasOwn => System.Threading.Volatile.Read(ref _own) > 0;
@@ -111,33 +118,37 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// answer is born with the asker's <paramref name="context"/>.</summary>
     public async System.Threading.Tasks.ValueTask<global::app.data.@this<@this>> Get(string name, global::app.actor.context.@this context)
     {
-        foreach (var module in list.Items())
+        foreach (var module in Modules)
             if (await module.Match(name) is { } match) return context.Ok<@this>(match);
         return global::app.data.@this<@this>.FromError(new global::app.error.@this($"no module '{name}'", "NotFound", 404), context);
     }
 
     /// <summary>The module a <c>.pr</c> row names — for the readers, which read a synchronous pass; null when the
-    /// name isn't one of the app's modules.</summary>
+    /// name isn't one of the app's modules. The list holds the registry under first, then this one's own, so the last of
+    /// a name is the nearest: this registry's layer before the one under.</summary>
     internal @this? Named(string name)
-        => list.Items().FirstOrDefault(m => string.Equals(m.Name, name, System.StringComparison.OrdinalIgnoreCase));
+        => list.Items().LastOrDefault(m => string.Equals(m.Name, name, System.StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Registers an action class for per-call instantiation in the module named <paramref name="module"/>
-    /// — the module is made the first time an action names it.</summary>
-    public void Register(string module, string actionName, System.Type type)
+    /// <summary>Every module the app has, each name once, as <see cref="Named"/> answers it: a module this registry holds
+    /// a layer of is its layer, in the place of the one under.</summary>
+    internal IEnumerable<@this> Modules
     {
-        var owner = Of(module);
-        // the same action again is the same answer, whichever registry holds its module
-        if (owner[actionName]?.Class == type) return;
-        owner.Root.Register(owner, actionName, type, Root);
+        get
+        {
+            var named = new Dictionary<string, @this>(System.StringComparer.OrdinalIgnoreCase);
+            foreach (var module in list.Items()) named[module.Name] = module;
+            return named.Values;
+        }
     }
 
-    // An action into one of this registry's modules, asked by `asker`'s registry.
-    private void Register(@this module, string action, System.Type type, @this asker)
+    /// <summary>Registers an action class for per-call instantiation in the module named <paramref name="module"/>
+    /// — in this registry's own module of that name, made the first time an action names it; the module of a registry
+    /// under this one is never written.</summary>
+    public void Register(string module, string actionName, System.Type type)
     {
-        // the fact itself, not a flag: a change to the asker's own rows it holds, one to a row below it is its origin's
-        // to answer
-        if (!ReferenceEquals(this, asker)) asker.App.origin.Register(module, action, type);
-        else module.Add(action, type);
+        // the same action again is the same answer, whichever registry holds its module
+        if (Named(module)?[actionName]?.Class == type) return;
+        Of(module).Add(actionName, type);
     }
 
     /// <summary>Registers every [Action] class under <paramref name="baseNamespace"/> in an assembly — the module is
@@ -157,14 +168,15 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         return count;
     }
 
-    // The module by its name, made and listed when it isn't yet — under the app's module's lock, so parallel
-    // registrations reach one module.
+    // This registry's own module by its name, made and listed when it isn't yet — a layer over the one a registry under
+    // it holds of that name — under the app's module's lock, so parallel registrations reach one module.
     private @this Of(string name)
     {
         lock (Root._registering!)
         {
-            if (Named(name) is { } module) return module;
-            var born = new @this(name, Root);
+            var module = Named(name);
+            if (module is not null && ReferenceEquals(module.Root, Root)) return module;
+            var born = new @this(name, Root, module);
             list.Add(born);
             System.Threading.Interlocked.Increment(ref Root._own);
             return born;
@@ -219,21 +231,25 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     }
 
     /// <summary>An event bound on a module runs for the module and for each of its actions (each http action).</summary>
-    internal override bool Has(global::app.type.item.@this item) => base.Has(item) || _action.Values.Contains(item);
+    internal override bool Has(global::app.type.item.@this item) => base.Has(item) || Actions.Contains(item);
 
     /// <summary>A module stands for each of its actions.</summary>
     internal override bool IsMany => true;
+
+    // The module's actions: its own, then (a layer) those of the module under that none of its own shadows by name.
+    private IEnumerable<global::app.goal.step.action.@this> Actions
+        => _under is null ? _action.Values : _action.Values.Concat(_under.Actions.Where(action => !_action.ContainsKey(action.Name)));
 
     /// <summary>The module's actions as the NATIVE plang list — step actions and clauses alike (the type
     /// IS the role). Filterable by the list module, renderable by templates.</summary>
     [LlmBuilder]
     public global::app.type.item.list.@this Action
-        => new(_action.Values.Select(a => (object?)a).ToList(), App.type.list["list"]);
+        => new(Actions.Select(a => (object?)a).ToList(), App.type.list["list"]);
 
     /// <summary>Select one catalog element by action name — a step action or a clause; the type answers
-    /// the role. Null when the name isn't in this module.</summary>
+    /// the role. Null when the name isn't in this module (nor, for a layer, in the one under).</summary>
     public global::app.goal.step.action.@this? this[string actionName]
-        => _action.TryGetValue(actionName, out var action) ? action : null;
+        => _action.TryGetValue(actionName, out var action) ? action : _under?[actionName];
 
     /// <summary>One step by dot: the module's own members first (<c>.name</c>, <c>.list</c>, <c>.action</c>, …), then
     /// one of its children by name — <c>%!module.file.read%</c> is the catalog action a program binds events on. An
@@ -271,8 +287,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// gave the class; the app's module asks each of its modules. Null when no module holds it.</summary>
     internal global::app.goal.step.action.@this? this[System.Type clr]
         => _root == null
-            ? list.Items().Select(module => module[clr]).FirstOrDefault(action => action != null)
-            : _action.Values.FirstOrDefault(action => action.Class == clr);
+            ? Modules.Select(module => module[clr]).FirstOrDefault(action => action != null)
+            : Actions.FirstOrDefault(action => action.Class == clr);
 
     /// <summary>The class that runs one of this module's actions — its catalog action's.</summary>
     internal System.Type? Handler(string actionName) => this[actionName]?.Class;
@@ -283,16 +299,16 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             ? (ICodeGenerated)System.Activator.CreateInstance(clr, context)!
             : null;
 
-    internal bool Contains(string actionName) => _action.ContainsKey(actionName);
+    internal bool Contains(string actionName) => this[actionName] is not null;
 
-    /// <summary>The names this module answers to — its own keys.</summary>
-    internal IEnumerable<string> ActionNames => _action.Keys;
+    /// <summary>The names this module answers to — its actions' names.</summary>
+    internal IEnumerable<string> ActionNames => Actions.Select(action => action.Name);
 
-    internal int Count => _action.Count;
+    internal int Count => Actions.Count();
 
-    /// <summary>Sheds every action this module owns. Unregistering a module must be authoritative
-    /// even for code already holding the element (a revoked DLL's actions must stop resolving), and
-    /// only the module can empty itself.</summary>
+    /// <summary>Sheds every action this module owns — a layer its own, never the ones under it. Unregistering a module
+    /// must be authoritative even for code already holding the element (a revoked DLL's actions must stop resolving),
+    /// and only the module can empty itself.</summary>
     internal void Clear() => _action.Clear();
 
     /// <summary>Where the modules' teaching markdown lives — <c>/system/modules</c>, resolved through

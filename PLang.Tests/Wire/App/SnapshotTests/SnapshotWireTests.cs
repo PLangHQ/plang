@@ -229,7 +229,7 @@ public class SnapshotWireTests
         var goal = new Goal(app.type.list) { Name = "G", Path = global::app.type.item.path.@this.Resolve("/G.goal", context) };
         var step = new Step(app.type.list) { Goal = goal, List = goal.Step, Index = 0, Text = "set %a% = one, on error ignore, set %after% = %!data%" };
         // the step's line read as the builder reads one: a clause belongs to the action before it
-        var read = await new global::app.goal.step.action.formal.Reader(step, app.module.list).Read(
+        var read = await new global::app.goal.step.action.formal.Reader(step, app.module).Read(
             "variable.set(Name=%a%, Value=\"one\"); on.error(Ignore=true); variable.set(Name=%after%, Value=%!data%)", context);
         await read.IsSuccess();
         foreach (var action in ((global::app.goal.step.action.list.@this)read.Peek()).Items()) step.Code.Add(action);

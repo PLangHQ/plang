@@ -99,7 +99,7 @@ public class PickOptionTests : System.IAsyncDisposable
         var step = Step("set default %flag% = true");
 
         var offers = await Formal(await _app.Module("variable")["set"]!["Default"]!.Type.Offers(step));
-        var read = await new global::app.goal.step.action.formal.Reader(step, _app.module.list)
+        var read = await new global::app.goal.step.action.formal.Reader(step, _app.module)
             .Read("variable.set(Name=%flag%, Value=true, Default=true)", Ctx);
 
         await Assert.That(offers).IsEquivalentTo(new[] { "true", "false" });
@@ -127,7 +127,7 @@ public class PickOptionTests : System.IAsyncDisposable
             ("s0_@option.variable.set.Type", Choice("path"))), [], Ctx);
 
         await Assert.That(set.Pick.Formal!).Contains("Type=\"path\"");
-        var read = await new global::app.goal.step.action.formal.Reader(set, _app.module.list)
+        var read = await new global::app.goal.step.action.formal.Reader(set, _app.module)
             .Read(set.Pick.Formal!.Replace("Name, Value", "Name=%p%, Value=\"a.txt\""), Ctx);
         await read.IsSuccess();
     }
@@ -155,7 +155,7 @@ public class PickOptionTests : System.IAsyncDisposable
             var step = Step(text);
             await step.Pick.Take(Answer(actions.Select(a => ($"s0_{a}", (object)Yes(0.99))).ToArray()), [], Ctx);
             await step.Pick.Take(Answer(options), [], Ctx);
-            var read = await new global::app.goal.step.action.formal.Reader(step, _app.module.list).Read(formal, Ctx);
+            var read = await new global::app.goal.step.action.formal.Reader(step, _app.module).Read(formal, Ctx);
             await read.IsSuccess();
             return (await step.Pick.Agree((global::app.goal.step.action.list.@this)read.Peek()!, Ctx)).Refused;
         }
@@ -192,7 +192,7 @@ public class PickOptionTests : System.IAsyncDisposable
     {
         var step = Step("call Show with the file at 'x.txt'");
         await step.Pick.Take(Answer(("s0_goal.call", Yes(0.93)), ("s0_file.read", Yes(0.81))), [], Ctx);
-        var reader = new global::app.goal.step.action.formal.Reader(step, _app.module.list);
+        var reader = new global::app.goal.step.action.formal.Reader(step, _app.module);
 
         var named = await reader.Read("""goal.call(Name="Show", Path="x.txt")""", Ctx);
         var plain = await reader.Read("""goal.call(Name="Show", Window="w")""", Ctx);
@@ -225,7 +225,7 @@ public class PickOptionTests : System.IAsyncDisposable
 
         // an answer for the capture's Type, had one come back, holds nothing: the Type-less capture is agreed
         await capture.Pick.Take(Answer(("s0_@option.variable.set.Type", Choice("number"))), [], Ctx);
-        var read = await new global::app.goal.step.action.formal.Reader(capture, _app.module.list)
+        var read = await new global::app.goal.step.action.formal.Reader(capture, _app.module)
             .Read("""math.random(Min=1, Max=100); variable.set(Name=%rand%, Value=%!data%)""", Ctx);
         await read.IsSuccess();
         var refused = (await capture.Pick.Agree((global::app.goal.step.action.list.@this)read.Peek()!, Ctx)).Refused;
@@ -233,7 +233,7 @@ public class PickOptionTests : System.IAsyncDisposable
 
         // a set's own Type, answered, is held: left out, it is refused
         await set.Pick.Take(Answer(("s0_@option.variable.set.Type", Choice("number"))), [], Ctx);
-        var typeless = await new global::app.goal.step.action.formal.Reader(set, _app.module.list)
+        var typeless = await new global::app.goal.step.action.formal.Reader(set, _app.module)
             .Read("""variable.set(Name=%x%, Value="5")""", Ctx);
         await typeless.IsSuccess();
         var held = (await set.Pick.Agree((global::app.goal.step.action.list.@this)typeless.Peek()!, Ctx)).Refused;

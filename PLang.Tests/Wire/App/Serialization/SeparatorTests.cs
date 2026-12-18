@@ -57,7 +57,7 @@ public class SeparatorTests
         var context = os.actor.list.User.Context;
         var goal = global::app.goal.@this.Parse("Start\n- split %x%\n",
             global::app.type.item.path.@this.Resolve("/Start.goal", context), context)!;
-        var read = await new global::app.goal.step.action.formal.Reader(goal.Step[0], context.App.module.list)
+        var read = await new global::app.goal.step.action.formal.Reader(goal.Step[0], context.App.module)
             .Read($"list.split(Value=%x%, Separator={separator})", context);
         await read.IsSuccess();
         goal.Step[0].Code = (global::app.goal.step.action.list.@this)read.Peek()!;

@@ -33,7 +33,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     item.IList<@this, list.@this>
 {
     /// <summary>The types' list — the app's types, with the lookups by other keys.</summary>
-    public static list.@this List(global::app.@this app) => new(app.origin);
+    public static list.@this List(global::app.@this app) => new(app.origin.type);
 
     /// <summary>Writes the type's identity — <c>{name, kind?, strict?, template?}</c>: what a type is written as in json
     /// and plang (a Data's and a property row's type slot, a type held as a value). A nested kind is written as its own
@@ -863,6 +863,12 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
         Internal = facts.Internal;
         if (_list != null) _offer = facts.Offer;
     }
+
+    /// <summary>The type <paramref name="types"/> holds as its own over <paramref name="under"/>, a type of a list below
+    /// it: the same name and class, its facts read through <paramref name="types"/>, its kinds its own, a kind it holds
+    /// none of read through to the one under.</summary>
+    internal @this(@this under, list.@this types) : this(under.Name, under.ClrType!, types)
+        => _kind = new global::app.type.kind.empty.@this(this, (global::app.type.kind.empty.@this)under.kind);
 
     // The list this type is in — its facts name their property types through it; null for a type that is its
     // identity alone.

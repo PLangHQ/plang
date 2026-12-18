@@ -217,16 +217,6 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     async Task<global::app.data.@this?> global::app.origin.@this.Goal(global::app.type.item.path.@this source, global::app.@this app)
         => app.HasCode || !app.filesystem.root.Equals(App.filesystem.root) ? null : await App.goal.list.Load(source);
 
-    // a type of its app is not a sub app's to change, until sub apps own their code
-    global::app.error.@this? global::app.origin.@this.Hold(global::app.type.kind.@this kind)
-        => new($"'{kind.Name}' is a kind of {kind.Owner?.Name}, which this app shares with the app that made it: a sub app "
-            + $"can't add a kind to {kind.Owner?.Name} yet", "TypesShared", 400);
-
-    // a module of its app is not a sub app's to change, until sub apps own their code
-    void global::app.origin.@this.Register(global::app.module.@this module, string action, System.Type type)
-        => throw new global::app.error.AppException(new global::app.error.@this($"the module '{module.Name}' is shared with the "
-            + $"app that made this one: a sub app adds its own modules, not actions to '{module.Name}'", "ModuleShared", 400));
-
     System.Threading.Tasks.ValueTask<global::app.data.@this<global::app.type.item.@bool.@this>> global::app.origin.@this.Remove(global::app.module.@this module, global::app.actor.context.@this context)
         => new(context.Error<global::app.type.item.@bool.@this>(new global::app.error.@this($"the module '{module.Name}' is shared with the "
             + $"app that made this one: a sub app takes out only its own modules", "ModuleShared", 400)));

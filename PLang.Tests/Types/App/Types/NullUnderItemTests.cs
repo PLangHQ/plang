@@ -33,7 +33,7 @@ public class NullUnderItemTests
         var ctx = app.actor.list.User.Context;
         const string line = "variable.set(Name=%x%, Value=null)";
         var step = new global::app.goal.step.@this(app.type.list) { Text = line };
-        var read = await new global::app.goal.step.action.formal.Reader(step, app.module.list).Read(line, ctx);
+        var read = await new global::app.goal.step.action.formal.Reader(step, app.module).Read(line, ctx);
         await read.IsSuccess();
         var goal = await RealGoalLoad.ViaChannel(app, Make.Goal(ctx, "Start",
             Make.Step(line, ((global::app.goal.step.action.list.@this)read.Peek()!).Items().ToArray())));

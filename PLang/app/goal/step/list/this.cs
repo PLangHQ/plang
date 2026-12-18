@@ -155,7 +155,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
         // Each open step's line, read.
         var read = new Dictionary<int, global::app.goal.step.action.list.@this>();
         // The modules every line is read against.
-        var modules = context.App.module.list;
+        var modules = context.App.module;
         for (int i = 0; i < CountRaw; i++)
         {
             var step = this[i];
@@ -186,8 +186,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
             {
                 Refuse(i, new global::app.error.@this($"does not parse, in: [{i}] {line.Trim()}", "StepUnread", 400) { list = [formal.Error!] });
                 var named = Named.Matches(line).Select(m => (m.Groups[1].Value, m.Groups[2].Value))
-                    .Where(a => modules.Items().Any(m => string.Equals(m.Name, a.Item1, System.StringComparison.OrdinalIgnoreCase)
-                        && m[a.Item2] != null))
+                    .Where(a => modules.Named(a.Item1)?[a.Item2] != null)
                     .Select(a => $"{a.Item1}.{a.Item2}");
                 foreach (var why in step.Pick.Unlisted(named)) Refuse(i, new global::app.error.@this(why, "ActionUnlisted", 400));
                 continue;

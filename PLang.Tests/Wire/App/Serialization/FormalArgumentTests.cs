@@ -26,7 +26,7 @@ public class FormalArgumentTests : System.IAsyncDisposable
         var goal = FormalWriterTests.Goal(Ctx);
         var step = new global::app.goal.step.@this(app.type.list) { Goal = goal };
 
-        var read = await new global::app.goal.step.action.formal.Reader(step, app.module.list)
+        var read = await new global::app.goal.step.action.formal.Reader(step, app.module)
             .Read("goal.call(Name: goal = \"Send\", Parameter: list = [{to: item = %user.email%}, {subject: text = \"Hi\"}])", Ctx);
 
         await read.IsSuccess();
@@ -55,7 +55,7 @@ public class FormalArgumentTests : System.IAsyncDisposable
     {
         var step = new global::app.goal.step.@this(app.type.list) { Goal = FormalWriterTests.Goal(Ctx) };
 
-        var read = await new global::app.goal.step.action.formal.Reader(step, app.module.list)
+        var read = await new global::app.goal.step.action.formal.Reader(step, app.module)
             .Read($"llm.query(Message=\"hi\", Tool={tools})", Ctx);
 
         await read.IsSuccess();
@@ -74,7 +74,7 @@ public class FormalArgumentTests : System.IAsyncDisposable
     {
         var step = new global::app.goal.step.@this(app.type.list) { Goal = FormalWriterTests.Goal(Ctx) };
 
-        var read = await new global::app.goal.step.action.formal.Reader(step, app.module.list)
+        var read = await new global::app.goal.step.action.formal.Reader(step, app.module)
             .Read($"llm.query(Message=\"hi\", Tool={tools})", Ctx);
 
         await read.IsSuccess();
