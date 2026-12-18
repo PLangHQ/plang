@@ -10,7 +10,7 @@ Read whole: `module/identity/setting/this.cs`, `module/identity/code/Default.cs:
 
 ## Findings
 
-1. **Late stamp** (an OBP violation, Ingi 2026-12-18): `Rename` clones and then sets the name (`setting/this.cs:83-84`, `renamed.Name = name`), the same shape 96 just removed from `%MyIdentity%`. The identity makes its renamed copy itself, born with the name. Was in the old `Default.cs:197-198`; boy scout. Blocking.
+1. **Late stamp** (an OBP violation, Ingi 2026-12-18): `Rename` clones and then sets the name (`setting/this.cs:83-84`, `renamed.Name = name`), the same shape 96 just removed from `%MyIdentity%`. The identity makes its renamed copy itself, born with the name. Was in the old `Default.cs:197-198`; boy scout. Blocking. **Withdrawn (Ingi): "cloning it then setting its name is the correct way… they are readonly basically, like immutable variable": a copy that changes itself before it is handed on, the setting's own shape.**
 2. **Split lifecycle, what is left of it:** the five actions each still write the same steps inside `Change`: read the setting, `(setting.@this)now!.Copy()` (the cast six times), `next.Get(name)`, the change, `System.Setting.Save(next)`, `From(saved)` (`Default.cs:52-63, 85-94, 112-120, 140-149, 172-179`). Only the change differs. One door on the code could take the change and do the rest: the action hands it what to do to the copy. Not blocking; for the coder's view.
 3. Nit: SetDefault's `ArchivedIdentity` answer is made in `Default.cs:128`, where the setting already answers `Missing` and `Duplicate`.
 
