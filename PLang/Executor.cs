@@ -42,8 +42,6 @@ namespace PLang
 			var app = new global::app.@this(startupDirectory, wiring: global::app.Wiring.none);
 			global::app.@this.WireDefaultConsoleChannels(app.actor.list.System);
 			global::app.@this.WireDefaultConsoleChannels(app.actor.list.User);
-			// a local start: the user acts for the app itself, its identity by reference, asked at each use
-			app.actor.list.User.Identity = app.actor.list.System.Identity;
 
 			// the run's answer when it doesn't start: the app made for it let go, the error the answer
 			async Task<(global::app.@this? Engine, global::app.data.@this? Error)> Refused(global::app.data.@this error)

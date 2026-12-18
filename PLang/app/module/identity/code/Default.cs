@@ -193,8 +193,10 @@ public sealed class Default : IIdentity
             var archived = Archived(now!, context);
             if ((Find(rows, oldName) ?? Find(archived, oldName)) is not { } row)
                 return context.Error<Identity>(new ActionError($"Identity '{oldName}' not found", "NotFound", 404));
-            // a renamed identity, in the row's place: the one the served rows hold keeps its name until the save holds
-            var renamed = new Identity(newName, context.App.type.list[typeof(Identity)]) { PublicKey = row.PublicKey, Created = row.Created, Secret = row.Secret };
+            // a renamed identity, in the row's place: the identity's own copy, so the one the served rows hold keeps its
+            // name until the save holds
+            var renamed = (Identity)row.Clone();
+            renamed.Name = newName;
             var list = rows.Contains(row) ? rows : archived;
             list[list.IndexOf(row)] = renamed;
             var saveResult = await Store(context, now!, rows, archived);
@@ -219,9 +221,10 @@ public sealed class Default : IIdentity
             "ExportWaitsForCriticalActions", 403)));
 
     /// <summary>The identity the app signs as: the first in use in the store of the folder the app sits on; with none, one
-    /// made now and saved, its row signed by itself.</summary>
-    async Task<data.@this<Identity>> IIdentity.Default(global::app.actor.context.@this context)
+    /// made now and saved, its row signed by itself. Asked as the app's System, whoever asks.</summary>
+    async Task<data.@this<Identity>> IIdentity.Default(global::app.actor.context.@this asker)
     {
+        var context = asker.App.actor.list.System.Context;
         // what is there answers at once, nothing made
         if (await First(context) is { } first) return first;
 
@@ -345,12 +348,11 @@ public sealed class Default : IIdentity
         if (keyErr != null)
             return context.Error<Identity>(keyErr);
 
-        var now = await (await context.Variable.Get("NowUtc")).Clr<DateTimeOffset>(default);
         var identity = new Identity(name, new global::app.type.item.text.@this(keys!.PrivateKey,
             app.type.list[typeof(global::app.type.item.text.@this)]), app.type.list[typeof(Identity)])
         {
             PublicKey = keys.PublicKey,
-            Created = now
+            Created = await (await context.Variable.Get("NowUtc")).Value<global::app.type.item.datetime.@this>()
         };
         return context.Ok<Identity>(identity);
     }

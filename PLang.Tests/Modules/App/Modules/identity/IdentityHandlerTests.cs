@@ -321,7 +321,7 @@ public class IdentityHandlerTests
         await Assert.That(identity.Secret).IsNotNull();
         await Assert.That(await FirstName()).IsEqualTo("full");
         await Assert.That(await IsArchived("full")).IsFalse();
-        await Assert.That(identity.Created).IsNotEqualTo(default(DateTimeOffset));
+        await Assert.That(identity.Created).IsNotNull();
     }
 
     // --- getAll ---
@@ -614,7 +614,7 @@ public class IdentityHandlerTests
         await handler.Start();
 
         // %MyIdentity%, the same reference, answers the renamed default
-        var myIdentity = await _app.actor.list.System.Identity!.Identity(Ctx);
+        var myIdentity = (global::app.module.identity.Identity)(await _app.actor.list.System.Identity(Ctx)).Peek()!;
         await Assert.That(myIdentity.Name).IsEqualTo("renamed");
     }
 
@@ -662,7 +662,7 @@ public class IdentityHandlerTests
         await getOther.Start();
 
         // %MyIdentity% should still be the default, not "other"
-        var myIdentity = await _app.actor.list.System.Identity!.Identity(Ctx);
+        var myIdentity = (global::app.module.identity.Identity)(await _app.actor.list.System.Identity(Ctx)).Peek()!;
         await Assert.That(myIdentity.Name).IsEqualTo("main");
     }
 

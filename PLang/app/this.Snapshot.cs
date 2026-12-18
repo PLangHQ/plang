@@ -27,14 +27,8 @@ public sealed partial class @this
         // signed through the signer itself, so the view it names (the snapshot's, which no step gives) is the one it hashes in
         var (signer, missing) = Code.Get<global::app.module.signing.code.ISigning>();
         if (signer == null) return global::app.data.@this<snapshot.@this>.FromError(missing!, context);
-        // as the identity the app signs as now, the identity code's answer
-        var (identities, unknown) = Code.Get<global::app.module.identity.code.IIdentity>();
-        if (identities == null) return global::app.data.@this<snapshot.@this>.FromError(unknown!, context);
-        var identity = await identities.Default(actor.list.System.Context);
-        if (identity.Peek() is not global::app.module.identity.Identity mine)
-            return global::app.data.@this<snapshot.@this>.FromError(identity.Error!, context);
-        var signed = await signer.Sign(new global::app.module.signing.sign(context) { Data = wire, View = global::app.View.Snapshot },
-            mine);
+        // as the identity the app signs as now, which the signer works out
+        var signed = await signer.Sign(new global::app.module.signing.sign(context) { Data = wire, View = global::app.View.Snapshot });
         // a snapshot is never unsigned: a sign that failed says why, whole; one that answered with no signature is the
         // signer's fault, named so
         if (!signed.Success) return global::app.data.@this<snapshot.@this>.From(signed);

@@ -40,8 +40,6 @@ public class MyIdentityResolverTests
 
         var identity = (await data!.Value()) as Identity;
         await Assert.That(identity).IsNotNull();
-        // the System holds the app's identity by reference; its value is the identity the identity code answers
-        await Assert.That(_app.actor.list.System.Identity).IsTypeOf<global::app.module.identity.Self>();
         await Assert.That(identity!.Name).IsEqualTo("default");
     }
 

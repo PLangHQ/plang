@@ -36,6 +36,7 @@ public interface IIdentity : ICode
     /// <summary>Exports the full identity including sensitive fields.</summary>
     Task<data.@this<Identity>> Export(Export action);
 
-    /// <summary>The identity the app signs as: the first in use, made on a first run.</summary>
-    Task<data.@this<Identity>> Default(global::app.actor.context.@this context);
+    /// <summary>The identity the app signs as: the first in use, made on a first run. Asked as the app's System, whoever
+    /// asks (<paramref name="asker"/> names the app).</summary>
+    Task<data.@this<Identity>> Default(global::app.actor.context.@this asker);
 }

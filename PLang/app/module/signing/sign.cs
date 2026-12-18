@@ -25,16 +25,13 @@ public partial class sign : IContext
     /// others (Out).</summary>
     internal global::app.View? View { get; init; }
 
+    /// <summary>Who signs — handed by C# that knows it (a setting with a signer of its own: the identities' row); no step
+    /// gives it. None: the app's identity, its System's.</summary>
+    internal global::app.module.identity.Identity? Identity { get; init; }
+
     [Code]
     public partial ISigning Signer { get; }
 
-    /// <summary>Signs as the identity the app signs as now, the identity code's answer, whole.</summary>
-    public async Task<data.@this> Start()
-    {
-        var (identities, missing) = Context.App.Code.Get<global::app.module.identity.code.IIdentity>();
-        if (identities == null) return Context.Error(missing!);
-        var identity = await identities.Default(Context.App.actor.list.System.Context);
-        if (identity.Peek() is not global::app.module.identity.Identity signer) return identity;
-        return await Signer.Sign(this, signer);
-    }
+    /// <summary>Signs as the identity the app signs as now.</summary>
+    public async Task<data.@this> Start() => await Signer.Sign(this);
 }

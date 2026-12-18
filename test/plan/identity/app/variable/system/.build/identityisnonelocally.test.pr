@@ -1,12 +1,61 @@
 {
   "name": "Start",
-  "comment": "In a local run the user acts for the app itself: %Identity% is %MyIdentity%, and the same identity read twice is the\nsame identity.",
+  "comment": "In a local run the user acts for nobody: %Identity% is none, so `if %Identity% is %MyIdentity%` is false; and\n%MyIdentity% read twice is the same identity.",
   "step": [
     {
       "index": 0,
-      "text": "if %Identity% is %MyIdentity%, call Same",
+      "text": "set %same% = false",
       "line": {
         "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%same%",
+              "variable": [
+                {
+                  "text": "%same%",
+                  "code": [
+                    {
+                      "variable": "same"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "if %Identity% is %MyIdentity%, call Same",
+      "line": {
+        "number": 5,
         "indent": 0
       },
       "code": [
@@ -64,7 +113,7 @@
               "index": 0,
               "text": "goal.call(Name=\"Same\")",
               "line": {
-                "number": 4,
+                "number": 5,
                 "indent": 0
               },
               "code": [
@@ -88,16 +137,16 @@
       ]
     },
     {
-      "index": 1,
-      "text": "assert %same% is true, \"a local run's user acts for the app: %Identity% is %MyIdentity%\"",
+      "index": 2,
+      "text": "assert %same% is false, \"a local run's user acts for nobody: %Identity% is not %MyIdentity%\"",
       "line": {
-        "number": 5,
+        "number": 6,
         "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "isFalse",
           "property": [
             {
               "name": "Value",
@@ -123,7 +172,7 @@
                 "name": "text",
                 "template": "plang"
               },
-              "value": "a local run's user acts for the app: %Identity% is %MyIdentity%",
+              "value": "a local run's user acts for nobody: %Identity% is not %MyIdentity%",
               "variable": [
                 {
                   "text": "%Identity%",
@@ -148,10 +197,10 @@
       ]
     },
     {
-      "index": 2,
+      "index": 3,
       "text": "set %first% = %MyIdentity%",
       "line": {
-        "number": 6,
+        "number": 7,
         "indent": 0
       },
       "code": [
@@ -208,10 +257,10 @@
       ]
     },
     {
-      "index": 3,
+      "index": 4,
       "text": "set %second% = %MyIdentity%",
       "line": {
-        "number": 7,
+        "number": 8,
         "indent": 0
       },
       "code": [
@@ -268,10 +317,10 @@
       ]
     },
     {
-      "index": 4,
+      "index": 5,
       "text": "assert %first% equals %second%, \"the same identity read twice is the same identity\"",
       "line": {
-        "number": 8,
+        "number": 9,
         "indent": 0
       },
       "code": [
@@ -335,7 +384,7 @@
           "index": 0,
           "text": "set %same% = true",
           "line": {
-            "number": 11,
+            "number": 12,
             "indent": 0
           },
           "code": [
@@ -386,6 +435,6 @@
     }
   ],
   "visibility": "Public",
-  "file": "IdentityIsMyIdentityLocally.test.goal",
-  "hash": "86b636b3e3c2aa1e2e114bb99d31f78d29c96bf6ce8dadafa2da19219a791b24"
+  "file": "IdentityIsNoneLocally.test.goal",
+  "hash": "e99c2563e0e07d368534109018213063ce084b490f7114777dfb85dec5ead0c2"
 }

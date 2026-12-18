@@ -430,7 +430,7 @@ public class NamedProviderRegistryTests
         public MockSigningProvider(string name) { Name = name; }
 
         public (KeyPair? keys, global::app.error.@this? error) GenerateKeyPair() => (new KeyPair("mockPub", "mockPriv"), null);
-        public Task<global::app.data.@this> Sign(sign action, global::app.module.identity.Identity identity) => Task.FromResult(action.Context.Ok());
+        public Task<global::app.data.@this> Sign(sign action) => Task.FromResult(action.Context.Ok());
         public Task<global::app.data.@this<global::app.type.item.@bool.@this>> Verify(verify action) => Task.FromResult(action.Context.Ok<global::app.type.item.@bool.@this>(true));
     }
 

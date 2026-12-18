@@ -81,21 +81,20 @@ public class IdentityAnswersForItselfTests
         finally { System.IO.Directory.Delete(root, recursive: true); }
     }
 
-    // in a local start the User acts for the app, the same identity: %Identity% is %MyIdentity%, and the same identity
-    // read twice is the same identity
-    [Test] public async Task ALocalStartsUser_ActsForTheApp_TheSameIdentity()
+    // in a local start the User acts for nobody: %Identity% is none, so `if %Identity% is %MyIdentity%` is false; and
+    // %MyIdentity% read twice is the same identity
+    [Test] public async Task ALocalStartsUser_ActsForNone_AndMyIdentityReadTwiceIsTheSame()
     {
         var root = Folder();
         try
         {
             await using var app = new global::app.@this(root).Testing().Consenting();
-            app.actor.list.User.Identity = app.actor.list.System.Identity;
             var context = app.actor.list.User.Context;
 
+            var identity = await (await context.Variable.Get("Identity")).Value();
+            await Assert.That(identity is null or global::app.type.item.@null.@this).IsTrue();
             // as `==` compares them: the values held, the identity driving
-            var identity = (await (await context.Variable.Get("Identity")).Held())!;
             var mine = (await (await context.Variable.Get("MyIdentity")).Held())!;
-            await Assert.That(await identity.Compare(mine, context)).IsEqualTo(global::app.data.Comparison.Equal);
             var again = (await (await context.Variable.Get("MyIdentity")).Held())!;
             await Assert.That(await mine.Compare(again, context)).IsEqualTo(global::app.data.Comparison.Equal);
         }
@@ -204,18 +203,15 @@ public class IdentityAnswersForItselfTests
         finally { System.IO.Directory.Delete(root, recursive: true); }
     }
 
-    // after `set default identity`, %MyIdentity% and a local run's %Identity% are the new one at once, and so is a
-    // variable set from %MyIdentity% before; a signature made before keeps the identity that signed it
-    [Test] public async Task SetDefault_IsSeenAtOnce_ByEveryReference_AndASignatureKeepsItsSigner()
+    // after `set default identity`, the next read of %MyIdentity% is the new one; a variable set from %MyIdentity% before
+    // holds the identity it was, as content; a signature made before keeps the identity that signed it
+    [Test] public async Task SetDefault_TheNextReadIsTheNewOne_AVariableSetBeforeHoldsTheOld_AndASignatureKeepsItsSigner()
     {
         var root = Folder();
         try
         {
             await using var app = new global::app.@this(root).Consenting();
-            var user = app.actor.list.User;
-            // a local start: the User acts for the app
-            user.Identity = app.actor.list.System.Identity;
-            var context = user.Context;
+            var context = app.actor.list.User.Context;
             async Task<global::app.data.@this> Run(string line) => await (await context.Action(line)).Start(context);
             async Task<string> Name(string variable) => (await (await context.Variable.Get(variable)).Get("name"))!.Peek()!.ToString()!;
 
@@ -232,10 +228,43 @@ public class IdentityAnswersForItselfTests
             await (await Run("identity.setDefault(Name=\"second\")")).IsSuccess();
 
             await Assert.That(await Name("MyIdentity")).IsEqualTo("second");
-            await Assert.That(await Name("Identity")).IsEqualTo("second");
-            await Assert.That(await Name("me")).IsEqualTo("second");
+            await Assert.That(await Name("me")).IsEqualTo("first");
             // the signature made before names the identity that signed it
             await Assert.That(signed.Signature!.Identity.ToString()).IsEqualTo(first.PublicKey);
+        }
+        finally { System.IO.Directory.Delete(root, recursive: true); }
+    }
+
+    // a signed %MyIdentity% holds the identity it was at signing: a signed %MyIdentity%, a signed %me% set from it and a
+    // signed %Now% each verify after `set default identity`; %MyIdentity% then answers the second, %me% still the first
+    [Test] public async Task ASignedMyIdentity_HoldsTheIdentityAtSigning_AndVerifies_AfterSetDefault()
+    {
+        var root = Folder();
+        try
+        {
+            await using var app = new global::app.@this(root).Consenting();
+            var context = app.actor.list.User.Context;
+            async Task<global::app.data.@this> Run(string line) => await (await context.Action(line)).Start(context);
+            async Task<string> Name(string variable) => (await (await context.Variable.Get(variable)).Get("name"))!.Peek()!.ToString()!;
+
+            await (await Run("identity.create(Name=\"first\")")).IsSuccess();
+            await (await Run("identity.create(Name=\"second\")")).IsSuccess();
+            await (await Run("variable.set(Name=%me%, Value=%MyIdentity%)")).IsSuccess();
+            foreach (var (variable, signed) in new[] { ("MyIdentity", "a"), ("me", "b"), ("Now", "c") })
+            {
+                var made = await Run($"signing.sign(Data=%{variable}%)");
+                await made.IsSuccess();
+                await context.Variable.Set(signed, made);
+            }
+
+            await (await Run("identity.setDefault(Name=\"second\")")).IsSuccess();
+
+            var failed = new List<string>();
+            foreach (var signed in new[] { "a", "b", "c" })
+                if (!(await Run($"signing.verify(Data=%{signed}%)")).Success) failed.Add(signed);
+            await Assert.That(failed).IsEmpty();
+            await Assert.That(await Name("MyIdentity")).IsEqualTo("second");
+            await Assert.That(await Name("me")).IsEqualTo("first");
         }
         finally { System.IO.Directory.Delete(root, recursive: true); }
     }
@@ -264,18 +293,21 @@ public class IdentityAnswersForItselfTests
 
             // the next run reads the rows alice signed as the app's
             await using var next = new global::app.@this(root).Consenting();
-            await Assert.That((await next.Identity()).Name).IsEqualTo("alice");
+            var read = await next.Identity();
+            await Assert.That(read.Name).IsEqualTo("alice");
+            // the identity reads itself back by its tags, whole: its created time and its private key too
+            await Assert.That(read.Created).IsNotNull();
+            await Assert.That(read.Secret).IsNotNull();
         }
         finally { System.IO.Directory.Delete(root, recursive: true); }
     }
 
-    // %MyIdentity% holds nothing: writing it, reading %MyIdentity.publicKey% and comparing it each ask the identity code,
-    // and nothing holds an actor or blocks on async
-    [Test] public async Task MyIdentity_HoldsNothing_EachDoorAsksTheIdentityCode()
+    // each read of %MyIdentity% is a new Data holding the identity itself: nothing holds a stand-in (the identity holds no
+    // actor, no context) and nothing blocks on async; a read after `set default identity` is the new one
+    [Test] public async Task EachReadOfMyIdentity_IsANewDataHoldingTheIdentityItself()
     {
         const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public
             | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
-        await Assert.That(typeof(global::app.module.identity.Self).GetFields(all)).IsEmpty();
         var held = typeof(Identity).GetFields(all).Select(field => field.FieldType)
             .Where(type => typeof(global::app.actor.@this).IsAssignableFrom(type) || typeof(global::app.actor.context.@this).IsAssignableFrom(type));
         await Assert.That(held).IsEmpty();
@@ -288,30 +320,19 @@ public class IdentityAnswersForItselfTests
             async Task<global::app.data.@this> Run(string line) => await (await context.Action(line)).Start(context);
             await (await Run("identity.create(Name=\"first\")")).IsSuccess();
             await (await Run("identity.create(Name=\"second\")")).IsSuccess();
-            var pointer = app.actor.list.System.Identity!;
-            await Assert.That(pointer).IsTypeOf<global::app.module.identity.Self>();
-            var mine = context.Ok(pointer);
 
-            async Task<string> Written()
-            {
-                using var stream = new System.IO.MemoryStream();
-                await (await app.type.list.Plang.Encode(stream, mine, context, global::app.View.Out)).IsSuccess();
-                return System.Text.Encoding.UTF8.GetString(stream.ToArray());
-            }
-            async Task<string> Member() => (await (await mine.Get("publicKey"))!.Value())!.ToString()!;
-
+            var read = await context.Variable.Get("MyIdentity");
+            var again = await context.Variable.Get("MyIdentity");
+            await Assert.That(ReferenceEquals(read, again)).IsFalse();
+            await Assert.That(read.Peek()).IsTypeOf<Identity>();
             var first = await app.Identity();
-            await Assert.That(await Written()).Contains(first.PublicKey);
-            await Assert.That(await Member()).IsEqualTo(first.PublicKey);
-            await Assert.That(await pointer.Compare(first, context)).IsEqualTo(global::app.data.Comparison.Equal);
+            await Assert.That(((Identity)read.Peek()!).PublicKey).IsEqualTo(first.PublicKey);
 
-            // the same pointer, after the default moved: each door asks again
             await (await Run("identity.setDefault(Name=\"second\")")).IsSuccess();
             var second = await app.Identity();
-            await Assert.That(await Written()).Contains(second.PublicKey);
-            await Assert.That(await Member()).IsEqualTo(second.PublicKey);
-            await Assert.That(await pointer.Compare(second, context)).IsEqualTo(global::app.data.Comparison.Equal);
-            await Assert.That(await second.Compare(pointer, context)).IsEqualTo(global::app.data.Comparison.Equal);
+            await Assert.That(((Identity)(await context.Variable.Get("MyIdentity")).Peek()!).PublicKey).IsEqualTo(second.PublicKey);
+            // a read held before the switch is the identity it was
+            await Assert.That(((Identity)read.Peek()!).PublicKey).IsEqualTo(first.PublicKey);
         }
         finally { System.IO.Directory.Delete(root, recursive: true); }
     }

@@ -177,24 +177,26 @@ public class IdentityPrivateKeyLeakTests : System.IAsyncDisposable
 
     // ---- Store-view sinks a step can reach with what it got ----
 
+    // an exported identity saved to a .pr is its variable's name
     [Test]
-    public async Task ExportedIdentity_SavedToAPrFile_DoesNotCarryThePrivateKey()
+    public async Task ExportedIdentity_SavedToAPrFile_IsTheVariablesName()
     {
         var got = await Export();
         await User.Variable.Set("id", await got.Value());
         var saved = await (await User.Action("file.save(Path=\"/out.pr\", Value=%id%)")).Start(User);
         await Assert.That(saved.Success).IsTrue();
-        await Assert.That(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "out.pr")).Contains(Key)).IsFalse();
+        await Assert.That(Written("out.pr")).IsEqualTo("\"%id%\"");
     }
 
+    // an identity got by `identity.get` saved to a .pr is its variable's name
     [Test]
-    public async Task GotIdentity_SavedToAPrFile_DoesNotCarryThePrivateKey()
+    public async Task GotIdentity_SavedToAPrFile_IsTheVariablesName()
     {
         var got = await Run("identity.get()");
         await User.Variable.Set("id", await got.Value());
         var saved = await (await User.Action("file.save(Path=\"/out.pr\", Value=%id%)")).Start(User);
         await Assert.That(saved.Success).IsTrue();
-        await Assert.That(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "out.pr")).Contains(Key)).IsFalse();
+        await Assert.That(Written("out.pr")).IsEqualTo("\"%id%\"");
     }
 
     [Test]

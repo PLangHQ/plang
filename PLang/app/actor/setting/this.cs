@@ -230,9 +230,8 @@ public sealed class @this : IDisposable
     {
         var (signer, missing) = _context.App.Code.Get<global::app.module.signing.code.ISigning>();
         if (signer == null) return _context.Error(missing!);
-        var identity = await setting.Signer(_context);
-        if (identity.Peek() is not global::app.module.identity.Identity by) return identity;
-        return await signer.Sign(new global::app.module.signing.sign(_context) { Data = row, View = global::app.View.Store }, by);
+        return await signer.Sign(new global::app.module.signing.sign(_context)
+            { Data = row, View = global::app.View.Store, Identity = setting.Signer(_context) });
     }
 
     /// <summary>Deletes the actor's row for <paramref name="setting"/> — back to the system's row, or the

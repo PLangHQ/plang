@@ -99,7 +99,7 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
         => new("k", Ctx.Text(privateKey ?? kp.PrivateKey), app.type.list[typeof(global::app.module.identity.Identity)]) { PublicKey = kp.PublicKey };
 
     private async Task<global::app.data.@this> Signed(KeyPair kp, string payload = "payload")
-        => await _provider.Sign(new sign(Ctx) { Data = new global::app.data.@this("x", Ctx.Text(payload), context: Ctx) }, Identity(kp));
+        => await _provider.Sign(new sign(Ctx) { Data = new global::app.data.@this("x", Ctx.Text(payload), context: Ctx), Identity = Identity(kp) });
 
     private async Task<global::app.data.@this<global::app.type.item.@bool.@this>> Verified(global::app.data.@this signed)
         => await _provider.Verify(new verify(Ctx) { Data = signed });
@@ -144,8 +144,8 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
     public async Task Sign_InvalidBase64PrivateKey_IsASigningError()
     {
         var kp = _provider.GenerateKeyPair().keys!;
-        var signed = await _provider.Sign(new sign(Ctx) { Data = new global::app.data.@this("x", Ctx.Text("payload"), context: Ctx) },
-            Identity(kp, "not-valid-base64!!!"));
+        var signed = await _provider.Sign(new sign(Ctx)
+            { Data = new global::app.data.@this("x", Ctx.Text("payload"), context: Ctx), Identity = Identity(kp, "not-valid-base64!!!") });
 
         await signed.IsFailure();
         await Assert.That(signed.Error!.Key).IsEqualTo("SigningError");

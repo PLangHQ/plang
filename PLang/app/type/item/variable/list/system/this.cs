@@ -1,11 +1,15 @@
 namespace app.type.item.variable.list.system;
 
 /// <summary>
-/// The system's variables under a memory — <c>%Now%</c>, <c>%NowUtc%</c>, <c>%GUID%</c>, <c>%MyIdentity%</c>,
-/// <c>%Identity%</c>, and the context's own <c>%!app%</c> and <c>%!context%</c>: what a name the memory holds nothing for
-/// reads last. Each is its own class, made the first time it is asked for, born with the memory's context, and computed on
-/// each read, so an actor born at any time has them at once and nothing bound to a variable's set runs for them. A name
-/// set in the memory shadows its system variable.
+/// The system's variables under a memory: what a name the memory holds nothing for reads last.
+/// <list type="bullet">
+///   <item><c>%Now%</c>, <c>%NowUtc%</c>, <c>%GUID%</c>, and the context's own <c>%!app%</c> and <c>%!context%</c>: each
+///         its own class, made the first time it is asked for, born with the memory's context, and computed on each
+///         read.</item>
+///   <item><c>%MyIdentity%</c> and <c>%Identity%</c>: asked (<see cref="Ask"/>), a new Data at each read, never held.</item>
+/// </list>
+/// So an actor born at any time has them at once and nothing bound to a variable's set runs for them. A name set in the
+/// memory shadows its system variable.
 /// </summary>
 internal sealed class @this
 {
@@ -17,8 +21,6 @@ internal sealed class @this
     private now? _now;
     private nowutc? _nowutc;
     private guid? _guid;
-    private myidentity? _myidentity;
-    private identity? _identity;
     private app? _app;
     private context? _context;
 
@@ -30,12 +32,6 @@ internal sealed class @this
 
     /// <summary><c>%GUID%</c>.</summary>
     internal guid Guid => System.Threading.LazyInitializer.EnsureInitialized(ref _guid, () => new(_memory));
-
-    /// <summary><c>%MyIdentity%</c>.</summary>
-    internal myidentity MyIdentity => System.Threading.LazyInitializer.EnsureInitialized(ref _myidentity, () => new(_memory));
-
-    /// <summary><c>%Identity%</c>.</summary>
-    internal identity Identity => System.Threading.LazyInitializer.EnsureInitialized(ref _identity, () => new(_memory));
 
     /// <summary><c>%!app%</c>.</summary>
     internal app App => System.Threading.LazyInitializer.EnsureInitialized(ref _app, () => new(_memory));
@@ -49,11 +45,22 @@ internal sealed class @this
         => Is(name, now.Called) ? Now
             : Is(name, nowutc.Called) ? NowUtc
             : Is(name, guid.Called) ? Guid
-            : Is(name, myidentity.Called) ? MyIdentity
-            : Is(name, identity.Called) ? Identity
             : Is(name, app.Called) ? App
             : Is(name, context.Called) ? Context
             : null;
+
+    /// <summary>The system variable <paramref name="name"/> names that is asked, not held: <c>%MyIdentity%</c>, the
+    /// System actor's identity; <c>%Identity%</c>, the asker's actor's. Answered in <paramref name="context"/>, the
+    /// asker's own, as a new Data at each read; a read that fails is that read's alone. Null for any other name.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.data.@this?> Ask(string name, global::app.actor.context.@this context)
+    {
+        var actor = Is(name, global::app.type.item.variable.Reserved.MyIdentity) ? context.App.actor.list.System
+            : Is(name, global::app.type.item.variable.Reserved.Identity) ? context.Actor
+            : null;
+        if (actor == null) return null;
+        var asked = await actor.Identity(context);
+        return asked.Success ? new global::app.data.@this(name, asked.Peek(), context: context) : context.Error(asked.Error!);
+    }
 
     /// <summary>Every system variable's name, in the order they are read — asking a name makes no variable.</summary>
     internal IEnumerable<string> Names
@@ -63,14 +70,15 @@ internal sealed class @this
             yield return now.Called;
             yield return nowutc.Called;
             yield return guid.Called;
-            yield return myidentity.Called;
-            yield return identity.Called;
+            yield return global::app.type.item.variable.Reserved.MyIdentity;
+            yield return global::app.type.item.variable.Reserved.Identity;
             yield return app.Called;
             yield return context.Called;
         }
     }
 
-    /// <summary>Every system variable, in the order they are read — each made as it is reached.</summary>
+    /// <summary>Every system variable held, in the order they are read, each made as it is reached; the asked ones
+    /// (<see cref="Ask"/>) are read only through it.</summary>
     internal IEnumerable<global::app.data.@this> All
     {
         get
@@ -78,8 +86,6 @@ internal sealed class @this
             yield return Now;
             yield return NowUtc;
             yield return Guid;
-            yield return MyIdentity;
-            yield return Identity;
             yield return App;
             yield return Context;
         }

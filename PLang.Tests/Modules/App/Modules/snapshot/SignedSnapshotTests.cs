@@ -477,7 +477,8 @@ public class SignedSnapshotTests
         {
             Data = context.Ok("hello"),
             View = store ? global::app.View.Store : global::app.View.Out,
-        }, await context.App.Identity());
+            Identity = await context.App.Identity(),
+        });
 
     // The signing setting's window made a millisecond, so a signature read live is past it at once.
     private static async Task Short(global::app.actor.context.@this context)

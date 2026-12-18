@@ -25,11 +25,8 @@ public sealed class @this : global::app.type.item.setting.module.@this
 
     /// <summary>The identities' row is signed by its own first identity, as this copy holds it: a first run's holds its
     /// key from its make, so nothing asks for an identity the store doesn't hold yet. With none in use, the app's.</summary>
-    internal override async System.Threading.Tasks.Task<global::app.data.@this<global::app.module.identity.Identity>> Signer(
-        global::app.actor.context.@this context)
-        => Identity.Items(context).FirstOrDefault()?.Peek() is global::app.module.identity.Identity first
-            ? context.Ok<global::app.module.identity.Identity>(first)
-            : await base.Signer(context);
+    internal override global::app.module.identity.Identity? Signer(global::app.actor.context.@this context)
+        => Identity.Items(context).FirstOrDefault()?.Peek() as global::app.module.identity.Identity;
 
     /// <summary>The identities' row is the app's when one of the identities it holds signed it, in use or archived — the
     /// first is signed by the key it brings, so it can't ask the app's identities, which it is.</summary>

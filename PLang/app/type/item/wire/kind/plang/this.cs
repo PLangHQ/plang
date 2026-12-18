@@ -42,13 +42,8 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
                 // bytes (a step's run carries only what a step can give, and no step gives a view)
                 var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
                 if (signer == null) return context.Error(missing!);
-                // as the identity the app signs as now, the identity code's answer (inside a first run's make, the one
-                // being saved, which its rows already hold)
-                var (identities, unknown) = context.App.Code.Get<global::app.module.identity.code.IIdentity>();
-                if (identities == null) return context.Error(unknown!);
-                var identity = await identities.Default(context.App.actor.list.System.Context);
-                if (identity.Peek() is not global::app.module.identity.Identity mine) return identity;
-                var signed = await signer.Sign(new global::app.module.signing.sign(context) { Data = data, View = view }, mine);
+                // as the identity the app signs as now, which the signer works out
+                var signed = await signer.Sign(new global::app.module.signing.sign(context) { Data = data, View = view });
                 // A Data that should cross signed and couldn't be is the write's failure — never sent unsigned. A failed
                 // result signs as itself, so what tells is the signature it holds.
                 if (signed.Signature == null) return signed;

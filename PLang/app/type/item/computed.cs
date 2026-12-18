@@ -30,9 +30,8 @@ public sealed class computed : @this
     internal @this Compute(actor.context.@this context)
         => _factory(context) ?? global::app.type.item.@this.Create(null, context);
 
-    /// <summary>What the current answer answers: a value its own, a pointer what it points at.</summary>
-    public override async System.Threading.Tasks.ValueTask<@this> Value(global::app.data.@this data)
-        => await Compute(data.Context).Value(data);
+    public override System.Threading.Tasks.ValueTask<@this> Value(global::app.data.@this data)
+        => System.Threading.Tasks.ValueTask.FromResult(Compute(data.Context));
 
     /// <summary>A computed materialises itself (runs the factory) before navigating —
     /// the result (e.g. a datetime) then navigates by its own rules.</summary>

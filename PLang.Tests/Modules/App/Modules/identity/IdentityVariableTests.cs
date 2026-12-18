@@ -35,7 +35,7 @@ public class IdentityDataTests
         _app.type.list[typeof(global::app.module.identity.Identity)])
     {
         PublicKey = "dGVzdHB1YmxpY2tleQ",
-        Created = new DateTimeOffset(2026, 1, 15, 10, 30, 0, TimeSpan.Zero)
+        Created = new global::app.type.item.datetime.@this(new DateTimeOffset(2026, 1, 15, 10, 30, 0, TimeSpan.Zero), _app.type.list[typeof(global::app.type.item.datetime.@this)])
     };
 
     [Test]
@@ -66,7 +66,7 @@ public class IdentityDataTests
     public async Task Created_ReturnsCreated()
     {
         var identity = CreateTestIdentity();
-        await Assert.That(identity.Created).IsTypeOf<DateTimeOffset>();
+        await Assert.That(identity.Created).IsTypeOf<global::app.type.item.datetime.@this>();
     }
 
     // a private key is no member a program reads: navigating to it finds nothing

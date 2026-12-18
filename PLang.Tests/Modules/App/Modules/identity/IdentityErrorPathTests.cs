@@ -87,28 +87,46 @@ public class IdentityErrorPathTests
         // %MyIdentity% asks the identity code at its use: a first use whose make can't be saved is the save's error,
         // never an identity nobody stored, and so is the next
         var context = _app.actor.list.User.Context;
-        var first = context.Ok(_app.actor.list.System.Identity!);
+        var first = await context.Variable.Get("MyIdentity");
         await first.Value();
         await Assert.That(first.Error?.Key).IsEqualTo("IOError");
-        var next = context.Ok(_app.actor.list.System.Identity!);
+        var next = await context.Variable.Get("MyIdentity");
         await next.Value();
         await Assert.That(next.Error?.Key).IsEqualTo("IOError");
+    }
+
+    // a %MyIdentity% read that failed (its first save failed) doesn't stay failed: the next read, once the identity code
+    // can answer, is the identity
+    [Test]
+    public async Task MyIdentity_AFailedRead_DoesNotStayFailed_TheNextReadIsTheIdentity()
+    {
+        var store = SettingsStore(_app);
+        SwapDataSource(_app, new FailingSaveDataSource(store));
+        var context = _app.actor.list.User.Context;
+
+        var failed = await context.Variable.Get("MyIdentity");
+        await failed.Value();
+        await Assert.That(failed.Error?.Key).IsEqualTo("IOError");
+
+        SwapDataSource(_app, store);
+        var read = await context.Variable.Get("MyIdentity");
+        var identity = await read.Value();
+        await read.IsSuccess();
+        await Assert.That(identity).IsTypeOf<global::app.module.identity.Identity>();
+        await Assert.That(((global::app.module.identity.Identity)identity!).PublicKey).IsEqualTo((await _app.Identity()).PublicKey);
     }
 
     // a hang is a failure, not a stalled run
     private static readonly TimeSpan Hang = TimeSpan.FromSeconds(10);
 
     // a fresh app whose first save fails doesn't hang: the error comes back whole, the rows in memory are as before, and
-    // the next ask makes and saves one identity, the same for %MyIdentity% and a local run's %Identity%
+    // the next ask makes and saves one identity, the one %MyIdentity% answers
     [Test]
     public async Task AFreshApp_FirstSaveFails_DoesNotHang_TheErrorIsWhole_TheRowsAreAsBefore_AndTheNextAskSavesOne()
     {
         var store = SettingsStore(_app);
         SwapDataSource(_app, new FailingSaveDataSource(store));
-        var user = _app.actor.list.User;
-        // a local start: the User acts for the app
-        user.Identity = _app.actor.list.System.Identity;
-        var context = user.Context;
+        var context = _app.actor.list.User.Context;
         var (code, _) = _app.Code.Get<global::app.module.identity.code.IIdentity>();
 
         var failed = await code!.Default(Ctx).WaitAsync(Hang);
@@ -126,8 +144,7 @@ public class IdentityErrorPathTests
         var saved = await Ctx.Setting.Get<global::app.module.identity.setting.@this>();
         await Assert.That(saved.Identity!.Items(Ctx).Select(r => ((global::app.module.identity.Identity)r.Peek()).PublicKey))
             .IsEquivalentTo([identity.PublicKey]);
-        await Assert.That((await _app.actor.list.System.Identity!.Identity(context)).PublicKey).IsEqualTo(identity.PublicKey);
-        await Assert.That((await user.Identity!.Identity(context)).PublicKey).IsEqualTo(identity.PublicKey);
+        await Assert.That(((global::app.module.identity.Identity)(await context.Variable.Get("MyIdentity")).Peek()!).PublicKey).IsEqualTo(identity.PublicKey);
     }
 
     // two first asks at once on a fresh app (%MyIdentity%'s value and the identity code's default) make one identity,
@@ -138,12 +155,12 @@ public class IdentityErrorPathTests
         var context = _app.actor.list.User.Context;
         var (code, _) = _app.Code.Get<global::app.module.identity.code.IIdentity>();
 
-        var pointing = _app.actor.list.System.Identity!.Identity(context);
+        var pointing = _app.actor.list.System.Identity(context);
         var asking = code!.Default(Ctx);
         await Task.WhenAll(pointing, asking).WaitAsync(Hang);
 
         var answered = (global::app.module.identity.Identity)(await (await asking).Value())!;
-        await Assert.That((await pointing).PublicKey).IsEqualTo(answered.PublicKey);
+        await Assert.That(((global::app.module.identity.Identity)(await pointing).Peek()!).PublicKey).IsEqualTo(answered.PublicKey);
         var setting = await Ctx.Setting.Get<global::app.module.identity.setting.@this>();
         await Assert.That(setting.Identity!.Count).IsEqualTo(1);
     }

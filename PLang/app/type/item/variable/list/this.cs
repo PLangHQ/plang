@@ -314,10 +314,13 @@ public partial class @this
 
     /// <summary>What <paramref name="name"/> holds — a variable's root; a variable reaches deeper
     /// through its own code. The frames of this context's calls win, inner first, over its memory; a task's reads
-    /// fall through to its caller's. NotFound when nothing is bound.</summary>
-    public System.Threading.Tasks.ValueTask<data.@this> Get(string name)
-        => System.Threading.Tasks.ValueTask.FromResult(
-            (string.IsNullOrEmpty(name) ? null : Find(name)) ?? _context.NotFound(name ?? ""));
+    /// fall through to its caller's. A system variable that is asked (<c>%MyIdentity%</c>, <c>%Identity%</c>) answers
+    /// last, in this memory's context, a new Data at each read. NotFound when nothing is bound.</summary>
+    public async System.Threading.Tasks.ValueTask<data.@this> Get(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return _context.NotFound(name ?? "");
+        return Find(name) ?? await _system.Ask(name, _context) ?? _context.NotFound(name);
+    }
 
     /// <summary>
     /// Typed ask on the variable store — returns <c>Data&lt;T&gt;</c>. Identity hop:

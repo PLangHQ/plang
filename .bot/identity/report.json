@@ -354,18 +354,114 @@
       "timestamp_start": "2026-12-17T22:50:00Z",
       "timestamp_end": "2026-12-17T23:40:00Z",
       "intent": "Review identity 81-83 (+85), commit 9e9bfb3f2",
-      "before": { "assumptions": "the pointer Self asks the identity code at each use; the key back on Identity", "risk": "speed of the signing path; a signed pointer; the key reachable by name" },
+      "before": {
+        "assumptions": "the pointer Self asks the identity code at each use; the key back on Identity",
+        "risk": "speed of the signing path; a signed pointer; the key reachable by name"
+      },
       "plan": ".bot/identity/codeanalyzer/v4/report.md",
       "actions": [
         {
-          "paths": [".bot/identity/codeanalyzer/v4/report.md"],
+          "paths": [
+            ".bot/identity/codeanalyzer/v4/report.md"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "PASS with findings: signed pointer fails verify after set default; times outside bands; one-door lookup repeated; probes: a step cannot read .secret"
         }
       ],
-      "after": { "status": "PASS", "health": "plang 323 pass 0 fail 0 stale; C# only the baseline red; bench times up, bytes flat", "notes": "next: tester" }
+      "after": {
+        "status": "PASS",
+        "health": "plang 323 pass 0 fail 0 stale; C# only the baseline red; bench times up, bytes flat",
+        "notes": "next: tester"
+      }
+    },
+    {
+      "id": "b7ed3269-f1c3-4b6f-a11e-7204186afe89",
+      "bot": "coder",
+      "timestamp_start": "2026-12-18T00:30:00Z",
+      "timestamp_end": "2026-12-18T01:09:03Z",
+      "intent": "Identity 87, 89, 90, the v4 review fixes, and 88's red test (86 built then dropped)",
+      "before": {
+        "assumptions": "%MyIdentity% asked at the read; the signer works out who signs",
+        "risk": "a failed read stuck on a shared Data; signing loading path-backed values"
+      },
+      "plan": ".bot/identity/coder/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/variable/list/this.cs",
+            "PLang/app/type/item/variable/list/system/this.cs",
+            "PLang/app/actor/this.cs",
+            "PLang/app/actor/role/"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "89: asked identity variables, actor.Identity(context)"
+        },
+        {
+          "paths": [
+            "PLang/app/module/identity/type/self.cs",
+            "PLang/app/type/item/variable/list/system/myidentity.cs",
+            "PLang/app/type/item/variable/list/system/identity.cs",
+            "PLang/app/module/identity/serializer/Reader.cs"
+          ],
+          "type": "delete",
+          "category": "code",
+          "confidence": "high",
+          "context": "89 and the review's reader fix"
+        },
+        {
+          "paths": [
+            "PLang/app/module/signing/",
+            "PLang/app/this.Snapshot.cs",
+            "PLang/app/type/item/wire/kind/plang/this.cs",
+            "PLang/app/type/item/setting/this.cs",
+            "PLang/app/actor/setting/this.cs",
+            "PLang/app/module/identity/"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "87 and Created as datetime"
+        },
+        {
+          "paths": [
+            "PLang/Executor.cs",
+            "PLang/app/test/list/this.cs",
+            "test/plan/identity/"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "90"
+        },
+        {
+          "paths": [
+            "PLang.Tests/",
+            "TestFixtures/"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "tests per decisions; 88 red test; fixture dlls rebuilt"
+        },
+        {
+          "paths": [
+            "test/.data/setting/data.sqlite"
+          ],
+          "type": "delete",
+          "category": "config",
+          "confidence": "high",
+          "context": "local pre-83 store, per decision c (untracked)"
+        }
+      ],
+      "after": {
+        "status": "done, 88 test red by design",
+        "health": "gate: only the baseline red and 88's; plang 324/323/0 fail/0 stale/1 skipped",
+        "notes": "open: GetAll and Fluid, orphan-row crash, 88's fix"
+      }
     }
   ]
 }

@@ -19,8 +19,16 @@ public class Ed25519 : ISigning
 
     // --- High-level pipeline ---
 
-    public virtual async Task<data.@this> Sign(sign action, Identity identity)
+    public virtual async Task<data.@this> Sign(sign action)
     {
+        // who signs: the one the action names, else the app's, its System's identity asked once
+        var signer = action.Identity is { } named ? action.Context.Ok<Identity>(named)
+            : await action.Context.App.actor.list.System.Identity(action.Context);
+        if (signer.Peek() is not Identity identity)
+            return signer.Success
+                ? action.Context.Error(new global::app.error.@this("Nothing signs: the app has no identity to sign as.", "NoIdentity", 404))
+                : signer;
+
         // the identity's own private key: one with none (another's, read from a signature) can't sign
         if (identity.Secret is not { } key)
             return action.Context.Error(new global::app.error.@this(

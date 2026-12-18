@@ -119,17 +119,12 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public CancellationToken CancellationToken => _cts.Token;
 
     /// <summary>
-    /// Who this actor acts for (<c>%Identity%</c>), set by whoever starts the run: a local start the system's own, a
-    /// request whoever signed it. An item of the identity type: an identity, or the app's identity by reference
-    /// (<c>%MyIdentity%</c>, which asks the identity code at each use). Until one is set, the actor's role answers: the
-    /// system's is the app's identity by reference; a user's is none, never the app's.
+    /// Who this actor acts for (<c>%Identity%</c>; the System's is <c>%MyIdentity%</c>), asked each time in
+    /// <paramref name="context"/>, its role answering: the system's is the app's identity, the identity code's answer; a
+    /// user's is none, never the app's.
     /// </summary>
-    public global::app.type.item.@this? Identity
-    {
-        get => _identity ??= Role.Identity(this);
-        set => _identity = value;
-    }
-    private global::app.type.item.@this? _identity;
+    public System.Threading.Tasks.Task<global::app.data.@this> Identity(global::app.actor.context.@this context)
+        => Role.Identity(context);
 
     // the system actor, whose settings answer what this one's don't; none for the system itself
     private readonly @this? _system;
@@ -157,8 +152,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         Context = new context.@this(app, this, parentToken: _cts.Token);
         _channels = new global::app.channel.list.@this(app, this, console);
         @event = new(this, app.type.list[typeof(global::app.@event.list.@this)]);
-        // %MyIdentity% and %Identity% are not set here: the memory is born holding them (variable.list), computed from
-        // whoever asks, so an actor born at any time has them at once and no set — nor anything bound to one — runs.
+        // %MyIdentity% and %Identity% are not set here: the memory asks them at each read (variable.list), so an actor
+        // born at any time has them at once and no set, nor anything bound to one, runs.
     }
 
     // As what a sub app is made from: the actor answers each part from its own app, the sub app's life ends with its

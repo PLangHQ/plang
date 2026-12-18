@@ -8,9 +8,9 @@ namespace app.module.signing.code;
 /// </summary>
 public interface ISigning : IKey
 {
-    /// <summary>Signs as <paramref name="identity"/>, with its private key: hash, build the signature, sign. The signer is
-    /// handed the identity and never looks up where keys are kept.</summary>
-    Task<data.@this> Sign(sign action, global::app.module.identity.Identity identity);
+    /// <summary>Signs as the identity the action names (the app's when it names none), with its private key: hash, build
+    /// the signature, sign. The signer opens the identity it is handed and never looks up where keys are kept.</summary>
+    Task<data.@this> Sign(sign action);
 
     /// <summary>Full verification pipeline: type check, timeout, nonce, contracts, hash, verify.</summary>
     Task<data.@this<global::app.type.item.@bool.@this>> Verify(verify action);

@@ -15,8 +15,8 @@ internal abstract class @this
     /// <summary>The actor of this role in <paramref name="list"/>: another app's actor that stands where this one does.</summary>
     internal abstract global::app.actor.@this In(global::app.actor.list.@this list);
 
-    /// <summary>Who an actor of this role acts for until its start sets one.</summary>
-    internal abstract global::app.type.item.@this? Identity(global::app.actor.@this actor);
+    /// <summary>Who an actor of this role acts for, asked now in <paramref name="context"/>.</summary>
+    internal abstract System.Threading.Tasks.Task<global::app.data.@this> Identity(global::app.actor.context.@this context);
 
     /// <summary>Stands this role's grants on <paramref name="app"/>'s folders in <paramref name="view"/>, as it is made.</summary>
     internal abstract void Stand(global::app.actor.permission.@this view, global::app.@this app);

@@ -39,7 +39,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     private string _publicKey = "";
 
     /// <summary>When this identity was created (UTC).</summary>
-    [LlmBuilder, Store] public DateTimeOffset Created { get; set; }
+    [LlmBuilder, Store] public global::app.type.item.datetime.@this? Created { get; set; }
 
     /// <summary>The Ed25519 private key, base64: saved with the identity in its row, never written where a secret isn't
     /// kept. Null for an identity that isn't the app's (one read from a signature, a text).</summary>

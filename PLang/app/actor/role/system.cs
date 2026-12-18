@@ -10,9 +10,13 @@ internal sealed class system : @this
 
     internal override global::app.actor.@this In(global::app.actor.list.@this list) => list.System;
 
-    /// <summary>The app's identity, by reference: each use asks the identity code which identity the app signs as.</summary>
-    internal override global::app.type.item.@this Identity(global::app.actor.@this actor)
-        => new global::app.module.identity.Self(actor.App.type.list[typeof(global::app.module.identity.Identity)]);
+    /// <summary>The app's identity: the identity code's answer, the one place it is asked.</summary>
+    internal override async System.Threading.Tasks.Task<global::app.data.@this> Identity(global::app.actor.context.@this context)
+    {
+        var (code, missing) = context.App.Code.Get<global::app.module.identity.code.IIdentity>();
+        if (code == null) return context.Error(missing!);
+        return await code.Default(context);
+    }
 
     internal override void Stand(global::app.actor.permission.@this view, global::app.@this app)
     {

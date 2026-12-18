@@ -35,16 +35,6 @@ public class ActorIdentityTests : System.IAsyncDisposable
         await Assert.That(mine!.PublicKey.IndexOfAny(['+', '/', '='])).IsEqualTo(-1);
     }
 
-    [Test]
-    public async Task AnActorWithAnIdentity_ActsForIt_ItsKeyReadUrlSafe()
-    {
-        _app.actor.list.User.Identity = new Identity("caller", _app.type.list[typeof(global::app.module.identity.Identity)]) { PublicKey = "ab+c/d==" };
-
-        var identity = await _app.actor.list.User.Context.Variable.Get("Identity");
-
-        await Assert.That((await identity.Value())?.ToString()).IsEqualTo("ab-c_d");
-    }
-
     // An actor born after the app bound something to a variable's set (a service actor, spawned later) holds %Identity%
     // and %MyIdentity% the moment it is handed out: they are seeded with the memory, as %Now% is, not set — and a set
     // that waits (a before-event held open here) cannot leave it without them.
@@ -77,18 +67,17 @@ public class ActorIdentityTests : System.IAsyncDisposable
         await Assert.That(fired).DoesNotContain("MyIdentity");
     }
 
-    // A later-born actor acts for the identity it is given, and %MyIdentity% is still the app's own — read as before.
+    // A later-born user acts for no identity, and %MyIdentity% is still the app's own, read as before.
     [Test]
-    public async Task ALaterBornActor_ActsForItsIdentity_AndMyIdentityIsTheApps()
+    public async Task ALaterBornUser_ActsForNone_AndMyIdentityIsTheApps()
     {
         await using var born = new global::app.actor.@this(new global::app.actor.role.user(), _app, system: _app.actor.list.System);
-        born.Identity = new Identity("caller", _app.type.list[typeof(global::app.module.identity.Identity)]) { PublicKey = "ab+c/d==" };
         var mine = (await (await _app.actor.list.System.Context.Variable.Get("MyIdentity")).Value()) as Identity;
 
         var identity = await born.Context.Variable.Get("Identity");
         var apps = await born.Context.Variable.Get("MyIdentity");
 
-        await Assert.That((await identity.Value())?.ToString()).IsEqualTo("ab-c_d");
+        await Assert.That(await identity.Value() is null or global::app.type.item.@null.@this).IsTrue();
         // the app's identity, whoever asks: the same, compared as `==` compares it
         var theirs = (Identity)(await apps.Value())!;
         await Assert.That(await theirs.Compare(mine!, born.Context)).IsEqualTo(global::app.data.Comparison.Equal);

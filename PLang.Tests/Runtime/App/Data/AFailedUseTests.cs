@@ -1,0 +1,46 @@
+namespace PLang.Tests.Runtime.App.Data;
+
+/// A failure is not a value to keep: a variable whose use fails is read again at its next use.
+public class AFailedUseTests : System.IAsyncDisposable
+{
+    private readonly string root;
+    private readonly global::app.@this app;
+
+    public AFailedUseTests()
+    {
+        root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-late-" + System.Guid.NewGuid().ToString("N")[..8]);
+        System.IO.Directory.CreateDirectory(root);
+        app = new global::app.@this(root).Testing();
+    }
+
+    public async System.Threading.Tasks.ValueTask DisposeAsync()
+    {
+        await app.DisposeAsync();
+        System.IO.Directory.Delete(root, recursive: true);
+    }
+
+    private global::app.actor.context.@this User => app.actor.list.User.Context;
+
+    private async Task<global::app.data.@this> Run(string formal) => await (await User.Action(formal)).Start(User);
+
+    // `read late.txt into %doc%`, the file gone: `write out %doc%` fails; the file made again, `write out %doc%` writes it
+    [Test]
+    public async Task AVariableWhoseUseFails_IsReadAgainAtItsNextUse()
+    {
+        var late = System.IO.Path.Combine(root, "late.txt");
+        System.IO.File.WriteAllText(late, "the late text");
+        var output = new global::PLang.Tests.Shared.CapturedOutput(app);
+        var read = await Run("file.read(Path=\"late.txt\")");
+        await read.IsSuccess();
+        await User.Variable.Set("doc", read);
+        System.IO.File.Delete(late);
+
+        var gone = await Run("output.write(Data=%doc%)");
+        await Assert.That(gone.Success).IsFalse();
+
+        System.IO.File.WriteAllText(late, "the late text");
+        var again = await Run("output.write(Data=%doc%)");
+        await again.IsSuccess();
+        await Assert.That(output.Text).Contains("the late text");
+    }
+}
