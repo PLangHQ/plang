@@ -1,9 +1,9 @@
 namespace app.type.item.variable.list.system;
 
 /// <summary><c>%Identity%</c>: the identity the asker's actor acts for (none for a user).</summary>
-internal sealed class identity : variable
+internal sealed class identity : builtin
 {
-    internal override string Called => global::app.type.item.variable.Reserved.Identity;
+    internal override string Called => Reserved.Identity;
 
     internal override async System.Threading.Tasks.ValueTask<global::app.data.@this> Read(global::app.actor.context.@this context)
     {

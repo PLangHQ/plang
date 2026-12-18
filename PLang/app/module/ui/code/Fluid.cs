@@ -291,6 +291,21 @@ public class Fluid : ITemplate
                 "plang template member access is async — render through RenderAsync, not the sync path.");
     }
 
+    /// <summary>The memory as liquid's model: a name the template reads is asked of the memory when it is read, never
+    /// before. A variable the template doesn't name is never opened, and a system one (<c>%MyIdentity%</c>) answers in
+    /// the reader's context. A name not there is nil; one there that can't be read (a file gone) fails the render.</summary>
+    private sealed class Memory(global::app.actor.context.@this context) : ObjectValueBase(context.Variable)
+    {
+        public override async ValueTask<FluidValue> GetValueAsync(string name, TemplateContext ctx)
+        {
+            var variable = await context.Variable.Get(name);
+            if (!variable.IsInitialized) return NilValue.Instance;
+            var value = await variable.Value();
+            if (variable.Error is { } failed) throw new AppException(failed);
+            return FluidValue.Create(value, ctx.Options);
+        }
+    }
+
     /// <summary>
     /// A plang value as a template sees it — any item, answering each question Liquid asks through its own doors:
     /// how it shows, its Output written as text in the render's culture (<c>30s</c>, <c>7,47</c> in is-IS), never a
@@ -301,21 +316,6 @@ public class Fluid : ITemplate
     /// <c>map</c>, <c>where</c> act on it; any other iterates as <c>[key, value]</c> pairs
     /// (<c>{% for c in decider.common %}{{ c[0] }}</c>).
     /// </summary>
-    /// <summary>The memory as liquid's model: a name the template reads is asked of the memory when it is read, never
-    /// before. A variable the template doesn't name is never opened, and a system one (<c>%MyIdentity%</c>) answers in
-    /// the reader's context. A name not there is nil; one there that can't be read fails the render.</summary>
-    private sealed class Memory(global::app.actor.context.@this context) : ObjectValueBase(context.Variable)
-    {
-        public override async ValueTask<FluidValue> GetValueAsync(string name, TemplateContext ctx)
-        {
-            var variable = await context.Variable.Get(name);
-            if (!variable.IsInitialized) return NilValue.Instance;
-            var value = await variable.Value();
-            if (variable.Error is { Status.IsNotFound: false } failed) throw new AppException(failed);
-            return FluidValue.Create(value, ctx.Options);
-        }
-    }
-
     private sealed class Item(global::app.type.item.@this item, global::app.actor.context.@this context, TemplateOptions options,
             global::app.type.item.culture.@this culture)
         : ObjectValueBase(item)

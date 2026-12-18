@@ -489,6 +489,26 @@ public class RenderTests : IDisposable
         await Assert.That(doc.Peek()).IsTypeOf<global::app.type.item.file.@this>().Because("never read, so still the file it was set to");
     }
 
+    // a variable the template names that can't be read fails the render: its file gone, it never renders empty
+    [Test]
+    public async Task Render_AVariableTheTemplateNames_WhoseFileIsGone_FailsTheRender()
+    {
+        var context = _app.actor.list.User.Context;
+        WriteTemplateFile("late.txt", "the late text");
+        var read = await (await context.Action("file.read(Path=\"late.txt\")")).Start(context);
+        await read.IsSuccess();
+        await context.Variable.Set("doc", read);
+        System.IO.File.Delete(System.IO.Path.Combine(_tempDir, "late.txt"));
+        var action = new Render(context) { Template = (global::app.type.item.text.@this)"Doc: {{ doc }}",
+            IsFile = (global::app.type.item.@bool.@this)false
+        };
+
+        var result = await _provider.Render(action);
+
+        await Assert.That(result.Success).IsFalse().Because("a named variable that can't be read fails the render");
+        await Assert.That(result.Error!.Key).IsEqualTo("NotFound");
+    }
+
     [Test]
     public async Task Render_DotNavigation_AccessesObjectProperties()
     {

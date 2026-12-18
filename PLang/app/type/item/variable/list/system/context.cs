@@ -1,7 +1,7 @@
 namespace app.type.item.variable.list.system;
 
 /// <summary><c>%!context%</c>: the context that reads it.</summary>
-internal sealed class context : variable
+internal sealed class context : builtin
 {
     internal override string Called => "!context";
 

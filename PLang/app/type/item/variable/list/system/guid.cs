@@ -1,7 +1,7 @@
 namespace app.type.item.variable.list.system;
 
 /// <summary><c>%GUID%</c>: a new guid at each read.</summary>
-internal sealed class guid : variable
+internal sealed class guid : builtin
 {
     internal override string Called => "GUID";
 

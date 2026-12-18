@@ -1,7 +1,7 @@
 namespace app.type.item.variable.list.system;
 
 /// <summary><c>%Now%</c>: the moment it is read, in local time.</summary>
-internal sealed class now : variable
+internal sealed class now : builtin
 {
     internal override string Called => "Now";
 
