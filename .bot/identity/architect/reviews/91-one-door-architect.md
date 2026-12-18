@@ -45,3 +45,12 @@ Its two alternatives:
 - **The third.** Data stays the one holder and narrows as today, but the parse becomes a private step of data's own uses (navigation, set, foreach, compare, typed ask), not a door. The four outside callers ask those members instead; `source.Get`/`Fact` stop calling back into their Data. No new surface, no new state, nothing to diverge. Verbatim holds until the first structural use, as today.
 
 Mine: the third. The one thing for Ingi is that the parse step still exists, privately, inside data.
+
+## The build: 5495bbd35 + 35d52b7ef, my read before the codeanalyzer's
+
+Holds 102: `data.Open()` is gone, and its calls ask `Value()`. `View.Out` and `text.Encode` settle, take what the Data holds (`Peek`), open it (`item.Open`, the content door), and have it write itself; neither asks `Value()`. `source.Value` parses a resting kind through its kind, the source on the parsed value's history.
+
+Notes:
+1. `source.Open` holds its read per context and hands it only to its own writes (`Held`, private protected, for wire's pastes). That's content's shape (`content/this.cs:135-149`, the write forking on whether it was opened). The fork is not new to the branch.
+2. `EnumerateItems` keeps `walked._item is source` (`data/this.cs:~542`), a type check in data (pattern 12). The honest reading is "not yet read", but the question belongs to the value. Its fix would need the item to answer an enumeration that reads and lets the Data keep the result, which `item.EnumerateItems(context)` can't (sync, no Data). Left as is unless the codeanalyzer sees a door.
+3. Older, not 91's: json's parse is held per context (`kind/json/source.cs:21,28-30`), so two Data sharing one unread json in one context (`set %y% = %x%`, before either is used) get the same parsed dict once used. After `set %x.db% = "abc"`, `%y.db%` reads "abc" (consistent with June's reference rule), but `write %y%` still writes the old raw, since `%y%` holds the unread source. It was the same before 91 (the writers asked `Value()`, which answered the unread source). For the codeanalyzer to confirm; backlog, with the set copy-or-share question.
