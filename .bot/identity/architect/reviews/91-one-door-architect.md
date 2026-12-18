@@ -20,3 +20,14 @@ All are uses that need the parsed shape: the app.pr identity read (`app/this.cs:
 ## The question the probe answers
 
 Does any `Value()` caller hold a json that later goes out, and rely on it going out verbatim? If not, the shape is: `source.Value` parses a resting kind as `Open` does, and `Open()` and both `is source` branches go. If one does, that caller is a courier opening a value it only carries (broken seal); the fix is there, passing the Data whole, not a second door.
+
+## After the coder's probe (before the codeanalyzer's view)
+
+The probe confirms the trace: 6 reds, one cause, the verbatim face lost (a text channel's write, a saved copy's hash, a rendered json's characters, a url's resting `{item, json}`, an encode's failure moving earlier). So `Value()` can't parse json.
+
+The coder's shape: `Value()` answers the json item as now, and the json item (`kind/json/source.cs`, which already answers `Order` and `AsBooleanAsync` itself) parses once inside itself at its first structural question, keeping its raw for `Output`. `Open()` and data's `is source` branches go. That is pattern 8 (the value answers) and 11 (the first asker loads it). It is better than today in one more way: `%cfg%` navigated once still writes verbatim, where today the Data narrows to the dict and writes it re-encoded.
+
+My risks for it:
+1. **The held parse must give one answer and never be written.** A json item in a program's slot is read by every run (`source.cs:160-162`). Its parse is a cache that gives every run the same answer (allowed), but only if no run's write lands on it. A member set must write on a copy and rebind (`this.Navigation.cs:31-`). A child taken through `%cfg.db%` and set later must not reach the cached dict. Otherwise it leaks across runs, and the raw goes out stale.
+2. **The typed ask.** `Value<T>` (`data/this.cs:613-617`) opens a source before `T.Create`. Without it, a `Data<dict>` holding json needs the json item to answer the make, not an `is source` in dict's Create.
+3. **Tests that pin the narrow** (a Data that is a dict after navigation) go red by design. Each needs reading: is it a pin of the narrow, or of what was navigated.
