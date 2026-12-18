@@ -44,3 +44,13 @@ The codeanalyzer's last idea (`Follow` answers a Data of the use's own with a re
 ## `Open()` (91)
 
 `Value()` rests an unread json source (`source.cs:208`) for couriers, and every use that needs content calls `Open()` (9 sites in 6 files). The courier's write goes through `Peek()` (`View.cs:82`), not `Value()`, so `Value()` may need no rest: if it parses, the 9 sites become `Value()` and `Open()` goes. The probe: take out the rest at `source.cs:208`, run the sweep and `plang --test`.
+
+## The coder's 91 probe and 88 trace (226f17b0e, nothing built)
+
+**91, `Value()` parsing an unread json, `Open()` gone (10 sites, not 9: `data/this.Navigation.cs:41` too):** Modules 2 red (1 baseline), Types 3, Wire 1, Data and Generator green, Runtime 1 (88's own), `plang --test` 1 (`/plan/kind-is-type/app/type/json/PassedOnUnread`). Every red traces to one of three couriers that call `Value()` on a value they only pass on: the `%ref%` hop (`source.cs:182`, `text/this.cs:145`, `variable/this.cs:205`), content's own `read.Value()` (`content/this.cs:99`), and text's `Encode` (`text/this.cs:57`), plus tests that use `Value()` to look at the form. PassedOnUnread: `write %cfg% to copy.json` narrows the stored `%cfg%` to a dict through the `%ref%` hop, so the copy is compact.
+
+**88:** the test's hop is `source.cs:182` (a bare `%x%` slot is born a source, `formal/reader.cs:452`). Three reference forms each make the same hop with the same two lines (`source.cs:170-183`, `text/this.cs:135-146`, `variable/this.cs:192-208`); the owner is the variable, so one hop.
+
+**Root shared by 88 and 91, as I read both traces:** the `%ref%` hop opens the variable's stored Data through its value door. For 91 that parses the stored value when the step only passes it on; for 88 it writes the use's failure on the stored value. Both are the hop using the holder as the asker.
+
+**The coder's three constraints:** (1) the failure is the use's own, (2) a success is kept on the variable, per actor, (3) no new member on `data`. With today's members it meets two: (i) the failure moved off after (writes then erases shared state, races a parallel task), (ii) ask the item with the use's Data (no cache: a parse per use), (iii) a member on `data`. It leans (ii). Ingi expects the cache ("I would think it is cached after first successful read"), so (ii) costs what he expects. To the codeanalyzer; then one question to Ingi.
