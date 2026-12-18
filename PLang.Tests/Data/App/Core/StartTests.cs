@@ -59,6 +59,25 @@ public class StartTests
         await Assert.That(await Raw(start.Variable, "greeting")).IsEqualTo("Hello World");
     }
 
+    // a value on the line holding %y% is literal text, never a variable: bare, quoted, in a list, in a dict
+    [Test]
+    public async Task AValueWritingAVariable_StaysLiteralText()
+    {
+        var variable = await Dict(Line("Start.goal", "a=%y%", "b=\"%y%\"", "c=[\"%y%\"]", "d={\"k\":\"%y%\"}").Variable);
+
+        foreach (var name in new[] { "a", "b", "c", "d" })
+        {
+            var value = await variable.Get(name, Context)!.Value() as global::app.type.item.@this;
+            await Assert.That(value).IsNotNull().Because(name);
+            await Assert.That(value!.HasVariable).IsFalse().Because(name);
+        }
+        var inList = await ((global::app.type.item.list.@this)(await variable.Get("c", Context)!.Value())!).At(0, Context)!.Value() as global::app.type.item.@this;
+        var inDict = await ((global::app.type.item.dict.@this)(await variable.Get("d", Context)!.Value())!).Get("k", Context)!.Value() as global::app.type.item.@this;
+        await Assert.That(inList!.HasVariable).IsFalse();
+        await Assert.That(inDict!.HasVariable).IsFalse();
+        await Assert.That(await Raw(Line("a=%y%").Variable, "a")).IsEqualTo("%y%");
+    }
+
     // a flag is a setting's path; a value of the same name is a variable
     [Test]
     public async Task AFlag_IsASetting_AValueOfTheSameNameAVariable()
