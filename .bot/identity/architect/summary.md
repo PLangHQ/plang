@@ -35,6 +35,7 @@ The design was talked through with Ingi in Icelandic, one question at a time, on
 | 81 (its local half): a local run's `%Identity%` sees `set default` at once | 90 | a local run's `%Identity%` is none |
 | 42 (its object): the System's identity loads itself on its first use | 81 | the identity rows load on their first ask (the System's settings), through the identity code; the System's identity is a pointer to that answer |
 | 20 (in part): the app's code reads and writes `.data` whatever the actor | 71 | the app reaches `.data` through plang's stores, whatever the actor; a step's file verbs treat it as outside the app, so it is asked through noaccess |
+| 92 (its order): 91 first, then 88 on it | 95 | 88 goes to the coder first (Ingi: "send it to coder to fix"); it needs nothing from 91 |
 | 94 (its mechanism): an item never writes on a Data it is handed; the failure comes back as an error item | 95 | the error stays on data, as the item reports it today; 94's other half holds: `data.Value()` keeps only a success, so a failed read's answer never replaces the value and the next use reads again |
 
 ## 2026-11-21 and 11-24 — who is who
