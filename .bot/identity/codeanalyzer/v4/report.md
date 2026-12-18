@@ -1,6 +1,6 @@
 # codeanalyzer — identity 81–83 (+85), commit 9e9bfb3f2 against 42f67bf86
 
-Verdict: **PASS with findings → tester**, conditional on the architect and Ingi accepting the bench rows below. No finding makes the code wrong today; one is a real defect with a loud failure (signing the pointer), one is a speed change outside the bands.
+Verdict: **PASS with findings → tester**. No finding makes the code wrong today; one is a real defect with a loud failure (signing the pointer). The bench shows no difference (A B A B below; the first version of this section, a single row against a single row, is withdrawn).
 
 Ran: `./dev.sh build`; `./dev.sh test --force`: Modules 1509 (1 failed, the baseline `ATeachingFileThatCantBeRead…`), Types 1049, Wire 656, Data 882, Generator 191, Runtime 1517, all 0 failed; `plang --test`: **324 total, 323 pass, 0 fail, 0 stale, 1 skipped**. Four throwaway probes (deleted, tree clean).
 
@@ -24,13 +24,20 @@ Ran: `./dev.sh build`; `./dev.sh test --force`: Modules 1509 (1 failed, the base
 3. Surface golden: two lines removed, `Secret` is `[Store, Sensitive]` only (no `[Out]`/`[LlmBuilder]`), so it is not plang-visible. Good.
 4. `Identity.Secret` is public on a sealed type; used by `Ed25519.Sign` (`identity.Secret is not { } key`). An identity read from a wire has none: its error says so ("not one of the app's identities"). Good.
 
-## Bench (`BENCH_SKIP="build sweep ptest"`, two runs, load peak 2.89 and 1.96)
-| | stage 2 (42f67bf86, load 2.97) | 9e9bfb3f2 run 1 | run 2 |
-|---|---|---|---|
-| sub birth | 0.12 ms / 54 KB | 0.19 ms / 54 KB | 0.16 ms / 54 KB |
-| root birth | 13.44 ms / 2187 KB | 18.33 ms / 2179 KB | 17.76 ms / 2179 KB |
-| sub request | 1.12 ms / 239 KB | 1.39 ms / 237 KB | 1.35 ms / 237 KB |
-| root request | 22.18 ms / 3601 KB | 28.53 ms / 3597 KB | 26.07 ms / 3590 KB |
-| held MB | 2.0 flat | 2.0 flat | 2.0 flat |
+## Bench: no difference (`BENCH_SKIP="build sweep ptest"`, A B A B in one sitting, corrected)
+Load was 2.68–2.99 at every run. A = 42f67bf86, B = 9e9bfb3f2.
 
-Bytes unchanged; held memory flat. **Times rose in both runs, outside the bands** (root birth +4.4 to +4.9 ms against a ±1.5 band; root request +4 to +6 ms; sub request +0.2 ms; sub birth inside the band on run 2). It repeats at lower load, so I do not call it noise. It is what 81 predicts: every sign and every `%MyIdentity%` read now asks `Default`, which reads the served rows and builds the list for the first identity (`InUse` copies the list each ask), and `Setting.Save` signs before the store write. By the branch's own decision this is expected; the size is not. Cheap to cut: `First` reads `Identity.Items(context).FirstOrDefault()` without building a list. A number outside its band is blocking unless the decisions explain it: 81 explains the direction, so I pass it, and ask the architect to have the coder cut the list build and re-run the bench, or Ingi to accept the rows into the record.
+| | load | sub birth | root birth | sub request | root request |
+|---|---|---|---|---|---|
+| A1 42f67bf86 | 2.68 | 0.14 ms / 54 KB | 13.26 ms / 2182 KB | 1.07 ms / 237 KB | 26.66 ms / 3601 KB |
+| B1 9e9bfb3f2 | 2.99 | 0.12 ms / 54 KB | 14.71 ms / 2179 KB | 1.92 ms / 237 KB | 27.08 ms / 3600 KB |
+| A2 42f67bf86 | 2.90 | 0.14 ms / 54 KB | 15.77 ms / 2185 KB | 1.40 ms / 237 KB | 26.32 ms / 3596 KB |
+| B2 9e9bfb3f2 | 2.71 | 0.16 ms / 54 KB | 15.64 ms / 2179 KB | 1.20 ms / 237 KB | 24.26 ms / 3597 KB |
+
+Bytes unchanged; held memory flat. The spread inside A (root birth 13.26 to 15.77 ms) is larger than the A-to-B
+difference, and the pairs point opposite ways. The coder's counters agree: a root birth and a root request ask no
+identity, sign nothing and save nothing at 9e9bfb3f2. **No bench finding.**
+
+Withdrawn: the first version of this section compared two runs at 9e9bfb3f2 with one earlier row at 42f67bf86 (13.44 ms,
+a low outlier) and read +4 to +6 ms as a rise explained by decision 81. A single row against a single row at load ~3 is
+not a finding; A B A B in one sitting is.
