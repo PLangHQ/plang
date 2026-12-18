@@ -127,3 +127,13 @@ The digging, counted (grep, 18 Dec):
 **The teaching-file reds:** `{% if m.Examples %}` asks `Fluid.cs:277-283`; the read of the absent file fails NotFound, is not thrown (`:281`), and its `null` answer was the nil. Ingi: "it should count on 404 for file not being there".
 
 Decision 95. Probe v2 sent: run 1 `:93` + `Carry` clears the error (and %doc% says success after), run 2 adds `:95`/`:100`, run 3 adds the three Fluid readers answering nil on a 404.
+
+## Probe v2 and v3 (the codeanalyzer)
+
+- **v2, run 1** (`content:93` answers `this`, `Carry` clears, `%doc%` says success after): 88 green; the same 9 reds as before (8 absent teaching file + the baseline).
+- **v2, run 2** (+ `:95`, `:100`): the same 9.
+- **v2, run 3** (+ the three Fluid readers answer nil on a 404): only the baseline red (`ATeachingFileThatCantBeRead…`: the container runs as root, so a 000 chmod doesn't stop the read; environment only).
+- **Its guard trace, matching mine:** `Fluid.cs:277-283`; the absent file's read fails NotFound at `content/this.cs:93`; `:281` only decides throw-or-not; the nil was the `null` answer; a file item answers `IsTruthy()` true (`item/this.cs:630`), and a content item is not a path, so it has no existence truthiness.
+- **v3, one door** (`data/this.cs:371` keeps only on `Success`, `Carry` clears, Fluid 404 → nil, content untouched): C# sweep only the baseline red; `plang --test` 324 / 323 pass / 0 fail / 1 skipped, as the baseline. The rule sits where every read passes, once; no item changes.
+
+Decision 95 updated to v3's shape.
