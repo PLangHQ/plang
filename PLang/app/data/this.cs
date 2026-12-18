@@ -464,19 +464,8 @@ public partial class @this
         return await then(value);
     }
 
-    /// <summary>True when this Data is source-backed (holds an undecoded form held verbatim).</summary>
-    internal bool HasRaw => _item is global::app.type.item.source;
-
     /// <summary>The undecoded source form, or null for an authored/parsed value. Internal — never on the wire.</summary>
     internal object? Raw => (_item as global::app.type.item.source)?.Raw;
-
-    /// <summary>
-    /// True when this Data is source-backed and has NOT been parsed or mutated —
-    /// the verbatim-passthrough condition. Its raw source form can serialize back
-    /// out untouched, with no parse-then-reserialize. (A parse rebinds the
-    /// instance away from the source, so source-typed means untouched.)
-    /// </summary>
-    internal bool RawUntouched => _item is global::app.type.item.source;
 
     /// <summary>
     /// Updates the instance without triggering Value setter side effects (no unwrap,
@@ -535,11 +524,10 @@ public partial class @this
         // that holds nothing enumerates the carrier itself.
         var value = await Follow(_context);
         var walked = value.IsInitialized ? value : this;
-        // Content not yet read (a {item, kind: json} holding its raw) is read first: its value is the
-        // real list/dict, kept by the Data, so foreach walks its elements — not the
-        // one unread source. A value already walkable (the list/dict a %var% names, a template container) is walked
-        // as it is.
-        if (walked._item is global::app.type.item.source)
+        // A value that isn't its own answer yet (a {item, kind: json} holding its raw, a template container still a
+        // wire, a file not yet loaded) is read first: its value is the real list/dict, so foreach walks its
+        // elements — not the one unread source. A value already final (the list/dict a %var% names) is walked as it is.
+        if (!walked._item.IsFinal)
             return (await walked.Value()).EnumerateItems(_context);
         return walked._item.EnumerateItems(_context);
     }

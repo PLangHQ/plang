@@ -88,7 +88,7 @@ public partial class @this
     {
         if (!Success && !Handled) return true;
         if (Returned) return true;
-        if (!RawUntouched && Peek() is global::app.IExitsGoal eg) return eg.ShouldExit();
+        if (Peek() is global::app.IExitsGoal eg) return eg.ShouldExit();
         return Exits;
     }
 

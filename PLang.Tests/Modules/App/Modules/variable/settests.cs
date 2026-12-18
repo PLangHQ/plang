@@ -132,7 +132,7 @@ public class SetTests
 
         await result.IsSuccess();
         await Assert.That(ReferenceEquals(result.Peek(), unread)).IsTrue();
-        await Assert.That(result.RawUntouched).IsTrue();
+        await Assert.That(result.Peek() is global::app.type.item.source).IsTrue();
         await Assert.That(births).IsEmpty();
     }
 

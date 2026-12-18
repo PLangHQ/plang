@@ -189,8 +189,10 @@ public partial class Set : IContext, IScope, IKeep
 
         // Kind-derivation and the strict probe read the IN-MEMORY value only: a raw-backed (unparsed) value contributes
         // null — deriving a kind from content would force the parse the verbatim fast-path below exists to avoid. Content
-        // is read (door opened) only for a value that isn't the declared type.
-        object? sourceValue = value.RawUntouched ? null : await value.Value();
+        // is read (door opened) only for a value that isn't the declared type. The value says whether it is its own
+        // answer yet (IsFinal): one that isn't is read only where it must be.
+        var unread = value.Peek() is { IsFinal: false };
+        object? sourceValue = unread ? null : await value.Value();
         // The value as it is — what the declared type is handed to make itself from.
         object? converted = sourceValue;
         // The strict probe below reasons over the raw CLR face (ctor matching, magic-byte sniffing) — a born-typed
@@ -226,12 +228,12 @@ public partial class Set : IContext, IScope, IKeep
         // (file.read/channel.read stamp {table,csv}/{object,json} and the same stamp lands here). Store it as-is so it
         // stays lazy: scalar %var% remains the raw source form and verbatim passthrough holds. Re-materializing would
         // parse it on store and defeat the whole lazy path.
-        if (value.RawUntouched && value.Type is { } vt
+        if (unread && value.Type is { } vt
             && string.Equals(vt.Name, type.Name, StringComparison.OrdinalIgnoreCase)
             && string.Equals(vt.kind.Name, type.kind.Name, StringComparison.OrdinalIgnoreCase))
             return await name.Set(Binding(name, value), Context);
 
-        if (value.RawUntouched) converted = await value.Value();
+        if (unread) converted = await value.Value();
 
         // The value composes the declared type as a facet under a DIFFERENT name (an image has-a path, so an image bound
         // to a `path` slot satisfies `path`) — keep its own richer type; downgrading would drop the bytes. Same-name is

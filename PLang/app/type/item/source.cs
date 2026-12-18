@@ -361,7 +361,8 @@ public class source : @this
 
     // What it stands for, read when the one writing it out opened it, per context that opened it: a source is shared
     // by every run, and a read is born with the context that read it. Weakly held: a context gone takes its read with
-    // it. Only its own write hands it on.
+    // it. Only its own write hands it on, once. Held here, beside the Data's kept value and json's per-context parse,
+    // because a write holds what it opened without changing the Data it writes (a Data the writer never owns).
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<global::app.actor.context.@this, global::app.type.item.@this> _read = new();
 
     /// <summary>Opened to be written out (Out; plang's store never opens, so a .pr keeps it as written): a declared
@@ -382,9 +383,14 @@ public class source : @this
     protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.item.kind.jsonl.Writer writer)
         => Held(writer.Context) is { } held ? held.Output(writer) : base.Write(writer);
 
-    /// <summary>What it stands for, when the one writing it out opened it in <paramref name="context"/>; else null.</summary>
+    /// <summary>What it stands for, when the one writing it out opened it in <paramref name="context"/>; else null.
+    /// Handed once, to the write that opened it: a later write (a store's) finds nothing and writes it as written.</summary>
     private protected global::app.type.item.@this? Held(global::app.actor.context.@this context)
-        => _read.TryGetValue(context, out var value) ? value : null;
+    {
+        if (!_read.TryGetValue(context, out var value)) return null;
+        _read.Remove(context);
+        return value;
+    }
 
     public override bool IsTruthy() => _value switch
     {

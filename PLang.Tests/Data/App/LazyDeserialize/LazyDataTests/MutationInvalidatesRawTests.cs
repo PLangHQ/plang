@@ -22,22 +22,22 @@ public class MutationInvalidatesRawTests
     {
         await using var app = NewApp();
         var d = RawBacked(app.actor.list.User.Context);
-        await Assert.That(d.HasRaw).IsTrue();
+        await Assert.That(d.Peek() is global::app.type.item.source).IsTrue();
         // SetValueDirect is the private mutation seam (RehydrateNestedData etc.);
         // invoke it directly to pin that it clears _raw.
         var m = typeof(data).GetMethod("SetValueDirect", BindingFlags.NonPublic | BindingFlags.Instance);
         m!.Invoke(d, new object?[] { 99 });
-        await Assert.That(d.HasRaw).IsFalse();
+        await Assert.That(d.Peek() is global::app.type.item.source).IsFalse();
     }
 
     [Test] public async Task NavigationSet_InvalidatesRaw()
     {
         await using var app = NewApp();
         var d = RawBacked(app.actor.list.User.Context);
-        await Assert.That(d.HasRaw).IsTrue();
+        await Assert.That(d.Peek() is global::app.type.item.source).IsTrue();
         // The public mutation (assigning Value) is what a navigation-set lands on.
         d.SetValue(99);
-        await Assert.That(d.HasRaw).IsFalse();
+        await Assert.That(d.Peek() is global::app.type.item.source).IsFalse();
     }
 
     // Independent #7 — end-to-end after a mutation, serialize renders from the

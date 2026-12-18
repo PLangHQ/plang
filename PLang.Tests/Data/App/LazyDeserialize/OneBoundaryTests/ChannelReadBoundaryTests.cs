@@ -39,7 +39,7 @@ public class ChannelReadBoundaryTests
         await using var app = NewApp();
         var ch = Input(app, "application/json", Encoding.UTF8.GetBytes("{\"port\":8080}"));
         var d = await ch.Read();
-        await Assert.That(d.HasRaw).IsTrue();
+        await Assert.That(d.Peek() is global::app.type.item.source).IsTrue();
         await Assert.That(d.MaterializeCount()).IsEqualTo(0); // not parsed at read
     }
 
@@ -119,7 +119,7 @@ public class ChannelReadBoundaryTests
         await using var app = NewApp();
         var ch = Input(app, "application/json", Encoding.UTF8.GetBytes("{\"a\":1}"));
         var d = await ch.Read();
-        await Assert.That(d.HasRaw).IsTrue();
+        await Assert.That(d.Peek() is global::app.type.item.source).IsTrue();
         await Assert.That(d.Type.Name).IsEqualTo("item");
     }
 }

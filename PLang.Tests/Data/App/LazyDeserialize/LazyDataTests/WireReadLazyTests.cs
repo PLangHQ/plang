@@ -30,7 +30,7 @@ public class WireReadLazyTests : System.IAsyncDisposable
         var d = global::PLang.Tests.Shared.Make.FromRaw("{\"a\":1}", new global::app.type.@this("item", "json"), app.actor.list.User.Context);
         d.Name = "cfg";
         var back = RoundTrip(d);
-        await Assert.That(back.HasRaw).IsTrue();
+        await Assert.That(back.Peek() is global::app.type.item.source).IsTrue();
         await Assert.That(back.MaterializeCount()).IsEqualTo(0);
         await Assert.That(back.Type.Name).IsEqualTo("item");
     }
@@ -44,7 +44,7 @@ public class WireReadLazyTests : System.IAsyncDisposable
         // typed {item, json} — read defers it, no throw.
         const string wire = "{\"name\":\"x\",\"type\":{\"name\":\"item\",\"kind\":\"json\"},\"value\":\"{not json\"}";
         var back = Plang.Stored(wire, Ctx);
-        await Assert.That(back.HasRaw).IsTrue();
+        await Assert.That(back.Peek() is global::app.type.item.source).IsTrue();
         await Assert.That(back.MaterializeCount()).IsEqualTo(0);
     }
 
