@@ -28,32 +28,40 @@ public partial class start : IContext
     public partial data.@this<global::app.type.item.dict.@this>? Mode { get; init; }
 
     /// <summary>The start <paramref name="line"/> writes, for the app at <paramref name="folder"/>: its goal, its
-    /// variables, and its paths, a mode word's (<c>--debug</c>) on or off. A mode word given another value is refused
-    /// (an AppException: ArgumentRefused, or UnknownSetting for its settings written at the word).</summary>
+    /// variables and its paths. Start splits the mode words (<c>--debug</c>, <c>--test</c>, <c>--build</c>) from the paths,
+    /// each on or off, until debug, build and test are members a write makes. A mode word given another value, or turned
+    /// off while the line writes its setting, is refused (an AppException: ArgumentRefused, or UnknownSetting for its
+    /// settings written at the word).</summary>
     internal start(global::app.type.item.path.@this folder, global::app.module.line.@this line, global::app.actor.context.@this context) : this(context)
     {
         var dict = context.App.type.list[typeof(global::app.type.item.dict.@this)];
         var store = context.Actor!.Setting;
 
         // a mode word's value: on or off. A dict is its settings written at the wrong path; any other value it would drop.
-        bool Word(string name, global::app.type.item.@this value, global::app.type.item.setting.IMode mode)
+        bool Word(string name, global::app.data.@this value, global::app.type.item.setting.IMode mode) => value.Peek() switch
         {
-            if (value is global::app.type.item.dict.@this)
-                throw new global::app.error.AppException(new global::app.error.@this(
-                    $"'--{name}' takes no settings: write them at its setting's path, --{store.Address(mode.GetType())}={{…}} or --{store.Address(mode.GetType(), "<option>")}=value.",
-                    "UnknownSetting", 400));
-            if (value is not global::app.type.item.@bool.@this on)
-                throw new global::app.error.AppException(Refused(
-                    $"'--{name}={value}' gives --{name} a value it takes none of: it is on (--{name}) or off (--{name}=false). " + mode.Meant(value, store)));
-            return on.Value;
-        }
+            global::app.type.item.@bool.@this on => on.Value,
+            global::app.type.item.dict.@this => throw new global::app.error.AppException(new global::app.error.@this(
+                $"'--{name}' takes no settings: write them at its setting's path, --{store.Address(mode.GetType())}={{…}} or --{store.Address(mode.GetType(), "<option>")}=value.",
+                "UnknownSetting", 400)),
+            var other => throw new global::app.error.AppException(line.Refused(
+                $"'--{name}={other}' gives --{name} a value it takes none of: it is on (--{name}) or off (--{name}=false). "
+                + mode.Meant((global::app.type.item.@this)other!, store))),
+        };
 
         var (setting, mode) = (new global::app.type.item.dict.@this(dict), new global::app.type.item.dict.@this(dict));
         foreach (var name in line.Setting.KeyNames)
         {
-            var value = (global::app.type.item.@this)line.Setting.Get(name, context)!.Peek()!;
+            var value = line.Setting.Get(name, context)!;
             if (store.Mode(name) is { } word) mode.Set(word.Word, Word(name, value, word));
             else setting.Set(name, value);
+        }
+        // a mode turned off while the line writes its setting says two things: refused, naming both
+        foreach (var name in mode.KeyNames)
+        {
+            if (mode.Get(name, context)!.ToBoolean() || store.Mode(name)?.GetType() is not { } @class) continue;
+            if (setting.KeyNames.FirstOrDefault(path => store.Find(path) is { Success: true } found && found.Peek()?.GetType() == @class) is { } written)
+                throw new global::app.error.AppException(line.Refused($"'--{name}=false' turns {name} off, and '--{written}' turns it on: write one of them."));
         }
         Path = context.Ok(folder);
         if (line.Goal != null) Goal = context.Ok(line.Goal);
@@ -102,10 +110,6 @@ public partial class start : IContext
         string? Written(string name) => store.Mode(name)?.GetType() is { } setting
             ? values.KeyNames.FirstOrDefault(address => store.Of(address) == setting) : null;
         bool On(string name) => Word(name) == true || Written(name) != null;
-        // a mode turned off while the line writes its setting says two things: the run's answer, naming both
-        foreach (var name in mode?.KeyNames ?? [])
-            if (Word(name) == false && Written(name) is { } address)
-                return system.Context.Error(Refused($"'--{name}=false' turns {name} off, and '--{address}' turns it on: write one of them."));
 
         // a debug run shows each step's time, so its call stacks time their frames, unless the run set timing itself
         var timing = store.Address(typeof(global::app.call.setting.@this), "timing");
@@ -169,6 +173,4 @@ public partial class start : IContext
         return context.Ok(values);
     }
 
-    // What a line can't be: the run's answer (ArgumentRefused).
-    private static global::app.error.@this Refused(string why) => new(why, "ArgumentRefused", 400);
 }

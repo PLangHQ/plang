@@ -52,8 +52,13 @@ internal sealed class @this
             return Json(raw) ?? new global::app.type.item.text.@this(raw, text);
         }
 
-        // each property's name as first written, by its name in any case: one written again in another case is refused
-        var written = new Dictionary<(string Name, bool IsFlag), string>(new Key());
+        bool IsProperty(string word) => !string.IsNullOrWhiteSpace(word) && (word.StartsWith("--") || word.Contains('='));
+
+        // a dotted word that is no path (no separator, not ./ or ../, not a .goal): a setting's path missing its --
+        bool IsSettingPath(string word)
+            => word.Contains('.') && !word.StartsWith('.') && !word.Contains('/') && !word.Contains('\\')
+               && !word.EndsWith(".goal", StringComparison.OrdinalIgnoreCase);
+
         string? goal = null;
         for (var i = 0; i < words.Length; i++)
         {
@@ -75,37 +80,20 @@ internal sealed class @this
             var value = equals < 0
                 ? new global::app.type.item.@bool.@this(true, types[typeof(global::app.type.item.@bool.@this)])
                 : Value(word[(equals + 1)..], ref i);
-            if (written.TryGetValue((name, flag), out var before) && !string.Equals(before, name, StringComparison.Ordinal))
+            // the dict holds each name as first written, read in any case: one written again in another case is refused
+            var held = flag ? Setting : Variable;
+            if (held.KeyNames.FirstOrDefault(key => string.Equals(key, name, StringComparison.OrdinalIgnoreCase)) is { } before
+                && !string.Equals(before, name, StringComparison.Ordinal))
             {
                 var dashes = flag ? "--" : "";
                 throw new global::app.error.AppException(Refused(
                     $"'{dashes}{before}' and '{dashes}{name}' are one {(flag ? "setting" : "value")} written twice in different case: write it once."));
             }
-            written[(name, flag)] = name;
-            if (flag) Setting.Set(name, value);
-            else Variable.Set(name, value);
+            held.Set(name, value);
         }
         if (goal != null) Goal = new(goal, text);
     }
 
-    private static bool IsProperty(string word)
-        => !string.IsNullOrWhiteSpace(word) && (word.StartsWith("--") || word.Contains('='));
-
-    // A dotted word that is no path (no separator, not ./ or ../, not a .goal): a setting's path missing its --.
-    private static bool IsSettingPath(string word)
-        => word.Contains('.') && !word.StartsWith('.') && !word.Contains('/') && !word.Contains('\\')
-           && !word.EndsWith(".goal", StringComparison.OrdinalIgnoreCase);
-
-    // What the line can't be read as, why: the run's answer (ArgumentRefused).
-    private static global::app.error.@this Refused(string why) => new(why, "ArgumentRefused", 400);
-
-    // a property's key: its name whatever its case, and whether it is a flag
-    private sealed class Key : IEqualityComparer<(string Name, bool IsFlag)>
-    {
-        public bool Equals((string Name, bool IsFlag) x, (string Name, bool IsFlag) y)
-            => x.IsFlag == y.IsFlag && string.Equals(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
-
-        public int GetHashCode((string Name, bool IsFlag) key)
-            => System.HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(key.Name), key.IsFlag);
-    }
+    /// <summary>What a line can't be read as, why: the run's answer (ArgumentRefused).</summary>
+    internal global::app.error.@this Refused(string why) => new(why, "ArgumentRefused", 400);
 }
