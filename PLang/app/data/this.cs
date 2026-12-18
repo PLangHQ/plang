@@ -527,7 +527,8 @@ public partial class @this
         // Content not yet read (a {item, kind: json} holding its raw, a template container still a wire slice) is read
         // first: its value is the real list/dict, so foreach walks its elements — not the one unread source. A list or
         // dict already read is walked as it is, each element read when the loop reaches it. Temporary: a type check in
-        // data, until each type's foreach is async and the value answers its own walk.
+        // data, until the backlog's "each type's foreach is async" (.bot/architect/backlog.md) lets the value answer
+        // its own walk.
         if (walked._item is global::app.type.item.source)
             return (await walked.Value()).EnumerateItems(_context);
         return walked._item.EnumerateItems(_context);
