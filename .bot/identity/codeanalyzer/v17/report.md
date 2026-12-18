@@ -1,0 +1,14 @@
+# codeanalyzer v17 — cb14ceb6f (merged 0efbaa47a), stage 7's v16 fixes
+
+Verdict: **PASS**, two notes.
+
+1. Module layer is a name: `Of` records it in `_named`, no row when it lays over one under (`if (under is null) list.Add(born)`); `Named` = own `_named`, else `_under.Named`; `Modules` = rows resolved through `Named`; `Drop` takes a layer from the names only and the under is the app's again; `Count` reads `_action.Count` for a non-layer. `%!app.module.list%` holds one row per name. The formal reader stays on the registry: with the name shape the list no longer holds the layer, so asking `Named` is the right door (not creep). Coverage walks `Modules`. Mutation (announced, reverted, clean): `Of` always `list.Add(born)` → `ASubAppsLayerModule_ListsItsActionsOnce` red; pinned.
+2. Gap kept by the architect's ruling (a family set is enlisted once on the code's `choice`, so a sub app's plugin kind on a shared type isn't offered): noted in `.bot/identity/coder/v8/`; I agree it's a backlog item, not this branch's. `family` reads `types.Types`, the resolved walk.
+3. `For`: I agree with the coder's shape. `For` is also the naming path (`PlangName`, `list/this.cs:~330`), so `types.Own("choice")` inside it would make a layer in every app that names a choice parameter: a layer made by a read. Internal `For(clr, choice)` + Enlist passing `Own("choice")` keeps the birth where an app adds, and the ignored-return side effect is gone. The public `For(clr, types)` stays (`=> For(clr, types["choice"])`): one remaining wrapper over a public member; leave it unless the public overload loses its last caller (then it can go, a surface removal for Ingi's golden).
+4. `Types` = `Layered ? Resolved() : Items()`, `_layers` bumped in `Own`, `Layered` asks this list then `Under` (cached chunks, no allocation; dynamic, a layer made later below is seen). Mutation: the `_layers > 0` answer flipped to false → `ALayeredType_IsWalkedOnce`, `ASubApp_UsesWhatItAdds_ItsMakerFindsNeither`, `AKindOfAShadowedName_ReplacesIt_InTheLayer`, `RegisteredFormat_AnswersToItsMimeAndExtensions`, `StreamChannel_Write_HandsFullDataToTheFormat_NotValueOnly`, `Names_IncludesRegistered_NoDuplicates` red. Pinned; the `HasOwn` problem (the code's `_named` is never empty) is a real catch.
+5. Nit: `_named` of the code's registry gets one `SetItem` per module at startup (once per module name, not per action): fine.
+
+## Sweep
+Types 1053, Wire 661, Data, Generator, Runtime 1528 green; Modules red: baseline `ATeachingFileThatCantBeRead…` plus `Kill_EndsTheWholeGroup` once at load 18 (terminal; not touched by this commit; absent from the next full run): load. `plang --test` 324 / 323 / 0 fail / 1 skipped.
+## Bench
+Not run: load 8.8 at the start, 18-19 during the sweeps (rule: under 3). Request row and a sub app's birth row still owed; the byte pins stand in for them until the machine is quiet.
