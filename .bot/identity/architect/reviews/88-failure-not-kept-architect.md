@@ -106,3 +106,12 @@ The digging, counted (grep, 18 Dec):
 ## 94 trial (the codeanalyzer, run 4, loud doors on)
 
 88's pins green: `AFailedUseTests`, `JsonParseContextTests`, the signed-file Carry test (Carry needs one line once the item door answers a Data). The cost: 65 reds, `plang --test` aborted by the loud doors. By cause: about 30 read a failure off `Success` after an untyped `.Value()` (http module readers, path/url reads, variable-read handlers); about 16 lost the error's key, probably the loud doors' noise; 13 pages and goldens read an absent teaching file's failure by `Success`; 6 null dereferences; a few unset-variable reads. Its read: about 35 tests and 25 callers depend on the stamp, and no third way exists besides "callers change" or "the hop asks without stamping" (refused). A second run without the loud doors to get the real count, and `plang --test` to finish.
+
+## 94 trial, run 5 (no loud doors)
+
+63 C# reds (Modules 10 with the baseline, Types 10, Wire 6, Data 5, Generator 1, Runtime 31); `plang --test` 306 of 324 pass, 17 fail. `AFailedUseTests` red: `output.write` writes the error item as a value and succeeds. About 25 reds come from `Rendered()`/`Missed()` (`data/this.cs:160-185`), which read `asked.Error` after `Value()`; about 15 are couriers that write a failure as a value (`output.write`, url/path reads, Wire builder requests). The trial took the error off `data`, so a courier can't see a failure without opening it.
+
+## Ingi, after run 5
+
+- "data must contain error, but wasn't the test about if item could contain error message": the trial was meant to test the item holding its error, not taking it off `data`. Run 5 did both.
+- "data does not define the variable, so reading missing file, shouldn't define %doc% as initialized=true". Today it doesn't: a missing file fails at the read (`path/file/this.Operations.cs:53-54`), `%doc%` stays unset. My example to him was wrong. 88 is the file there at the read, gone at the first use, back before the second; today the second use fails because the first use's failure was stamped on `%doc%`'s own Data (`source.cs:182` asks `resolved.Value()`, the item fails `resolved`).
