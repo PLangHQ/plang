@@ -26,3 +26,21 @@ Two edits: `Value()`'s rebind keeps only a success (`data/this.cs:371`, `Success
 **But it loses half of what Ingi described:** "variables are only materialized on first use, .Value()". With it, a reference read never materializes the variable: a file decodes at every read, an unread json is parsed at every `%x%`. So the requirement has two halves: a successful first use materializes the variable; a failed use leaves it as it was. `Use()` keeps both but is a third door; the no-door shape keeps only the second.
 
 **A shape to probe for both halves:** materializing may be the item's own, as a file's content already keeps its bytes on the item (`content/this.cs:112-117`) and keeps nothing on a failure. If an item keeps what it read (a source its parsed value), a reference read shares the item, so the variable is materialized by its first successful use with no rebind of the variable's Data, and a failure keeps nothing anywhere (pattern 8, the value answers). Sent to the codeanalyzer.
+
+## The item keeping its read, probed (the codeanalyzer): fails
+
+A parse or decode kept on the item hands the next actor the first's context: a source is shared by reference (`source.cs:123`, `Clone() => this`) and what it parses to is born with the asker's context (`source.cs:290-291`, `content/this.cs:94`). Red: `JsonParseContextTests.ATypedRow_TheSystemOpenedFirst_IsTheUsersWhenTheUserReadsIt`. Only the raw bytes are context-free and safe on the item (they already are, `content/this.cs:112-117`). So materializing stays per actor, on the variable's Data: the rebind at `data/this.cs:371-372` stays, guarded by `Success`.
+
+## My own why-chain, read in the code
+
+1. The variable stays failed: `Value()` rebinds to the failure's `Empty` (`data/this.cs:371-372`, no look at `Success`), and the item's `data.Fail` stays on the Data (`content/this.cs:93`).
+2. The Data asked is the variable's own: `source.cs:182`, `resolved.Value()`.
+3. The failure is written on the Data asked because `Value()` answers an item (`data/this.cs:364`), and the caller learns of a failure only by `Success` on the Data afterwards: the item convention (`item/this.cs:137`) has nowhere else to put it.
+4. But an error is an item (`error/this.cs:21`, `class @this : type.item.@this`).
+5. **Root, as I read it:** `Value()`'s answer can't be a failure, so a use's failure is written on the holder. If an item answered its failure as its answer (the error item), `Value()` keeps only a success and writes nothing on a failure, through the one door. The cost: every caller that checks `Success` after `Value()` (~22 sites directly, more through Held/Given) reads the answer instead. To probe, not to propose.
+
+The codeanalyzer's last idea (`Follow` answers a Data of the use's own with a reference back to the variable) keeps today's contract but adds a back-reference to `data`: machinery. Neither probed yet.
+
+## `Open()` (91)
+
+`Value()` rests an unread json source (`source.cs:208`) for couriers, and every use that needs content calls `Open()` (9 sites in 6 files). The courier's write goes through `Peek()` (`View.cs:82`), not `Value()`, so `Value()` may need no rest: if it parses, the 9 sites become `Value()` and `Open()` goes. The probe: take out the rest at `source.cs:208`, run the sweep and `plang --test`.
