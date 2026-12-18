@@ -19,3 +19,12 @@ Read whole: `module/identity/setting/this.cs`, `module/identity/code/Default.cs:
 1. Reference equality: right (above).
 2. `IsArchived`: a boolean question on the element, `IsX` exempt; it answers the idempotent paths once. Fine.
 3. Archive's pre-consent check on a throwaway copy keeps the "default only by force" rule in one place. Fine, though a question answered by trying the change.
+
+## Compared with the codeanalyzer's (v9, 6c904f8e9)
+
+- **Only its, blocking:** the `Default` setter's NotFound throw has no test (cut to `value is null`, 69 identity tests stay green) and no production path reaches it. Pin it.
+- **Both:** the five actions repeat load → copy (the cast 7×) → Get → change → save. Both say one door; sent as a fix.
+- **Choice 1, mine was wrong:** I called reference equality right because it holds today. It is a second answer beside the identity's own (its key, `type/identity.cs:59-69`), against Ingi's rule that the value answers its own equality (backlog), and the old `At` asked `Compare`. A foreign instance with the same key would read "not in use". Sent: membership by the identity's equality, pinned.
+- **Choice 3:** I called the throwaway copy fine; its point is better: a question answered by trying the change, pinned by accident through shared instances. Sent: the rule as the setting's question, asked before consent.
+- **Names:** `Holding` → `Of`; its `Taken` for `Duplicate` not taken (a participle; `Duplicate` is a noun).
+- **ObpScan** (Ingi asked it): NU1903 on `Microsoft.AspNetCore.WebUtilities 10.0.13` stops the workspace load. Root: the vulnerable package; sent to the coder as a bump, not NuGetAudit off.
