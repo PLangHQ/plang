@@ -39,7 +39,7 @@ public class SubNoneSnapshotProbeTests
 
     private async Task<(int before, int after, string? resumed)> Run(string sub)
     {
-        await using var maker = new global::app.@this(_dir).Consenting();
+        await using var maker = new global::app.@this(_dir);
         var ctx = maker.actor.list.User.Context;
         var log = Make.Goal(ctx, "Log", Make.Step("set x", Make.Action(ctx, "variable", "set", Make.Param(ctx, "Name", "x", "variable"), ("Value", "1"))));
         maker.goal.list.Add(log);
@@ -48,7 +48,7 @@ public class SubNoneSnapshotProbeTests
         var snap = await maker.Snapshot(ctx);
         await snap.IsSuccess();
 
-        await using var child = new global::app.@this(System.IO.Path.Combine(_dir, "sub"), maker.actor.list.User).Consenting();
+        await using var child = new global::app.@this(System.IO.Path.Combine(_dir, "sub"), maker.actor.list.User);
         var childCtx = child.actor.list.User.Context;
         var before = await Count(child);
         await childCtx.Variable.Set("snap", snap);

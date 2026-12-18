@@ -182,7 +182,7 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
     {
         var maker = Maker();
         var makers = await Loaded("MyIdentity", maker.actor.list.System.Context);
-        var sub = SubOf(maker.actor.list.User).Consenting();
+        var sub = SubOf(maker.actor.list.User);
 
         var got = await Run(sub.actor.list.User.Context, "identity.export()");
 
@@ -197,7 +197,7 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
     {
         var maker = Maker();
         await Loaded("MyIdentity", maker.actor.list.System.Context);
-        var sub = SubOf(maker.actor.list.User).Consenting();
+        var sub = SubOf(maker.actor.list.User);
 
         var made = await Run(sub.actor.list.User.Context, "identity.create(Name=\"intruder\")");
         await Assert.That(made.Success).IsTrue();

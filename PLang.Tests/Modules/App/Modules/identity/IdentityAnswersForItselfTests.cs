@@ -68,7 +68,7 @@ public class IdentityAnswersForItselfTests
         var root = Folder();
         try
         {
-            await using var app = new global::app.@this(root).Testing().Consenting();
+            await using var app = new global::app.@this(root).Testing();
             var context = app.actor.list.User.Context;
 
             // as `==` holds each operand: a reference to nothing is null, and null is not the app's identity
@@ -88,7 +88,7 @@ public class IdentityAnswersForItselfTests
         var root = Folder();
         try
         {
-            await using var app = new global::app.@this(root).Testing().Consenting();
+            await using var app = new global::app.@this(root).Testing();
             var context = app.actor.list.User.Context;
 
             var identity = await (await context.Variable.Get("Identity")).Value();
@@ -108,7 +108,7 @@ public class IdentityAnswersForItselfTests
         var root = Folder();
         try
         {
-            await using var app = new global::app.@this(root).Consenting();
+            await using var app = new global::app.@this(root);
             var context = app.actor.list.User.Context;
             var mine = await context.Variable.Get("MyIdentity");
             var identity = await app.Identity();
@@ -140,7 +140,7 @@ public class IdentityAnswersForItselfTests
         var root = Folder();
         try
         {
-            await using var app = new global::app.@this(root).Consenting();
+            await using var app = new global::app.@this(root);
             var system = app.actor.list.System;
             var context = app.actor.list.User.Context;
             await Assert.That((await system.Setting.Get<global::app.module.identity.setting.@this>()).Identity.CountRaw).IsEqualTo(0);
@@ -156,7 +156,7 @@ public class IdentityAnswersForItselfTests
             await Assert.That(identity.Secret).IsNotNull();
 
             // read again from the store, as a next run reads them: the rows are the app's, signed by the key they hold
-            await using var again = new global::app.@this(root).Consenting();
+            await using var again = new global::app.@this(root);
             var stored = await again.actor.list.System.Setting.Get<global::app.module.identity.setting.@this>();
             var first = (Identity)stored.Identity.Items(again.actor.list.System.Context).Single().Peek()!;
             await Assert.That(first.PublicKey).IsEqualTo(identity.PublicKey);
@@ -175,7 +175,7 @@ public class IdentityAnswersForItselfTests
             var secret = System.IO.Path.Combine(root, "secret.txt");
             System.IO.File.WriteAllText(secret, "kept");
             // real signing: each identity made has a key of its own
-            await using var app = new global::app.@this(root).Consenting();
+            await using var app = new global::app.@this(root);
             var user = app.actor.list.User;
             var context = user.Context;
             async Task<global::app.data.@this> Run(string line) => await (await context.Action(line)).Start(context);
@@ -210,7 +210,7 @@ public class IdentityAnswersForItselfTests
         var root = Folder();
         try
         {
-            await using var app = new global::app.@this(root).Consenting();
+            await using var app = new global::app.@this(root);
             var context = app.actor.list.User.Context;
             async Task<global::app.data.@this> Run(string line) => await (await context.Action(line)).Start(context);
             async Task<string> Name(string variable) => (await (await context.Variable.Get(variable)).Get("name"))!.Peek()!.ToString()!;
@@ -242,7 +242,7 @@ public class IdentityAnswersForItselfTests
         var root = Folder();
         try
         {
-            await using var app = new global::app.@this(root).Consenting();
+            await using var app = new global::app.@this(root);
             var context = app.actor.list.User.Context;
             async Task<global::app.data.@this> Run(string line) => await (await context.Action(line)).Start(context);
             async Task<string> Name(string variable) => (await (await context.Variable.Get(variable)).Get("name"))!.Peek()!.ToString()!;
@@ -276,7 +276,7 @@ public class IdentityAnswersForItselfTests
         var root = Folder();
         try
         {
-            await using (var app = new global::app.@this(root).Consenting())
+            await using (var app = new global::app.@this(root))
             {
                 var context = app.actor.list.User.Context;
                 var made = await (await context.Action("identity.create(Name=\"alice\")")).Start(context);
@@ -292,7 +292,7 @@ public class IdentityAnswersForItselfTests
             }
 
             // the next run reads the rows alice signed as the app's
-            await using var next = new global::app.@this(root).Consenting();
+            await using var next = new global::app.@this(root);
             var read = await next.Identity();
             await Assert.That(read.Name).IsEqualTo("alice");
             // the identity reads itself back by its tags, whole: its created time and its private key too
@@ -315,7 +315,7 @@ public class IdentityAnswersForItselfTests
         var root = Folder();
         try
         {
-            await using var app = new global::app.@this(root).Testing().Consenting();
+            await using var app = new global::app.@this(root).Testing();
             var context = app.actor.list.User.Context;
             async Task<global::app.data.@this> Run(string line) => await (await context.Action(line)).Start(context);
             await (await Run("identity.create(Name=\"first\")")).IsSuccess();

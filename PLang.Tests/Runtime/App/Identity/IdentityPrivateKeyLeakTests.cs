@@ -73,15 +73,6 @@ public class IdentityPrivateKeyLeakTests : System.IAsyncDisposable
         await Assert.That(asking.Count).IsEqualTo(0);
     }
 
-    // a change to the app's identities asks the actor: without its yes it is refused, nothing made
-    [Test]
-    public async Task Create_WithoutTheActorsYes_IsRefused()
-    {
-        var made = await Run("identity.create(Name=\"mine\")");
-        await Assert.That(made.Success).IsFalse();
-        await Assert.That(made.Error!.Key).IsEqualTo("PermissionDenied");
-    }
-
     // %MyIdentity% is the app's identity as a step may hold it: written in Out, Snapshot and Debug it holds no private
     // key; only plang's databases (the store view) keep it
     [Test]
