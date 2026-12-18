@@ -31,3 +31,17 @@ My risks for it:
 1. **The held parse must give one answer and never be written.** A json item in a program's slot is read by every run (`source.cs:160-162`). Its parse is a cache that gives every run the same answer (allowed), but only if no run's write lands on it. A member set must write on a copy and rebind (`this.Navigation.cs:31-`). A child taken through `%cfg.db%` and set later must not reach the cached dict. Otherwise it leaks across runs, and the raw goes out stale.
 2. **The typed ask.** `Value<T>` (`data/this.cs:613-617`) opens a source before `T.Create`. Without it, a `Data<dict>` holding json needs the json item to answer the make, not an `is source` in dict's Create.
 3. **Tests that pin the narrow** (a Data that is a dict after navigation) go red by design. Each needs reading: is it a pin of the narrow, or of what was navigated.
+
+## Comparison with the codeanalyzer's view
+
+It agrees on my risks 1 and 2 and makes them concrete, checked in the code (`source.Clone() => this`, `source.cs:123`; the json item's parse is held per context, `kind/json/source.cs:21,28-30`):
+- `%cfg.db%` hands out a child of the held parse (`source.cs:346`). A later `set %cfg.db.x% = 1` changes that inner dict in place, and no rebind reaches the root (`this.Navigation.cs:52,68`). The json then goes out as its old raw while a re-read shows the change. Module actions that change a value in place (`list.add`) never pass through `Navigation.Set` at all.
+- The typed ask can't make a dict from the json item through the members that exist (`dict.Create` → `source.Clr`, no context). It would need a new item virtual, an addition to the locked surface.
+
+So the coder's item-held parse is out.
+
+Its two alternatives:
+- **A written mark.** `Value()` parses and narrows, and the dict writes its source's raw until a mutator marks it written. My objection: the same nested hole. A change inside `%cfg.db%` marks the inner dict, not the root, so the root would write stale raw unless every write walks its children. That's state on every container, and a missed mutator is a silent stale write.
+- **The third.** Data stays the one holder and narrows as today, but the parse becomes a private step of data's own uses (navigation, set, foreach, compare, typed ask), not a door. The four outside callers ask those members instead; `source.Get`/`Fact` stop calling back into their Data. No new surface, no new state, nothing to diverge. Verbatim holds until the first structural use, as today.
+
+Mine: the third. The one thing for Ingi is that the parse step still exists, privately, inside data.
