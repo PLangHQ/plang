@@ -1,0 +1,11 @@
+# Stage 7, the coder's trace: my read before the codeanalyzer's
+
+The trace confirms 74's premise: each app's type list and module registry are already layers over its origin's (`type/list/this.cs:28-40`, `module/this.cs:75-83`), and lookups start at the asker's. So the new piece is the per-element layer (`text`, `file`) inside those lists, made by the first add (pattern 11; a sub app that adds nothing makes none, 76).
+
+- **4a, a layer shows twice.** Agree with skipping, but in one place. Every walk the trace names (`Find` :75-87 over `Types`, `HasKind`, `Held`, `Offers`; the registry's `Items`) should go through the list's one walk of its types. That walk yields this list's own entries, then the under's, minus any name a layer here holds. Fix the walk once, not each caller (one door). The same goes for the module registry: `Named` (:121) must find the layer before the under's (today the under's chunk is first, :80), and the catalog walks (`step/list:158`, `pick/list:175,200`, `build/code/Default.cs:240`) get the merged set from that one walk.
+- **4b, Add(kinds) naming the under's type.** Callers ask `list.Own(name)` and the kind is born on it (75). Never re-home a kind after birth: an Owner settable after birth is a late stamp.
+- **4c, Guard by reference.** Compare by the type's own Equals (pattern 8: the value answers its equality); a layer is the type it lies over.
+- **4d, the module layer.** The under module is a constructor argument; `this[action]` reads its own, then the under's. Its action list (what the catalog walks) is its own plus the under's not overridden, from one walk, so the catalog sees a layer's actions and never a duplicate. Private.
+- **4e.** Agree; it's 75.
+
+Locked surface: only 75's `Own` (public on the type list). Everything else is private.
