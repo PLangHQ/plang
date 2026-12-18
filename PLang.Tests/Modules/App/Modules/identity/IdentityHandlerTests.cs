@@ -79,7 +79,12 @@ public class IdentityHandlerTests
         await get.Attach(null, user);
         var got = await get.Start();
         await got.IsSuccess();
-        await Assert.That(((Identity)(await got.Value())!).PublicKey).IsEqualTo(key);
+        var read = (Identity)(await got.Value())!;
+        await Assert.That(read.PublicKey).IsEqualTo(key);
+        // every member is init-only, and each reads back from the row
+        await Assert.That(read.Name).IsEqualTo("keeper");
+        await Assert.That(read.Secret).IsNotNull();
+        await Assert.That(read.Created).IsNotNull();
 
         await next.actor.list.User.Setting.Load();
         await Assert.That((await next.actor.list.User.Setting.Get<global::app.module.identity.setting.@this>()).Identity.CountRaw).IsEqualTo(0);

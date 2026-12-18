@@ -13,22 +13,25 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
 {
     /// <summary>An identity, born holding <paramref name="type"/> — the app's identity.</summary>
     public Identity(global::app.type.@this type) : base(type) { }
-    public Identity(string name, global::app.type.@this type) : base(type) { _name = name; }
+    public Identity(string name, global::app.type.@this type) : base(type) { Name = name; }
 
     /// <summary>A new identity, holding its private key from its birth.</summary>
-    internal Identity(string name, global::app.type.item.text.@this secret, global::app.type.@this type) : base(type)
+    internal Identity(string name, global::app.type.item.text.@this? secret, global::app.type.@this type) : base(type)
     {
-        _name = name;
+        Name = name;
         Secret = secret;
     }
 
-    /// <summary>Identity name (e.g., "default", "work").</summary>
-    [LlmBuilder, Out, Store] public string Name
+    /// <summary><paramref name="identity"/> under <paramref name="name"/>: the same identity, its key, secret and creation
+    /// its own, born with the name.</summary>
+    internal Identity(Identity identity, string name) : this(name, identity.Secret, identity.Type)
     {
-        get => _name;
-        set => _name = value;
+        PublicKey = identity.PublicKey;
+        Created = identity.Created;
     }
-    private string _name = "Identity";
+
+    /// <summary>Identity name (e.g., "default", "work"). Set at birth only.</summary>
+    [LlmBuilder, Out, Store] public string Name { get; init; } = "Identity";
 
     /// <summary>The Ed25519 public key, URL-safe base64 (- and _, no =) — what the identity is, used as it is as a path
     /// segment, a URL part or a file name. A key in the standard alphabet reads in that form. Set at birth only: it is
@@ -41,11 +44,11 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     private string _publicKey = "";
 
     /// <summary>When this identity was created (UTC).</summary>
-    [LlmBuilder, Store] public global::app.type.item.datetime.@this? Created { get; set; }
+    [LlmBuilder, Store] public global::app.type.item.datetime.@this? Created { get; init; }
 
     /// <summary>The Ed25519 private key, base64: saved with the identity in its row, never written where a secret isn't
     /// kept. Null for an identity that isn't the app's (one read from a signature, a text).</summary>
-    [Store, Sensitive] public global::app.type.item.text.@this? Secret { get; set; }
+    [Store, Sensitive] public global::app.type.item.text.@this? Secret { get; init; }
 
     /// <summary>What finds an identity: its public key, as text.</summary>
     internal override System.Threading.Tasks.ValueTask<global::app.type.item.@this?> Key(global::app.actor.context.@this context)

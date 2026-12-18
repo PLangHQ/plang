@@ -95,8 +95,7 @@ public sealed class @this : global::app.type.item.setting.module.@this
         if (Get(name) != null) return Duplicate(name);
         var inUse = Match(Identity, identity);
         if ((inUse ?? Match(Archived, identity)) is not { } match) return Missing(identity.Name);
-        var copy = (global::app.module.identity.Identity)match.Clone();
-        copy.Name = name;
+        var copy = new global::app.module.identity.Identity(match, name);
         if (inUse != null) Identity = Of(Identity.Items().Select(each => ReferenceEquals(each, match) ? copy : each));
         else Archived = Of(Archived.Items().Select(each => ReferenceEquals(each, match) ? copy : each));
         return null;
