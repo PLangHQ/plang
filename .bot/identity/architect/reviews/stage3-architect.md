@@ -13,3 +13,9 @@ For Ingi: the rest of the argument reader (`--`/`=`/goal split, one goal, case-t
 fe0a60cde: `App()` answers a `data` holding the app (the owner reads what it put there; `app` isn't ICreate, so `data<app>` would be a core addition); NotAFolder is refused once, at the app's birth; `Value`/`Raw`/`IsJson` gone (the json kind parses); `Modes` gone (each mode setting answers its word through an internal `IMode`); `At` has one body (`Shown`); the layer at `module/layer/this.cs`. ce03905bf: the pin `AValueWritingAVariable_StaysLiteralText` (bare, quoted, list, dict) and `_modes` made at the first ask, only asked, never written. Nit: `_modes` built without a lock (both builds the same defaults).
 
 Still open: the rest of the argument reader (with Ingi: the action's birth, or a `line` value), and stage 3's bench rows (A = 356cf672d, B = the tip; waiting on the load).
+
+## Bench (A = 356cf672d, B = 9d62a4a2d): inside every band
+
+Tools/Bench didn't build after 50 (the sweep doesn't build it); the coder ported `born/this.cs` to the one birth (94d064233) and built every project outside the sweep. A B A B, load 2.5–3.1: sub birth 54 → 51 KB, times inside A's spread; root birth up to +20 KB (band ±25); requests and held memory equal. The path made at a sub app's birth doesn't show. No finding.
+
+Stage 3 is done but for Ingi's answer on the rest of the argument reader (the action's birth, or a `line` value).
