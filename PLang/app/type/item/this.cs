@@ -275,10 +275,20 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
 
     /// <summary>The child at <paramref name="key"/> a write further in goes into — what <see cref="Get(global::app.data.@this, string, bool)"/>
     /// answers, for a value whose children are its own. A container whose rows are made at their read keeps the row
-    /// it makes, so the write lands in the container.</summary>
-    public virtual System.Threading.Tasks.ValueTask<global::app.data.@this> Child(
+    /// it makes, so the write lands in the container.
+    /// A member that holds nothing is made here, empty, from its own type (a dict, a debugger), and written, so the write
+    /// further in has a place to land; a member of a type with no empty value, or one a program can't set, is answered
+    /// as it is (the write's refusal says why).</summary>
+    public virtual async System.Threading.Tasks.ValueTask<global::app.data.@this> Child(
         global::app.data.@this parent, string key, bool isIndex)
-        => Get(parent, key, isIndex);
+    {
+        var child = await Get(parent, key, isIndex);
+        if (isIndex || !child.Success || child.Peek() is not (null or @null.@this)) return child;
+        if (Listed(key, parent.Context) is not { } member || member.Type.Empty(parent.Context) is not { } empty || empty is @null.@this)
+            return child;
+        var made = await Set(key, isIndex, empty, parent.Context);
+        return made.Success ? await Get(parent, key, isIndex) : made;
+    }
 
     /// <summary>
     /// Iteration as <c>(key, value)</c> pairs — the value owns how it iterates,

@@ -16,8 +16,8 @@ public static class AppTesting
         return app.TestSigning();
     }
 
-    /// <summary>This app building, as <c>plang build</c> starts it: born with its Build — the goals' steps are
-    /// checked over its files (<c>app.Build.Files</c>), where a test adds a mock.</summary>
+    /// <summary>This app building, as <c>plang build</c> starts it: it holds its build, and the goals' steps are
+    /// checked over its files (<c>app.build.Files</c>), where a test adds a mock.</summary>
     public static global::app.@this Building(this global::app.@this app)
     {
         app.build = new global::app.module.build.@this(app.actor.list.System.Context);
