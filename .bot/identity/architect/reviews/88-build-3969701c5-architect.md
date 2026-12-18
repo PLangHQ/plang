@@ -18,3 +18,11 @@ Decision 95. Read: `data/this.cs` Carry and Value with their docs, `Fluid.cs` th
 ## Nit 4 (held by the coder)
 
 `myidentity`/`identity` `Read` copy with the asker's context, then set `Name` (a late stamp). `Copy(name, context)` is `private protected` on locked `data`. (a) `Copy(Called)` keeps the answer's own context: for `%MyIdentity%` that is the System's, against 89's "the asker's own Data". (b) `Copy(name, context)` internal: a locked-surface change, Ingi's. Mine: (b).
+
+## Compared with the codeanalyzer's status (before its report)
+
+- **Both:** `Item.Read` `internal static` breaks "no statics but constants". Its note: the three readers can't share a base (two are `ObjectValueBase`, one an interface). My call: the template's rule is an instance member on the Fluid template, which the accessor, Memory and Item hold; `Item.Liquid` (`:315`) and `Plang` (`:61`) are the same static in the same file, boy scout. Blocking.
+- **Only its:** `Carry`'s `Error = read.Error` clears an error from another cause (a handler's `Fail` on a Data holding an unread file) at the next successful read. A watch, not blocking: Ingi's rule is that a successful read clears the error. Mine (3) was the same field seen from the other side: a stale error that no read clears stops the narrow.
+- **Only mine:** the null-forgiving `!` on the accessor's nil (nit).
+- **Only its:** the `builtin` lambda parameter named like its type (nit).
+- Sweep and `plang --test` agree with the coder's. Bench pending (load 5.4).
