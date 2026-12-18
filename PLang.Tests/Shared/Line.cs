@@ -20,7 +20,7 @@ public static class Line
         var context = Context;
         var path = new global::app.type.item.path.file.@this(folder, context.App.type.list[typeof(global::app.type.item.path.file.@this)]);
         global::app.module.start start;
-        try { start = new global::app.module.start(path, args, context); }
+        try { start = new global::app.module.start(path, new global::app.module.line.@this(args, context), context); }
         catch (global::app.error.AppException ex) { return (null, context.Error(ex.Error)); }
         var made = await start.App();
         return made.Success ? ((global::app.@this)(await made.Value())!, null) : (null, made);

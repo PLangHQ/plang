@@ -7,7 +7,7 @@ public class StartTests
     private static global::app.actor.context.@this Context => global::PLang.Tests.Line.Context;
 
     private static global::app.module.start Line(params string[] args)
-        => new(Context.App.filesystem.root, args, Context);
+        => new(Context.App.filesystem.root, new global::app.module.line.@this(args, Context), Context);
 
     private static async Task<string?> Goal(global::app.module.start start)
         => start.Goal is null ? null : (await start.Goal.Value())?.ToString();
@@ -17,6 +17,17 @@ public class StartTests
 
     private static async Task<object?> Raw(global::app.data.@this<global::app.type.item.dict.@this>? data, string name)
         => (await Dict(data)).Clr(name, typeof(object));
+
+    // the line reads words, nothing more: --debug is a path it writes, like any other; `build` first is --build
+    [Test]
+    public async Task TheLine_KnowsNoMode_EachFlagIsAPath()
+    {
+        var line = new global::app.module.line.@this(["build", "--debug", "--debug.setting.goal=Start", "x=1"], Context);
+
+        await Assert.That(line.Goal).IsNull();
+        await Assert.That(line.Setting.KeyNames.Order()).IsEquivalentTo(new[] { "build", "debug", "debug.setting.goal" });
+        await Assert.That(line.Variable.KeyNames).IsEquivalentTo(new[] { "x" });
+    }
 
     [Test]
     public async Task NoArgs_HasNoGoal()

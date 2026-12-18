@@ -177,7 +177,7 @@ public sealed partial class @this(IProgram asked)
         foreach (var argument in Info!.ArgumentList)
         {
             global::app.module.start start;
-            try { start = new global::app.module.start(context.App.filesystem.root, [argument], context); }
+            try { start = new global::app.module.start(context.App.filesystem.root, new global::app.module.line.@this([argument], context), context); }
             catch (global::app.error.AppException) { continue; }
             if (await start.Values(context.Setting, context) is { Success: true } values
                 && (await values.Value())!.Get(address, context) is { } value)

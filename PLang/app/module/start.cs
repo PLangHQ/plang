@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace app.module;
 
 /// <summary>
@@ -29,40 +27,13 @@ public partial class start : IContext
     /// setting of its is given.</summary>
     public partial data.@this<global::app.type.item.dict.@this>? Mode { get; init; }
 
-    /// <summary>The start a command line writes, for the app at <paramref name="folder"/>: the one argument that is no
-    /// property is the goal (<c>build</c> first is the build mode); a <c>--</c> property is a setting's path or a mode
-    /// word; any other is a variable. Values are JSON (text when they aren't). A line it can't read — a second goal, a
-    /// setting's path written as the goal, a mode word given a value, one property written twice in different case — is
-    /// an AppException carrying ArgumentRefused, naming the argument and the form that says what was meant.</summary>
-    internal start(global::app.type.item.path.@this folder, string[] args, global::app.actor.context.@this context) : this(context)
+    /// <summary>The start <paramref name="line"/> writes, for the app at <paramref name="folder"/>: its goal, its
+    /// variables, and its paths, a mode word's (<c>--debug</c>) on or off. A mode word given another value is refused
+    /// (an AppException: ArgumentRefused, or UnknownSetting for its settings written at the word).</summary>
+    internal start(global::app.type.item.path.@this folder, global::app.module.line.@this line, global::app.actor.context.@this context) : this(context)
     {
-        if (args.Length > 0 && args[0].Equals("build", StringComparison.OrdinalIgnoreCase)) args = ["--build", .. args[1..]];
-        var types = context.App.type.list;
-        var dict = types[typeof(global::app.type.item.dict.@this)];
-        var json = types["item"].kind["json"]!;
+        var dict = context.App.type.list[typeof(global::app.type.item.dict.@this)];
         var store = context.Actor!.Setting;
-
-        // a value as json reads it (a number, a bool, null, an object, a list); null when it is no json
-        global::app.type.item.@this? Json(string raw)
-        {
-            if (raw.Length == 0) return null;
-            try { return json.Parse(raw, context); }
-            catch (JsonException) { return null; }
-        }
-
-        // a value as written: json, an object or a list running on over the arguments after it until it is whole;
-        // else text, its shell quotes off
-        global::app.type.item.@this Value(string raw, ref int at)
-        {
-            if (raw.StartsWith('{') || raw.StartsWith('['))
-                for (var text = raw; ; text += " " + args[++at])
-                {
-                    if (Json(text) is { } whole) return whole;
-                    if (at + 1 >= args.Length) return new global::app.type.item.text.@this(text, types[typeof(global::app.type.item.text.@this)]);
-                }
-            if (raw.Length > 1 && ((raw[0] == '"' && raw[^1] == '"') || (raw[0] == '\'' && raw[^1] == '\''))) raw = raw[1..^1];
-            return Json(raw) ?? new global::app.type.item.text.@this(raw, types[typeof(global::app.type.item.text.@this)]);
-        }
 
         // a mode word's value: on or off. A dict is its settings written at the wrong path; any other value it would drop.
         bool Word(string name, global::app.type.item.@this value, global::app.type.item.setting.IMode mode)
@@ -77,45 +48,17 @@ public partial class start : IContext
             return on.Value;
         }
 
-        var (setting, variable, mode) = (new global::app.type.item.dict.@this(dict), new global::app.type.item.dict.@this(dict), new global::app.type.item.dict.@this(dict));
-        // each property's name as first written, by its name in any case: one written again in another case is refused
-        var written = new Dictionary<(string Name, bool IsFlag), string>(new Key());
-        string? goal = null;
-        for (var i = 0; i < args.Length; i++)
+        var (setting, mode) = (new global::app.type.item.dict.@this(dict), new global::app.type.item.dict.@this(dict));
+        foreach (var name in line.Setting.KeyNames)
         {
-            var arg = args[i];
-            if (!IsProperty(arg))
-            {
-                if (goal != null)
-                    throw new global::app.error.AppException(Refused($"'{arg}' is a second goal: the line names one goal, '{goal}'. A value is {arg}=…, a setting --{arg}=…."));
-                if (IsSettingPath(arg))
-                    throw new global::app.error.AppException(Refused($"'{arg}' is no goal: a setting is written --{arg}=…, a value {arg}=…."));
-                goal = arg;
-                continue;
-            }
-            var flag = arg.StartsWith("--");
-            if (flag) arg = arg[2..];
-            var equals = arg.IndexOf('=');
-            var name = equals < 0 ? arg : arg[..equals];
-            // a bare flag (--build) is true
-            var value = equals < 0
-                ? new global::app.type.item.@bool.@this(true, types[typeof(global::app.type.item.@bool.@this)])
-                : Value(arg[(equals + 1)..], ref i);
-            if (written.TryGetValue((name, flag), out var before) && !string.Equals(before, name, StringComparison.Ordinal))
-            {
-                var dashes = flag ? "--" : "";
-                throw new global::app.error.AppException(Refused(
-                    $"'{dashes}{before}' and '{dashes}{name}' are one {(flag ? "setting" : "value")} written twice in different case: write it once."));
-            }
-            written[(name, flag)] = name;
-            if (!flag) variable.Set(name, value);
-            else if (store.Mode(name) is { } word) mode.Set(word.Word, Word(name, value, word));
+            var value = (global::app.type.item.@this)line.Setting.Get(name, context)!.Peek()!;
+            if (store.Mode(name) is { } word) mode.Set(word.Word, Word(name, value, word));
             else setting.Set(name, value);
         }
         Path = context.Ok(folder);
-        if (goal != null) Goal = context.Ok(new global::app.type.item.text.@this(goal, types[typeof(global::app.type.item.text.@this)]));
+        if (line.Goal != null) Goal = context.Ok(line.Goal);
         Setting = context.Ok(setting);
-        Variable = context.Ok(variable);
+        Variable = context.Ok(line.Variable);
         Mode = context.Ok(mode);
     }
 
@@ -226,24 +169,6 @@ public partial class start : IContext
         return context.Ok(values);
     }
 
-    private static bool IsProperty(string arg)
-        => !string.IsNullOrWhiteSpace(arg) && (arg.StartsWith("--") || arg.Contains('='));
-
-    // A dotted word that is no path (no separator, not ./ or ../, not a .goal): a setting's path missing its --.
-    private static bool IsSettingPath(string arg)
-        => arg.Contains('.') && !arg.StartsWith('.') && !arg.Contains('/') && !arg.Contains('\\')
-           && !arg.EndsWith(".goal", StringComparison.OrdinalIgnoreCase);
-
-    // What the line can't be read as, why: the run's answer (ArgumentRefused).
+    // What a line can't be: the run's answer (ArgumentRefused).
     private static global::app.error.@this Refused(string why) => new(why, "ArgumentRefused", 400);
-
-    // a property's key: its name whatever its case, and whether it is a flag
-    private sealed class Key : IEqualityComparer<(string Name, bool IsFlag)>
-    {
-        public bool Equals((string Name, bool IsFlag) x, (string Name, bool IsFlag) y)
-            => x.IsFlag == y.IsFlag && string.Equals(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
-
-        public int GetHashCode((string Name, bool IsFlag) key)
-            => System.HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(key.Name), key.IsFlag);
-    }
 }

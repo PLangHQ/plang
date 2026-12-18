@@ -33,7 +33,7 @@ namespace PLang
 			var context = app.actor.list.User.Context;
 			// a line it can't read is the run's answer, the argument named
 			global::app.module.start start;
-			try { start = new global::app.module.start(folder, args, context); }
+			try { start = new global::app.module.start(folder, new global::app.module.line.@this(args, context), context); }
 			catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
 			return await new global::app.goal.step.action.composed.@this(start, context).Start(context);
 		}
