@@ -1,6 +1,6 @@
 # identity
 
-Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–92 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp." This file says only what holds; the replaced decisions are the table at the top of the log.
+Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–93 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp." This file says only what holds; the replaced decisions are the table at the top of the log.
 
 ## Why
 

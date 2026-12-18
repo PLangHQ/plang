@@ -54,3 +54,27 @@ The codeanalyzer's last idea (`Follow` answers a Data of the use's own with a re
 **Root shared by 88 and 91, as I read both traces:** the `%ref%` hop opens the variable's stored Data through its value door. For 91 that parses the stored value when the step only passes it on; for 88 it writes the use's failure on the stored value. Both are the hop using the holder as the asker.
 
 **The coder's three constraints:** (1) the failure is the use's own, (2) a success is kept on the variable, per actor, (3) no new member on `data`. With today's members it meets two: (i) the failure moved off after (writes then erases shared state, races a parallel task), (ii) ask the item with the use's Data (no cache: a parse per use), (iii) a member on `data`. It leans (ii). Ingi expects the cache ("I would think it is cached after first successful read"), so (ii) costs what he expects. To the codeanalyzer; then one question to Ingi.
+
+## The codeanalyzer's pick (read only, not probed) and mine
+
+**91:** it agrees the couriers are the root. The `%ref%` hop stays a use; the writer writes what the slot holds without opening it (`Follow`, then `Peek`/`Output`, `data/this.cs:119-123`, the door made for "a pending read stays unread"); text's `Encode` likewise; `content/this.cs:99` is a real use. Then `Open()`, the rest at `source.cs:208` and the 10 `Open()` callers go. The url tests pin the rest and are re-pointed at "a url served json decodes by its Content-Type". Ingi: `write %cfg% to copy.json` "should just be the raw bytes". Agreed by all three.
+
+**88, its pick:** NEW internal `Keep(answer)` on data, "a write, not a read"; the hop asks `resolved.Item!.Value(data)` (the use's Data the asker) and on success `resolved.Keep(answer)`. Its two risks, untested: the kept answer carries the asker's context (`JsonParseContextTests` pins it), and `data.Carry(read)` (`content/this.cs:102`) lands on the use, not the variable.
+
+**Mine:** the hop reaching into the holder's item and then telling the holder to keep is the hop doing the holder's job (pattern 8). The holder answers its own materializing if `Value()` is told who asks: `resolved.Value(data)`. The item is asked with the asker's Data, so a failure is the asker's; a success is kept on the holder, as today. One door, one optional parameter, no `Keep`, no reach into `Item`:
+
+```csharp
+// data/this.cs:364, today: public virtual async ValueTask<item> Value()
+public virtual async ValueTask<item> Value(@this? asker = null)           // NEW: who asks; none, this Data itself
+{
+    var use = asker ?? this;
+    var answer = await _item.Value(use);                                     // the failure lands on the asker
+    if (use.Success && !ReferenceEquals(answer, _item) && _item.Cacheable)  // NEW: only a success is kept
+        _item = answer;
+    return answer;
+}
+// source.cs:182, text/this.cs:145, variable/this.cs:205, today: return await resolved.Value();
+return await resolved.Value(data);                                           // NEW: one hop, on the variable
+```
+
+A change to `data`'s surface (locked): Ingi's. The same two risks as its pick; the probe first.
