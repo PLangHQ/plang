@@ -58,3 +58,10 @@ Notes:
 ## Compared with the codeanalyzer's v13 (37a9923bd)
 
 FAIL, sent to the coder: (2) EnumerateItems asks the value's own `IsFinal`, not `is source`. The codeanalyzer found the door my note 2 missed; also `HasRaw`/`RawUntouched` (boy scout). (3) Pin the literal rule: the two additions are deletable with nothing red. (4) A line on why `_read` exists. Agreed with mine: no writer asks `Value()`; `_read` is one answer per context, handed only to its own writes; signed json stays byte-identical (pinned by mutation); the re-pins keep their claims. My note 3 (the older shared-parse write) wasn't in its scope; it stays with the copy-or-share backlog item.
+
+## v14 (d07de5ce1), cbbd85382
+
+PASS. The fixes are pinned, and the once-only hand-off is pinned by mutation. Two open points:
+- IsFinal is wider than "not yet read": false for dict and list too, since they render. EnumerateItems now renders a template container one level before the first iteration, where before it rendered each element as reached (pattern 11: lazier before). A plain list costs nothing (`Value() => this`). That one goes to Ingi.
+- set's `unread` changed 2 of its 3 sites for non-source values: a strict image's sniff on content is gone, and store-as-is fires for a strict dict/list of the same type. Sent to the coder to pin on HEAD first; if red, the narrower question is a locked member, so Ingi's.
+- "Handed once": a parallel write of one source in one context, or an Open with no write after it, can still hand the wrong thing. The root is that the hold belongs to the write, not the context: View.Out handing the opened value to Output. Item.Open's signature is locked. Backlog, only if parallel writes of one source turn out to be real.
