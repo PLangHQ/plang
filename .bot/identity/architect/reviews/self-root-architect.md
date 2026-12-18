@@ -23,3 +23,10 @@ A read of `%MyIdentity%` is answered at the read, through the awaited door, as t
 Open before it's code:
 - how a local start says "this user acts for the app" without copying a stand-in (`Executor.cs:46`). A stored identity would go stale after a switch.
 - the system list is variable memory (locked core). This is a behaviour change inside it, with no new public member, I think; to confirm.
+
+## Comparison with the codeanalyzer's (read after mine was pushed)
+
+- **The same root:** a holder that can't wait (a property, a factory cell, the start's copy) was given an answer that must be awaited, so it holds a question; the memory's read door (`Get`, a `ValueTask`) can wait and should answer.
+- **The same shape:** a read of `%MyIdentity%` answers a new Data holding the identity, at the read; nothing holds it. `Self`, the two DynamicData cells, 81's `computed` line, 86's two lines and check 8's fix go.
+- **Better in its:** the open question I left (how a local start acts for the app) answered by the element: the actor's identity is the role's answer (pattern 4). The System's role and a local start's User's role ask the identity code; a request's role answers the identity it was started with. So the start's copy (`Executor.cs:46`) goes. And the consumers to check: `variable/list/this.Snapshot.cs:9` lists `MyIdentity` among the always-fresh cells; `list/this.cs:378,406` enumerate the system names; a task's memory falls through to its caller's, and the asked names must answer in the asker's own context.
+- **Locked core, both:** the memory's `Get` (a behaviour of an existing door, two cells removed) and the actor's `Identity` becoming the role's awaited answer (an `app` member's shape): Ingi's.
