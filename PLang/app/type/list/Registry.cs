@@ -58,6 +58,10 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
         foreach (var type in Types) yield return Element(type, context);
     }
 
+    /// <summary>The type at <paramref name="index"/> as the list shows it: a layer in the place of the type it lies over.</summary>
+    internal override global::app.data.@this? At(int index, global::app.actor.context.@this context)
+        => index < 0 ? null : Items(context).ElementAtOrDefault(index);
+
     // The rows, each through the name it goes by here.
     private IEnumerable<global::app.type.@this> Resolved()
     {

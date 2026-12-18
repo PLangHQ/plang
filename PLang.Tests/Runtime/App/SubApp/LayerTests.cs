@@ -83,6 +83,22 @@ public class LayerTests
     }
 
     [Test]
+    public async Task ASubAppsLists_AtAnIndex_AnswerTheRowTheyShow()
+    {
+        await using var maker = Root();
+        await using var sub = Sub(maker, "sub");
+        Load(sub);
+        var context = sub.actor.list.System.Context;
+
+        var text = (await Listed(sub.type.list, sub)).FindIndex(t => t is global::app.type.@this { Name: "text" });
+        var type = (global::app.type.@this?)await sub.type.list.At(text, context)!.Value();
+        await Assert.That(type!.kind["webpx"]).IsNotNull();
+        var variable = (await Listed(sub.module.list, sub)).FindIndex(m => m is global::app.module.@this { Name: "variable" });
+        var module = (global::app.module.@this?)await sub.module.list.At(variable, context)!.Value();
+        await Assert.That(module!["probe"]).IsNotNull();
+    }
+
+    [Test]
     public async Task ALayeredType_IsWalkedOnce()
     {
         await using var maker = Root();

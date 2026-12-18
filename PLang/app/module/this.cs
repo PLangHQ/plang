@@ -159,6 +159,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         {
             foreach (var module in registry.Modules) yield return Element(module, context);
         }
+
+        internal override global::app.data.@this? At(int index, global::app.actor.context.@this context)
+            => index < 0 ? null : Items(context).ElementAtOrDefault(index);
     }
 
     /// <summary>Registers an action class for per-call instantiation in the module named <paramref name="module"/>

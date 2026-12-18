@@ -350,8 +350,9 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     public override IEnumerable<Data> Rows(actor.context.@this context) => Items(context);
 
     /// <summary>The flattened element Data at <paramref name="index"/>, handed out with the
-    /// asker's context, or C# null when out of range.</summary>
-    internal Data? At(int index, actor.context.@this context)
+    /// asker's context, or C# null when out of range. A list that answers a row by another's name hands out the row its
+    /// <see cref="Items(actor.context.@this)"/> shows.</summary>
+    internal virtual Data? At(int index, actor.context.@this context)
     {
         lock (_gate)
             return Locate(index, out int row, out int offset, out @this? inner)
