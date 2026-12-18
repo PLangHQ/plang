@@ -17,8 +17,8 @@ namespace PLang.Tests.App.LazyDeserialize.ReaderRegistryTests;
 // convert failing so "abc" as number is caught at build, never held-and-passed.
 public class ConvertBuiltValueTests
 {
-    private static global::app.@this NewApp() => new(System.IO.Path.Combine(
-        System.IO.Path.GetTempPath(), "plang-convert2b-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+    private static global::app.@this NewApp() => global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+        System.IO.Path.GetTempPath(), "plang-convert2b-" + System.Guid.NewGuid().ToString("N")[..8]));
 
     [Test] public async Task ConvertBuiltText_ToNumber_Succeeds()
     {

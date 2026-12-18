@@ -89,10 +89,10 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     /// </summary>
     [global::app.LlmBuilder]
     public async System.Threading.Tasks.ValueTask<global::app.type.item.text.@this> Name(global::app.actor.context.@this context)
-        => (await context.Setting.Get<global::app.setting.@this>()).Name ?? _folder;
+        => (await context.Setting.Get<global::app.setting.@this>()).Name ?? _folder.Name.ToString();
 
-    // The app's folder's name — what the app goes by until a setting names it.
-    private readonly string _folder;
+    // The app's folder, as its maker named it: its name is what the app goes by until a setting names it.
+    private readonly global::app.type.item.path.file.@this _folder;
 
     /// <summary>
     /// When the app was first created — its identity's, else this run's start (an app with no identity yet is
@@ -310,22 +310,10 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     /// </summary>
     public keepalive.@this KeepAlive { get; } = new();
 
-    /// <summary>An app made from the code: a new code of its own, under its layers.</summary>
-    /// <param name="wiring">What its System and User are born wired to: the console's standard channels (the default),
-    /// wired when each first uses its channels, their input a non-blocking EOF sink — a prompt fails fast with ChannelEof
-    /// instead of reading the shared process stdin (which deadlocks under parallel tests); a caller that wants to answer
-    /// registers its own input/ask channel. Or none: the one interactive owner, the CLI (Executor), is made so and calls
-    /// WireDefaultConsoleChannels to bind real stdin.</param>
-    public @this(string absolutePath,
-        string? environment = null,
-        Wiring wiring = Wiring.console)
-        : this(absolutePath, new global::app.origin.code(wiring), environment) { }
-
-    /// <summary>An app made by <paramref name="actor"/>, the actor that calls: its folder is its own, and its lists are
-    /// layers over the caller's app's. Its life ends with its caller's; it is who its caller is.</summary>
-    internal @this(string absolutePath, global::app.actor.@this actor) : this(absolutePath, actor, null) { }
-
-    private @this(string absolutePath, global::app.origin.@this origin, string? environment)
+    /// <summary>The app whose folder is <paramref name="folder"/>, made from <paramref name="origin"/>: the code (a root
+    /// app, its stores where its maker says, wired as its maker says) or an actor (a sub app, made in that actor's app's
+    /// folder or under it, its life ending with the actor's). Each of its lists is a layer over what its origin answers.</summary>
+    internal @this(global::app.type.item.path.file.@this folder, global::app.origin.@this origin)
     {
         this.origin = origin;
         Depth = origin.Depth;
@@ -335,12 +323,10 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
                 "AppTooDeep", 508));
         // the app's disk, holding the app's folder as what / is — first, as its origin answers it: a folder a sub app
         // may not be made in is refused before anything of the app is made
-        filesystem = origin.Filesystem(absolutePath);
+        filesystem = origin.Filesystem(folder);
         _shutdownCts = origin.Shutdown();
         Id = Guid.NewGuid().ToString("N")[..12];
-        var trimmed = absolutePath.TrimEnd('/', '\\');
-        var lastSep = trimmed.LastIndexOfAny(['/', '\\']);
-        _folder = lastSep >= 0 ? trimmed[(lastSep + 1)..] : trimmed;
+        _folder = folder;
 
         // The types come first: every value is born holding its type from this list, the actors' contexts too — a
         // layer over the types the origin answers.
@@ -373,20 +359,12 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         channel = type.list["channel"];
 
         // The store: where it lives is decided when it opens — in memory while testing, a database the store names
-        // itself (no two apps share one, whatever id they load), else its file.
-        // an environment given at construction is this run's value of the app's setting
-        if (environment != null)
-        {
-            var setting = actor.list.System.Setting;
-            _ = setting.Set(setting.Address(typeof(global::app.setting.@this), "environment"),
-                new global::app.type.item.text.@this(environment, type.list[typeof(global::app.type.item.text.@this)]));
-        }
-
+        // itself (no two apps share one, whatever id they load), else its file in the app's stores' folder.
         _store = new(() =>
         {
             var (provider, error) = Code.Get<global::app.store.code.IStore>();
             if (provider == null) throw new global::app.error.AppException(error!);
-            return provider.Open(global::app.type.item.path.@this.Resolve("/" + global::app.store.@this.Folder + "/data.sqlite", actor.list.System.Context),
+            return provider.Open(filesystem.store.Combine("data.sqlite"),
                 Mode.Value == global::app.Mode.Test,
                 actor.list.System.Context);
         });

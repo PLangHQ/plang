@@ -67,7 +67,7 @@ public class SameRootSubAppProbeTests : System.IAsyncDisposable
     [Test]
     public async Task Q1a_ASubAppAtTheMakersRoot_ItsSystemStandsTheStores_ItsUserDoesNot()
     {
-        await using var sub = new global::app.@this(root, app.actor.list.User);
+        await using var sub = app.actor.list.User.Sub(root);
         // the sub's own stores folder IS the maker's .data
         await Assert.That(sub.filesystem.store.Absolute).IsEqualTo(app.filesystem.store.Absolute);
 
@@ -85,7 +85,7 @@ public class SameRootSubAppProbeTests : System.IAsyncDisposable
     [Test]
     public async Task Q1b_TheMakersOwnUser_IsStillRefusedOnTheStores_WhateverTheSubAppIs()
     {
-        await using var sub = new global::app.@this(root, app.actor.list.User);
+        await using var sub = app.actor.list.User.Sub(root);
         _ = sub.actor.list.System.Permission;   // the sub's views are made and asked
         foreach (var verb in new[] { Verb.read, Verb.write, Verb.delete })
             await Assert.That(await Passes(User, StoreFile, verb)).IsFalse();
@@ -99,7 +99,7 @@ public class SameRootSubAppProbeTests : System.IAsyncDisposable
     [Test]
     public async Task Q1c_NamingTheSystemInTheSubApp_ReachesNoMoreThanNamingItInTheOwnApp()
     {
-        await using var sub = new global::app.@this(root, app.actor.list.User);
+        await using var sub = app.actor.list.User.Sub(root);
 
         var viaOwn = new List<(Verb, bool)>();
         var viaSub = new List<(Verb, bool)>();
@@ -126,7 +126,7 @@ public class SameRootSubAppProbeTests : System.IAsyncDisposable
     [Test]
     public async Task Q1d_ASubAppOfATestingMaker_OnItsFolder_SignsAsItsOwnIdentity_NotTheMakers()
     {
-        await using var sub = new global::app.@this(root, app.actor.list.User);
+        await using var sub = app.actor.list.User.Sub(root);
         // each asked in its own app: the identity code's answer, from its own store
         var makers = await app.Identity();
         var subs = await sub.Identity();

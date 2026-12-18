@@ -12,7 +12,7 @@ public class SharedModuleTests
     public async Task AChildsModule_IsItsParentsModule()
     {
         await using var parent = global::PLang.Tests.Root.App("/parent").Testing();
-        await using var child = new global::app.@this("/parent/child", parent.actor.list.User).Testing();
+        await using var child = parent.actor.list.User.Sub("/parent/child").Testing();
 
         await Assert.That(child.module).IsNotSameReferenceAs(parent.module).Because("a sub app's registry is a layer of its own");
         await Assert.That(child.Module("file")).IsSameReferenceAs(parent.Module("file"));
@@ -23,8 +23,8 @@ public class SharedModuleTests
     public async Task AModuleASubAppAdds_IsOnlyItsOwn()
     {
         await using var parent = global::PLang.Tests.Root.App("/parent").Testing();
-        await using var sibling = new global::app.@this("/parent/sibling", parent.actor.list.User).Testing();
-        await using var child = new global::app.@this("/parent/child", parent.actor.list.User).Testing();
+        await using var sibling = parent.actor.list.User.Sub("/parent/sibling").Testing();
+        await using var child = parent.actor.list.User.Sub("/parent/child").Testing();
 
         child.module.Register("probe", "go", typeof(Probe));
 
@@ -38,7 +38,7 @@ public class SharedModuleTests
     public async Task AnActionIntoAParentsModule_IsTheSubAppsOwnLayer()
     {
         await using var parent = global::PLang.Tests.Root.App("/parent").Testing();
-        await using var child = new global::app.@this("/parent/child", parent.actor.list.User).Testing();
+        await using var child = parent.actor.list.User.Sub("/parent/child").Testing();
 
         child.module.Register("file", "probe", typeof(Probe));
 
@@ -52,7 +52,7 @@ public class SharedModuleTests
     public async Task TheSameActionAgain_IsTheSameAnswer()
     {
         await using var parent = global::PLang.Tests.Root.App("/parent").Testing();
-        await using var child = new global::app.@this("/parent/child", parent.actor.list.User).Testing();
+        await using var child = parent.actor.list.User.Sub("/parent/child").Testing();
         var set = parent.Module("variable")["set"]!;
 
         child.module.Register("variable", "set", set.Class!);
@@ -64,7 +64,7 @@ public class SharedModuleTests
     public async Task AParentLoadingAfterMakingASubApp_IsTheSubAppsToo()
     {
         await using var parent = global::PLang.Tests.Root.App("/parent").Testing();
-        await using var child = new global::app.@this("/parent/child", parent.actor.list.User).Testing();
+        await using var child = parent.actor.list.User.Sub("/parent/child").Testing();
 
         parent.module.Register("probe", "go", typeof(Probe));
 

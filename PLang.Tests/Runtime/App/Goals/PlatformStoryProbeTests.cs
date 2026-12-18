@@ -49,7 +49,7 @@ public class PlatformStoryProbeTests
         foreach (var name in preloaded ?? []) await platform.goal.list.Find(name);
 
         await (await (await Load(platform, "/Start")).Start(platform.actor.list.User.Context)).IsSuccess();
-        await using var sub = new global::app.@this(uploaded, platform.actor.list.User).Testing();
+        await using var sub = platform.actor.list.User.Sub(uploaded).Testing();
         var context = sub.actor.list.User.Context;
         if (preset is { } p) await context.Variable.Set(p.Item1, new global::app.type.item.text.@this(p.Item2, sub.type.list[typeof(global::app.type.item.text.@this)]));
         var ran = await (await Load(sub, "/Work")).Start(context);

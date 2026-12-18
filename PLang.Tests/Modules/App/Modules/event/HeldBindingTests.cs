@@ -9,8 +9,8 @@ public class HeldBindingTests
     {
         await using var parent = global::PLang.Tests.Parent.App("/parent").Testing();
         var caller = parent.actor.list.User;
-        var sibling = new global::app.@this("/parent/sibling", caller).Testing();
-        var binding = new global::app.@this("/parent/binding", caller).Testing();
+        var sibling = caller.Sub("/parent/sibling").Testing();
+        var binding = caller.Sub("/parent/binding").Testing();
         var ctx = binding.actor.list.User.Context;
 
         var bound = await Make.Action(ctx, "on", "event", ("Event", "%!app.type.step.on.start%"), ("When", "before"),

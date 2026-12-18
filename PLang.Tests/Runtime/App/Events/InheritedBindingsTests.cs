@@ -25,7 +25,7 @@ public class InheritedBindingsTests
         var ran = new List<string>();
         await Bind(maker, item, ran, "maker");
 
-        await using var sub = new global::app.@this(maker.filesystem.root.Absolute, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(maker.filesystem.root.Absolute);
         await Before(item, sub.actor.list.User.Context);
 
         await Assert.That(ran).IsEquivalentTo(new List<string> { "maker" });
@@ -41,7 +41,7 @@ public class InheritedBindingsTests
         await using var maker = App();
         var item = maker.actor.list.User.Context.Dict();
         var ran = new List<string>();
-        await using var sub = new global::app.@this(maker.filesystem.root.Absolute, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(maker.filesystem.root.Absolute);
         await Bind(maker, item, ran, "before");
 
         await Before(item, sub.actor.list.User.Context);
@@ -59,7 +59,7 @@ public class InheritedBindingsTests
         var item = maker.actor.list.User.Context.Dict();
         var ran = new List<string>();
         await Bind(maker, item, ran, "maker");
-        await using var sub = new global::app.@this(maker.filesystem.root.Absolute, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(maker.filesystem.root.Absolute);
         var context = sub.actor.list.User.Context;
         var inherited = (await sub.actor.list.User.@event.On(item)).before[0];
 
@@ -80,7 +80,7 @@ public class InheritedBindingsTests
         await using var maker = App();
         var item = maker.actor.list.User.Context.Dict();
         await Bind(maker, item, new List<string>(), "maker");
-        await using var sub = new global::app.@this(maker.filesystem.root.Absolute, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(maker.filesystem.root.Absolute);
         var context = sub.actor.list.User.Context;
         var running = new global::app.data.@this("!event", (await sub.actor.list.User.@event.On(item)).before[0], context: context);
 
@@ -95,7 +95,7 @@ public class InheritedBindingsTests
         var item = maker.actor.list.User.Context.Dict();
         var ran = new List<string>();
         await Bind(maker, item, ran, "maker");
-        await using var sub = new global::app.@this(maker.filesystem.root.Absolute, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(maker.filesystem.root.Absolute);
         await Bind(sub, item, ran, "sub");
 
         await Before(item, sub.actor.list.User.Context);

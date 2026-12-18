@@ -11,9 +11,10 @@ internal interface @this
     /// <summary>The app's life: the code's own; an actor's, ending with the actor's.</summary>
     System.Threading.CancellationTokenSource Shutdown();
 
-    /// <summary>The app's disk, holding the folder at <paramref name="absolutePath"/> as what <c>/</c> is: the code's
-    /// app may be anywhere; a sub app is made in its maker's folder or under it, and anywhere else is refused.</summary>
-    global::app.type.item.path.file.filesystem.@this Filesystem(string absolutePath);
+    /// <summary>The app's disk, holding <paramref name="folder"/> as what <c>/</c> is, and its stores where this origin
+    /// says: the code's app may be anywhere, its stores where its maker put them; a sub app is made in its maker's folder
+    /// or under it (anywhere else is refused), its stores in its own folder's <c>.data</c>.</summary>
+    global::app.type.item.path.file.filesystem.@this Filesystem(global::app.type.item.path.file.@this folder);
 
     /// <summary>Whether the app's System and User are born with the console's standard channels (an input that reads as
     /// EOF): the code, as the app it is made for was asked to be; an actor, always — a sub app is never the terminal's

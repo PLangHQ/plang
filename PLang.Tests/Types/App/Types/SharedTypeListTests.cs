@@ -19,7 +19,7 @@ public class SharedTypeListTests
     public async Task AChildsType_IsItsParentsType()
     {
         await using var parent = global::PLang.Tests.Root.App("/parent").Testing();
-        await using var child = new global::app.@this("/parent/child", parent.actor.list.User).Testing();
+        await using var child = parent.actor.list.User.Sub("/parent/child").Testing();
 
         await Assert.That(child.type.list).IsNotSameReferenceAs(parent.type.list).Because("a sub app's list is a layer of its own");
         await Assert.That(child.type.list["text"]).IsSameReferenceAs(parent.type.list["text"]);
@@ -30,8 +30,8 @@ public class SharedTypeListTests
     public async Task ATypeASubAppAdds_IsOnlyItsOwn()
     {
         await using var parent = global::PLang.Tests.Root.App("/parent").Testing();
-        await using var sibling = new global::app.@this("/parent/sibling", parent.actor.list.User).Testing();
-        var child = new global::app.@this("/parent/child", parent.actor.list.User).Testing();
+        await using var sibling = parent.actor.list.User.Sub("/parent/sibling").Testing();
+        var child = parent.actor.list.User.Sub("/parent/child").Testing();
 
         var added = child.type.list.Add(typeof(SharedProbe), child.actor.list.System.Context);
 
@@ -47,7 +47,7 @@ public class SharedTypeListTests
     public async Task AKindOnAParentsType_IsTheSubAppsOwnLayer()
     {
         await using var parent = global::PLang.Tests.Root.App("/parent").Testing();
-        await using var child = new global::app.@this("/parent/child", parent.actor.list.User).Testing();
+        await using var child = parent.actor.list.User.Sub("/parent/child").Testing();
         var image = parent.type.list["image"];
 
         child.type.list.Add([new ProbeKind(child.type.list.Own("image"))]);
@@ -61,7 +61,7 @@ public class SharedTypeListTests
     public async Task AParentLoadingAfterMakingASubApp_IsTheSubAppsToo()
     {
         await using var parent = global::PLang.Tests.Root.App("/parent").Testing();
-        await using var child = new global::app.@this("/parent/child", parent.actor.list.User).Testing();
+        await using var child = parent.actor.list.User.Sub("/parent/child").Testing();
 
         var added = parent.type.list.Add(typeof(SharedProbe), parent.actor.list.System.Context);
 

@@ -41,7 +41,7 @@ public class SubAppStoresShapesProbeTests : System.IAsyncDisposable
     {
         try
         {
-            var sub = new global::app.@this(path, actor);
+            var sub = actor.Sub(path);
             born.Add(sub);
             return (sub, null);
         }

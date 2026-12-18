@@ -60,7 +60,7 @@ public class NamedProviderRegistryTests
     {
         var provider = new MockSigningProvider("maker-only");
         _app.Code.Register<ISigning>(provider);
-        await using var sub = new PLangEngine(_tempDir, _app.actor.list.User);
+        await using var sub = _app.actor.list.User.Sub(_tempDir);
 
         var (found, error) = sub.Code.Get<ISigning>("maker-only");
 
@@ -72,7 +72,7 @@ public class NamedProviderRegistryTests
     [Test]
     public async Task ASubAppsProvider_IsNotSeenByItsMaker()
     {
-        await using var sub = new PLangEngine(_tempDir, _app.actor.list.User);
+        await using var sub = _app.actor.list.User.Sub(_tempDir);
         await sub.Code.Register<ISigning>(new MockSigningProvider("sub-only")).IsSuccess();
 
         await Assert.That(sub.Code.Get<ISigning>("sub-only").Error).IsNull();
@@ -85,7 +85,7 @@ public class NamedProviderRegistryTests
     {
         _app.Code.Register<ISigning>(new MockSigningProvider("maker-only"));
         var before = ((global::app.module.code.ICode)_app.Code.Get<ISigning>().Provider!).Name;
-        await using var sub = new PLangEngine(_tempDir, _app.actor.list.User);
+        await using var sub = _app.actor.list.User.Sub(_tempDir);
 
         await sub.Code.SetDefault<ISigning>("maker-only").IsSuccess();
 

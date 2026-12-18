@@ -35,7 +35,7 @@ public sealed partial class @this
         return new @this(PathHelper.ChangeExtension(Absolute, extension), Type) { Raw = new Typed(Raw).Extension(extension) };
     }
 
-    public override global::app.type.item.path.@this Combine(string child)
+    public override @this Combine(string child)
     {
         ArgumentException.ThrowIfNullOrEmpty(child);
         // a child is under this path in both forms, a rooted one too ("/x" is "x" here), so the two never part

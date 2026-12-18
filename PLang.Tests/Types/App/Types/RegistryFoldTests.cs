@@ -15,7 +15,7 @@ public class RegistryFoldTests
     public void Setup()
     {
         _app = global::PLang.Tests.Parent.App("/tmp/regfold-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
-        _types = new global::app.origin.code(global::app.Wiring.none).type;
+        _types = global::PLang.Tests.Root.Code(global::app.Wiring.none).type;
     }
 
     [After(Test)]

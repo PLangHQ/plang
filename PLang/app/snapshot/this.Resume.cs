@@ -17,7 +17,7 @@ public sealed partial class @this
     {
         global::app.@this app;
         // an app nested past the deepest one may be (a run that resumes itself without end) is refused at its making
-        try { app = new global::app.@this(context.App.filesystem.root.Absolute, context.Actor); }
+        try { app = new global::app.@this(context.App.filesystem.root, context.Actor); }
         catch (global::app.error.AppException refused) { return context.Error(refused.Error); }
         var run = context.Actor.Role.In(app.actor.list).Context;
         // each object reads itself back, then the code the run took in is taken in again: a DLL's load can wait

@@ -14,8 +14,8 @@ public class TestAppStoreTests
         try
         {
             await using var runner = global::PLang.Tests.Parent.App(root).Testing();
-            await using var app = new global::app.@this(root, runner.actor.list.User);
-            await using var sub = new global::app.@this(root, app.actor.list.User);
+            await using var app = runner.actor.list.User.Sub(root);
+            await using var sub = app.actor.list.User.Sub(root);
 
             await Assert.That(app.Mode.Value).IsEqualTo(global::app.Mode.Test);
             await Assert.That(sub.Mode.Value).IsEqualTo(global::app.Mode.Test);
@@ -34,7 +34,7 @@ public class TestAppStoreTests
         try
         {
             await using var runner = global::PLang.Tests.Parent.App(root).Testing();
-            await using var app = new global::app.@this(root, runner.actor.list.User);
+            await using var app = runner.actor.list.User.Sub(root);
             var context = app.actor.list.User.Context;
             await app.test.list.Open();
             var setting = await context.Setting.Get<global::app.test.setting.@this>();
@@ -59,7 +59,7 @@ public class TestAppStoreTests
         {
             await using var runner = global::PLang.Tests.Parent.App(root).Testing();
             // the runner's sequence: the test's app made over the runner's actor …
-            await using var app = new global::app.@this(root, runner.actor.list.User);
+            await using var app = runner.actor.list.User.Sub(root);
             var context = app.actor.list.User.Context;
             // … something reads a setting before the session opens …
             var setting = await context.Setting.Get<global::app.test.setting.@this>();

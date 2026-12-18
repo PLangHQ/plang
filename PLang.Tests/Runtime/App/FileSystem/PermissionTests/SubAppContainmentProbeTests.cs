@@ -40,7 +40,7 @@ public class SubAppContainmentProbeTests : System.IAsyncDisposable
     {
         try
         {
-            var sub = new global::app.@this(path, app.actor.list.User);
+            var sub = app.actor.list.User.Sub(path);
             born.Add(sub);
             return (sub, null);
         }
@@ -219,7 +219,7 @@ public class SubAppContainmentProbeTests : System.IAsyncDisposable
     public async Task S5_ARootMaker_TakesAnyFolder_WithoutADoubledSeparator()
     {
         await using var rooted = global::PLang.Tests.Parent.App("/");
-        await using var any = new global::app.@this(System.IO.Path.Combine(baseDir, "anything"), rooted.actor.list.User);
+        await using var any = rooted.actor.list.User.Sub(System.IO.Path.Combine(baseDir, "anything"));
         await Assert.That(any.filesystem.root.Absolute).IsEqualTo(System.IO.Path.Combine(baseDir, "anything"));
         // the OS's own root ("/" on Linux, the drive's on Windows)
         await Assert.That(rooted.filesystem.root.Absolute).IsEqualTo(System.IO.Path.GetFullPath("/"));

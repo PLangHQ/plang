@@ -10,8 +10,8 @@ public class Stage2_PlaneResolverTests : System.IAsyncDisposable
     private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
-    private global::app.@this NewApp() => new(System.IO.Path.Combine(
-        System.IO.Path.GetTempPath(), "plang-stage2pl-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+    private global::app.@this NewApp() => global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+        System.IO.Path.GetTempPath(), "plang-stage2pl-" + System.Guid.NewGuid().ToString("N")[..8]));
 
     [Test]
     public async Task DotPlane_ResolvesDataContent_TypeAnswers()

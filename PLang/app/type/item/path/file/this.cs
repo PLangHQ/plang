@@ -60,7 +60,7 @@ public sealed partial class @this : global::app.type.item.path.@this
     // Where the OS lands for this file: each link on the way followed (the OS-rooted //x form read as /x, its ..
     // resolved), each part as the OS holds its name (an 8.3 short part long). Links that loop or run past 40 land
     // nowhere the gate can tell: null, never the path as written (an OS that follows more links may land elsewhere).
-    internal override global::app.type.item.path.@this? Location(global::app.type.item.path.file.filesystem.@this filesystem)
+    internal override @this? Location(global::app.type.item.path.file.filesystem.@this filesystem)
         => Landing(filesystem, last: true) is { } landing ? filesystem.Long(landing) : null;
 
     // The entry an unlink or a rename acts on: where the OS lands for its folder, and its own name as written — a link

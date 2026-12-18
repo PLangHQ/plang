@@ -18,7 +18,7 @@ public class KindedTypeTests
     public async Task AKindedType_IsOneObject_InARootAndItsSubApp()
     {
         await using var root = global::PLang.Tests.Root.App("/kinded").Testing();
-        await using var sub = new global::app.@this("/kinded/sub", root.actor.list.User).Testing();
+        await using var sub = root.actor.list.User.Sub("/kinded/sub").Testing();
         var number = root.type.list[typeof(global::app.type.item.number.@this)];
 
         var kinded = number.Kinded("int");

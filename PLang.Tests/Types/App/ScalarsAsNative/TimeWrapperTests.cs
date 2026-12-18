@@ -15,8 +15,8 @@ public class TimeWrapperTests : IAsyncDisposable
     private TimeT Time(int hour, int minute, int second = 0) => new(new System.TimeOnly(hour, minute, second), _app.type.list[typeof(TimeT)]);
 
     private static global::app.@this NewApp()
-        => new(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-time-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+        => global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-time-" + System.Guid.NewGuid().ToString("N")[..8]));
 
     [Test]
     public async Task Time_IsDistinctFromDatetime_TypeNameIsTime()

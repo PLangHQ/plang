@@ -39,7 +39,9 @@ namespace PLang
 			// and binds real stdin explicitly so `output.ask` prompts read the user's
 			// keystrokes. Ad-hoc/test apps are made with Wiring.console, whose input is
 			// an EOF sink.
-			var app = new global::app.@this(startupDirectory, wiring: global::app.Wiring.none);
+			// the folder it starts in, a path once here (the perimeter), the app's stores in its .data
+			var folder = new global::app.type.item.path.file.@this(startupDirectory, new global::app.type.@this("path", typeof(global::app.type.item.path.file.@this), "file"));
+			var app = new global::app.@this(folder, new global::app.origin.code(global::app.Wiring.none, folder.Combine(global::app.store.@this.Folder)));
 			global::app.@this.WireDefaultConsoleChannels(app.actor.list.System);
 			global::app.@this.WireDefaultConsoleChannels(app.actor.list.User);
 

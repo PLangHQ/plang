@@ -109,7 +109,7 @@ public class SystemEventsTests
         await Assert.That(await maker.actor.list.User.Context.Variable.GetValue("said")).IsEqualTo("maker");
 
         var subRoot = System.IO.Path.Combine(root, "sub");
-        await using var sub = new global::app.@this(subRoot, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(subRoot);
         await Hello(sub, subRoot, "sub");
         await Start(sub);
 
@@ -130,7 +130,7 @@ public class SystemEventsTests
         await (await (await (await maker.goal.list.Find("/Start")).Value())!.Start(makers)).IsSuccess();
 
         var subRoot = System.IO.Path.Combine(root, "sub");
-        await using var sub = new global::app.@this(subRoot, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(subRoot);
         await Hello(sub, subRoot, "sub", "%!app.on.start%", at: "/system/event/Start.goal");
         var user = sub.actor.list.User;
         // where each event taken in from the maker was bound (the os's own system events come down too)
@@ -147,7 +147,7 @@ public class SystemEventsTests
         var root = Root();
         await Mark(root);
         await using var maker = global::PLang.Tests.Parent.App(root).Testing();
-        await using var sub = new global::app.@this(System.IO.Path.Combine(root, "sub"), maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(System.IO.Path.Combine(root, "sub"));
 
         await sub.@event(sub.actor.list.System.Context);
 
@@ -164,7 +164,7 @@ public class SystemEventsTests
         await using var maker = global::PLang.Tests.Parent.App(root).Testing();
         await Hello(maker, root, "maker");
         await Start(maker);
-        await using var sub = new global::app.@this(root, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(root);
 
         var events = (await sub.@event(sub.actor.list.User.Context)).Items().ToList();
 
@@ -202,7 +202,7 @@ public class SystemEventsTests
         var root = Root();
         await using var maker = global::PLang.Tests.Parent.App(root).Testing();
         await Hello(maker, root, "maker");
-        await using var sub = new global::app.@this(root, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(root);
         var user = sub.actor.list.User;
 
         await user.Context.Variable.Set("x", 1);
@@ -252,7 +252,7 @@ public class SystemEventsTests
         var root = Root();
         await using var maker = global::PLang.Tests.Parent.App(root).Testing();
         var subRoot = System.IO.Path.Combine(root, "sub");
-        await using var sub = new global::app.@this(subRoot, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(subRoot);
         await Hello(sub, subRoot, "sub");
         var makers = maker.actor.list.System;
         var system = makers.Setting.Address(typeof(global::app.@event.setting.@this), "system");
@@ -367,7 +367,7 @@ public class SystemEventsTests
         await using var maker = global::PLang.Tests.Parent.App(root).Testing();
         await Hello(maker, root, "maker");
         var subRoot = System.IO.Path.Combine(root, "sub");
-        await using var sub = new global::app.@this(subRoot, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(subRoot);
         await Unbuilt(subRoot, "Mark");
 
         await Assert.That((await Work().Start(sub.actor.list.User.Context)).Error?.Key).IsEqualTo("GoalNotBuilt");

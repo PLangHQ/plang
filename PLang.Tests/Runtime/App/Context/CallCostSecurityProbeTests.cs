@@ -45,7 +45,7 @@ public class CallCostSecurityProbeTests
     public async Task S2_ASubAppsSystemActor_AndItsMakers_NeverAnswerForEachOther()
     {
         await using var maker = global::PLang.Tests.Parent.App("/probe").Testing();
-        await using var sub = new global::app.@this("/probe/sub", maker.actor.list.User).Testing();
+        await using var sub = maker.actor.list.User.Sub("/probe/sub").Testing();
         var action = SetX();
         var key = $"{action.Address}.type";
         foreach (var app in new[] { maker, sub })
@@ -94,7 +94,7 @@ public class CallCostSecurityProbeTests
     public async Task R1_ARunsHandler_IsTheRunsOwn_WhoeverWarmedTheResolver()
     {
         await using var maker = global::PLang.Tests.Parent.App("/probe").Testing();
-        await using var sub = new global::app.@this("/probe/sub", maker.actor.list.User).Testing();
+        await using var sub = maker.actor.list.User.Sub("/probe/sub").Testing();
         var action = SetX();
         // the sub app asks first, then the maker, then the sub again
         await (await action.Start(sub.actor.list.User.Context)).IsSuccess();
@@ -124,7 +124,7 @@ public class CallCostSecurityProbeTests
     public async Task R2_AParameterVariable_IsReadInTheRunsContext_NotTheResolvers()
     {
         await using var maker = global::PLang.Tests.Parent.App("/probe").Testing();
-        await using var sub = new global::app.@this("/probe/sub", maker.actor.list.User).Testing();
+        await using var sub = maker.actor.list.User.Sub("/probe/sub").Testing();
         var set = Make.Action(Built, "variable", "set", Make.Param(Built, "Name", "z", "variable"), ("Value", "%who%"));
         await maker.actor.list.User.Context.Variable.Set("who", new global::app.type.item.text.@this("maker", maker.type.list[typeof(global::app.type.item.text.@this)]));
         await sub.actor.list.User.Context.Variable.Set("who", new global::app.type.item.text.@this("sub", sub.type.list[typeof(global::app.type.item.text.@this)]));
@@ -141,7 +141,7 @@ public class CallCostSecurityProbeTests
     public async Task T1_AKindedType_ASubAppAsks_IsTheMakersObjectToo_AndTheBareTypeIsUntouched()
     {
         await using var maker = global::PLang.Tests.Parent.App("/probe").Testing();
-        await using var sub = new global::app.@this("/probe/sub", maker.actor.list.User).Testing();
+        await using var sub = maker.actor.list.User.Sub("/probe/sub").Testing();
         var number = maker.type.list[typeof(global::app.type.item.number.@this)];
         var viaSub = sub.type.list[typeof(global::app.type.item.number.@this)].Kinded("probekind-sub");
         var viaMaker = number.Kinded("probekind-sub");
@@ -159,7 +159,7 @@ public class CallCostSecurityProbeTests
     public async Task F1_AKeptFind_SeesAGoalAddedLater_InItsOwnListOnly()
     {
         await using var maker = global::PLang.Tests.Parent.App("/probe").Testing();
-        await using var sub = new global::app.@this("/probe/sub", maker.actor.list.User).Testing();
+        await using var sub = maker.actor.list.User.Sub("/probe/sub").Testing();
         var mc = maker.actor.list.User.Context; var sc = sub.actor.list.User.Context;
         var makerCaller = Make.Goal(mc, "MakerCaller", "/area/MakerCaller.goal");
         var subCaller = Make.Goal(sc, "SubCaller", "/area/SubCaller.goal");

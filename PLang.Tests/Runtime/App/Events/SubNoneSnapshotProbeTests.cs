@@ -48,7 +48,7 @@ public class SubNoneSnapshotProbeTests
         var snap = await maker.Snapshot(ctx);
         await snap.IsSuccess();
 
-        await using var child = new global::app.@this(System.IO.Path.Combine(_dir, "sub"), maker.actor.list.User);
+        await using var child = maker.actor.list.User.Sub(System.IO.Path.Combine(_dir, "sub"));
         var childCtx = child.actor.list.User.Context;
         var before = await Count(child);
         await childCtx.Variable.Set("snap", snap);

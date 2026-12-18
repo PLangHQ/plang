@@ -70,8 +70,8 @@ public class SavedBindingsTests
         var root = Root();
         await using var maker = App(root);
         await Bind(maker, Programs(maker, sub));
-        await using var child = new global::app.@this(root, maker.actor.list.User);
-        await using var grandchild = new global::app.@this(root, child.actor.list.User);
+        await using var child = maker.actor.list.User.Sub(root);
+        await using var grandchild = child.actor.list.User.Sub(root);
 
         await Assert.That(await Logged(maker, maker)).IsTrue();
         await Assert.That(await Logged(child, maker)).IsEqualTo(taken);
@@ -92,7 +92,7 @@ public class SavedBindingsTests
         Programs(fresh, "none");
         await fresh.Restore(snapshot, fresh.actor.list.User.Context);
         var restored = fresh.actor.list.User.@event.Items().OfType<global::app.@event.call.@this>().Single();
-        await using var child = new global::app.@this(root, fresh.actor.list.User);
+        await using var child = fresh.actor.list.User.Sub(root);
 
         await Assert.That(await snapshot.Text(context)).Contains("\"sub\"");
         await Assert.That(restored.IsInheritable).IsFalse();
@@ -118,7 +118,7 @@ public class SavedBindingsTests
         var root = Root();
         await using var maker = App(root);
         await Bind(maker, Programs(maker, "%!app.type.goal.on.start%", null));
-        await using var sub = new global::app.@this(root, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(root);
         var context = sub.actor.list.User.Context;
 
         var text = await sub.Snapshot(context).Saved().Text(context);
@@ -454,7 +454,7 @@ public class SavedBindingsTests
         var snapshot = await app.Snapshot(context).Saved();
         (await app.actor.list.User.@event.On(app.type.list["goal"]))!.start.before[1].Remove();
 
-        await using var sub = new global::app.@this(root, app.actor.list.User);
+        await using var sub = app.actor.list.User.Sub(root);
         await sub.Restore(snapshot, sub.actor.list.User.Context);
 
         var before = (await sub.actor.list.User.@event.On(sub.type.list["goal"]))!.start.before;

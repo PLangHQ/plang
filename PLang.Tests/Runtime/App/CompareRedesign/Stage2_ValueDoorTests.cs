@@ -13,7 +13,7 @@ public class Stage2_ValueDoorTests : System.IAsyncDisposable
     {
         root = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang-stage2-" + System.Guid.NewGuid().ToString("N")[..8]);
-        return new(root, global::PLang.Tests.Parent.Actor);
+        return global::PLang.Tests.Parent.App(root);
     }
 
     // A raw-backed Data (source form pending) straight off the file channel.

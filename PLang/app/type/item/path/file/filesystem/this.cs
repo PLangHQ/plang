@@ -14,12 +14,16 @@ public class @this
     private readonly Lazy<global::app.type.item.path.file.@this> _root, _os, _store;
 
     /// <summary>The disk of the app whose folder is <paramref name="folder"/>: what <c>/</c> is, beside the runtime's os
-    /// folder and the app's stores' folder.</summary>
-    public @this(string folder)
+    /// folder and <paramref name="store"/>, the app's stores' folder, where its maker says.</summary>
+    public @this(global::app.type.item.path.file.@this folder, global::app.type.item.path.file.@this store)
     {
-        _root = new(() => Land(folder));
-        _os = new(() => Land(PathHelper.GetFullPath(PathHelper.Combine(AppContext.BaseDirectory, "os"))));
-        _store = new(() => Land(PathHelper.Combine(folder, global::app.store.@this.Folder)));
+        _root = new(() => folder.Location(this) ?? folder);
+        _os = new(() =>
+        {
+            var os = new global::app.type.item.path.file.@this(AppContext.BaseDirectory, folder.Type).Combine("os");
+            return os.Location(this) ?? os;
+        });
+        _store = new(() => store.Location(this) ?? store);
     }
 
     /// <summary>A filesystem over <paramref name="under"/>: its folders are the ones under it.</summary>
@@ -36,13 +40,6 @@ public class @this
 
     /// <summary>The app's stores' folder (<c>&lt;root&gt;/.data</c>), there yet or not — where the OS lands for it.</summary>
     internal global::app.type.item.path.file.@this store => _store.Value;
-
-    // lands one of its folders: where the OS lands for it
-    private global::app.type.item.path.file.@this Land(string folder)
-    {
-        var at = new file.@this(folder, new global::app.type.@this("path", typeof(file.@this), "file"));
-        return at.Landing(this, last: true) is { } landed ? Long(landed) : at;
-    }
 
     /// <summary><paramref name="path"/> with each part as the OS holds its name: on Windows an 8.3 short part
     /// (<c>DATA~1</c>) is its long name, in its real case, for the part of the path that exists; elsewhere the path

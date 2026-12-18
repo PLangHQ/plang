@@ -16,7 +16,7 @@ public class DateWrapperTests : IAsyncDisposable
     private DateT Date(int year, int month, int day) => new(new System.DateOnly(year, month, day), _app.type.list[typeof(DateT)]);
 
     private static global::app.@this NewApp()
-        => new(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+        => global::PLang.Tests.Root.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang-date-" + System.Guid.NewGuid().ToString("N")[..8]));
 
     [Test]

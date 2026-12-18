@@ -16,8 +16,8 @@ public class Cut1_VerbatimPassthrough : System.IAsyncDisposable
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private global::app.@this NewApp()
-        => new(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-cut1-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+        => global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-cut1-" + System.Guid.NewGuid().ToString("N")[..8]));
 
     private const string ConfigJson = "{\"port\":8080}";
 

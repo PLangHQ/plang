@@ -182,7 +182,7 @@ public sealed class @this : global::app.type.item.list.@this<global::app.test.@t
         foreach (var goal in test.Reach) Report.Coverage.Add(goal);
         if (test.Status == Status.Ready)
         {
-            await using var app = new global::app.@this(_app.filesystem.root.Absolute, context.Actor!);
+            await using var app = new global::app.@this(_app.filesystem.root, context.Actor!);
             await app.test.list.Open(test);
             await test.Start(app, context);
             Report.Coverage.Merge(app.test.list.Report.Coverage);

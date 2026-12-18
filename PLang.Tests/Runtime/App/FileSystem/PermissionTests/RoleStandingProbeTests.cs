@@ -192,7 +192,7 @@ public class RoleStandingProbeTests
         var beforeSystem = Held(outer.actor.list.System);
         var beforeUser = Held(outer.actor.list.User);
 
-        await using var sub = new global::app.@this("/p4maker/sub", makerActor);
+        await using var sub = makerActor.Sub("/p4maker/sub");
         var subOs = sub.filesystem.os.Absolute;
         var subStore = sub.filesystem.store.Absolute;
         var makerStore = outer.filesystem.store.Absolute;
@@ -225,15 +225,15 @@ public class RoleStandingProbeTests
 
         var refused = await Assert.ThrowsAsync<global::app.error.AppException>(() =>
         {
-            _ = new global::app.@this("/p4anc", outer.actor.list.User);
+            _ = outer.actor.list.User.Sub("/p4anc");
             return Task.CompletedTask;
         });
 
         await Assert.That(refused!.Error.Key).IsEqualTo("OutsideItsMaker");
         // a sibling of the maker's folder is outside it too; its own folder and one under it are in
-        await Assert.That(() => new global::app.@this("/p4anc/other", outer.actor.list.User)).Throws<global::app.error.AppException>();
-        await using var same = new global::app.@this("/p4anc/maker", outer.actor.list.User);
-        await using var under = new global::app.@this("/p4anc/maker/sub", outer.actor.list.User);
+        await Assert.That(() => outer.actor.list.User.Sub("/p4anc/other")).Throws<global::app.error.AppException>();
+        await using var same = outer.actor.list.User.Sub("/p4anc/maker");
+        await using var under = outer.actor.list.User.Sub("/p4anc/maker/sub");
     }
 
     // ── P5 name / role ─────────────────────────────────────────────────────────
@@ -258,7 +258,7 @@ public class RoleStandingProbeTests
         await Assert.That(names[0]).IsEqualTo("System");
 
         // a sub app's System grants are its own view's: the maker's System view does not answer for the sub's folders
-        await using var sub = new global::app.@this("/p5root/sub", app.actor.list.System);
+        await using var sub = app.actor.list.System.Sub("/p5root/sub");
         await Assert.That(await app.actor.list.System.Permission.Find(sub.filesystem.store.Absolute + Sep + "x", Verb.read)).IsNull();
         await Assert.That(await sub.actor.list.System.Permission.Find(app.filesystem.store.Absolute + Sep + "x", Verb.read)).IsNull();
     }

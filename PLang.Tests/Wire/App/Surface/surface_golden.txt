@@ -990,7 +990,6 @@ class app.this : app.type.item.this, System.IAsyncDisposable, app.type.item.prop
   Version : System.String { get; } [Out, Store]
   actor : app.type.node.current.this<app.actor.this, app.actor.list.this> { get; } [LlmBuilder, Out, Snapshot]
   call(app.actor.context.this context) : app.call.list.this [LlmBuilder]
-  ctor(System.String absolutePath, System.String environment = …, app.Wiring wiring = …)
   data(app.actor.context.this context) : app.data.this [LlmBuilder]
   error : app.type.node.current.this<app.error.this, app.error.list.this> { get; } [LlmBuilder, Out]
   event(app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.event.list.this> [LlmBuilder]
@@ -2269,8 +2268,8 @@ class app.type.item.path.file.filesystem.overlay.this : app.type.item.path.file.
   override Write(app.type.item.path.file.this p, System.IO.Stream content, System.Threading.CancellationToken ct = …) : System.Threading.Tasks.Task
 
 class app.type.item.path.file.filesystem.this
-  ctor(System.String folder)
   ctor(app.type.item.path.file.filesystem.this under)
+  ctor(app.type.item.path.file.this folder, app.type.item.path.file.this store)
   os : app.type.item.path.file.this { get; } [LlmBuilder]
   root : app.type.item.path.file.this { get; } [LlmBuilder]
   virtual Add(app.type.item.path.file.this p, System.Byte[] content = …) : System.Void
@@ -2299,7 +2298,6 @@ class app.type.item.path.file.this : app.type.item.path.this [PathScheme]
   override Add(app.actor.context.this context, app.type.item.path.this source = …) : System.Void
   override Append(System.String content, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   override AsBooleanAsync(app.actor.context.this context) : System.Threading.Tasks.Task<System.Boolean>
-  override Combine(System.String child) : app.type.item.path.this
   override CopyTo(app.type.item.path.this destination, app.type.item.bool.this overwrite, app.type.item.bool.this subfolder, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   override Delete(app.type.item.bool.this recursive, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   override Exists(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.bool.this>>
@@ -2326,6 +2324,7 @@ class app.type.item.path.file.this : app.type.item.path.this [PathScheme]
   protected override Question(app.type.item.permission.Verb verb, app.type.item.path.this place, app.actor.context.this context) : System.String
   static Resolve(System.String rawPath, app.actor.context.this context) : app.type.item.path.file.this
   static ValidatePath(System.String path, app.this app) : System.String
+  virtual Combine(System.String child) : app.type.item.path.file.this
 
 class app.type.item.path.http.this : app.type.item.path.this, app.type.item.ICreate<app.type.item.path.http.this> [PathScheme, PathScheme]
   Address(app.type.item.text.this url, app.actor.context.this context) : app.data.this<app.type.item.path.http.this>

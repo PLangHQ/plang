@@ -45,7 +45,7 @@ public class SubOwnEventsProbeTests
         if (subEvent != null)
             await OnDisk(uploaded, asSystemEvent ? "/system/event/Own.goal" : ownAt, Make.Step("bind", Make.Action(Built, "on", "event",
                 ("Event", subEvent), ("When", subWhen!), ("Action", Make.Call(Built, "/Swallow")))));
-        await using var sub = new global::app.@this(uploaded, platform.actor.list.User).Testing();
+        await using var sub = platform.actor.list.User.Sub(uploaded).Testing();
         var context = sub.actor.list.User.Context;
         if (subEvent != null && !asSystemEvent) await (await Load(sub, ownAt.Replace(".goal", ""))).Start(context);
         var ran = await (await Load(sub, "/Work")).Start(context);
@@ -122,7 +122,7 @@ public class SubOwnEventsProbeTests
                 ("Event", "%!app.type.action.on.error%"), ("When", "before"), ("Action", Make.Call(Built, "/Swallow")))),
             Make.Step("before /Wor*, call Check", Make.Action(Built, "on", "event",
                 ("Event", "%!app.goal[\"/Wor*\"].on.start%"), ("When", "before"), ("Action", Make.Call(Built, "/Check")))));
-        await using var sub = new global::app.@this(uploaded, platform.actor.list.User).Testing();
+        await using var sub = platform.actor.list.User.Sub(uploaded).Testing();
         var context = sub.actor.list.User.Context;
         await (await (await Load(sub, "/Own")).Start(context)).IsSuccess();
 
@@ -145,7 +145,7 @@ public class SubOwnEventsProbeTests
         var uploaded = System.IO.Path.Combine(root, "uploaded");
         await OnDisk(uploaded, "/Work.goal", Sets("worked", "yes"));
         await OnDisk(uploaded, "/system/Work.goal", Sets("workedUnderSystem", "yes"));
-        await using var sub = new global::app.@this(uploaded, platform.actor.list.User).Testing();
+        await using var sub = platform.actor.list.User.Sub(uploaded).Testing();
         var context = sub.actor.list.User.Context;
 
         var plain = await (await Load(sub, "/Work")).Start(context);

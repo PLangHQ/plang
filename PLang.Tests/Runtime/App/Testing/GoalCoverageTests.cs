@@ -55,7 +55,7 @@ public class GoalCoverageTests : System.IAsyncDisposable
     // a sub app that adds an action to a module it shares lists that module's actions once: its layer's, read through
     [Test] public async Task ASubAppsLayerModule_ListsItsActionsOnce()
     {
-        await using var sub = new global::app.@this("/app/sub", app.actor.list.User).Testing();
+        await using var sub = app.actor.list.User.Sub("/app/sub").Testing();
         sub.module.Register("variable", "probe", typeof(Probe));
 
         var text = new global::app.test.Coverage().Text(sub.module, []).Replace("\r\n", "\n");

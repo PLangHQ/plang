@@ -58,7 +58,7 @@ public sealed class @this : IDisposable
         {
             var (provider, error) = context.App.Code.Get<global::app.store.code.IStore>();
             if (provider == null) throw new global::app.error.AppException(error!);
-            return provider.Open(global::app.type.item.path.@this.Resolve("/" + global::app.store.@this.Folder + "/setting/data.sqlite", context),
+            return provider.Open(context.App.filesystem.store.Combine("setting").Combine("data.sqlite"),
                 context.App.Mode.Value == global::app.Mode.Test,
                 context);
         });

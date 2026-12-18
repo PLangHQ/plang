@@ -9,8 +9,11 @@ namespace app.origin;
 internal sealed class code : @this
 {
     /// <summary>The code, its types scanned from its facts on first ask, path's schemes among them; the app it is made
-    /// for born wired as <paramref name="wiring"/> says.</summary>
-    internal code(Wiring wiring) => _wiring = wiring;
+    /// for born wired as <paramref name="wiring"/> says, its stores in <paramref name="store"/>.</summary>
+    internal code(Wiring wiring, global::app.type.item.path.file.@this store) => (_wiring, _store) = (wiring, store);
+
+    // where the app made from this code keeps its stores: its maker says
+    private readonly global::app.type.item.path.file.@this _store;
 
     // The code's types, made at the first ask: the scan of its facts, then path's schemes, each a kind of path that
     // builds its own path subclass — added as one.
@@ -28,7 +31,7 @@ internal sealed class code : @this
 
     public System.Threading.CancellationTokenSource Shutdown() => new();
 
-    public global::app.type.item.path.file.filesystem.@this Filesystem(string absolutePath) => new(absolutePath);
+    public global::app.type.item.path.file.filesystem.@this Filesystem(global::app.type.item.path.file.@this folder) => new(folder, _store);
 
     private readonly Wiring _wiring;
 

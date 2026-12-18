@@ -167,9 +167,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     // Its app's stores are the only ones to check down a chain of makers: its app was itself made in its own maker's
     // folder or under it — at that maker's root, its stores folder is the maker's; under it, the maker's stores lie
     // outside it.
-    global::app.type.item.path.file.filesystem.@this global::app.origin.@this.Filesystem(string absolutePath)
+    global::app.type.item.path.file.filesystem.@this global::app.origin.@this.Filesystem(global::app.type.item.path.file.@this folder)
     {
-        var filesystem = new global::app.type.item.path.file.filesystem.@this(absolutePath);
+        var filesystem = new global::app.type.item.path.file.filesystem.@this(folder, folder.Combine(global::app.store.@this.Folder));
         if (!filesystem.root.IsUnder(App.filesystem.root).Value)
             throw new global::app.error.AppException(new global::app.error.@this(
                 $"a sub app is made in its maker's folder or under it: {filesystem.root.Absolute} is not in {App.filesystem.root.Absolute}",

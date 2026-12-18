@@ -45,7 +45,7 @@ public class CallFindsItsAppTests
         await (await (await Load(platform, "/Start")).Start(platform.actor.list.User.Context)).IsSuccess();
 
         var uploaded = System.IO.Path.Combine(root, "uploaded");
-        await using var sub = new global::app.@this(uploaded, platform.actor.list.User).Testing();
+        await using var sub = platform.actor.list.User.Sub(uploaded).Testing();
         await OnDisk(uploaded, "/Record.goal", Records("uploaded"));
         await OnDisk(uploaded, "/Work.goal", Make.Step("set %worked% = yes",
             Make.Action(Built, "variable", "set", Make.Param(Built, "Name", "worked", "variable"), ("Value", "yes"))));
@@ -69,7 +69,7 @@ public class CallFindsItsAppTests
         await using var maker = global::PLang.Tests.Parent.App(root).Testing();
         await OnDisk(root, "/system/Record.goal", Records("maker"));
         var uploaded = System.IO.Path.Combine(root, "uploaded");
-        await using var sub = new global::app.@this(uploaded, maker.actor.list.User).Testing();
+        await using var sub = maker.actor.list.User.Sub(uploaded).Testing();
         await OnDisk(uploaded, "/system/Record.goal", Records("uploaded"));
         var context = sub.actor.list.User.Context;
         // a goal of the os's, read from where the os keeps it

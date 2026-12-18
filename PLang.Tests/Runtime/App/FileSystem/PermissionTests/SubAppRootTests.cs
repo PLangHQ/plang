@@ -20,7 +20,7 @@ public class SubAppRootTests : System.IAsyncDisposable
     {
         var refused = await Assert.ThrowsAsync<global::app.error.AppException>(() =>
         {
-            _ = new global::app.@this(root, maker);
+            _ = maker.Sub(root);
             return Task.CompletedTask;
         });
         await Assert.That(refused!.Error.Key).IsEqualTo("OutsideItsMaker");
@@ -37,7 +37,7 @@ public class SubAppRootTests : System.IAsyncDisposable
     public async Task ASubAppOfASubApp_AtASharedRoot_IsNeverMadeInTheTopsStores()
     {
         // the middle app shares the top's root, so its stores folder is the top's
-        await using var middle = new global::app.@this(_folder, _top.actor.list.User);
+        await using var middle = _top.actor.list.User.Sub(_folder);
 
         await Refused(System.IO.Path.Combine(_folder, ".data"), middle.actor.list.User);
     }
@@ -45,7 +45,7 @@ public class SubAppRootTests : System.IAsyncDisposable
     [Test]
     public async Task TheMakersOwnRoot_AndAFolderBesideItsStores_AreTaken()
     {
-        await using var same = new global::app.@this(_folder, _top.actor.list.User);
-        await using var beside = new global::app.@this(System.IO.Path.Combine(_folder, "data"), _top.actor.list.User);
+        await using var same = _top.actor.list.User.Sub(_folder);
+        await using var beside = _top.actor.list.User.Sub(System.IO.Path.Combine(_folder, "data"));
     }
 }

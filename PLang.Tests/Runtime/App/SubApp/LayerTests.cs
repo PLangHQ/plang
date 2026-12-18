@@ -15,7 +15,7 @@ public class LayerTests
     private static global::app.@this Root() => global::PLang.Tests.Root.App("/maker").Testing();
 
     private static global::app.@this Sub(global::app.@this maker, string name)
-        => new global::app.@this("/maker/" + name, maker.actor.list.User).Testing();
+        => maker.actor.list.User.Sub("/maker/" + name).Testing();
 
     // what a plugin brings: a kind on text and an action in variable
     private static void Load(global::app.@this app)
@@ -133,7 +133,7 @@ public class LayerTests
         await using var sub = Sub(maker, "sub");
         Load(sub);
 
-        await using var child = new global::app.@this("/maker/sub/child", sub.actor.list.User).Testing();
+        await using var child = sub.actor.list.User.Sub("/maker/sub/child").Testing();
 
         await Assert.That(child.type.list["text"].kind["webpx"]).IsNotNull();
         await Assert.That(child.type.list["text"]).IsSameReferenceAs(sub.type.list["text"]).Because("read through its maker's layer");

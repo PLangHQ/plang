@@ -133,13 +133,13 @@ public class CallStackEventTests : System.IAsyncDisposable
         await using var maker = global::PLang.Tests.Parent.App("/test").Testing().TestIdentity();
         Program(maker);
         await (await Named(maker, "Bind").Start(maker.actor.list.User.Context)).IsSuccess();
-        await using var sub = new global::app.@this(maker.filesystem.root.Absolute, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(maker.filesystem.root.Absolute);
         var context = sub.actor.list.User.Context;
         await (await Named(maker, "Run").Start(context)).IsSuccess();
         var snap = await (await context.Variable.Get("snap")).Value() as global::app.snapshot.@this;
         await Assert.That(snap).IsNotNull();
 
-        await using var other = new global::app.@this(maker.filesystem.root.Absolute, maker.actor.list.User);
+        await using var other = maker.actor.list.User.Sub(maker.filesystem.root.Absolute);
         var into = other.actor.list.User.Context;
         await other.Restore(snap!, into);
 

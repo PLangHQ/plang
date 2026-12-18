@@ -6,7 +6,7 @@ public class HoldTests
 {
     // a sub app made by the parent's user, testing, with a goal of its own named `name`
     private static global::app.@this Child(global::app.@this parent, string folder)
-        => new global::app.@this(folder, parent.actor.list.User).Testing();
+        => parent.actor.list.User.Sub(folder).Testing();
 
     // what a program's on.event step does: binds `call` on `event`, for the actor
     private static async Task<global::app.@event.@this> Bind(global::app.actor.context.@this ctx, string @event,

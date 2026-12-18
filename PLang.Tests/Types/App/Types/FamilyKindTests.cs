@@ -13,7 +13,7 @@ namespace PLang.Tests.App.Types
         public async Task AFamilysSubclass_IsOneOfItsKinds_AndItsValueReadsAsIt()
         {
             await using var app = global::PLang.Tests.Parent.App("/app").Testing();
-            var types = new global::app.origin.code(global::app.Wiring.none).type;
+            var types = global::PLang.Tests.Root.Code(global::app.Wiring.none).type;
             await types.Add(typeof(Gadget.Gadget).Assembly, Ctx(app)).IsSuccess();
             var mouse = new Gadget.Mouse();
 

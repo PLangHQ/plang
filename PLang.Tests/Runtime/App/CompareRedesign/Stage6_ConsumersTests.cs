@@ -10,8 +10,8 @@ namespace PLang.Tests.App.CompareRedesign;
 // (`contains`/`in`/`indexof`/`unique`) matches only on `Equal`, never errors.
 public class Stage6_ConsumersTests
 {
-    private static global::app.@this NewApp() => new(System.IO.Path.Combine(
-        System.IO.Path.GetTempPath(), "plang-stage6-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+    private static global::app.@this NewApp() => global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+        System.IO.Path.GetTempPath(), "plang-stage6-" + System.Guid.NewGuid().ToString("N")[..8]));
 
     private static Data D(global::app.@this app, object? v, string typeName)
         => new("x", v, app.actor.list.User.Context.App.type.list[typeName], context: app.actor.list.User.Context);

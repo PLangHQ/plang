@@ -360,7 +360,7 @@ public class BirthTests
     [Test]
     public async Task ACodeNeverAsked_ScansNothing()
     {
-        var born = Bytes(() => new global::app.origin.code(global::app.Wiring.none));
+        var born = Bytes(() => global::PLang.Tests.Root.Code(global::app.Wiring.none));
 
         // 64 bytes on this machine; 1,711,930 with the scan made at the code's birth
         await Assert.That(born).IsLessThan(850_000L).Because("the scan is made at the first ask of the code's types");

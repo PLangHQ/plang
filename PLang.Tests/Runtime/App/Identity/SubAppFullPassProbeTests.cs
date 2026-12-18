@@ -36,7 +36,7 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
 
     private global::app.@this SubOf(global::app.actor.@this actor, string? path = null, bool open = true)
     {
-        var sub = new global::app.@this(path ?? actor.App.filesystem.root.Absolute, actor).TestSigning();
+        var sub = actor.Sub(path ?? actor.App.filesystem.root.Absolute).TestSigning();
         if (open) sub.test.list.Open(sub.actor.list.User);
         born.Add(sub);
         return sub;
@@ -354,7 +354,7 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
     public async Task T_TheRunnersOrder_LeavesTheMakersDiskAlone()
     {
         var maker = Maker();
-        var sub = new global::app.@this(maker.filesystem.root.Absolute, maker.actor.list.User);
+        var sub = maker.actor.list.User.Sub(maker.filesystem.root.Absolute);
         await sub.test.list.Open(null);
         await Touch(sub);
         await sub.DisposeAsync();
