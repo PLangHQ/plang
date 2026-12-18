@@ -34,3 +34,11 @@ Mine: b. To confirm before Ingi: whether a step reaches the stored Data (an `is`
 - **Its pick:** a (`Self.Value` throws). Probed: with a failing store then a repaired one, every read recovers. **Mine:** b. Both now wait: Ingi says `Self` itself is the wrong architecture (a stand-in that holds nothing), so a fix inside `Self` may go with it.
 - **Wider than identity (by reading, not probed):** any variable holding an item whose `Value(data)` fails (a file or url content, a source, `base64`, `duration`, `culture`) stamps the variable's own Data, and nothing resets it. Sent to the codeanalyzer to probe: a file variable that fails, is repaired, and is read again through a step.
 - **Its why-not-before:** it saw it in v4 ("not probed") and left it as a note. What would catch it: for every `Fail`/`Error =`/rebind inside a door, who owns the Data it is handed; a "fail, repair, read again" test kind; a smell name for an outcome written on a shared holder.
+
+## The wider shape, probed (the codeanalyzer): a file variable is poisoned for the run
+
+A variable `doc` holds an unread file; the file is deleted; a step that opens `%doc%` fails (NotFound, right). Then the file is made again: every later read still fails, and `doc` holds a null item. Two writes onto the variable's own Data, which every read gets (`source.cs:182`, `resolved.Value()` on the variable's Data):
+- `content/this.cs:90-93` fails the Data it is asked through (`data.Fail`), so the variable keeps the Error;
+- `data/this.cs:371-372` keeps the answer when the item is cacheable, and a failure's answer is `Empty`, so the variable's file reference is replaced by null. The file item itself would have retried (`content/this.cs:112-117`), but nothing holds it any more.
+
+**The shared root with check 8:** a read writes its outcome onto the Data that holds the value, which outlives the read. `Self` shows the first write, a file both. It's in `data` (locked core: a behaviour fix inside it), so it is its own item for Ingi, after `Self`'s root. The parse case (`source.cs:227-260`) is not probed.
