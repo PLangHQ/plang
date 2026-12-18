@@ -8,7 +8,7 @@ namespace PLang.Tests.App.Decider;
 // it out is refused by Agree) where the plain share, the 09-30 rule, said Possible?
 public class ModulePartSecurityProbeTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this _app = new global::app.@this(System.IO.Path.Combine(Fixture.Root(), "os"), global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(Fixture.Root(), "os")).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     private global::app.actor.context.@this Ctx => _app.actor.list.User.Context;

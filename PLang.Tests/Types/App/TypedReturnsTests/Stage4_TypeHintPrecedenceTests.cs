@@ -14,8 +14,8 @@ public class Stage4_TypeHintPrecedenceTests
     [Before(Test)]
     public void Setup()
     {
-        _app = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-stage4hint-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing();
+        _app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-stage4hint-" + System.Guid.NewGuid().ToString("N")[..8])).Testing();
     }
 
     [After(Test)]

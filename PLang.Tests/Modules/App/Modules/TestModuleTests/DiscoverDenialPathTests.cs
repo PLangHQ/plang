@@ -25,7 +25,7 @@ public class DiscoverDenialPathTests
         root = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang-discover-deny-" + System.Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(root);
-        return new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        return global::PLang.Tests.Parent.App(root).Testing();
     }
 
     [Test] public async Task Discover_WithTestPathOutsideRoot_DenialNotSilentEmpty()

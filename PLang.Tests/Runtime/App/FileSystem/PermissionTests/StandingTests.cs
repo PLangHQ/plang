@@ -7,7 +7,7 @@ namespace PLang.Tests.App.FileSystem.PermissionTests;
 /// and nothing more. Each verb on each folder, on the folder itself and under it, is pinned both ways.
 public class StandingTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this _app = new global::app.@this("/standing", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/standing").Testing();
 
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 

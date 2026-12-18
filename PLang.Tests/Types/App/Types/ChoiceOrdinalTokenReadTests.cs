@@ -25,7 +25,7 @@ public class ChoiceOrdinalTokenReadTests
     [Test]
     public async Task AChoiceWrittenByItsValue_ReadsAsItsMember()
     {
-        await using var app = new global::app.@this(System.IO.Path.GetTempPath(), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.GetTempPath()).Testing();
 
         var box = Read(app, "{\"level\": 1}");
 
@@ -35,7 +35,7 @@ public class ChoiceOrdinalTokenReadTests
     [Test]
     public async Task AChoiceWrittenByItsName_ReadsAsItsMember()
     {
-        await using var app = new global::app.@this(System.IO.Path.GetTempPath(), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.GetTempPath()).Testing();
 
         var box = Read(app, "{\"level\": \"Action\"}");
 

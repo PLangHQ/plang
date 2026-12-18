@@ -9,8 +9,8 @@ namespace PLang.Tests.App.Serialization;
 
 public class PropertiesWireShapeTests
 {
-    private static global::app.@this NewApp() => new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-        "plang-prop-" + Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing();
+    private static global::app.@this NewApp() => global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+        "plang-prop-" + Guid.NewGuid().ToString("N")[..8])).Testing();
 
     private static (global::app.type.kind.@this plang, global::app.data.@this data, Action dispose)
         SeedData(string name = "thing", object? value = null)
@@ -99,8 +99,8 @@ public class PropertiesWireShapeTests
     // wire writes, the same whether the value is held as a datetime or as the text read back. On the real signer.
     [Test] public async Task Properties_RoundTrip_DateTimePrimitive_VerifiesOnTheRealSigner()
     {
-        await using var app = new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-prop-" + Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-prop-" + Guid.NewGuid().ToString("N")[..8]));
         app.test.list.Open(app.actor.list.User);
         app.Code.Register<global::app.module.identity.code.IIdentity>(new global::PLang.Tests.Shared.TestIdentity { IsBuiltIn = true });
         app.Code.SetDefault<global::app.module.identity.code.IIdentity>("test-identity");
@@ -238,8 +238,8 @@ public class PropertiesWireShapeTests
     // Properties ride inside the signed value: real signing refuses a tampered Properties value on read.
     [Test] public async Task OuterSignature_AfterPropertiesValueTamper_FailsVerify()
     {
-        await using var app = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-propwire-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).TestIdentity();
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-propwire-" + System.Guid.NewGuid().ToString("N")[..8])).TestIdentity();
         var ctx = app.actor.list.User.Context;
         var plang = ctx.Format("application/plang");
         var d = new global::app.data.@this("thing", "v", context: ctx);

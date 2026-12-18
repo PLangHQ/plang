@@ -16,7 +16,7 @@ public class SnapshotWireTests
     [Test]
     public async Task ASnapshot_TakesASetOnItsAppOnly_AnyOtherKeyIsRefused()
     {
-        await using var app = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        await using var app = global::PLang.Tests.Parent.App("/src").Testing().TestIdentity();
         var context = app.actor.list.User.Context;
         await context.Variable.Set("snap", await RoundTrip(app, await app.Snapshot(context).Saved()));
 
@@ -30,13 +30,13 @@ public class SnapshotWireTests
     [Test]
     public async Task Variables_SurviveWireRoundTrip_WithValueAndType()
     {
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var src = global::PLang.Tests.Parent.App("/src").Testing().TestIdentity();
         await src.actor.list.User.Context.Variable.Set("count", 42L);
         await src.actor.list.User.Context.Variable.Set("name", "plang");
 
         var wired = await RoundTrip(src, (await src.Snapshot(src.actor.list.User.Context).Saved()));
 
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing().TestIdentity();
         await dst.Restore(wired, dst.actor.list.User.Context);
 
         await Assert.That((await (await dst.actor.list.User.Context.Variable.Get("count")).Value())?.ToString()).IsEqualTo("42");
@@ -48,12 +48,12 @@ public class SnapshotWireTests
     {
         // The App's mode is how it was started, the host's choice: a snapshot of a building app, through the wire,
         // leaves a testing destination testing and not building.
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var src = global::PLang.Tests.Parent.App("/src").Testing().TestIdentity();
         src.Build = new global::app.module.build.@this(src.actor.list.System.Context);
 
         var wired = await RoundTrip(src, (await src.Snapshot(src.actor.list.User.Context).Saved()));
 
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing().TestIdentity();
         await dst.Restore(wired, dst.actor.list.User.Context);
 
         await Assert.That(dst.Build == null).IsTrue();
@@ -102,8 +102,8 @@ public class SnapshotWireTests
         // The whole point: capture a suspended/failing position, serialize it to a
         // STRING (the disk shape), read it back, and Resume — re-entering the
         // captured step and running to success with nothing held in memory.
-        var app = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-wire-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-wire-" + System.Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
         var context = app.actor.list.User.Context;
 
         var goal = new Goal(app.type.list) { Name = "G", Path = global::app.type.item.path.@this.Resolve("/G.goal", app.actor.list.User.Context) };
@@ -138,8 +138,8 @@ public class SnapshotWireTests
     [Test]
     public async Task AResume_AfterAStepWithABody_GoesOnAtTheStepItStoppedIn()
     {
-        var app = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-body-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-body-" + System.Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
         var context = app.actor.list.User.Context;
         var goal = new Goal(app.type.list) { Name = "G", Path = global::app.type.item.path.@this.Resolve("/G.goal", context) };
         await SetStep(context, goal, 0, "s0", "zero");
@@ -176,8 +176,8 @@ public class SnapshotWireTests
     [Test]
     public async Task AResume_InsideABody_GoesOnThroughTheBody_ThenTheGoal()
     {
-        var app = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-inbody-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-inbody-" + System.Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
         var context = app.actor.list.User.Context;
         var goal = new Goal(app.type.list) { Name = "G", Path = global::app.type.item.path.@this.Resolve("/G.goal", context) };
         await SetStep(context, goal, 0, "s0", "zero");
@@ -223,8 +223,8 @@ public class SnapshotWireTests
     [Test]
     public async Task AResume_GoesOnThroughItsStepsChain_AClauseLeavesTheResult()
     {
-        var app = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-chain-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-chain-" + System.Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
         var context = app.actor.list.User.Context;
         var goal = new Goal(app.type.list) { Name = "G", Path = global::app.type.item.path.@this.Resolve("/G.goal", context) };
         var step = new Step(app.type.list) { Goal = goal, List = goal.Step, Index = 0, Text = "set %a% = one, on error ignore, set %after% = %!data%" };
@@ -259,8 +259,8 @@ public class SnapshotWireTests
     [Test]
     public async Task AResume_InsideAnIfsBody_EndsItsChain_TheElseNeverRuns()
     {
-        var app = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-inif-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-inif-" + System.Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
         var context = app.actor.list.User.Context;
         var goal = new Goal(app.type.list) { Name = "G", Path = global::app.type.item.path.@this.Resolve("/G.goal", context) };
         var holder = new Step(app.type.list) { Goal = goal, List = goal.Step, Index = 0, Text = "if true, else" };
@@ -315,8 +315,8 @@ public class SnapshotWireTests
         // snapshot.@this through the type system (snapshot.FromWire) — exactly what
         // the `resume` verb's Data<snapshot> param triggers at the action boundary —
         // then Resume re-enters the suspended step and succeeds.
-        var app = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-conv-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-conv-" + System.Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
         var context = app.actor.list.User.Context;
 
         var goal = new Goal(app.type.list) { Name = "G", Path = global::app.type.item.path.@this.Resolve("/G.goal", app.actor.list.User.Context) };
@@ -364,8 +364,8 @@ public class SnapshotWireTests
         //    PATCHED %i% — so the edit flowed into resumed execution.
         //  - The stack unwinds: the entry goal Start runs its POST-call step.
         //  - Survivor vars are intact.
-        var app = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-mid-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-mid-" + System.Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
         var context = app.actor.list.User.Context;
         await context.Variable.Set("keep", "alive");
         await context.Variable.Set("i", 1L);
@@ -422,8 +422,8 @@ public class SnapshotWireTests
         // resume %snapshot% inside a run goes on in an app of its own: the restored frames are that app's, never under the
         // resume action's, and the resuming goal's own next step runs once, after the resume, never inside it; the asker's
         // frames and memory stay as they were
-        var src = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-incall-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var src = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-incall-" + System.Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
         var context = src.actor.list.User.Context;
         var sub = new Goal(src.type.list) { Name = "Sub", Path = global::app.type.item.path.@this.Resolve("/Sub.goal", context) };
         await SetStep(context, sub, 0, "b", "B");
@@ -438,8 +438,8 @@ public class SnapshotWireTests
         await using (context.call.Push(sub.Step[1].Code[0], setting, context.Variable))
             json = await src.Snapshot(context).Saved().Text(context);
 
-        var dst = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-incall-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var dst = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-incall-" + System.Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
         var into = dst.actor.list.User.Context;
         var dstSub = new Goal(dst.type.list) { Name = "Sub", Path = global::app.type.item.path.@this.Resolve("/Sub.goal", into) };
         await SetStep(into, dstSub, 0, "b", "B");
@@ -469,13 +469,13 @@ public class SnapshotWireTests
     public async Task AnAppsMode_IsNotStored_ARestoreLeavesTheAppAsItWasStarted()
     {
         // how an app was started (test, build, run) is the host's choice, not the program's state
-        var src = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-mode-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var src = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-mode-" + System.Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
         var snap = (await src.Snapshot(src.actor.list.User.Context).Saved());
         await Assert.That(await snap.Holds("app.mode")).IsFalse();
 
-        var dst = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-mode-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var dst = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-mode-" + System.Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
         var session = dst.test.list.Session;
         await dst.Restore(snap, dst.actor.list.User.Context);
         await Assert.That(dst.test.list.Session).IsSameReferenceAs(session);
@@ -488,8 +488,8 @@ public class SnapshotWireTests
         // through `as snapshot` → variable.set's typeEntity.Convert (set.cs:218),
         // NOT Deserialize directly. Isolates whether that conversion yields a
         // navigable snapshot.@this and whether the edit survives resume.
-        var app = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-aspath-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-aspath-" + System.Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
         var context = app.actor.list.User.Context;
 
         var goal = new Goal(app.type.list) { Name = "G", Path = global::app.type.item.path.@this.Resolve("/G.goal", app.actor.list.User.Context) };
@@ -532,8 +532,8 @@ public class SnapshotWireTests
         // BeginObject/BeginArray — no per-type override, no shape selector). So a snapshot writes
         // its json content — the snapshot's own sections, nested Data self-describing via @schema —
         // NOT the top-level plang wire envelope. (A resumable save uses a plang-registered extension.)
-        var app = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-fs-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-fs-" + System.Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
         var context = app.actor.list.User.Context;
         await context.Variable.Set("x", 1L);
 
@@ -563,8 +563,8 @@ public class SnapshotWireTests
         // The ONE difference from the passing edit-resume tests: the snapshot comes
         // from (await app.Snapshot(error).Saved()) (the call standing at error.call), the
         // path Error.Callback uses in the .test.goal — not (await app.Snapshot(app.actor.list.User.Context).Saved()) (live).
-        var app = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-tt-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-tt-" + System.Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
         var context = app.actor.list.User.Context;
 
         var goal = new Goal(app.type.list) { Name = "G", Path = global::app.type.item.path.@this.Resolve("/G.goal", app.actor.list.User.Context) };
@@ -605,8 +605,8 @@ public class SnapshotWireTests
         // and cache the snapshot so an edit persists into resume — proving the runtime
         // honours a typed-string snapshot end-to-end (the cast must reach this Data;
         // see RawStringInSnap counterpart: an untyped string loses the edit).
-        var app = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-typed-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-typed-" + System.Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
         var context = app.actor.list.User.Context;
 
         var goal = new Goal(app.type.list) { Name = "G", Path = global::app.type.item.path.@this.Resolve("/G.goal", app.actor.list.User.Context) };
@@ -639,8 +639,8 @@ public class SnapshotWireTests
         // The PLang fix-and-replay loop, in C#: read a snapshot back, navigate
         // %snap.variables.x% (read), edit it (set), then resume — the edit flows
         // into resumed execution. Mirrors the .test.goal.
-        var app = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-nav-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-nav-" + System.Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
         var context = app.actor.list.User.Context;
 
         var goal = new Goal(app.type.list) { Name = "G", Path = global::app.type.item.path.@this.Resolve("/G.goal", app.actor.list.User.Context) };
@@ -679,7 +679,7 @@ public class SnapshotWireTests
     [Test]
     public async Task ASensitiveVariable_IsNotInTheSnapshotsText()
     {
-        var app = new global::app.@this("/sensitive", global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var app = global::PLang.Tests.Parent.App("/sensitive").Testing().TestIdentity();
         var context = app.actor.list.User.Context;
         await context.Variable.Set("password", new global::app.type.item.sensitive.@this("hunter2", app.type.list[typeof(global::app.type.item.sensitive.@this)]));
 
@@ -695,7 +695,7 @@ public class SnapshotWireTests
     [Test, TUnit.Core.Property("carried", "test/plan/snapshot")]
     public async Task ASensitiveMember_IsNotInTheSnapshotsText()
     {
-        var app = new global::app.@this("/sensitive", global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var app = global::PLang.Tests.Parent.App("/sensitive").Testing().TestIdentity();
         var context = app.actor.list.User.Context;
         // an identity holding its key in memory, and a setting whose key is a [Sensitive, Store] member
         var identity = new global::app.module.identity.Identity("me", context.Text("the-private-key"),
@@ -713,12 +713,12 @@ public class SnapshotWireTests
     [Test]
     public async Task EmptyApp_WireIsValidJson_AndRestoresClean()
     {
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var src = global::PLang.Tests.Parent.App("/src").Testing().TestIdentity();
         var json = await src.Snapshot(src.actor.list.User.Context).Saved().Text(src.actor.list.User.Context);
 
         await Assert.That(json.StartsWith("{")).IsTrue();
 
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing().TestIdentity();
         await dst.Restore(await dst.actor.list.User.Context.Snapshot(json), dst.actor.list.User.Context);
 
         await Assert.That(dst.Build != null).IsFalse();

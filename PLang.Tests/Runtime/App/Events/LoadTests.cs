@@ -15,7 +15,7 @@ public class LoadTests
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-load-" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_root, ".build"));
-        await using var writer = new global::app.@this(_root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var writer = global::PLang.Tests.Parent.App(_root).Testing();
         var goal = Make.Goal(writer.actor.list.User.Context, "FullPipeline",
             Make.Step("set x", Make.Action(writer.actor.list.User.Context, "variable", "set", Make.Param(writer.actor.list.User.Context, "Name", "x", "variable"), ("Value", 1))));
         await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(_root, ".build", "fullpipeline.pr"), await writer.actor.list.User.Context.Pr(goal));
@@ -30,7 +30,7 @@ public class LoadTests
 
     [Test] public async Task BeforeLoad_IsHandedThePr_AfterLoad_TheGoal()
     {
-        await using var app = new global::app.@this(Fixtures(), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(Fixtures()).Testing();
         var handed = new List<global::app.type.item.@this>();
         await app.actor.list.System.@event.Add(new global::app.@event.code.@this(app.goal.type, "load", global::app.@event.When.before, (item, _, ctx) => { handed.Add(item); return Task.FromResult(ctx.Ok()); }, app.actor.list.System, global::app.@event.code.@this.Always));
         await app.actor.list.System.@event.Add(new global::app.@event.code.@this(app.goal.type, "load", global::app.@event.When.after, (item, _, ctx) => { handed.Add(item); return Task.FromResult(ctx.Ok()); }, app.actor.list.System, global::app.@event.code.@this.Always));
@@ -46,7 +46,7 @@ public class LoadTests
 
     [Test] public async Task AFailingBeforeLoad_IsTheAnswer_AndNothingIsRead()
     {
-        await using var app = new global::app.@this(Fixtures(), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(Fixtures()).Testing();
         await app.actor.list.System.@event.Add(new global::app.@event.code.@this(app.goal.type, "load", global::app.@event.When.before, (_, _, ctx) => Task.FromResult(ctx.Error(new global::app.error.@this("no", "Refused", 400))), app.actor.list.System, global::app.@event.code.@this.Always));
 
         var loaded = await app.goal.Load(Pr);
@@ -58,7 +58,7 @@ public class LoadTests
 
     [Test] public async Task ACancellingBeforeLoad_IsTheAnswer_AndNothingIsRead()
     {
-        await using var app = new global::app.@this(Fixtures(), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(Fixtures()).Testing();
         await app.actor.list.System.@event.Add(new global::app.@event.code.@this(app.goal.type, "load", global::app.@event.When.before, (_, _, ctx) =>
         {
             var instead = ctx.Ok("instead");
@@ -74,7 +74,7 @@ public class LoadTests
 
     [Test] public async Task AFailingAfterLoad_IsTheAnswer()
     {
-        await using var app = new global::app.@this(Fixtures(), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(Fixtures()).Testing();
         await app.actor.list.System.@event.Add(new global::app.@event.code.@this(app.goal.type, "load", global::app.@event.When.after, (_, _, ctx) => Task.FromResult(ctx.Error(new global::app.error.@this("no", "Broke", 400))), app.actor.list.System, global::app.@event.code.@this.Always));
 
         var loaded = await app.goal.Load(Pr);
@@ -85,7 +85,7 @@ public class LoadTests
 
     [Test] public async Task AHeldGoal_IsNotLoadedAgain()
     {
-        await using var app = new global::app.@this(Fixtures(), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(Fixtures()).Testing();
         var loads = 0;
         await app.actor.list.System.@event.Add(new global::app.@event.code.@this(app.goal.type, "load", global::app.@event.When.after, (_, _, ctx) => { loads++; return Task.FromResult(ctx.Ok()); }, app.actor.list.System, global::app.@event.code.@this.Always));
 

@@ -7,7 +7,7 @@ public class JsonLayoutSettingTests
     private const string Address = "app.type.kind.json.setting.layout";
 
     private static global::app.@this App() =>
-        new global::app.@this("/tmp/jsonfmt-" + System.Guid.NewGuid().ToString("N")[..8], global::PLang.Tests.Parent.Actor).Testing();
+        global::PLang.Tests.Parent.App("/tmp/jsonfmt-" + System.Guid.NewGuid().ToString("N")[..8]).Testing();
 
     private static global::app.data.@this Dict(global::app.@this app) =>
         new("d", new global::app.type.item.dict.@this(app.type.list[typeof(global::app.type.item.dict.@this)])

@@ -20,4 +20,7 @@ public static class Parent
 
     /// <summary>The actor every test's app is made by: the process parent's user.</summary>
     public static global::app.actor.@this Actor => _app.Value.actor.list.User;
+
+    /// <summary>A test's app at <paramref name="folder"/>, made by the process parent's user.</summary>
+    public static global::app.@this App(string folder) => new(folder, Actor);
 }

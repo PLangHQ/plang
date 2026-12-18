@@ -7,7 +7,7 @@ public class SnapshotActorTests
     // a snapshot of User and System, each holding t (what hold makes), and its text
     private static async Task<string> Saved(Func<global::app.@this, global::app.actor.context.@this, Task> hold)
     {
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing();
+        var src = global::PLang.Tests.Parent.App("/src").Testing();
         await hold(src, src.actor.list.User.Context);
         await hold(src, src.actor.list.System.Context);
         return await src.Snapshot(src.actor.list.User.Context).Saved().Text(src.actor.list.User.Context);
@@ -16,7 +16,7 @@ public class SnapshotActorTests
     // a fresh app, the text restored by the actor named
     private static async Task<global::app.@this> Restored(string text, bool bySystem)
     {
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing();
         var into = bySystem ? dst.actor.list.System.Context : dst.actor.list.User.Context;
         await dst.Restore(await into.Snapshot(text), into);
         return dst;
@@ -64,7 +64,7 @@ public class SnapshotActorTests
     [Arguments(false)]
     public async Task AFramesVariable_AnswersAsItsActor_WhoeverStartedTheRestore(bool bySystem)
     {
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing();
+        var src = global::PLang.Tests.Parent.App("/src").Testing();
         var user = src.actor.list.User.Context;
         await using (user.call.Push([new global::app.data.@this("item", "held", context: user)], await user.call.Setting()))
         {

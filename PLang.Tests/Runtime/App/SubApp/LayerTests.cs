@@ -12,7 +12,7 @@ public class LayerTests
     // a class to register as an action — the registry reads its attribute and interfaces only
     private sealed class Probe;
 
-    private static global::app.@this Root() => new global::app.@this("/maker").Testing();
+    private static global::app.@this Root() => global::PLang.Tests.Root.App("/maker").Testing();
 
     private static global::app.@this Sub(global::app.@this maker, string name)
         => new global::app.@this("/maker/" + name, maker.actor.list.User).Testing();

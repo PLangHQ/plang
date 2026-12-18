@@ -31,7 +31,7 @@ public class PngTests
     [Test]
     public async Task TheViewsPicture_ReadByTheWindow_IsThePixelsItShows()
     {
-        await using var app = new global::app.@this("/pngtests", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/pngtests").Testing();
         var context = app.actor.list.User.Context;
         var shown = new byte[W * H * 4];
         new Random(7).NextBytes(shown);
@@ -56,7 +56,7 @@ public class PngTests
     [Test]
     public async Task BytesThatAreNoImage_AreRefusedAsAFrame()
     {
-        await using var app = new global::app.@this("/pngtests", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/pngtests").Testing();
         await RefusedAsBadFrame([1, 2, 3, 4, 5, 6, 7, 8], await Max(app.actor.list.User.Context));
     }
 
@@ -65,7 +65,7 @@ public class PngTests
     [Test]
     public async Task APngWhosePixelsAreJunk_IsRefusedAsAFrame()
     {
-        await using var app = new global::app.@this("/pngtests", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/pngtests").Testing();
         var context = app.actor.list.User.Context;
         await SetMax("16 GiB", context);
         await RefusedAsBadFrame(Png(50000, 50000, [1, 2, 3, 4, 5]), await Max(context));
@@ -76,7 +76,7 @@ public class PngTests
     [Test]
     public async Task APngThatClaimsMoreThanTheMax_IsRefusedAsAFrame()
     {
-        await using var app = new global::app.@this("/pngtests", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/pngtests").Testing();
         var refused = await RefusedAsBadFrame(Png(8000, 8000, [1, 2, 3, 4, 5]), await Max(app.actor.list.User.Context));
         await Assert.That(refused.Error.Message).Contains("--screen.setting.max=");
     }
@@ -85,7 +85,7 @@ public class PngTests
     [Test]
     public async Task AFramePastTheMax_ReadsOnceTheMaxIsRaised()
     {
-        await using var app = new global::app.@this("/pngtests", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/pngtests").Testing();
         var context = app.actor.list.User.Context;
         var png = BlankPng(600, 600);   // 600 × 600 × 4 = 1.44 MB of pixels
         await SetMax("1 MiB", context);

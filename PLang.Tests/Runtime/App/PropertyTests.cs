@@ -34,21 +34,21 @@ public class PropertyTests
     [Test]
     public async Task TheApp_AnswersItsProperty()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         await Keeps(app.actor.list.User.Context, app);
     }
 
     [Test]
     public async Task AnActor_AnswersItsProperty()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         await Keeps(app.actor.list.User.Context, app.actor.list.User);
     }
 
     [Test]
     public async Task ACall_AnswersItsProperty()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         await using var frame = ctx.call.Push(names: null, await ctx.call.Setting());
         await Keeps(ctx, frame);
@@ -57,7 +57,7 @@ public class PropertyTests
     [Test]
     public async Task AGoal_AnswersItsProperty()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         await Keeps(ctx, Make.Goal(ctx, "Start", Make.Step("a step")));
     }
@@ -65,7 +65,7 @@ public class PropertyTests
     [Test]
     public async Task AStep_AnswersItsProperty()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         await Keeps(ctx, Make.Goal(ctx, "Start", Make.Step("a step")).Step[0]);
     }
@@ -73,7 +73,7 @@ public class PropertyTests
     [Test]
     public async Task AModule_AnswersItsProperty()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         await Keeps(ctx, (await (await app.module.Get("file", ctx)).Value())!);
     }
@@ -82,7 +82,7 @@ public class PropertyTests
     [Test]
     public async Task AValuesAddedProperty_RidesTheWire_AsProperty()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         await ctx.Variable.Set("name", new global::app.data.@this("name", "Ingi", context: ctx));
         await (await Set(ctx, "%name.lang%", ctx.Text("is"))).IsSuccess();
@@ -104,13 +104,13 @@ public class PropertyTests
     [Test]
     public async Task AnActorsProperty_ComesBackThroughASnapshotsText()
     {
-        await using var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing();
+        await using var src = global::PLang.Tests.Parent.App("/src").Testing();
         var context = src.actor.list.User.Context;
         await context.Variable.Set("k", new global::app.data.@this("k", src.actor.list.User, context: context));
         await (await Set(context, "%k.home%", context.Text("lights"))).IsSuccess();
         var text = await src.Snapshot(context).Saved().Text(context);
 
-        await using var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+        await using var dst = global::PLang.Tests.Parent.App("/dst").Testing();
         var into = dst.actor.list.User.Context;
         await dst.Restore(await into.Snapshot(text), into);
 

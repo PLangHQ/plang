@@ -7,7 +7,7 @@ public class SnapshotThroughTextTests
     public async Task AnLlmAnswersConversation_InAVariable_ComesBackThroughText()
     {
         // an llm answer carries its conversation on its own properties — what `{continue: %answer%}` reads back
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing();
+        var src = global::PLang.Tests.Parent.App("/src").Testing();
         var context = src.actor.list.User.Context;
         var answer = new global::app.data.@this("answer", "hello there", context: context);
         answer.Properties["Messages"] = new List<LlmMessage>
@@ -19,7 +19,7 @@ public class SnapshotThroughTextTests
         await context.Variable.Set("answer", answer);
         var text = await src.Snapshot(context).Saved().Text(context);
 
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing();
         var into = dst.actor.list.User.Context;
         await dst.Restore(await into.Snapshot(text), into);
 
@@ -36,7 +36,7 @@ public class SnapshotThroughTextTests
     public async Task AConversationMidToolCall_KeepsTheCallItAnswers_ThroughText()
     {
         // a tool's answer names the call it answers; without it the provider can't send the conversation on
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing();
+        var src = global::PLang.Tests.Parent.App("/src").Testing();
         var context = src.actor.list.User.Context;
         var answer = new global::app.data.@this("answer", "the weather is fine", context: context);
         answer.Properties["Messages"] = new List<LlmMessage>
@@ -52,7 +52,7 @@ public class SnapshotThroughTextTests
         await context.Variable.Set("answer", answer);
         var text = await src.Snapshot(context).Saved().Text(context);
 
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing();
         var into = dst.actor.list.User.Context;
         await dst.Restore(await into.Snapshot(text), into);
 
@@ -67,7 +67,7 @@ public class SnapshotThroughTextTests
     public async Task ATemplateInsideADict_ComesBackLiteral_FromRawText()
     {
         // raw text is bytes nobody vouches for: a value marked a template holds no variables from it, and reads as written
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing();
+        var src = global::PLang.Tests.Parent.App("/src").Testing();
         var context = src.actor.list.User.Context;
         await context.Variable.Set("x", "from-the-run");
         var dict = new global::app.type.item.dict.@this(src.type.list[typeof(global::app.type.item.dict.@this)]);
@@ -76,7 +76,7 @@ public class SnapshotThroughTextTests
         await context.Variable.Set("t", new global::app.data.@this("t", dict, context: context));
         var text = await src.Snapshot(context).Saved().Text(context);
 
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing();
         var into = dst.actor.list.User.Context;
         await into.Variable.Set("x", "from-the-resumed-run");
         await dst.Restore(await into.Snapshot(text), into);
@@ -89,7 +89,7 @@ public class SnapshotThroughTextTests
     public async Task AOneTimeGrant_IsNeverInTheSnapshotsText()
     {
         // a "y" grant read back from a file would be consent nobody gave in the run that uses it — a resumed run asks again
-        var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/app").Testing();
         var user = app.actor.list.User;
         var place = "/granted-once-" + System.Guid.NewGuid().ToString("N")[..8];
         var path = global::app.type.item.path.@this.Resolve(place, user.Context);

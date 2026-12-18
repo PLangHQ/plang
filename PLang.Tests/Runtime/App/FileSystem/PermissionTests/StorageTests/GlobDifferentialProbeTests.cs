@@ -26,7 +26,7 @@ public class GlobDifferentialProbeTests
     [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
     public async Task TheMatcher_AnswersAsTheRegexItReplaced()
     {
-        await using var app = new global::app.@this("/tmp/globdiff-" + System.Guid.NewGuid().ToString("N")[..8], global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/tmp/globdiff-" + System.Guid.NewGuid().ToString("N")[..8]).Testing();
         var actor = app.actor.list.User;
         var random = new Random(20261026);
         const string patternAlphabet = "ab/.*?*A";

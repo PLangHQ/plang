@@ -7,7 +7,7 @@ namespace PLang.Tests.App.Types;
 /// </summary>
 public class TypeReaderErrorTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this _app = new global::app.@this("/tmp/type-reader-error-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/type-reader-error-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     // a type's reader at the json's first token: what it read, or what it threw

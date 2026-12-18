@@ -20,7 +20,7 @@ public class ProviderRegistryTests
 
     [Before(Test)]
     public void Setup()
-        => _app = new global::app.@this("/tmp/provreg-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+        => _app = global::PLang.Tests.Parent.App("/tmp/provreg-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
 
     [After(Test)]
     public async Task Cleanup() => await _app.DisposeAsync();

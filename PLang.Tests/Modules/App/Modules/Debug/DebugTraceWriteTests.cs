@@ -13,7 +13,7 @@ public class DebugTraceWriteTests
 {
     [Test] public async Task LlmBlock_GoesToTheDebugChannel()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var captured = new System.IO.MemoryStream();
         app.actor.list.System.Channel.Register(new global::app.channel.type.stream.@this(app.actor.list.System.Channel,
             global::app.channel.list.@this.Debug, captured,

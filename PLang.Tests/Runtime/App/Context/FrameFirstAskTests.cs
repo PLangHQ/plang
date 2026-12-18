@@ -8,7 +8,7 @@ public class FrameFirstAskTests
     [Test]
     public async Task ParallelFirstWrites_AllLandInOneStore()
     {
-        await using var app = new global::app.@this("/cost", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/cost").Testing();
         var context = app.actor.list.User.Context;
         var goal = Make.Goal(global::PLang.Tests.Parent.Actor.Context, "Frame");
         await using var frame = context.call.Push(goal, await context.call.Setting());
@@ -27,7 +27,7 @@ public class FrameFirstAskTests
     [Test]
     public async Task AFrameNothingWroteTo_AnswersNothing_AndEachOfItsThreeIsOneObject()
     {
-        await using var app = new global::app.@this("/cost", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/cost").Testing();
         var context = app.actor.list.User.Context;
         var goal = Make.Goal(global::PLang.Tests.Parent.Actor.Context, "Frame");
         await using var frame = context.call.Push(goal, await context.call.Setting());

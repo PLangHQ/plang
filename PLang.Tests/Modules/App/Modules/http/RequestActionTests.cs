@@ -32,7 +32,7 @@ public class RequestActionTests
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang_test_http_req_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new PLangEngine(_tempDir, global::PLang.Tests.Parent.Actor).Compact();
+        _app = global::PLang.Tests.Parent.App(_tempDir).Compact();
 
         _handler = new MockHttpMessageHandler();
         var provider = new Default(_handler) { Name = "test" };
@@ -228,8 +228,8 @@ public class RequestActionTests
     // Another app, signing for real, answers in plang: each Data it sends is one line. Returns its public key.
     private async Task<string> RemoteAnswers(params Func<global::app.actor.context.@this, global::app.data.@this>[] sent)
     {
-        await using var remote = new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang_remote_" + Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+        await using var remote = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang_remote_" + Guid.NewGuid().ToString("N")[..8]));
         var remoteCtx = remote.actor.list.User.Context;
         using var body = new System.IO.MemoryStream();
         foreach (var d in sent)

@@ -9,7 +9,7 @@ public class StoreFolderModeProbeTests
     {
         var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-mode-" + System.Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(root);
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).TestSigning();
+        await using var app = global::PLang.Tests.Parent.App(root).TestSigning();
         // a store on disk is a build's (a test's is in memory)
         app.Build = new global::app.module.build.@this(app.actor.list.System.Context);
         var context = app.actor.list.User.Context;
@@ -34,7 +34,7 @@ public class StoreFolderModeProbeTests
     {
         // as root the mode would hold, and /tmp would be closed to every other user
         if (System.Environment.IsPrivilegedProcess) { Skip.Test("root may set any folder's mode"); return; }
-        await using var app = new global::app.@this("/tmp", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/tmp").Testing();
         var system = app.actor.list.System.Context;
 
         var mode = await system.File("/tmp").Mode((System.IO.UnixFileMode)0b111_000_000, system);

@@ -8,7 +8,7 @@ namespace PLang.Tests.App.Types;
 public class JsonlKindTests
 {
     private static global::app.@this App() =>
-        new global::app.@this("/tmp/jsonl-" + System.Guid.NewGuid().ToString("N")[..8], global::PLang.Tests.Parent.Actor).Testing();
+        global::PLang.Tests.Parent.App("/tmp/jsonl-" + System.Guid.NewGuid().ToString("N")[..8]).Testing();
 
     private static async Task<list?> Read(global::app.@this app, string characters)
     {

@@ -4,7 +4,7 @@ namespace PLang.Tests.App.Serialization;
 // added in either order, digest the same (else a signed Data with added properties fails its verify for nothing).
 public class PropertyDigestOrderTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     [Test] public async Task TheSameAddedProperties_AddedInOppositeOrder_DigestTheSame()

@@ -2,19 +2,19 @@ namespace PLang.Tests.App.VariablesTests;
 
 public class VariablesSnapshotTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     [Test]
     public async Task Variables_RoundTrip_PreservesValuesAndProperties_ForUserVars()
     {
         // Set %x%=1 and %obj%={a:1}; Capture; Restore into fresh Variables; deep-equal.
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing();
+        var src = global::PLang.Tests.Parent.App("/src").Testing();
         await src.actor.list.User.Context.Variable.Set("x", 1);
         await src.actor.list.User.Context.Variable.Set("obj", new Dictionary<string, object?> { ["a"] = 1 });
 
         var snap = (await src.Snapshot(src.actor.list.User.Context).Saved());
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing();
         await dst.Restore(snap, dst.actor.list.User.Context);
 
         var x = await dst.actor.list.User.Context.Variable.Get("x");
@@ -36,7 +36,7 @@ public class VariablesSnapshotTests : System.IAsyncDisposable
         // Existing partition: skip !-prefix, DynamicData (Now/GUID/!app/MyIdentity).
         // Settings is now a navigable resolver (not in _variables) so it's absent
         // by construction — no special-case needed.
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing();
+        var src = global::PLang.Tests.Parent.App("/src").Testing();
         var vars = src.actor.list.User.Context.Variable;
         await vars.Set("user", "alice");        // user var — survives
         await vars.Set("!myInfra", "infra");    // !-prefixed — skipped

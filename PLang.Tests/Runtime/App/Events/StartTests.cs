@@ -12,7 +12,7 @@ public class StartTests
     private readonly List<global::app.@event.@this> _bound = new();
 
     [Before(Test)]
-    public void Setup() => _app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+    public void Setup() => _app = global::PLang.Tests.Parent.App("/test").Testing();
 
     [After(Test)]
     public async Task Cleanup()

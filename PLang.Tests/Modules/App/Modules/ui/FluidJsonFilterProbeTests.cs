@@ -7,7 +7,7 @@ public class FluidJsonFilterProbeTests
     private static async Task<string> Render(string template)
     {
         var root = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-jf-" + System.Guid.NewGuid().ToString("N")[..8])).FullName;
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing();
         var user = app.actor.list.User;
         var goal = new Goal(app.type.list) { Name = "Host", Path = global::app.type.item.path.@this.Resolve("/host.goal", user.Context) };
         await using var inGoal = user.Context.call.Push(goal, await user.Context.call.Setting());

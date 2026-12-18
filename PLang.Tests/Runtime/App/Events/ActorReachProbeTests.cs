@@ -22,7 +22,7 @@ public class ActorReachProbeTests
     [Test]
     public async Task APathFromTheUser_ReachesNoOtherActorsEventsOrVariables()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var system = app.actor.list.System.Context;
         var user = app.actor.list.User.Context;
         await system.Variable.Set("secret", new global::app.type.item.text.@this("system-only", app.type.list[typeof(global::app.type.item.text.@this)]));

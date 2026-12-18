@@ -17,7 +17,7 @@ public class KindedTypeTests
     [Test]
     public async Task AKindedType_IsOneObject_InARootAndItsSubApp()
     {
-        await using var root = new global::app.@this("/kinded").Testing();
+        await using var root = global::PLang.Tests.Root.App("/kinded").Testing();
         await using var sub = new global::app.@this("/kinded/sub", root.actor.list.User).Testing();
         var number = root.type.list[typeof(global::app.type.item.number.@this)];
 
@@ -33,7 +33,7 @@ public class KindedTypeTests
     [Test]
     public async Task AKindedType_AskedForAnotherKind_AnswersItsFamilysKindedType()
     {
-        await using var app = new global::app.@this("/kinded", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/kinded").Testing();
         var number = app.type.list[typeof(global::app.type.item.number.@this)];
 
         await Assert.That(number.Kinded("int").Kinded("long")).IsSameReferenceAs(number.Kinded("long"));
@@ -45,7 +45,7 @@ public class KindedTypeTests
     [Test]
     public async Task AKindReadUnderANameNoTypeAnswers_IsThatNamesBareType()
     {
-        await using var app = new global::app.@this("/kinded", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/kinded").Testing();
         var context = app.actor.list.User.Context;
         app.type.list.Reader.Register("ghosttype", "ghostkind", (raw, kind, ctx) => raw);
 

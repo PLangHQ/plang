@@ -4,7 +4,7 @@ namespace PLang.Tests.App.Types.PathTests;
 // writes it with its own math, never the OS's path functions (on Windows they write "\"). The OS form is the OS's.
 public class PlangFormTests
 {
-    private readonly global::app.@this _app = new global::app.@this("/tmp/plangform-" + System.Guid.NewGuid().ToString("N")[..8], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/plangform-" + System.Guid.NewGuid().ToString("N")[..8]).Testing();
     private global::app.actor.context.@this Ctx => _app.actor.list.User.Context;
     private global::app.type.item.path.@this File(string typed) => global::app.type.item.path.file.@this.Resolve(typed, Ctx);
 

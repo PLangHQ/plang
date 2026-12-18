@@ -14,7 +14,7 @@ public class MissingDeciderKeyTests
 
     private static (global::app.@this App, System.IO.MemoryStream Written, MockHttpMessageHandler Service) Asking(string? typed)
     {
-        var app = new global::app.@this("/tmp/deciderkey-" + System.Guid.NewGuid().ToString("N")[..8], global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/tmp/deciderkey-" + System.Guid.NewGuid().ToString("N")[..8]).Testing();
         var service = LlmTestHelper.SetupMockHttp(app);
         service.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse("""{"answers": {"s0": {"noul": 0.9}}, "usage": {"questions": 1}}"""));
         var written = new System.IO.MemoryStream();

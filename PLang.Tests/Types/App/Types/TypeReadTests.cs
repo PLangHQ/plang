@@ -7,7 +7,7 @@ public class TypeReadTests
     [Test]
     public async Task ARead_FindsItsTypes()
     {
-        await using var app = new global::app.@this("/kinded", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/kinded").Testing();
         var context = app.actor.list.User.Context;
         var json = app.type.list.Kind("item", "json");
         var bytes = System.Text.Encoding.UTF8.GetBytes("""{"n":5,"l":[1,2,3],"d":{"t":"x"},"s":"hello"}""");
@@ -31,7 +31,7 @@ public class TypeReadTests
     [Test]
     public async Task AReaderLookup_MakesNothing()
     {
-        await using var app = new global::app.@this("/kinded", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/kinded").Testing();
         var readers = app.type.list.Reader;
         readers.Of("text", "md");
 
@@ -47,7 +47,7 @@ public class TypeReadTests
     [Test]
     public async Task AContext_KeepsOneJsonReader()
     {
-        await using var app = new global::app.@this("/kinded", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/kinded").Testing();
         var context = app.actor.list.User.Context;
 
         await Assert.That(context.Json).IsSameReferenceAs(context.Json);

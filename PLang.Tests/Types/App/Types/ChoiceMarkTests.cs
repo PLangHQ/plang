@@ -7,7 +7,7 @@ public class ChoiceMarkTests
     [Test]
     public async Task AMarkedSet_IsAKindOfChoice_WithItsOptions()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
 
         var choice = app.type.list["choice"];
 

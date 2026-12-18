@@ -34,7 +34,7 @@ public class SharedGoalTests
     [Test]
     public async Task AChild_FindsItsParentsGoal()
     {
-        await using var parent = new global::app.@this(_dir, global::PLang.Tests.Parent.Actor).Testing();
+        await using var parent = global::PLang.Tests.Parent.App(_dir).Testing();
         var read = await Loaded(parent);
         await using var child = new global::app.@this(_dir, parent.actor.list.User).Testing();
 
@@ -51,7 +51,7 @@ public class SharedGoalTests
     [Test]
     public async Task AGoalReadAfterTheSubAppLoadsCode_StaysItsOwn()
     {
-        await using var parent = new global::app.@this(_dir).Testing();
+        await using var parent = global::PLang.Tests.Root.App(_dir).Testing();
         await using var child = new global::app.@this(_dir, parent.actor.list.User).Testing();
         await child.type.list.Add(typeof(GoalProbe), child.actor.list.System.Context).IsSuccess();
 
@@ -64,7 +64,7 @@ public class SharedGoalTests
     [Test]
     public async Task ManySubAppsLoadingOneGoal_MakeOneRead()
     {
-        await using var parent = new global::app.@this(_dir).Testing();
+        await using var parent = global::PLang.Tests.Root.App(_dir).Testing();
         var children = Enumerable.Range(0, 8).Select(_ => new global::app.@this(_dir, parent.actor.list.User).Testing()).ToList();
         try
         {
@@ -79,7 +79,7 @@ public class SharedGoalTests
     [Test]
     public async Task AGoalChangedOnDisk_IsReadAgain()
     {
-        await using var parent = new global::app.@this(_dir, global::PLang.Tests.Parent.Actor).Testing();
+        await using var parent = global::PLang.Tests.Parent.App(_dir).Testing();
         var before = await Loaded(parent);
         Built("""{"name":"Start","path":"/Start.goal","step":[],"child":[{"name":"Added","path":"/Start.goal","step":[]}]}""");
         await using var child = new global::app.@this(_dir, parent.actor.list.User).Testing();

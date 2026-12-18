@@ -9,7 +9,7 @@ public class Cut2_StrictMismatchFailsAtRightLayer
     private global::app.@this _app = null!;
 
     [Before(Test)]
-    public void Setup() { _app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing(); }
+    public void Setup() { _app = global::PLang.Tests.Parent.App("/app").Testing(); }
 
     private static readonly byte[] GifBytes = new byte[]
     {

@@ -9,7 +9,7 @@ public class MessageRenderProbeTests
 
     private static async Task<string> Sent(string name)
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var service = LlmTestHelper.SetupMockHttp(app);
         service.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse("hello")));
         var ctx = app.actor.list.User.Context;

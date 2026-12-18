@@ -16,7 +16,7 @@ public class AppStartTests
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-appstart-" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_root, ".build"));
-        await using var writer = new global::app.@this(_root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var writer = global::PLang.Tests.Parent.App(_root).Testing();
         var goal = Make.Goal(writer.actor.list.User.Context, "Entry",
             Make.Step("set x", Make.Action(writer.actor.list.User.Context, "variable", "set", Make.Param(writer.actor.list.User.Context, "Name", "x", "variable"), ("Value", 1))));
         await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(_root, ".build", "entry.pr"), await writer.actor.list.User.Context.Pr(goal));
@@ -27,7 +27,7 @@ public class AppStartTests
 
     private async Task<global::app.@this> App()
     {
-        var app = new global::app.@this(_root, global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App(_root).Testing();
         await app.actor.list.System.Context.Variable.Set("goalFile", "/entry.goal");
         return app;
     }
@@ -37,7 +37,7 @@ public class AppStartTests
 
     [Test] public async Task TheApp_IsAnItem_AndNavigatesAsItDid()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
 
         await Assert.That(ReferenceEquals((await Read("%!app%", context)).Peek(), app)).IsTrue();
@@ -48,7 +48,7 @@ public class AppStartTests
 
     [Test] public async Task ACopyOfTheApp_IsTheApp()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         await Assert.That(ReferenceEquals(app.Clone(), app)).IsTrue();
     }
 

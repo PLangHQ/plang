@@ -6,7 +6,7 @@ public class ForeachListAlreadyReadTests
 {
     [Test] public async Task AListAlreadyRead_EachItemIsReadWhenTheLoopReachesIt()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         await ctx.Variable.Set("a", "first");
         await ctx.Variable.Set("b", "before");

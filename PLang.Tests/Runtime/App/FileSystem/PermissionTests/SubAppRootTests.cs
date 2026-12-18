@@ -8,7 +8,7 @@ public class SubAppRootTests : System.IAsyncDisposable
         System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-subroot-" + System.Guid.NewGuid().ToString("N")[..8])).FullName;
     private readonly global::app.@this _top;
 
-    public SubAppRootTests() => _top = new global::app.@this(_folder, global::PLang.Tests.Parent.Actor).Testing();
+    public SubAppRootTests() => _top = global::PLang.Tests.Parent.App(_folder).Testing();
 
     public async System.Threading.Tasks.ValueTask DisposeAsync()
     {

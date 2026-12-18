@@ -7,7 +7,7 @@ public class CacheLifetimeTests
     [Test]
     public async Task DisposingAnApp_DisposesItsStepCache()
     {
-        var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         await app.Cache.SetAsync("kept", ctx.Ok("a value"), new CacheSettings { DurationMs = 60_000, Sliding = false });
         await Assert.That(await app.Cache.GetAsync("kept")).IsNotNull();

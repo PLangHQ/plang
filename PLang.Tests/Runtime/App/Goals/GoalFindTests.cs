@@ -18,7 +18,7 @@ public class GoalFindTests
     [Test]
     public async Task AnAddress_FindsItsExactPath_NeverAGoalThatOnlyEndsTheSameWay()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var plugin = At(app, "/plugin/lib/CheckPolicy.goal");
 
         var found = await app.goal.list.Find("/lib/CheckPolicy");
@@ -29,7 +29,7 @@ public class GoalFindTests
     [Test]
     public async Task ABareName_FindsTheGoalBesideItsCaller_BeforeAnotherReadLater()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var mine = At(app, "/a/Log.goal");
         At(app, "/b/Log.goal");
         var caller = At(app, "/a/G.goal");

@@ -22,7 +22,7 @@ public class SubAppStoresShapesProbeTests : System.IAsyncDisposable
         System.IO.File.WriteAllText(System.IO.Path.Combine(maker, ".data", "setting", "data.sqlite"), "rows");
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker, "sub"));
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker, "nest"));
-        app = new global::app.@this(maker, global::PLang.Tests.Parent.Actor).TestSigning();
+        app = global::PLang.Tests.Parent.App(maker).TestSigning();
     }
 
     public async System.Threading.Tasks.ValueTask DisposeAsync()

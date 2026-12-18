@@ -7,7 +7,7 @@ public class NamedActorCallRaceTests
     [Test]
     public async Task EachCall_ByANamedActor_IsAnsweredByItsOwnArgument()
     {
-        await using var app = new global::app.@this("/tmp/namedcallrace", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/tmp/namedcallrace").Testing();
         var user = app.actor.list.User.Context;
         // Shown: set %seen% = %message%, sleep 100ms (the others call meanwhile), return %seen%
         var goal = Make.Goal(user, "Shown",

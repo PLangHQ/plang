@@ -7,8 +7,7 @@ public class VariablesTests : System.IAsyncDisposable
 {
     // Born-with-context: a Variables under test is born from this app's user context
     // (bare `new Variables(_app.actor.list.User.Context)` would birth context-less values that throw on Set).
-    private readonly global::app.@this _app = new global::app.@this(
-        "/tmp/vars-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/vars-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     [Test]
@@ -132,7 +131,7 @@ public class VariablesTests : System.IAsyncDisposable
     [Test]
     public async Task Set_DotPath_SetsPropertyOnObject()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var stack = app.actor.list.User.Context.Variable;
 
         var person = stack.Context.Dict();
@@ -420,7 +419,7 @@ public class VariablesTests : System.IAsyncDisposable
     {
         // A variable index in a READ resolves in the walk via the value's context
         // (Segment.Index.ResolveKey) — so the store needs a context.
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var stack = app.actor.list.User.Context.Variable;
         var items = new List<object> { "zero", "one", "two" };
         await stack.Set("items", items);
@@ -599,7 +598,7 @@ public class VariablesTests : System.IAsyncDisposable
     [Test]
     public async Task PLangContext_StampsContextOnVariablesData()
     {
-        await using var engine = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var engine = global::PLang.Tests.Parent.App("/test").Testing();
         var context = new global::app.actor.context.@this(engine, engine.actor.list.User);
 
         // Variables set through global::app.actor.context.@this's Variables get context stamped
@@ -611,7 +610,7 @@ public class VariablesTests : System.IAsyncDisposable
     [Test]
     public async Task PLangContext_Put_KeepsTheDatasBirthContext()
     {
-        await using var engine = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var engine = global::PLang.Tests.Parent.App("/test").Testing();
         var context = new global::app.actor.context.@this(engine, engine.actor.list.User);
 
         var data = new Data("test", "hello", context: engine.actor.list.User.Context);
@@ -625,8 +624,7 @@ public class VariablesTests : System.IAsyncDisposable
 
 public class VariablesAccessorTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this _app = new global::app.@this(
-        "/tmp/varsacc-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/varsacc-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     // --- Goal sub-goal navigation tests ---

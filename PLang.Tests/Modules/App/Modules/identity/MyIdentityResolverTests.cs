@@ -15,7 +15,7 @@ public class MyIdentityResolverTests
     {
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_test_myid_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new global::app.@this(_tempDir, global::PLang.Tests.Parent.Actor).TestSigning();
+        _app = global::PLang.Tests.Parent.App(_tempDir).TestSigning();
         (_app).TestIdentity();
     }
 
@@ -79,7 +79,7 @@ public class MyIdentityResolverTests
     public async Task MyIdentity_UpdatedAfterSetDefault()
     {
         // the real identity provider (TestIdentity answers one fixed identity for every call)
-        await using var real = new global::app.@this(System.IO.Path.Combine(_tempDir, "real"), global::PLang.Tests.Parent.Actor).TestSigning();
+        await using var real = global::PLang.Tests.Parent.App(System.IO.Path.Combine(_tempDir, "real")).TestSigning();
         var _app = real;
         var context = _app.actor.list.System.Context;
 

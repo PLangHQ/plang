@@ -36,7 +36,7 @@ public class PlatformStoryProbeTests
         string[] platformRecords, string[]? preloaded = null, (string, string)? preset = null)
     {
         var root = Root();
-        await using var platform = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var platform = global::PLang.Tests.Parent.App(root).Testing();
         await OnDisk(root, meterAt, Calls(calls));
         foreach (var at in platformRecords) await OnDisk(root, at, Records("platform"));
         await OnDisk(root, "/Start.goal", Make.Step("before each goal, call Meter", Make.Action(Built, "on", "event",

@@ -4,7 +4,7 @@ namespace PLang.Tests.App.CallStackTests;
 // a view, which takes no step from it.
 public class StepListTests
 {
-    private static global::app.@this App() => new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+    private static global::app.@this App() => global::PLang.Tests.Parent.App("/test").Testing();
 
     private static Step Line(global::app.@this app, Goal goal, int index, int indent)
         => new(app.type.list) { Index = index, Text = $"step {index}", Goal = goal, Line = new global::app.goal.step.line.@this { Number = index, Indent = indent } };

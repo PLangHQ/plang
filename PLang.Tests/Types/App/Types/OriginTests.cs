@@ -14,7 +14,7 @@ public class OriginTests
     [Test]
     public async Task AnAppMadeFromTheCode_HoldsWhatItLoads_InItsOwnLayer()
     {
-        await using var app = new global::app.@this("/root").Testing();
+        await using var app = global::PLang.Tests.Root.App("/root").Testing();
         await Assert.That(app.type.list.HasOwn).IsFalse().Because("an app is born with an empty layer over its code");
 
         var added = app.type.list.Add(typeof(SharedTypeListTests.SharedProbe), app.actor.list.System.Context);
@@ -26,7 +26,7 @@ public class OriginTests
     [Test]
     public async Task AnAppMadeFromTheCode_AddsAKind_InItsOwnLayerOfTheType()
     {
-        await using var app = new global::app.@this("/root").Testing();
+        await using var app = global::PLang.Tests.Root.App("/root").Testing();
         var image = app.type.list["image"];
 
         app.type.list.Add([new ProbeKind(app.type.list.Own("image"))]);
@@ -38,7 +38,7 @@ public class OriginTests
     [Test]
     public async Task AnAppMadeFromTheCode_AddsAnAction_InItsOwnLayerOfTheModule()
     {
-        await using var app = new global::app.@this("/root").Testing();
+        await using var app = global::PLang.Tests.Root.App("/root").Testing();
         var file = app.Module("file");
 
         app.module.Register("file", "probe", typeof(Probe));
@@ -50,8 +50,8 @@ public class OriginTests
     [Test]
     public async Task TwoAppsMadeFromTheCode_ShareNothingTheyLoad()
     {
-        await using var one = new global::app.@this("/one").Testing();
-        await using var two = new global::app.@this("/two").Testing();
+        await using var one = global::PLang.Tests.Root.App("/one").Testing();
+        await using var two = global::PLang.Tests.Root.App("/two").Testing();
 
         one.type.list.Add([new ProbeKind(one.type.list.Own("image"))]);
 

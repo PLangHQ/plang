@@ -12,7 +12,7 @@ public class PrEmptyListTests
     [Test]
     public async Task AGoalWithNoSubGoals_WritesNoChild()
     {
-        await using var app = new global::app.@this(Root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(Root).Testing();
         var context = app.actor.list.User.Context;
         var goal = await Read(app, System.IO.File.ReadAllText(System.IO.Path.Combine(Root, ".build", "setdeciderkey.pr")));
 

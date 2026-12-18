@@ -10,7 +10,7 @@ public class AFailedUseTests : System.IAsyncDisposable
     {
         root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-late-" + System.Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(root);
-        app = new global::app.@this(root).Testing();
+        app = global::PLang.Tests.Root.App(root).Testing();
     }
 
     public async System.Threading.Tasks.ValueTask DisposeAsync()

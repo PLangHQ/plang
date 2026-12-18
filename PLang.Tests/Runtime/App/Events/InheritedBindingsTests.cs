@@ -5,7 +5,7 @@ namespace PLang.Tests.App.Events;
 // What the maker binds after that load never reaches it.
 public class InheritedBindingsTests
 {
-    private static global::app.@this App() => new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+    private static global::app.@this App() => global::PLang.Tests.Parent.App("/test").Testing();
 
     // An event by app's user before item's start that records name.
     private static async Task Bind(global::app.@this app, global::app.type.item.@this item, List<string> ran, string name)

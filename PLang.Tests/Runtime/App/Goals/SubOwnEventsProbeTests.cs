@@ -33,7 +33,7 @@ public class SubOwnEventsProbeTests
         string checkOn = "%!app.type.goal.on.start%")
     {
         var root = Root();
-        await using var platform = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var platform = global::PLang.Tests.Parent.App(root).Testing();
         await OnDisk(root, "/Check.goal", Make.Step("throw", Make.Action(Built, "error", "throw", ("Message", "denied by the platform"), ("Key", "Denied"))));
         await OnDisk(root, "/Start.goal", Make.Step("before each goal, call Check", Make.Action(Built, "on", "event",
             ("Event", checkOn), ("When", "before"), ("Action", Make.Call(Built, "/Check")))));
@@ -112,7 +112,7 @@ public class SubOwnEventsProbeTests
     [Test] public async Task B5_ASubsOwnChecksFailure_IsTakenByItsOwnOnErrorEvent()
     {
         var root = Root();
-        await using var platform = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var platform = global::PLang.Tests.Parent.App(root).Testing();
         var uploaded = System.IO.Path.Combine(root, "uploaded");
         await OnDisk(uploaded, "/Check.goal", Make.Step("throw", Make.Action(Built, "error", "throw", ("Message", "denied by the upload"), ("Key", "Denied"))));
         await OnDisk(uploaded, "/Swallow.goal", Sets("swallowed", "yes"));
@@ -137,7 +137,7 @@ public class SubOwnEventsProbeTests
     [Test] public async Task E_AnUploadsGoalUnderItsSystemFolder_IsStillCheckedByTheMakersEachGoalEvent()
     {
         var root = Root();
-        await using var platform = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var platform = global::PLang.Tests.Parent.App(root).Testing();
         await OnDisk(root, "/Check.goal", Make.Step("throw", Make.Action(Built, "error", "throw", ("Message", "denied by the platform"), ("Key", "Denied"))));
         await OnDisk(root, "/Start.goal", Make.Step("before each goal, call Check", Make.Action(Built, "on", "event",
             ("Event", "%!app.type.goal.on.start%"), ("When", "before"), ("Action", Make.Call(Built, "/Check")))));

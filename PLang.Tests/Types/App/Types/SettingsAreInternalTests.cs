@@ -10,8 +10,7 @@ public class SettingsAreInternalTests
     [Test]
     public async Task EverySettingsSubtype_IsInternal()
     {
-        await using var app = new global::app.@this(
-            "/tmp/plang_settings_" + System.Guid.NewGuid().ToString("N")[..8], global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/tmp/plang_settings_" + System.Guid.NewGuid().ToString("N")[..8]).Testing();
         var leaked = app.type.list.Items()
             .Where(t => t.ClrType is { } clr
                         && typeof(global::app.type.item.setting.@this).IsAssignableFrom(clr)

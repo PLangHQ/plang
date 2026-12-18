@@ -8,7 +8,7 @@ namespace PLang.Tests.App.FileSystem.PermissionTests.StorageTests;
 // separators, only ** crosses — and an exact grant compares as the path does (case aside where the OS's disk is).
 public class GrantMatchTests
 {
-    private readonly global::app.@this _app = new global::app.@this("/tmp/grantmatch-" + System.Guid.NewGuid().ToString("N")[..8], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/grantmatch-" + System.Guid.NewGuid().ToString("N")[..8]).Testing();
 
     private bool Allows(string grant, MatchMode match, string place)
     {

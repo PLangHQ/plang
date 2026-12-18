@@ -11,7 +11,7 @@ public class ContextVariableTests
     [Before(Test)]
     public void Setup()
     {
-        _app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        _app = global::PLang.Tests.Parent.App("/test").Testing();
     }
 
     [Test]

@@ -5,8 +5,7 @@ namespace PLang.Tests.App.Serialization;
 // text's own format (text/plain) — the encode/decode doors on the kind.
 public class TextStreamSerializerTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this(
-        "/tmp/txtser-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/tmp/txtser-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
 
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 

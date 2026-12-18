@@ -21,7 +21,7 @@ public class OnTests
 
     [Test] public async Task AnItemNothingIsBoundOn_HasAnEmptyList_AndNoMomentOfAnUnknownName()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var item = Item(app.actor.list.User.Context);
         var on = (await app.actor.list.User.@event.On(item));
         await Assert.That(on.before.Count).IsEqualTo(0);
@@ -30,7 +30,7 @@ public class OnTests
 
     [Test] public async Task AnItemsList_IsTheSameOnEveryAsk_AndAnEventBoundLaterJoinsIt()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var item = Item(app.actor.list.User.Context);
         var ran = new List<string>();
 
@@ -44,7 +44,7 @@ public class OnTests
 
     [Test] public async Task Start_RunsInTheOrderBound_AndAnswersWhatItWasHanded()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var item = Item(context);
         var ran = new List<string>();
@@ -60,7 +60,7 @@ public class OnTests
 
     [Test] public async Task Start_WithNothingBound_AnswersTheResultAsIs()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var item = Item(context);
         var result = context.Ok("kept");
@@ -71,7 +71,7 @@ public class OnTests
 
     [Test] public async Task AFailingBeforeEvent_IsTheResult_AndStopsTheRest()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var item = Item(context);
         var ran = new List<string>();
@@ -87,7 +87,7 @@ public class OnTests
 
     [Test] public async Task AHandledBeforeAnswer_Cancels_AndIsTheResult()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var item = Item(context);
         var ran = new List<string>();
@@ -108,7 +108,7 @@ public class OnTests
 
     [Test] public async Task AFailingAfterEvent_IsTheResult_AndTheRestStillRunOnIt()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var item = Item(context);
         global::app.data.@this? seen = null;
@@ -125,7 +125,7 @@ public class OnTests
 
     [Test] public async Task AHandledAfterAnswer_MeansNothing()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var item = Item(context);
         var ran = new List<string>();
@@ -146,7 +146,7 @@ public class OnTests
 
     [Test] public async Task AHandlerThatThrows_StillLetsItsEventRunTheNextTime()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var item = Item(context);
         var calls = 0;
@@ -163,7 +163,7 @@ public class OnTests
 
     [Test] public async Task AnEvent_DoesNotRunInsideItsOwnHandler()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var item = Item(context);
         var times = 0;
@@ -182,7 +182,7 @@ public class OnTests
     // on past it, so an on-error event can't swallow a failure by being re-entered.
     [Test] public async Task AFailure_GoesOnPastAnErrorEventAlreadyRunning()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var item = Item(context);
         var inner = 0;
@@ -203,7 +203,7 @@ public class OnTests
 
     [Test] public async Task AnActorsEvent_RunsOnlyForThatActor()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var item = Item(app.actor.list.User.Context);
         var ran = new List<string>();
         await Bind(app, item, "set", global::app.@event.When.after, Record(ran, "user's"));
@@ -219,7 +219,7 @@ public class OnTests
 
     [Test] public async Task AFilter_TakesTheItemsItRunsFor()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var type = Item(context);
         var wanted = Item(context);
@@ -236,7 +236,7 @@ public class OnTests
 
     [Test] public async Task ARemovedEvent_RunsNoMore_AndLeavesTheList()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var item = Item(context);
         var ran = new List<string>();
@@ -253,7 +253,7 @@ public class OnTests
 
     [Test] public async Task AClone_IsANewValue_WithNothingBound()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var item = Item(context);
         await item.Set("a", false, 1, context);
@@ -268,7 +268,7 @@ public class OnTests
     // `on` stays off the wire: a value with an event bound writes the same bytes as one without.
     [Test] public async Task ABoundItem_WritesTheSameBytes_AsAnUnboundOne()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var plain = context.Dict();
         await plain.Set("a", false, 1, context);
@@ -283,7 +283,7 @@ public class OnTests
     // `on` isn't taught as a property: a type's catalog facts don't list it.
     [Test] public async Task On_IsNotInATypesProperties()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var goal = app.type.list["goal"];
         await Assert.That(goal.Property?.Any(p => string.Equals(p.Name, "on", StringComparison.OrdinalIgnoreCase)) ?? false).IsFalse();
     }

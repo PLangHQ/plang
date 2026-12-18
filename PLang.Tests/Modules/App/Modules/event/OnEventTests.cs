@@ -11,7 +11,7 @@ public class OnEventTests
     private global::app.@this _app = null!;
 
     [Before(Test)]
-    public void Setup() => _app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+    public void Setup() => _app = global::PLang.Tests.Parent.App("/test").Testing();
 
     [After(Test)]
     public async Task Cleanup() => await _app.DisposeAsync();

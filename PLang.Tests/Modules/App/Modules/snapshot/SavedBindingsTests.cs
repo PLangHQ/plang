@@ -11,7 +11,7 @@ public class SavedBindingsTests
 {
     // An app on a folder of its own, as a run saves one; a second app on the same folder is the fresh app it goes on in.
     private static global::app.@this App(string root)
-        => new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        => global::PLang.Tests.Parent.App(root).Testing().TestIdentity();
 
     private static string Root() => System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-bind-" + System.Guid.NewGuid().ToString("N")[..8]);
 
@@ -261,7 +261,7 @@ public class SavedBindingsTests
         await Bind(app, Programs(app, "%!app.on.start%", null));
         var snapshot = await app.Snapshot(app.actor.list.User.Context).Saved();
 
-        await using var cold = new global::app.@this(root, global::PLang.Tests.Parent.Actor).TestSigning().TestIdentity();
+        await using var cold = global::PLang.Tests.Parent.App(root).TestSigning().TestIdentity();
         Programs(cold, "%!app.on.start%", null);
         await cold.Restore(snapshot, cold.actor.list.User.Context);
 

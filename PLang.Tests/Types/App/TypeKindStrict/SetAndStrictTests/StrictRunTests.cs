@@ -9,7 +9,7 @@ public class StrictRunTests
     private global::app.@this _app = null!;
 
     [Before(Test)]
-    public void Setup() { _app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing(); }
+    public void Setup() { _app = global::PLang.Tests.Parent.App("/app").Testing(); }
 
     private static readonly byte[] GifBytes = new byte[]
     {
@@ -58,7 +58,7 @@ public class StrictRunTests
     [Test] public async Task Run_StrictImagePngWithAGifFileRead_IsRefused()
     {
         var root = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-strictread-" + System.Guid.NewGuid().ToString("N")[..8])).FullName;
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing();
         var context = app.actor.list.User.Context;
         System.IO.File.WriteAllBytes(System.IO.Path.Combine(root, "photo.gif"), GifBytes);
         var read = await context.File(System.IO.Path.Combine(root, "photo.gif")).Read(context);

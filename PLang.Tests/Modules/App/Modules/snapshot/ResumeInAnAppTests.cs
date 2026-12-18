@@ -13,8 +13,7 @@ public class ResumeInAnAppTests
     // An app that signs for real (ed25519) as the shared test identity, or as the provider given.
     private static global::app.@this App(global::app.module.identity.code.IIdentity? identities = null)
     {
-        var app = new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-resume-" + System.Guid.NewGuid().ToString("N")[..8]),
-            global::PLang.Tests.Parent.Actor);
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-resume-" + System.Guid.NewGuid().ToString("N")[..8]));
         app.test.list.Open(app.actor.list.User);
         app.Code.Register(identities ?? new global::PLang.Tests.Shared.TestIdentity { IsBuiltIn = true });
         app.Code.SetDefault<global::app.module.identity.code.IIdentity>(identities?.Name ?? "test-identity");

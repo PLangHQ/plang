@@ -5,7 +5,7 @@ public class ResumeTests
     // An app that signs for real, its identity the shared test keypair: a value it signs is one it may go on from.
     private static global::app.@this App()
     {
-        var app = new global::app.@this("/resume", global::PLang.Tests.Parent.Actor).TestIdentity();
+        var app = global::PLang.Tests.Parent.App("/resume").TestIdentity();
         app.test.list.Open(app.actor.list.User);
         return app;
     }

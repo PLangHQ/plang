@@ -15,7 +15,7 @@ public class WindowFrameTests : System.IAsyncDisposable
 {
     private const int W = 32, H = 24;
 
-    private readonly global::app.@this _app = new global::app.@this("/windowframetests", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/windowframetests").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     private global::app.actor.context.@this Context => _app.actor.list.User.Context;

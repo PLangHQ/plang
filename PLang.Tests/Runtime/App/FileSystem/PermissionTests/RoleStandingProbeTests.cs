@@ -38,7 +38,7 @@ public class RoleStandingProbeTests
     [Test]
     public async Task P1_TheSystem_StandsExactlyTheOsAndStoresGrants_AndNoOther()
     {
-        await using var app = new global::app.@this("/p1root", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/p1root").Testing();
         var os = app.filesystem.os.Absolute;
         var store = app.filesystem.store.Absolute;
 
@@ -58,7 +58,7 @@ public class RoleStandingProbeTests
     [Test]
     public async Task P1_AUser_StandsOnlyOsReadAndExecute_NothingOnTheStores()
     {
-        await using var app = new global::app.@this("/p1root", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/p1root").Testing();
         var os = app.filesystem.os.Absolute;
         var store = app.filesystem.store.Absolute;
 
@@ -87,7 +87,7 @@ public class RoleStandingProbeTests
     [Arguments("User", "Revoke")]
     public async Task P2_TheFirstTouchOfAView_NeverMissesTheOsGrant(string who, string first)
     {
-        await using var app = new global::app.@this("/p2root", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/p2root").Testing();
         var actor = who == "System" ? app.actor.list.System : app.actor.list.User;
         var ctx = actor.Context;
         var osFile = app.filesystem.os.Combine("probe.txt");
@@ -120,7 +120,7 @@ public class RoleStandingProbeTests
     [Arguments("User")]
     public async Task P2_SixtyFourThreadsMakingTheFirstAskOfOneView_SeeOneViewWithItsGrants(string who)
     {
-        await using var app = new global::app.@this("/p2race", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/p2race").Testing();
         var actor = who == "System" ? app.actor.list.System : app.actor.list.User;
         var osFile = app.filesystem.os.Combine("probe.txt");
         using var gate = new System.Threading.ManualResetEventSlim(false);
@@ -167,7 +167,7 @@ public class RoleStandingProbeTests
     public async Task P3_AnAppBornAndItsActorsContextsMade_NeverFailsOnTheFirstAsk()
     {
         // the whole birth: actor list, code providers, modules, goals, tests are made; then both views are asked
-        var app = new global::app.@this("/p3root", global::PLang.Tests.Parent.Actor);
+        var app = global::PLang.Tests.Parent.App("/p3root");
         await using (app)
         {
             var system = app.actor.list.System;
@@ -187,7 +187,7 @@ public class RoleStandingProbeTests
     [Arguments("User")]
     public async Task P4_ASubAppsViews_StandOnlyOnItsOwnFolders_AndTheMakersViewsAreUnchanged(string maker)
     {
-        await using var outer = new global::app.@this("/p4maker", global::PLang.Tests.Parent.Actor).Testing();
+        await using var outer = global::PLang.Tests.Parent.App("/p4maker").Testing();
         var makerActor = maker == "System" ? outer.actor.list.System : outer.actor.list.User;
         var beforeSystem = Held(outer.actor.list.System);
         var beforeUser = Held(outer.actor.list.User);
@@ -221,7 +221,7 @@ public class RoleStandingProbeTests
         // in ITS root, so the maker's stores would be just in-root for it. The safe behaviour: the maker's .data is never
         // reachable by the sub app's actors — a sub app is made in its maker's folder or under it, so this one is refused
         // at its birth and has no actors at all.
-        await using var outer = new global::app.@this("/p4anc/maker", global::PLang.Tests.Parent.Actor).Testing();
+        await using var outer = global::PLang.Tests.Parent.App("/p4anc/maker").Testing();
 
         var refused = await Assert.ThrowsAsync<global::app.error.AppException>(() =>
         {
@@ -241,7 +241,7 @@ public class RoleStandingProbeTests
     [Test]
     public async Task P5_AnActorsName_IsItsRoles_AndAViewMatchesOnlyItsOwnActorsGrants()
     {
-        await using var app = new global::app.@this("/p5root", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/p5root").Testing();
         await Assert.That(app.actor.list.System.Name).IsEqualTo("System");
         await Assert.That(app.actor.list.User.Name).IsEqualTo("User");
         await Assert.That(Held(app.actor.list.System).Count).IsGreaterThan(0);

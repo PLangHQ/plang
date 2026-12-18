@@ -7,8 +7,8 @@ public class InMemoryStoreTests
     [Test]
     public async Task TwoAppsWithOneId_ShareNoStore()
     {
-        await using var one = new global::app.@this("/inmemory/one", global::PLang.Tests.Parent.Actor).Testing();
-        await using var two = new global::app.@this("/inmemory/two", global::PLang.Tests.Parent.Actor).Testing();
+        await using var one = global::PLang.Tests.Parent.App("/inmemory/one").Testing();
+        await using var two = global::PLang.Tests.Parent.App("/inmemory/two").Testing();
         // as a folder's app.pr gives two apps of it the same id
         two.Id = one.Id;
         var text = one.type.list[typeof(global::app.type.item.text.@this)];

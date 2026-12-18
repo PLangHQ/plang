@@ -21,7 +21,7 @@ public class ComposedActionsAreObservableTests
     // llm's call to the model goes through http.request as an action: a before-binding there sees it.
     [Test] public async Task LlmsHttpCall_IsSeenByABindingOnHttpRequest()
     {
-        await using var app = new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "composed-" + Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "composed-" + Guid.NewGuid().ToString("N")[..8])).Testing();
         LlmTestHelper.SetupMockHttp(app);
         var ctx = app.actor.list.System.Context;
         var seen = new List<string>();
@@ -40,7 +40,7 @@ public class ComposedActionsAreObservableTests
     // on http.request doesn't run there — an action's list is its catalog action's, shared, so the run decides.
     [Test] public async Task LlmsHttpCall_InsideASystemGoal_IsNotSeen_UnderApp()
     {
-        await using var app = new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "composed-" + Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "composed-" + Guid.NewGuid().ToString("N")[..8])).Testing();
         LlmTestHelper.SetupMockHttp(app);
         var ctx = app.actor.list.System.Context;
         var seen = new List<string>();
@@ -61,7 +61,7 @@ public class ComposedActionsAreObservableTests
     // a binding on output.ask (which could answer in the actor's place) never sees it.
     [Test] public async Task TheConsentDoorsAsk_GoesToTheActorsInput_NotThroughOutputAsk()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         var seen = new List<string>();
         await Watch(app, "output", "ask", seen);

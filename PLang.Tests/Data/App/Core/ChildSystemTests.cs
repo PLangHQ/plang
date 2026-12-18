@@ -13,7 +13,7 @@ public class ChildSystemTests
     public void Setup()
     {
         // the real identity code (its keys stubbed): each app's identity comes from its own store
-        _parent = new global::app.@this("/parent", global::PLang.Tests.Parent.Actor).Testing().TestSigning();
+        _parent = global::PLang.Tests.Parent.App("/parent").Testing().TestSigning();
         _child = new global::app.@this("/parent/child", Caller).Testing();
     }
 

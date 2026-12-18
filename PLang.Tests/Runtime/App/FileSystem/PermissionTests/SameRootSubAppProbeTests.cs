@@ -22,7 +22,7 @@ public class SameRootSubAppProbeTests : System.IAsyncDisposable
         outside = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-sr-out-" + System.Guid.NewGuid().ToString("N")[..8])).FullName;
         System.IO.File.WriteAllText(System.IO.Path.Combine(outside, "o.txt"), "outside");
         // NO Permission access here: every test below starts with a view that was never made
-        app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).TestSigning();
+        app = global::PLang.Tests.Parent.App(root).TestSigning();
         userChannel = new Asking(app.actor.list.User.Channel, app.actor.list.User.Context);
         app.actor.list.User.Channel.Register(userChannel);
     }

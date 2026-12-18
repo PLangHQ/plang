@@ -8,8 +8,8 @@ namespace PLang.Tests.App.Types.PathTests;
 public class PathAskerContextTests
 {
     private static global::app.@this NewApp() =>
-        new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-asker-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing();
+        global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-asker-" + System.Guid.NewGuid().ToString("N")[..8])).Testing();
 
     private static async Task<string?> Nav(global::app.data.@this d, string key) =>
         (await (await d.Get(key)).Value())?.ToString();
@@ -105,7 +105,7 @@ public class PathAskerContextTests
     {
         await using var probe = NewApp();
         var os = probe.filesystem.os.Absolute;
-        await using var holder = new global::app.@this(System.IO.Path.GetDirectoryName(os.TrimEnd('/', '\\'))!).Testing();
+        await using var holder = global::PLang.Tests.Root.App(System.IO.Path.GetDirectoryName(os.TrimEnd('/', '\\'))!).Testing();
         var hello = System.IO.Path.Combine(os, "system", "event", "Hello.goal");
 
         foreach (var context in new[] { holder.actor.list.User.Context, global::PLang.Tests.Parent.Actor.Context })

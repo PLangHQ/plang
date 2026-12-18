@@ -22,7 +22,7 @@ public class FluidIncludeLookupTests
         System.IO.File.WriteAllText(System.IO.Path.Combine(foreign, "secret.liquid"), "SECRET_TOKEN");
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(root, "p"));
         System.IO.File.WriteAllText(System.IO.Path.Combine(root, "p", "ok.liquid"), "IN_ROOT");
-        var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App(root).Testing();
         var user = app.actor.list.User;
         var asking = new Canned(user.Channel, user.Context);
         user.Channel.Register(asking);

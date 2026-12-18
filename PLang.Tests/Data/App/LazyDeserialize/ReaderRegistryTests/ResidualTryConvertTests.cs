@@ -9,7 +9,7 @@ namespace PLang.Tests.App.LazyDeserialize.ReaderRegistryTests;
 // (scalar → numeric target, sequence → typed list) after the door was removed.
 public class ResidualTryConvertTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private global::app.actor.context.@this Ctx => app.actor.list.User.Context;

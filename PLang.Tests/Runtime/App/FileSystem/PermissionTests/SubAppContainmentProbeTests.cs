@@ -23,7 +23,7 @@ public class SubAppContainmentProbeTests : System.IAsyncDisposable
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker, "inside"));
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(baseDir, "maker2"));
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(baseDir, "maker.d"));
-        app = new global::app.@this(maker, global::PLang.Tests.Parent.Actor).TestSigning();
+        app = global::PLang.Tests.Parent.App(maker).TestSigning();
     }
 
     public async System.Threading.Tasks.ValueTask DisposeAsync()
@@ -218,7 +218,7 @@ public class SubAppContainmentProbeTests : System.IAsyncDisposable
     [Test]
     public async Task S5_ARootMaker_TakesAnyFolder_WithoutADoubledSeparator()
     {
-        await using var rooted = new global::app.@this("/", global::PLang.Tests.Parent.Actor);
+        await using var rooted = global::PLang.Tests.Parent.App("/");
         await using var any = new global::app.@this(System.IO.Path.Combine(baseDir, "anything"), rooted.actor.list.User);
         await Assert.That(any.filesystem.root.Absolute).IsEqualTo(System.IO.Path.Combine(baseDir, "anything"));
         // the OS's own root ("/" on Linux, the drive's on Windows)

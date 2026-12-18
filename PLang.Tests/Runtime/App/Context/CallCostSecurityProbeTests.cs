@@ -21,7 +21,7 @@ public class CallCostSecurityProbeTests
     [Test]
     public async Task S1_UserOwnValue_WinsOverSystems_AndEachSetIsTheNextAnswer()
     {
-        await using var app = new global::app.@this("/probe", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/probe").Testing();
         var user = app.actor.list.User;
         var system = app.actor.list.System;
         var action = SetX();
@@ -44,7 +44,7 @@ public class CallCostSecurityProbeTests
     [Test]
     public async Task S2_ASubAppsSystemActor_AndItsMakers_NeverAnswerForEachOther()
     {
-        await using var maker = new global::app.@this("/probe", global::PLang.Tests.Parent.Actor).Testing();
+        await using var maker = global::PLang.Tests.Parent.App("/probe").Testing();
         await using var sub = new global::app.@this("/probe/sub", maker.actor.list.User).Testing();
         var action = SetX();
         var key = $"{action.Address}.type";
@@ -68,7 +68,7 @@ public class CallCostSecurityProbeTests
     [Test]
     public async Task S3_AChildLayersValue_ReachesItsDescendantsAlone()
     {
-        await using var app = new global::app.@this("/probe", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/probe").Testing();
         var user = app.actor.list.User;
         var action = SetX();
         var key = $"{action.Address}.type";
@@ -93,7 +93,7 @@ public class CallCostSecurityProbeTests
     [Test]
     public async Task R1_ARunsHandler_IsTheRunsOwn_WhoeverWarmedTheResolver()
     {
-        await using var maker = new global::app.@this("/probe", global::PLang.Tests.Parent.Actor).Testing();
+        await using var maker = global::PLang.Tests.Parent.App("/probe").Testing();
         await using var sub = new global::app.@this("/probe/sub", maker.actor.list.User).Testing();
         var action = SetX();
         // the sub app asks first, then the maker, then the sub again
@@ -123,7 +123,7 @@ public class CallCostSecurityProbeTests
     [Test]
     public async Task R2_AParameterVariable_IsReadInTheRunsContext_NotTheResolvers()
     {
-        await using var maker = new global::app.@this("/probe", global::PLang.Tests.Parent.Actor).Testing();
+        await using var maker = global::PLang.Tests.Parent.App("/probe").Testing();
         await using var sub = new global::app.@this("/probe/sub", maker.actor.list.User).Testing();
         var set = Make.Action(Built, "variable", "set", Make.Param(Built, "Name", "z", "variable"), ("Value", "%who%"));
         await maker.actor.list.User.Context.Variable.Set("who", new global::app.type.item.text.@this("maker", maker.type.list[typeof(global::app.type.item.text.@this)]));
@@ -140,7 +140,7 @@ public class CallCostSecurityProbeTests
     [Test]
     public async Task T1_AKindedType_ASubAppAsks_IsTheMakersObjectToo_AndTheBareTypeIsUntouched()
     {
-        await using var maker = new global::app.@this("/probe", global::PLang.Tests.Parent.Actor).Testing();
+        await using var maker = global::PLang.Tests.Parent.App("/probe").Testing();
         await using var sub = new global::app.@this("/probe/sub", maker.actor.list.User).Testing();
         var number = maker.type.list[typeof(global::app.type.item.number.@this)];
         var viaSub = sub.type.list[typeof(global::app.type.item.number.@this)].Kinded("probekind-sub");
@@ -158,7 +158,7 @@ public class CallCostSecurityProbeTests
     [Test]
     public async Task F1_AKeptFind_SeesAGoalAddedLater_InItsOwnListOnly()
     {
-        await using var maker = new global::app.@this("/probe", global::PLang.Tests.Parent.Actor).Testing();
+        await using var maker = global::PLang.Tests.Parent.App("/probe").Testing();
         await using var sub = new global::app.@this("/probe/sub", maker.actor.list.User).Testing();
         var mc = maker.actor.list.User.Context; var sc = sub.actor.list.User.Context;
         var makerCaller = Make.Goal(mc, "MakerCaller", "/area/MakerCaller.goal");
@@ -189,7 +189,7 @@ public class CallCostSecurityProbeTests
     [Test]
     public async Task B1_Pinned_APropertyWrittenOnARunsFaceOfAKeptAnswer_IsSeenByAnotherRun()
     {
-        await using var app = new global::app.@this("/probe", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/probe").Testing();
         var user = app.actor.list.User;
         var action = SetX();
         user.Setting.Set($"{action.Address}.type", "text");

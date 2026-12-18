@@ -8,7 +8,7 @@ namespace PLang.Tests.App.LazyDeserialize.NumberTowerTests;
 /// wrong token, never read as a number of nothing.
 public class JsonReaderTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this _app = new global::app.@this("/tmp/jsonreadertests-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/jsonreadertests-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     // the number type's reader at the one token the json holds: what it reads, or what it was refused with

@@ -13,7 +13,7 @@ public class TestAppStoreTests
         System.IO.Directory.CreateDirectory(root);
         try
         {
-            await using var runner = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+            await using var runner = global::PLang.Tests.Parent.App(root).Testing();
             await using var app = new global::app.@this(root, runner.actor.list.User);
             await using var sub = new global::app.@this(root, app.actor.list.User);
 
@@ -33,7 +33,7 @@ public class TestAppStoreTests
         System.IO.Directory.CreateDirectory(root);
         try
         {
-            await using var runner = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+            await using var runner = global::PLang.Tests.Parent.App(root).Testing();
             await using var app = new global::app.@this(root, runner.actor.list.User);
             var context = app.actor.list.User.Context;
             await app.test.list.Open();
@@ -57,7 +57,7 @@ public class TestAppStoreTests
         System.IO.Directory.CreateDirectory(root);
         try
         {
-            await using var runner = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+            await using var runner = global::PLang.Tests.Parent.App(root).Testing();
             // the runner's sequence: the test's app made over the runner's actor …
             await using var app = new global::app.@this(root, runner.actor.list.User);
             var context = app.actor.list.User.Context;

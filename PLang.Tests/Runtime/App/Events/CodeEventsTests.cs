@@ -6,8 +6,7 @@ public class CodeEventsTests
 {
     [Test] public async Task TheCSharpEvents_Run_AndNoneIsInASnapshot()
     {
-        await using var app = new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "code-events-" + Guid.NewGuid().ToString("N")[..8]),
-            global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "code-events-" + Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
         var context = app.actor.list.User.Context;
         var user = app.actor.list.User;
         var ran = new List<string>();

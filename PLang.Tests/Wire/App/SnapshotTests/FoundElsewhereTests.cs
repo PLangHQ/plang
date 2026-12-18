@@ -22,7 +22,7 @@ public class FoundElsewhereTests
     public async Task AGoalInAVariable_IsSavedAsWhatFindsIt_AndComesBackAsTheLiveGoal()
     {
         var folder = Folder();
-        await using var src = new global::app.@this(folder, global::PLang.Tests.Parent.Actor).Testing();
+        await using var src = global::PLang.Tests.Parent.App(folder).Testing();
         var context = src.actor.list.User.Context;
         await context.Variable.Set("g", new global::app.data.@this("g", await Holds(src), context: context));
 
@@ -30,7 +30,7 @@ public class FoundElsewhereTests
         await Assert.That(text).Contains("\"path\"");
         await Assert.That(text).DoesNotContain("set %x% = 1");
 
-        await using var dst = new global::app.@this(folder, global::PLang.Tests.Parent.Actor).Testing();
+        await using var dst = global::PLang.Tests.Parent.App(folder).Testing();
         var live = await Holds(dst);
         var into = dst.actor.list.User.Context;
         await dst.Restore(await into.Snapshot(text), into);
@@ -44,12 +44,12 @@ public class FoundElsewhereTests
     public async Task AGoalChangedSinceTheSave_ComesBackAsItIsNow()
     {
         var folder = Folder();
-        await using var src = new global::app.@this(folder, global::PLang.Tests.Parent.Actor).Testing();
+        await using var src = global::PLang.Tests.Parent.App(folder).Testing();
         var context = src.actor.list.User.Context;
         await context.Variable.Set("g", new global::app.data.@this("g", await Holds(src), context: context));
         var text = await src.Snapshot(context).Saved().Text(context);
 
-        await using var dst = new global::app.@this(folder, global::PLang.Tests.Parent.Actor).Testing();
+        await using var dst = global::PLang.Tests.Parent.App(folder).Testing();
         var live = await Holds(dst, "set %x% = 2");
         var into = dst.actor.list.User.Context;
         await dst.Restore(await into.Snapshot(text), into);
@@ -63,7 +63,7 @@ public class FoundElsewhereTests
         var folder = Folder();
         System.IO.Directory.CreateDirectory(folder);
         System.IO.File.WriteAllText(System.IO.Path.Combine(folder, "note.txt"), "before");
-        await using var src = new global::app.@this(folder, global::PLang.Tests.Parent.Actor).Testing();
+        await using var src = global::PLang.Tests.Parent.App(folder).Testing();
         var context = src.actor.list.User.Context;
         var file = new global::app.type.item.file.@this(global::app.type.item.path.@this.Resolve("/note.txt", context), context);
         await file.Content(context);
@@ -78,7 +78,7 @@ public class FoundElsewhereTests
         await Assert.That(type).DoesNotContain("\"kind\"");
 
         System.IO.File.WriteAllText(System.IO.Path.Combine(folder, "note.txt"), "after");
-        await using var dst = new global::app.@this(folder, global::PLang.Tests.Parent.Actor).Testing();
+        await using var dst = global::PLang.Tests.Parent.App(folder).Testing();
         var into = dst.actor.list.User.Context;
         await dst.Restore(await into.Snapshot(text), into);
 

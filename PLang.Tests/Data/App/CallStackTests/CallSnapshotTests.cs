@@ -5,14 +5,14 @@ namespace PLang.Tests.App.CallStackTests;
 
 public class CallSnapshotTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private (global::app.@this app, ActionEntity action) BuildLiveAction(
         string goalName = "TestGoal", string stepText = "test step",
         string module = "test", string actionName = "test")
     {
-        var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/test").Testing();
         var goal = new Goal(app.type.list) { Name = goalName, Path = global::app.type.item.path.@this.Resolve($"/{goalName}.goal", app.actor.list.User.Context) };
         var step = new Step(app.type.list) { Index = 0, Text = stepText, Goal = goal };
         var action = new ActionEntity(app.type.list) { Module = app.actor.list.User.Context.App.Module(module), Name = actionName, Step = step };
@@ -108,7 +108,7 @@ public class CallSnapshotTests : System.IAsyncDisposable
         {
             var snap = (await src.Snapshot(src.actor.list.User.Context).Saved());
 
-            var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+            var dst = global::PLang.Tests.Parent.App("/dst").Testing();
             var (dstGoal, _, dstAction) = Build(dst, "ResolveGoal", action.Step!.Text);
 
             await dst.Restore(snap, dst.actor.list.User.Context);
@@ -130,7 +130,7 @@ public class CallSnapshotTests : System.IAsyncDisposable
         {
             var snap = (await src.Snapshot(src.actor.list.User.Context).Saved());
             // Restore on a fresh App that never had this goal registered.
-            var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+            var dst = global::PLang.Tests.Parent.App("/dst").Testing();
 
             var started = await snap.Start(dst, dst.actor.list.User.Context);
             await Assert.That(started.Success).IsFalse();
@@ -152,7 +152,7 @@ public class CallSnapshotTests : System.IAsyncDisposable
         {
             var snap = (await src.Snapshot(src.actor.list.User.Context).Saved());
 
-            var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+            var dst = global::PLang.Tests.Parent.App("/dst").Testing();
             var (_, _, dstAction) = Build(dst, "HashGoal", "DIFFERENT step text");
 
             await dst.Restore(snap, dst.actor.list.User.Context);
@@ -174,7 +174,7 @@ public class CallSnapshotTests : System.IAsyncDisposable
         {
             var snap = (await src.Snapshot(src.actor.list.User.Context).Saved());
 
-            var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+            var dst = global::PLang.Tests.Parent.App("/dst").Testing();
             var (_, _, dstAction) = Build(dst, "RecompiledGoal", "same step text", "variable", "set");
             var error = new System.IO.MemoryStream();
             dst.actor.list.User.Channel.Register(new global::app.channel.type.stream.@this(dst.actor.list.User.Channel,
@@ -224,7 +224,7 @@ public class CallSnapshotTests : System.IAsyncDisposable
         await using (context.call.Push(goal.Step[1].Code[0], await context.call.Setting(), context.Variable))
             snap = await src.Snapshot(context).Saved();
 
-        var dst = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        var dst = global::PLang.Tests.Parent.App("/test").Testing();
         await Program(dst, "Order", "variable.set(Name=%a%, Value=\"0\")",
             "math.add(A=1, B=2) ; variable.set(Name=%c%, Value=%!data%)",
             "variable.set(Name=%b%, Value=\"1\")",
@@ -263,7 +263,7 @@ public class CallSnapshotTests : System.IAsyncDisposable
         {
             var snap = (await src.Snapshot(src.actor.list.User.Context).Saved());
 
-            var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+            var dst = global::PLang.Tests.Parent.App("/dst").Testing();
             Build(dst, "ShortGoal", action.Step.Text);
 
             var started = await snap.Start(dst, dst.actor.list.User.Context);
@@ -284,7 +284,7 @@ public class CallSnapshotTests : System.IAsyncDisposable
         {
             var snap = (await src.Snapshot(src.actor.list.User.Context).Saved());
 
-            var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+            var dst = global::PLang.Tests.Parent.App("/dst").Testing();
             var (goalBefore, stepBefore, actionBefore) = Build(dst, "PureGoal", action.Step!.Text);
 
             await dst.Restore(snap, dst.actor.list.User.Context);

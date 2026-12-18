@@ -3,7 +3,7 @@ namespace PLang.Tests.App.Types;
 // json content is one value: anything after it means the characters are no json, never a value with the rest dropped.
 public class JsonTrailingContentTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private global::app.data.@this? Opened(string characters)

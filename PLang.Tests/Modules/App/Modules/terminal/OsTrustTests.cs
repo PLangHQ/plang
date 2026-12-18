@@ -22,7 +22,7 @@ public class OsTrustTests : IDisposable
     public OsTrustTests()
     {
         _root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "plang_trust_" + Guid.NewGuid().ToString("N"))).FullName;
-        _app = new global::app.@this(_root, global::PLang.Tests.Parent.Actor).Testing();
+        _app = global::PLang.Tests.Parent.App(_root).Testing();
         Context.Actor!.Channel.Register(new CannedAnswerChannel(Context.Actor!.Channel, "n"));
     }
 

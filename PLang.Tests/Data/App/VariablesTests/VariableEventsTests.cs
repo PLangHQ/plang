@@ -37,7 +37,7 @@ public class VariableEventsTests
     // what on.event binds (the plain door), on the variable count: its set runs it
     [Test] public async Task AnEventBoundOnAVariable_ThePlainWay_RunsOnItsSet()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ran = new List<string>();
         await Watch(app, "count", ran, "plain");
 
@@ -48,7 +48,7 @@ public class VariableEventsTests
 
     [Test] public async Task AWatchOnCount_LeavesASetOfAnotherName_NearTheNothingBoundBytes()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var nothing = await SetBytes(context, "plain");
 
@@ -64,7 +64,7 @@ public class VariableEventsTests
     {
         async Task<long> Held(bool bound)
         {
-            await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+            await using var app = global::PLang.Tests.Parent.App("/test").Testing();
             var context = app.actor.list.User.Context;
             if (bound) await Watch(app, "count", new List<string>());
             var before = GC.GetTotalMemory(true);
@@ -83,7 +83,7 @@ public class VariableEventsTests
 
     [Test] public async Task AnEventBoundOnCount_RunsOnCountsNextSet_AndNotOnAnotherName()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var ran = new List<string>();
         await context.Variable.Set("count", 1);
@@ -98,7 +98,7 @@ public class VariableEventsTests
     // a remove of the variable runs what is bound on its remove
     [Test] public async Task AnEventBoundOnCountsRemove_RunsOnItsRemove()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var ran = new List<string>();
         await Watch(app, "count", ran, "removed", "remove");
@@ -113,7 +113,7 @@ public class VariableEventsTests
     // of it runs the variable type's
     [Test] public async Task UnbindingTheLastEventOnCount_LeavesNoList()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var events = app.actor.list.User.@event;
         var count = Variable(app, "count");
@@ -132,7 +132,7 @@ public class VariableEventsTests
     // the moments of the variable count are one list, whoever asks: the set's ask and an ask by the variable item
     [Test] public async Task AVariablesMoments_AreOneList_TheSetsAndAnItemsAsk()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var events = app.actor.list.User.@event;
         var ran = new List<string>();
@@ -146,7 +146,7 @@ public class VariableEventsTests
     // a bind after the variable's list was made (its first set) joins that list: the next set runs both, in the order bound
     [Test] public async Task ABindAfterAVariablesListWasMade_JoinsIt()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var ran = new List<string>();
 
@@ -160,7 +160,7 @@ public class VariableEventsTests
 
     [Test] public async Task ASetOfAName_RunsWhatItsEventsAnswer_TheTypesAlone_OrTheTypesAndItsOwn_InTheOrderBound()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var ran = new List<string>();
         await Typed(app, ran, "type");

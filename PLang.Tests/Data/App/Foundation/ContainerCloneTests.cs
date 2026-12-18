@@ -6,8 +6,7 @@ namespace PLang.Tests.App.Foundation;
 /// </summary>
 public class ContainerCloneTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this(
-        "/tmp/ContainerCloneTests-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/tmp/ContainerCloneTests-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
 
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 

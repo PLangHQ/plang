@@ -7,7 +7,7 @@ public class CodeFactsTests
     [Test]
     public async Task AChildsTypeList_HoldsNothingOfItsOwn_AtBirth()
     {
-        await using var parent = new global::app.@this("/parent").Testing();
+        await using var parent = global::PLang.Tests.Root.App("/parent").Testing();
         await using var child = new global::app.@this("/parent/child", parent.actor.list.User).Testing();
 
         await Assert.That(child.type.list.HasOwn).IsFalse().Because("a sub app scans no class: its types are its parent's");
@@ -18,8 +18,8 @@ public class CodeFactsTests
     [Test]
     public async Task AnAppNoActorMade_ReadsItsOwnFacts()
     {
-        await using var one = new global::app.@this("/one").Testing();
-        await using var other = new global::app.@this("/other").Testing();
+        await using var one = global::PLang.Tests.Root.App("/one").Testing();
+        await using var other = global::PLang.Tests.Root.App("/other").Testing();
 
         await Assert.That(other.type.list.code).IsNotSameReferenceAs(one.type.list.code);
         await Assert.That(other.type.list["text"]).IsNotSameReferenceAs(one.type.list["text"]);

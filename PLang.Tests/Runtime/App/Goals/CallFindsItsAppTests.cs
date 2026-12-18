@@ -37,7 +37,7 @@ public class CallFindsItsAppTests
     private static async Task<string?> Metered(string meter)
     {
         var root = Root();
-        await using var platform = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var platform = global::PLang.Tests.Parent.App(root).Testing();
         await OnDisk(root, meter + ".goal", Calls("Record"));
         await OnDisk(root, "/Record.goal", Records("platform"));
         await OnDisk(root, "/Start.goal", Make.Step("before each goal, call Meter", Make.Action(Built, "on", "event",
@@ -66,7 +66,7 @@ public class CallFindsItsAppTests
     [Test] public async Task AnOsGoalsCall_InASubApp_FindsTheSubAppsOwnSystemCopy()
     {
         var root = Root();
-        await using var maker = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var maker = global::PLang.Tests.Parent.App(root).Testing();
         await OnDisk(root, "/system/Record.goal", Records("maker"));
         var uploaded = System.IO.Path.Combine(root, "uploaded");
         await using var sub = new global::app.@this(uploaded, maker.actor.list.User).Testing();
@@ -87,7 +87,7 @@ public class CallFindsItsAppTests
     [Test] public async Task AnAppsOwnSystemGoal_ReplacesTheOss()
     {
         var root = Root();
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing();
         await OnDisk(root, "/system/error/Show.goal", Records("app's own"));
         await OnDisk(root, "/Fail.goal", Calls("/system/error/Show"));
         var context = app.actor.list.User.Context;

@@ -55,7 +55,7 @@ public class BirthTests
     [Test]
     public async Task ASystemVariable_IsReadUnderTheMemory_AndShadowedByASet()
     {
-        await using var app = new global::app.@this("/birth", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/birth").Testing();
         var memory = app.actor.list.User.Context.Variable;
 
         await Assert.That((await memory.Get("GUID")).IsInitialized).IsTrue();
@@ -69,7 +69,7 @@ public class BirthTests
     {
         var born = Bytes(() =>
         {
-            var app = new global::app.@this("/birth", global::PLang.Tests.Parent.Actor);
+            var app = global::PLang.Tests.Parent.App("/birth");
             _ = app.DisposeAsync();
             return app;
         });
@@ -83,7 +83,7 @@ public class BirthTests
     {
         var born = Bytes(() =>
         {
-            var app = new global::app.@this("/birth", global::PLang.Tests.Parent.Actor);
+            var app = global::PLang.Tests.Parent.App("/birth");
             _ = app.DisposeAsync();
             return app;
         });
@@ -97,7 +97,7 @@ public class BirthTests
     {
         var born = Bytes(() =>
         {
-            var app = new global::app.@this("/birth", global::PLang.Tests.Parent.Actor);
+            var app = global::PLang.Tests.Parent.App("/birth");
             _ = app.DisposeAsync();
             return app;
         });
@@ -149,7 +149,7 @@ public class BirthTests
         var root = System.IO.Path.Combine(Fixture.Root(), "test");
         async Task Request()
         {
-            await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+            await using var app = global::PLang.Tests.Parent.App(root).Testing();
             var loaded = await app.goal.Load("/module/condition/if/basic/Condition.test.goal");
             await (await ((await loaded.Value()) as global::app.goal.@this)!.Start(app.actor.list.User.Context)).IsSuccess();
         }
@@ -167,7 +167,7 @@ public class BirthTests
     {
         var born = Bytes(() =>
         {
-            var app = new global::app.@this("/birth", global::PLang.Tests.Parent.Actor);
+            var app = global::PLang.Tests.Parent.App("/birth");
             _ = app.DisposeAsync();
             return app;
         });
@@ -180,7 +180,7 @@ public class BirthTests
     [Test]
     public async Task AFrameNothingWritesTo_MakesNoStoreTagsOrErrors()
     {
-        await using var app = new global::app.@this("/birth", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/birth").Testing();
         var context = app.actor.list.User.Context;
         var setting = await context.call.Setting();
         var goal = Make.Goal(global::PLang.Tests.Parent.Actor.Context, "Frame");
@@ -200,7 +200,7 @@ public class BirthTests
     [Test]
     public async Task AGoalStartedAgain_JudgesItsStepsOnce()
     {
-        await using var app = new global::app.@this("/birth", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/birth").Testing();
         var context = app.actor.list.User.Context;
         var goal = Make.Goal(global::PLang.Tests.Parent.Actor.Context, "Again");
         for (var i = 0; i < 3; i++) await (await goal.Start(context)).IsSuccess();
@@ -217,7 +217,7 @@ public class BirthTests
     [Test]
     public async Task AGoalWhoseStepIsRefusedAfterAStart_AnswersBrokenAtItsNextStart()
     {
-        await using var app = new global::app.@this("/birth", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/birth").Testing();
         var context = app.actor.list.User.Context;
         var parent = global::PLang.Tests.Parent.Actor.Context;
         var goal = Make.Goal(parent, "Refused", Make.Step("set %x% = 1",
@@ -233,7 +233,7 @@ public class BirthTests
     [Test]
     public async Task AGoalRunAgain_FindsItsNumberTypes()
     {
-        await using var app = new global::app.@this("/birth", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/birth").Testing();
         var context = app.actor.list.User.Context;
         var parent = global::PLang.Tests.Parent.Actor.Context;
         var goal = Make.Goal(parent, "Counted", Enumerable.Range(0, 8).Select(i => Make.Step($"set %x{i}% = 1",
@@ -255,7 +255,7 @@ public class BirthTests
     [Test]
     public async Task AnUnsetOption_IsAnsweredOnce_EvenInAFreshChildContext()
     {
-        await using var app = new global::app.@this("/birth", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/birth").Testing();
         var context = app.actor.list.User.Context;
         var parent = global::PLang.Tests.Parent.Actor.Context;
         var action = Make.Action(parent, "variable", "set", Make.Param(parent, "Name", "x", "variable"), ("Value", "1"));
@@ -283,7 +283,7 @@ public class BirthTests
     [Test]
     public async Task AKeptOption_IsAnsweredAgain_AfterASetElsewhereInTheChain()
     {
-        await using var app = new global::app.@this("/birth", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/birth").Testing();
         var user = app.actor.list.User;
         var context = user.Context;
         var child = context.Child(user, System.Threading.CancellationToken.None);
@@ -303,7 +303,7 @@ public class BirthTests
     [Test]
     public async Task AnActionStartedAgain_BirthsItsHandlerOnce()
     {
-        await using var app = new global::app.@this("/birth", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/birth").Testing();
         var context = app.actor.list.User.Context;
         var parent = global::PLang.Tests.Parent.Actor.Context;
         var action = Make.Action(parent, "math", "add", ("A", "1"), ("B", "2"));
@@ -322,7 +322,7 @@ public class BirthTests
     [Test]
     public async Task AShortcutsMatch_MakesNothing()
     {
-        await using var app = new global::app.@this("/birth", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/birth").Testing();
         var shortcut = new global::app.shortcut.@this(
             global::app.type.item.path.@this.Resolve("/system/shortcut/goal.goal", app.actor.list.System.Context),
             app.type.list[typeof(global::app.shortcut.@this)]);
@@ -340,7 +340,7 @@ public class BirthTests
     [Test]
     public async Task AGoalFoundAgain_ReadsTheKeptGoals()
     {
-        await using var app = new global::app.@this("/birth", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/birth").Testing();
         var parent = global::PLang.Tests.Parent.Actor.Context;
         foreach (var name in new[] { "One", "Two", "Three", "Four", "Five", "Six" })
             app.goal.list.Add(Make.Goal(parent, name, $"/area/{name}.goal"));
@@ -388,7 +388,7 @@ public class BirthTests
     [Test]
     public async Task ATypesKeptEmpty_IsAnsweredWithNothingMade()
     {
-        await using var app = new global::app.@this("/birth", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/birth").Testing();
         var context = app.actor.list.User.Context;
         var number = app.type.list[typeof(global::app.type.item.number.@this)];
 

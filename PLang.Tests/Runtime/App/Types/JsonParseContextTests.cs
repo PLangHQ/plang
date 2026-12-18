@@ -9,8 +9,8 @@ namespace PLang.Tests.Runtime.App.Types;
 /// opened first is not the one a user reads.
 public class JsonParseContextTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-        "plang-json-ctx-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).TestSigning();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+        "plang-json-ctx-" + System.Guid.NewGuid().ToString("N")[..8])).TestSigning();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     [Test] public async Task ATypedRow_TheSystemOpenedFirst_IsTheUsersWhenTheUserReadsIt()
