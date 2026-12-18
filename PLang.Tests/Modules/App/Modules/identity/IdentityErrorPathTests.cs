@@ -189,6 +189,26 @@ public class IdentityErrorPathTests
         await Assert.That(other.Signature!.Identity.ToString()).IsEqualTo(next.PublicKey);
     }
 
+    // on a fresh app, identity.create makes the first identity, and the identity row it saves is signed by that identity
+    [Test]
+    public async Task AFreshApp_CreateMakesTheFirstIdentity_ItsRowSignedByIt()
+    {
+        var recording = new RecordingDataSource(SettingsStore(_app));
+        SwapDataSource(_app, recording);
+        var create = new Create(Ctx) { Name = (global::app.type.item.text.@this)"first" };
+        await create.Attach(null, Ctx);
+        var made = await create.Start();
+        await made.IsSuccess();
+        var first = (Identity)(await made.Value())!;
+
+        var system = _app.actor.list.System;
+        var setting = await system.Setting.Get<global::app.module.identity.setting.@this>();
+        await Assert.That(setting.Identity!.Count).IsEqualTo(1).Because("the first identity, made by create, is the only one");
+        await Assert.That((await _app.Identity()).PublicKey).IsEqualTo(first.PublicKey).Because("the first identity is the default");
+        var identities = recording.Written[system.Row(setting.Path)];
+        await Assert.That(identities.Signature!.Identity.ToString()).IsEqualTo(first.PublicKey);
+    }
+
     // making an identity is one row: the identity row holds it with its key, and a failed save leaves no identity and no
     // key behind
     [Test]

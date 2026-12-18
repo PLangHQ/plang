@@ -237,10 +237,10 @@ public sealed class Default : IIdentity
             if (err != null) return asker.Error<Identity>(err);
 
             var made = await Make(context, "default");
-            if (await made.Value() is not { } identity) return made;
-            // nothing is in memory before the store holds it: not saved, the save's answer is the answer, whole
+            if (await made.Value() is not { } identity) return asker.Error<Identity>(made.Error!);
+            // nothing is in memory before the store holds it: not saved, the save's error is the answer, whole
             var result = await Store(context, setting!, [identity], Archived(setting!, context));
-            if (!result.Success) return data.@this<Identity>.From(result);
+            if (!result.Success) return asker.Error<Identity>(result.Error!);
             return asker.Ok<Identity>(identity);
         });
     }
