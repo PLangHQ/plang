@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "102 writers + Value() reads: byte-identical relay pinned; View.Out Open and source.Write Held unpinned (deletion test), EnumerateItems asks `is source` where IsFinal answers" }
