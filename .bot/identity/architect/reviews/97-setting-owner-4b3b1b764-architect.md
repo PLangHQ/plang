@@ -1,0 +1,21 @@
+# 97's build (4b3b1b764): my read, before the codeanalyzer's
+
+Read whole: `module/identity/setting/this.cs`, `module/identity/code/Default.cs:22-189`.
+
+## Matches 97
+
+- The setting answers: `Default` (get the first in use, set moves one to the front), `Get(name)`, `IsArchived`, and the changes on a copy, `Add`, `Archive`, `Unarchive`, `Rename`, each answering `error.@this?` (null when done, as `Consent` does). `Signer => Default`.
+- `Default.cs`'s eight helpers and `Load` are gone; each action reads the setting, asks consent, and inside `Change` copies, changes, saves.
+- Equality (the coder's choice 1): `Identity` overrides neither `Equals` nor `==` (`module/identity/type/identity.cs`, `type/item/this.cs`), so `Contains` and `!=` are both by reference and agree. Every action takes the identity from `next.Get` on the copy it changes, so it holds.
+
+## Findings
+
+1. **Late stamp** (an OBP violation, Ingi 2026-12-18): `Rename` clones and then sets the name (`setting/this.cs:83-84`, `renamed.Name = name`), the same shape 96 just removed from `%MyIdentity%`. The identity makes its renamed copy itself, born with the name. Was in the old `Default.cs:197-198`; boy scout. Blocking.
+2. **Split lifecycle, what is left of it:** the five actions each still write the same steps inside `Change`: read the setting, `(setting.@this)now!.Copy()` (the cast six times), `next.Get(name)`, the change, `System.Setting.Save(next)`, `From(saved)` (`Default.cs:52-63, 85-94, 112-120, 140-149, 172-179`). Only the change differs. One door on the code could take the change and do the rest: the action hands it what to do to the copy. Not blocking; for the coder's view.
+3. Nit: SetDefault's `ArchivedIdentity` answer is made in `Default.cs:128`, where the setting already answers `Missing` and `Duplicate`.
+
+## The coder's choices
+
+1. Reference equality: right (above).
+2. `IsArchived`: a boolean question on the element, `IsX` exempt; it answers the idempotent paths once. Fine.
+3. Archive's pre-consent check on a throwaway copy keeps the "default only by force" rule in one place. Fine, though a question answered by trying the change.
