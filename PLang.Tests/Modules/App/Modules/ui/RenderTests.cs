@@ -449,6 +449,46 @@ public class RenderTests : IDisposable
 
     // --- Batch 5: Complex Data Types in Templates ---
 
+    // a system variable is asked when the template reads it: %MyIdentity% answers there, its members navigate
+    [Test]
+    public async Task Render_MyIdentity_IsAskedWhenTheTemplateReadsIt()
+    {
+        var context = _app.actor.list.User.Context;
+        var identity = await _app.Identity();
+        var action = new Render(context) { Template = (global::app.type.item.text.@this)"{{ MyIdentity.publicKey }}",
+            IsFile = (global::app.type.item.@bool.@this)false
+        };
+
+        var result = await _provider.Render(action);
+
+        await result.IsSuccess();
+        await Assert.That((await result.Value())?.ToString()).IsEqualTo(identity.PublicKey);
+    }
+
+    // a variable the template doesn't name is never opened: its file gone, the render is fine and the variable is untouched
+    [Test]
+    public async Task Render_AVariableTheTemplateDoesntName_IsNeverOpened()
+    {
+        var context = _app.actor.list.User.Context;
+        WriteTemplateFile("late.txt", "the late text");
+        var read = await (await context.Action("file.read(Path=\"late.txt\")")).Start(context);
+        await read.IsSuccess();
+        await context.Variable.Set("doc", read);
+        await context.Variable.Set("name", "Bob");
+        System.IO.File.Delete(System.IO.Path.Combine(_tempDir, "late.txt"));
+        var action = new Render(context) { Template = (global::app.type.item.text.@this)"Hi {{ name }}",
+            IsFile = (global::app.type.item.@bool.@this)false
+        };
+
+        var result = await _provider.Render(action);
+
+        await result.IsSuccess();
+        await Assert.That((await result.Value())?.ToString()).IsEqualTo("Hi Bob");
+        var doc = context.Variable.Peek("doc")!;
+        await doc.IsSuccess();
+        await Assert.That(doc.Peek()).IsTypeOf<global::app.type.item.file.@this>().Because("never read, so still the file it was set to");
+    }
+
     [Test]
     public async Task Render_DotNavigation_AccessesObjectProperties()
     {

@@ -31,9 +31,13 @@ public sealed class TestSigning : global::app.module.signing.code.ISigning
     public async Task<global::app.data.@this> Sign(global::app.module.signing.sign action)
     {
         // who signs, as the real signer works it out: the one the action names, else the app's System's identity
-        var signer = action.Identity is { } named ? action.Context.Ok<global::app.module.identity.Identity>(named)
-            : await action.Context.App.actor.list.System.Identity(action.Context);
-        if (signer.Peek() is not global::app.module.identity.Identity identity) return signer;
+        var identity = action.Identity;
+        if (identity == null)
+        {
+            var asked = await action.Context.App.actor.list.System.Identity(action.Context);
+            if (asked.Peek() is not global::app.module.identity.Identity found) return asked;
+            identity = found;
+        }
         // the data as the view it is signed in takes it, and its digest in the view its signature re-hashes it in — as
         // the real signer settles and hashes it
         var data = await action.Data!.Settle(action.View ?? global::app.View.Out);

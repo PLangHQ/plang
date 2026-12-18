@@ -63,7 +63,7 @@ public partial class @this
     public @this(actor.context.@this context)
     {
         _context = context;
-        _system = new system.@this(this);
+        _system = new system.@this();
     }
 
     // The system's variables, under this memory's own: what a name nothing else holds reads last.
@@ -298,12 +298,12 @@ public partial class @this
     /// </summary>
     public data.@this? Peek(string name) => string.IsNullOrEmpty(name) ? null : Find(name);
 
-    // What a name holds: the frames of this context's calls first, inner first; then this memory's own, then the
-    // system's under it (a task's %!context% is its own), then its outer memory's (a task's caller's); null when none.
+    // What a name holds: the frames of this context's calls first, inner first; then this memory's own, then its outer
+    // memory's (a task's caller's); null when none. A system variable is never held, so never found here.
     private data.@this? Find(string name)
     {
         if (_context.call.Current is { } frame && frame.TryGet(name, out var framed)) return framed;
-        return _variables.TryGetValue(name, out var row) ? row : _system[name] ?? Outer?.Find(name);
+        return _variables.TryGetValue(name, out var row) ? row : Outer?.Find(name);
     }
 
     /// <summary>The value-counterpart to <see cref="Get"/>: hand back the VALUE a
@@ -314,12 +314,13 @@ public partial class @this
 
     /// <summary>What <paramref name="name"/> holds — a variable's root; a variable reaches deeper
     /// through its own code. The frames of this context's calls win, inner first, over its memory; a task's reads
-    /// fall through to its caller's. A system variable that is asked (<c>%MyIdentity%</c>, <c>%Identity%</c>) answers
-    /// last, in this memory's context, a new Data at each read. NotFound when nothing is bound.</summary>
+    /// fall through to its caller's. A system variable (<c>%Now%</c>, <c>%MyIdentity%</c>, …) answers last, in this
+    /// memory's context, a new Data at each read. NotFound when nothing is bound.</summary>
     public async System.Threading.Tasks.ValueTask<data.@this> Get(string name)
     {
         if (string.IsNullOrEmpty(name)) return _context.NotFound(name ?? "");
-        return Find(name) ?? await _system.Ask(name, _context) ?? _context.NotFound(name);
+        if (Find(name) is { } found) return found;
+        return _system.Ask(name, _context) is { } asked ? await asked : _context.NotFound(name);
     }
 
     /// <summary>
@@ -390,24 +391,6 @@ public partial class @this
                     variables.Add(variable);
             return variables;
         }
-    }
-
-    /// <summary>
-    /// Gets all variables ordered by last update.
-    /// </summary>
-    public IEnumerable<KeyValuePair<string, data.@this>> GetAll()
-    {
-        // what a read sees: the current call's names first (they shadow the actor's), then the memory, then the system's
-        // variables under it
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (_context.call.Current is { } frame)
-            foreach (var name in frame.Names)
-                if (!IsSystem(name) && seen.Add(name) && frame.TryGet(name, out var framed))
-                    yield return new(name, framed);
-        foreach (var kvp in _variables.Where(kvp => !IsSystem(kvp.Key)).OrderByDescending(kvp => kvp.Value.Updated))
-            if (seen.Add(kvp.Key)) yield return kvp;
-        foreach (var variable in _system.All)
-            if (!IsSystem(variable.Name) && seen.Add(variable.Name)) yield return new(variable.Name, variable);
     }
 
     /// <summary>

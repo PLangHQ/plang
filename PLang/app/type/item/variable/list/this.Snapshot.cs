@@ -6,8 +6,8 @@ public partial class @this
     /// The variables a program holds, each the Data whole (name, value, type, properties) under its name — what a snapshot
     /// keeps of this memory. Left out:
     ///  - !-prefixed infrastructure variables (!app, !filesystem, !error, …);
-    ///  - always-fresh cells (Now, NowUtc, GUID), which are made again where they are read. (MyIdentity and Identity are
-    ///    asked at each read and are never rows.)
+    ///  - a value made again where it is read (a computed one, as a program may set). The system's variables (Now,
+    ///    MyIdentity, …) are asked at each read and are never rows.
     /// Under the store's key, the truth: one Data held under two names is held under both. Set, each comes back as it was
     /// saved, born again in this memory's context so it answers as this actor: a restore is no program's set, so nothing
     /// bound on a set runs.

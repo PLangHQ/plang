@@ -1,9 +1,10 @@
 namespace app.type.item.variable.list.system;
 
-/// <summary><c>%!app%</c>: the app this memory is in, as the app's shortcuts (/system/shortcut/) read their asker's place.</summary>
-internal sealed class app(global::app.type.item.variable.list.@this memory)
-    : global::app.data.DynamicData(Called, context => context.Ok(memory.Context.App), memory.Context)
+/// <summary><c>%!app%</c>: the app the asker is in, as the app's shortcuts (/system/shortcut/) read their asker's place.</summary>
+internal sealed class app : variable
 {
-    /// <summary>The variable's name.</summary>
-    internal const string Called = "!app";
+    internal override string Called => "!app";
+
+    internal override System.Threading.Tasks.ValueTask<global::app.data.@this> Read(global::app.actor.context.@this context)
+        => new(new global::app.data.@this(Called, context.App, context: context));
 }

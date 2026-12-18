@@ -37,11 +37,9 @@ public class OneComputedFormTests
     {
         await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
         var ctx = app.actor.list.User.Context;
-        var now = ctx.Variable.Peek("Now")!;
-
-        var first = ((global::app.type.item.datetime.@this)now.Peek()).Value;
+        var first = ((global::app.type.item.datetime.@this)(await ctx.Variable.Get("Now")).Peek()).Value;
         await Task.Delay(5);
-        var second = ((global::app.type.item.datetime.@this)now.Peek()).Value;
+        var second = ((global::app.type.item.datetime.@this)(await ctx.Variable.Get("Now")).Peek()).Value;
 
         await Assert.That(second).IsGreaterThan(first);
     }

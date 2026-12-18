@@ -462,6 +462,63 @@
         "health": "gate: only the baseline red and 88's; plang 324/323/0 fail/0 stale/1 skipped",
         "notes": "open: GetAll and Fluid, orphan-row crash, 88's fix"
       }
+    },
+    {
+      "id": "7e0f79f3-d47b-4c0c-bdef-1b3c1b34ee51",
+      "bot": "coder",
+      "timestamp_start": "2026-12-18T03:00:00Z",
+      "timestamp_end": "2026-12-18T01:37:48Z",
+      "intent": "v5 review fixes (Fluid lazy model, one door for system variables, Ed25519, fixtures) and decision 93 (GetAll goes); stage 8 traced",
+      "before": {
+        "assumptions": "Fluid can ask a name at its read",
+        "risk": "Fluid's Undefined skips member paths"
+      },
+      "plan": ".bot/identity/coder/v6/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/ui/code/Fluid.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Memory model, asked per name; Undefined probed and rejected"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/variable/list/system/",
+            "PLang/app/type/item/variable/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "one class per system variable, one door; GetAll removed (93)"
+        },
+        {
+          "paths": [
+            "PLang/app/module/signing/code/Ed25519.cs",
+            "PLang/app/type/item/computed.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "review 3 and nit"
+        },
+        {
+          "paths": [
+            "PLang.Tests/"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "two render tests; GetAll tests removed or moved to Get/.list; surface re-pinned"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "gate as at 24c1987cf: baseline red + 88's red; plang 324/323/0",
+        "notes": "stage 8 traced, not built"
+      }
     }
   ]
 }

@@ -59,12 +59,9 @@ public class BirthTests
         var memory = app.actor.list.User.Context.Variable;
 
         await Assert.That((await memory.Get("GUID")).IsInitialized).IsTrue();
-        // the held ones: %MyIdentity% and %Identity% are asked at a read, never listed as held
-        await Assert.That(memory.GetAll().Select(each => each.Key).Last()).IsEqualTo("GUID")
-            .Because("the system's variables come after the memory's own");
         await memory.Set("Now", "set");
-        await Assert.That((await memory.Value("Now")).ToString()).IsEqualTo("set");
-        await Assert.That(memory.GetAll().Count(each => string.Equals(each.Key, "Now", System.StringComparison.OrdinalIgnoreCase))).IsEqualTo(1);
+        await Assert.That((await memory.Value("Now")).ToString()).IsEqualTo("set").Because("a name set in the memory shadows its system variable");
+        await Assert.That((await memory.Value("now")).ToString()).IsEqualTo("set").Because("whatever its case");
     }
 
     [Test]

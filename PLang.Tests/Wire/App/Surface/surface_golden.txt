@@ -2982,7 +2982,6 @@ class app.type.item.variable.list.this
   Ensure(System.String name, System.Func<System.Threading.Tasks.ValueTask<app.data.this>> value) : System.Threading.Tasks.ValueTask<app.data.this>
   Get(System.String name) : System.Threading.Tasks.ValueTask<app.data.this>
   Get<T>(System.String name) : System.Threading.Tasks.ValueTask<app.data.this<T>>
-  GetAll() : System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<System.String, app.data.this>>
   Own(System.String name) : System.Threading.Tasks.ValueTask<app.data.this>
   Peek(System.String name) : app.data.this
   Remove(System.String name) : System.Threading.Tasks.ValueTask<app.data.this>

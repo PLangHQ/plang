@@ -26,13 +26,10 @@ public class VariablesTests : System.IAsyncDisposable
     {
         var stack = new Variables(_app.actor.list.User.Context);
 
-        // Cast to DynamicData to access the dynamic Value property
-        var nowObj = (await stack.Get("Now")) as DynamicData;
-        await Assert.That(nowObj).IsNotNull();
-
-        var value1 = await nowObj!.Value();
+        // each read of %Now% is a new Data, the moment it is read
+        var value1 = await (await stack.Get("Now")).Value();
         await Task.Delay(10);
-        var value2 = await nowObj.Value();
+        var value2 = await (await stack.Get("Now")).Value();
 
         // Born typed: the computed value answers as the datetime item.
         await Assert.That(value1).IsTypeOf<global::app.type.item.datetime.@this>();
@@ -44,12 +41,9 @@ public class VariablesTests : System.IAsyncDisposable
     {
         var stack = new Variables(_app.actor.list.User.Context);
 
-        // Cast to DynamicData to access the dynamic Value property
-        var guidObj = (await stack.Get("GUID")) as DynamicData;
-        await Assert.That(guidObj).IsNotNull();
-
-        var guid1 = await guidObj!.Value();
-        var guid2 = await guidObj.Value();
+        // each read of %GUID% is a new Data holding a new guid
+        var guid1 = await (await stack.Get("GUID")).Value();
+        var guid2 = await (await stack.Get("GUID")).Value();
 
         // GUID is a typed guid.@this value now, not a raw System.Guid.
         await Assert.That(guid1).IsTypeOf<global::app.type.item.guid.@this>();
@@ -572,34 +566,6 @@ public class VariablesTests : System.IAsyncDisposable
 
         await Assert.That(removed.IsInitialized).IsTrue();
         await Assert.That(stack.Contains("Test")).IsFalse();
-    }
-
-    [Test]
-    public async Task GetAll_ReturnsNonSystemVariables()
-    {
-        var stack = new Variables(_app.actor.list.User.Context);
-        await stack.Set("name", "John");
-        await stack.Set("age", 30);
-
-        var all = stack.GetAll().ToList();
-        var names = all.Select(kvp => kvp.Key).ToList();
-
-        await Assert.That(names).Contains("name");
-        await Assert.That(names).Contains("age");
-    }
-
-    [Test]
-    public async Task GetAll_OrderedByUpdated()
-    {
-        var stack = new Variables(_app.actor.list.User.Context);
-        await stack.Set("first", 1);
-        await Task.Delay(10);
-        await stack.Set("second", 2);
-
-        var all = stack.GetAll().ToList();
-
-        await Assert.That(all[0].Key).IsEqualTo("second");
-        await Assert.That(all[1].Key).IsEqualTo("first");
     }
 
     [Test]

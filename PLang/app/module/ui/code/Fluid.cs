@@ -172,18 +172,11 @@ public class Fluid : ITemplate
         var includes = new PlangFileProvider(Folder(action), action.Context);
         options.FileProvider = includes;
 
-        var fluidContext = new TemplateContext(options);
+        var fluidContext = new TemplateContext(new Memory(action.Context), options, false);
 
         // Store app + Actor.Context.@this for callGoal tag access
         fluidContext.AmbientValues["app"] = action.Context.App;
         fluidContext.AmbientValues["context"] = action.Context;
-
-        // Load Variables (GetAll already excludes !-prefixed). Use dictionary key as
-        // the Fluid variable name — Data.Name is advisory and may differ.
-        foreach (var kvp in action.Context.Variable.GetAll())
-        {
-            fluidContext.SetValue(kvp.Key, FluidValue.Create(await kvp.Value.Value(), options));
-        }
 
         // Override with explicit parameters
         if ((action.Parameter == null ? null : await action.Parameter.Value()) != null)
@@ -308,6 +301,21 @@ public class Fluid : ITemplate
     /// <c>map</c>, <c>where</c> act on it; any other iterates as <c>[key, value]</c> pairs
     /// (<c>{% for c in decider.common %}{{ c[0] }}</c>).
     /// </summary>
+    /// <summary>The memory as liquid's model: a name the template reads is asked of the memory when it is read, never
+    /// before. A variable the template doesn't name is never opened, and a system one (<c>%MyIdentity%</c>) answers in
+    /// the reader's context. A name not there is nil; one there that can't be read fails the render.</summary>
+    private sealed class Memory(global::app.actor.context.@this context) : ObjectValueBase(context.Variable)
+    {
+        public override async ValueTask<FluidValue> GetValueAsync(string name, TemplateContext ctx)
+        {
+            var variable = await context.Variable.Get(name);
+            if (!variable.IsInitialized) return NilValue.Instance;
+            var value = await variable.Value();
+            if (variable.Error is { Status.IsNotFound: false } failed) throw new AppException(failed);
+            return FluidValue.Create(value, ctx.Options);
+        }
+    }
+
     private sealed class Item(global::app.type.item.@this item, global::app.actor.context.@this context, TemplateOptions options,
             global::app.type.item.culture.@this culture)
         : ObjectValueBase(item)

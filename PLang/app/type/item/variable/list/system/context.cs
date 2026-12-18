@@ -1,9 +1,10 @@
 namespace app.type.item.variable.list.system;
 
-/// <summary><c>%!context%</c>: the context this memory is.</summary>
-internal sealed class context(global::app.type.item.variable.list.@this memory)
-    : global::app.data.DynamicData(Called, context => context.Ok(memory.Context), memory.Context)
+/// <summary><c>%!context%</c>: the context that reads it.</summary>
+internal sealed class context : variable
 {
-    /// <summary>The variable's name.</summary>
-    internal const string Called = "!context";
+    internal override string Called => "!context";
+
+    internal override System.Threading.Tasks.ValueTask<global::app.data.@this> Read(global::app.actor.context.@this context)
+        => new(new global::app.data.@this(Called, context, context: context));
 }

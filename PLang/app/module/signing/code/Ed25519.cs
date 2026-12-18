@@ -22,12 +22,13 @@ public class Ed25519 : ISigning
     public virtual async Task<data.@this> Sign(sign action)
     {
         // who signs: the one the action names, else the app's, its System's identity asked once
-        var signer = action.Identity is { } named ? action.Context.Ok<Identity>(named)
-            : await action.Context.App.actor.list.System.Identity(action.Context);
-        if (signer.Peek() is not Identity identity)
-            return signer.Success
-                ? action.Context.Error(new global::app.error.@this("Nothing signs: the app has no identity to sign as.", "NoIdentity", 404))
-                : signer;
+        var identity = action.Identity;
+        if (identity == null)
+        {
+            var asked = await action.Context.App.actor.list.System.Identity(action.Context);
+            if (asked.Peek() is not Identity found) return asked;
+            identity = found;
+        }
 
         // the identity's own private key: one with none (another's, read from a signature) can't sign
         if (identity.Secret is not { } key)
