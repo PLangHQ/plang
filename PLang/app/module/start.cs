@@ -178,8 +178,8 @@ public partial class start : IContext
 
         if (On("debug"))
         {
-            app.Debug = new Debug(system.Context);
-            if (await app.Debug.Activate() is { } refused) return system.Context.Error(refused);
+            app.debug = new Debug(system.Context);
+            if (await app.debug.Activate() is { } refused) return system.Context.Error(refused);
         }
 
         var goal = Goal is null ? null : (await Goal.Value())?.ToString();
@@ -190,7 +190,7 @@ public partial class start : IContext
 
         if (On("build"))
         {
-            app.Build = new global::app.module.build.@this(system.Context);
+            app.build = new global::app.module.build.@this(system.Context);
             if (variable?.Has("path") != true) await user.Variable.Set("path", app.filesystem.root);
             // a build that skips the cache flows down to llm.query as llm's cache setting
             var cache = (await system.Context.Setting.Get<global::app.module.build.setting.@this>()).Cache;

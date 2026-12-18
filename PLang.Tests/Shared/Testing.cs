@@ -20,7 +20,7 @@ public static class AppTesting
     /// checked over its files (<c>app.Build.Files</c>), where a test adds a mock.</summary>
     public static global::app.@this Building(this global::app.@this app)
     {
-        app.Build = new global::app.module.build.@this(app.actor.list.System.Context);
+        app.build = new global::app.module.build.@this(app.actor.list.System.Context);
         return app;
     }
 

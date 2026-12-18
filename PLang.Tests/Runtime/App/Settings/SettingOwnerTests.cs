@@ -49,11 +49,11 @@ public class SettingOwnerTests
     [Test] public async Task Debug_TakesALaterValue()
     {
         await using var app = global::PLang.Tests.Root.App("/test").Testing();
-        app.Debug = new global::app.module.debug.@this(app.actor.list.System.Context);
-        await Assert.That((await app.Debug.Setting()).Length.Max.ToInt32()).IsEqualTo(500);
+        app.debug = new global::app.module.debug.@this(app.actor.list.System.Context);
+        await Assert.That((await app.debug.Setting()).Length.Max.ToInt32()).IsEqualTo(500);
 
         await (await app.actor.list.System.Setting.Flag("debug.setting", new Dictionary<string, object?> { ["length"] = new Dictionary<string, object?> { ["max"] = 10 } }, app.actor.list.System.Context)).IsSuccess();
-        await Assert.That((await app.Debug.Setting()).Length.Max.ToInt32()).IsEqualTo(10);
+        await Assert.That((await app.debug.Setting()).Length.Max.ToInt32()).IsEqualTo(10);
     }
 
     // A value the option can't take is refused at the flag, and nothing is written.
@@ -82,7 +82,7 @@ public class SettingOwnerTests
     {
         await using var app = global::PLang.Tests.Root.App("/test").Testing();
         // as the CLI does it: build mode born, then the flag's values written
-        app.Build = new global::app.module.build.@this(app.actor.list.System.Context);
+        app.build = new global::app.module.build.@this(app.actor.list.System.Context);
         var path = new global::app.module.build.setting.@this(new global::app.type.@this(typeof(global::app.module.build.setting.@this))).Path;
         await (await app.actor.list.System.Setting.Flag(path, new Dictionary<string, object?> { ["cache"] = "skip" }, app.actor.list.System.Context)).IsSuccess();
 

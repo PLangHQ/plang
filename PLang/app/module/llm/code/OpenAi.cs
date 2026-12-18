@@ -247,7 +247,7 @@ public sealed class OpenAi : ILlm
                 else if (!unknownModelLogged)
                 {
                     unknownModelLogged = true;
-                    await (context.App.Debug?.Write($"llm.query: no pricing entry for model {model}, cost not computed") ?? Task.CompletedTask);
+                    await (context.App.debug?.Write($"llm.query: no pricing entry for model {model}, cost not computed") ?? Task.CompletedTask);
                 }
             }
 

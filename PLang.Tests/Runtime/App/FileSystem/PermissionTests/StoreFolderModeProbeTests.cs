@@ -11,7 +11,7 @@ public class StoreFolderModeProbeTests
         System.IO.Directory.CreateDirectory(root);
         await using var app = global::PLang.Tests.Parent.App(root).TestSigning();
         // a store on disk is a build's (a test's is in memory)
-        app.Build = new global::app.module.build.@this(app.actor.list.System.Context);
+        app.build = new global::app.module.build.@this(app.actor.list.System.Context);
         var context = app.actor.list.User.Context;
 
         var setting = await context.Setting.Get<global::app.module.llm.setting.@this>();

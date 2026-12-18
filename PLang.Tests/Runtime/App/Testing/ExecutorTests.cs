@@ -117,7 +117,7 @@ public class ExecutorTests
 
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
-        await Assert.That(engine!.Debug != null).IsTrue();
+        await Assert.That(engine!.debug != null).IsTrue();
         await using var _ = engine;
     }
 
@@ -130,7 +130,7 @@ public class ExecutorTests
 
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
-        await Assert.That(engine!.Build != null).IsTrue();
+        await Assert.That(engine!.build != null).IsTrue();
         // %!build.setting.cache% — what the builder's goals hand llm.query (`cache=%!build.setting.cache%`)
         var cacheVar = await new global::app.type.item.variable.@this("!build.setting.cache", engine.type.list).Start(engine.actor.list.User.Context);
         await Assert.That((await cacheVar.Value())?.ToString()).IsEqualTo("use");
@@ -157,7 +157,7 @@ public class ExecutorTests
 
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
-        await Assert.That(engine!.Build != null).IsTrue();
+        await Assert.That(engine!.build != null).IsTrue();
         await using var _ = engine;
     }
 
@@ -186,8 +186,8 @@ public class ExecutorTests
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
         await Assert.That(engine!.test.list.Session != null).IsFalse();
-        await Assert.That(engine.Debug != null).IsFalse();
-        await Assert.That(engine.Build != null).IsFalse();
+        await Assert.That(engine.debug != null).IsFalse();
+        await Assert.That(engine.build != null).IsFalse();
         await Assert.That((string?)await engine.actor.list.System.Context.Variable.GetValue("goalFile"))
             .IsEqualTo("/Start.goal");
         await using var _ = engine;
@@ -216,7 +216,7 @@ public class ExecutorTests
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
         await Assert.That(engine!.test.list.Session != null).IsTrue();
-        await Assert.That(engine.Debug != null).IsTrue();
+        await Assert.That(engine.debug != null).IsTrue();
         await using var _ = engine;
     }
 
@@ -299,8 +299,8 @@ public class ExecutorTests
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
-        await Assert.That(engine!.Debug != null).IsTrue();
-        await Assert.That((await engine.Debug!.Setting()).Goal?.ToString()).IsEqualTo("Start");
+        await Assert.That(engine!.debug != null).IsTrue();
+        await Assert.That((await engine.debug!.Setting()).Goal?.ToString()).IsEqualTo("Start");
     }
 
     [Test]
@@ -320,7 +320,7 @@ public class ExecutorTests
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
-        await Assert.That(engine!.Build != null).IsTrue();
+        await Assert.That(engine!.build != null).IsTrue();
     }
 
     // A debug run times its frames, unless the command line says otherwise.

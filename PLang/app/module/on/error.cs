@@ -113,7 +113,7 @@ public partial class OnError : IContext, IClause, IAction
         if (await Ignore.ToBooleanAsync())
         {
             if (erroredCall != null) erroredCall.Handled = true;
-            await (context.App.Debug?.Write(
+            await (context.App.debug?.Write(
                 $"on.error: ignored error {failed.Error?.Key}: {failed.Error?.Message}") ?? Task.CompletedTask);
             return context.Ok();
         }

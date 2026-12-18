@@ -28,8 +28,8 @@ public class DebugAttachTests
     private async Task Debugging(Dictionary<string, object?> setting)
     {
         await _app.actor.list.System.Setting.Flag("debug.setting", setting, _app.actor.list.System.Context);
-        _app.Debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
-        await _app.Debug.Activate();
+        _app.debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
+        await _app.debug.Activate();
     }
 
     // A goal of formal steps, one line each, added to the app's goals.

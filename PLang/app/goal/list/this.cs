@@ -391,7 +391,7 @@ public sealed class @this : global::app.type.item.list.@this<goal.@this>,
             var loaded = await Load(source);
             if (!loaded.Success)
             {
-                await (App.Debug?.Write($"goal.list: {source} left out — {loaded.Error?.Message}") ?? Task.CompletedTask);
+                await (App.debug?.Write($"goal.list: {source} left out — {loaded.Error?.Message}") ?? Task.CompletedTask);
                 continue;
             }
             if (await loaded.Value() is not goal.@this goal || goal.IsSetup) continue;

@@ -39,7 +39,7 @@ public class AppSnapshotTests
     {
         var src = global::PLang.Tests.Parent.App("/src").Testing();
         await src.actor.list.User.Context.Variable.Set("x", 1);
-        src.Build = new global::app.module.build.@this(src.actor.list.System.Context);   // building — Mode is Build
+        src.build = new global::app.module.build.@this(src.actor.list.System.Context);   // building — Mode is Build
 
         var snap = (await src.Snapshot(src.actor.list.User.Context).Saved());
 
@@ -47,7 +47,7 @@ public class AppSnapshotTests
         await dst.Restore(snap, dst.actor.list.User.Context);
 
         await Assert.That((await (await dst.actor.list.User.Context.Variable.Get("x")).Value())?.ToString()).IsEqualTo("1");
-        await Assert.That(dst.Build == null).IsTrue();
+        await Assert.That(dst.build == null).IsTrue();
         await Assert.That(dst.test.list.Session != null).IsTrue();
     }
 

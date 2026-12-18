@@ -24,7 +24,7 @@ public sealed class @this
 
     /// <summary>
     /// C# diagnostic entrypoint. Writes <paramref name="message"/> to the "debug" channel.
-    /// Reached via <c>App.Debug?.Write(...)</c> — the nullable <c>?.</c> IS the gate:
+    /// Reached via <c>App.debug?.Write(...)</c> — the nullable <c>?.</c> IS the gate:
     /// Debug null in production drops the write; non-null under --debug writes it.
     /// Use this instead of Console.WriteLine / System.IO.File.AppendAllText — the channel
     /// is redirectable (stderr by default; users can re-Register "debug" to a file/goal sink).

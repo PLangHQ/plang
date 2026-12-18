@@ -44,10 +44,10 @@ public class DebugSmokeTests
     [Test]
     public async Task Debug_GrepThatIsNotARegex_IsAnsweredAsInvalidPattern()
     {
-        _app.Debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
+        _app.debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
         await _app.actor.list.System.Setting.Flag("debug.setting", new Dictionary<string, object?> { ["grep"] = "a(b" }, _app.actor.list.System.Context);
 
-        var refused = await _app.Debug.Activate();
+        var refused = await _app.debug.Activate();
 
         await Assert.That(refused?.Key).IsEqualTo("InvalidPattern");
     }
@@ -59,9 +59,9 @@ public class DebugSmokeTests
     {
         // Fully-qualified: the `Debug` global alias is shadowed here by the sibling
         // PLang.Tests.App.Debug namespace (the App/Debug/ test folder). CLAUDE.md alias-clash trap.
-        _app.Debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
+        _app.debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
         await _app.actor.list.System.Setting.Flag("debug.setting", new Dictionary<string, object?> { ["level"] = "action" }, _app.actor.list.System.Context);
-        await _app.Debug.Activate();
+        await _app.debug.Activate();
 
         var goal = await RealGoalLoad.ViaChannel(_app, Make.Goal(_app.actor.list.User.Context, "Dbg",
             Make.Step("set x",
@@ -87,9 +87,9 @@ public class DebugSmokeTests
     [Test]
     public async Task Debug_AShortcutTheStepReads_IsListedAsTheStepReadsIt()
     {
-        _app.Debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
+        _app.debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
         await _app.actor.list.System.Setting.Flag("debug.setting", new Dictionary<string, object?> { ["level"] = "action" }, _app.actor.list.System.Context);
-        await _app.Debug.Activate();
+        await _app.debug.Activate();
         var ctx = _app.actor.list.User.Context;
         var show = await RealGoalLoad.ViaChannel(_app, Make.Goal(ctx, "Show",
             Make.Step("set seen", Make.Action(ctx, "variable", "set", Make.Param(ctx, "Name", "seen", "variable"), ("Value", "%!error.Message%")))));
@@ -115,12 +115,12 @@ public class DebugSmokeTests
     [Test]
     public async Task Debug_LlmView_AStepHoldingTheApp_IsShown()
     {
-        _app.Debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
+        _app.debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
         await _app.actor.list.System.Setting.Flag("debug.setting", new Dictionary<string, object?>
         {
             ["llm"] = new Dictionary<string, object?> { ["user"] = true, ["response"] = true },
         }, _app.actor.list.System.Context);
-        await _app.Debug.Activate();
+        await _app.debug.Activate();
         var ctx = _app.actor.list.User.Context;
         var goal = await RealGoalLoad.ViaChannel(_app, Make.Goal(ctx, "Dbg",
             Make.Step("set app", Make.Action(ctx, "variable", "set", Make.Param(ctx, "Name", "app", "variable"), ("Value", "%!app%"))),
@@ -139,11 +139,11 @@ public class DebugSmokeTests
     [Test]
     public async Task Debug_Variables_BindAsNames()
     {
-        _app.Debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
+        _app.debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
         var set = await _app.actor.list.System.Setting.Flag("debug.setting", new Dictionary<string, object?> { ["variables"] = new List<object?> { "trace", "%goal%" } }, _app.actor.list.System.Context);
 
         await set.IsSuccess();
-        await Assert.That((await _app.Debug.Setting()).Variables.Items(_app.actor.list.System.Context).Select(v => v.Peek()?.ToString()).ToList())
+        await Assert.That((await _app.debug.Setting()).Variables.Items(_app.actor.list.System.Context).Select(v => v.Peek()?.ToString()).ToList())
             .IsEquivalentTo(new List<string> { "trace", "%goal%" });
     }
 
@@ -152,9 +152,9 @@ public class DebugSmokeTests
     [Test]
     public async Task Debug_WatchedVariable_LogsSetAndDeleted()
     {
-        _app.Debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
+        _app.debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
         await _app.actor.list.System.Setting.Flag("debug.setting", new Dictionary<string, object?> { ["variables"] = new List<object?> { "%trace%" } }, _app.actor.list.System.Context);
-        await _app.Debug.Activate();
+        await _app.debug.Activate();
         var store = _app.actor.list.User.Context.Variable;
 
         await store.Set("trace", 1);

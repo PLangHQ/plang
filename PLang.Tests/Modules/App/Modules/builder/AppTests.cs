@@ -22,7 +22,7 @@ public class AppTests
             "plang_test_builder_app_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
         _app = global::PLang.Tests.Parent.App(_tempDir).Testing();
-        _app.Build = new global::app.module.build.@this(_app.actor.list.System.Context);
+        _app.build = new global::app.module.build.@this(_app.actor.list.System.Context);
     }
 
     [After(Test)]

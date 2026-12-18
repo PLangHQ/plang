@@ -60,7 +60,7 @@ public sealed class @this : screen.@this
         {
             // the debug channel is there with --debug only
             await foreach (var note in notes.Reader.ReadAllAsync())
-                if (context.App.Debug is { } debug) await debug.Write(note);
+                if (context.App.debug is { } debug) await debug.Write(note);
         });
         var display = new Wayland(new code.Size(width, height), "is", socket.Absolute, output,
             font == null ? null : (await font.Value())?.RawBytes, note => notes.Writer.TryWrite(note));
@@ -148,14 +148,14 @@ public sealed class @this : screen.@this
     // else the error output (stderr) — never a goal (notes aren't errors; the screen's output is its frames)
     private void Watched(global::app.actor.context.@this context)
     {
-        Wayland.Watching = context.App.Debug != null;
+        Wayland.Watching = context.App.debug != null;
         var watched = System.Threading.Channels.Channel.CreateUnbounded<string>();
         _closing += () => watched.Writer.TryComplete();
         Wayland.Noted = note => watched.Writer.TryWrite(note);
         _ = Task.Run(async () =>
         {
             await foreach (var note in watched.Reader.ReadAllAsync())
-                if (context.App.Debug is { } debug) await debug.Write(note);
+                if (context.App.debug is { } debug) await debug.Write(note);
                 else await context.App.actor.list.System.Channel[global::app.channel.list.@this.Error].WriteText(note);
         });
     }

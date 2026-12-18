@@ -97,7 +97,7 @@ public class ErrorHandleTests
     public async Task Handle_Ignore_StaysInAudit_PrintedUnderDebug()
     {
         var capture = CaptureDebug();
-        _app.Debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
+        _app.debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
         var action = Throw("boom", key: "Oops",
             modifiers: new PrAction[] { ErrorHandler(("ignore", true)) });
 

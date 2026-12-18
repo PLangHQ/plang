@@ -214,7 +214,7 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     /// Debug mode controller. null = off; non-null = on (born under --debug).
     /// Presence is the enable signal — there is no IsEnabled.
     /// </summary>
-    public Debug? Debug { get; set; }
+    public Debug? debug { get; set; }
 
     /// <summary>
     /// The app's tests — <c>%!app.test%</c>, the one the asker is running: its <c>list</c> is the run's tests (with
@@ -251,13 +251,13 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     /// When present, actors use in-memory datasources.
     /// </summary>
     [global::app.LlmBuilder]
-    public global::app.module.build.@this? Build { get; internal set; }
+    public global::app.module.build.@this? build { get; internal set; }
 
-    /// <summary>What this App is doing — derived from what it holds: building when it has a Build,
+    /// <summary>What this App is doing — derived from what it holds: building when it has a build,
     /// testing while its test session is open or while the app that made it is testing, otherwise running. Not a stored field, so there is no
     /// second truth; the App branches on this, never on the presence itself.</summary>
     public global::app.type.item.choice.@this<global::app.Mode> Mode
-        => Build != null ? global::app.Mode.Build
+        => build != null ? global::app.Mode.Build
          : test.list.Session != null || origin.Testing ? global::app.Mode.Test
          : global::app.Mode.Run;
 
@@ -499,7 +499,7 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         var loaded = await goal.Load("/system/error/Show.goal");
         if (!loaded.Success || await loaded.Value() is not Goal show)
         {
-            await (Debug?.Write($"error show: /system/error/Show could not load — {loaded.Error}") ?? Task.CompletedTask);
+            await (debug?.Write($"error show: /system/error/Show could not load — {loaded.Error}") ?? Task.CompletedTask);
             return failed;
         }
 
@@ -507,7 +507,7 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         await using (context.call.Push(new[] { new data.@this("error", error, context: context) }, await context.call.Setting()))
             shown = await show.Start(context);
         if (shown.Success) failed.Properties.Set("shown", true);
-        else await (Debug?.Write($"error show: /system/error/Show failed — {shown.Error}") ?? Task.CompletedTask);
+        else await (debug?.Write($"error show: /system/error/Show failed — {shown.Error}") ?? Task.CompletedTask);
         return failed;
     }
 
@@ -533,7 +533,7 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         var context = actor.list.System.Context;
 
         // Build → PLang builder (runs as User — user is building their code).
-        if (Mode.Value == global::app.Mode.Build) return await Build!.Start();
+        if (Mode.Value == global::app.Mode.Build) return await build!.Start();
 
         // Resolve goal file
         var goalFile = await (await context.Variable.Get("goalFile")).Clr<string?>(null);
