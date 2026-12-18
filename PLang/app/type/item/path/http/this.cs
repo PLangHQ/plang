@@ -313,15 +313,18 @@ public sealed partial class @this : global::app.type.item.path.@this
     }
 
     /// <summary>
-    /// Write the value to the resource: a byte payload POSTs as bytes,
-    /// everything else POSTs as text. Authorization happens inside
-    /// WriteBytes/WriteText.
+    /// Write the value to the resource: plain bytes POST as they are,
+    /// everything else POSTs as the text it writes itself as (content not yet read, its characters as they are).
+    /// Authorization happens inside WriteBytes/WriteText.
     /// </summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> Save(data.@this? value, actor.context.@this context)
     {
-        var raw = value == null ? null : await value.Value();
-        if (raw is global::app.type.item.binary.@this bin) return await WriteBytes(bin.Value, context);
-        return await WriteText(raw?.ToString() ?? "", context);
+        if (value == null) return await WriteText("", context);
+        if ((await value.Settle()).Peek()?.Plain is { } plain) return await WriteBytes(plain, context);
+        using var text = new System.IO.MemoryStream();
+        var written = await context.App.type.list.Mime("text/plain").Encode(text, value, context);
+        if (!written.Success) return data.@this<global::app.type.item.path.@this>.From(written);
+        return await WriteText(System.Text.Encoding.UTF8.GetString(text.ToArray()), context);
     }
 
     // --- Destructive ---------------------------------------------------------

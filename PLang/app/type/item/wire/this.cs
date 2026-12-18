@@ -76,17 +76,17 @@ public class @this : global::app.type.item.source
         => (Type.kind is { IsEmpty: false } ? context.App.type.list.Kind(Type, context).Parse(Raw, context) : null) ?? Read(context);
 
     // Its characters already are json: into json and plang's own format the slice is pasted (a byte-identical relay,
-    // signatures hold).
-    protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.item.kind.json.Writer writer)
+    // signatures hold) — unless the one writing it out opened it, when it is the value it stands for.
+    protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.item.kind.json.Writer writer)
     {
+        if (Held(writer.Context) is { } held) { await held.Output(writer); return; }
         writer.Raw((string)Raw);
-        return default;
     }
 
-    protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.item.wire.kind.plang.Writer writer)
+    protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.item.wire.kind.plang.Writer writer)
     {
+        if (Held(writer.Context) is { } held) { await held.Output(writer); return; }
         writer.Raw((string)Raw);
-        return default;
     }
 
     // Any other writer is a USE: the slice decodes with the caller's context, and the decoded value writes itself.

@@ -54,8 +54,12 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         // a result that had failed before it was written out is shown — its error is what is written; a value that
         // fails here, as it is read (a %variable% not set), is the write's own failure, never written as the content
         var failed = !data.Success;
-        var value = await data.Value();
-        if (!failed && !data.Success) return data;
+        // the value as it is held, opened to be written out (a reference's content sampled), never read through its
+        // value door: content not yet read writes its characters as they are
+        var settled = await data.Settle();
+        if (!failed && !settled.Success) return settled;
+        var value = settled.Peek();
+        if (await value.Open(context) is { } unopened) return context.Error(unopened);
         if (value is @this text)
             await stream.WriteAsync(characters.GetBytes(text.ToString()), ct);
         else

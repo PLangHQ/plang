@@ -56,6 +56,10 @@ public class source : global::app.type.item.source
         }
     }
 
+    /// <summary>json content rests: written out, it is its characters as they are, so there is nothing to open.</summary>
+    public override System.Threading.Tasks.ValueTask<global::app.error.@this?> Open(global::app.actor.context.@this context)
+        => default;
+
     protected internal override System.Threading.Tasks.ValueTask Write(Writer writer)
     {
         writer.Raw(Characters);

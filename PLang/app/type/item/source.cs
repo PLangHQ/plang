@@ -355,6 +355,33 @@ public class source : @this
         return await opened.Fact(key, parent);
     }
 
+    // What it stands for, read when the one writing it out opened it, per context that opened it: a source is shared
+    // by every run, and a read is born with the context that read it. Weakly held: a context gone takes its read with
+    // it. Only its own write hands it on.
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<global::app.actor.context.@this, global::app.type.item.@this> _read = new();
+
+    /// <summary>Opened to be written out (Out; plang's store never opens, so a .pr keeps it as written): a declared
+    /// literal is a value whose bytes are not read yet (a dict, a list), read now as its type makes it, so it writes
+    /// as that value. One holding variables is a template, rendered before it is written; a read that fails is the
+    /// reason.</summary>
+    public override async System.Threading.Tasks.ValueTask<global::app.error.@this?> Open(global::app.actor.context.@this context)
+    {
+        if (HasVariable || _read.TryGetValue(context, out _)) return null;
+        var read = new global::app.data.@this("", this, context: context);
+        var value = await read.Value();
+        if (!read.Success) return read.Error;
+        if (!ReferenceEquals(value, this)) _read.AddOrUpdate(context, value);
+        return null;
+    }
+
+    /// <summary>In JSON Lines, opened, its records are what it stands for's (a list's elements); else it is one record.</summary>
+    protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.item.kind.jsonl.Writer writer)
+        => Held(writer.Context) is { } held ? held.Output(writer) : base.Write(writer);
+
+    /// <summary>What it stands for, when the one writing it out opened it in <paramref name="context"/>; else null.</summary>
+    private protected global::app.type.item.@this? Held(global::app.actor.context.@this context)
+        => _read.TryGetValue(context, out var value) ? value : null;
+
     public override bool IsTruthy() => _value switch
     {
         string s => s.Length > 0,
@@ -372,6 +399,8 @@ public class source : @this
     /// </summary>
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
     {
+        // Opened to be written out, it is the value it stands for, and that value writes itself.
+        if (Held(writer.Context) is { } held) { await held.Output(writer); return; }
         // The raw is content of its declared kind, as bytes or as characters: the writer decides how it looks.
         if (_value is byte[] b) { writer.Bytes(b, Type.kind); return; }
         // A whole %ref% in a slot not typed text is the variable itself (`Value: item = %!data%`); inside a
