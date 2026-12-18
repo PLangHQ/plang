@@ -312,9 +312,13 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
 
     /// <summary>The app whose folder is <paramref name="folder"/>, made from <paramref name="origin"/>: the code (a root
     /// app, its stores where its maker says, wired as its maker says) or an actor (a sub app, made in that actor's app's
-    /// folder or under it, its life ending with the actor's). Each of its lists is a layer over what its origin answers.</summary>
-    internal @this(global::app.type.item.path.file.@this folder, global::app.origin.@this origin)
+    /// folder or under it, its life ending with the actor's). Each of its lists is a layer over what its origin answers.
+    /// An app lives in a folder on the disk: a path that is no disk path (a url) is refused (NotAFolder).</summary>
+    internal @this(global::app.type.item.path.@this path, global::app.origin.@this origin)
     {
+        if (path is not global::app.type.item.path.file.@this folder)
+            throw new global::app.error.AppException(new global::app.error.@this(
+                $"an app lives in a folder on the disk: {path} is not one", "NotAFolder", 400));
         this.origin = origin;
         Depth = origin.Depth;
         if (Depth > MaxDepth)

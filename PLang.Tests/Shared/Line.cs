@@ -22,6 +22,7 @@ public static class Line
         global::app.module.start start;
         try { start = new global::app.module.start(path, args, context); }
         catch (global::app.error.AppException ex) { return (null, context.Error(ex.Error)); }
-        return await start.App();
+        var made = await start.App();
+        return made.Success ? ((global::app.@this)(await made.Value())!, null) : (null, made);
     }
 }

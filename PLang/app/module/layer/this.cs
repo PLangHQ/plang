@@ -1,0 +1,14 @@
+namespace app.module.layer;
+
+/// <summary>An app's module list as a program lists it (<c>%!app.module.list%</c>): its rows, each as its registry answers
+/// the name, so a module the app holds a layer of is its layer.</summary>
+internal sealed class @this(global::app.module.@this registry, global::app.type.@this type)
+    : global::app.type.item.list.@this<global::app.module.@this>(type)
+{
+    public override IEnumerable<global::app.data.@this> Items(global::app.actor.context.@this context)
+    {
+        foreach (var module in registry.Modules) yield return Element(module, context);
+    }
+
+    internal override global::app.data.@this? At(int index, global::app.actor.context.@this context) => Shown(index, context);
+}

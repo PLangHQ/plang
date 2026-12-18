@@ -5,10 +5,16 @@ namespace app.test.setting;
 /// sentinels, not errors: a run (<c>app.test.list.Start</c>) reads a timeout ≤ 0 as none and a parallelism ≤ 0 as one per
 /// processor.
 /// </summary>
-public sealed class @this : global::app.type.item.setting.@this
+public sealed class @this : global::app.type.item.setting.@this, global::app.type.item.setting.IMode
 {
     /// <summary>Born holding its type — the app's list hands it its own class.</summary>
     public @this(global::app.type.@this type) : base(type) { }
+
+    string global::app.type.item.setting.IMode.Word => "test";
+
+    // a value given to --test is what to test
+    string global::app.type.item.setting.IMode.Meant(global::app.type.item.@this value, global::app.actor.setting.@this store)
+        => $"To test {value}, --test path={value} (or --test {value}).";
 
     /// <summary>A settings class is a type but never LLM vocabulary — kept out of the catalog.</summary>
     public static bool Internal => true;

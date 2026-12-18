@@ -34,11 +34,49 @@ public partial class start : IContext
     /// word; any other is a variable. Values are JSON (text when they aren't). A line it can't read — a second goal, a
     /// setting's path written as the goal, a mode word given a value, one property written twice in different case — is
     /// an AppException carrying ArgumentRefused, naming the argument and the form that says what was meant.</summary>
-    internal start(global::app.type.item.path.file.@this folder, string[] args, global::app.actor.context.@this context) : this(context)
+    internal start(global::app.type.item.path.@this folder, string[] args, global::app.actor.context.@this context) : this(context)
     {
         if (args.Length > 0 && args[0].Equals("build", StringComparison.OrdinalIgnoreCase)) args = ["--build", .. args[1..]];
         var types = context.App.type.list;
         var dict = types[typeof(global::app.type.item.dict.@this)];
+        var json = types["item"].kind["json"]!;
+        var store = context.Actor!.Setting;
+
+        // a value as json reads it (a number, a bool, null, an object, a list); null when it is no json
+        global::app.type.item.@this? Json(string raw)
+        {
+            if (raw.Length == 0) return null;
+            try { return json.Parse(raw, context); }
+            catch (JsonException) { return null; }
+        }
+
+        // a value as written: json, an object or a list running on over the arguments after it until it is whole;
+        // else text, its shell quotes off
+        global::app.type.item.@this Value(string raw, ref int at)
+        {
+            if (raw.StartsWith('{') || raw.StartsWith('['))
+                for (var text = raw; ; text += " " + args[++at])
+                {
+                    if (Json(text) is { } whole) return whole;
+                    if (at + 1 >= args.Length) return new global::app.type.item.text.@this(text, types[typeof(global::app.type.item.text.@this)]);
+                }
+            if (raw.Length > 1 && ((raw[0] == '"' && raw[^1] == '"') || (raw[0] == '\'' && raw[^1] == '\''))) raw = raw[1..^1];
+            return Json(raw) ?? new global::app.type.item.text.@this(raw, types[typeof(global::app.type.item.text.@this)]);
+        }
+
+        // a mode word's value: on or off. A dict is its settings written at the wrong path; any other value it would drop.
+        bool Word(string name, global::app.type.item.@this value, global::app.type.item.setting.IMode mode)
+        {
+            if (value is global::app.type.item.dict.@this)
+                throw new global::app.error.AppException(new global::app.error.@this(
+                    $"'--{name}' takes no settings: write them at its setting's path, --{store.Address(mode.GetType())}={{…}} or --{store.Address(mode.GetType(), "<option>")}=value.",
+                    "UnknownSetting", 400));
+            if (value is not global::app.type.item.@bool.@this on)
+                throw new global::app.error.AppException(Refused(
+                    $"'--{name}={value}' gives --{name} a value it takes none of: it is on (--{name}) or off (--{name}=false). " + mode.Meant(value, store)));
+            return on.Value;
+        }
+
         var (setting, variable, mode) = (new global::app.type.item.dict.@this(dict), new global::app.type.item.dict.@this(dict), new global::app.type.item.dict.@this(dict));
         // each property's name as first written, by its name in any case: one written again in another case is refused
         var written = new Dictionary<(string Name, bool IsFlag), string>(new Key());
@@ -59,14 +97,10 @@ public partial class start : IContext
             if (flag) arg = arg[2..];
             var equals = arg.IndexOf('=');
             var name = equals < 0 ? arg : arg[..equals];
-            // a bare flag (--build) is true; a value starting { or [ runs on until its JSON is whole
-            object? value = true;
-            if (equals >= 0)
-            {
-                var raw = arg[(equals + 1)..];
-                if (raw.StartsWith('{') || raw.StartsWith('[')) raw = Json(raw, args, ref i);
-                value = Value(raw);
-            }
+            // a bare flag (--build) is true
+            var value = equals < 0
+                ? new global::app.type.item.@bool.@this(true, types[typeof(global::app.type.item.@bool.@this)])
+                : Value(arg[(equals + 1)..], ref i);
             if (written.TryGetValue((name, flag), out var before) && !string.Equals(before, name, StringComparison.Ordinal))
             {
                 var dashes = flag ? "--" : "";
@@ -75,65 +109,37 @@ public partial class start : IContext
             }
             written[(name, flag)] = name;
             if (!flag) variable.Set(name, value);
-            else if (Modes.TryGetValue(name, out var meant)) mode.Set(name.ToLowerInvariant(), Word(name, value, meant, context));
+            else if (store.Mode(name) is { } word) mode.Set(word.Word, Word(name, value, word));
             else setting.Set(name, value);
         }
-        Path = context.Ok<global::app.type.item.path.@this>(folder);
+        Path = context.Ok(folder);
         if (goal != null) Goal = context.Ok(new global::app.type.item.text.@this(goal, types[typeof(global::app.type.item.text.@this)]));
         Setting = context.Ok(setting);
         Variable = context.Ok(variable);
         Mode = context.Ok(mode);
     }
 
-    // The mode words: each its settings class, and the form that says what a value given to the word meant.
-    private static readonly Dictionary<string, (System.Type Setting, Func<object?, global::app.actor.setting.@this, string> Meant)> Modes
-        = new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["debug"] = (typeof(global::app.module.debug.setting.@this),
-                (value, store) => $"To debug one goal, --{store.Address(typeof(global::app.module.debug.setting.@this), "goal")}={value}."),
-            ["test"] = (typeof(global::app.test.setting.@this),
-                (value, _) => $"To test {value}, --test path={value} (or --test {value})."),
-            ["build"] = (typeof(global::app.module.build.setting.@this),
-                (_, store) => $"Its settings are --{store.Address(typeof(global::app.module.build.setting.@this), "<option>")}=value."),
-        };
-
-    // A mode word's value: on or off. A dict is its settings written at the wrong path; any other value it would drop.
-    private static bool Word(string name, object? value, (System.Type Setting, Func<object?, global::app.actor.setting.@this, string> Meant) mode,
-        global::app.actor.context.@this context)
-    {
-        var store = context.Actor!.Setting;
-        if (value is IDictionary<string, object?>)
-            throw new global::app.error.AppException(new global::app.error.@this(
-                $"'--{name}' takes no settings: write them at its setting's path, --{store.Address(mode.Setting)}={{…}} or --{store.Address(mode.Setting, "<option>")}=value.",
-                "UnknownSetting", 400));
-        if (value is not bool on)
-            throw new global::app.error.AppException(Refused(
-                $"'--{name}={value}' gives --{name} a value it takes none of: it is on (--{name}) or off (--{name}=false). " + mode.Meant(value, store)));
-        return on;
-    }
-
     public async Task<data.@this> Start()
     {
-        var (made, refused) = await App();
-        if (refused != null) return refused;
-        await using var app = made!;
+        var made = await App();
+        if (!made.Success) return made;
+        await using var app = (global::app.@this)(await made.Value())!;
         var result = await app.Start();
         return result.Copy(Context);
     }
 
     /// <summary>The app this start makes, a sub app of the actor that runs it, its settings and variables applied and its
-    /// goal named, ready to start; or the refusal when what it is given can't be applied (the app made for it let go).</summary>
-    internal async Task<(global::app.@this? App, data.@this? Refused)> App()
+    /// goal named, ready to start; or the refusal: a path the app can't be made at, or what it is given that can't be
+    /// applied (the app made for it let go).</summary>
+    internal async Task<data.@this> App()
     {
-        if (await Path.Value() is not global::app.type.item.path.file.@this folder)
-            return (null, Context.Error(new global::app.error.@this($"an app is started in a folder on the disk: {Path} is not one", "NotAFolder", 400)));
         global::app.@this app;
-        try { app = new global::app.@this(folder, Context.Actor!); }
-        catch (global::app.error.AppException refused) { return (null, Context.Error(refused.Error)); }
+        try { app = new global::app.@this((await Path.Value())!, Context.Actor!); }
+        catch (global::app.error.AppException refused) { return Context.Error(refused.Error); }
         var applied = await Apply(app);
-        if (applied.Success) return (app, null);
+        if (applied.Success) return Context.Ok(app);
         await app.DisposeAsync();
-        return (null, applied);
+        return applied;
     }
 
     // What this start gives, applied to app: its settings checked and written (all or none), its modes, its variables,
@@ -150,10 +156,12 @@ public partial class start : IContext
         var mode = Mode is null ? null : await Mode.Value();
         // a mode is on when its word is given (and not false), or when the run writes its setting
         bool? Word(string name) => mode?.Has(name) == true ? mode.Get(name, system.Context)!.ToBoolean() : null;
-        bool On(string name) => Word(name) == true || values.KeyNames.Any(address => store.Of(address) == Modes[name].Setting);
+        string? Written(string name) => store.Mode(name)?.GetType() is { } setting
+            ? values.KeyNames.FirstOrDefault(address => store.Of(address) == setting) : null;
+        bool On(string name) => Word(name) == true || Written(name) != null;
         // a mode turned off while the line writes its setting says two things: the run's answer, naming both
-        foreach (var name in Modes.Keys.Where(name => Word(name) == false))
-            if (values.KeyNames.FirstOrDefault(address => store.Of(address) == Modes[name].Setting) is { } address)
+        foreach (var name in mode?.KeyNames ?? [])
+            if (Word(name) == false && Written(name) is { } address)
                 return system.Context.Error(Refused($"'--{name}=false' turns {name} off, and '--{address}' turns it on: write one of them."));
 
         // a debug run shows each step's time, so its call stacks time their frames, unless the run set timing itself
@@ -218,27 +226,6 @@ public partial class start : IContext
         return context.Ok(values);
     }
 
-    // A JSON value that may span several arguments (spaces in it): read on until it parses, moving past what it took.
-    private static string Json(string start, string[] args, ref int i)
-    {
-        if (IsJson(start)) return start;
-        var text = new System.Text.StringBuilder(start);
-        while (++i < args.Length)
-        {
-            text.Append(' ').Append(args[i]);
-            if (IsJson(text.ToString())) return text.ToString();
-        }
-        // the end with no whole JSON: what there is, read as text by Value; back one so the loop moves on right
-        i--;
-        return text.ToString();
-    }
-
-    private static bool IsJson(string text)
-    {
-        try { JsonDocument.Parse(text); return true; }
-        catch (JsonException) { return false; }
-    }
-
     private static bool IsProperty(string arg)
         => !string.IsNullOrWhiteSpace(arg) && (arg.StartsWith("--") || arg.Contains('='));
 
@@ -249,35 +236,6 @@ public partial class start : IContext
 
     // What the line can't be read as, why: the run's answer (ArgumentRefused).
     private static global::app.error.@this Refused(string why) => new(why, "ArgumentRefused", 400);
-
-    // A value as written: JSON first (numbers, booleans, null, objects, arrays), else the text, its shell quotes off.
-    private static object? Value(string raw)
-    {
-        if (string.IsNullOrEmpty(raw)) return string.Empty;
-        if ((raw.StartsWith('"') && raw.EndsWith('"')) || (raw.StartsWith('\'') && raw.EndsWith('\'')))
-            raw = raw[1..^1];
-        try
-        {
-            using var doc = JsonDocument.Parse(raw);
-            return Raw(doc.RootElement) ?? (doc.RootElement.ValueKind == JsonValueKind.Null ? null : raw);
-        }
-        catch (JsonException)
-        {
-            return raw;
-        }
-    }
-
-    // A JSON element as a raw CLR tree (Dictionary/List of raw scalars): a setting's convert walk reads it.
-    private static object? Raw(JsonElement element) => element.ValueKind switch
-    {
-        JsonValueKind.Object => element.EnumerateObject().ToDictionary(p => p.Name, p => Raw(p.Value)),
-        JsonValueKind.Array => element.EnumerateArray().Select(Raw).ToList(),
-        JsonValueKind.String => element.GetString(),
-        JsonValueKind.Number => global::app.type.item.number.@this.Parse(element.GetRawText())!.BoxedValue,
-        JsonValueKind.True => true,
-        JsonValueKind.False => false,
-        _ => null,
-    };
 
     // a property's key: its name whatever its case, and whether it is a flag
     private sealed class Key : IEqualityComparer<(string Name, bool IsFlag)>

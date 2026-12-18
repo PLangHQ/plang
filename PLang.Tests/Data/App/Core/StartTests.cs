@@ -106,8 +106,9 @@ public class StartTests
             Variable = context.Ok(variable),
         };
 
-        var (byStep, refused) = await step.App();
-        await using var _ = byStep;
+        var made = await step.App();
+        var refused = made.Success ? null : made;
+        await using var byStep = made.Success ? (global::app.@this)(await made.Value())! : null;
         var (byLine, error) = await global::PLang.Tests.Line.App("/app", ["Start", "name=x"]);
         await using var __ = byLine;
 
@@ -117,6 +118,22 @@ public class StartTests
         await Assert.That((string?)await byLine!.actor.list.User.Context.Variable.GetValue("name")).IsEqualTo("x");
         await Assert.That((string?)await byStep.actor.list.System.Context.Variable.GetValue("goalFile"))
             .IsEqualTo((string?)await byLine.actor.list.System.Context.Variable.GetValue("goalFile"));
+    }
+
+    // an app lives in a folder on the disk: a url is refused by the app's birth, the one door that says why
+    [Test]
+    public async Task APathNotOnTheDisk_IsRefused_NotAFolder()
+    {
+        var context = Context;
+        var start = new global::app.module.start(context)
+        {
+            Path = context.Ok<global::app.type.item.path.@this>(global::app.type.item.path.@this.Resolve("https://example.com/app", context)),
+        };
+
+        var made = await start.App();
+
+        await Assert.That(made.Success).IsFalse();
+        await Assert.That(made.Error!.Key).IsEqualTo("NotAFolder");
     }
 
     // the app it starts is a sub app of the actor that runs it: its lists are layers over that actor's app's, its

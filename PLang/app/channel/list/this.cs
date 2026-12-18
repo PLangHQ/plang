@@ -197,8 +197,8 @@ public sealed class @this : global::app.type.item.@this, IAsyncDisposable
 
     /// <summary>The open channel of the C# class <paramref name="clrType"/>, whatever name it is under;
     /// null when there is none. What a channel IS, beside where it writes (its name). Asked without making the rows:
-    /// a list never used holds no channel registered on it. Only this list's own: what a channel is here is what was
-    /// registered here, never the one under's (a test app's session is its own, not its runner's).</summary>
+    /// a list never used holds no channel registered on it. The channel this list registered of the class: the list
+    /// under it is never read.</summary>
     public channel.@this? this[System.Type clrType]
         => System.Threading.Volatile.Read(ref _rows)?.Values.FirstOrDefault(c => c.IsOpen && clrType.IsInstanceOfType(c));
 

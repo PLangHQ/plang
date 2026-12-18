@@ -360,6 +360,11 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
                 : null;
     }
 
+    /// <summary>The row at <paramref name="index"/> as <see cref="Items(actor.context.@this)"/> shows it: a list whose rows
+    /// are another's, resolved (each through the name it goes by), answers <see cref="At(int, actor.context.@this)"/> so.</summary>
+    private protected Data? Shown(int index, actor.context.@this context)
+        => index < 0 ? null : Items(context).ElementAtOrDefault(index);
+
     /// <summary>First flattened element, or null when empty.</summary>
     [LlmBuilder] public Data? First(actor.context.@this context) => At(0, context);
 
