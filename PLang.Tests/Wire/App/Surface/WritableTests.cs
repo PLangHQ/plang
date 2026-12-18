@@ -22,7 +22,6 @@ public class WritableTests
         "app.error.this.call",
         "app.module.identity.Identity.Created",
         "app.module.identity.Identity.Name",
-        "app.module.identity.Identity.PublicKey",
         "app.module.llm.type.message.this.Content",
         "app.module.llm.type.message.this.Images",
         "app.module.llm.type.message.this.Role",

@@ -8,7 +8,8 @@ namespace app.module.identity;
 /// the identity row. What finds an identity is its public key.
 /// </summary>
 [PlangType("identity")]
-public sealed class Identity : global::app.type.item.@this, global::app.type.item.ICreate<Identity>
+public sealed class Identity : global::app.type.item.@this, global::app.type.item.ICreate<Identity>,
+    System.IEquatable<Identity>
 {
     /// <summary>An identity, born holding <paramref name="type"/> — the app's identity.</summary>
     public Identity(global::app.type.@this type) : base(type) { }
@@ -30,11 +31,12 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     private string _name = "Identity";
 
     /// <summary>The Ed25519 public key, URL-safe base64 (- and _, no =) — what the identity is, used as it is as a path
-    /// segment, a URL part or a file name. A key in the standard alphabet reads in that form.</summary>
+    /// segment, a URL part or a file name. A key in the standard alphabet reads in that form. Set at birth only: it is
+    /// what the identity is.</summary>
     [LlmBuilder, Out, Store] public string PublicKey
     {
         get => _publicKey;
-        set => _publicKey = value.Replace('+', '-').Replace('/', '_').TrimEnd('=');
+        init => _publicKey = value.Replace('+', '-').Replace('/', '_').TrimEnd('=');
     }
     private string _publicKey = "";
 
@@ -62,11 +64,21 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         global::app.actor.context.@this context)
     {
         if (Create(item, Type) is not { } identity) return new(global::app.data.Comparison.Incomparable);
-        var c = string.CompareOrdinal(PublicKey, identity.PublicKey);
-        return new(c < 0 ? global::app.data.Comparison.Less
-            : c > 0 ? global::app.data.Comparison.Greater
-            : global::app.data.Comparison.Equal);
+        if (Equals(identity)) return new(global::app.data.Comparison.Equal);
+        var order = string.CompareOrdinal(PublicKey, identity.PublicKey);
+        // two with no key are not the same identity, and neither comes first
+        return new(order < 0 ? global::app.data.Comparison.Less
+            : order > 0 ? global::app.data.Comparison.Greater
+            : global::app.data.Comparison.NotEqual);
     }
+
+    /// <summary>Two identities are the same when their keys are, exactly; one with no key is the same as none.</summary>
+    public bool Equals(Identity? other)
+        => other is not null && PublicKey.Length > 0 && string.Equals(PublicKey, other.PublicKey, System.StringComparison.Ordinal);
+    public override bool Equals(object? obj) => Equals(obj as Identity);
+    public override int GetHashCode() => PublicKey.GetHashCode(System.StringComparison.Ordinal);
+    public static bool operator ==(Identity? a, Identity? b) => a is null ? b is null : a.Equals(b);
+    public static bool operator !=(Identity? a, Identity? b) => !(a == b);
 
     /// <summary>An identity as <paramref name="raw"/> holds it: an identity itself, or a text read as its public key;
     /// null for anything else.</summary>

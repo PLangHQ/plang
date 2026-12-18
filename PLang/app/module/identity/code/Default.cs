@@ -46,20 +46,14 @@ public sealed class Default : IIdentity
 
         var first = await action.Default.ToBooleanAsync();
         var provider = action.Provider == null ? null : (await action.Provider.Value())?.Clr<string>();
-        // the identities as they are now, inside the change: a create made meanwhile is in them, never written over
-        return await Change(async () =>
+        return await Change(context, async next =>
         {
-            var (now, nowErr) = await Setting(context);
-            if (nowErr != null) return context.Error<Identity>(nowErr);
-            if (now!.Get(name) != null) return context.Error<Identity>(now.Duplicate(name));
-
+            // a name taken meanwhile is refused before a key is made
+            if (next.Get(name) != null) return context.Error<Identity>(next.Duplicate(name));
             var made = await Make(context, name, provider);
             if (await made.Value() is not { } identity) return made;
             // a new default goes first, in the same write: the store never holds a moment with another first
-            var next = (global::app.module.identity.setting.@this)now.Copy();
             if (next.Add(identity, first) is { } error) return context.Error<Identity>(error);
-            var saved = await context.App.actor.list.System.Setting.Save(next);
-            if (!saved.Success) return data.@this<Identity>.From(saved);
             return context.Ok<Identity>(identity);
         });
     }
@@ -74,24 +68,17 @@ public sealed class Default : IIdentity
 
         if (setting!.Get(name) is not { } identity) return context.Error<Identity>(setting.Missing(name));
         if (setting.IsArchived(identity)) return context.Ok<Identity>(identity);
-        // asked of a copy first, so a refused archive asks no consent
-        if (((global::app.module.identity.setting.@this)setting.Copy()).Archive(identity, force) is { } refusal)
-            return context.Error<Identity>(refusal);
+        // a refused archive asks no consent
+        if (setting.Objection(identity, force) is { } objection) return context.Error<Identity>(objection);
         if (await Consent(context, $"archive the identity '{identity.Name}'", identity.Name) is { } refused)
             return data.@this<Identity>.From(refused);
 
-        return await Change(async () =>
+        return await Change(context, next =>
         {
-            var (now, nowErr) = await Setting(context);
-            if (nowErr != null) return context.Error<Identity>(nowErr);
-            var next = (global::app.module.identity.setting.@this)now!.Copy();
-            if (next.Get(name) is not { } identity) return context.Error<Identity>(next.Missing(name));
-            if (next.IsArchived(identity)) return context.Ok<Identity>(identity);
+            if (next.IsArchived(identity)) return Task.FromResult(context.Ok<Identity>(identity));
             // asked again as the identities are now: one made the default meanwhile is archived only by force
-            if (next.Archive(identity, force) is { } error) return context.Error<Identity>(error);
-            var saved = await context.App.actor.list.System.Setting.Save(next);
-            if (!saved.Success) return data.@this<Identity>.From(saved);
-            return context.Ok<Identity>(identity);
+            if (next.Archive(identity, force) is { } error) return Task.FromResult(context.Error<Identity>(error));
+            return Task.FromResult(context.Ok<Identity>(identity));
         });
     }
 
@@ -107,17 +94,11 @@ public sealed class Default : IIdentity
         if (await Consent(context, $"unarchive the identity '{identity.Name}'", identity.Name) is { } refused)
             return data.@this<Identity>.From(refused);
 
-        return await Change(async () =>
+        return await Change(context, next =>
         {
-            var (now, nowErr) = await Setting(context);
-            if (nowErr != null) return context.Error<Identity>(nowErr);
-            var next = (global::app.module.identity.setting.@this)now!.Copy();
-            if (next.Get(name) is not { } identity) return context.Error<Identity>(next.Missing(name));
-            if (!next.IsArchived(identity)) return context.Ok<Identity>(identity);
-            if (next.Unarchive(identity) is { } error) return context.Error<Identity>(error);
-            var saved = await context.App.actor.list.System.Setting.Save(next);
-            if (!saved.Success) return data.@this<Identity>.From(saved);
-            return context.Ok<Identity>(identity);
+            if (next.IsInUse(identity)) return Task.FromResult(context.Ok<Identity>(identity));
+            if (next.Unarchive(identity) is { } error) return Task.FromResult(context.Error<Identity>(error));
+            return Task.FromResult(context.Ok<Identity>(identity));
         });
     }
 
@@ -135,18 +116,13 @@ public sealed class Default : IIdentity
         if (await Consent(context, $"make the identity '{identity.Name}' the app's default", identity.Name) is { } refused)
             return data.@this<Identity>.From(refused);
 
-        return await Change(async () =>
+        return await Change(context, next =>
         {
-            var (now, nowErr) = await Setting(context);
-            if (nowErr != null) return context.Error<Identity>(nowErr);
-            var next = (global::app.module.identity.setting.@this)now!.Copy();
-            if (next.Get(name) is not { } identity) return context.Error<Identity>(next.Missing(name));
-            if (next.IsArchived(identity)) return context.Error<Identity>(archived);
+            if (next.IsArchived(identity)) return Task.FromResult(context.Error<Identity>(archived));
+            if (!next.IsInUse(identity)) return Task.FromResult(context.Error<Identity>(next.Missing(name)));
             // the first moves in one write: the store never holds a moment with another first
             next.Default = identity;
-            var saved = await context.App.actor.list.System.Setting.Save(next);
-            if (!saved.Success) return data.@this<Identity>.From(saved);
-            return context.Ok<Identity>(identity);
+            return Task.FromResult(context.Ok<Identity>(next.Default!));
         });
     }
 
@@ -167,16 +143,10 @@ public sealed class Default : IIdentity
 
         // one row holds every identity, so the rename is one write, of the identities as they are now: a change made
         // meanwhile is kept
-        return await Change(async () =>
+        return await Change(context, next =>
         {
-            var (now, nowErr) = await Setting(context);
-            if (nowErr != null) return context.Error<Identity>(nowErr);
-            var next = (global::app.module.identity.setting.@this)now!.Copy();
-            if (next.Get(name) is not { } identity) return context.Error<Identity>(next.Missing(name));
-            if (next.Rename(identity, newName) is { } error) return context.Error<Identity>(error);
-            var saved = await context.App.actor.list.System.Setting.Save(next);
-            if (!saved.Success) return data.@this<Identity>.From(saved);
-            return context.Ok<Identity>(next.Get(newName)!);
+            if (next.Rename(identity, newName) is { } error) return Task.FromResult(context.Error<Identity>(error));
+            return Task.FromResult(context.Ok<Identity>(next.Get(newName)!));
         });
     }
 
@@ -206,19 +176,13 @@ public sealed class Default : IIdentity
 
         // the default is made once: of two first asks at once, the second waits, finds what the first made, and
         // answers it — never a second identity, which would leave what the first one signed verifying against none
-        return await Change(async () =>
+        return await Change(asker, async next =>
         {
-            var (now, err) = await Setting(context);
-            if (err != null) return asker.Error<Identity>(err);
-            if (now!.Default is { } identity) return asker.Ok<Identity>(identity);
-
+            if (next.Default is { } identity) return asker.Ok<Identity>(identity);
             var made = await Make(context, "default");
             if (await made.Value() is not { } first) return asker.Error<Identity>(made.Error!);
             // nothing is in memory before the store holds it: not saved, the save's error is the answer, whole
-            var next = (global::app.module.identity.setting.@this)now.Copy();
             if (next.Add(first, true) is { } error) return asker.Error<Identity>(error);
-            var saved = await context.App.actor.list.System.Setting.Save(next);
-            if (!saved.Success) return asker.Error<Identity>(saved.Error!);
             return asker.Ok<Identity>(first);
         });
     }
@@ -275,19 +239,41 @@ public sealed class Default : IIdentity
     // default (and make it) — inside the same flow it goes on at once, never waiting on the change it is part of.
     private readonly AsyncLocal<bool> _inside = new();
 
-    // change, one at a time: waits its turn, unless this flow already holds it. What runs inside a change in the same
+    // One change of the app's identities: the setting as it is now, a copy of it the change makes on itself, and the copy
+    // saved; its answer, in context, is the change's. A change that fails, or one that leaves the copy as it was (both
+    // lists the served ones: a change makes new lists, never changes one), saves nothing. A failed save answers
+    // its error whole.
+    // One at a time: a change waits its turn, unless this flow already holds it. What runs inside a change in the same
     // flow goes through the gate unheld — so a key or signing provider, called from inside a change, must not start
     // identity changes in parallel there: they would all be inside, none waiting on another.
-    private async Task<T> Change<T>(Func<Task<T>> change)
+    private async Task<data.@this<Identity>> Change(global::app.actor.context.@this context,
+        Func<setting.@this, Task<data.@this<Identity>>> change)
     {
-        if (_inside.Value) return await change();
-        await _make.WaitAsync();
-        _inside.Value = true;
-        try { return await change(); }
+        var gate = !_inside.Value;
+        if (gate)
+        {
+            await _make.WaitAsync();
+            _inside.Value = true;
+        }
+        try
+        {
+            var (now, err) = await Setting(context);
+            if (err != null) return context.Error<Identity>(err);
+            var next = (setting.@this)now!.Copy();
+            var answer = await change(next);
+            if (!answer.Success) return answer;
+            if (ReferenceEquals(next.Identity, now.Identity) && ReferenceEquals(next.Archived, now.Archived)) return answer;
+            var saved = await context.App.actor.list.System.Setting.Save(next);
+            if (!saved.Success) return context.Error<Identity>(saved.Error!);
+            return answer;
+        }
         finally
         {
-            _inside.Value = false;
-            _make.Release();
+            if (gate)
+            {
+                _inside.Value = false;
+                _make.Release();
+            }
         }
     }
 }
