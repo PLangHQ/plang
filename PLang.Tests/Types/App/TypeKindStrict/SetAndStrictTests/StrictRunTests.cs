@@ -93,6 +93,30 @@ public class StrictRunTests
         await Assert.That((await (await stored.Get("a")).Value())?.ToString()).IsEqualTo("1");
     }
 
+    // a signed dict set as a strict dict is unchanged, so it keeps the signature that covers it, and that still verifies
+    [Test] public async Task Run_StrictDictWithASignedDict_KeepsItsSignature()
+    {
+        var context = _app.actor.list.User.Context;
+        await context.Variable.Set("cfg", new global::app.type.item.dict.@this(_app.type.list[typeof(global::app.type.item.dict.@this)])
+            .Set("a", global::app.type.item.@this.Create(1L, context)));
+        var signed = await (await context.Action("signing.sign(Data=%cfg%)")).Start(context);
+        await signed.IsSuccess();
+        await context.Variable.Set("cfg", signed);
+        var action = global::PLang.Tests.Shared.Make.Action(context, "variable", "set",
+            global::PLang.Tests.Shared.Make.Param(context, "Name", "%x%", "variable"),
+            ("value", "%cfg%"),
+            ("type", new global::app.type.@this("dict", null, true)));
+
+        await (await action.Start(context)).IsSuccess();
+
+        var stored = await context.Variable.Get("x");
+        await Assert.That(stored!.Signature).IsNotNull();
+        await Assert.That(ReferenceEquals(stored.Signature, signed.Signature)).IsTrue();
+        var verified = await (await context.Action("signing.verify(Data=%x%)")).Start(context);
+        await verified.IsSuccess();
+        await Assert.That(await verified.ToBooleanAsync()).IsTrue();
+    }
+
     [Test] public async Task Run_NotStrict_StampsKindFromBuildHook_NoValidation()
     {
         // A reference fundamental (`as image`, no kind) parses its kind from the
