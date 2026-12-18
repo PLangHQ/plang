@@ -51,6 +51,13 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
     /// in the place of the one under. The rows as they are while no list holds a layer.</summary>
     internal IEnumerable<global::app.type.@this> Types => Layered ? Resolved() : Items();
 
+    /// <summary>The types as a program lists them (<c>%!app.type.list%</c>): each as this list answers its name, so a
+    /// type this app holds a layer of is its layer — what <c>app.type["text"]</c> answers.</summary>
+    public override IEnumerable<global::app.data.@this> Items(global::app.actor.context.@this context)
+    {
+        foreach (var type in Types) yield return Element(type, context);
+    }
+
     // The rows, each through the name it goes by here.
     private IEnumerable<global::app.type.@this> Resolved()
     {

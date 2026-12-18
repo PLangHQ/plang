@@ -54,6 +54,34 @@ public class LayerTests
         await Assert.That(variable.Count).IsEqualTo(actions);
     }
 
+    // what a program reads when it lists the app's types or modules (%!app.type.list%, %!app.module.list%)
+    private static async Task<List<object?>> Listed(global::app.type.item.list.@this list, global::app.@this app)
+    {
+        var listed = new List<object?>();
+        foreach (var row in list.Items(app.actor.list.System.Context)) listed.Add(await row.Value());
+        return listed;
+    }
+
+    [Test]
+    public async Task ASubAppsLists_ShowItsLayers_ItsMakersTheShared()
+    {
+        await using var maker = Root();
+        await using var sub = Sub(maker, "sub");
+        Load(sub);
+
+        var types = (await Listed(sub.type.list, sub)).OfType<global::app.type.@this>().Where(t => t.Name == "text").ToList();
+        await Assert.That(types.Count).IsEqualTo(1);
+        await Assert.That(types[0].kind["webpx"]).IsNotNull();
+        var modules = (await Listed(sub.module.list, sub)).OfType<global::app.module.@this>().Where(m => m.Name == "variable").ToList();
+        await Assert.That(modules.Count).IsEqualTo(1);
+        await Assert.That(modules[0]["probe"]).IsNotNull();
+
+        var shared = (await Listed(maker.type.list, maker)).OfType<global::app.type.@this>().Single(t => t.Name == "text");
+        await Assert.That(shared.kind["webpx"]).IsNull();
+        var module = (await Listed(maker.module.list, maker)).OfType<global::app.module.@this>().Single(m => m.Name == "variable");
+        await Assert.That(module["probe"]).IsNull();
+    }
+
     [Test]
     public async Task ALayeredType_IsWalkedOnce()
     {

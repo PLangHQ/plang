@@ -1955,7 +1955,6 @@ class app.type.item.list.this : app.type.item.this, app.type.item.ICreate<app.ty
   Flatten(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this>
   Group(app.type.item.text.this key, System.Func<app.type.item.list.this, System.Threading.Tasks.Task<app.data.this>> each, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this>
   Index(app.data.this needle) : System.Threading.Tasks.ValueTask<app.type.item.number.this>
-  Items(app.actor.context.this context) : System.Collections.Generic.IEnumerable<app.data.this>
   Join(app.type.item.separator.this separator, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this>
   Last(app.actor.context.this context) : app.data.this [LlmBuilder]
   Random(app.actor.context.this context) : app.data.this [LlmBuilder]
@@ -1996,6 +1995,7 @@ class app.type.item.list.this : app.type.item.this, app.type.item.ICreate<app.ty
   static Create(System.Object value) : app.type.item.list.this
   static Create(System.Object value, app.type.this type, app.data.this data) : app.type.item.list.this
   virtual All(app.actor.context.this context, app.type.item.dict.this setting = …) : System.Threading.Tasks.ValueTask<app.type.item.list.this> [LlmBuilder]
+  virtual Items(app.actor.context.this context) : System.Collections.Generic.IEnumerable<app.data.this>
   virtual Remove(System.Object value, app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
 
 class app.type.item.list.this<T> : app.type.item.list.this, app.type.item.ICreate<app.type.item.list.this<T>>
@@ -3209,6 +3209,7 @@ class app.type.list.this : app.type.item.list.this<app.type.this>
   Reader : app.type.reader.this { get; }
   Reserved : System.Collections.Generic.IReadOnlySet<System.String> { get; }
   Sealed : System.Collections.Generic.IReadOnlySet<System.String> { get; }
+  override Items(app.actor.context.this context) : System.Collections.Generic.IEnumerable<app.data.this>
   protected override Admit(System.Object slot) : System.Void
   protected override Admit(app.type.item.list.this other) : System.Void
   protected override Type : app.type.this { get; }

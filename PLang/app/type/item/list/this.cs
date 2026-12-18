@@ -303,8 +303,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// <summary>The items in order, one pass, each handed out as the caller reaches it — a raw
     /// slot as a new Data born with <paramref name="context"/>, a stored Data by reference. Nothing
     /// is built up front. A chunk yields its list's items; any other row is one item, whatever its
-    /// value.</summary>
-    public IEnumerable<Data> Items(actor.context.@this context)
+    /// value. A list that answers a row by another's name (an app's types, its modules) hands out that answer.</summary>
+    public virtual IEnumerable<Data> Items(actor.context.@this context)
     {
         var rows = Now;
         for (int r = 0; r < rows.Length; r++)

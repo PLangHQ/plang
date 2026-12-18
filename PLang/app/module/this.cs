@@ -76,7 +76,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     {
         Name = "";
         _app = app;
-        _modules = new global::app.type.item.list.@this<@this>(app.type.list[typeof(global::app.type.item.list.@this<@this>)]);
+        _modules = new layer(this, app.type.list[typeof(global::app.type.item.list.@this<@this>)]);
         _modules.Add(under._modules!);
         _under = under;
         _registering = new object();
@@ -148,6 +148,16 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         {
             foreach (var module in list.Items())
                 yield return Named(module.Name) ?? module;
+        }
+    }
+
+    // An app's module list as a program lists it (%!app.module.list%): its rows, each as its registry answers the name,
+    // so a module the app holds a layer of is its layer.
+    private sealed class layer(@this registry, global::app.type.@this type) : global::app.type.item.list.@this<@this>(type)
+    {
+        public override IEnumerable<global::app.data.@this> Items(global::app.actor.context.@this context)
+        {
+            foreach (var module in registry.Modules) yield return Element(module, context);
         }
     }
 
