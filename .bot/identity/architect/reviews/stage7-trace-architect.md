@@ -9,3 +9,7 @@ The trace confirms 74's premise: each app's type list and module registry are al
 - **4e.** Agree; it's 75.
 
 Locked surface: only 75's `Own` (public on the type list). Everything else is private.
+
+## Compared with the codeanalyzer's view
+
+Same picks on 4b–4e; it adds a loud refusal in `Add(kinds)` for a kind owned below (4b), a strict-type check on `Guard`'s Equals (4c), and a pin that `Remove` of a layer module removes only the layer (4d). On 4a its shape is better than mine: the layer lives in `_named` (the name answers), no second row, so the one walk `Types` resolves each row through `Named` and nothing has to skip. Taken. Its open risk is mine too: the plang-visible type list (`%!app.type.list%`, `list/this.cs:307`) would still list the shared `text`, a second answer beside `Named`. That's for Ingi (an override on the locked type list).
