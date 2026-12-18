@@ -78,3 +78,62 @@ return await resolved.Value(data);                                           // 
 ```
 
 A change to `data`'s surface (locked): Ingi's. The same two risks as its pick; the probe first.
+
+## `Value(asker)` probed (the codeanalyzer): works, with one line more
+
+88's test green, `JsonParseContextTests` green, the sweep green but the surface golden (`Value` gains a parameter). One hole: what a read brings (a signed file's signature, `content/this.cs:102` `data.Carry(read)`) lands on the asker, not the variable; no test covered it. The holder takes it on a success: `Carry(use)` (`data/this.cs:90`). Its pick: `Value(asker)` + that line, over `Keep`. Mine too. To Ingi: the parameter on `data.Value` (locked).
+
+## Ingi: "objects are responsible for themselves, so there shouldn't be any data as parameter"
+
+`Value(asker)` refused. The same shape is one level down: an item takes `data` (`item/this.cs:141`) and writes its failure on it (`:134-139`, "the blessed surface of data here is Fail alone"). The idea: an item answers its failure (an error is an item), `data.Value()` keeps only a success. Ingi: "feels cleaner, but I feel like there was a reason error wasn't on item". The written reason: couriers read success and error state without opening the package (`object_pattern_formal.md:189`); errors stay in Data (`type-system.md:154`).
+
+The digging, counted (grep, 18 Dec):
+- 13 item types override `Value(data)`. 12 of them read `data.Context`: an item is shared by every run (a source in a `.pr`), so it can't hold a context, and the asker's comes in with `data`. Without `data` the item still needs the context passed.
+- About 19 `data.Fail` sites in those 13 (source 5, content 3, image 3, text 2, note, directory, dict, list, variable 1 each); `content` alone also `Carry`s.
+- About 97 places check `Success`/`Error` within three lines after a `.Value()`, out of about 408 `.Value()` calls; and the generator's slot guards check `Success` after resolving (`Emission/Property/Data/this.cs:155,183,213,238`, `Emission/Action/this.cs:203`).
+- 88's bug itself is narrow: only the variable lookup (three copies, plus Fluid's `Memory`) asks the shared stored Data.
+
+## 94 traced: the codeanalyzer's shape, compared with mine
+
+**Mine (before its reply):** the same crux. If `data.Value()` stamps `this`, the variable's own Data is stamped, so the failure must ride the answer and the callers that check `Success` after `.Value()` must read the answer. I counted about 97 and the generator's guards.
+
+**Its shape:** the item door answers its failure (an error is an item) and takes the asker's context, not a Data; `data.Value()` keeps only a success and stamps nothing; the typed ask (`Value<T>`, `data/this.cs:605-607`) is the use and stamps its own slot. The three lookups stay as they are. Its corrections to my count: the generator's guards check a slot at its birth (`__Copy`/`As<T>` declines), before anything is opened, so they don't change; typed `Data<T>.Value()` callers read the slot the typed ask stamps, so they don't change. A floor of about 45 untyped callers, plus some plain-`Data` slots. The ICreate creators (60+ `data.Fail` sites) stamp a per-run slot, never a stored one: out of scope. Carry (`content/this.cs:102`) doesn't fit "an item or an error": it would take the item door answering a Data.
+
+**Its doubts, which I share:** (1) an error item reaching a caller that forgets to check rides on as a value; making `error`'s own doors loud would show it. (2) `Value<T>()` on a stored Data (C# only) still stamps it. (4) a Data born failed answers its error from `Value()`.
+
+**Mine, added:** `answer is error` inside `data.Value()` and the typed ask is a type check (pattern 12); if the item door answers a Data (its Carry fix), `answer.Success` says it without one.
+
+## 94 trial (the codeanalyzer, run 4, loud doors on)
+
+88's pins green: `AFailedUseTests`, `JsonParseContextTests`, the signed-file Carry test (Carry needs one line once the item door answers a Data). The cost: 65 reds, `plang --test` aborted by the loud doors. By cause: about 30 read a failure off `Success` after an untyped `.Value()` (http module readers, path/url reads, variable-read handlers); about 16 lost the error's key, probably the loud doors' noise; 13 pages and goldens read an absent teaching file's failure by `Success`; 6 null dereferences; a few unset-variable reads. Its read: about 35 tests and 25 callers depend on the stamp, and no third way exists besides "callers change" or "the hop asks without stamping" (refused). A second run without the loud doors to get the real count, and `plang --test` to finish.
+
+## 94 trial, run 5 (no loud doors)
+
+63 C# reds (Modules 10 with the baseline, Types 10, Wire 6, Data 5, Generator 1, Runtime 31); `plang --test` 306 of 324 pass, 17 fail. `AFailedUseTests` red: `output.write` writes the error item as a value and succeeds. About 25 reds come from `Rendered()`/`Missed()` (`data/this.cs:160-185`), which read `asked.Error` after `Value()`; about 15 are couriers that write a failure as a value (`output.write`, url/path reads, Wire builder requests). The trial took the error off `data`, so a courier can't see a failure without opening it.
+
+## Ingi, after run 5
+
+- "data must contain error, but wasn't the test about if item could contain error message": the trial was meant to test the item holding its error, not taking it off `data`. Run 5 did both.
+- "data does not define the variable, so reading missing file, shouldn't define %doc% as initialized=true". Today it doesn't: a missing file fails at the read (`path/file/this.Operations.cs:53-54`), `%doc%` stays unset. My example to him was wrong. 88 is the file there at the read, gone at the first use, back before the second; today the second use fails because the first use's failure was stamped on `%doc%`'s own Data (`source.cs:182` asks `resolved.Value()`, the item fails `resolved`).
+
+## The trace with Ingi: what `%doc%` holds
+
+- After `read late.txt into %doc%`: a `file` item, a reference with nothing read (`path/file/this.Operations.cs:59-60`, `file/this.cs:4-5`). The `source` is `write out`'s slot, `%doc%` as written.
+- First `write out %doc%`: text's Encode asks the slot (`text/this.cs:57`); the source asks `%doc%`'s own Data (`source.cs:182`, memory `Get` hands back the stored Data, `variable/list/this.cs:322`); the file's read fails, it marks `%doc%`'s Data and answers `null` (`content/this.cs:93`); `%doc%`'s Data keeps the `null` in place of the file (`data/this.cs:371-372`).
+- Second write: `%doc%` is `null` with the error; nothing is left to read. The root: a failure's empty answer replaced the value.
+
+**Probe (codeanalyzer), `:93` answers `this`:** 88 green; Runtime, Types, Data 0 reds. Modules 6 (one baseline) and Wire 3: an absent teaching file now looks present. The error stays stamped on `%doc%` after the second read succeeds; the test passes only because text is written straight out (`text/this.cs:59-60`).
+
+**The teaching-file reds:** `{% if m.Examples %}` asks `Fluid.cs:277-283`; the read of the absent file fails NotFound, is not thrown (`:281`), and its `null` answer was the nil. Ingi: "it should count on 404 for file not being there".
+
+Decision 95. Probe v2 sent: run 1 `:93` + `Carry` clears the error (and %doc% says success after), run 2 adds `:95`/`:100`, run 3 adds the three Fluid readers answering nil on a 404.
+
+## Probe v2 and v3 (the codeanalyzer)
+
+- **v2, run 1** (`content:93` answers `this`, `Carry` clears, `%doc%` says success after): 88 green; the same 9 reds as before (8 absent teaching file + the baseline).
+- **v2, run 2** (+ `:95`, `:100`): the same 9.
+- **v2, run 3** (+ the three Fluid readers answer nil on a 404): only the baseline red (`ATeachingFileThatCantBeRead…`: the container runs as root, so a 000 chmod doesn't stop the read; environment only).
+- **Its guard trace, matching mine:** `Fluid.cs:277-283`; the absent file's read fails NotFound at `content/this.cs:93`; `:281` only decides throw-or-not; the nil was the `null` answer; a file item answers `IsTruthy()` true (`item/this.cs:630`), and a content item is not a path, so it has no existence truthiness.
+- **v3, one door** (`data/this.cs:371` keeps only on `Success`, `Carry` clears, Fluid 404 → nil, content untouched): C# sweep only the baseline red; `plang --test` 324 / 323 pass / 0 fail / 1 skipped, as the baseline. The rule sits where every read passes, once; no item changes.
+
+Decision 95 updated to v3's shape.

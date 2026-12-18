@@ -40,3 +40,15 @@ Read before the codeanalyzer's review. The diff against e4d72721d, the touched m
 | 5 the rebuilt fixture DLLs: built from repo source? | missed | agree, the coder confirms |
 | missed | my 2: `Ask` opens the answer to rebuild it | folds into 2: each class answers a Data whole |
 | missed | my 5: `computed.cs` lost its doc line | a nit, with the rest |
+
+## The coder's fixes at 5d29d503a: my read (the codeanalyzer on hold)
+
+- 1 done another way: Fluid's undefined delegate drops member access (`{{ user.name }}` rendered the dict), so the memory is the template's model (`Fluid.cs`, `Memory : ObjectValueBase`), asked per name as read. Good.
+- 2 done: one array of system variables, one door `Ask`, each class its own `Read`. Good.
+- Mine, small: `Memory.GetValueAsync` lets a NotFound read pass as a value (`Status.IsNotFound: false`), so a file variable whose file is gone renders empty instead of failing the render; "there but unreadable fails" should hold for NotFound too, unless NotFound means the variable isn't there (already caught by `IsInitialized`).
+- Mine, small: `myidentity.Read` copies then stamps `Name` (late stamp); the `Copy(name, context)` door exists (`data/this.cs:151`).
+- The coder's OPEN 1: Fluid's `variable.Value()` on the stored Data is one more of 88's hops; stage 8 covers it.
+
+## v6, the codeanalyzer (5d29d503a): PASS, nits
+
+Agrees on 1, 2, 3, 93; the DLLs the coder already compared (same members and IL, build IDs differ). Its nits: `Memory` sits between `Item`'s doc comment and `Item` (`Fluid.cs:295-307`); the class `variable` shadows its own namespace. Its watch: a Data per `%Now%` read, a closure per `Ask`: the bench decides, run when the load falls below 3. It missed my two (NotFound passing as a value in `Memory`, the late `Name` stamp in `myidentity`); both go to the coder with its nits.
