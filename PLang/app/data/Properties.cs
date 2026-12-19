@@ -53,9 +53,9 @@ public sealed class Properties : IEnumerable<KeyValuePair<string, object?>>
 
     /// <summary>Reads the bag off the reader — its own <c>"properties": {…}</c> object. Values are
     /// EAGERLY parsed: they are small metadata leaves, so a lazy source buys nothing; a %ref% in a
-    /// value is handled by the async read door (<see cref="Value"/>). A scalar is read as it is; an
-    /// object or array was written by the dict or list itself (its entries self-describing), so it
-    /// reads back through that type's own reader.</summary>
+    /// value is handled by the async read door (<see cref="Value"/>). A scalar is read as it is; a value
+    /// written as its own layer (<c>@schema</c> first, its type named) reads back as itself, through its
+    /// type; any other object or array reads as a dict or a list.</summary>
     public static Properties Read(ref global::app.type.item.kind.json.Reader reader, global::app.type.reader.ReadContext ctx)
     {
         var props = new Properties();
@@ -63,6 +63,18 @@ public sealed class Properties : IEnumerable<KeyValuePair<string, object?>>
         reader.BeginObject();
         while (reader.NextName(out var key))
         {
+            // a value written as its own layer names its schema first (a dict never holds that key: '@schema' is
+            // reserved), and reads back as itself, through its type; any other object is a dict, as written
+            if (reader.Peek() == global::app.type.format.TokenKind.Object)
+            {
+                var probe = reader;
+                if (probe.NextName(out var first) && first == global::app.data.@this.WireSchema)
+                {
+                    // held as the Data it was written as: its value materializes on its first read (Value)
+                    props._items[key] = global::app.data.schema.@this.Instance.Reader(probe.String()).Read(ref reader, ctx);
+                    continue;
+                }
+            }
             props[key] = reader.Peek() switch
             {
                 global::app.type.format.TokenKind.Null => null,

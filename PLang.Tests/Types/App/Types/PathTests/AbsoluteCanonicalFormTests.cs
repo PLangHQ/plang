@@ -87,28 +87,19 @@ public class AbsoluteCanonicalFormTests
         await Assert.That(p.Absolute).IsEqualTo("https://example.com/foo");
     }
 
-    // an access for the app's own identity on path, every verb
-    private static async Task<(global::app.module.access.type.access.@this access, global::app.module.identity.Identity identity)> Access(
-        global::app.actor.context.@this context, global::app.type.item.path.@this path)
-    {
-        var identity = (global::app.module.identity.Identity)(await (await context.App.actor.list.System.Identity(context)).Value())!;
-        var verbs = new System.Collections.Generic.HashSet<global::app.type.item.path.verb>(System.Enum.GetValues<global::app.type.item.path.verb>());
-        return (global::app.module.access.type.access.@this.Of(identity, path, verbs, false, context), identity);
-    }
-
-    [Test] public async Task Access_OnAFile_DoesNotCover_AUrl()
+    // what a path covers, as a permission on it covers it: a file never covers a url of the same name
+    [Test] public async Task APathOnAFile_DoesNotCover_AUrl()
     {
         var (_, context) = MakeApp();
-        var (access, identity) = await Access(context, FilePath.Resolve("/home/data.json", context));
+        var path = FilePath.Resolve("/home/data.json", context);
 
-        await Assert.That(await access.Allows(identity, context.Url("https://api.example.com/data.json"), global::app.type.item.path.verb.read, context)).IsFalse();
+        await Assert.That(path.Covers(context.Url("https://api.example.com/data.json"))).IsFalse();
     }
 
-    [Test] public async Task Access_GlobOnAHost_CoversAUrlUnderIt()
+    [Test] public async Task AGlobOnAHost_CoversAUrlUnderIt()
     {
         var (_, context) = MakeApp();
-        var (access, identity) = await Access(context, context.Url("https://api.example.com/*"));
 
-        await Assert.That(await access.Allows(identity, context.Url("https://api.example.com/users"), global::app.type.item.path.verb.read, context)).IsTrue();
+        await Assert.That(context.Url("https://api.example.com/*").Covers(context.Url("https://api.example.com/users"))).IsTrue();
     }
 }

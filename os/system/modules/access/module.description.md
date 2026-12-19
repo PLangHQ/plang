@@ -1,1 +1,0 @@
-Access to paths outside an app's own folder: give an app access to a path (signed by the app the path is in), and check whether this app has access to a path for a verb. Only a step whose work IS giving or checking access belongs here. Reading, writing or running a file is that file's action; the gate checks its access by itself.

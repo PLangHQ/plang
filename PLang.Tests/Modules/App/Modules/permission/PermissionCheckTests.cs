@@ -1,0 +1,355 @@
+using Verb = global::app.type.item.path.verb;
+using Path = global::app.type.item.path.@this;
+using Permission = global::app.module.permission.type.permission.@this;
+using Default = global::app.module.permission.code.Default;
+using Identity = global::app.module.identity.Identity;
+
+namespace PLang.Tests.App.Modules.permission;
+
+/// <summary>
+/// An app's permissions answer whether it may act on a path its kind's own rules don't allow: a path's Data carrying a
+/// permission (<c>%x!permission%</c>) for it (its identity) and the verb, signed by the app the path is in with its own
+/// signature, and not past its expiry. The app the path is in is the nearest app holding it, up to the root (126, 129).
+/// </summary>
+public class PermissionCheckTests
+{
+    private string _dir = null!;
+
+    [Before(Test)]
+    public void Setup()
+    {
+        _dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_permission_" + Guid.NewGuid().ToString("N")[..8]);
+        System.IO.Directory.CreateDirectory(_dir);
+    }
+
+    [After(Test)]
+    public void Cleanup()
+    {
+        try { System.IO.Directory.Delete(_dir, true); } catch { /* best effort */ }
+    }
+
+    private static async Task<Identity> IdentityOf(global::app.@this app)
+        => (Identity)(await (await app.actor.list.System.Identity(app.actor.list.System.Context)).Value())!;
+
+    // a place as the app's gate refuses it: born in the app's own view (//x outside it, /x inside)
+    private static Path Place(global::app.@this app, string absolute)
+        => new global::app.type.item.path.file.@this(absolute, app.type.list["path"].Kinded("file")).Relative(app.actor.list.System.Context);
+
+    // a path as a step's Path is: typed, resolved in the app
+    private static Path Resolved(global::app.@this app, string typed)
+        => Path.Resolve(typed, app.actor.list.System.Context);
+
+    // `give permission` run by the giver's System: the path's Data carrying the permission, signed with the giver's key
+    private static async Task<global::app.data.@this> Given(global::app.@this giver, Identity to, Path path, params string[] verbs)
+    {
+        var context = giver.actor.list.System.Context;
+        var given = new global::app.module.permission.give(context)
+        {
+            Identity = context.Ok(to),
+            Path = context.Ok(path),
+            Verbs = verbs.Length == 0 ? null
+                : new global::app.data.@this<global::app.type.item.list.@this>("", global::PLang.Tests.Shared.Make.List(verbs.ToList(), context), context: context),
+        };
+        return await new global::app.goal.step.action.composed.@this(given, context).Start(context);
+    }
+
+    // the permissions kept by the app, each its own row, through its permission provider
+    private static async Task Hold(global::app.@this app, params global::app.data.@this[] given)
+    {
+        foreach (var data in given) await app.Keep(data);
+    }
+
+    // the key a row is kept under, as the app's provider names it
+    private static string Key(global::app.@this app, Path path, Verb verb)
+        => ((Default)app.Code.Get<global::app.module.permission.code.IPermission>().Item1!).Key(path, verb, app.actor.list.System.Context);
+
+    // the row kept for verb on path, read from the app's store as a check reads it
+    private static async Task<global::app.data.@this> Row(global::app.@this app, Path path, Verb verb)
+        => await app.store.Get<Path>(path.Glob != null ? Default.Glob : Default.Exact, Key(app, path, verb));
+
+    // `check permission` run by the app's System, as the gate runs it
+    private static async Task<global::app.data.@this> Checked(global::app.@this app, Path path, Verb verb)
+    {
+        var context = app.actor.list.System.Context;
+        var check = new global::app.module.permission.check(context)
+        {
+            Path = context.Ok(path),
+            Verb = context.Ok(new global::app.type.item.choice.@this<Verb>(verb, app.type.list[typeof(global::app.type.item.choice.@this<Verb>)])),
+        };
+        return await new global::app.goal.step.action.composed.@this(check, context).Start(context);
+    }
+
+    // The given permission is the path's Data: its value the path as handed, its permission a property beside it, both
+    // under the giver's signature.
+    [Test]
+    public async Task AGivenPermission_IsThePathsData_CarryingItsPermission()
+    {
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        var context = app.actor.list.System.Context;
+        var given = await Given(app, await IdentityOf(app), Place(app, outside), "read", "write");
+        await given.IsSuccess();
+        await Assert.That(given.Signature).IsNotNull();
+        await Assert.That(((Path)(await given.Value())!).Equals(Place(app, outside))).IsTrue();
+        var permission = (Permission)(await given.Properties.Value("permission"))!;
+        await Assert.That(permission.Verbs.SetEquals([Verb.read, Verb.write])).IsTrue();
+        await Assert.That(await permission.Identity.Compare(await IdentityOf(app), context)).IsEqualTo(global::app.data.Comparison.Equal);
+    }
+
+    // A path no app under the root holds is the root's: a permission the root gave itself opens it, and it is still there
+    // when the root's permissions are read again from its store.
+    [Test]
+    public async Task APermissionTheRootGave_IsKeptAndChecked()
+    {
+        var folder = System.IO.Path.Combine(_dir, "app");
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        await using (var app = global::PLang.Tests.Root.App(folder))
+        {
+            await Hold(app, await Given(app, await IdentityOf(app), Place(app, outside), "read"));
+            await (await Checked(app, Place(app, outside), Verb.read)).IsSuccess();
+        }
+
+        await using var again = global::PLang.Tests.Root.App(folder);
+        await (await Checked(again, Place(again, outside), Verb.read)).IsSuccess();
+        var write = await Checked(again, Place(again, outside), Verb.write);
+        await Assert.That(write.Error?.Key).IsEqualTo("PermissionDenied");
+    }
+
+    // A permission whose path was changed after it was signed doesn't count, and doesn't fail the check: a glob beside it
+    // still opens the path — in the run, and read back from the store.
+    [Test]
+    public async Task APermissionWithAChangedPath_IsSkipped_TheRestStillCount()
+    {
+        var folder = System.IO.Path.Combine(_dir, "app");
+        var signed = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        var other = System.IO.Path.Combine(_dir, "outside", "b.txt");
+        await using (var app = global::PLang.Tests.Root.App(folder))
+        {
+            var me = await IdentityOf(app);
+            var given = await Given(app, me, Place(app, signed), "read");
+            var context = app.actor.list.System.Context;
+            var changed = context.Ok(Place(app, other));
+            changed.Properties["permission"] = await given.Properties.Value("permission");
+            await Hold(app, changed.Copy(given.Signature!));
+            await Assert.That((await Checked(app, Place(app, other), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
+
+            await Hold(app, await Given(app, me, Place(app, System.IO.Path.Combine(_dir, "outside", "*")), "read"));
+            await (await Checked(app, Place(app, other), Verb.read)).IsSuccess();
+        }
+
+        await using var again = global::PLang.Tests.Root.App(folder);
+        await Assert.That((await Row(again, Place(again, other), Verb.read)).Peek()).IsNotNull();
+        await (await Checked(again, Place(again, other), Verb.read)).IsSuccess();
+    }
+
+    // A permission given by an app the path isn't in doesn't count — signed honestly by it, or with its signer changed to
+    // the app the path is in.
+    [Test]
+    public async Task APermissionNotSignedByTheAppThePathIsIn_DoesntCount()
+    {
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var stranger = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "stranger"));
+        var me = await IdentityOf(app);
+        var honest = await Given(stranger, me, Place(stranger, outside), "read");
+        await honest.IsSuccess();
+        var by = honest.Signature!;
+        var claimed = new global::app.type.item.signature.@this(by.Type, by.Value, by.Algorithm, by.Nonce, by.Created, me,
+            by.Hash, by.Signature, contracts: by.Contracts);
+        var forged = honest.Copy(claimed);
+
+        await Hold(app, honest);
+        await Assert.That((await Checked(app, Place(app, outside), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
+        await Hold(app, forged);
+        await Assert.That((await Checked(app, Place(app, outside), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
+    }
+
+    // A permission another app sends is about its own places, signed honestly by it: kept as data, it never counts on
+    // ours, where that place is held by the app ours runs under (126).
+    [Test]
+    public async Task APermissionFromAnotherApp_ForItsOwnPlace_IsKeptAndNeverCountsOnOurs()
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        var theirs = System.IO.Path.Combine(_dir, "stranger");
+        await using var stranger = global::PLang.Tests.Root.App(theirs);
+        var given = await Given(stranger, await IdentityOf(app), Resolved(stranger, "/data/x.txt"), "read");
+        await given.IsSuccess();
+        var place = Place(app, System.IO.Path.Combine(theirs, "data", "x.txt"));
+        await Hold(app, given);
+
+        await Assert.That((await Row(app, place, Verb.read)).Peek()).IsNotNull();
+        await Assert.That((await Checked(app, place, Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
+    }
+
+    // A step's permission for a place outside its app (//etc) is signed by the wrong app: the place is the root's, which
+    // sits at the OS root, so it counts for nothing (129).
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task AStepsPermissionForEtc_CountsForNothing()
+    {
+        var folder = System.IO.Path.Combine(_dir, "sub");
+        System.IO.Directory.CreateDirectory(folder);
+        await using var app = global::PLang.Tests.Parent.App(folder).Testing();
+        var place = Resolved(app, "//etc/hostname");
+        await Assert.That(ReferenceEquals(app.App(place), app)).IsFalse();
+
+        await Hold(app, await Given(app, await IdentityOf(app), place, "read"));
+        await Assert.That((await Row(app, place, Verb.read)).Peek()).IsNotNull();
+        await Assert.That((await Checked(app, place, Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
+    }
+
+    // A permission held inside a value the right app signed (a snapshot's list) has no signature of its own: the
+    // enclosing signature isn't its, so it is never kept (the keeper doesn't sign it), and it counts for nothing.
+    [Test]
+    public async Task APermissionSignedOnlyByAnEnclosingSignature_CountsForNothing()
+    {
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        var context = app.actor.list.System.Context;
+        var given = await Given(app, await IdentityOf(app), Place(app, outside), "read");
+        var inner = context.Ok(Place(app, outside));
+        inner.Properties["permission"] = await given.Properties.Value("permission");
+        var snapshot = context.Ok(new global::app.type.item.list.@this([inner], app.type.list["list"]));
+        var signed = await new global::app.goal.step.action.composed.@this(
+            new global::app.module.signing.sign(context) { Data = snapshot }, context).Start(context);
+        await signed.IsSuccess();
+        await Assert.That(signed.Signature).IsNotNull();
+
+        var held = ((global::app.type.item.list.@this)(await signed.Value())!).Items(context).Single();
+        await Assert.That(held.Signature).IsNull();
+        var (provider, _) = app.Code.Get<global::app.module.permission.code.IPermission>();
+        var kept = await provider!.Keep(held.As<Path>(), context);
+        await Assert.That(kept.Error?.Key).IsEqualTo("PermissionUnsigned");
+        await Assert.That((await Row(app, Place(app, outside), Verb.read)).Peek()).IsTypeOf<global::app.type.item.@null.@this>();
+        await Assert.That((await Checked(app, Place(app, outside), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
+    }
+
+    // Keeping a row again keeps its giver's signature: read back from the store it is the giver's, held as stored (no
+    // window to run past), and it still opens its path.
+    [Test]
+    public async Task AResavedPermission_KeepsItsGiversSignature()
+    {
+        var folder = System.IO.Path.Combine(_dir, "app");
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        await using (var app = global::PLang.Tests.Root.App(folder))
+            await Hold(app, await Given(app, await IdentityOf(app), Place(app, outside), "read"));
+
+        await using (var again = global::PLang.Tests.Root.App(folder))
+            await Hold(again, await Row(again, Place(again, outside), Verb.read));
+
+        await using var third = global::PLang.Tests.Root.App(folder);
+        var context = third.actor.list.System.Context;
+        var row = await Row(third, Place(third, outside), Verb.read);
+        await Assert.That(row.Signature!.Origin.Value).IsEqualTo(global::app.type.item.signature.Origin.Stored);
+        await Assert.That(row.Signature.Expires).IsNull();
+        await Assert.That(await (await IdentityOf(third)).Compare(row.Signature.Identity, context)).IsEqualTo(global::app.data.Comparison.Equal);
+        // %x!permission% read back is the permission itself, not a dict of its fields
+        var permission = await row.Properties.Value("permission");
+        await Assert.That(permission).IsTypeOf<Permission>();
+        await Assert.That(((Permission)permission!).Verbs.SetEquals([Verb.read])).IsTrue();
+        await (await Checked(third, Place(third, outside), Verb.read)).IsSuccess();
+    }
+
+    // A glob permission read back from the store is the row as its giver signed it: it verifies, and it covers a path
+    // under it in the next run.
+    [Test]
+    public async Task AReloadedGlobPermission_VerifiesAndCounts()
+    {
+        var folder = System.IO.Path.Combine(_dir, "app");
+        var glob = System.IO.Path.Combine(_dir, "outside", "*");
+        await using (var app = global::PLang.Tests.Root.App(folder))
+            await Hold(app, await Given(app, await IdentityOf(app), Place(app, glob), "read"));
+
+        await using var again = global::PLang.Tests.Root.App(folder);
+        var context = again.actor.list.System.Context;
+        var row = (await (await again.store.GetAll<Path>(Default.Glob)).Value())!.Items(context).Single();
+        var verified = await new global::app.goal.step.action.composed.@this(new global::app.module.signing.verify(context) { Data = row }, context).Start(context);
+        await verified.IsSuccess();
+        await (await Checked(again, Place(again, System.IO.Path.Combine(_dir, "outside", "b.txt")), Verb.read)).IsSuccess();
+    }
+
+    // A permission's path is written as the path writes itself in the app that keeps it, and read back as a path: given,
+    // kept and reloaded, it is the same place, written the same way — on the disk (//), in the app (/), a glob of each.
+    [Test]
+    [Arguments("//etc/hostname", "//etc/hostname")]
+    [Arguments("//usr/bin/*", "//usr/bin/dash")]
+    [Arguments("/.data/data.sqlite", "/.data/data.sqlite")]
+    [Arguments("/own/*", "/own/x.txt")]
+    public async Task APermissionGivenKeptAndReloaded_IsTheSamePlace(string given, string covered)
+    {
+        var folder = System.IO.Path.Combine(_dir, "app");
+        await using (var app = global::PLang.Tests.Root.App(folder))
+            await Hold(app, await Given(app.App(Resolved(app, given)), await IdentityOf(app), Resolved(app, given), "read"));
+
+        await using var again = global::PLang.Tests.Root.App(folder);
+        var place = Resolved(again, given);
+        var path = (Path)(await (await Row(again, place, Verb.read)).Value())!;
+        await Assert.That(path.ToString()).IsEqualTo(given);
+        await Assert.That(path.Equals(place)).IsTrue();
+        await (await Checked(again, Resolved(again, covered), Verb.read)).IsSuccess();
+    }
+
+    // An app moved to another folder keeps its permission on its own stores' folder: the permission's path names /.data,
+    // never the folder the app was in.
+    [Test]
+    public async Task AMovedApp_KeepsItsPermissionOnItsOwnData()
+    {
+        var folder = System.IO.Path.Combine(_dir, "app");
+        await using (var app = global::PLang.Tests.Root.App(folder))
+            await Hold(app, await Given(app, await IdentityOf(app), Resolved(app, "/.data/data.sqlite"), "read"));
+
+        var moved = System.IO.Path.Combine(_dir, "moved");
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        System.IO.Directory.Move(folder, moved);
+        await using var again = global::PLang.Tests.Root.App(moved);
+        await (await Checked(again, Resolved(again, "/.data/data.sqlite"), Verb.read)).IsSuccess();
+        await Assert.That((await Checked(again, Resolved(again, "/.data/other.sqlite"), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
+    }
+
+    // The tests' root app sits at "/", so /usr/bin is under its root; its sub app reads /usr/bin as its own folder. The
+    // path the sub app's gate refused (born in its view: //usr/bin/*) is handed whole to the root, which signs it
+    // unchanged (124): the sub app's permission covers what it ran.
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task ARootAtTheFilesystemsRoot_GivesASubAppItsOsPrograms()
+    {
+        var folder = System.IO.Path.Combine(_dir, "sub");
+        System.IO.Directory.CreateDirectory(folder);
+        await using var app = global::PLang.Tests.Parent.App(folder).Testing();
+        var context = app.actor.list.System.Context;
+        var refused = Resolved(app, "//usr/bin/*");
+        await Assert.That(app.App(refused).filesystem.root.Absolute).IsEqualTo("/");
+
+        var given = await Given(app.App(refused), await IdentityOf(app), refused, "execute");
+        await Assert.That(((Path)(await given.Value())!).ToString()).IsEqualTo("//usr/bin/*");
+        await Hold(app, given);
+        await (await Checked(app, context.File("//usr/bin/env"), Verb.execute)).IsSuccess();
+    }
+
+    // A permission for read, then one for write, on the same path: each is kept under its own verb, and both count.
+    [Test]
+    public async Task ReadThenWrite_ForTheSamePath_BothCount()
+    {
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        var me = await IdentityOf(app);
+        await Hold(app, await Given(app, me, Place(app, outside), "read"));
+        await Hold(app, await Given(app, me, Place(app, outside), "write"));
+        await (await Checked(app, Place(app, outside), Verb.read)).IsSuccess();
+        await (await Checked(app, Place(app, outside), Verb.write)).IsSuccess();
+        await Assert.That((await Checked(app, Place(app, outside), Verb.delete)).Error?.Key).IsEqualTo("PermissionDenied");
+    }
+
+    // A stored permission has no window: past the signing setting's window it still verifies and still opens its path.
+    [Test]
+    public async Task AStoredPermission_PastTheSettingsWindow_StillCounts()
+    {
+        var folder = System.IO.Path.Combine(_dir, "app");
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        await using (var app = global::PLang.Tests.Root.App(folder))
+            await Hold(app, await Given(app, await IdentityOf(app), Place(app, outside), "read"));
+
+        await using var again = global::PLang.Tests.Root.App(folder);
+        (await again.actor.list.System.Context.Setting.Get<global::app.module.signing.setting.@this>()).Expiry = TimeSpan.FromMilliseconds(1);
+        await Task.Delay(20);
+        await (await Checked(again, Place(again, outside), Verb.read)).IsSuccess();
+    }
+}

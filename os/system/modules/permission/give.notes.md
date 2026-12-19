@@ -1,0 +1,4 @@
+- `Verbs` named none: read.
+- A path holding a wildcard (`*`, `?`) gives every path it matches; any other gives that path alone.
+- `Path` starting with `//` is a place on the disk; starting with `/` is under the app's folder. A permission counts only when the app the place is in signed it: one this app gives for a place outside its folder counts for nothing.
+- The answer is the path, its permission carried on it (`%x!permission%`), signed. Giving does not keep it anywhere.

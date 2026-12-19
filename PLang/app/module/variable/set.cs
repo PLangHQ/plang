@@ -290,23 +290,13 @@ public partial class Set : IContext, IScope, IKeep
                         "StrictKindMismatch", 400));
         }
 
-        CopyProperties(value, typedData);
+        // Properties carry per-Data result metadata (test.report's summaryFail, condition.if's branchIndex, etc.) that
+        // downstream %var!prop% navigation depends on: the forced-type value is a fresh Data, so they are carried onto
+        // it, each as its value (one read back as its own layer rides as a Data, opened here)
+        if (!ReferenceEquals(value, typedData) && value.HasProperties)
+            foreach (var p in value.Properties)
+                typedData.Properties[p.Key] = p.Value is data.@this property ? await property.Value() : p.Value;
         return await name.Set(typedData, Context);
-    }
-
-    /// <summary>
-    /// Properties carry per-Data result metadata (test.report's summaryFail, condition.if's
-    /// branchIndex, etc.) that downstream <c>%var.prop%</c> navigation depends on. The
-    /// forced-type path (<c>as</c> clause) builds a fresh Data<T> from the converted value;
-    /// without this copy, Properties + Signature would be dropped at that mint. The no-type
-    /// path shallow-clones and so carries them for free.
-    /// </summary>
-    private static void CopyProperties(data.@this source, data.@this target)
-    {
-        if (ReferenceEquals(source, target)) return;
-        if (!source.HasProperties) return;
-        foreach (var p in source.Properties)
-            target.Properties[p.Key] = p.Value;
     }
 
 

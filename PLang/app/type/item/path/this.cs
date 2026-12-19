@@ -174,6 +174,10 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
         : new Glob(Absolute, Scheme == "file" ? RootComparison : StringComparison.Ordinal);
     private Glob? _glob;
 
+    /// <summary>Whether this path covers <paramref name="other"/>: its glob matches it when it holds a wildcard, else it is
+    /// the same place.</summary>
+    internal bool Covers(@this other) => Glob is { } glob ? glob.Matches(other) : Equals(other);
+
     // Containment by comparison: the root's rule, or case-blind where a folder is held in any case (the stores'
     // folder, as a case-blind disk opens it).
     private protected bool IsUnder(@this root, StringComparison comparison) => root.Holds(Absolute, comparison);

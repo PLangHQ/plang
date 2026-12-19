@@ -1,29 +1,17 @@
-# Builder handoff — identity, stage 3
+# Builder handoff — identity, stage 9 (decisions 126, 129)
 
-## New module: `app`
-`PLang/app/module/start.cs`, class `start` directly in `app.module`. The registry names such an action module `app`.
-Teaching: `os/system/modules/app/`.
+The `access` module is now `permission`. The step texts moved with it, and each goal needs a rebuild; read the `.pr` after building.
 
-### `app.start`
-Starts the app in a folder: it is made as a sub app of the app running the step, given its settings, variables and
-modes, and its goal is run.
+## Goals to rebuild
+- `test/plan/identity/module/permission/CheckPermission.test.goal` (moved from `module/access/CheckAccess.test.goal`)
+  - `check permission to '//etc/hostname' for write, on error call Refused` → `permission.check(Path="//etc/hostname", Verb="write")`
+  - Its old `.build/checkaccess.test.pr` moved into the new folder with it; the rebuild writes `checkpermission.test.pr`. Remove the old one only if the builder leaves it orphaned.
+- `test/plan/identity/start.goal`: the step `call /plan/identity/module/permission/CheckPermission` (comments reworded).
 
-| parameter | type | meaning |
-|---|---|---|
-| Path | path, required | the app's folder |
-| Goal | text | the goal to run (Start when none) |
-| Setting | dict | setting paths → values (`channel.setting.format`) |
-| Variable | dict | the app's user's variables (`name="x"`) |
-| Mode | dict | `debug` / `test` / `build`, each true or false |
+## Actions (renamed module)
+- `permission.give(Identity, Path, Verbs?, Expires?)`: "give permission to %identity% to read /data/*". `Session` is gone.
+- `permission.check(Path, Verb)`: "check permission to write /data/report.csv".
 
-Natural language that should map to it:
-- `run app '/myapp'` → `app.start(Path="/myapp")`
-- `run app '/myapp', goal=Process, name="x"` → `app.start(Path="/myapp", Goal="Process", Variable={name: "x"})`
-- `start app %folder% in debug mode` → `app.start(Path=%folder%, Mode={debug: true})`
+Teaching: `os/system/modules/permission/*.md`. The decider fixture `pick_golden.json` is re-pinned.
 
-What to validate:
-- `run app …` picks `app.start`, not `goal.call` or `terminal.*`;
-- a named value after the goal is a row of `Variable`, never a `Setting`;
-- `Mode` only for the three words.
-
-The command line is this action: `plang Start name=x` reads into it.
+(The stage 3 handoff, for the `app` module, is in git history.)

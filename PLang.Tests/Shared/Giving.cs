@@ -3,20 +3,20 @@ using Verb = global::app.type.item.path.verb;
 namespace PLang.Tests;
 
 /// <summary>
-/// Access given to a test's app as production gives it: the path as the app's gate refused it, in the app's own view,
-/// handed to the app the path is in (its nearest app, up to the root, which
-/// holds what no app holds — a url, another folder) runs <c>give access</c> for the app's identity, signed by it, and the
-/// app keeps the access through its access provider, where the gate's <c>access.check</c> reads it.
+/// A permission given to a test's app as production gives it: the path as the app's gate refused it, in the app's own
+/// view, handed to the app the path is in (its nearest app, up to the root, which holds what no app holds — a url,
+/// another folder), which runs <c>give permission</c> for the app's identity, signed by it; the app keeps it through its
+/// permission provider, where the gate's <c>permission.check</c> reads it.
 /// </summary>
 public static class Giving
 {
-    /// <summary>Gives <paramref name="app"/> access to <paramref name="path"/> for <paramref name="verbs"/> (none: every
-    /// verb), and keeps it among the app's accesses.</summary>
+    /// <summary>Gives <paramref name="app"/> permission on <paramref name="path"/> for <paramref name="verbs"/> (none:
+    /// every verb), and keeps it among the app's permissions.</summary>
     public static async Task Give(this global::app.@this app, global::app.type.item.path.@this path, params Verb[] verbs)
         => await app.Keep(await app.Given(path, verbs));
 
-    /// <summary>The access <paramref name="app"/> is given to <paramref name="path"/> for <paramref name="verbs"/> (none:
-    /// every verb), signed by the app the path is in, as <c>give access</c> answers it: not kept.</summary>
+    /// <summary>The permission <paramref name="app"/> is given on <paramref name="path"/> for <paramref name="verbs"/>
+    /// (none: every verb), signed by the app the path is in, as <c>give permission</c> answers it: not kept.</summary>
     public static async Task<global::app.data.@this> Given(this global::app.@this app, global::app.type.item.path.@this path, params Verb[] verbs)
     {
         var system = app.actor.list.System;
@@ -27,7 +27,7 @@ public static class Giving
         var refused = path.Relative(system.Context);
         var holder = app.App(refused).actor.list.System.Context;
         var named = (verbs.Length == 0 ? System.Enum.GetValues<Verb>() : verbs).Select(verb => verb.ToString()).ToList();
-        var given = await new global::app.goal.step.action.composed.@this(new global::app.module.access.give(holder)
+        var given = await new global::app.goal.step.action.composed.@this(new global::app.module.permission.give(holder)
         {
             Identity = holder.Ok((global::app.module.identity.Identity)(await identity.Value())!),
             Path = holder.Ok(refused),
@@ -37,13 +37,13 @@ public static class Giving
         return given;
     }
 
-    /// <summary>Keeps <paramref name="access"/> (a signed access, whoever signed it) among <paramref name="app"/>'s
-    /// accesses, through its access provider.</summary>
-    public static async Task Keep(this global::app.@this app, global::app.data.@this access)
+    /// <summary>Keeps <paramref name="given"/> (a path's Data carrying its permission, whoever signed it) among
+    /// <paramref name="app"/>'s permissions, through its permission provider.</summary>
+    public static async Task Keep(this global::app.@this app, global::app.data.@this given)
     {
-        var (provider, missing) = app.Code.Get<global::app.module.access.code.IAccess>();
+        var (provider, missing) = app.Code.Get<global::app.module.permission.code.IPermission>();
         if (provider == null) throw new global::app.error.AppException(missing!);
-        var kept = await provider.Keep(access.As<global::app.module.access.type.access.@this>(), app.actor.list.System.Context);
+        var kept = await provider.Keep(given.As<global::app.type.item.path.@this>(), app.actor.list.System.Context);
         if (!kept.Success) throw new global::app.error.AppException(kept.Error!);
     }
 

@@ -947,6 +947,72 @@
         "health": "C# green except the baseline teaching red; plang 324/325 pass, 1 skipped",
         "notes": "next: decision 126 as its own stage"
       }
+    },
+    {
+      "id": "ee332460-18c8-421d-95a3-196fdfe5d3eb",
+      "bot": "coder",
+      "timestamp_start": "2026-12-19T17:00:00Z",
+      "timestamp_end": "2026-12-19T19:40:00Z",
+      "intent": "Stage 9: a path owns its permission (126, 129); access module becomes permission",
+      "before": {
+        "assumptions": "permission rides as a Data property, signed with the path",
+        "risk": "terminal already owns plang type 'permission'"
+      },
+      "plan": ".bot/identity/coder/v13/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/permission/",
+            "PLang/app/type/item/path/this.cs",
+            "PLang/app/type/item/path/this.Authorize.cs",
+            "PLang/app/module/code/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "access -> permission; {identity, verbs}; Covers on path; keep refuses unsigned; give signs in Store view through the signer"
+        },
+        {
+          "paths": [
+            "PLang/app/data/Properties.cs",
+            "PLang/app/type/item/wire/kind/plang/writer.cs",
+            "PLang/app/module/variable/set.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "ruled option 1: non-leaf property is its own @schema layer and reads back as itself"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/permission/PermissionCheckTests.cs",
+            "PLang.Tests/Wire/App/Serialization/PropertyLayerTests.cs",
+            "PLang.Tests/Shared/Giving.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt",
+            "PLang.Tests/Wire/App/Decider/pick_golden.json"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "pins rewritten + new; surface re-pinned under 126/129; decider fixture re-pinned for the teaching rename"
+        },
+        {
+          "paths": [
+            "os/system/modules/permission/",
+            "test/plan/identity/module/permission/CheckPermission.test.goal",
+            "test/plan/identity/start.goal"
+          ],
+          "type": "move",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "teaching reworded; goal waits on builder bot"
+        }
+      ],
+      "after": {
+        "status": "done; terminal question open with Ingi",
+        "health": "C# green except baseline ATeachingFileThatCantBeRead; plang 323 pass, 1 stale (CheckPermission, waits on builder)",
+        "notes": "see coder/summary.md"
+      }
     }
   ]
 }

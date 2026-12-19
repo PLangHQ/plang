@@ -65,9 +65,15 @@ public sealed class Writer : global::app.type.format.IWriter
             {
                 _json.Name(kvp.Key);
                 if (kvp.Value is global::app.data.@this property)
-                    await property.Output(this);
-                else
-                    await global::app.type.item.@this.Create(kvp.Value, Context).Output(this);
+                {
+                    await property.Output(this, layer: true);
+                    continue;
+                }
+                // a leaf is its bare token; any other value is written as its own layer (its schema first, its type
+                // named), so it reads back as itself (a Data held here is one read back so)
+                var value = global::app.type.item.@this.Create(kvp.Value, Context);
+                if (value.IsLeaf) await value.Output(this);
+                else await new global::app.data.@this("", value, context: Context).Output(this, layer: true);
             }
             _json.EndObject();
         }

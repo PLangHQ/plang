@@ -1,0 +1,55 @@
+using Verb = global::app.type.item.path.verb;
+
+namespace app.module.permission;
+
+/// <summary>
+/// Gives an app permission on a path: the path's Data carrying a <c>permission</c> (<c>%x!permission%</c>: to whom and
+/// which verbs), signed by this app's System with this app's key. It asks no one: a permission counts only when the app
+/// the path is in signed it, so one given for a place outside this app counts for nothing.
+/// </summary>
+[Action("give", Cacheable = false)]
+public partial class give : IContext
+{
+    /// <summary>The app it is for: its identity, kept by its public key alone.</summary>
+    [IsNotNull]
+    public partial data.@this<global::app.module.identity.Identity> Identity { get; init; }
+
+    /// <summary>Where: a path holding a wildcard (<c>/data/**</c>) gives every path it matches, any other that path alone.</summary>
+    [IsNotNull]
+    public partial data.@this<global::app.type.item.path.@this> Path { get; init; }
+
+    /// <summary>What it allows (read, write, delete, execute). None named: read.</summary>
+    public partial data.@this<global::app.type.item.list.@this>? Verbs { get; init; }
+
+    /// <summary>How long it is good; none: for ever.</summary>
+    public partial data.@this<global::app.type.item.duration.@this>? Expires { get; init; }
+
+    [Code]
+    public partial global::app.module.signing.code.ISigning Signing { get; }
+
+    /// <summary>The path, its permission on it, signed: the Data's signature holds who gave it and until when.</summary>
+    public async Task<data.@this> Start()
+        // the identity and the path are opened where the permission is born; Expires rides on whole to the signer
+        => await Identity.Use(identity => Path.Use(async path =>
+        {
+            var verbs = new HashSet<Verb>();
+            var named = Verbs == null ? null : await Verbs.Value();
+            foreach (var entry in named?.Items(Context) ?? [])
+            {
+                var word = (await entry.Value())?.ToString();
+                if (!System.Enum.TryParse<Verb>(word, ignoreCase: true, out var verb) || !System.Enum.IsDefined(verb))
+                    return Context.Error(new global::app.error.@this(
+                        $"'{word}' is no verb a permission gives: read, write, delete or execute", "UnknownVerb", 400));
+                verbs.Add(verb);
+            }
+            if (verbs.Count == 0) verbs.Add(Verb.read);
+            // the path as it was handed, born in the view of the app it is for (the place its gate refused), its value its
+            // text: the permission rides beside it, and the two are signed as they are, never re-formed in this app's view
+            var given = Context.Ok<global::app.type.item.path.@this>(path);
+            given.Properties["permission"] = new global::app.module.permission.type.permission.@this(identity, verbs,
+                Context.App.type.list[typeof(global::app.module.permission.type.permission.@this)]);
+            // signed through the signer itself, in plang's store's view (which no step gives), where it is kept, sent and
+            // read: its signature covers the same bytes there
+            return await Signing.Sign(new global::app.module.signing.sign(Context) { Data = given, Expires = Expires, View = global::app.View.Store });
+        }));
+}

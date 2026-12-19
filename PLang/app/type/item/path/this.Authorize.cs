@@ -9,12 +9,12 @@ namespace app.type.item.path;
 /// The path gate: every path verb asks whether the app may act on the path before any I/O. The path is judged where the
 /// OS lands for it (its <see cref="Location"/>: each link on the way followed), against the filesystem's folders, each
 /// landed once and kept: in the app's own folder (its stores' folder excepted) it may, every verb; in the os folder it may
-/// read and run; anywhere else the access module answers — an access this app was given by the app the path is in, or
-/// PermissionDenied. Whatever the actor: nobody is asked.
+/// read and run; anywhere else the permission module answers — a permission this app was given by the app the path is in,
+/// or PermissionDenied. Whatever the actor: nobody is asked.
 /// </summary>
 public partial class @this
 {
-    /// <summary>The app may <paramref name="verb"/> this path: in its own folder it may; else an access it was given.
+    /// <summary>The app may <paramref name="verb"/> this path: in its own folder it may; else a permission it was given.
     /// <paramref name="named"/>: the asking step names this path itself — written in the step, no %ref%, nothing its
     /// caller gave — and then a step of a goal that ships with plang (under the os folder, <c>/system/</c>) is trusted by
     /// its origin. The trust is the asking step's own goal's, never a goal further up the call: a user goal an os goal
@@ -29,7 +29,7 @@ public partial class @this
 
     /// <summary>The app may <paramref name="verb"/> this path where the OS acts for it, <paramref name="place"/> — the
     /// door's own fact: where an open lands (<see cref="Location"/>), or the entry an unlink or a rename acts on
-    /// (<see cref="Spot"/>). The access asked for is on that place.</summary>
+    /// (<see cref="Spot"/>). The permission asked for is on that place.</summary>
     private protected async Task<data.@this> Authorize(Verb verb, @this place, actor.context.@this context, bool named = false)
     {
         if (place.Standing(verb, context.Filesystem)) return context.Ok();
@@ -37,15 +37,16 @@ public partial class @this
         // What ships with plang is trusted for what it names itself
         if (named && AskedByOs(context)) return context.Ok();
 
-        // the access module answers, whole: an access this app was given by the app the path is in, or PermissionDenied
-        return await new global::app.goal.step.action.composed.@this(new global::app.module.access.check(context)
+        // the permission module answers, whole: a permission this app was given by the app the path is in, or
+        // PermissionDenied
+        return await new global::app.goal.step.action.composed.@this(new global::app.module.permission.check(context)
         {
             Path = context.Ok(place),
             Verb = context.Ok(new global::app.type.item.choice.@this<Verb>(verb, context.App.type.list[typeof(global::app.type.item.choice.@this<Verb>)])),
         }, context).Start(context);
     }
 
-    /// <summary>Whether the app may <paramref name="verb"/> this place with no access asked, whatever the actor: in its
+    /// <summary>Whether the app may <paramref name="verb"/> this place with no permission asked, whatever the actor: in its
     /// own folder but not its stores', every verb, the os folder too when it lies inside (a dev checkout, the builder
     /// writing os .pr files); the os folder anywhere else, read and run. Asked of a place — a path's
     /// <see cref="Location"/>.</summary>

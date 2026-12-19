@@ -3375,8 +3375,6 @@ class app.type.this : app.type.item.this, app.type.item.ICreate<app.type.this>, 
 
 # What a plang program sees
 
-type access
-
 type action
   .module : module
   .name : text
@@ -3604,6 +3602,8 @@ type app.module.llm.setting
 type app.module.math.setting
 
 type app.module.math.setting.equal
+
+type app.module.permission.type.permission
 
 type app.module.screen.setting
 
@@ -3982,17 +3982,6 @@ type window
   .title : text
 
 type wire
-
-action access.check
-  Path : path required
-  Verb : choice<verb> required
-
-action access.give
-  Identity : identity required
-  Path : path required
-  Verbs : list
-  Session : bool
-  Expires : duration
 
 action app.start
   Path : path required
@@ -4501,6 +4490,16 @@ action output.ask
 action output.write
   Data : item required
   channel : text
+
+action permission.check
+  Path : path required
+  Verb : choice<verb> required
+
+action permission.give
+  Identity : identity required
+  Path : path required
+  Verbs : list
+  Expires : duration
 
 action screen.close
   Screen : screen required

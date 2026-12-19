@@ -1,84 +1,45 @@
 # identity — coder summary
 
-**Version:** v12, stage 4: access by the app tree (decisions 9–11, 16–20, 55–59, 71–73, 114, 117, 118, 121).
+**Version:** v13. Stage 9: a path owns its permission (decisions 126, 129). The order is 4 (done), 9, 5, 10.
 
 ## What this is
-Before, the path gate asked the acting actor "y/n/a" and kept grants per actor, with standing grants per role. Now access follows the app:
-- **Own folder:** an app needs no access in its own folder (stores excepted), for every verb; the os folder too when it is inside.
-- **The os folder elsewhere:** read and execute only.
-- **Anywhere else:** the gate asks `access.check` (composed) and returns its answer whole: ok, or `PermissionDenied` naming the path and the verb.
-- **Nobody is asked.**
-
-An access counts only when the app the path is in signed it (`App(path)`, the nearest app up to the root).
+The gate's "may this app do this here" outside its kind's own rules (own folder, os folder, stores) was an `access` value: `{identity, path, verbs, session}` with kinds exact/glob. Ingi's idea (126): the path owns its permission. A given permission is the path's Data carrying a `permission` property, `{identity, verbs}` (`%x!permission%`), signed by the giver. The path's value stays its text. Only the app a place is in signs for it (129): a step's permission for `//etc` counts for nothing.
 
 ## What was done
-- **Access module** `PLang/app/module/access/`:
-  - The `access` type, with kinds `exact` and `glob` decided at birth, each `View => Store` (its signature is a stored one, so it reads back with no window).
-  - `give access` signs it with the giver's key and holds the path's Spot.
-  - `access.check` goes to the provider `IAccess`/`Default` (`Check`, `Keep`).
-- **Storage (118, 121):**
-  - Each access is its own row in `app.store`: the giver's signed Data as sent, never signed again.
-  - Tables are `access.exact` and `access.glob`; on disk `accessexact`, `accessglob`.
-  - The key is `<verb>!<path.Absolute>`: one row per verb, so read then write both count.
-  - The check gets the exact row by key and walks the globs. A row that doesn't verify, isn't signed by the path's app, or doesn't cover the path is skipped.
-  - A session access is refused (`SessionAccessNotSaved`) until stage 5.
-  - The access setting class is gone.
-- **Store (121):**
-  - `GetAll` answers each row as it was saved (`store/sqlite/this.cs`). An unreadable row is its error, named by its key.
-  - Each actor's settings have their own table, `setting.<actor>` (`setting.system`, `setting.user`; on disk `settingsystem`, `settinguser`), keyed by the setting's path, which is the row's own name.
-  - `actor.Row` and `actor.Address` are gone.
-  - Settings in the old `settings` table are not read (no migration).
-- **Demolition:**
-  - The actor's grants, standing grants and setting are gone.
-  - So are the core `type/item/permission` and path's `Question`/`Request`/`Keep`.
-  - `PermissionDenied` is `(path, verb)` or `(question)`.
-- **Terminal:** its own type, `module/terminal/type/permission` `{path, verbs}`.
-- **Decision 117:** `path/verb.cs`.
-- **The 115 serializer work is dropped:** nothing in the locked serializer changed.
-- **Golden re-pinned:** `surface_golden.txt` and `pick_golden.json`.
-- **Teaching:**
-  - `os/system/modules/access/*.md`;
-  - `os/system/type/{access,verb}`;
-  - the terminal permission's description.
-- **Tests:**
-  - about 30 C# files rewritten onto `PLang.Tests/Shared/Giving.cs` (`Give`, `Given`, `Keep`, `GivePrograms`);
-  - the consent, standing and grant probes deleted, along with `test/app/permission/`;
-  - new: `AccessCheckTests` (9), `OsFolderTests` (2), `AnUnreadableSettingRowIsNamedLoudlyTests`;
-  - three Stage 4 plang goals in `test/plan/identity/`.
+- **Module** `PLang/app/module/permission/` (was `access/`):
+  - `give.cs` sets `Properties["permission"]` on the handed path's Data. It signs through the signer (`[Code] ISigning`) in the Store view, the view the row is kept and re-hashed in; a composed `sign` drops its `View`.
+  - `check.cs` → `IPermission` / `code/Default.cs`.
+  - Keep: one row per verb, key `<verb>!<path.Relative(context)>`, in table `permission.exact`, or `permission.glob` when the path holds a wildcard. A Data with no signature of its own is refused (`PermissionUnsigned`): the keeper never signs it.
+  - Check: a row counts when all of these hold:
+    - its own signature verifies;
+    - its signer is `App(place)`'s System;
+    - `permission.Allows(identity, verb)`;
+    - `path.Covers(place)`;
+    - it is not expired.
+- **Type** `module/permission/type/permission/this.cs`: `{identity, verbs}`, its own `Write`/`Create`. It has no `[PlangType]` yet: the terminal owns a plang `permission` (`{path, verbs}`) and Ingi is deciding how the two meet.
+- **Path**: internal `Covers(other)` (glob match, else equal) in `type/item/path/this.cs`. The gate (`this.Authorize.cs`) composes `permission.check`.
+- **Gone**: the `access` type, `exact`/`glob`, `access.list`, `Session`/`SessionAccessNotSaved`, and `os/system/type/access/`.
+- **Data fix (ruled option 1)**: a non-leaf property is written as its own `@schema` data layer (`wire/kind/plang/writer.cs`). `Properties.Read` reads an object whose first key is `@schema` through that schema's reader and holds the Data, which `Value()` opens. Any other object is a dict, as before. `@schema` is a reserved dict key, so no dict reads as a layer. `variable/set.cs` opens such a Data when it carries properties to a forced-type value (it was a private static helper, now inlined at its one caller).
+- **Teaching**: `os/system/modules/permission/*.md` reworded. `pick_golden.json` re-pinned (only the access → permission lines move).
+- **Surface** re-pinned under 126/129. Removed: `type access`, `action access.check`, `action access.give` (with `Session`). Added: `type app.module.permission.type.permission` (its namespace name until the terminal ruling), `action permission.check`, and `action permission.give` with no `Session`.
+- **Tests**:
+  - `PermissionCheckTests` (17): the access scenarios rewritten, plus:
+    - a permission from another app for its own place never counts on ours;
+    - a step's `//etc` counts for nothing;
+    - a permission under an enclosing signature is refused and counts for nothing;
+    - `%x!permission%` read back is a permission.
+  - `PropertyLayerTests` (5): dict, list and typed properties round-trip; a non-leaf is written as a layer; an object with no schema is a dict.
+  - Covers pins moved onto the path (`AbsoluteCanonicalFormTests`, `NoSwallowedValueErrorsTests`).
+- **Goals**: moved to `test/plan/identity/module/permission/CheckPermission.test.goal`, reworded. They wait on the builder bot (`builder-handoff.md`).
 
-## Review fixes (codeanalyzer v36 + architect's rulings, `.bot/identity/architect/reviews/stage4-architect.md`)
-- **Stores pins:** `PermissionTests/StoresTests.cs`. A stores place with no access is PermissionDenied when named exactly, through `..`, as `.DATA`, or through a link; plang's own store still opens its file. Granting the stores stays open (decision 71).
-- **Table names:** the sqlite store keeps a table's name as given, quoted with any quote inside doubled (`store/sqlite/this.cs`, `table.Sql`). An empty name is refused (`TableNameEmpty`); no caller used `default_table`. SQLite still folds the case of ASCII letters in a name.
-- **`actor.Permission`** is made by its first asker; its doc names build as the only caller.
-- **`access.Create`** reads the identity through `Identity.Create` and each verb as `choice<path.verb>`. An unknown verb or a missing field refuses the access. The path is still read as the place it was written: path has no form that reads back the same in another app, which goes with the parked `access.Key` proposal.
-
-## Decisions 122–124: an access's path is a path, its text fixed at its birth
-- **The form rule lives once, on the filesystem** (`path/file/filesystem/this.cs`, `Relative(file)`): `/x` under the root, `/system/x`, `/`, else `//x` (`c:/x` on Windows), never the bare OS string. `path.Relative(context)` asks it. The private constructor takes its answer. A landing (`Location`, `Spot`) is `filesystem.Land(path, last)`, so it is born in plang's form. The filesystem's own root, os and store land unformed, because the form is read from them.
-- **A typed `//x` is the OS place** (123): Absolute `/x`, Raw `//x` (`file/this.cs` `Canonicalize`).
-- **A path typed from its goal's folder is born from the app's root** (124): `own/x.txt` in `/goals` → `/goals/own/x.txt` (`file/this.cs` `Resolve`). A location typed from a root is kept as typed.
-- **`give` keeps the path it is handed**, the place the asker's gate refused, born in the asker's view, and signs it unchanged; it no longer re-spots it. `access.Write` writes the path's own write and `Create` reads it through `path.Create`. The key is `<verb>!<path.Relative(context)>`.
-- Tests: `Giving` and `AccessCheckTests.Path` hand `give` the receiver's view (`path.Relative(receiver)`), as stage 5's flow will. New pins: `AnAccessGivenKeptAndReloaded_IsTheSamePlace` (4 cases), `AMovedApp_KeepsItsAccessToItsOwnData`, `ARootAtTheFilesystemsRoot_GivesASubAppItsOsPrograms`, and `RelativeFormTests` (5). Old pins of the bare-string and typed-relative forms were moved, each naming its decision.
-
-## Decisions 125 and 127: a step's path in its .pr is what the developer wrote
-- A string token read from a row is a `wire.text` (`PLang/app/type/item/wire/text.cs`), a kind of wire decided at birth: `type.Make(…, text: true)` from `type.Read`'s string branch, and from its own `Declared`. Its `RawText` is the text unquoted, and the base wire's `StartsWith('"')` check is gone. In formal it writes the text as written (unless the writer opened it), so the formal writer never makes a path in its own context. A path is made when its step runs, under its goal.
-- Surface, re-pinned under 127: `+ class app.type.item.wire.text`, `+ override RawText`, `+ protected override Write(formal.Writer)`, `- wire.this override RawText`.
-- Pins: `FormalReaderTests.AStepsPath_IsKeptAsWritten_AndBornUnderItsGoalWhenItRuns`; `formal_bare.json` as pinned.
-- The list case (`list<path> = ["a.txt"]`) is parked. It needs `Slice()` on `IReader`, a locked addition proposed to Ingi. Its pin `AListsPaths_AreKeptAsWritten_AndBornUnderTheirGoalWhenItRuns` is Skip, naming that proposal.
-- Next: decision 126, a path owns its permission as a property of its Data. It is its own stage, after stage 4.
-
-## State
-- C# green except `ATeachingFileThatCantBeRead…`, which was red in the baseline.
-- plang: 325 total, 324 pass, 0 fail.
-
-## Next
-1. Once the decider key is back, build the three Stage 4 goals, read their `.pr` files, and run `plang --test`.
-2. Stage 5: `request access`, `NoAccess.goal`, `HandleNoAccess`, and the session accesses' home.
+## What's next
+- The terminal question (Ingi): merge, or rename the terminal's type. Then `[PlangType("permission")]` goes on the module's type.
+- The builder bot rebuilds the moved goal (it is stale until then).
+- Stage 5, then stage 10.
 
 ## Code example
 ```csharp
-// module/access/code/Default.cs — the check: the exact row by its key, then every glob
-var exact = await store.Get<Access>(exact.Rows, Access.Key(place, asked.Value));
-var globs = await store.GetAll<Access>(glob.Rows);
-global::app.data.@this[] rows = [exact, .. (await globs.Value())!.Items(context)];
-return await new access.type.list(rows, type).Check(place, asked.Value, context);
+var given = Context.Ok<path>(path);
+given.Properties["permission"] = new permission(identity, verbs, Context.App.type.list[typeof(permission)]);
+return await Signing.Sign(new signing.sign(Context) { Data = given, Expires = Expires, View = View.Store });
 ```

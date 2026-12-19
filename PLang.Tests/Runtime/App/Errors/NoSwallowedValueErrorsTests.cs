@@ -12,14 +12,11 @@ public class NoSwallowedValueErrorsTests
         await Assert.That(thrown!.Error.Key).IsEqualTo("InvalidPattern");
     }
 
-    [Test] public async Task AGlobAccessWithRegexCharacters_MatchesThemLiterally()
+    [Test] public async Task AGlobWithRegexCharacters_MatchesThemLiterally()
     {
         await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-glob-" + Guid.NewGuid().ToString("N")[..8])).Testing();
         var context = app.actor.list.System.Context;
-        var identity = (global::app.module.identity.Identity)(await (await app.actor.list.System.Identity(context)).Value())!;
-        var access = global::app.module.access.type.access.@this.Of(identity, context.File("/a(b/*"),
-            new HashSet<global::app.type.item.path.verb> { global::app.type.item.path.verb.read }, false, context);
-        await Assert.That(await access.Allows(identity, context.File("/a(b/x"), global::app.type.item.path.verb.read, context)).IsTrue();
+        await Assert.That(context.File("/a(b/*").Covers(context.File("/a(b/x"))).IsTrue();
     }
 
     [Test] public async Task APropertyOfTheWrongType_ThrowsInsteadOfReadingAsAbsent()
