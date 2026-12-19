@@ -388,8 +388,8 @@ public class QueryToolTests
         await Assert.That(_handler.CallCount).IsEqualTo(4);
         await result.IsSuccess();
         // Loop exited via limit.tool — result carries Truncated property
-        await Assert.That((await result.Properties.Value("Truncated"))).IsEqualTo(true);
-        await Assert.That((await result.Properties.Value("ToolCallCount"))).IsNotNull();
+        await Assert.That((await result.Opened("Truncated"))).IsEqualTo(true);
+        await Assert.That((await result.Opened("ToolCallCount"))).IsNotNull();
     }
 
     #endregion

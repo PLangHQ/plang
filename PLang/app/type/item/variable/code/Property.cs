@@ -41,7 +41,7 @@ public sealed class Property : Hop
 
         var key = Name[1..];
         if (previous.Properties.ContainsKey(key))
-            return new global::app.data.@this(key, await previous.Properties.Value(key), parent: previous);
+            return new global::app.data.@this(key, previous.Properties[key], parent: previous);
 
         // Data's own members (Name, Type, Error, Success, …), then a subclass's.
         var member = typeof(global::app.data.@this).GetProperty(key, Public)

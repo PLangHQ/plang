@@ -106,11 +106,13 @@ public sealed class OpenAi : ILlm
             // a conversation continues an llm answer — the response carries its messages; a value that carries none
             // continues nothing
             var previous = await continued.Follow(context);
-            if (await previous.Properties.Value("Messages") is not global::app.type.item.@this history)
+            var held = new global::app.data.@this("Messages", previous.Properties["Messages"], parent: previous);
+            if (!held.HasValue || await held.Value() is not global::app.type.item.@this history)
                 return context.Error(new global::app.error.@this(
                     $"a conversation continues an llm answer; %{previous.Name}% isn't one", "ConversationInvalid", 400));
             messages.InsertRange(0, history.Clr<List<LlmMessage>>() ?? new List<LlmMessage>());
-            schema ??= (await previous.Properties.Value("Schema"))?.ToString();
+            var said = new global::app.data.@this("Schema", previous.Properties["Schema"], parent: previous);
+            if (said.HasValue) schema ??= (await said.Value())?.ToString();
         }
 
         // Snapshot originals BEFORE format mutation

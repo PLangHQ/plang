@@ -144,12 +144,27 @@ public class QueryConversationTests
         Answers("answer");
         await Ask("cached question", cache: true);
         var hit = await Ask("cached question", cache: true);
-        await Assert.That(await hit.Properties.Get<bool>("Cached")).IsTrue();
+        await Assert.That(await hit.Opened<bool>("Cached")).IsTrue();
 
         await Ask("go on", continues: hit);
         var continued = await _handler.LastRequest!.Content!.ReadAsStringAsync();
         await Assert.That(continued).Contains("cached question");
         await Assert.That(continued).Contains("answer");
+    }
+
+    // A response read from the cache carries its schema as a live one does: continued with none, the cached one is reused.
+    [Test]
+    public async Task Query_ContinueConversation_FromACacheHit_ReusesItsSchema()
+    {
+        Answers("{\"result\":\"ok\"}");
+        await Ask("cached schema question", schema: Ctx.Ok("{result: string}"), cache: true);
+        var hit = await Ask("cached schema question", schema: Ctx.Ok("{result: string}"), cache: true);
+        await Assert.That(await hit.Opened<bool>("Cached")).IsTrue();
+
+        await Ask("go on", continues: hit);
+        var continued = await _handler.LastRequest!.Content!.ReadAsStringAsync();
+        await Assert.That(continued).Contains("result: string");
+        await Assert.That(continued).Contains("cached schema question");
     }
 
     // As a step writes it: the response is set to a variable (variable.set relays it with its properties) and

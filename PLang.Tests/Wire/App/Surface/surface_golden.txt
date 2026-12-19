@@ -358,12 +358,10 @@ class app.data.Properties : System.Collections.Generic.IEnumerable<System.Collec
   Contains(System.String key) : System.Boolean
   ContainsKey(System.String key) : System.Boolean
   Count : System.Int32 { get; }
-  Get<T>(System.String name) : System.Threading.Tasks.ValueTask<T>
   GetEnumerator() : System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<System.String, System.Object>>
-  Item[System.String] : System.Object { set; }
+  Item[System.String] : System.Object { get; set; }
   Remove(System.String key) : System.Boolean
   Set(System.String name, System.Object value) : System.Void
-  Value(System.String key) : System.Threading.Tasks.ValueTask<System.Object>
   ctor()
   static Read(app.type.item.kind.json.Reader& reader, app.type.reader.ReadContext ctx) : app.data.Properties
 
@@ -1134,7 +1132,6 @@ interface app.type.format.IWriter
   abstract View : app.View { get; }
   virtual BeginRecord(app.data.this record, System.Boolean layer) : System.Threading.Tasks.ValueTask
   virtual EndRecord(app.data.this record) : System.Threading.Tasks.ValueTask
-  virtual Given() : System.Void
   virtual Sensitive(System.String characters) : System.Void
   virtual Variable(System.String name) : System.Void
   virtual Write(app.type.item.this value) : System.Threading.Tasks.ValueTask
@@ -1609,12 +1606,6 @@ class app.type.item.file.this : app.type.item.content.this, app.type.item.ICreat
   static Create(System.Object raw, app.type.this type, app.data.this data) : app.type.item.file.this
   static Shape : System.String { get; }
   static Takes(app.type.this other) : System.Boolean
-
-class app.type.item.given.this : app.type.item.this [PlangType]
-  override ToString() : System.String
-  protected override Write(app.type.format.IWriter w) : System.Threading.Tasks.ValueTask
-  static Internal : System.Boolean { get; }
-  static readonly Instance : app.type.item.given.this
 
 static class app.type.item.guid.serializer.Default
   static Read(System.Object raw, System.String kind, app.type.reader.ReadContext ctx) : System.Object
@@ -3778,8 +3769,6 @@ type file
   .path : path
 
 type format
-
-type given
 
 type goal
   .name : text

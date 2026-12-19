@@ -129,7 +129,7 @@ public class ArchiveActionTests : IDisposable
 
         await restored.IsSuccess();
         await Assert.That((await restored.Value())?.ToString()).IsEqualTo("Hello");
-        await Assert.That((await restored.Properties.Value("metadata"))?.ToString()).IsEqualTo("some value");
+        await Assert.That((await restored.Opened("metadata"))?.ToString()).IsEqualTo("some value");
     }
 
     [Test]

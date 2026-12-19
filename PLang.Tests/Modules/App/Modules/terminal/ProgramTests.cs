@@ -75,9 +75,9 @@ public class ProgramTests : IDisposable
         var ran = await Run(Make.Step("run it", Sh("start", "echo out; echo err >&2; exit 4")));
         await ran.IsSuccess();
         await Assert.That((await ran.Value())?.ToString()).IsEqualTo("out");
-        await Assert.That((await ran.Properties.Get<object>("ExitCode"))?.ToString()).IsEqualTo("4");
-        await Assert.That((await ran.Properties.Get<object>("Error"))?.ToString()).IsEqualTo("err");
-        await Assert.That((await ran.Properties.Get<object>("TimedOut"))?.ToString()).IsEqualTo("False");
+        await Assert.That((await ran.Opened<object>("ExitCode"))?.ToString()).IsEqualTo("4");
+        await Assert.That((await ran.Opened<object>("Error"))?.ToString()).IsEqualTo("err");
+        await Assert.That((await ran.Opened<object>("TimedOut"))?.ToString()).IsEqualTo("False");
     }
 
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
@@ -102,7 +102,7 @@ public class ProgramTests : IDisposable
         var ran = await Run(
             Make.Step("set timeout", Make.Action(Context, "variable", "set", Make.Param(Context, "Name", "%!terminal.setting.timeoutinsec%", "variable"), ("Value", 30))),
             Make.Step("run it", Sh("start", "cat", ("Input", big)))).WaitAsync(TimeSpan.FromSeconds(60));
-        await Assert.That((await ran.Properties.Get<object>("TimedOut"))?.ToString()).IsEqualTo("False");
+        await Assert.That((await ran.Opened<object>("TimedOut"))?.ToString()).IsEqualTo("False");
         await Assert.That((await ran.Value())?.ToString()?.Length).IsEqualTo(big.Length);
     }
 
@@ -122,8 +122,8 @@ public class ProgramTests : IDisposable
         var ran = await Run(
             Make.Step("set timeout", Make.Action(Context, "variable", "set", Make.Param(Context, "Name", "%!terminal.setting.timeoutinsec%", "variable"), ("Value", 1))),
             Make.Step("run it", Sh("start", "sleep 20")));
-        await Assert.That((await ran.Properties.Get<object>("TimedOut"))?.ToString()).IsEqualTo("True");
-        await Assert.That((await ran.Properties.Get<object>("ExitCode"))?.ToString()).IsEqualTo("-1");
+        await Assert.That((await ran.Opened<object>("TimedOut"))?.ToString()).IsEqualTo("True");
+        await Assert.That((await ran.Opened<object>("ExitCode"))?.ToString()).IsEqualTo("-1");
     }
 
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]

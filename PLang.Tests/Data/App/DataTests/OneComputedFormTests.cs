@@ -17,7 +17,7 @@ public class OneComputedFormTests
         var dynamic = new global::app.data.DynamicData("x", _ => found, ctx);
 
         await Assert.That((await dynamic.Value())?.ToString()).IsEqualTo("hello");
-        await Assert.That(await dynamic.Properties.Get<string>("origin")).IsEqualTo("test");
+        await Assert.That(await dynamic.Opened<string>("origin")).IsEqualTo("test");
     }
 
     // Nothing found is the null value and an empty bag.

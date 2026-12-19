@@ -50,7 +50,7 @@ public class AsTIdentityTests
         source.Properties.Set("meta", "abc");
         var result = source.As<global::app.type.item.number.@this>(await source.Value<global::app.type.item.number.@this>());
         await Assert.That(ReferenceEquals(source.Properties, result.Properties)).IsTrue();
-        await Assert.That(((await result.Properties.Value("meta")))?.ToString()).IsEqualTo("abc");
+        await Assert.That(((await result.Opened("meta")))?.ToString()).IsEqualTo("abc");
     }
 
     // Rule 2 — variance fast path. Data<number>.Value<item>() (to the base item type) produces
@@ -79,7 +79,7 @@ public class AsTIdentityTests
         var wrapped = source.As<global::app.type.item.list.@this>(await source.Value<global::app.type.item.list.@this>());
         await Assert.That(ReferenceEquals(source.Properties, wrapped.Properties)).IsTrue();
         source.Properties.Set("annot", "via-source");
-        await Assert.That(((await wrapped.Properties.Value("annot")))?.ToString()).IsEqualTo("via-source");
+        await Assert.That(((await wrapped.Opened("annot")))?.ToString()).IsEqualTo("via-source");
     }
 
 
@@ -97,7 +97,7 @@ public class AsTIdentityTests
         await Assert.That(ReferenceEquals(source, wrapped)).IsFalse();
         await Assert.That((await wrapped.Value())?.ToString()).IsEqualTo("42");
         await Assert.That(ReferenceEquals(source.Properties, wrapped.Properties)).IsTrue();
-        await Assert.That(((await wrapped.Properties.Value("note")))?.ToString()).IsEqualTo("hello");
+        await Assert.That(((await wrapped.Opened("note")))?.ToString()).IsEqualTo("hello");
     }
 
     // Conversion failure path. The typed ask on a value that can't convert to T

@@ -26,7 +26,7 @@ public class PropertyLayerTests
     [Test] public async Task ADictProperty_ReadsBackAsADict()
     {
         var back = await RoundTrip(global::PLang.Tests.Shared.Make.Dict(new Dictionary<string, object?> { ["a"] = "x" }, Context));
-        var dict = await back.Properties.Value("k");
+        var dict = await back.Opened("k");
         await Assert.That(dict).IsTypeOf<global::app.type.item.dict.@this>();
         await Assert.That((await ((global::app.type.item.dict.@this)dict!).Get("a", Context)!.Value())?.ToString()).IsEqualTo("x");
     }
@@ -34,7 +34,7 @@ public class PropertyLayerTests
     [Test] public async Task AListProperty_ReadsBackAsAList()
     {
         var back = await RoundTrip(global::PLang.Tests.Shared.Make.List(new List<string> { "x", "y" }, Context));
-        var list = await back.Properties.Value("k");
+        var list = await back.Opened("k");
         await Assert.That(list).IsTypeOf<global::app.type.item.list.@this>();
         await Assert.That(((global::app.type.item.list.@this)list!).Items(Context).Count()).IsEqualTo(2);
     }
@@ -42,7 +42,7 @@ public class PropertyLayerTests
     [Test] public async Task ATypedProperty_ReadsBackAsItself()
     {
         var back = await RoundTrip(Context.File("/a/b.txt"));
-        var path = await back.Properties.Value("k");
+        var path = await back.Opened("k");
         await Assert.That(path).IsAssignableTo<global::app.type.item.path.@this>();
         await Assert.That(path!.ToString()).IsEqualTo("/a/b.txt");
     }
@@ -75,38 +75,18 @@ public class PropertyLayerTests
         => Context.Format("application/plang").Stored(
             "{\"@schema\":\"data\",\"name\":\"v\",\"type\":{\"name\":\"text\"},\"value\":\"v\",\"properties\":{\"k\":" + layer + "}}", Context);
 
-    private static global::app.data.@this Held(global::app.data.@this data) => (global::app.data.@this)data.Properties.Single().Value!;
-
-    private async Task<global::app.data.@this> Verified(global::app.data.@this data)
-    {
-        var context = _app.actor.list.System.Context;
-        return await new global::app.goal.step.action.composed.@this(new global::app.module.signing.verify(context) { Data = data }, context).Start(context);
-    }
-
-    // a signed layer read as a property keeps its signature: the read decides no trust, and writes it back signed
-    [Test, Skip("waits on fix 3: the signature names its view")]
-    public async Task ASignedProperty_ReadsBackWithItsSignature_AndWritesBackSigned()
-    {
-        var back = Holding(await SignedLayer("hello"));
-        var held = Held(back);
-        await Assert.That(held.Signature).IsNotNull();
-        await Assert.That((await held.Value())?.ToString()).IsEqualTo("hello");
-        await (await Verified(held)).IsSuccess();
-
-        var again = Holding(await SignedLayer("hello"));
-        var written = await Written(again);
-        await Assert.That(written).Contains("\"@schema\":\"signature\"");
-    }
-
-    // a tampered signed property reads (nothing counts it on read) and is refused when it is asked to verify
-    [Test] public async Task ATamperedSignedProperty_Reads_AndIsRefusedWhenAsked()
+    // no write puts a signed layer in a bag (a property holds a value, never a Data): one spliced in refuses the whole
+    // Data, sound or tampered — never read as if it were plain, never dropped
+    [Test] public async Task ASignedLayerSplicedInAsAProperty_RefusesTheWholeData()
     {
         var layer = await SignedLayer("hello");
         await Assert.That(layer).Contains("\"hello\"");
-        var held = Held(Holding(layer.Replace("\"hello\"", "\"howdy\"")));
-        await Assert.That(held.Signature).IsNotNull();
-        await Assert.That((await held.Value())?.ToString()).IsEqualTo("howdy");
-        await Assert.That((await Verified(held)).Error?.Key).IsEqualTo("DataHashMismatch");
+        foreach (var spliced in new[] { layer, layer.Replace("\"hello\"", "\"howdy\"") })
+        {
+            var back = Holding(spliced);
+            await back.IsFailure();
+            await Assert.That(back.Error!.Key).IsEqualTo("PropertyInvalid");
+        }
     }
 
     // an object with no schema is a dict, as written: no type is guessed from what it holds
@@ -115,6 +95,6 @@ public class PropertyLayerTests
         var wire = "{\"@schema\":\"data\",\"name\":\"v\",\"type\":{\"name\":\"text\"},\"value\":\"v\","
                    + "\"properties\":{\"k\":{\"type\":{\"name\":\"path\"},\"value\":\"/a\"}}}";
         var back = Context.Format("application/plang").Stored(wire, Context);
-        await Assert.That(await back.Properties.Value("k")).IsTypeOf<global::app.type.item.dict.@this>();
+        await Assert.That(await back.Opened("k")).IsTypeOf<global::app.type.item.dict.@this>();
     }
 }

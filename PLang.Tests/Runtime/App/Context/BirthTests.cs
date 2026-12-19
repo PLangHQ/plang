@@ -137,8 +137,8 @@ public class BirthTests
         var copy = value.Copy("y");
         copy.Properties["tag"] = "two";
 
-        await Assert.That(await value.Properties.Value("tag")).IsEqualTo("one");
-        await Assert.That(await copy.Properties.Value("tag")).IsEqualTo("two");
+        await Assert.That(await value.Opened("tag")).IsEqualTo("one");
+        await Assert.That(await copy.Opened("tag")).IsEqualTo("two");
     }
 
     // alone: the bytes are the process's, and a test beside it would add its own

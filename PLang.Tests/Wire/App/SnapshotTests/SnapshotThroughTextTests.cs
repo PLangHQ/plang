@@ -25,11 +25,11 @@ public class SnapshotThroughTextTests
 
         var back = await into.Variable.Get("answer");
         await Assert.That((await back.Value())?.ToString()).IsEqualTo("hello there");
-        var history = (await back.Properties.Value("Messages") as global::app.type.item.@this)?.Clr<List<LlmMessage>>();
+        var history = (await back.Opened("Messages") as global::app.type.item.@this)?.Clr<List<LlmMessage>>();
         await Assert.That(history).IsNotNull();
         await Assert.That(history!.Select(message => $"{message.Role}:{message.Content}"))
             .IsEquivalentTo(new[] { "user:say hello", "assistant:hello there" });
-        await Assert.That((await back.Properties.Value("Schema"))?.ToString()).IsEqualTo("{\"type\":\"string\"}");
+        await Assert.That((await back.Opened("Schema"))?.ToString()).IsEqualTo("{\"type\":\"string\"}");
     }
 
     [Test]
@@ -56,7 +56,7 @@ public class SnapshotThroughTextTests
         var into = dst.actor.list.User.Context;
         await dst.Restore(await into.Snapshot(text), into);
 
-        var history = (await (await into.Variable.Get("answer")).Properties.Value("Messages") as global::app.type.item.@this)?.Clr<List<LlmMessage>>();
+        var history = (await (await into.Variable.Get("answer")).Opened("Messages") as global::app.type.item.@this)?.Clr<List<LlmMessage>>();
         await Assert.That(history!.Single(message => message.Role == "tool").ToolCallId).IsEqualTo("call_42");
         // the assistant's calls come back whole
         var call = history.Single(message => message.Role == "assistant").ToolCalls!.Single();

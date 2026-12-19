@@ -368,12 +368,12 @@ public class RunActionTests
         var site = "/Cond.test.goal:0";
 
         // BranchLabels populated via the production subscriber reading
-        // (await result.Properties.Value("branchLabel")) and calling RecordBranchLabel.
+        // (await result.Opened("branchLabel")) and calling RecordBranchLabel.
         await Assert.That(_app.test.list.Report.Coverage.BranchLabels.ContainsKey(site)).IsTrue();
         await Assert.That(_app.test.list.Report.Coverage.BranchLabels[site].Contains("true")).IsTrue();
 
         // BranchChains populated via the production subscriber reading
-        // (await result.Properties.Value("branchChain")) and calling RecordBranchChain.
+        // (await result.Opened("branchChain")) and calling RecordBranchChain.
         await Assert.That(_app.test.list.Report.Coverage.BranchChains.ContainsKey(site)).IsTrue();
         var chain = _app.test.list.Report.Coverage.BranchChains[site];
         await Assert.That(chain.Count).IsEqualTo(2);

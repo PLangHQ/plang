@@ -91,9 +91,28 @@ public class PermissionCheckTests
         await given.IsSuccess();
         await Assert.That(given.Signature).IsNotNull();
         await Assert.That(((Path)(await given.Value())!).Equals(Place(app, outside))).IsTrue();
-        var permission = (Permission)(await given.Properties.Value("permission"))!;
+        var permission = (Permission)(await given.Opened("permission"))!;
         await Assert.That(permission.Verbs.SetEquals([Verb.read, Verb.write])).IsTrue();
         await Assert.That(await permission.Identity.Compare(await IdentityOf(app), context)).IsEqualTo(global::app.data.Comparison.Equal);
+    }
+
+    // A kept permission read back from the store opens to a permission through %x!permission%: the bag holds its item,
+    // read unopened, and the asker opens it in the row's context.
+    [Test]
+    public async Task AKeptPermission_ReadBack_OpensThroughItsBang()
+    {
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        var context = app.actor.list.System.Context;
+        await Hold(app, await Given(app, await IdentityOf(app), Place(app, outside), "read", "write"));
+        var row = await Row(app, Place(app, outside), Verb.read);
+        await row.IsSuccess();
+        await context.Variable.Set("x", row);
+        var opened = await new global::app.type.item.variable.parser.@this("%x!permission%", app.type.list).Whole!.Start(context);
+        await opened.IsSuccess();
+        var permission = await opened.Value();
+        await Assert.That(permission).IsTypeOf<Permission>();
+        await Assert.That(((Permission)permission!).Verbs.SetEquals([Verb.read, Verb.write])).IsTrue();
     }
 
     // A path no app under the root holds is the root's: a permission the root gave itself opens it, and it is still there
@@ -129,7 +148,7 @@ public class PermissionCheckTests
             var given = await Given(app, me, Place(app, signed), "read");
             var context = app.actor.list.System.Context;
             var changed = context.Ok(Place(app, other));
-            changed.Properties["permission"] = await given.Properties.Value("permission");
+            changed.Properties["permission"] = await given.Opened("permission");
             await Hold(app, changed.Copy(given.Signature!));
             await Assert.That((await Checked(app, Place(app, other), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
 
@@ -207,7 +226,7 @@ public class PermissionCheckTests
         var context = app.actor.list.System.Context;
         var given = await Given(app, await IdentityOf(app), Place(app, outside), "read");
         var inner = context.Ok(Place(app, outside));
-        inner.Properties["permission"] = await given.Properties.Value("permission");
+        inner.Properties["permission"] = await given.Opened("permission");
         var snapshot = context.Ok(new global::app.type.item.list.@this([inner], app.type.list["list"]));
         var signed = await new global::app.goal.step.action.composed.@this(
             new global::app.module.signing.sign(context) { Data = snapshot }, context).Start(context);
@@ -243,7 +262,7 @@ public class PermissionCheckTests
         await Assert.That(row.Signature.Expires).IsNull();
         await Assert.That(await (await IdentityOf(third)).Compare(row.Signature.Identity, context)).IsEqualTo(global::app.data.Comparison.Equal);
         // %x!permission% read back is the permission itself, not a dict of its fields
-        var permission = await row.Properties.Value("permission");
+        var permission = await row.Opened("permission");
         await Assert.That(permission).IsTypeOf<Permission>();
         await Assert.That(((Permission)permission!).Verbs.SetEquals([Verb.read])).IsTrue();
         await (await Checked(third, Place(third, outside), Verb.read)).IsSuccess();

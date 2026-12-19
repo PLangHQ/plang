@@ -18,11 +18,4 @@ public class NoSwallowedValueErrorsTests
         var context = app.actor.list.System.Context;
         await Assert.That(context.File("/a(b/*").Covers(context.File("/a(b/x"))).IsTrue();
     }
-
-    [Test] public async Task APropertyOfTheWrongType_ThrowsInsteadOfReadingAsAbsent()
-    {
-        var properties = new global::app.data.Properties { ["n"] = "not a number" };
-        await Assert.That(async () => await properties.Get<int>("n")).Throws<FormatException>();
-        await Assert.That(await properties.Get<int>("missing")).IsEqualTo(0);
-    }
 }

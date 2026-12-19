@@ -74,8 +74,8 @@ public class Cut4_PropertiesWireTests
         var (_, back, app) = await WriteAndRead();
         await using (app)
         {
-            await Assert.That((await back.Properties.Value("cost"))).IsEqualTo(100L);
-            await Assert.That(((await back.Properties.Value("model")))?.ToString()).IsEqualTo("claude-opus-4-7");
+            await Assert.That((await back.Opened("cost"))).IsEqualTo(100L);
+            await Assert.That(((await back.Opened("model")))?.ToString()).IsEqualTo("claude-opus-4-7");
         }
     }
 

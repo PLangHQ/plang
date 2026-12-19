@@ -235,8 +235,10 @@ public sealed class @this : browser.@this
             await Task.Delay(250);
         }
         // what the hand-over said is part of why: its exit code and its stderr
-        var said = (await ran.Properties.Get<object>("Error"))?.ToString();
-        var code = (await ran.Properties.Get<object>("ExitCode"))?.ToString();
+        var error = new global::app.data.@this("Error", ran.Properties["Error"], parent: ran);
+        var exit = new global::app.data.@this("ExitCode", ran.Properties["ExitCode"], parent: ran);
+        var said = error.HasValue ? (await error.Value())?.ToString() : null;
+        var code = exit.HasValue ? (await exit.Value())?.ToString() : null;
         var pages = string.Join(", ", (await Cdp.Pages()).Select(p => p.url));
         return context.Error(new global::app.error.ActionError(
             $"Chromium opened no window for {url} (the hand-over exited {code ?? "?"}{(string.IsNullOrWhiteSpace(said) ? "" : ", saying: " + said)}; its pages: {pages})",

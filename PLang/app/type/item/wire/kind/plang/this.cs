@@ -51,7 +51,10 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             }
             await using var utf8 = new Utf8JsonWriter(stream);
             var writer = new Writer(utf8, view, context);
-            await writer.Layer(data);
+            if (data.Signature is { } layer)
+                await layer.Over(data).Output(writer);
+            else
+                await data.Output(writer, layer: true);
             await utf8.FlushAsync(ct);
             return context.Ok();
         }

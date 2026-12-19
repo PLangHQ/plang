@@ -10,9 +10,9 @@ namespace app.data;
 /// Values must be wire-supported primitives: <c>string</c>, <c>bool</c>,
 /// <c>int</c>/<c>long</c>/<c>double</c>/<c>decimal</c>, <c>DateTime</c>,
 /// <c>byte[]</c>, or a nested <c>IDictionary&lt;string, object?&gt;</c> /
-/// <c>IEnumerable&lt;object?&gt;</c> of the same. <c>Data</c> instances are
+/// <c>IEnumerable&lt;object?&gt;</c> of the same, or an item. <c>Data</c> instances are
 /// NOT allowed — Properties is the metadata channel; typed payloads ride in
-/// <c>data.Value</c>.
+/// <c>data.Value</c>. A property is opened by its asker, through the Data it belongs to.
 /// </para>
 ///
 /// <para>
@@ -33,10 +33,12 @@ public sealed class Properties : IEnumerable<KeyValuePair<string, object?>>
 {
     private readonly Dictionary<string, object?> _items = new(StringComparer.OrdinalIgnoreCase);
 
-    // WRITE only. A property value is READ through the async door (Value/Get) so it can ride
-    // lazily — a source-backed Data materializes on read — so there is no sync getter.
+    /// <summary>The value at <paramref name="key"/> as held — an item read off the wire may be unopened (a source), so
+    /// its asker opens it through the Data it is a property of: <c>new Data(key, owner.Properties[key], parent: owner)</c>.
+    /// Null when the key is absent.</summary>
     public object? this[string key]
     {
+        get => _items.TryGetValue(key, out var value) ? value : null;
         set
         {
             EnsureSupportedValue(value);
@@ -52,10 +54,9 @@ public sealed class Properties : IEnumerable<KeyValuePair<string, object?>>
     }
 
     /// <summary>Reads the bag off the reader — its own <c>"properties": {…}</c> object. Values are
-    /// EAGERLY parsed: they are small metadata leaves, so a lazy source buys nothing; a %ref% in a
-    /// value is handled by the async read door (<see cref="Value"/>). A scalar is read as it is; a value
-    /// written as its own layer (<c>@schema</c> first, its type named) reads back as itself, through its
-    /// type; any other object or array reads as a dict or a list.</summary>
+    /// read as they come: a scalar as it is; a value written as its own layer (<c>@schema</c> first, its type
+    /// named) as its item, opened by its asker; any other object or array as a dict or a list. A signed layer
+    /// refuses the whole read.</summary>
     public static Properties Read(ref global::app.type.item.kind.json.Reader reader, global::app.type.reader.ReadContext ctx)
     {
         var props = new Properties();
@@ -70,8 +71,15 @@ public sealed class Properties : IEnumerable<KeyValuePair<string, object?>>
                 var probe = reader;
                 if (probe.NextName(out var first) && first == global::app.data.@this.WireSchema)
                 {
-                    // held as the Data it was written as: its value materializes on its first read (Value)
-                    props._items[key] = global::app.data.schema.@this.Instance.Reader(probe.String()).Read(ref reader, ctx);
+                    // a signed layer is a value no write puts in a bag (the setter refuses a Data): one spliced in
+                    // refuses the whole Data, never a property read as if it were plain
+                    var schema = probe.String();
+                    if (schema == global::app.type.item.signature.@this.WireSchemaSignature)
+                        throw new global::app.error.DeclinedException(new global::app.error.@this(
+                            $"property '{key}' is a signed layer: a property holds a value, never a signed Data",
+                            "PropertyInvalid", 400));
+                    // held as the item it was written as, opened by its asker through the Data it is a property of
+                    props._items[key] = global::app.data.schema.@this.Instance.Reader(schema).Read(ref reader, ctx).Peek();
                     continue;
                 }
             }
@@ -100,31 +108,6 @@ public sealed class Properties : IEnumerable<KeyValuePair<string, object?>>
     /// (e.g. <c>result.Properties.Set("branchIndex", 0)</c>).
     /// </summary>
     public void Set(string name, object? value) => this[name] = value;
-
-    /// <summary>
-    /// The materialized value at <paramref name="key"/> — async because a property value may
-    /// ride lazily (a source-backed Data materializes through its read door here); a
-    /// runtime-set primitive returns as-is. Null when the key is absent.
-    /// </summary>
-    public async System.Threading.Tasks.ValueTask<object?> Value(string key)
-    {
-        if (!_items.TryGetValue(key, out var v) || v is null) return null;
-        if (v is global::app.data.@this d) return await d.Value();
-        return v;
-    }
-
-    /// <summary>
-    /// Convenience reader: the property as T (primitive coercion via
-    /// <see cref="Convert.ChangeType(object?, System.Type)"/>) — <c>default(T)</c> when absent. A property
-    /// that isn't a T throws: a wrong-typed value is not an absent one. Async — see <see cref="Value"/>.
-    /// </summary>
-    public async System.Threading.Tasks.ValueTask<T?> Get<T>(string name)
-    {
-        var v = await Value(name);
-        if (v is null) return default;
-        if (v is T typed) return typed;
-        return (T)Convert.ChangeType(v, typeof(T));
-    }
 
     public void Clear() => _items.Clear();
 

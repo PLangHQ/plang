@@ -63,7 +63,7 @@ public class LlmIntegrationTests
 
         await result.IsSuccess();
         await Assert.That((await result.Value())?.ToString() ?? "").Contains("42");
-        await Assert.That((await result.Properties.Value("TotalTokens"))).IsNotNull();
+        await Assert.That((await result.Opened("TotalTokens"))).IsNotNull();
     }
 
     // --- Test 2: JSON schema response ---
@@ -159,7 +159,7 @@ public class LlmIntegrationTests
         // The LLM should have attempted the tool, got an error (goal doesn't exist),
         // and then responded with something about not being able to get the weather
         await Assert.That((await result.Value())?.ToString() ?? "").IsNotEmpty();
-        var toolCallCount = (await result.Properties.Value("ToolCallCount"));
+        var toolCallCount = (await result.Opened("ToolCallCount"));
         await Assert.That(toolCallCount).IsNotNull();
     }
 

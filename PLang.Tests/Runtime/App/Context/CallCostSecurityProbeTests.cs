@@ -199,7 +199,7 @@ public class CallCostSecurityProbeTests
         var face = seenByA.As<global::app.type.item.text.@this>();
         face.Properties["leak"] = "from-run-A";
         var seenByB = await runB.Setting.Get(action, "type");
-        var leaked = await seenByB.Properties.Value("leak");
+        var leaked = await seenByB.Opened("leak");
         await TestContext.Current!.OutputWriter.WriteLineAsync(
             $"CC B1: same Data={ReferenceEquals(seenByA, seenByB)} leaked={leaked?.ToString()} contextIsRunB={ReferenceEquals(seenByB.Context, runB)} contextIsKeeper={ReferenceEquals(seenByB.Context, user.Context)}");
         // pinned edge: the face shares the answer's properties bag, so the write is shared. No production handler writes onto a
