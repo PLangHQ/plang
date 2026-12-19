@@ -1,0 +1,320 @@
+{
+  "name": "Start",
+  "comment": "`check access` answers PermissionDenied for a path and verb the app holds no access to. (Ok once an access is\ngiven: an access joins the app's accesses through `request access`, stage 5.)",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %refused% = false",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%refused%",
+              "variable": [
+                {
+                  "text": "%refused%",
+                  "code": [
+                    {
+                      "variable": "refused"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": "bool"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "check access to '//etc/hostname' for write, on error call Refused",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "access",
+          "name": "check",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "//etc/hostname"
+            },
+            {
+              "name": "Verb",
+              "type": {
+                "name": "choice",
+                "kind": "verb"
+              },
+              "value": "write"
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "goal",
+                  "name": "call",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "goal"
+                      },
+                      "value": "Refused"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %refused% is true, \"check access answers PermissionDenied with no access held\"",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "isTrue",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%refused%",
+              "variable": [
+                {
+                  "text": "%refused%",
+                  "code": [
+                    {
+                      "variable": "refused"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Message",
+              "type": {
+                "name": "text"
+              },
+              "value": "check access answers PermissionDenied with no access held"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Refused",
+      "step": [
+        {
+          "index": 0,
+          "text": "assert %!error.Key% equals \"PermissionDenied\"",
+          "line": {
+            "number": 9,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "assert",
+              "name": "equals",
+              "property": [
+                {
+                  "name": "Expected",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "PermissionDenied"
+                },
+                {
+                  "name": "Actual",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!error.Key%",
+                  "variable": [
+                    {
+                      "text": "%!error.Key%",
+                      "code": [
+                        {
+                          "variable": "!error"
+                        },
+                        {
+                          "property": "Key"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "assert %!error.verb% equals \"write\"",
+          "line": {
+            "number": 10,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "assert",
+              "name": "equals",
+              "property": [
+                {
+                  "name": "Expected",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "write"
+                },
+                {
+                  "name": "Actual",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!error.verb%",
+                  "variable": [
+                    {
+                      "text": "%!error.verb%",
+                      "code": [
+                        {
+                          "variable": "!error"
+                        },
+                        {
+                          "property": "verb"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "set %refused% = true",
+          "line": {
+            "number": 11,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%refused%",
+                  "variable": [
+                    {
+                      "text": "%refused%",
+                      "code": [
+                        {
+                          "variable": "refused"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": true
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "6614e12fc001b09244355c4b701986eafa6d13161feba8e674413a99e29d6b29"
+    }
+  ],
+  "visibility": "Public",
+  "file": "CheckAccess.test.goal",
+  "hash": "6d5aec22c2ae3404ad7e95866ca5a16b4d9ebdd548de1007ee99242598b1879b"
+}
