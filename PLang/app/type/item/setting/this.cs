@@ -173,8 +173,9 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     }
 
     /// <summary>Writes this setting whole for this run (<c>set %!app.test.setting% = {"format": "junit"}</c>): each entry of
-    /// <paramref name="value"/> is one of its options, written through <see cref="Set(string, bool, object?, global::app.actor.context.@this)"/>;
-    /// the first refused is the answer. A value that holds no options is refused.</summary>
+    /// <paramref name="value"/> is one of its options, written through <see cref="Set(string, bool, object?, global::app.actor.context.@this)"/>,
+    /// all or none — each is written first where nothing keeps it (a context of its own, let go), and the first refused
+    /// is the answer with nothing written. A value that holds no options is refused.</summary>
     internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(object? value, global::app.actor.context.@this context)
     {
         var given = value is global::app.data.@this data ? await data.Value() : value;
@@ -182,8 +183,12 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
             return context.Error(new global::app.error.@this(
                 $"'{Path}' is a setting: give it its options, {{\"option\": value}}, or name one ({Path}.<option>).",
                 "TypeConversionFailed", 400));
+        var entries = options.Entries(context).ToList();
+        using (var trial = context.Child(context.Actor!, context.CancellationToken))
+            foreach (var option in entries)
+                if (await Set(option.Name, false, option, trial) is { Success: false } refused) return context.Error(refused.Error!);
         global::app.data.@this written = context.Ok(this);
-        foreach (var option in options.Entries(context))
+        foreach (var option in entries)
         {
             written = await Set(option.Name, false, option, context);
             if (!written.Success) return written;
@@ -334,52 +339,12 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         }
     }
 
-    /// <summary>Takes <paramref name="value"/> at <paramref name="path"/> — a path this setting goes by, then an option
-    /// (<c>channel.setting.format</c>, <c>call.setting.diff.deep</c>), or its own alone with a dict of its options — onto a
-    /// copy of this setting, through the one convert walk. Answers where each value it sets is kept, by address
-    /// (<c>{"app.test.setting.timeout": "5s", "app.test.setting.parallel": 3}</c>), or the refusal: a path that isn't this
-    /// setting's, an option it doesn't have, a value its option can't take, or an actor's own setting
-    /// (<see cref="Refusal"/>).</summary>
-    public global::app.data.@this<global::app.type.item.dict.@this> Apply(string path, object? value, global::app.actor.context.@this context)
-    {
-        if (Refusal is { } refused) return context.Error<global::app.type.item.dict.@this>(refused);
-        foreach (var address in Paths)
-        {
-            var isOwnPath = string.Equals(path, address, System.StringComparison.OrdinalIgnoreCase);
-            if (!isOwnPath && !path.StartsWith(address + ".", System.StringComparison.OrdinalIgnoreCase)) continue;
-            // the setting's own path takes a dict of its options; an option's path takes its value
-            var options = isOwnPath ? value as IDictionary<string, object?> : Nested(path[(address.Length + 1)..], value);
-            if (options == null)
-                return context.Error<global::app.type.item.dict.@this>(new global::app.error.@this(
-                    $"'{path}' is the setting {Path}: give it its options, {{\"option\": value}}, or name one ({path}.<option>).",
-                    "TypeConversionFailed", 400));
-            // the options must fit, on a copy: this setting is read-only
-            var fits = Copy().Apply(options, context);
-            if (!fits.Success) return context.Error<global::app.type.item.dict.@this>(fits.Error!);
-            var values = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]);
-            Leaves(Path, options, values);
-            return context.Ok(values);
-        }
-        return context.Error<global::app.type.item.dict.@this>(new global::app.error.@this(
-            $"'{path}' is not a path of the setting {Path}.", "UnknownSetting", 400));
-    }
-
     // Each leaf of options, at its address under address (diff.deep → app.call.setting.diff.deep), into values.
     private void Leaves(string address, IDictionary<string, object?> options, global::app.type.item.dict.@this values)
     {
         foreach (var (key, value) in options)
             if (value is IDictionary<string, object?> nested) Leaves($"{address}.{key}", nested, values);
             else values.Set($"{address}.{key}", value);
-    }
-
-    // An option path's value as the options it sets: format → {format: v}, diff.deep → {diff: {deep: v}}.
-    private IDictionary<string, object?> Nested(string option, object? value)
-    {
-        var names = option.Split('.');
-        IDictionary<string, object?> options = new Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase) { [names[^1]] = value };
-        for (var i = names.Length - 2; i >= 0; i--)
-            options = new Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase) { [names[i]] = options };
-        return options;
     }
 
     /// <summary>A copy of this setting, its own to change: every option as it is, an owned setting (a composite —

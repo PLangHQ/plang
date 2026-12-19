@@ -167,6 +167,23 @@ public class StartTests
         await Assert.That(app.Mode.Value).IsEqualTo(global::app.Mode.Test);
     }
 
+    // a setting written whole is all or none: one option it doesn't have refuses the write, and none is written
+    [Test]
+    public async Task ASettingWrittenWhole_WithOneBadOption_WritesNone()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
+        var context = app.actor.list.System.Context;
+        var given = new global::app.type.item.dict.@this(app.type.list[typeof(global::app.type.item.dict.@this)]);
+        given.Set("format", "junit");
+        given.Set("bad", 1L);
+
+        var set = await new global::app.type.item.variable.parser.@this("%!app.test.setting%", app.type.list).Whole!.Set(given, context);
+
+        await set.IsFailure();
+        await Assert.That(set.Error!.Key).IsEqualTo("UnknownSetting");
+        await Assert.That((await context.Setting.Get<global::app.test.setting.@this>()).Format.ToString()).IsNotEqualTo("junit");
+    }
+
     // a setting written whole takes each option through the setting's own write: the call stack's, the channel's (the
     // asker's actor's), a module's through the registry
     [Test]

@@ -3,8 +3,8 @@ namespace app.module.llm;
 public partial class decider
 {
     /// <summary>
-    /// The decider's own settings — <c>%!llm.decider.setting%</c>: where its questions go and the key they go with.
-    /// <c>save %!llm.decider.setting%</c> keeps them on the actor's row.
+    /// The decider's own settings — <c>%!app.module.llm.decider.setting%</c>: where its questions go and the key they go
+    /// with. <c>save %!app.module.llm.decider.setting%</c> keeps them on the actor's row.
     /// </summary>
     // A nested settings class (declared inside the decider it configures): it says its own name —
     // the owner rule's — so discovery's existing gate admits it and it never collides with llm's own setting.
@@ -17,7 +17,7 @@ public partial class decider
         /// <summary>A settings class is a type but never LLM vocabulary — kept out of the catalog.</summary>
         public static bool Internal => true;
 
-        /// <summary>The key the decider is asked with — <c>%!llm.decider.setting.key%</c>; when none is saved, the
+        /// <summary>The key the decider is asked with — <c>%!app.module.llm.decider.setting.key%</c>; when none is saved, the
         /// <c>TYPESAFE_API_KEY</c> environment variable's. Hidden where its setting is written or dumped; a goal that
         /// reads it and writes it out prints it.</summary>
         [Out, Store, Sensitive] public global::app.type.item.text.@this Key { get; set; }
@@ -29,7 +29,7 @@ public partial class decider
 
         /// <summary>No key, and no one gave one.</summary>
         global::app.error.@this global::app.module.llm.setting.IKey.Missing => new(
-            "Building needs a TypeSafe key for the decider, and no one gave one: set %!llm.decider.setting.key% or the TYPESAFE_API_KEY environment variable.",
+            "Building needs a TypeSafe key for the decider, and no one gave one: set %!app.module.llm.decider.setting.key% or the TYPESAFE_API_KEY environment variable.",
             "MissingDeciderKey", 401);
 
         /// <summary>Where the decider is asked — when none is saved, the <c>TYPESAFE_ENDPOINT</c> environment

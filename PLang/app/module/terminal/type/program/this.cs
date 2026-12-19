@@ -168,12 +168,13 @@ public sealed partial class @this(IProgram asked)
     /// its own (<c>--channel.setting.format=plang</c>, with or without <c>app.</c>, or the setting's dict).</summary>
     internal async Task<bool> IsPlang(Context context)
     {
-        // what each flag of the child's line sets, read by the setting it names (as the child reads its own line), nothing
-        // written; a flag that is no setting (a mode word), or one its setting refuses, is the child's to refuse when it
-        // starts, not this read's — so each argument (whole, as the program is handed it) is a start of its own, and the
-        // last that sets the channel's format says which
-        var address = context.Setting.Address(typeof(global::app.channel.setting.@this), "format");
-        global::app.data.@this? format = null;
+        // the child's line, its channel's setting written as the child writes it (through the set door, %!app.channel.setting%)
+        // in a context of its own that is let go, so nothing reaches this app; a write it refuses, or any other flag, is the
+        // child's to answer when it starts — so each argument (whole, as the program is handed it) is a line of its own, and
+        // the last that writes the channel's format says which
+        const string channel = "channel.setting";
+        using var child = context.Child(context.Actor!, context.CancellationToken);
+        var written = false;
         foreach (var argument in Info!.ArgumentList)
         {
             global::app.module.line.@this line;
@@ -181,14 +182,15 @@ public sealed partial class @this(IProgram asked)
             catch (global::app.error.AppException) { continue; }
             foreach (var name in line.Setting.KeyNames)
             {
-                // the setting's convert walk reads the CLR value the line gave: the boundary where a value meets its option
-                if (context.Setting.Find(name) is not { Success: true } setting) continue;
-                var set = (await setting.Value())!.Apply(name, line.Setting.Clr(name, typeof(object)), context);
-                if (set.Success && (await set.Value())!.Get(address, context) is { } value) format = value;
+                var path = name.StartsWith("app.", StringComparison.OrdinalIgnoreCase) ? name[4..] : name;
+                if (!path.StartsWith(channel, StringComparison.OrdinalIgnoreCase)) continue;
+                if (new global::app.type.item.variable.parser.@this($"%!app.{path}%", context.App.type.list).Whole is { } variable
+                    && (await variable.Set(line.Setting.Get(name, child)!, child)).Success)
+                    written = true;
             }
         }
-        return format != null && context.App.type.list[typeof(global::app.channel.format.@this)].Make(format.Peek(), format)
-            is global::app.channel.format.@this { IsPlang: true };
+        // a line that writes none leaves the child's format its own default, which this app's settings don't say
+        return written && (await child.Setting.Get<global::app.channel.setting.@this>()).Format is { IsPlang: true };
     }
 
     public override string ToString() => File?.Absolute ?? asked.App.Peek()?.ToString() ?? "a program";

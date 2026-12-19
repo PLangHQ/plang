@@ -261,7 +261,9 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
 
     /// <summary>What this App is doing — derived from what it holds: building when its build is on, testing when its
     /// testing is on or the app that made it is testing, otherwise running. Not a stored field, so there is no second
-    /// truth; every asker reads this, never the members themselves.</summary>
+    /// truth. Test here means the app is in a test run (its stores in memory, its signing a test's), which an app made by
+    /// a testing one is too; whether the app runs the test runner itself is a different question, its own
+    /// <c>test.enabled</c>, which only <see cref="Start"/> asks.</summary>
     public global::app.type.item.choice.@this<global::app.Mode> Mode
         => build?.Enabled.Value == true ? global::app.Mode.Build
          : test?.Enabled.Value == true || origin.Testing ? global::app.Mode.Test
@@ -539,9 +541,10 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         // an app whose build is on runs it: the PLang builder
         if (Mode.Value == global::app.Mode.Build) return await build!.Start(context);
 
-        // the goal it runs: its own testing on, the test runner, handed what it tests (the goal named; none, its own
-        // default), its session opened first; else the .goal named, Start when none (an app made by a testing one runs
-        // its goal, testing as its maker is). Loaded through the goal collection, which registers what it loads.
+        // the goal it runs: its own testing on, the test runner, handed what it tests from the app's root (the goal named,
+        // else the path the line gave; none, its own default), its session opened first; else the .goal named, Start when
+        // none (an app made by a testing one runs its goal, testing as its maker is). Loaded through the goal collection,
+        // which registers what it loads.
         var user = actor.list.User.Context;
         var name = named?.ToString();
         var testing = test?.Enabled.Value == true;
@@ -551,8 +554,9 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         var loaded = await this.goal.Load(source);
         if (!loaded.Success) return loaded;
         var goal = ((await loaded.Value()) as Goal)!;
-        IEnumerable<data.@this>? handed = testing && name != null
-            ? [new data.@this("path", global::app.type.item.path.@this.Resolve("/" + name.TrimStart('/', '\\'), user), context: user)]
+        var tested = name ?? (testing && await user.Variable.Get("path") is { IsInitialized: true } given ? (await given.Value())?.ToString() : null);
+        IEnumerable<data.@this>? handed = testing && tested != null
+            ? [new data.@this("path", global::app.type.item.path.@this.Resolve("/" + tested.TrimStart('/', '\\'), user), context: user)]
             : null;
 
         // User code executes under the User actor's context — the app starts running through its on.start: a

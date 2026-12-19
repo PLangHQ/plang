@@ -36,6 +36,34 @@ public class DeciderSettingTests : System.IAsyncDisposable
         await Assert.That((await Ctx.Setting.Get<decider.setting>()).Endpoint.ToString()).IsEqualTo("https://decide.example/v1");
     }
 
+    // %!llm…% is the module llm reached by its name: a write through it lands at the module's one address,
+    // app.module.<name>.setting, read back by its full path (llm's own class, the decider's)
+    [Test]
+    [Arguments("%!llm.decider.setting.endpoint%", "%!app.module.llm.decider.setting.endpoint%", "https://decide.example/v1")]
+    [Arguments("%!llm.setting.model%", "%!app.module.llm.setting.model%", "gpt-x")]
+    public async Task AWriteThroughTheModulesName_LandsAtItsOneAddress(string alias, string address, string value)
+    {
+        await Set(alias, value);
+
+        var read = await Variable(address).Start(Ctx);
+
+        await Assert.That((await read.Value())?.ToString()).IsEqualTo(value);
+    }
+
+    // a module with no setting class of its own keeps an option its actions take at the same one address, whichever name
+    // wrote it: the action reads it there
+    [Test]
+    [Arguments("%!http.setting.timeout%")]
+    [Arguments("%!app.module.http.setting.timeout%")]
+    public async Task AnOptionOfAModuleWithNoClass_IsKeptAtItsOneAddress(string path)
+    {
+        await Set(path, "5s");
+
+        var read = await Ctx.Setting.Get(Ctx.App.Module("http")["request"]!, "timeout");
+
+        await Assert.That((await read.Value())?.ToString()).IsEqualTo("5s");
+    }
+
     [Test] public async Task TypeSafe_AsksWhereTheSettingSays_WithItsKey()
     {
         await Set("%!llm.decider.setting.endpoint%", "https://decide.example/v1");

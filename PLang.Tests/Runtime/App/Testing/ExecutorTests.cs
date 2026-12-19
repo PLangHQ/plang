@@ -227,6 +227,8 @@ public class ExecutorTests
     [Arguments(new[] { "--test", "module/math" }, "module/math")]
     [Arguments(new[] { "module/math", "--test" }, "module/math")]
     [Arguments(new[] { "--test", "module/math/AddRoundTripDecimal.test.goal" }, "module/math/AddRoundTripDecimal.test.goal")]
+    // both: the goal word wins, handed to the runner as its path, as a goal's parameter beats a variable of its name
+    [Arguments(new[] { "--test", "path=module/list", "module/math" }, "module/math")]
     public async Task Configure_TestWithAPositional_TestsThatPath(string[] args, string tested)
     {
         var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, args);
@@ -235,6 +237,19 @@ public class ExecutorTests
         await Assert.That(error).IsNull();
         await Assert.That(engine!.Mode.Value).IsEqualTo(global::app.Mode.Test);
         await Assert.That(await global::PLang.Tests.Line.Goal(_tempDir, args)).IsEqualTo(tested);
+    }
+
+    // With no goal word, path= says what is tested: the runner reads it as its %path%, its own default left unused.
+    [Test]
+    public async Task Configure_TestWithAPathAndNoGoal_TestsThePath()
+    {
+        var line = new[] { "--test", "path=module/list" };
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, line);
+        await using var _ = engine;
+
+        await Assert.That(error).IsNull();
+        await Assert.That(await global::PLang.Tests.Line.Goal(_tempDir, line)).IsNull();
+        await Assert.That((await engine!.actor.list.User.Context.Variable.GetValue("path"))?.ToString()).IsEqualTo("module/list");
     }
 
     // Run mode: the positional is the goal to run, wherever it stands.
@@ -266,17 +281,22 @@ public class ExecutorTests
             .IsEqualTo("application/octet-stream");
     }
 
-    // A path that names no setting, or no option of the setting it names, is refused — as a step's set is.
+    // The command line sets what exists: a path no member of the app answers is refused, never added as a property (a
+    // `set` step's add is not the line's), and an option a setting doesn't have is that setting's refusal.
     [Test]
-    [Arguments("--channel.setting.fromat=bin", "channel.setting")]
+    [Arguments("--channel.setting.fromat=bin", "fromat")]
+    [Arguments("--debug.setting.gaol=Start", "gaol")]
     [Arguments("--nothing.here=1", "nothing.here")]
-    public async Task Configure_APathNoSettingAnswers_IsRefused(string flag, string named)
+    [Arguments("--callstack={\"timing\":true}", "callstack")]
+    [Arguments("--debgu", "debgu")]
+    public async Task Configure_APathNoMemberAnswers_IsRefused(string flag, string named)
     {
         var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "Start.goal", flag });
 
         await Assert.That(engine).IsNull();
         await error!.IsFailure();
         await Assert.That(error.Error!.Message).Contains(named);
+        await Assert.That(new[] { error.Error.Key }.Concat(error.Error.list.Select(cause => cause.Key))).Contains("UnknownSetting");
     }
 
     // debug's options are its setting's, not its own: a dict of them written on debug is refused, naming what the line said.

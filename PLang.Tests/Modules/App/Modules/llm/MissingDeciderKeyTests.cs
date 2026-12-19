@@ -79,7 +79,7 @@ public class MissingDeciderKeyTests
 
         await decided.IsFailure();
         await Assert.That(decided.Error!.Key).IsEqualTo("MissingDeciderKey");
-        await Assert.That(decided.Error.Message).Contains("%!llm.decider.setting.key%");
+        await Assert.That(decided.Error.Message).Contains("%!app.module.llm.decider.setting.key%");
         await Assert.That(decided.Error.Message).Contains("TYPESAFE_API_KEY");
         // why no one could be asked rides whole, as the cause
         await Assert.That(decided.Error.list.Select(cause => cause.Key)).Contains("ChannelEof");

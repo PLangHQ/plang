@@ -46,15 +46,25 @@ Module settings live at `app.module.<name>.setting`. On the command line they ar
 - Re-pinned under 109/110: the surface golden, `WritableTests`, the PickList decider fixtures.
 - Tests: the store, line and Flag addresses moved. The routing tests read `Mode` and `Line.Goal`. `.Testing()` goes through `app.Test()`.
 
+## Decision 111 and codeanalyzer v27's findings (second commit)
+- **111:** the line refuses a `--path` nothing on the app answers (`UnknownSetting`: `--debgu`, `--callstack=…`, `--nothing.here`). `start.Names(path)` reads the path step by step: a name that holds nothing, that its owner doesn't list, on a property owner, is refused. Past a name a write makes, the write's own door answers (`--debug.setting.gaol` is the setting's refusal). The set door is unchanged; a `set` step still adds properties.
+- **1:** with both `path=` and a goal word, the goal word wins. With no goal word, Launch hands the runner the `path=` the line gave, resolved from the app root. Before this, `plang --test path=module/list` failed: the plain text resolved against `/system/`.
+- **2:** `item.Set` asks the member's type (a setting class), or for a key the type doesn't list, the owner's read. There is no "setting" literal.
+- **3:** terminal `program.IsPlang` writes the child line's `channel.setting` paths through the set door into a child context that is let go. `setting.Apply(path, …)` went with it (surface −1 line).
+- **4:** a whole-setting dict is all or none: tried first in a child context, then written.
+- **5:** `Mode`'s doc says which question each asker means. **6:** `Holds` became `Names`, and it returns the path's member type or the refusal.
+- The MissingDeciderKey hint and the decider docs name `%!app.module.llm.decider.setting.key%`. A write through `%!llm…%` lands at `app.module.<name>.setting` (pinned).
+
 ## Open / next
-- **The `plang --test` gate waits on `os/system/test.goal`'s rebuild.** The decider key's row is under the old address `llm.decider.setting`. Whoever Ingi names re-saves it at `app.module.llm.decider.setting` (never moved by the coder), then rebuilds test.goal. Until then, `plang --test` without a path discovers 0 tests; `plang --test module/math` runs (10/10).
-- With Ingi: a line path that no member answers is added as an app property (`--debgu=1`).
-- `doc/settings.md` still shows `--llm.setting.cache`. It needs re-running examples, which needs the builder.
+- Reading back an option of a module with no setting class (`%!http.setting.timeout%`) answers null by both names. The value is kept at its one address, and the action reads it there.
+- `doc/settings.md` still shows `--llm.setting.cache`, and its examples need re-running.
 
 ## Code example
 ```csharp
-// start.cs Apply: every line path is a write through the set door
-if (value.Peek() is bool.@this && await Holds(path) is { } type && !typeof(bool.@this).IsAssignableFrom(type.ClrType))
+// start.cs Apply: the line asks what the path names, then writes through the set door
+var (unknown, type) = await Names(path);
+if (unknown is not null) return system.Error(unknown);
+if (value.Peek() is bool.@this && type is not null && !typeof(bool.@this).IsAssignableFrom(type.ClrType))
     path += ".enabled";
 var parser = new parser.@this($"%!{path}%", app.type.list);
 if (parser.Whole is not { } variable) return system.Error(parser.Error[0]);
