@@ -30,7 +30,7 @@ namespace app.type;
 // namespace ("type"); behavior defaults from the item base.
 [global::app.Attributes.PlangType("type")]
 public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.ILoad<@this>,
-    item.IList<@this, list.@this>
+    item.IList<@this, list.@this>, item.setting.ISetting<item.setting.@this>
 {
     /// <summary>The types' list — the app's types, with the lookups by other keys.</summary>
     public static list.@this List(global::app.@this app) => new(app.origin.type);

@@ -61,6 +61,11 @@ Module settings live at `app.module.<name>.setting`. On the command line they ar
 - What moved: the surface golden (`.setting` on 11 types, `IConcept<T>` removed), and the size and duration page goldens in `Documentation/v0.2/type-reference-generation.md` (a `## setting` member).
 - Launch hands what's tested whole: a path as it is, a text resolved once from the root context.
 
+## codeanalyzer v29 note + `.setting` teaching
+- `Code.Setting` has one source: the `ISetting<T>` a class names (the most derived T when a subclass names its own beside its base's). The reflection on a `Setting(data)` override is gone. module names `ISetting<setting.module>`, action `ISetting<setting.action>`, clr and type (so kind) `ISetting<setting>`.
+- `actor.setting.Get(host)` takes the named T kept at an address of its own, so a base `setting` named by a dynamic owner never reaches `Address`.
+- Teaching: `os/system/type/{size,duration}/setting.notes.md` (what `standard` holds). The size and duration page goldens gain the line; the decider fixtures and module pages did not move.
+
 ## Open / next
 - The architect's backlog: reading back an option of a module with no setting class (`%!http.setting.timeout%`) answers null. It is older than this branch.
 - With Ingi: whether a `path=` beside a named goal is refused or loses (pinned: the goal word wins).

@@ -1,0 +1,1 @@
+setting — How a duration is written: `standard` is the form a span with no form of its own is made in, `short` (1m23.456s, the default), `iso` (PT1M23.456S) or `dotnet` (00:01:23.4560000). · say: %!app.type.duration.setting.standard%

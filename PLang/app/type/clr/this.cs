@@ -9,7 +9,8 @@ namespace app.type.clr;
 /// answer for it.
 /// </summary>
 [global::app.Attributes.PlangType("clr")]
-public class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
+public class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>,
+    global::app.type.item.setting.ISetting<global::app.type.item.setting.@this>
 {
     /// <summary>A carrier of a C# host is plang's own machinery; no program names it.</summary>
     public static bool Internal => true;

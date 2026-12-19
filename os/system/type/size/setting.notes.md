@@ -1,0 +1,1 @@
+setting — How a size is written: `standard` is the standard a size made from a bare count is written in, `iec` (powers of 1024: 95.4 MiB, the default) or `si` (powers of 1000: 100 MB). · say: %!app.type.size.setting.standard%

@@ -11,7 +11,8 @@ namespace app.module;
 /// </summary>
 [global::app.Attributes.PlangType("module")]
 public sealed class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>,
-    global::app.type.item.IMatch<@this>, global::app.type.item.ILoad<@this>, global::app.type.item.property.IOwner
+    global::app.type.item.IMatch<@this>, global::app.type.item.ILoad<@this>, global::app.type.item.property.IOwner,
+    global::app.type.item.setting.ISetting<global::app.type.item.setting.module.@this>
 {
     /// <summary>What a program adds to the module — kept as long as the module is registered.</summary>
     [Store, global::app.LlmBuilder]

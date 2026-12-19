@@ -351,9 +351,11 @@ public sealed class @this : IDisposable
     /// names none. What a value, a type, a host or a concept answers its settings through, by its class.</summary>
     public async ValueTask<data.@this?> Get(System.Type host)
     {
+        // a class named that is kept at an address of its own; one whose settings are made per owner (a module's, an
+        // action's, a value's by its class) answers them itself
         var @class = Classes().ContainsValue(host) ? host
-            : host.GetInterfaces().FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(global::app.type.item.setting.ISetting<>))
-                ?.GetGenericArguments()[0];
+            : host.GetInterfaces().Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(global::app.type.item.setting.ISetting<>))
+                .Select(i => i.GetGenericArguments()[0]).FirstOrDefault(Classes().ContainsValue);
         return @class == null ? null : await Get(Address(@class));
     }
 

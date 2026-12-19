@@ -6,7 +6,8 @@ namespace app.goal.step.action;
 // item faces are the boundary layer only. The action writes itself (Output) and reads itself back
 // (serializer/Reader.cs).
 [global::app.Attributes.PlangType("action"), global::app.Attributes.Kinds]
-public partial class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
+public partial class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>,
+    global::app.type.item.setting.ISetting<global::app.type.item.setting.action.@this>
 {
     /// <summary>An action passes through; anything else is declined. The one way in is its reader
     /// (<c>serializer/Reader.cs</c>) — the .pr wire, a held callback and a nested modifier chain all
