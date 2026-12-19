@@ -21,7 +21,7 @@ internal sealed class Bitmap
         var info = SkiaSharp.SKBitmap.DecodeBounds(encoded);
         var why = info.Width <= 0 || info.Height <= 0 ? "no image format reads the frame"
             : !Fits(info.Width, info.Height, max)
-                ? $"the frame claims {info.Width}×{info.Height}, more pixels than screen.setting.max ({max}) holds; raise it with --screen.setting.max=1GiB"
+                ? $"the frame claims {info.Width}×{info.Height}, more pixels than %!app.module[\"screen\"].setting.max% ({max}) holds; raise it with --module.screen.setting.max=1GiB"
             : null;
         Exception? cause = null;
         if (why == null)

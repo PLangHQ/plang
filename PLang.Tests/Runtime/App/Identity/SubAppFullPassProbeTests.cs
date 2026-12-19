@@ -37,7 +37,7 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
     private global::app.@this SubOf(global::app.actor.@this actor, string? path = null, bool open = true)
     {
         var sub = actor.Sub(path ?? actor.App.filesystem.root.Absolute).TestSigning();
-        if (open) sub.test.list.Open(sub.actor.list.User);
+        if (open) sub.Test().list.Open(sub.actor.list.User);
         born.Add(sub);
         return sub;
     }
@@ -355,7 +355,7 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
     {
         var maker = Maker();
         var sub = maker.actor.list.User.Sub(maker.filesystem.root.Absolute);
-        await sub.test.list.Open(null);
+        await sub.Test().list.Open(null);
         await Touch(sub);
         await sub.DisposeAsync();
 
@@ -376,7 +376,7 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
     public async Task T_ASubOfATestingApp_WritesNothingToDisk_DownAChain()
     {
         var maker = Maker();
-        maker.test.list.Open(maker.actor.list.User);
+        maker.Test().list.Open(maker.actor.list.User);
         var sub = SubOf(maker.actor.list.User, open: false);
         var grand = SubOf(sub.actor.list.User, open: false);
 
@@ -393,7 +393,7 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
     public async Task T_ASubOfATestingApp_KeepsTestingAfterItsSessionCloses()
     {
         var maker = Maker();
-        maker.test.list.Open(maker.actor.list.User);
+        maker.Test().list.Open(maker.actor.list.User);
         var sub = SubOf(maker.actor.list.User);
         await sub.test.list.Close();
 

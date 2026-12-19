@@ -82,7 +82,7 @@ public class CurrentNodeTests
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
-        ctx.Setting.Set("variable.set.setting.name", ctx.Ok("%x%"));
+        ctx.Setting.Set("app.module.variable.set.setting.name", ctx.Ok("%x%"));
         var read = await Read("%!module.variable.set.setting.name%", ctx);
         await Assert.That((await read.Value())?.ToString()).IsEqualTo("%x%");
     }

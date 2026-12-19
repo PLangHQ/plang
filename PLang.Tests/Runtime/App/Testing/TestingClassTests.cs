@@ -19,23 +19,23 @@ public class TestingClassTests
         _app = global::PLang.Tests.Root.App("/test").Testing();
     }
 
-    // A plain App is not testing: no session is open until a run opens one.
+    // A plain App is not testing: it holds no testing until a write makes one.
     [Test]
-    public async Task NewInstance_IsEnabled_FalseByDefault()
+    public async Task APlainApp_HoldsNoTesting()
     {
         await using var plain = global::PLang.Tests.Root.App("/test");
-        await Assert.That(plain.test.list.Session == null).IsTrue();
+        await Assert.That(plain.test).IsNull();
         await Assert.That(plain.Mode.Value).IsEqualTo(global::app.Mode.Run);
     }
 
-    // Opening a run's session makes the App testing; closing it ends that.
+    // Testing is its enabled: made, it is on; written off, the app runs.
     [Test]
-    public async Task OpenAndClose_TheSession_IsTheTestingState()
+    public async Task TheTestingsEnabled_IsTheTestingState()
     {
         await using var plain = global::PLang.Tests.Root.App("/test");
-        await plain.test.list.Open();
+        await plain.Test().list.Open();
         await Assert.That(plain.Mode.Value).IsEqualTo(global::app.Mode.Test);
-        await plain.test.list.Close();
+        plain.test!.Enabled = false;
         await Assert.That(plain.Mode.Value).IsEqualTo(global::app.Mode.Run);
     }
 
@@ -68,7 +68,7 @@ public class TestingClassTests
     {
         await using var plain = global::PLang.Tests.Root.App("/test");
         var test = new global::app.test.@this(_app.type.list) { Goal = new global::app.goal.@this(_app.type.list) { Name = "Start" } };
-        var session = await plain.test.list.Open(test);
+        var session = await plain.Test().list.Open(test);
 
         await Assert.That(global::app.test.@this.Current(plain.actor.list.User.Context)).IsSameReferenceAs(test);
         await plain.actor.list.User.Channel[global::app.channel.list.@this.Output].WriteText("hello");

@@ -12,5 +12,7 @@ public partial class start : IContext
     public partial data.@this<global::app.type.item.list.@this<global::app.test.@this>> Tests { get; init; }
 
     public async Task<data.@this<global::app.type.item.list.@this<global::app.test.@this>>> Start()
-        => Context.Ok(await Context.App.test.list.Start((await Tests.Value())!, Context));
+        => Context.App.test is { } testing
+            ? Context.Ok(await testing.list.Start((await Tests.Value())!, Context))
+            : Context.Error<global::app.type.item.list.@this<global::app.test.@this>>(new NotTesting());
 }

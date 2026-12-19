@@ -72,10 +72,10 @@ public class SettingsDataTests
     {
         var ctx = _app.actor.list.System.Context;
         var node = new global::app.type.item.setting.module.@this("http", ctx.App.type.list[typeof(global::app.type.item.setting.module.@this)]);
-        ctx.Setting.Set("http.setting.timeout", ctx.Ok(42L));
+        ctx.Setting.Set("app.module.http.setting.timeout", ctx.Ok(42L));
 
         await (await new global::app.module.setting.Save(ctx) { Setting = Given(node, ctx) }.Start()).IsSuccess();
-        ctx.Setting.Set("http.setting.timeout", null);
+        ctx.Setting.Set("app.module.http.setting.timeout", null);
 
         var read = await ctx.Setting.Get(ctx.App.Module("http")["request"]!, "timeout");
         await Assert.That((await read.Value())?.ToString()).IsEqualTo("42");

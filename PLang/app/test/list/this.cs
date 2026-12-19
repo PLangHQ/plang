@@ -184,9 +184,11 @@ public sealed class @this : global::app.type.item.list.@this<global::app.test.@t
         if (test.Status == Status.Ready)
         {
             await using var app = new global::app.@this(_app.filesystem.root, context.Actor!);
-            await app.test.list.Open(test);
+            var testing = (global::app.test.node.@this)app.type.list[typeof(global::app.test.node.@this)].Empty(app.actor.list.System.Context);
+            app.test = testing;
+            await testing.list.Open(test);
             await test.Start(app, context);
-            Report.Coverage.Merge(app.test.list.Report.Coverage);
+            Report.Coverage.Merge(testing.list.Report.Coverage);
         }
         Add(test);
     }

@@ -38,9 +38,8 @@ public class ExecutorTests
 
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
-        await Assert.That(engine!.test.list.Session != null).IsTrue();
-        await Assert.That((string?)await engine.actor.list.System.Context.Variable.GetValue("goalFile"))
-            .IsEqualTo("/system/test.goal");
+        await Assert.That(engine!.Mode.Value).IsEqualTo(global::app.Mode.Test);
+        await Assert.That(await global::PLang.Tests.Line.Goal(_tempDir, new[] { "Start.goal", "--test" })).IsEqualTo("Start.goal");
         await using var _ = engine;
     }
 
@@ -55,7 +54,7 @@ public class ExecutorTests
 
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
-        await Assert.That(engine!.test.list.Session != null).IsTrue();
+        await Assert.That(engine!.test?.Enabled.Value).IsEqualTo(true);
         await Assert.That((await engine.actor.list.System.Context.Setting.Get<global::app.test.setting.@this>()).Timeout.Value.TotalSeconds).IsEqualTo(5);
         await Assert.That((await engine.actor.list.System.Context.Setting.Get<global::app.test.setting.@this>()).Parallel).IsEqualTo(3);
         await using var _ = engine;
@@ -94,7 +93,9 @@ public class ExecutorTests
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
-        await Assert.That(engine!.actor.list.System.Channel[typeof(global::app.channel.type.test.@this)]).IsNotNull();
+        await Assert.That(engine!.test?.Enabled.Value).IsEqualTo(true);
+        await engine.test!.list.Open();
+        await Assert.That(engine.actor.list.System.Channel[typeof(global::app.channel.type.test.@this)]).IsNotNull();
         await Assert.That(engine.actor.list.User.Channel[typeof(global::app.channel.type.test.@this)]).IsNull();
     }
 
@@ -106,7 +107,8 @@ public class ExecutorTests
 
         await Assert.That(engine).IsNull();
         await error!.IsFailure();
-        await Assert.That(error.Error!.Key).IsEqualTo("UnknownSetting");
+        await Assert.That(error.Error!.Key).IsEqualTo("ArgumentRefused");
+        await Assert.That(error.Error.list.Single().Key).IsEqualTo("UnknownSetting");
     }
 
     // --debug.setting.goal=Start, debug's setting for one goal, turns debug on.
@@ -176,8 +178,8 @@ public class ExecutorTests
         await using var _ = engine;
     }
 
-    // No special flags: goalFile is the positional arg's .goal (the goal finds its own .pr).
-    // Test mode is disabled, Debug is disabled, Building is disabled.
+    // No special flags: the app runs the positional arg's goal (the goal finds its own .pr); it makes no testing,
+    // no debugger, no build.
     [Test]
     public async Task Configure_NoSpecialFlags_RoutesToGoalPrPath()
     {
@@ -185,11 +187,11 @@ public class ExecutorTests
 
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
-        await Assert.That(engine!.test.list.Session != null).IsFalse();
-        await Assert.That(engine.debug != null).IsFalse();
-        await Assert.That(engine.build != null).IsFalse();
-        await Assert.That((string?)await engine.actor.list.System.Context.Variable.GetValue("goalFile"))
-            .IsEqualTo("/Start.goal");
+        await Assert.That(engine!.test).IsNull();
+        await Assert.That(engine.debug).IsNull();
+        await Assert.That(engine.build).IsNull();
+        await Assert.That(engine.Mode.Value).IsEqualTo(global::app.Mode.Run);
+        await Assert.That(await global::PLang.Tests.Line.Goal(_tempDir, new[] { "Start.goal" })).IsEqualTo("Start.goal");
         await using var _ = engine;
     }
 
@@ -201,9 +203,8 @@ public class ExecutorTests
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
-        var goalFile = (string?)await engine!.actor.list.System.Context.Variable.GetValue("goalFile");
-        await Assert.That(goalFile).IsEqualTo("/sub/Run.goal");
-        await Assert.That(global::app.type.item.path.file.@this.Resolve(goalFile!, engine.actor.list.System.Context).Pr.ToString())
+        await Assert.That(await global::PLang.Tests.Line.Goal(_tempDir, new[] { "sub/Run" })).IsEqualTo("sub/Run");
+        await Assert.That(global::app.type.item.path.file.@this.Resolve("/sub/Run.goal", engine!.actor.list.System.Context).Pr.ToString())
             .IsEqualTo("/sub/.build/run.pr");
     }
 
@@ -215,27 +216,25 @@ public class ExecutorTests
 
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
-        await Assert.That(engine!.test.list.Session != null).IsTrue();
-        await Assert.That(engine.debug != null).IsTrue();
+        await Assert.That(engine!.test?.Enabled.Value).IsEqualTo(true);
+        await Assert.That(engine.debug?.Enabled.Value).IsEqualTo(true);
         await using var _ = engine;
     }
 
     // In test mode the positional is what to test, wherever it stands: --test module/math and module/math --test both
-    // test module/math (a path= given still wins).
+    // test module/math: the runner is handed it as its path.
     [Test]
     [Arguments(new[] { "--test", "module/math" }, "module/math")]
     [Arguments(new[] { "module/math", "--test" }, "module/math")]
     [Arguments(new[] { "--test", "module/math/AddRoundTripDecimal.test.goal" }, "module/math/AddRoundTripDecimal.test.goal")]
-    [Arguments(new[] { "--test", "path=module/list", "module/math" }, "module/list")]
     public async Task Configure_TestWithAPositional_TestsThatPath(string[] args, string tested)
     {
         var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, args);
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
-        await Assert.That(engine!.test.list.Session != null).IsTrue();
-        await Assert.That((string?)await engine.actor.list.System.Context.Variable.GetValue("goalFile")).IsEqualTo("/system/test.goal");
-        await Assert.That((await engine.actor.list.User.Context.Variable.GetValue("path"))?.ToString()).EndsWith(tested);
+        await Assert.That(engine!.Mode.Value).IsEqualTo(global::app.Mode.Test);
+        await Assert.That(await global::PLang.Tests.Line.Goal(_tempDir, args)).IsEqualTo(tested);
     }
 
     // Run mode: the positional is the goal to run, wherever it stands.
@@ -246,7 +245,8 @@ public class ExecutorTests
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
-        await Assert.That((string?)await engine!.actor.list.System.Context.Variable.GetValue("goalFile")).IsEqualTo("/sub/Run.goal");
+        await Assert.That(engine!.Mode.Value).IsEqualTo(global::app.Mode.Run);
+        await Assert.That(await global::PLang.Tests.Line.Goal(_tempDir, new[] { "--call.setting.timing=true", "sub/Run" })).IsEqualTo("sub/Run");
     }
 
     // The command line mirrors the path: --<path>=<value> is this run's value for %!<path>%, `app.` optional, or a dict
@@ -270,7 +270,6 @@ public class ExecutorTests
     [Test]
     [Arguments("--channel.setting.fromat=bin", "channel.setting")]
     [Arguments("--nothing.here=1", "nothing.here")]
-    [Arguments("--callstack={\"timing\":true}", "callstack")]
     public async Task Configure_APathNoSettingAnswers_IsRefused(string flag, string named)
     {
         var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "Start.goal", flag });
@@ -280,15 +279,15 @@ public class ExecutorTests
         await Assert.That(error.Error!.Message).Contains(named);
     }
 
-    // A mode word takes no settings: they are written at its setting's path.
+    // debug's options are its setting's, not its own: a dict of them written on debug is refused, naming what the line said.
     [Test]
-    public async Task Configure_AModeWordWithADict_IsRefused_NamingItsSettingsPath()
+    public async Task Configure_ADebugDictOfItsSettings_IsRefused()
     {
         var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--debug={\"goal\":\"Start\"}" });
 
         await Assert.That(engine).IsNull();
         await error!.IsFailure();
-        await Assert.That(error.Error!.Message).Contains("--debug.setting");
+        await Assert.That(error.Error!.Message).Contains("--debug=");
     }
 
     // A mode is on when the run writes its setting: --debug.setting.goal=Start alone debugs, as the bare word does.
@@ -310,7 +309,7 @@ public class ExecutorTests
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
-        await Assert.That(engine!.test.list.Session != null).IsTrue();
+        await Assert.That(engine!.test?.Enabled.Value).IsEqualTo(true);
     }
 
     [Test]

@@ -1,45 +1,62 @@
 # identity — coder summary
 
-**Version:** v9. Stage 3 (decisions 14, 50–54, 106): the root app and `app.start`. Stage 7 (with 105) closed before it.
+**Version:** v10. Decisions 107, 109 and 110: the command line sets the app by its own paths. One generic rule, no per-mode code.
 
 ## What this is
-The command line no longer makes the requested app itself:
-1. The Executor makes a **root app** at `/`, its stores in the user's app data folder, which owns the terminal.
-2. It runs the `app.start` action as the root's user.
-3. That action makes the app in the folder the line starts in as a **sub app**, applies the line's settings, modes and
-   variables, and runs its goal.
+Before, the command line read its flags into a list of settings and modes and kept per-mode code: `Mode`, `IMode`, `goalFile` and a seeded `%path%`. Now each `--path=value` is written on the app through the same door a `set` step uses (`%!app.<path>%`):
+- `--x` alone names an object, so it means `--x.enabled=true`.
+- `--x` alone on a bool means `--x=true`.
+The member's type decides which.
 
-The same action is what a step writes (`- run app '/myapp', goal=Start, name="x"`).
+`app.debug`, `app.build` and `app.test` are null on a plain run. The first write on one makes it, through the write-in door. A made one is on (`enabled` true) until `--x.enabled=false`.
 
-Every app has one birth method, `(path.file folder, origin)`, and its disk is born from paths `(folder, store)`. A sub
-app's actors take their maker's channels.
+`app.Mode` is the one answer:
+- Build when `build?.enabled`;
+- Test when `test?.enabled` or the app's maker is testing;
+- else Run.
 
-## What was done (commits, oldest first)
-- db600fc14: tests make apps through `Parent.App(folder)` and `Root.App(folder)` (mechanical).
-- 356cf672d, e68a53607 (105): `%!app.type.list%` and `%!app.module.list%` show the app's own layers, by index too.
-- 743a59dec (50, 53, 54): one internal constructor. `origin.Filesystem(file)`, `origin.code(wiring, store)`,
-  `filesystem(file folder, file store)` with `Location`, the covariant `file.Combine`, and stores opened in
-  `filesystem.store`.
-- 0bca023df (51): a channel list is born over its maker actor's (`Get`, `Contains` and the enumeration read through;
-  a lookup by class is its own only). The actor origin's `Console` is false.
-- 5280bc161 (14, 52, 106):
-  - `app.start` (`PLang/app/module/start.cs`), with module `app` in the registry;
-  - the Executor's root;
-  - `app/start/` removed;
-  - teaching in `os/system/modules/app/`;
-  - `PLang.Tests/Shared/Line.cs`;
-  - the decider fixture and surface golden re-pinned.
+`app.Start(goal)`:
+- building, it runs the build;
+- testing, it runs `/system/test.goal`, handed the goal named as `%path%`;
+- else it runs the goal named, or Start.
 
-## Open
-- `Path` is `data<path>`: `data<T>` needs `ICreate`, which `path.file` isn't. A folder that is no file path is refused
-  (`NotAFolder`).
-- `start.Modes` is a static readonly table. The parsing helpers moved from `app/start` stay private statics.
-- The root at `/` opens its settings store in `~/.local/share/plang/setting` on each run.
-- Flakes seen: `Kill_EndsTheWholeGroup` (a `/proc` race) and `Q2b_AUsersFirstTouch…` (green on rerun).
-- plang tests for `- run app` need a build with the llm; not written yet.
+Module settings live at `app.module.<name>.setting`. On the command line they are `--module.<name>.setting…`. `%!llm.setting%` still reads them, because the root falls back to the module. Debug and build keep `--debug.setting…` and `--build.setting…`; their rows are kept under `app.module.debug.setting` and `app.module.build.setting`.
 
+## What was done
+- `PLang/app/module/start.cs`: `Apply` writes each line path through the parser and `variable.Set`. A bool on an object member goes to `.enabled`. A refused write is `ArgumentRefused`, naming what the line said, with the path's error as its cause. `Values` and `Mode` are gone.
+- `PLang/app/this.cs`:
+  - `test` and `build` are null until written.
+  - `Mode` reads `enabled`.
+  - `Start(text? goal)` routes as above.
+  - The goalFile lookup is gone.
+  - New: `app.channel(context)` is the asker's actor's channels.
+- `PLang/app/test/node/this.cs` (new): the testing node, with `enabled`.
+- `PLang/app/module/build/this.cs` and `PLang/app/module/debug/this.cs`: each is an item with `enabled`.
+- `PLang/app/type/item/this.cs`: a whole-setting write (`--test.setting={…}`) goes through `setting.Set(value)`, and the owner answers itself.
+- `PLang/app/type/item/setting/this.cs`:
+  - A dict is written option by option.
+  - An option that holds members (debug's `length`) is kept one leaf per address. A dict option (an environment) stays a value.
+  - `Paths` includes a module's `<module>.setting`.
+- `PLang/app/type/item/setting/module/this.cs`: the setting's path is `app.module.<name>.setting`. The `NoOption` key became `UnknownSetting`.
+- `PLang/app/actor/context/this.cs`: an actor's own context reads and writes the actor's settings, so what the line writes as the system every actor reads.
+- `PLang/app/goal/step/this.Scope.cs`: the step's settings are found through `Setting.Find`, the one lookup.
+- `PLang/app/module/this.cs`: a module makes its read-through closure only when it is a layer. Root birth is −13,158 B (probe: 2,226,103 B before, 2,212,945 B after). A plain birth no longer makes the test node (120 B).
+- `IMode` and `actor.setting.Mode` are deleted. `app.debug` presence checks read `enabled`.
+- `os/system/test.goal`: the default `%path%` is now `'/'`, the app root. A goal's `'.'` resolves against `/system/`.
+- Re-pinned under 109/110: the surface golden, `WritableTests`, the PickList decider fixtures.
+- Tests: the store, line and Flag addresses moved. The routing tests read `Mode` and `Line.Goal`. `.Testing()` goes through `app.Test()`.
+
+## Open / next
+- **The `plang --test` gate waits on `os/system/test.goal`'s rebuild.** The decider key's row is under the old address `llm.decider.setting`. Whoever Ingi names re-saves it at `app.module.llm.decider.setting` (never moved by the coder), then rebuilds test.goal. Until then, `plang --test` without a path discovers 0 tests; `plang --test module/math` runs (10/10).
+- With Ingi: a line path that no member answers is added as an app property (`--debgu=1`).
+- `doc/settings.md` still shows `--llm.setting.cache`. It needs re-running examples, which needs the builder.
+
+## Code example
 ```csharp
-// Executor: the root runs the line as an action
-var start = new global::app.module.start(folder, args, context);
-return await new global::app.goal.step.action.composed.@this(start, context).Start(context);
+// start.cs Apply: every line path is a write through the set door
+if (value.Peek() is bool.@this && await Holds(path) is { } type && !typeof(bool.@this).IsAssignableFrom(type.ClrType))
+    path += ".enabled";
+var parser = new parser.@this($"%!{path}%", app.type.list);
+if (parser.Whole is not { } variable) return system.Error(parser.Error[0]);
+var set = await variable.Set(value, system);
 ```

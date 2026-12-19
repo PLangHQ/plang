@@ -78,7 +78,7 @@ public class PngTests
     {
         await using var app = global::PLang.Tests.Parent.App("/pngtests").Testing();
         var refused = await RefusedAsBadFrame(Png(8000, 8000, [1, 2, 3, 4, 5]), await Max(app.actor.list.User.Context));
-        await Assert.That(refused.Error.Message).Contains("--screen.setting.max=");
+        await Assert.That(refused.Error.Message).Contains("--module.screen.setting.max=");
     }
 
     // a frame past a low max is refused; the max raised, the same frame reads

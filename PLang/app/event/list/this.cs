@@ -102,23 +102,27 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
     // the flow taking a debugger in: what it asks goes on with the events as they stand
     private readonly System.Threading.AsyncLocal<bool> _taking = new();
 
-    // Whether these events hold the app's debugger as it stands: a User's take app.debug in at an ask, so one made or
-    // swapped after they loaded joins what is loaded; any other actor's never take one in.
+    // Whether these events hold the app's debugger as it stands: a User's take app.debug in at an ask while it is on, so
+    // one made, swapped or turned on after they loaded joins what is loaded, and one turned off leaves; any other actor's
+    // never take one in.
     private bool Taken
     {
         get
         {
             if (_taking.Value || !ReferenceEquals(_actor, _actor.App.actor.list.User)) return true;
             var held = System.Threading.Volatile.Read(ref _debugger);
-            return ReferenceEquals(held.Debug, _actor.App.debug) && held.Events.IsCompletedSuccessfully;
+            return ReferenceEquals(held.Debug, Debug) && held.Events.IsCompletedSuccessfully;
         }
     }
+
+    // The app's debugger while it is on; none while it is off, or there is none.
+    private global::app.module.debug.@this? Debug => _actor.App.debug is { Enabled.Value: true } debug ? debug : null;
 
     // The app's debugger taken in: the one held before let go (its events off), the app's own bound. Claimed under the
     // gate, done outside it; every asker meanwhile awaits the same.
     private System.Threading.Tasks.Task Take()
     {
-        var debug = _actor.App.debug;
+        var debug = Debug;
         Debugger before;
         var taken = new System.Threading.Tasks.TaskCompletionSource<global::app.@event.@this[]>();
         lock (_gate)

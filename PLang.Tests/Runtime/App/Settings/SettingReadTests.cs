@@ -41,7 +41,7 @@ public class SettingReadTests
     [Test] public async Task ModuleOption_FallsBackToTheSystem()
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
-        app.actor.list.System.Setting.Set("llm.setting.cache", app.actor.list.System.Context.Ok("skip"));
+        app.actor.list.System.Setting.Set("app.module.llm.setting.cache", app.actor.list.System.Context.Ok("skip"));
 
         var read = await Read("%!llm.setting.cache%", app.actor.list.User.Context);
         await Assert.That((await read.Value())?.ToString()).IsEqualTo("skip");
@@ -62,10 +62,10 @@ public class SettingReadTests
         var ctx = app.actor.list.User.Context;
         await Assert.That((await (await Read("%!llm.query.setting.cache%", ctx)).Value())?.ToString()).IsEqualTo("use");
 
-        ctx.Setting.Set("llm.setting.cache", ctx.Ok("skip"));
+        ctx.Setting.Set("app.module.llm.setting.cache", ctx.Ok("skip"));
         await Assert.That((await (await Read("%!llm.query.setting.cache%", ctx)).Value())?.ToString()).IsEqualTo("skip");
 
-        ctx.Setting.Set("llm.query.setting.cache", ctx.Ok("use"));
+        ctx.Setting.Set("app.module.llm.query.setting.cache", ctx.Ok("use"));
         await Assert.That((await (await Read("%!llm.query.setting.cache%", ctx)).Value())?.ToString()).IsEqualTo("use");
     }
 
@@ -137,7 +137,7 @@ public class SettingReadTests
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
-        ctx.Setting.Set("identity.get.setting.name", ctx.Ok("alice"));
+        ctx.Setting.Set("app.module.identity.get.setting.name", ctx.Ok("alice"));
         await Assert.That((await (await Read("%!identity.get.setting.name%", ctx)).Value())?.ToString()).IsEqualTo("alice");
     }
 

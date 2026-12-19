@@ -200,6 +200,10 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     public virtual async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex, object? value,
         global::app.actor.context.@this context)
     {
+        // its settings, written whole: each option through the setting's own write, the owner unchanged
+        if (!isIndex && string.Equals(key, "setting", System.StringComparison.OrdinalIgnoreCase)
+            && (await Get(new global::app.data.@this(key, this, context: context), key)).Peek() is setting.@this settings)
+            return await settings.Set(value, context) is { Success: false } refused ? refused : context.Ok(this);
         if (!isIndex && Listed(key, context) is { } member) return await member.Write(this, value, context);
         if (!isIndex && this is property.IOwner owner)
         {

@@ -61,7 +61,7 @@ public class BuildInGoalFrameTests
         await Assert.That((await goal.Step.Read("", context))?.Message).IsNull();
 
         var note = context.File(System.IO.Path.Combine(root, "note.txt"));
-        await Assert.That(app.build!.Files.IsFile(note)).IsTrue();
+        await Assert.That(app.build!.Files(app.actor.list.System.Context).IsFile(note)).IsTrue();
         await Assert.That(System.IO.File.Exists(note.Absolute)).IsFalse();
     }
 
@@ -72,7 +72,7 @@ public class BuildInGoalFrameTests
         var (app, root, warned) = Building("plang_mock_");
         await using var _app = app;
         var context = app.actor.list.User.Context;
-        app.build!.Files.Add(context.File(System.IO.Path.Combine(root, "mock.txt")));
+        app.build!.Files(app.actor.list.System.Context).Add(context.File(System.IO.Path.Combine(root, "mock.txt")));
 
         var goal = global::app.goal.@this.Parse("Start\n- file.read(Path=\"mock.txt\")\n",
             global::app.type.item.path.@this.Resolve("/Start.goal", context), context)!;

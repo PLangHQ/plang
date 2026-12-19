@@ -73,7 +73,7 @@ public class MissingDeciderKeyTests
         var (app, _, service) = Asking(null);
         await using var _app = app;
         var ctx = app.actor.list.User.Context;
-        ctx.Setting.Set("llm.decider.setting.key", "");
+        ctx.Setting.Set("app.module.llm.decider.setting.key", "");
 
         var decided = await Decided(ctx);
 
@@ -92,7 +92,7 @@ public class MissingDeciderKeyTests
         var (app, written, service) = Asking(null);
         await using var _app = app;
         var ctx = app.actor.list.User.Context;
-        ctx.Setting.Set("llm.decider.setting.key", "held-key");
+        ctx.Setting.Set("app.module.llm.decider.setting.key", "held-key");
 
         var decided = await Decided(ctx);
 

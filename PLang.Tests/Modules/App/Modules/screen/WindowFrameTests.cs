@@ -49,7 +49,7 @@ public class WindowFrameTests : System.IAsyncDisposable
         var refused = await Assert.That(async () => new Shown(W, H).Apply(Frame(50000, 50000, [1, 2, 3, 4, 5]), await Max()))
             .Throws<global::app.error.AppException>();
         await Assert.That(refused!.Error.Key).IsEqualTo("BadFrame");
-        await Assert.That(refused.Error.Message).Contains("--screen.setting.max=");
+        await Assert.That(refused.Error.Message).Contains("--module.screen.setting.max=");
     }
 
     [Test]
@@ -189,12 +189,12 @@ public class WindowFrameTests : System.IAsyncDisposable
         }
         await Assert.That(read!.Pixels.Take(4 * 4).Any(b => b != 0)).IsTrue().Because("the frame after the refused one shows");
         var told = "";
-        for (var i = 0; i < 100 && !told.Contains("screen.setting.max"); i++)
+        for (var i = 0; i < 100 && !told.Contains("--module.screen.setting.max"); i++)
         {
             await Task.Delay(20);
             told = System.Text.Encoding.UTF8.GetString(((MemoryStream)errors.Stream).ToArray());
         }
-        await Assert.That(told).Contains("screen.setting.max").Because("the refused frame is told where the app's errors go");
+        await Assert.That(told).Contains("--module.screen.setting.max").Because("the refused frame is told where the app's errors go");
         view.Close();
     }
 }

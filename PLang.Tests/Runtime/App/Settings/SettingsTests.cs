@@ -95,7 +95,7 @@ public class SettingsTests : System.IAsyncDisposable
     public async Task Set_ThenGet_ReturnsValue()
     {
         var ctx = Ctx();
-        ctx.Setting.Set("http.request.setting.timeout", ctx.Ok(42L));
+        ctx.Setting.Set("app.module.http.request.setting.timeout", ctx.Ok(42L));
 
         var d = await ctx.Setting.Get(Request(ctx.Setting), "timeout");
         await Assert.That(d.IsInitialized).IsTrue();
@@ -106,7 +106,7 @@ public class SettingsTests : System.IAsyncDisposable
     public async Task Child_InheritsParentSetting()
     {
         var parent = Ctx();
-        parent.Setting.Set("http.request.setting.timeout", parent.Ok(50L));
+        parent.Setting.Set("app.module.http.request.setting.timeout", parent.Ok(50L));
 
         var child = new global::app.actor.context.@this(parent.App, parent.Actor, parent: parent);
         var d = await child.Setting.Get(Request(child.Setting), "timeout");
@@ -117,10 +117,10 @@ public class SettingsTests : System.IAsyncDisposable
     public async Task Child_Shadows_ParentUnaffected()
     {
         var parent = Ctx();
-        parent.Setting.Set("http.request.setting.timeout", parent.Ok(50L));
+        parent.Setting.Set("app.module.http.request.setting.timeout", parent.Ok(50L));
 
         var child = new global::app.actor.context.@this(parent.App, parent.Actor, parent: parent);
-        child.Setting.Set("http.request.setting.timeout", child.Ok(10L));
+        child.Setting.Set("app.module.http.request.setting.timeout", child.Ok(10L));
 
         await Assert.That((await (await child.Setting.Get(Request(child.Setting), "timeout")).Value())?.ToString()).IsEqualTo("10");
         await Assert.That((await (await parent.Setting.Get(Request(parent.Setting), "timeout")).Value())?.ToString()).IsEqualTo("50");
@@ -130,10 +130,10 @@ public class SettingsTests : System.IAsyncDisposable
     public async Task Clone_Isolates_Writes()
     {
         var ctx = Ctx();
-        ctx.Setting.Set("http.request.setting.timeout", ctx.Ok(42L));
+        ctx.Setting.Set("app.module.http.request.setting.timeout", ctx.Ok(42L));
 
         var clone = ctx.Setting.Clone();
-        clone.Set("http.request.setting.timeout", ctx.Ok(999L));
+        clone.Set("app.module.http.request.setting.timeout", ctx.Ok(999L));
 
         await Assert.That((await (await clone.Get(Request(clone), "timeout")).Value())?.ToString()).IsEqualTo("999");
         await Assert.That((await (await ctx.Setting.Get(Request(ctx.Setting), "timeout")).Value())?.ToString()).IsEqualTo("42");
@@ -144,7 +144,7 @@ public class SettingsTests : System.IAsyncDisposable
     public async Task UserContext_FallsBackTo_TheSystemsSetting()
     {
         var engine = global::PLang.Tests.Parent.App("/app");
-        engine.actor.list.System.Setting.Set("llm.setting.cache", engine.actor.list.System.Context.Ok(false));
+        engine.actor.list.System.Setting.Set("app.module.llm.setting.cache", engine.actor.list.System.Context.Ok(false));
 
         var read = await engine.actor.list.User.Context.Setting.Get(Query(engine), "cache");
         await Assert.That((await read.Value())?.ToString()).IsEqualTo("false");
@@ -155,7 +155,7 @@ public class SettingsTests : System.IAsyncDisposable
     public async Task SystemContext_DoesNotSee_TheUsersSetting()
     {
         var engine = global::PLang.Tests.Parent.App("/app");
-        engine.actor.list.User.Setting.Set("llm.setting.cache", engine.actor.list.User.Context.Ok(false));
+        engine.actor.list.User.Setting.Set("app.module.llm.setting.cache", engine.actor.list.User.Context.Ok(false));
 
         var read = await engine.actor.list.System.Context.Setting.Get(Query(engine), "cache");
         await Assert.That(read.IsInitialized).IsFalse();

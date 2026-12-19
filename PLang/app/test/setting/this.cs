@@ -1,20 +1,14 @@
 namespace app.test.setting;
 
 /// <summary>
-/// How a test run runs — <c>%!app.test.setting%</c>; <c>--test.setting.…</c> is this run's values for it (and alone switches test on). Bounds are
-/// sentinels, not errors: a run (<c>app.test.list.Start</c>) reads a timeout ≤ 0 as none and a parallelism ≤ 0 as one per
-/// processor.
+/// How a test run runs — <c>%!app.test.setting%</c>; <c>--test.setting.…</c> is this run's values for it (and, the
+/// testing made by that write, turns it on). Bounds are sentinels, not errors: a run (<c>app.test.list.Start</c>) reads a
+/// timeout ≤ 0 as none and a parallelism ≤ 0 as one per processor.
 /// </summary>
-public sealed class @this : global::app.type.item.setting.@this, global::app.type.item.setting.IMode
+public sealed class @this : global::app.type.item.setting.@this
 {
     /// <summary>Born holding its type — the app's list hands it its own class.</summary>
     public @this(global::app.type.@this type) : base(type) { }
-
-    string global::app.type.item.setting.IMode.Word => "test";
-
-    // a value given to --test is what to test
-    string global::app.type.item.setting.IMode.Meant(global::app.type.item.@this value, global::app.actor.setting.@this store)
-        => $"To test {value}, --test path={value} (or --test {value}).";
 
     /// <summary>A settings class is a type but never LLM vocabulary — kept out of the catalog.</summary>
     public static bool Internal => true;

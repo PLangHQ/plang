@@ -82,7 +82,7 @@ public class SettingOwnerTests
     {
         await using var app = global::PLang.Tests.Root.App("/test").Testing();
         // as the CLI does it: build mode born, then the flag's values written
-        app.build = new global::app.module.build.@this(app.actor.list.System.Context);
+        app.Building();
         var path = new global::app.module.build.setting.@this(new global::app.type.@this(typeof(global::app.module.build.setting.@this))).Path;
         await (await app.actor.list.System.Setting.Flag(path, new Dictionary<string, object?> { ["cache"] = "skip" }, app.actor.list.System.Context)).IsSuccess();
 

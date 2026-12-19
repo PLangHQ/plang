@@ -6,7 +6,7 @@ namespace app.type.node.current;
 /// reads the current's member (<c>%!app.goal.name%</c> the running goal's, <c>%!error.message%</c> the error in play's);
 /// brackets pick one by name (<c>%!app.actor["user"]%</c>). Written alone, it is the one in play.
 /// </summary>
-public sealed class @this<T, L> : global::app.type.node.@this<T, L>
+public class @this<T, L> : global::app.type.node.@this<T, L>
     where T : item.@this, item.ICreate<T>, item.IMatch<T>, item.ICurrent<T>, item.ILoad<T>, item.IList<T, L>
     where L : item.list.@this<T>
 {

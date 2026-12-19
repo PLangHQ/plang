@@ -151,15 +151,44 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     {
         if (Refusal is { } refused) return context.Error(refused);
         if (Property(key) == null && Switch(key)?.SetMethod == null)
-            return context.Error(new global::app.error.@this($"setting '{Path}' has no option '{key}'", "NoOption", 404));
+            return context.Error(new global::app.error.@this($"setting '{Path}' has no option '{key}'", "UnknownSetting", 400));
         // onto a copy through the one convert walk (a choice from its text) — a value the option can't take is
         // refused before this run holds it
         var raw = value is global::app.data.@this given ? await given.Value() : value;
+        // an option that holds members (debug's length, a setting of its own) takes a dict as them: the convert walk reads
+        // them as the CLR shape it descends, and each is kept at its own address; a dict option (an environment) is a value
+        var holds = Property(key)?.PropertyType is { } type && (IsComposite(type) || typeof(@this).IsAssignableFrom(type));
+        var members = holds && raw is global::app.type.item.dict.@this nested ? nested.Clr(typeof(object), context) as IDictionary<string, object?> : null;
         var set = Copy();
-        var applied = set.Apply(new Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase) { [key] = raw }, context);
+        var applied = set.Apply(new Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase) { [key] = members ?? raw }, context);
         if (!applied.Success) return context.Error(applied.Error!);
-        await Write(key, value, context);
+        if (members is null) await Write(key, value, context);
+        else
+        {
+            var leaves = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]);
+            Leaves($"{Path}.{key}", members, leaves);
+            foreach (var leaf in leaves.Entries(context)) context.Setting.Set(leaf.Name, leaf);
+        }
         return context.Ok(set);
+    }
+
+    /// <summary>Writes this setting whole for this run (<c>set %!app.test.setting% = {"format": "junit"}</c>): each entry of
+    /// <paramref name="value"/> is one of its options, written through <see cref="Set(string, bool, object?, global::app.actor.context.@this)"/>;
+    /// the first refused is the answer. A value that holds no options is refused.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(object? value, global::app.actor.context.@this context)
+    {
+        var given = value is global::app.data.@this data ? await data.Value() : value;
+        if (given is not global::app.type.item.dict.@this options)
+            return context.Error(new global::app.error.@this(
+                $"'{Path}' is a setting: give it its options, {{\"option\": value}}, or name one ({Path}.<option>).",
+                "TypeConversionFailed", 400));
+        global::app.data.@this written = context.Ok(this);
+        foreach (var option in options.Entries(context))
+        {
+            written = await Set(option.Name, false, option, context);
+            if (!written.Success) return written;
+        }
+        return written;
     }
 
     /// <summary>This run's value for <paramref name="key"/> under this setting's path, in the writer's
@@ -290,15 +319,18 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     internal System.Reflection.PropertyInfo? Property(string key)
         => Options.FirstOrDefault(o => string.Equals(o.Name, key, System.StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The paths this setting goes by: its own, and it without <c>app.</c> (<c>app.channel.setting</c>,
-    /// <c>channel.setting</c>).</summary>
+    /// <summary>The paths this setting goes by: its own, it without <c>app.</c> (<c>app.channel.setting</c>,
+    /// <c>channel.setting</c>), and a module's by its module's name alone (<c>app.module.llm.setting</c>,
+    /// <c>llm.setting</c>: <c>%!llm%</c> reads the module llm).</summary>
     public IEnumerable<string> Paths
     {
         get
         {
             const string app = "app.";
+            const string module = "app.module.";
             yield return Path;
             if (Path.StartsWith(app, System.StringComparison.OrdinalIgnoreCase)) yield return Path[app.Length..];
+            if (Path.StartsWith(module, System.StringComparison.OrdinalIgnoreCase)) yield return Path[module.Length..];
         }
     }
 

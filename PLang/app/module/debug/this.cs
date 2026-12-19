@@ -6,10 +6,11 @@ using app.@event;
 namespace app.module.debug;
 
 /// <summary>
-/// The app's debugger — <c>%!app.debug%</c>, there when the run debugs (<c>--debug</c>, or any of its settings
-/// written), else null: a plain run binds nothing. It holds no context: the User actor's events take it in at their ask
-/// (<see cref="Events"/>), and each of its handlers reads debug's setting through the context of the event it runs
-/// for, so a setting written after it is made is the one shown. A debugger made for another holder is a new one.
+/// The app's debugger — <c>%!app.debug%</c>: null on a plain run, which binds nothing; made by the first write on it
+/// (<c>--debug</c>, or any of its settings written) and then on. It holds no context: the User actor's events take it
+/// in at their ask (<see cref="Events"/>), and each of its handlers reads debug's setting through the context of the
+/// event it runs for, so a setting written after it is made is the one shown. A debugger made for another holder is a
+/// new one.
 /// </summary>
 public sealed class @this : global::app.type.item.@this, global::app.type.item.setting.ISetting<setting.@this>
 {
@@ -18,6 +19,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
 
     /// <summary>A new debugger: what one marks and times is its own app's alone.</summary>
     public override global::app.type.item.@this Copy() => new @this(Type);
+
+    /// <summary>Whether the app debugs: made means wanted, so on until a write turns it off
+    /// (<c>--debug.enabled=false</c>).</summary>
+    [global::app.LlmBuilder, Out] public global::app.type.item.@bool.@this Enabled { get; set; } = true;
 
     // What debug shows, as the asker's settings have it now: a lookup in their cache, built again only after a write.
     private System.Threading.Tasks.ValueTask<setting.@this> Setting(actor.context.@this context)
@@ -30,6 +35,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
     /// </summary>
     public Task Write(object? message, actor.context.@this context)
     {
+        // a debugger turned off shows nothing
+        if (!Enabled.Value) return Task.CompletedTask;
         var system = context.App.actor.list.System;
         var ch = system.Channel.Get(app.channel.list.@this.Debug) ?? system.Channel.Get(app.channel.list.@this.Error);
         if (ch == null) return Task.CompletedTask;
@@ -218,7 +225,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
     /// messages, its user messages, its schema. Asked by the provider, with the asker's context.</summary>
     internal async Task Request(List<LlmMessage> messages, string? schema, actor.context.@this context)
     {
-        if ((await Setting(context)).Llm is not { } llm) return;
+        if (!Enabled.Value || (await Setting(context)).Llm is not { } llm) return;
         if (llm.System)
             await Show("LLM SYSTEM", messages.Where(m => string.Equals(m.Role, "system", StringComparison.OrdinalIgnoreCase))
                 .Select(m => m.Content ?? "(null)"), context);
@@ -233,7 +240,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
     /// asker's context.</summary>
     internal async Task Response(string? response, actor.context.@this context)
     {
-        if ((await Setting(context)).Llm is { } llm && llm.Response == true)
+        if (Enabled.Value && (await Setting(context)).Llm is { } llm && llm.Response == true)
             await Show("LLM RESPONSE", [response ?? "(null)"], context);
     }
 

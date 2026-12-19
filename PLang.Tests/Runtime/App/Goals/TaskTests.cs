@@ -68,14 +68,15 @@ public class TaskTests
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(root, ".build"));
         try
         {
+            // its session open (stores in memory), its testing then turned off: the app runs its goal, not the test runner
             await using var app = global::PLang.Tests.Parent.App(root).Testing();
+            app.test!.Enabled = false;
             var ctx = app.actor.list.User.Context;
             app.goal.list.Add(Make.Goal(ctx, "Slow", "/Slow.goal", Make.Step("sleep", Make.Action(ctx, "timer", "sleep", ("Duration", "300ms")))));
             var start = Make.Goal(ctx, "Start", "/Start.goal", Make.Step("call Slow in parallel",
                 Make.Action(ctx, "goal", "call", ("Name", "Slow"), ("Parallel", true))));
             System.IO.File.WriteAllText(System.IO.Path.Combine(root, "Start.goal"), "Start\n- call Slow in parallel\n");
             System.IO.File.WriteAllText(System.IO.Path.Combine(root, ".build", "start.pr"), await ctx.Pr(start));
-            await app.actor.list.System.Context.Variable.Set("goalFile", "Start.goal");
             var clock = System.Diagnostics.Stopwatch.StartNew();
 
             await (await app.Start()).IsSuccess();

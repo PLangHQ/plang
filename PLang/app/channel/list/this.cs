@@ -13,7 +13,8 @@ namespace app.channel.list;
 /// App.Run enforces the invariant that every actor that performs I/O has
 /// all three before user code runs.
 /// </summary>
-public sealed class @this : global::app.type.item.@this, IAsyncDisposable
+public sealed class @this : global::app.type.item.@this, IAsyncDisposable,
+    global::app.type.item.setting.ISetting<global::app.channel.setting.@this>
 {
     // The channels by name, made on the list's first use — with the console's standard ones when the list was born
     // with them (an actor that never writes makes none).

@@ -185,7 +185,7 @@ class app.channel.format.this : app.type.item.this, app.type.item.ICreate<app.ch
   static Create(System.Object raw, app.type.this type, app.data.this data) : app.channel.format.this
   static Internal : System.Boolean { get; }
 
-class app.channel.list.this : app.type.item.this, System.IAsyncDisposable
+class app.channel.list.this : app.type.item.this, System.IAsyncDisposable, app.type.item.setting.ISetting<app.channel.setting.this>
   App : app.this { get; }
   Contains(System.String name) : System.Boolean
   DisposeAsync() : System.Threading.Tasks.ValueTask
@@ -949,7 +949,6 @@ class app.module.start : app.module.IClass, app.module.ICodeGenerated, app.modul
   Context : app.actor.context.this { get; set; }
   Given() : System.Threading.Tasks.Task<app.data.this>
   Goal : app.data.this<app.type.item.text.this> { get; init; }
-  Mode : app.data.this<app.type.item.dict.this> { get; init; }
   Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Path : app.data.this<app.type.item.path.this> { get; init; } [IsNotNull]
   Resolve(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<System.ValueTuple<app.module.ICodeGenerated, app.error.this>>
@@ -958,7 +957,7 @@ class app.module.start : app.module.IClass, app.module.ICodeGenerated, app.modul
   Start() : System.Threading.Tasks.Task<app.data.this>
   Variable : app.data.this<app.type.item.dict.this> { get; init; }
   ctor(app.actor.context.this __ctx)
-  ctor(app.actor.context.this __ctx, System.Object path, System.String goal = …, System.Object setting = …, System.Object variable = …, System.Object mode = …)
+  ctor(app.actor.context.this __ctx, System.Object path, System.String goal = …, System.Object setting = …, System.Object variable = …)
   protected Data() : app.data.this
   protected Data(System.Object value) : app.data.this
   protected Data(System.Object value, app.type.this type) : app.data.this
@@ -1004,14 +1003,15 @@ class app.this : app.type.item.this, System.IAsyncDisposable, app.type.item.prop
   ShutdownToken : System.Threading.CancellationToken { get; }
   Snapshot(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.snapshot.this>>
   Snapshot(app.error.this error, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.snapshot.this>>
-  Start() : System.Threading.Tasks.Task<app.data.this>
+  Start(app.type.item.text.this goal = …) : System.Threading.Tasks.Task<app.data.this>
   StartedAt : app.type.item.datetime.this { get; } [LlmBuilder]
   Updated : app.type.item.datetime.this { get; } [LlmBuilder, Out, Store]
   Uptime : app.type.item.duration.this { get; } [LlmBuilder]
   Version : System.String { get; } [Out, Store]
   actor : app.type.node.current.this<app.actor.this, app.actor.list.this> { get; } [LlmBuilder, Out, Snapshot]
-  build : app.module.build.this { get; } [LlmBuilder]
+  build : app.module.build.this { get; set; } [LlmBuilder]
   call(app.actor.context.this context) : app.call.list.this [LlmBuilder]
+  channel(app.actor.context.this context) : app.channel.list.this [LlmBuilder]
   data(app.actor.context.this context) : app.data.this [LlmBuilder]
   debug : app.module.debug.this { get; set; } [LlmBuilder]
   error : app.type.node.current.this<app.error.this, app.error.list.this> { get; } [LlmBuilder, Out]
@@ -1028,7 +1028,7 @@ class app.this : app.type.item.this, System.IAsyncDisposable, app.type.item.prop
   static WireConsoleChannels(app.actor.this actor, System.Boolean interactiveInput) : System.Void
   static WireDefaultConsoleChannels(app.actor.this actor) : System.Void
   store : app.store.this { get; } [LlmBuilder, Out]
-  test : app.type.node.current.this<app.test.this, app.test.list.this> { get; } [LlmBuilder, Out]
+  test : app.test.node.this { get; set; } [LlmBuilder, Out]
   trace(app.actor.context.this context) : app.actor.context.trace.this [LlmBuilder]
   type : app.type.node.root.this { get; } [LlmBuilder, Out]
   variable : app.type.node.this<app.type.item.variable.this, app.type.item.list.this<app.type.item.variable.this>> { get; } [Debug, LlmBuilder]
@@ -3431,6 +3431,7 @@ type app
   .trace : app.actor.context.trace
   .data : item
   .event : app.event.list
+  .channel : app.channel.list
   .startedAt : datetime
   .uptime : duration
   .module : module
@@ -3438,10 +3439,10 @@ type app
   .filesystem : clr
   .store : store
   .debug : app.module.debug
-  .test : node
+  .test : app.test.node
   .error : node
   .variable : node
-  .build : clr
+  .build : app.module.build
   .type : app.type.node.root
   .parent : app.parent
   .actor : node
@@ -3602,9 +3603,13 @@ type app.module.browser.type.cdp
 
 type app.module.browser.type.cdp.session
 
+type app.module.build
+  .enabled : bool
+
 type app.module.build.setting
 
 type app.module.debug
+  .enabled : bool
 
 type app.module.debug.setting
 
@@ -3652,6 +3657,9 @@ type app.store.sqlite
 
 type app.task.list
   .list : list<task>
+
+type app.test.node
+  .enabled : bool
 
 type app.test.setting
 
@@ -3996,7 +4004,6 @@ action app.start
   Goal : text
   Setting : dict
   Variable : dict
-  Mode : dict
 
 action archive.pack
   Value : item required

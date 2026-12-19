@@ -24,7 +24,7 @@ public class @this<T, L> : @this
 {
     // The app the concept is born with — used only for the app's own work (its list, reading its own files
     // as the system), never in place of an asker's context.
-    private readonly global::app.@this _app;
+    private protected readonly global::app.@this _app;
     // the list, once made, and the gate that makes it once
     private L? _list;
     private bool _made;

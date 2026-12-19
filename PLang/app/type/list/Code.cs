@@ -72,10 +72,10 @@ public sealed partial class @this
 
         private string? _path;
 
-        /// <summary>For a class of options, the path it is read by: its namespace — a module's read from the module
-        /// (<c>app.module.llm.setting</c> is <c>llm.setting</c>), a type's where types are (<c>app.type.item.size.setting</c>
-        /// is <c>app.type.size.setting</c>), a class declared inside what it configures through its owner
-        /// (<c>app.module.llm.decider.setting</c> is <c>llm.decider.setting</c>). Worked out once per code.</summary>
+        /// <summary>For a class of options, the path it is read by: its namespace — a module's through the registry
+        /// (<c>app.module.llm.setting</c>, <c>%!app.module["llm"].setting%</c>), a type's where types are
+        /// (<c>app.type.item.size.setting</c> is <c>app.type.size.setting</c>), a class declared inside what it configures
+        /// through its owner (<c>app.module.llm.decider.setting</c>). Worked out once per code.</summary>
         internal string Path
         {
             get
@@ -83,10 +83,8 @@ public sealed partial class @this
                 if (_path != null) return _path;
                 // where the class is declared, then that as it is read
                 var path = _clr is { DeclaringType: { } owner } ? $"{_clr.Namespace}.{owner.Name}.{_clr.Name}" : _clr.Namespace!;
-                const string module = "app.module.", at = "app.type.item.";
-                return _path = path.StartsWith(module) ? path[module.Length..]
-                    : path.StartsWith(at) ? "app.type." + path[at.Length..]
-                    : path;
+                const string at = "app.type.item.";
+                return _path = path.StartsWith(at) ? "app.type." + path[at.Length..] : path;
             }
         }
 

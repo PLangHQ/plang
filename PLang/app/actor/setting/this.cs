@@ -418,24 +418,6 @@ public sealed class @this : IDisposable
     private System.Collections.Generic.Dictionary<string, System.Type>? _classes;
     private System.Type? Class(string address) => Classes().GetValueOrDefault(address);
 
-    /// <summary>The setting the mode <paramref name="word"/> switches on (<c>debug</c> → debug's), at its defaults; null
-    /// when no setting is a mode by that word.</summary>
-    internal global::app.type.item.setting.IMode? Mode(string word) => Modes().GetValueOrDefault(word);
-
-    // The mode settings by their word, each at its defaults: made once, at the first ask.
-    private System.Collections.Generic.Dictionary<string, global::app.type.item.setting.IMode>? _modes;
-
-    private System.Collections.Generic.Dictionary<string, global::app.type.item.setting.IMode> Modes()
-    {
-        if (_modes != null) return _modes;
-        var modes = new System.Collections.Generic.Dictionary<string, global::app.type.item.setting.IMode>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (address, @class) in Classes())
-            if (typeof(global::app.type.item.setting.IMode).IsAssignableFrom(@class)
-                && Default(address) is global::app.type.item.setting.IMode mode)
-                modes[mode.Word] = mode;
-        return _modes = modes;
-    }
-
     /// <summary>The settings class <paramref name="address"/> is kept under — the class's own address or one of its
     /// options' (<c>app.debug.setting.goal</c> → debug's); null when no class keeps it.</summary>
     public System.Type? Of(string address)

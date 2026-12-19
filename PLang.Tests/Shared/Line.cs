@@ -13,6 +13,15 @@ public static class Line
     /// <summary>The context a line runs in: the root's user, as the Executor's.</summary>
     public static global::app.actor.context.@this Context => _root.Value.actor.list.User.Context;
 
+    /// <summary>The goal the line names — what the app it starts runs (run) or tests (testing); null when it names none.</summary>
+    public static async Task<string?> Goal(string folder, string[] args)
+    {
+        var context = Context;
+        var path = new global::app.type.item.path.file.@this(folder, context.App.type.list[typeof(global::app.type.item.path.file.@this)]);
+        var start = new global::app.module.start(path, new global::app.module.line.@this(args, context), context);
+        return start.Goal is null ? null : (await start.Goal.Value())?.ToString();
+    }
+
     /// <summary>The app the line <paramref name="args"/> starts in <paramref name="folder"/>, ready to run; or the line's
     /// refusal (a line it can't read, a setting refused), the app made for it let go.</summary>
     public static async Task<(global::app.@this? App, global::app.data.@this? Error)> App(string folder, string[] args)

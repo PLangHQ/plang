@@ -91,7 +91,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         Name = name;
         _root = root;
         _isRow = isRow;
-        property = new(root.property.Type, () => Under?.property);
+        // a layer reads through to the one under at each read; the code's own modules are over nothing, so read through nothing
+        property = root._under is null ? new(root.property.Type) : new(root.property.Type, () => Under?.property);
     }
 
     // Whether this module is a row of its registry's list: one born where the registry under held none of its name. A
@@ -324,15 +325,17 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         => GetType().GetProperty(key, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance
             | System.Reflection.BindingFlags.IgnoreCase | System.Reflection.BindingFlags.DeclaredOnly) != null;
 
-    /// <summary>This module's settings — <c>%!llm.setting%</c>: its own class, or the options its actions take.</summary>
+    /// <summary>This module's settings — <c>%!app.module["llm"].setting%</c>: its own class, or the options its actions
+    /// take.</summary>
     protected override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Setting(global::app.data.@this parent)
         // its own class, as the asker's settings build it; else the options its actions take, read and written through them
         => _root == null ? await base.Setting(parent)
             : await parent.Context.Setting.Get(Address, () => new global::app.type.item.setting.module.@this(Name,
                 parent.Context.App.type.list[typeof(global::app.type.item.setting.module.@this)]));
 
-    /// <summary>Where this module's settings are kept — its name, then <c>.setting</c> (<c>llm.setting</c>).</summary>
-    internal string Address => $"{Name}.setting";
+    /// <summary>Where this module's settings are kept — its path through the registry, then <c>.setting</c>
+    /// (<c>app.module.llm.setting</c>).</summary>
+    internal string Address => $"app.module.{Name}.setting";
 
     /// <summary>Select the catalog element that holds <paramref name="clr"/> — the module and the name registration
     /// gave the class; the app's module asks each of its modules. Null when no module holds it.</summary>

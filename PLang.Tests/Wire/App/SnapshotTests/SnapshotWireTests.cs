@@ -49,7 +49,7 @@ public class SnapshotWireTests
         // The App's mode is how it was started, the host's choice: a snapshot of a building app, through the wire,
         // leaves a testing destination testing and not building.
         var src = global::PLang.Tests.Parent.App("/src").Testing().TestIdentity();
-        src.build = new global::app.module.build.@this(src.actor.list.System.Context);
+        src.Building();
 
         var wired = await RoundTrip(src, (await src.Snapshot(src.actor.list.User.Context).Saved()));
 

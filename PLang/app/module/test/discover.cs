@@ -21,6 +21,8 @@ public partial class discover : IContext
     public partial data.@this<global::app.type.item.choice.@this<global::app.type.item.path.subfolder>> Subfolder { get; init; }
 
     public async Task<data.@this<global::app.type.item.list.@this<global::app.test.@this>>> Start()
-        => data.@this<global::app.type.item.list.@this<global::app.test.@this>>.From(
-            await Path.Use(root => Context.App.test.list.Discover(root, Pattern, Subfolder, Context)));
+        => Context.App.test is { } testing
+            ? data.@this<global::app.type.item.list.@this<global::app.test.@this>>.From(
+                await Path.Use(root => testing.list.Discover(root, Pattern, Subfolder, Context)))
+            : Context.Error<global::app.type.item.list.@this<global::app.test.@this>>(new NotTesting());
 }

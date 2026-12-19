@@ -148,7 +148,7 @@ public sealed class @this : screen.@this
     // else the error output (stderr) — never a goal (notes aren't errors; the screen's output is its frames)
     private void Watched(global::app.actor.context.@this context)
     {
-        Wayland.Watching = context.App.debug != null;
+        Wayland.Watching = context.App.debug?.Enabled.Value == true;
         var watched = System.Threading.Channels.Channel.CreateUnbounded<string>();
         _closing += () => watched.Writer.TryComplete();
         Wayland.Noted = note => watched.Writer.TryWrite(note);

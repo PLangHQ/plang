@@ -33,13 +33,13 @@ public class ActorSettingsStoreTests
         // LLM cache and other persistent system data live across builds.
         await using (var engine = global::PLang.Tests.Parent.App(_testDir).TestSigning())
         {
-            engine.build = new global::app.module.build.@this(engine.actor.list.System.Context);
+            engine.Building();
             await engine.store.Set("LlmCache", "testkey", engine.actor.list.User.Context.Ok("cached_response"));
         }
 
         await using (var engine2 = global::PLang.Tests.Parent.App(_testDir).TestSigning())
         {
-            engine2.build = new global::app.module.build.@this(engine2.actor.list.System.Context);
+            engine2.Building();
             var result = await engine2.store.Get<global::app.type.item.@this>("LlmCache", "testkey");
             await Assert.That((await result.Value())).IsNotNull();
             await Assert.That((await result.Value())!.ToString()).IsEqualTo("cached_response");
@@ -54,13 +54,13 @@ public class ActorSettingsStoreTests
         // with identical DataSource names, so the App.Id scoping is load-bearing.
         await using (var engine = global::PLang.Tests.Parent.App(_testDir).TestSigning())
         {
-            await engine.test.list.Open();
+            await engine.Test().list.Open();
             await engine.store.Set("LlmCache", "testkey", engine.actor.list.User.Context.Ok("cached_response"));
         }
 
         await using (var engine2 = global::PLang.Tests.Parent.App(_testDir).TestSigning())
         {
-            await engine2.test.list.Open();
+            await engine2.Test().list.Open();
             var result = await engine2.store.Get<global::app.type.item.@this>("LlmCache", "testkey");
             // A missing key yields an empty value (the plang null/absent citizen),
             // never C# null — assert emptiness the plang way, not TUnit IsNull.
@@ -75,7 +75,7 @@ public class ActorSettingsStoreTests
         // The store persists the Store view and hands back a Data<Identity> face; the typed lift (.Value())
         // reconstructs the item, its private key ([Store, Sensitive]) with it.
         await using var engine = global::PLang.Tests.Parent.App(_testDir).TestSigning();
-        await engine.test.list.Open();
+        await engine.Test().list.Open();
 
         var context = engine.actor.list.User.Context;
         var original = new global::app.module.identity.Identity("work", context.Text("priv-xyz"),

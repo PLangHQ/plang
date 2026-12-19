@@ -21,7 +21,7 @@ public class ComplexTypeDiscoveryTests
             "plang_test_typediscovery_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
         _app = global::PLang.Tests.Parent.App(_tempDir).Testing();
-        _app.build = new global::app.module.build.@this(_app.actor.list.System.Context);
+        _app.Building();
     }
 
     private static string RenderEntry(global::app.type.@this e)

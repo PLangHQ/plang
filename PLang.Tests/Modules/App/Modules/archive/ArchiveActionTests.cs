@@ -91,7 +91,7 @@ public class ArchiveActionTests : IDisposable
         try
         {
             await using var app = global::PLang.Tests.Parent.App(root);
-            await app.test.list.Open();
+            await app.Test().list.Open();
             app.TestIdentity();
             var ctx = app.actor.list.User.Context;
             await ctx.Variable.Set("original", new global::app.data.@this("original", "The quick brown fox jumps over the lazy dog.",

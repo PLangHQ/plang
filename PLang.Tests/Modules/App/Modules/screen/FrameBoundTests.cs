@@ -51,6 +51,6 @@ public class FrameBoundTests
 
         await Assert.That(png.Length).IsLessThan(1_000_000);
         await Assert.That(refused!.Error.Key).IsEqualTo("BadFrame");
-        await Assert.That(refused.Error.Message).Contains("screen.setting.max");
+        await Assert.That(refused.Error.Message).Contains("--module.screen.setting.max");
     }
 }

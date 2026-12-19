@@ -131,12 +131,14 @@ public sealed class OpenAi : ILlm
         await (context.App.debug?.Request(messages, schema, context) ?? Task.CompletedTask);
 
         // --- Cache check ---
-        // The cache decision reads only action.Cache — no build-mode sniff: a build that skips the cache says so in
-        // its own setting, which its steps hand to the query. Gating cacheKey also skips the write below (guarded by
-        // cacheKey != null), so skip is a full bypass: no read, no stale entry left behind.
+        // The cache is the query's to use, unless the app's build skips it: read at this ask, so a build's setting written
+        // in any order holds. Gating cacheKey also skips the write below (guarded by cacheKey != null), so skip is a full
+        // bypass: no read, no stale entry left behind.
         List<Tool>? goalTools = await ToolsOf(action);
         string? cacheKey = null;
-        if ((await action.Cache.Value())?.Value == global::app.module.cache.type.cache.use && goalTools == null)
+        var skipped = context.App.Mode.Value == global::app.Mode.Build
+            && (await context.Setting.Get<global::app.module.build.setting.@this>()).Cache.Value == global::app.module.cache.type.cache.skip;
+        if (!skipped && (await action.Cache.Value())?.Value == global::app.module.cache.type.cache.use && goalTools == null)
         {
             cacheKey = ComputeCacheKey(messages, model, (await action.Temperature.Value())!.ToDouble(), schema, await FormatOf(action));
             var cached = await app.store.Get<global::app.type.item.@this>(CacheTable, cacheKey);

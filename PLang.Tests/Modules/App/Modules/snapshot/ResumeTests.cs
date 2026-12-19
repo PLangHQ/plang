@@ -6,7 +6,7 @@ public class ResumeTests
     private static global::app.@this App()
     {
         var app = global::PLang.Tests.Parent.App("/resume").TestIdentity();
-        app.test.list.Open(app.actor.list.User);
+        app.Test().list.Open(app.actor.list.User);
         return app;
     }
 

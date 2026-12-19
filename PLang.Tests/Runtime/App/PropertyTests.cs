@@ -75,7 +75,7 @@ public class PropertyTests
     private static global::app.@this Maker()
     {
         var maker = global::PLang.Tests.Root.App("/");
-        maker.test.list.Open(maker.actor.list.User);
+        maker.Test().list.Open(maker.actor.list.User);
         return maker;
     }
 

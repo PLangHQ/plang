@@ -23,51 +23,14 @@ public partial class start : IContext
     /// <summary>The variables the app's user starts with (<c>name=x</c>).</summary>
     public partial data.@this<global::app.type.item.dict.@this>? Variable { get; init; }
 
-    /// <summary>The modes it runs in, each on or off: <c>debug</c>, <c>test</c>, <c>build</c>. A mode is on too when a
-    /// setting of its is given.</summary>
-    public partial data.@this<global::app.type.item.dict.@this>? Mode { get; init; }
-
     /// <summary>The start <paramref name="line"/> writes, for the app at <paramref name="folder"/>: its goal, its
-    /// variables and its paths. Start splits the mode words (<c>--debug</c>, <c>--test</c>, <c>--build</c>) from the paths,
-    /// each on or off, until debug, build and test are members a write makes. A mode word given another value, or turned
-    /// off while the line writes its setting, is refused (an AppException: ArgumentRefused, or UnknownSetting for its
-    /// settings written at the word).</summary>
+    /// variables and its paths.</summary>
     internal start(global::app.type.item.path.@this folder, global::app.module.line.@this line, global::app.actor.context.@this context) : this(context)
     {
-        var dict = context.App.type.list[typeof(global::app.type.item.dict.@this)];
-        var store = context.Actor!.Setting;
-
-        // a mode word's value: on or off. A dict is its settings written at the wrong path; any other value it would drop.
-        bool Word(string name, global::app.data.@this value, global::app.type.item.setting.IMode mode) => value.Peek() switch
-        {
-            global::app.type.item.@bool.@this on => on.Value,
-            global::app.type.item.dict.@this => throw new global::app.error.AppException(new global::app.error.@this(
-                $"'--{name}' takes no settings: write them at its setting's path, --{store.Address(mode.GetType())}={{…}} or --{store.Address(mode.GetType(), "<option>")}=value.",
-                "UnknownSetting", 400)),
-            var other => throw new global::app.error.AppException(line.Refused(
-                $"'--{name}={other}' gives --{name} a value it takes none of: it is on (--{name}) or off (--{name}=false). "
-                + mode.Meant((global::app.type.item.@this)other!, store))),
-        };
-
-        var (setting, mode) = (new global::app.type.item.dict.@this(dict), new global::app.type.item.dict.@this(dict));
-        foreach (var name in line.Setting.KeyNames)
-        {
-            var value = line.Setting.Get(name, context)!;
-            if (store.Mode(name) is { } word) mode.Set(word.Word, Word(name, value, word));
-            else setting.Set(name, value);
-        }
-        // a mode turned off while the line writes its setting says two things: refused, naming both
-        foreach (var name in mode.KeyNames)
-        {
-            if (mode.Get(name, context)!.ToBoolean() || store.Mode(name)?.GetType() is not { } @class) continue;
-            if (setting.KeyNames.FirstOrDefault(path => store.Find(path) is { Success: true } found && found.Peek()?.GetType() == @class) is { } written)
-                throw new global::app.error.AppException(line.Refused($"'--{name}=false' turns {name} off, and '--{written}' turns it on: write one of them."));
-        }
         Path = context.Ok(folder);
         if (line.Goal != null) Goal = context.Ok(line.Goal);
-        Setting = context.Ok(setting);
+        Setting = context.Ok(line.Setting);
         Variable = context.Ok(line.Variable);
-        Mode = context.Ok(mode);
     }
 
     public async Task<data.@this> Start()
@@ -75,7 +38,7 @@ public partial class start : IContext
         var made = await App();
         if (!made.Success) return made;
         await using var app = (global::app.@this)(await made.Value())!;
-        var result = await app.Start();
+        var result = await app.Start(Goal is null ? null : await Goal.Value());
         return result.Copy(Context);
     }
 
@@ -93,83 +56,48 @@ public partial class start : IContext
         return applied;
     }
 
-    // What this start gives, applied to app: its settings checked and written (all or none), its modes, its variables,
-    // the goal it runs.
+    // What this start gives, applied to app: each path written on the app through the door a `set` step uses (the first
+    // refused is the answer, the app let go), then its variables. A debugger a write made whose grep isn't a regex is
+    // refused before the run.
     private async Task<data.@this> Apply(global::app.@this app)
     {
-        var system = app.actor.list.System;
-        var store = system.Setting;
-        var set = await Values(store, system.Context);
-        if (!set.Success) return set;
-        var values = (await set.Value())!;
-        foreach (var entry in values.Entries(system.Context)) store.Set(entry.Name, entry);
-
-        var mode = Mode is null ? null : await Mode.Value();
-        // a mode is on when its word is given (and not false), or when the run writes its setting
-        bool? Word(string name) => mode?.Has(name) == true ? mode.Get(name, system.Context)!.ToBoolean() : null;
-        string? Written(string name) => store.Mode(name)?.GetType() is { } setting
-            ? values.KeyNames.FirstOrDefault(address => store.Of(address) == setting) : null;
-        bool On(string name) => Word(name) == true || Written(name) != null;
+        var system = app.actor.list.System.Context;
+        var given = Setting is null ? null : await Setting.Value();
+        foreach (var name in given?.KeyNames ?? [])
+        {
+            var value = given!.Get(name, system)!;
+            var path = name.StartsWith("app.", StringComparison.OrdinalIgnoreCase) ? name : "app." + name;
+            // a bool written on a member that is an object is whether it is on (--debug is --debug.enabled=true)
+            if (value.Peek() is global::app.type.item.@bool.@this && await Holds(path) is { } type
+                && !typeof(global::app.type.item.@bool.@this).IsAssignableFrom(type.ClrType))
+                path += ".enabled";
+            var parser = new global::app.type.item.variable.parser.@this($"%!{path}%", app.type.list);
+            if (parser.Whole is not { } variable) return system.Error(parser.Error[0]);
+            var set = await variable.Set(value, system);
+            // a write the path refuses is the line's refusal: it names what the line said, the path's reason its cause
+            if (!set.Success)
+                return system.Error(new global::app.error.@this(
+                    $"'--{name}={value.Peek()}' can't be written: {set.Error!.Message}", "ArgumentRefused", 400) { list = [set.Error!] });
+        }
 
         var user = app.actor.list.User.Context;
-        // test mode's session first: the app is testing from here, so what a set loads opens in memory
-        if (On("test")) await app.test.list.Open();
+        if (Variable is not null && await Variable.Value() is { } variables)
+            foreach (var entry in variables.Entries(user)) await user.Variable.Set(entry.Name, entry);
 
-        var variable = Variable is null ? null : await Variable.Value();
-        if (variable != null)
-            foreach (var entry in variable.Entries(user)) await user.Variable.Set(entry.Name, entry);
+        if (app.debug is { Enabled.Value: true } debug && await debug.Grep(system) is { Success: false } refused) return refused;
+        return system.Ok();
 
-        // the app's debugger, empty: the User's events take it in at their first ask. A grep that isn't a regex is
-        // refused before the run
-        if (On("debug"))
+        // the type of the member path names, as its owner lists it; null when its owner can't be read or lists none
+        async Task<global::app.type.@this?> Holds(string path)
         {
-            app.debug = (Debug)app.type.list[typeof(Debug)].Empty(system.Context);
-            var grep = await app.debug.Grep(system.Context);
-            if (!grep.Success) return grep;
+            var dot = path.LastIndexOf('.');
+            var owner = new global::app.type.item.variable.parser.@this($"%!{path[..dot]}%", app.type.list);
+            if (owner.Whole is not { } variable || await variable.Start(system) is not { Success: true } read
+                || read.Peek() is not { IsNull: false } item) return null;
+            var key = path[(dot + 1)..];
+            return app.type.list.Member(item.GetType())
+                .FirstOrDefault(member => string.Equals(member.Name, key, StringComparison.OrdinalIgnoreCase))?.Type;
         }
-
-        var goal = Goal is null ? null : (await Goal.Value())?.ToString();
-        // test mode: what it tests is the goal (a folder or a .test.goal) unless a path is given; neither, the app's folder
-        if (On("test") && variable?.Has("path") != true)
-            await user.Variable.Set("path", goal == null ? app.filesystem.root
-                : global::app.type.item.path.@this.Resolve("/" + goal.TrimStart('/', '\\'), user));
-
-        if (On("build"))
-        {
-            app.build = new global::app.module.build.@this(system.Context);
-            if (variable?.Has("path") != true) await user.Variable.Set("path", app.filesystem.root);
-            // a build that skips the cache flows down to llm.query as llm's cache setting
-            var cache = (await system.Context.Setting.Get<global::app.module.build.setting.@this>()).Cache;
-            if (cache.Value == global::app.module.cache.type.cache.skip)
-                store.Set(store.Address(typeof(global::app.module.llm.setting.@this), "cache"), cache);
-        }
-
-        // the goal it runs: test mode runs the system test runner on what it tests; else the .goal named (Start when none)
-        if (app.Mode.Value == global::app.Mode.Test)
-            return await system.Context.Variable.Set("goalFile", "/system/test.goal");
-        var source = goal ?? "Start";
-        if (!source.EndsWith(".goal", StringComparison.OrdinalIgnoreCase)) source += ".goal";
-        return await system.Context.Variable.Set("goalFile", "/" + source.TrimStart('/', '\\'));
-    }
-
-    /// <summary>What this start's settings set, by the address each is kept at (<c>--test.setting.timeout=5s</c> is the
-    /// path <c>test.setting.timeout</c> and its value), every one checked by the setting it names in
-    /// <paramref name="store"/>. The first a setting refuses (a path no setting goes by, an option it doesn't have, a
-    /// value its option can't take) is the answer. Nothing is written.</summary>
-    internal async Task<data.@this<global::app.type.item.dict.@this>> Values(global::app.actor.setting.@this store, global::app.actor.context.@this context)
-    {
-        var values = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]);
-        if (Setting is null || await Setting.Value() is not { } given) return context.Ok(values);
-        foreach (var name in given.KeyNames)
-        {
-            var setting = store.Find(name);
-            if (!setting.Success) return context.Error<global::app.type.item.dict.@this>(setting.Error!);
-            // the setting's convert walk reads the CLR value the line gave: the boundary where a value meets its option
-            var set = (await setting.Value())!.Apply(name, given.Clr(name, typeof(object)), context);
-            if (!set.Success) return set;
-            foreach (var entry in (await set.Value())!.Entries(context)) values.Set(entry.Name, entry);
-        }
-        return context.Ok(values);
     }
 
 }

@@ -79,8 +79,9 @@ public class StepWrittenGrantTests : System.IAsyncDisposable
     [Test] public async Task TheCommandLineNamingAnActorsOwnSetting_IsDenied()
     {
         var system = app.actor.list.System;
-        await Denied(await global::PLang.Tests.Shared.SettingFlagExtensions.Flag(system.Setting, "app.actor.permission.setting.grant", new object[0], system.Context));
-        await Denied(await global::PLang.Tests.Shared.SettingFlagExtensions.Flag(system.Setting, "identity.setting.identity", new object[0], system.Context));
+        await (await global::PLang.Tests.Shared.SettingFlagExtensions.Flag(system.Setting, "app.actor.permission.setting.grant", new object[0], system.Context)).IsFailure();
+        await Assert.That((await system.Context.Setting.Get<PermissionSetting>()).Grant.CountRaw).IsEqualTo(0);
+        await Denied(await global::PLang.Tests.Shared.SettingFlagExtensions.Flag(system.Setting, "module.identity.setting.identity", new object[0], system.Context));
     }
 
     // the owner's own door still writes the row: a grant given after the prompt is saved, and found

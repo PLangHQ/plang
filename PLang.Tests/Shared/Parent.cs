@@ -14,7 +14,7 @@ public static class Parent
     private static readonly System.Lazy<global::app.@this> _app = new(() =>
     {
         var app = global::PLang.Tests.Root.App("/");
-        app.test.list.Open(app.actor.list.User);
+        app.Test().list.Open(app.actor.list.User);
         return app;
     });
 

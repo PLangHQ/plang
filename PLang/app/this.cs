@@ -143,6 +143,11 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         return context.Actor!.@event;
     }
 
+    /// <summary>The channels of <paramref name="context"/>'s actor — <c>%!app.channel%</c> answers as its asker, as
+    /// <c>%!app.event%</c> does: <c>%!app.channel.setting.format%</c> is that actor's channels' format.</summary>
+    [global::app.LlmBuilder]
+    public global::app.channel.list.@this channel(global::app.actor.context.@this context) => context.Actor!.Channel;
+
     /// <summary>
     /// When the app was started.
     /// </summary>
@@ -218,12 +223,12 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     public Debug? debug { get; set; }
 
     /// <summary>
-    /// The app's tests — <c>%!app.test%</c>, the one the asker is running: its <c>list</c> is the run's tests (with
-    /// the run's setting, report and session), <c>Get(address)</c> is one test as a result, <c>current</c> the test
-    /// the asker is running. The app is testing while the list's session is open.
+    /// The app's testing — <c>%!app.test%</c>: null on a plain run, made by the first write on it and then on. Its
+    /// <c>list</c> is the run's tests (with the run's setting, report and session), <c>Get(address)</c> is one test as a
+    /// result, <c>current</c> the test the asker is running.
     /// </summary>
     [global::app.LlmBuilder, global::app.Out]
-    public global::app.type.node.current.@this<global::app.test.@this, global::app.test.list.@this> test { get; }
+    public global::app.test.node.@this? test { get; set; }
 
     /// <summary>
     /// The app's errors — <c>%!app.error%</c>, the one in play: <c>current</c> is the error in play (the asker's call
@@ -248,18 +253,18 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     public global::app.type.node.@this<global::app.shortcut.@this, global::app.shortcut.list.@this> shortcut { get; }
 
     /// <summary>
-    /// Build mode controller. null = off; non-null = on (born under --build).
-    /// When present, actors use in-memory datasources.
+    /// The app's build — <c>%!app.build%</c>: null on a run; there when the run builds, which is then what the app
+    /// starts. When present, actors use in-memory datasources.
     /// </summary>
     [global::app.LlmBuilder]
-    public global::app.module.build.@this? build { get; internal set; }
+    public global::app.module.build.@this? build { get; set; }
 
-    /// <summary>What this App is doing — derived from what it holds: building when it has a build,
-    /// testing while its test session is open or while the app that made it is testing, otherwise running. Not a stored field, so there is no
-    /// second truth; the App branches on this, never on the presence itself.</summary>
+    /// <summary>What this App is doing — derived from what it holds: building when its build is on, testing when its
+    /// testing is on or the app that made it is testing, otherwise running. Not a stored field, so there is no second
+    /// truth; every asker reads this, never the members themselves.</summary>
     public global::app.type.item.choice.@this<global::app.Mode> Mode
-        => build != null ? global::app.Mode.Build
-         : test.list.Session != null || origin.Testing ? global::app.Mode.Test
+        => build?.Enabled.Value == true ? global::app.Mode.Build
+         : test?.Enabled.Value == true || origin.Testing ? global::app.Mode.Test
          : global::app.Mode.Run;
 
     /// <summary>
@@ -282,12 +287,11 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     [global::app.LlmBuilder, global::app.Out, global::app.Snapshot]
     public global::app.type.node.current.@this<global::app.actor.@this, global::app.actor.list.@this> actor { get; }
 
-    // The types a step and an action start through, and a channel writes, reads and asks through — the type
-    // list's own entries, held because every start and every channel write reaches their events and a walk of
-    // the list copies it. Not a second store: a type's name can't be registered twice, so these can't drift.
+    // The types a step and an action start through — the type list's own entries, held because every start reaches
+    // their events and a walk of the list copies it. Not a second store: a type's name can't be registered twice, so
+    // these can't drift.
     internal global::app.type.@this step { get; }
     internal global::app.type.@this action { get; }
-    internal global::app.type.@this channel { get; }
 
     /// <summary>
     /// Flat per-call Service collection. Each Service is one outbound call's I/O
@@ -355,13 +359,11 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         // the actions, a layer of its own over the ones the origin answers
         module = new(this, origin.Module(this));
         goal = new(this);
-        test = new(this);
         error = new(this);
         variable = new(this);
         shortcut = new(this);
         step = type.list["step"];
         action = type.list["action"];
-        channel = type.list["channel"];
 
         // The store: where it lives is decided when it opens — in memory while testing, a database the store names
         // itself (no two apps share one, whatever id they load), else its file in the app's stores' folder.
@@ -469,12 +471,13 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     }
 
     /// <summary>
-    /// Bootstrap: loads app identity, resolves the goal file, runs it — and shows a failed run once,
-    /// through <c>/system/error/Show</c>. Building is routed to the PLang builder (system/builder/).
+    /// Bootstrap: loads app identity, runs what the app holds to run — its build when it has one, the test runner on
+    /// <paramref name="goal"/> when it is testing, else the goal <paramref name="goal"/> names (Start when none) — and
+    /// shows a failed run once, through <c>/system/error/Show</c>.
     /// </summary>
-    public async Task<data.@this> Start()
+    public async Task<data.@this> Start(global::app.type.item.text.@this? goal = null)
     {
-        var result = await Launch();
+        var result = await Launch(goal);
         await Settle();
         return result.Success ? result : await Show(result);
     }
@@ -512,7 +515,7 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         return failed;
     }
 
-    private async Task<data.@this> Launch()
+    private async Task<data.@this> Launch(global::app.type.item.text.@this? named)
     {
         var identity = await Load();
         if (!identity.Success) return identity;
@@ -533,27 +536,30 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         // Execution flows the actor via its context — there is no global "current actor".
         var context = actor.list.System.Context;
 
-        // Build → PLang builder (runs as User — user is building their code).
-        if (Mode.Value == global::app.Mode.Build) return await build!.Start();
+        // an app whose build is on runs it: the PLang builder
+        if (Mode.Value == global::app.Mode.Build) return await build!.Start(context);
 
-        // Resolve goal file
-        var goalFile = await (await context.Variable.Get("goalFile")).Clr<string?>(null);
-        if (string.IsNullOrEmpty(goalFile))
-            return context.Error(new global::app.error.ServiceError(
-                "No goal file specified. Use: plang <goalfile>", "NoGoalFile", 400));
-
-        // The goal file is loaded through the goal collection, which registers what it loads.
-        var loaded = await this.goal.Load(goalFile);
+        // the goal it runs: its own testing on, the test runner, handed what it tests (the goal named; none, its own
+        // default), its session opened first; else the .goal named, Start when none (an app made by a testing one runs
+        // its goal, testing as its maker is). Loaded through the goal collection, which registers what it loads.
+        var user = actor.list.User.Context;
+        var name = named?.ToString();
+        var testing = test?.Enabled.Value == true;
+        if (testing && test!.list.Session is null) await test.list.Open();
+        var source = testing ? "/system/test.goal" : "/" + (name ?? "Start").TrimStart('/', '\\');
+        if (!source.EndsWith(".goal", StringComparison.OrdinalIgnoreCase)) source += ".goal";
+        var loaded = await this.goal.Load(source);
         if (!loaded.Success) return loaded;
-
         var goal = ((await loaded.Value()) as Goal)!;
+        IEnumerable<data.@this>? handed = testing && name != null
+            ? [new data.@this("path", global::app.type.item.path.@this.Resolve("/" + name.TrimStart('/', '\\'), user), context: user)]
+            : null;
 
         // User code executes under the User actor's context — the app starts running through its on.start: a
         // before that fails or cancels is the answer and the goal doesn't start; every after runs on the result.
-        var user = actor.list.User.Context;
         var on = await actor.list.User.@event.On(this);
         var answer = await on.before.Start(this, user);
-        var result = answer is { Success: false } or { Handled: true } ? answer : await goal.Start(user);
+        var result = answer is { Success: false } or { Handled: true } ? answer : await goal.Start(user, handed);
         return await on.after.Start(this, result, user);
     }
 

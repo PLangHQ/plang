@@ -39,7 +39,7 @@ public class AppSnapshotTests
     {
         var src = global::PLang.Tests.Parent.App("/src").Testing();
         await src.actor.list.User.Context.Variable.Set("x", 1);
-        src.build = new global::app.module.build.@this(src.actor.list.System.Context);   // building — Mode is Build
+        src.Building();   // building — Mode is Build
 
         var snap = (await src.Snapshot(src.actor.list.User.Context).Saved());
 

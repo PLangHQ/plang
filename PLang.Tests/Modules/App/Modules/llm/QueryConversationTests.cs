@@ -202,7 +202,7 @@ public class QueryConversationTests
     public async Task Query_SendsTheSettingsKey()
     {
         Answers("answer");
-        Ctx.Setting.Set("llm.setting.key", Ctx.Ok("sk-from-the-setting"));
+        Ctx.Setting.Set("app.module.llm.setting.key", Ctx.Ok("sk-from-the-setting"));
 
         await Ask("hello");
 
@@ -238,7 +238,7 @@ public class QueryConversationTests
     public async Task ASensitiveOption_IsDescribedWithNoDefault()
     {
         var ctx = _app.actor.list.User.Context;
-        var options = ctx.Setting.Default("llm.setting")!.Rows(ctx);
+        var options = ctx.Setting.Default("app.module.llm.setting")!.Rows(ctx);
 
         await Assert.That(options["key"]!.HasDefault).IsFalse();
         await Assert.That(options["endpoint"]!.HasDefault).IsTrue();

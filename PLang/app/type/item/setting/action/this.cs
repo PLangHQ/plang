@@ -45,7 +45,7 @@ public sealed class @this : global::app.type.item.setting.@this
         object? value, global::app.actor.context.@this context)
     {
         if (_action.Property[key] is not { } option)
-            return context.Error(new global::app.error.@this($"action '{Path}' has no option '{key}'", "NoOption", 404));
+            return context.Error(new global::app.error.@this($"action '{Path}' has no option '{key}'", "UnknownSetting", 400));
         // born as the option's type — a record from its dict, the members it leaves out at their defaults; a value
         // the option can't take is refused before this run holds it
         var raw = value is global::app.data.@this given ? await given.Value() : value;

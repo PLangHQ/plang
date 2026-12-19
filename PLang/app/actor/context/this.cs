@@ -126,9 +126,11 @@ public sealed class @this : IDisposable
     /// </summary>
     private global::app.actor.setting.@this? _setting;
     // Scoped door: chains to the parent context's door, or (at a root context) to its actor's — so an
-    // in-memory read walks this → parents → the actor's → the system's → [Default].
+    // in-memory read walks this → parents → the actor's → the system's → [Default]. The actor's own context's door is
+    // the actor's: what it writes (the command line, written as the system) every actor over it reads.
     public global::app.actor.setting.@this Setting
-        => _setting ?? System.Threading.LazyInitializer.EnsureInitialized(ref _setting, () => new(this, Parent?.Setting ?? Actor.Setting));
+        => _setting ?? System.Threading.LazyInitializer.EnsureInitialized(ref _setting,
+            () => Parent?.Setting is { } parent ? new(this, parent) : ReferenceEquals(this, Actor.Context) ? Actor.Setting : new(this, Actor.Setting));
 
     /// <summary>The json reader this context reads with — it holds only the context, so one serves every read here:
     /// made at its first ask.</summary>

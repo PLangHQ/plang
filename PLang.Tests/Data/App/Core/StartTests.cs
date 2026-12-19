@@ -1,7 +1,7 @@
 namespace PLang.Tests.App.Core;
 
-/// <summary>The command line read into the <c>app.start</c> action: the goal it names, its settings, its variables and its
-/// modes, each one of the action's parameters — the same action a step writes.</summary>
+/// <summary>The command line read into the <c>app.start</c> action: the goal it names, the paths it writes on the app and
+/// its variables, each one of the action's parameters — the same action a step writes.</summary>
 public class StartTests
 {
     private static global::app.actor.context.@this Context => global::PLang.Tests.Line.Context;
@@ -50,7 +50,7 @@ public class StartTests
         var start = Line("--test", "module/math");
 
         await Assert.That(await Goal(start)).IsEqualTo("module/math");
-        await Assert.That((await Dict(start.Mode)).Has("test")).IsTrue();
+        await Assert.That((await Dict(start.Setting)).Has("test")).IsTrue();
         await Assert.That((await Dict(start.Variable)).Has("module/math")).IsFalse();
     }
 
@@ -103,21 +103,102 @@ public class StartTests
     public async Task ADottedKey_IsOneName()
         => await Assert.That(await Raw(Line("llm.service=openai").Variable, "llm.service")).IsEqualTo("openai");
 
-    // a mode word is no setting: it is on or off, so it is never refused as a path no setting goes by
+    // a bool written on a member that is an object is whether it is on: --debug is --debug.enabled=true, the debugger
+    // made by that write
     [Test]
-    public async Task AModeWord_IsAMode_NotASetting()
+    public async Task ABareFlag_OnAnObject_IsItsEnabled()
     {
-        var start = Line("--debug", "--call.setting.timing=false");
+        var (app, error) = await global::PLang.Tests.Line.App("/app", ["--debug", "--call.setting.timing=false"]);
+        await using var _ = app;
 
-        await Assert.That((await Dict(start.Setting)).KeyNames.Count()).IsEqualTo(1);
-        await Assert.That((await Dict(start.Mode)).Has("debug")).IsTrue();
+        await Assert.That(error).IsNull();
+        await Assert.That(app!.debug).IsNotNull();
+        await Assert.That(app.debug!.Enabled.Value).IsTrue();
     }
 
-    // the settings are written all or none: a refused one after a good one leaves the good one unwritten too
+    // a write on a member that holds nothing makes it, and made is on: --debug.setting.goal=Start debugs Start
     [Test]
-    public async Task ARefusedSetting_WritesNoneOfTheOthers()
+    public async Task ASettingOfDebug_MakesTheDebugger_On()
     {
-        var (app, error) = await global::PLang.Tests.Line.App("/app", ["--math.setting.equal.digits=3", "--nothing.here=1"]);
+        var (app, error) = await global::PLang.Tests.Line.App("/app", ["--debug.setting.goal=Start"]);
+        await using var _ = app;
+
+        await Assert.That(error).IsNull();
+        await Assert.That(app!.debug?.Enabled.Value).IsTrue();
+        await Assert.That((await app.actor.list.System.Context.Setting.Get<global::app.module.debug.setting.@this>()).Goal?.ToString()).IsEqualTo("Start");
+    }
+
+    // enabled is written like any member: --debug.enabled=false makes the debugger and leaves it off
+    [Test]
+    public async Task DebugEnabledFalse_LeavesItOff()
+    {
+        var (app, error) = await global::PLang.Tests.Line.App("/app", ["--debug.setting.goal=Start", "--debug.enabled=false"]);
+        await using var _ = app;
+
+        await Assert.That(error).IsNull();
+        await Assert.That(app!.debug?.Enabled.Value).IsFalse();
+    }
+
+    // a plain run makes none of them
+    [Test]
+    public async Task APlainRun_MakesNoDebuggerBuildOrTesting()
+    {
+        var (app, error) = await global::PLang.Tests.Line.App("/app", ["Start"]);
+        await using var _ = app;
+
+        await Assert.That(error).IsNull();
+        await Assert.That(app!.debug).IsNull();
+        await Assert.That(app.build).IsNull();
+        await Assert.That(app.test).IsNull();
+        await Assert.That(app.Mode.Value).IsEqualTo(global::app.Mode.Run);
+    }
+
+    // --test, and a test setting alone, each make the app's testing and turn it on
+    [Test]
+    [Arguments("--test")]
+    [Arguments("--test.setting.format=junit")]
+    public async Task ATestWrite_TurnsTestingOn(string flag)
+    {
+        var (app, error) = await global::PLang.Tests.Line.App("/app", [flag]);
+        await using var _ = app;
+
+        await Assert.That(error).IsNull();
+        await Assert.That(app!.test?.Enabled.Value).IsTrue();
+        await Assert.That(app.Mode.Value).IsEqualTo(global::app.Mode.Test);
+    }
+
+    // a setting written whole takes each option through the setting's own write: the call stack's, the channel's (the
+    // asker's actor's), a module's through the registry
+    [Test]
+    [Arguments("--call.setting={\"timing\":true}")]
+    [Arguments("--channel.setting={\"format\":\"json\"}")]
+    [Arguments("--module.llm.setting={\"cache\":\"skip\"}")]
+    [Arguments("--module.llm.setting.cache=skip")]
+    public async Task EverySettingAddress_IsAPathTheLineWrites(string flag)
+    {
+        var (app, error) = await global::PLang.Tests.Line.App("/app", [flag]);
+        await using var _ = app;
+
+        await Assert.That(error).IsNull();
+    }
+
+    // a module's setting is read where the registry has it, the one row: --module.llm.setting.cache=skip is what llm reads
+    [Test]
+    public async Task AModulesSetting_IsReadThroughTheRegistry()
+    {
+        var (app, error) = await global::PLang.Tests.Line.App("/app", ["--module.llm.setting.cache=skip"]);
+        await using var _ = app;
+
+        await Assert.That(error).IsNull();
+        await Assert.That((await app!.actor.list.System.Context.Setting.Get<global::app.module.llm.setting.@this>()).Cache.Value)
+            .IsEqualTo(global::app.module.cache.type.cache.skip);
+    }
+
+    // a path the line can't write lets the app go, its refusal the answer
+    [Test]
+    public async Task ARefusedPath_LetsTheAppGo()
+    {
+        var (app, error) = await global::PLang.Tests.Line.App("/app", ["--module.math.setting.equal.digits=3", "--nothing.here=1"]);
 
         await Assert.That(app).IsNull();
         await Assert.That(error).IsNotNull();
@@ -146,8 +227,6 @@ public class StartTests
         await Assert.That(error).IsNull();
         await Assert.That((string?)await byStep!.actor.list.User.Context.Variable.GetValue("name")).IsEqualTo("x");
         await Assert.That((string?)await byLine!.actor.list.User.Context.Variable.GetValue("name")).IsEqualTo("x");
-        await Assert.That((string?)await byStep.actor.list.System.Context.Variable.GetValue("goalFile"))
-            .IsEqualTo((string?)await byLine.actor.list.System.Context.Variable.GetValue("goalFile"));
     }
 
     // an app lives in a folder on the disk: a url is refused by the app's birth, the one door that says why

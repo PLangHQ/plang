@@ -1,19 +1,14 @@
 namespace app.module.build.setting;
 
 /// <summary>
-/// The build module's own settings — <c>%!build.setting.cache%</c>, <c>%!build.setting.files%</c>: what the builder reads.
-/// <c>--build.setting.…</c> is this run's values for them.
+/// The build module's own settings — <c>%!app.build.setting.cache%</c>, <c>%!app.build.setting.files%</c>, the build
+/// module's (<c>%!app.module["build"].setting%</c>): what the builder reads. <c>--build.setting.…</c> is this run's
+/// values for them (and, the build made by that write, turns it on).
 /// </summary>
-public sealed class @this : global::app.type.item.setting.module.@this, global::app.type.item.setting.IMode
+public sealed class @this : global::app.type.item.setting.module.@this
 {
     /// <summary>Born holding its type — the app's list hands it its own class.</summary>
     public @this(global::app.type.@this type) : base(type) { }
-
-    string global::app.type.item.setting.IMode.Word => "build";
-
-    // a value given to --build is one of its options
-    string global::app.type.item.setting.IMode.Meant(global::app.type.item.@this value, global::app.actor.setting.@this store)
-        => $"Its settings are --{store.Address(typeof(@this), "<option>")}=value.";
 
     /// <summary>A settings class is a type but never LLM vocabulary — kept out of the catalog.</summary>
     public static bool Internal => true;

@@ -36,7 +36,7 @@ public class TestAppStoreTests
             await using var runner = global::PLang.Tests.Parent.App(root).Testing();
             await using var app = runner.actor.list.User.Sub(root);
             var context = app.actor.list.User.Context;
-            await app.test.list.Open();
+            await app.Test().list.Open();
             var setting = await context.Setting.Get<global::app.test.setting.@this>();
             await (await context.Setting.Save(setting.Copy())).IsSuccess();
 
@@ -64,7 +64,7 @@ public class TestAppStoreTests
             // … something reads a setting before the session opens …
             var setting = await context.Setting.Get<global::app.test.setting.@this>();
             // … then the session opens, and the test writes a setting
-            await app.test.list.Open();
+            await app.Test().list.Open();
             await (await context.Setting.Save(setting.Copy())).IsSuccess();
 
             var stores = System.IO.Path.Combine(root, global::app.store.@this.Folder);

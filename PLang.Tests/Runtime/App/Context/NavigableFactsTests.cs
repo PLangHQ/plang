@@ -15,6 +15,7 @@ public class NavigableFactsTests
         "app.this.Environment",
         "app.this.call",
         "app.this.event",
+        "app.this.channel",
         "app.this.trace",
         "app.this.data",
         "app.event.list.this.current",

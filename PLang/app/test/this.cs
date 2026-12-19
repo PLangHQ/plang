@@ -153,7 +153,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         var timedOut = () => cts.IsCancellationRequested && !context.CancellationToken.IsCancellationRequested;
         try
         {
-            watching = [await app.test.list.Report.Coverage.Watch(user)];
+            watching = [await app.test!.list.Report.Coverage.Watch(user)];
             watching = [.. watching, .. await Time(user)];
             var loaded = await app.goal.Load(Goal.Path!.ToString());
             var result = loaded.Success
@@ -176,7 +176,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         finally
         {
             user.PopCancellation();
-            Stdout = app.test.list.Session?.Text;
+            Stdout = app.test?.list.Session?.Text;
             foreach (var @event in watching) @event.Remove();
         }
     }

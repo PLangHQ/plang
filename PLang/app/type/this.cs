@@ -170,31 +170,34 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// <summary>This type's empty value — what a value of it holds before anything is in it: the value
     /// class's own parameterless construction (an empty list or dict, 0, "", false). A type with none
     /// (a goal, an item, a host) answers its typed null: still null, still this type.</summary>
-    public item.@this Empty(global::app.actor.context.@this context) => _empty is { } empty ? empty() : First();
+    public item.@this Empty(global::app.actor.context.@this context) => _empty is { } empty ? empty(context) : First(context);
 
     // The first empty value this type is asked for: how it makes one is found here, once, and kept (the captures live
     // in this method, so a later ask makes nothing to answer).
-    private item.@this First()
+    private item.@this First(global::app.actor.context.@this context)
     {
         var clr = ClrType;
         const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance
             | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
-        // a value class born holding its type is handed this one (an empty list<goal> holds {list, goal})
+        // a value class born holding its type is handed this one (an empty list<goal> holds {list, goal}); one that is
+        // the app's (its tests) is handed the asker too, whose app it is
         _empty = clr == null || !typeof(item.@this).IsAssignableFrom(clr) || clr.IsAbstract || clr.ContainsGenericParameters
-            ? () => new item.@null.@this(this)
-            : clr.GetConstructor(any, [typeof(@this)]) is { } typed ? () => (item.@this)typed.Invoke([this])
-            : clr.GetConstructor(any, System.Type.EmptyTypes) is { } ctor ? () => (item.@this)ctor.Invoke(null)
-            : () => new item.@null.@this(this);
+            ? _ => new item.@null.@this(this)
+            : clr.GetConstructor(any, [typeof(@this)]) is { } typed ? _ => (item.@this)typed.Invoke([this])
+            : clr.GetConstructor(any, [typeof(@this), typeof(global::app.actor.context.@this)]) is { } asked
+                ? asker => (item.@this)asked.Invoke([this, asker])
+            : clr.GetConstructor(any, System.Type.EmptyTypes) is { } ctor ? _ => (item.@this)ctor.Invoke(null)
+            : _ => new item.@null.@this(this);
         // an empty value no holder's change can reach (its Copy is itself — a null, 0, "") is one value, its type's
         // own: the app's null is one per app; a container's empty is made fresh for each holder
-        var first = _empty();
-        if (ReferenceEquals(first.Copy(), first)) _empty = () => first;
+        var first = _empty(context);
+        if (ReferenceEquals(first.Copy(), first)) _empty = _ => first;
         return first;
     }
 
     // How this type makes its empty value — its class's constructor, found once (every value-less Data asks); for an
     // empty value that can be shared, that one value.
-    private System.Func<item.@this>? _empty;
+    private System.Func<global::app.actor.context.@this, item.@this>? _empty;
 
 
     /// <summary>

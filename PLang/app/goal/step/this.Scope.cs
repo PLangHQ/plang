@@ -33,10 +33,11 @@ public sealed partial class @this
     public async Task<List<global::app.error.@this>> Scope(global::app.actor.context.@this scratch)
     {
         var variables = new global::app.type.item.variable.parser.@this(Text, scratch.App.type.list).Variable;
-        // each %!…% names the settings class its longest path is — a fresh value of it (its defaults),
-        // resolved through actor/setting's path index (the value holds its Path and its Rows)
+        // each %!…% names the settings class its longest path goes by — a fresh value of it (its defaults), the one
+        // the settings find for that path (the value holds its Path and its Rows)
         _setting = variables
-            .Select(v => v.Paths.Select(path => scratch.Setting.Default(path)).OfType<global::app.type.item.setting.@this>().LastOrDefault())
+            .Select(v => v.Paths.LastOrDefault() is { } path ? scratch.Setting.Find(path) : null)
+            .Select(found => found is { Success: true } ? found.Peek() as global::app.type.item.setting.@this : null)
             .OfType<global::app.type.item.setting.@this>().DistinctBy(s => s.Path).ToList();
         _hasKey = variables.Any(v => v.IsKeyed);
         // the bare names the step's words write: %name% — not a setting (%!x%), not a way in (%x.y%)

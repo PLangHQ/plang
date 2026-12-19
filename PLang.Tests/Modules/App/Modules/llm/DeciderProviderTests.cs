@@ -24,7 +24,7 @@ public class DeciderProviderTests
         _app = global::PLang.Tests.Parent.App(_tempDir).Testing();
         _handler = LlmTestHelper.SetupMockHttp(_app);
         // the decider is asked with a key: a test one, so no one is asked for it
-        Ctx.Setting.Set("llm.decider.setting.key", LlmTestHelper.Key);
+        Ctx.Setting.Set("app.module.llm.decider.setting.key", LlmTestHelper.Key);
     }
 
     [After(Test)]

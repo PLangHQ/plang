@@ -31,7 +31,7 @@ public class BuilderRunAsyncTests
             "plang_test_builder_runasync_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
         _app = global::PLang.Tests.Parent.App(_tempDir).Testing();
-        _app.build = new global::app.module.build.@this(_app.actor.list.System.Context);
+        _app.Building();
     }
 
     [After(Test)]
@@ -70,7 +70,7 @@ public class BuilderRunAsyncTests
             .IsTrue()
             .Because("test harness must redirect stdin for the headless branch to be reachable");
 
-        var result = await _app.build.Start();
+        var result = await _app.build.Start(_app.actor.list.System.Context);
 
         await result.IsFailure();
         await Assert.That(result.Error).IsNotNull();
@@ -90,7 +90,7 @@ public class BuilderRunAsyncTests
     {
         WriteAppMarker();
 
-        var result = await _app.build.Start();
+        var result = await _app.build.Start(_app.actor.list.System.Context);
 
         // The build may fail (no system/builder tree in temp dir), but the
         // failure key must not be the bootstrap guard.

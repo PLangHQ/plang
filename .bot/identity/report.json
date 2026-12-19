@@ -711,6 +711,78 @@
         "health": "gate green but the baseline Modules red and two flakes; plang --test 324/323/0, 1 skipped",
         "notes": "Path is data<path> (ICreate); start.Modes is static; root opens its settings store in app data"
       }
+    },
+    {
+      "id": "a07ace77-f247-4f82-94b6-9677bfaeaa06",
+      "bot": "coder",
+      "timestamp_start": "2026-12-19T09:00:00Z",
+      "timestamp_end": "2026-12-19T18:00:00Z",
+      "intent": "Decisions 107, 109, 110: the command line writes each path on the app through the set door; debug/build/test made by their first write, on by enabled; module settings under app.module.",
+      "before": {
+        "assumptions": "the set door and write-in door can carry every line path",
+        "risk": "setting addresses moved; saved rows under old names are lost"
+      },
+      "plan": ".bot/identity/coder/v10/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/start.cs",
+            "PLang/app/this.cs",
+            "PLang/app/test/node/this.cs",
+            "PLang/app/module/build/this.cs",
+            "PLang/app/module/debug/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "line writes paths; enabled; Mode from enabled; Start routes"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/setting/this.cs",
+            "PLang/app/type/item/setting/module/this.cs",
+            "PLang/app/type/item/this.cs",
+            "PLang/app/actor/context/this.cs",
+            "PLang/app/goal/step/this.Scope.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "settings written whole and by member; module addresses; actor root context shares actor settings"
+        },
+        {
+          "paths": [
+            "PLang/app/module/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "read-through closure only for a layer; -13,158 B root birth"
+        },
+        {
+          "paths": [
+            "os/system/test.goal"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "default path '/' (architect ruling A); .pr rebuild pending decider key"
+        },
+        {
+          "paths": [
+            "PLang.Tests"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "addresses moved; routing tests via Mode/Line.Goal; pins re-pinned under 109/110"
+        }
+      ],
+      "after": {
+        "status": "C# sweep green (baseline red only), analyzers clean",
+        "health": "plang --test gate waits on test.goal rebuild",
+        "notes": "OPEN with Ingi: unknown line path becomes an app property"
+      }
     }
   ]
 }

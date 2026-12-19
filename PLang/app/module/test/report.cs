@@ -9,5 +9,6 @@ namespace app.module.test;
 [Action("report", Cacheable = false)]
 public partial class report : IContext
 {
-    public async Task<data.@this> Start() => await Context.App.test.list.Report.Write(Context);
+    public async Task<data.@this> Start()
+        => Context.App.test is { } testing ? await testing.list.Report.Write(Context) : Context.Error(new NotTesting());
 }

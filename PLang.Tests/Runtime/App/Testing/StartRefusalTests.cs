@@ -41,9 +41,6 @@ public class StartRefusalTests
     [Test] public async Task AModeWordGivenAValue_IsRefused()
         => await Refused(["--test=module/x"], "--test=module/x");
 
-    [Test] public async Task AModeTurnedOff_WhileItsSettingTurnsItOn_IsRefused()
-        => await Refused(["--debug=false", "--debug.setting.goal=Start"], "--debug=false");
-
     [Test] public async Task OnePropertyWrittenTwiceInDifferentCase_IsRefused()
         => await Refused(["name=a", "Name=b"], "Name");
 
@@ -64,19 +61,4 @@ public class StartRefusalTests
         if (app != null) await app.DisposeAsync();
     }
 
-    // %path% is the root the app landed on, not the folder as typed: the build compares it with that root
-    [Test]
-    [Arguments("--test")]
-    [Arguments("--build")]
-    public async Task APath_IsSeededFromTheRoot(string mode)
-    {
-        var typed = System.IO.Path.Combine(_root, "sub", "..");
-        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_root, "sub"));
-        var (app, error) = await global::PLang.Tests.Line.App(typed, [mode]);
-        await Assert.That(error).IsNull();
-        await using var _ = app!;
-        var path = await app.actor.list.User.Context.Variable.Get("path");
-        await Assert.That(await path.Value()).IsTypeOf<global::app.type.item.path.file.@this>();
-        await Assert.That(((global::app.type.item.path.@this)(await path.Value())!).Absolute).IsEqualTo(app.filesystem.root.Absolute);
-    }
 }

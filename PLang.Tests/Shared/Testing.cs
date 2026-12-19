@@ -2,25 +2,29 @@ namespace PLang.Tests;
 
 /// <summary>
 /// A test's app, composed only from production doors — nothing a program's app can't do, and no state of its
-/// own. <see cref="Testing"/> opens a test session on the user actor (test's setting's default; a test app is born
-/// with no other — test mode, the store in memory,
-/// scoped by the app's id) and swaps in the no-crypto signing mock through the code door; a test that exercises
-/// real crypto leaves it out.
+/// own. <see cref="Testing"/> writes the app's testing on (<c>--test</c>: test mode, the store in memory, scoped by
+/// the app's id), opens its session on the user actor (test's setting's default) and swaps in the no-crypto signing
+/// mock through the code door; a test that exercises real crypto leaves it out.
 /// </summary>
 public static class AppTesting
 {
-    /// <summary>This app as a test runs it: a test session open, signing through the no-crypto mock.</summary>
+    /// <summary>This app as a test runs it: testing on (as <c>%!app.test.enabled%</c> = true writes it), its session
+    /// open, signing through the no-crypto mock.</summary>
     public static global::app.@this Testing(this global::app.@this app)
     {
-        app.test.list.Open(app.actor.list.User);
+        app.Test().list.Open(app.actor.list.User);
         return app.TestSigning();
     }
 
-    /// <summary>This app building, as <c>plang build</c> starts it: it holds its build, and the goals' steps are
-    /// checked over its files (<c>app.build.Files</c>), where a test adds a mock.</summary>
+    /// <summary>This app's testing, made on when it has none — what a write on <c>%!app.test%</c> makes.</summary>
+    public static global::app.test.node.@this Test(this global::app.@this app)
+        => app.test ??= (global::app.test.node.@this)app.type.list[typeof(global::app.test.node.@this)].Empty(app.actor.list.System.Context);
+
+    /// <summary>This app building, as <c>plang build</c> starts it: its build on, and the goals' steps are checked over
+    /// its files (<c>app.build.Files(context)</c>), where a test adds a mock.</summary>
     public static global::app.@this Building(this global::app.@this app)
     {
-        app.build = new global::app.module.build.@this(app.actor.list.System.Context);
+        app.build = new global::app.module.build.@this(app.type.list[typeof(global::app.module.build.@this)]);
         return app;
     }
 

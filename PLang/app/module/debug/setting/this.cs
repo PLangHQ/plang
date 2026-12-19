@@ -1,19 +1,13 @@
 namespace app.module.debug.setting;
 
 /// <summary>
-/// What <c>--debug</c> shows — <c>%!debug%</c>; <c>--debug.setting.…</c> is this run's values for it (and alone
-/// switches debug on).
+/// What the debugger shows — <c>%!app.debug.setting%</c>, the debug module's (<c>%!app.module["debug"].setting%</c>);
+/// <c>--debug.setting.…</c> is this run's values for it (and, the debugger made by that write, turns it on).
 /// </summary>
-public sealed class @this : global::app.type.item.setting.module.@this, global::app.type.item.setting.IMode
+public sealed class @this : global::app.type.item.setting.module.@this
 {
     /// <summary>Born holding its type — the app's list hands it its own class.</summary>
     public @this(global::app.type.@this type) : base(type) { }
-
-    string global::app.type.item.setting.IMode.Word => "debug";
-
-    // a value given to --debug is the goal to debug
-    string global::app.type.item.setting.IMode.Meant(global::app.type.item.@this value, global::app.actor.setting.@this store)
-        => $"To debug one goal, --{store.Address(typeof(@this), "goal")}={value}.";
 
     /// <summary>A settings class is a type but never LLM vocabulary — kept out of the catalog.</summary>
     public static bool Internal => true;

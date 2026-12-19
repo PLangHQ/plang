@@ -176,12 +176,16 @@ public sealed partial class @this(IProgram asked)
         global::app.data.@this? format = null;
         foreach (var argument in Info!.ArgumentList)
         {
-            global::app.module.start start;
-            try { start = new global::app.module.start(context.App.filesystem.root, new global::app.module.line.@this([argument], context), context); }
+            global::app.module.line.@this line;
+            try { line = new global::app.module.line.@this([argument], context); }
             catch (global::app.error.AppException) { continue; }
-            if (await start.Values(context.Setting, context) is { Success: true } values
-                && (await values.Value())!.Get(address, context) is { } value)
-                format = value;
+            foreach (var name in line.Setting.KeyNames)
+            {
+                // the setting's convert walk reads the CLR value the line gave: the boundary where a value meets its option
+                if (context.Setting.Find(name) is not { Success: true } setting) continue;
+                var set = (await setting.Value())!.Apply(name, line.Setting.Clr(name, typeof(object)), context);
+                if (set.Success && (await set.Value())!.Get(address, context) is { } value) format = value;
+            }
         }
         return format != null && context.App.type.list[typeof(global::app.channel.format.@this)].Make(format.Peek(), format)
             is global::app.channel.format.@this { IsPlang: true };

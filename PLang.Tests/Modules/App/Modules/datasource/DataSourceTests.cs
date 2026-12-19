@@ -395,7 +395,7 @@ public class DataSourceTests
     public async Task App_UsesInMemory_WhenTestingEnabled()
     {
         await using var engine = global::PLang.Tests.Root.App(_tempDir).TestSigning();
-        await engine.test.list.Open();
+        await engine.Test().list.Open();
 
         // app.store is in-memory under Testing — no .data directory created.
         var ds = engine.store;

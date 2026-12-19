@@ -101,7 +101,7 @@ public class PropertiesWireShapeTests
     {
         await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang-prop-" + Guid.NewGuid().ToString("N")[..8]));
-        app.test.list.Open(app.actor.list.User);
+        app.Test().list.Open(app.actor.list.User);
         app.Code.Register<global::app.module.identity.code.IIdentity>(new global::PLang.Tests.Shared.TestIdentity { IsBuiltIn = true });
         app.Code.SetDefault<global::app.module.identity.code.IIdentity>("test-identity");
         var context = app.actor.list.User.Context;
