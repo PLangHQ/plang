@@ -8,6 +8,7 @@ namespace app.module.permission.type.permission;
 /// <c>permission</c> property of a path's Data (<c>%x!permission%</c>), where the path says where; the signature on that
 /// Data says who gave it and until when.
 /// </summary>
+[global::app.Attributes.PlangType("permission")]
 public sealed class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
 {
     public static string Shape => "object";

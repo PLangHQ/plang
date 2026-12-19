@@ -32,9 +32,19 @@ The gate's "may this app do this here" outside its kind's own rules (own folder,
   - Covers pins moved onto the path (`AbsoluteCanonicalFormTests`, `NoSwallowedValueErrorsTests`).
 - **Goals**: moved to `test/plan/identity/module/permission/CheckPermission.test.goal`, reworded. They wait on the builder bot (`builder-handoff.md`).
 
+## Terminal (decision 130)
+- `terminal.start`/`open` and `IProgram`: `Permission` is replaced by `Read`, `Write` and `Delete`, each a `data<list<path>>?` of plain paths.
+- `Sandbox.Of` builds its rules from the three lists, one rule per folder holding the rights of each verb that names it. The behaviour is unchanged:
+  - any list named → the program is held; none named → it runs free;
+  - each verb passes the folder's gate first;
+  - a glob, a link or an empty path is refused;
+  - execute has no list.
+- The terminal's `type/permission` and `os/system/type/permission` (its teaching) are gone. The module's type takes `[PlangType("permission")]` and gets its own `type.description.md`.
+- The terminal's notes and examples teach `permission: read /videos, write /out` → `Read=["/videos"], Write=["/out"]`.
+- Tests: `terminal/PermissionTests` rewritten to the three lists (same scenarios). Execute is pinned as "no list exists"; "no verbs" became "an empty folder is refused". `PipeTests`, `FormalReaderTests`, `SelfWritingItemsTests`, `OutAttributeInventoryTests` and `NamespaceMoveTests` were moved to the module's type. `TypeAccessorTests`' record-form pins now use `limit`. The `given` offer pin is removed: its only producer was the terminal's type.
+- Open, proposed to the architect: `type.item.given` and `IWriter.Given()` (locked core) now have no producer.
+
 ## What's next
-- The terminal question (Ingi): merge, or rename the terminal's type. Then `[PlangType("permission")]` goes on the module's type.
-- The builder bot rebuilds the moved goal (it is stale until then).
 - Stage 5, then stage 10.
 
 ## Code example

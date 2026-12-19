@@ -1,1 +1,1 @@
-What a program the terminal starts may touch: a folder or file, named exactly, and the verbs it may use there — read, write, delete.
+A permission on a path, carried on the path's Data (`%x!permission%`): to whom (an app's identity) and which verbs — read, write, delete, execute. Made by `give permission`, signed by the app the path is in.

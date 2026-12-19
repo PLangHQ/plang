@@ -3,10 +3,11 @@ using PLang.Tests.App.Types.PathTests.Contract;
 namespace PLang.Tests.App.actions.terminal;
 
 /// <summary>
-/// <c>terminal.start(..., Permission=[{path, verbs}])</c>: the kernel (Landlock) holds the program to its permissions —
-/// it touches only the folders they name, with their verbs, while plang itself, and every program started without
-/// permissions, stay free. Each permission is first the caller's to grant. A step that gives a program permissions
-/// never runs it free. Linux only; elsewhere refused (PermissionNotEnforced). Unix's: each test starts //bin/sh.
+/// <c>terminal.start(..., Read=[…], Write=[…], Delete=[…])</c> (decision 130): the kernel (Landlock) holds the program to
+/// the folders the step gives it, each verb its own list — it touches only those, with their verbs, while plang itself,
+/// and every program started with none named, stay free. Each folder is first the caller's to grant. A step that names
+/// folders never runs the program free. Linux only; elsewhere refused (PermissionNotEnforced). Unix's: each test starts
+/// //bin/sh.
 /// </summary>
 [ExcludeOn(TUnit.Core.Enums.OS.Windows)]
 public class PermissionTests : IDisposable
@@ -33,16 +34,16 @@ public class PermissionTests : IDisposable
 
     private global::app.actor.context.@this Context => _app.actor.list.User.Context;
 
-    /// <summary>Runs <c>sh -c script</c> through terminal.start, given <paramref name="permission"/> when there is one —
-    /// the goal as made (its values born typed), or <paramref name="wire"/>: written as a .pr and read back, as a
-    /// built app runs it.</summary>
-    private async Task<global::app.data.@this> Sh(string script, object? permission, string answer = "a", string sh = "//bin/sh",
+    /// <summary>Runs <c>sh -c script</c> through terminal.start, given the folders <paramref name="fence"/> names, each
+    /// verb's list its own parameter — the goal as made (its values born typed), or <paramref name="wire"/>: written as a
+    /// .pr and read back, as a built app runs it.</summary>
+    private async Task<global::app.data.@this> Sh(string script, (string, object?)[]? fence, string answer = "a", string sh = "//bin/sh",
         bool wire = false, Dictionary<string, object?>? environment = null, params (string, object?)[] more)
     {
         Context.Actor!.Channel.Register(new CannedAnswerChannel(Context.Actor!.Channel, answer));
         if (!_given) { await _app.GivePrograms(); _given = true; }
         var parameters = new List<(string, object?)> { ("App", sh), ("Parameter", new List<object?> { "-c", script }) };
-        if (permission != null) parameters.Add(("Permission", permission));
+        if (fence != null) parameters.AddRange(fence);
         if (environment != null) parameters.Add(("Environment", environment));
         parameters.AddRange(more);
         var goal = Make.Goal(Context, "Run" + Guid.NewGuid().ToString("N")[..6],
@@ -50,14 +51,11 @@ public class PermissionTests : IDisposable
         return await (wire ? await RealGoalLoad.ViaChannel(_app, goal) : goal).Start(Context);
     }
 
-    /// <summary>One permission: <paramref name="path"/> with <paramref name="verbs"/>.</summary>
-    private static Dictionary<string, object?> May(string path, params string[] verbs) => new()
-    {
-        ["path"] = path,
-        ["verbs"] = verbs.Cast<object?>().ToList(),
-    };
-
-    private static List<object?> Permissions(params Dictionary<string, object?>[] permissions) => permissions.Cast<object?>().ToList();
+    // one verb's folders, as its parameter
+    private static (string, object?) Read(params string[] paths) => ("Read", paths.Cast<object?>().ToList());
+    private static (string, object?) Write(params string[] paths) => ("Write", paths.Cast<object?>().ToList());
+    private static (string, object?) Delete(params string[] paths) => ("Delete", paths.Cast<object?>().ToList());
+    private static (string, object?)[] Fence(params (string, object?)[] lists) => lists;
 
     /// <summary>A test of the hold itself runs only where the kernel can hold a program (Linux, Landlock on); elsewhere
     /// it is skipped, saying why — a refusal there is PermissionNotEnforced, never the hold under test.</summary>
@@ -67,7 +65,7 @@ public class PermissionTests : IDisposable
     }
 
     [Test]
-    public async Task WithPermissions_WritesAndReadsOnlyWhereTheySay()
+    public async Task WithFolders_WritesAndReadsOnlyWhereTheySay()
     {
         Kernel();
         File.WriteAllText(Path.Combine(_outside, "secret.txt"), "s");
@@ -75,7 +73,7 @@ public class PermissionTests : IDisposable
             $"echo in > {_root}/granted/a.txt; cat {_root}/granted/a.txt; " +
             $"(echo out > {_outside}/b.txt) 2>/dev/null || echo refused-write; " +
             $"cat {_outside}/secret.txt >/dev/null 2>&1 || echo refused-read",
-            Permissions(May("/granted", "read", "write")));
+            Fence(Read("/granted"), Write("/granted")));
 
         await result.IsSuccess();
         var said = (await result.Value())?.ToString() ?? "";
@@ -93,7 +91,7 @@ public class PermissionTests : IDisposable
         File.WriteAllText(Path.Combine(_root, "granted", "kept.txt"), "kept");
         var result = await Sh(
             $"cat {_root}/granted/kept.txt; (echo x > {_root}/granted/new.txt) 2>/dev/null || echo refused-write",
-            Permissions(May("/granted", "read")));
+            Fence(Read("/granted")));
 
         await result.IsSuccess();
         var said = (await result.Value())?.ToString() ?? "";
@@ -103,16 +101,16 @@ public class PermissionTests : IDisposable
     }
 
     [Test]
-    public async Task NoPermissions_InAnEmptyList_HoldsTheProgramToItsBase()
+    public async Task AnEmptyList_HoldsTheProgramToItsBase()
     {
         Kernel();
-        var result = await Sh($"(echo x > {_root}/granted/new.txt) 2>/dev/null || echo refused-write", Permissions());
+        var result = await Sh($"(echo x > {_root}/granted/new.txt) 2>/dev/null || echo refused-write", Fence(Write()));
         await result.IsSuccess();
         await Assert.That((await result.Value())?.ToString() ?? "").Contains("refused-write");
     }
 
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
-    public async Task WithoutPermission_TheProgramIsFree()
+    public async Task WithNoFolders_TheProgramIsFree()
     {
         var result = await Sh($"echo free > {_outside}/free.txt", null);
         await result.IsSuccess();
@@ -126,7 +124,7 @@ public class PermissionTests : IDisposable
         // twenty held programs at once, each trying outside; meanwhile plang's own threads and a free program write there
         var programs = Enumerable.Range(0, 20).Select(n => Sh(
             $"echo {n} > {_root}/granted/n{n}.txt; (echo x > {_outside}/held{n}.txt) 2>/dev/null || echo refused",
-            Permissions(May("/granted", "write")))).ToList();
+            Fence(Write("/granted")))).ToList();
         var pool = Enumerable.Range(0, 200).Select(n => Task.Run(() => File.WriteAllText(Path.Combine(_outside, $"pool{n}.txt"), "x"))).ToList();
         var free = Sh($"echo free > {_outside}/free.txt", null);
         await Task.WhenAll(programs);
@@ -143,25 +141,25 @@ public class PermissionTests : IDisposable
     }
 
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
-    public async Task APermissionTheAppMayNotGrant_IsRefused_AndTheProgramNeverStarts()
+    public async Task AFolderTheAppMayNotGrant_IsRefused_AndTheProgramNeverStarts()
     {
-        // the program lives in the app (no execute question), so the one question is the permission's — answered no
+        // the program lives in the app (no execute question), so the one question is the folder's — answered no
         var sh = Path.Combine(_root, "sh");
         File.Copy("/bin/sh", sh);
         File.SetUnixFileMode(sh, UnixFileMode.UserRead | UnixFileMode.UserExecute);
         var result = await Sh($"echo ran > {_root}/granted/ran.txt",
-            Permissions(May("/granted", "write"), May("//" + _outside.TrimStart('/'), "write")), answer: "n", sh: "/sh");
+            Fence(Write("/granted", "//" + _outside.TrimStart('/'))), answer: "n", sh: "/sh");
 
         await result.IsFailure();
         await Assert.That(File.Exists(Path.Combine(_root, "granted", "ran.txt"))).IsFalse();
     }
 
     [Test]
-    public async Task Git_InitAddCommitFetchMoveLink_WorksWithItsPermissions()
+    public async Task Git_InitAddCommitFetchMoveLink_WorksWithItsFolders()
     {
         Kernel();
         if (!File.Exists("/usr/bin/git")) return;
-        // an origin outside the app, made free (no permissions) with one commit
+        // an origin outside the app, made free (no folders) with one commit
         var origin = Path.Combine(_outside, "origin.git");
         foreach (var args in new[] { $"init -q --bare {origin}", $"-C {_outside} clone -q {origin} seed" })
             System.Diagnostics.Process.Start("/usr/bin/git", args)!.WaitForExit();
@@ -180,7 +178,7 @@ public class PermissionTests : IDisposable
             "mkdir d1 d2 && echo y > d1/y.txt && git add d1/y.txt && git mv d1/y.txt d2/y.txt 2>&1 && " +
             "ln -s f.txt link 2>&1 && git add link && git -c user.name=t -c user.email=t@t commit -qm second 2>&1 && " +
             "git fsck --strict 2>&1 && echo GIT-OK 2>&1",
-            Permissions(May("//" + origin.TrimStart('/'), "read"), May("/granted", "read", "write", "delete")));
+            Fence(Read("//" + origin.TrimStart('/'), "/granted"), Write("/granted"), Delete("/granted")));
 
         await result.IsSuccess();
         var said = (await result.Value())?.ToString() ?? "";
@@ -195,23 +193,23 @@ public class PermissionTests : IDisposable
         Kernel();
         File.WriteAllText(Path.Combine(_root, "granted", "kept.txt"), "k");
         var writeOnly = await Sh($"rm {_root}/granted/kept.txt 2>/dev/null || echo refused-delete; echo new > {_root}/granted/new.txt",
-            Permissions(May("/granted", "read", "write")));
+            Fence(Read("/granted"), Write("/granted")));
         await writeOnly.IsSuccess();
         await Assert.That((await writeOnly.Value())?.ToString() ?? "").Contains("refused-delete");
         await Assert.That(File.Exists(Path.Combine(_root, "granted", "kept.txt"))).IsTrue();
         await Assert.That(File.Exists(Path.Combine(_root, "granted", "new.txt"))).IsTrue();
 
-        var withDelete = await Sh($"rm {_root}/granted/kept.txt && echo deleted", Permissions(May("/granted", "read", "write", "delete")));
+        var withDelete = await Sh($"rm {_root}/granted/kept.txt && echo deleted", Fence(Read("/granted"), Write("/granted"), Delete("/granted")));
         await withDelete.IsSuccess();
         await Assert.That(File.Exists(Path.Combine(_root, "granted", "kept.txt"))).IsFalse();
     }
 
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
-    public async Task APermissionThroughALink_IsRefused()
+    public async Task AFolderThroughALink_IsRefused()
     {
-        // /door in the app is a link to a folder outside it: a permission for /door would hold the program to the outside
+        // /door in the app is a link to a folder outside it: write on /door would hold the program to the outside
         File.CreateSymbolicLink(Path.Combine(_root, "door"), _outside);
-        var result = await Sh($"echo x > {_outside}/through.txt", Permissions(May("/door", "write")));
+        var result = await Sh($"echo x > {_outside}/through.txt", Fence(Write("/door")));
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("PermissionInvalid");
         await Assert.That(result.Error!.Message).Contains("link");
@@ -225,14 +223,14 @@ public class PermissionTests : IDisposable
         System.Environment.SetEnvironmentVariable("PLANG_TEST_SECRET", "s3cret");
         try
         {
-            var ran = await Sh("echo \"secret=[$PLANG_TEST_SECRET] given=[$GIVEN] path=[$PATH]\"", Permissions(May("/granted", "read")),
+            var ran = await Sh("echo \"secret=[$PLANG_TEST_SECRET] given=[$GIVEN] path=[$PATH]\"", Fence(Read("/granted")),
                 environment: new Dictionary<string, object?> { ["GIVEN"] = "ok" });
             await ran.IsSuccess();
             var said = (await ran.Value())?.ToString() ?? "";
             await Assert.That(said).Contains("secret=[]");
             await Assert.That(said).Contains("given=[ok]");
             await Assert.That(said).Contains("/usr/bin");
-            // without permissions the program is free, environment and all
+            // with no folders the program is free, environment and all
             var free = await Sh("echo \"secret=[$PLANG_TEST_SECRET]\"", null);
             await Assert.That((await free.Value())?.ToString() ?? "").Contains("secret=[s3cret]");
         }
@@ -249,31 +247,28 @@ public class PermissionTests : IDisposable
     }
 
     [Test]
-    public async Task AGlobPermission_IsRefused()
+    public async Task AGlob_IsRefused()
     {
-        var glob = May("/granted/*", "read");
-        glob["match"] = "glob";
-        var result = await Sh($"echo ran > {_outside}/ran.txt", Permissions(glob));
+        var result = await Sh($"echo ran > {_outside}/ran.txt", Fence(Read("/granted/*")));
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("PermissionInvalid");
         await Assert.That(File.Exists(Path.Combine(_outside, "ran.txt"))).IsFalse();
     }
 
+    // execute is never given to a program: the step has no list for it
     [Test]
     public async Task Execute_IsNotGivenYet()
     {
-        var result = await Sh($"echo ran > {_outside}/ran.txt", Permissions(May("/granted", "read", "execute")));
-        await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("PermissionInvalid");
-        await Assert.That(File.Exists(Path.Combine(_outside, "ran.txt"))).IsFalse();
+        var start = _app.Module("terminal")["start"]!;
+        await Assert.That(start["Read"]).IsNotNull();
+        await Assert.That(start["Execute"]).IsNull();
     }
 
     [Test]
-    public async Task APermissionWithNoVerbs_IsRefused()
+    public async Task AnEmptyFolder_IsRefused()
     {
-        var result = await Sh($"echo ran > {_outside}/ran.txt", Permissions(May("/granted")));
+        var result = await Sh($"echo ran > {_outside}/ran.txt", Fence(Write("")));
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("PermissionInvalid");
         await Assert.That(File.Exists(Path.Combine(_outside, "ran.txt"))).IsFalse();
     }
 
@@ -293,12 +288,11 @@ public class PermissionTests : IDisposable
     }
 
     [Test]
-    public async Task ReadOffAPr_APermissionKeepsItsPathAndVerbs()
+    public async Task ReadOffAPr_TheFoldersKeepTheirPathsAndVerbs()
     {
         Kernel();
         var script = $"echo in > {_root}/granted/a.txt; (echo out > {_outside}/b.txt) 2>/dev/null || echo refused";
-        var result = await Built(
-            $"terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"{script}\"], Permission=[{{\"path\": \"/granted\", \"verbs\": [\"write\"]}}])");
+        var result = await Built($"terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"{script}\"], Write=[\"/granted\"])");
         await result.IsSuccess();
         await Assert.That(File.Exists(Path.Combine(_root, "granted", "a.txt"))).IsTrue();
         await Assert.That(File.Exists(Path.Combine(_outside, "b.txt"))).IsFalse();
@@ -306,42 +300,42 @@ public class PermissionTests : IDisposable
     }
 
     [Test]
-    public async Task APermissionThatComesBackEmpty_IsRefused_NeverRunFree()
+    public async Task FoldersThatComeBackEmpty_AreRefused_NeverRunFree()
     {
         // a .pr written from CLR values (each member a whole Data row), read back: held to it, or refused — as no good
-        // permission, or as one the kernel can't hold — never a program run free
-        var result = await Sh($"echo ran > {_outside}/ran.txt", Permissions(May("/granted", "write")), wire: true);
+        // folder, or as one the kernel can't hold — never a program run free
+        var result = await Sh($"echo ran > {_outside}/ran.txt", Fence(Write("/granted")), wire: true);
         await Assert.That(File.Exists(Path.Combine(_outside, "ran.txt"))).IsFalse();
         if (!result.Success)
             await Assert.That(new[] { "PermissionInvalid", "PermissionNotEnforced" }).Contains(result.Error!.Key);
     }
 
     [Test]
-    public async Task OnePermissionNotInAList_IsAListOfOne()
+    public async Task OneFolderNotInAList_IsAListOfOne()
     {
         Kernel();
         var result = await Sh($"echo ran > {_root}/granted/ran.txt; (echo out > {_outside}/out.txt) 2>/dev/null || echo refused",
-            May("/granted", "write"));
+            Fence(("Write", "/granted")));
         await result.IsSuccess();
         await Assert.That(File.Exists(Path.Combine(_root, "granted", "ran.txt"))).IsTrue();
         await Assert.That((await result.Value())?.ToString() ?? "").Contains("refused");
     }
 
     [Test]
-    public async Task NamedPermissionsHoldingNone_AreRefused_NeverRunFree()
+    public async Task NamedFoldersHoldingNone_AreRefused_NeverRunFree()
     {
-        // %given% is set, to nothing: the step gives the program permissions, so it never runs free
+        // %given% is set, to nothing: the step gives the program folders, so it never runs free
         await Context.Variable.Set("given", null);
-        var result = await Sh($"echo ran > {_outside}/ran.txt", "%given%");
+        var result = await Sh($"echo ran > {_outside}/ran.txt", Fence(("Write", "%given%")));
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("PermissionInvalid");
         await Assert.That(File.Exists(Path.Combine(_outside, "ran.txt"))).IsFalse();
     }
 
     [Test]
-    public async Task UnsetPermissions_AreRefused_NeverRunFree()
+    public async Task UnsetFolders_AreRefused_NeverRunFree()
     {
-        var result = await Sh($"echo ran > {_outside}/ran.txt", "%nothingSetHere%");
+        var result = await Sh($"echo ran > {_outside}/ran.txt", Fence(("Write", "%nothingSetHere%")));
         await result.IsFailure();
         await Assert.That(File.Exists(Path.Combine(_outside, "ran.txt"))).IsFalse();
     }

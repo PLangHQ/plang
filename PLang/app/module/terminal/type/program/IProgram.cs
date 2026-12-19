@@ -9,7 +9,9 @@ public interface IProgram
     data.@this<global::app.type.item.list.@this>? Parameter { get; }
     data.@this<global::app.type.item.dict.@this>? Environment { get; }
     data.@this<global::app.type.item.path.@this>? WorkingDirectory { get; }
-    data.@this<global::app.type.item.list.@this<global::app.module.terminal.type.permission.@this>>? Permission { get; }
+    data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>? Read { get; }
+    data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>? Write { get; }
+    data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>? Delete { get; }
     data.@this<global::app.type.item.@bool.@this> Clean { get; }
     data.@this<global::app.type.item.list.@this>? Keep { get; }
     code.ITerminal Terminal { get; }

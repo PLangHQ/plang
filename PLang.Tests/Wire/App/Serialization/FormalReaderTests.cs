@@ -182,15 +182,22 @@ public class FormalReaderTests : System.IAsyncDisposable
         await Assert.That(writer.ToString()).Contains("group").And.Contains("name");
     }
 
+    // the app's public key, as a permission's written identity
+    private async Task<string> Key()
+    {
+        var system = app.actor.list.System;
+        return ((global::app.module.identity.Identity)(await (await system.Identity(system.Context)).Value())!).PublicKey;
+    }
+
     // a permission written as its dict, read back through a real .pr and then as a permission, keeps its members
     [Test]
     public async Task APermissionsLiteralMembers_RideThePr()
     {
-        var value = await Slot("variable.set(Name=%p%, Value={actor: \"u\", path: \"/granted\", verbs: [\"write\"]})", "Value");
+        var value = await Slot($"variable.set(Name=%p%, Value={{identity: \"{await Key()}\", verbs: [\"write\"]}})", "Value");
 
-        var grant = await global::app.data.@this<global::app.module.terminal.type.permission.@this>.From(value).Value();
+        var grant = await global::app.data.@this<global::app.module.permission.type.permission.@this>.From(value).Value();
 
-        await Assert.That(grant!.Path!.Absolute).EndsWith("/granted");
+        await Assert.That(grant!.Identity.PublicKey).IsEqualTo(await Key());
         await Assert.That(grant.Verbs.Count).IsEqualTo(1);
     }
 
@@ -198,12 +205,12 @@ public class FormalReaderTests : System.IAsyncDisposable
     [Test]
     public async Task PermissionsLiteralMembers_RideThePr_AsAList()
     {
-        var value = await Slot("variable.set(Name=%p%, Value=[{actor: \"u\", path: \"/granted\", verbs: [\"write\"]}])", "Value");
+        var value = await Slot($"variable.set(Name=%p%, Value=[{{identity: \"{await Key()}\", verbs: [\"write\"]}}])", "Value");
 
-        var grants = await global::app.data.@this<global::app.type.item.list.@this<global::app.module.terminal.type.permission.@this>>.From(value).Value();
-        var grant = await grants!.Rows(app.actor.list.User.Context).Single().Value<global::app.module.terminal.type.permission.@this>();
+        var grants = await global::app.data.@this<global::app.type.item.list.@this<global::app.module.permission.type.permission.@this>>.From(value).Value();
+        var grant = await grants!.Rows(app.actor.list.User.Context).Single().Value<global::app.module.permission.type.permission.@this>();
 
-        await Assert.That(grant!.Path!.Absolute).EndsWith("/granted");
+        await Assert.That(grant!.Identity.PublicKey).IsEqualTo(await Key());
         await Assert.That(grant.Verbs.Count).IsEqualTo(1);
     }
 
@@ -213,16 +220,16 @@ public class FormalReaderTests : System.IAsyncDisposable
     public async Task PermissionsMadeFromClr_RideThePr_AsAList()
     {
         var ctx = app.actor.list.User.Context;
-        var may = new List<object?> { new Dictionary<string, object?> { ["path"] = "/granted", ["verbs"] = new List<object?> { "write" } } };
+        var may = new List<object?> { new Dictionary<string, object?> { ["identity"] = await Key(), ["verbs"] = new List<object?> { "write" } } };
         var goal = await global::PLang.Tests.Shared.RealGoalLoad.ViaChannel(app, global::PLang.Tests.Shared.Make.Goal(ctx, "G", "/g.goal",
             global::PLang.Tests.Shared.Make.Step("slot", global::PLang.Tests.Shared.Make.Action(ctx, "variable", "set",
                 global::PLang.Tests.Shared.Make.Param(ctx, "Name", "p", "variable"), ("Value", may)))));
         var value = goal.Step[0].Code[0].Property["Value"]!.Data(ctx);
 
-        var grants = await global::app.data.@this<global::app.type.item.list.@this<global::app.module.terminal.type.permission.@this>>.From(value).Value();
-        var grant = await grants!.Rows(ctx).Single().Value<global::app.module.terminal.type.permission.@this>();
+        var grants = await global::app.data.@this<global::app.type.item.list.@this<global::app.module.permission.type.permission.@this>>.From(value).Value();
+        var grant = await grants!.Rows(ctx).Single().Value<global::app.module.permission.type.permission.@this>();
 
-        await Assert.That(grant!.Path!.Absolute).EndsWith("/granted");
+        await Assert.That(grant!.Identity.PublicKey).IsEqualTo(await Key());
         await Assert.That(grant.Verbs.Count).IsEqualTo(1);
     }
 

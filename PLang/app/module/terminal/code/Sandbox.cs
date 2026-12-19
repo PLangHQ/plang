@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using Permission = app.module.terminal.type.permission.@this;
 using Verb = app.type.item.path.verb;
 using FilePath = app.type.item.path.file.@this;
 using PathItem = app.type.item.path.@this;
@@ -7,14 +6,14 @@ using PathItem = app.type.item.path.@this;
 namespace app.module.terminal.code;
 
 /// <summary>
-/// The terminal's way of holding a program to its permissions (<c>terminal.start(…, Permission=[{path, verbs}])</c>),
-/// enforced by the kernel (Linux Landlock): the program touches the folders its permissions name, with their verbs,
+/// The terminal's way of holding a program to the folders the step gives it (<c>terminal.start(…, Read=[…], Write=[…],
+/// Delete=[…])</c>), enforced by the kernel (Linux Landlock): the program touches those folders, with their verbs,
 /// and nothing else — not even what plang itself may. A fresh thread locks itself to them and starts the program
 /// there: a process is born with the lock of the thread that started it, and keeps it through exec, so the program
 /// can never lift it, while the rest of plang never was locked. The thread ends with the start.
 ///
-/// <para>Each verb of a permission first passes its path's gate: a program is never given more than the app may touch
-/// itself. The kernel holds folders, named exactly: a glob permission is refused. A verb is its rights, and only its own: read — read files, list folders; write — write, make,
+/// <para>Each verb on a folder first passes the folder's gate: a program is never given more than the app may touch
+/// itself. The kernel holds folders, named exactly: a glob is refused. A verb is its rights, and only its own: read — read files, list folders; write — write, make,
 /// move and link (a checkout makes symlinks; <c>git mv</c> moves between folders); delete — remove (a program that
 /// replaces files, as git does its locks, needs write and delete). Execute is not given to a
 /// program yet. Besides its permissions a program reads its own file and the system's libraries (/usr /lib /lib64
@@ -43,7 +42,7 @@ internal sealed class Sandbox
         ["LANG"] = "C.UTF-8",
     };
 
-    /// <summary>A folder (or file) and the kernel rights its permission gives.</summary>
+    /// <summary>A folder (or file) and the kernel rights the step's verbs on it give.</summary>
     internal readonly record struct Rule(string Path, ulong Rights);
 
     /// <summary>The program file: read and run, nothing else of its folder.</summary>
@@ -56,51 +55,41 @@ internal sealed class Sandbox
         Rules = rules;
     }
 
-    /// <summary>The hold for <paramref name="program"/> under <paramref name="permissions"/> — each an exact path with
-    /// the verbs it gives, each verb one its path's gate lets the caller use; or why not. A permission that is no good is
-    /// refused as such first, whatever the kernel can do; then a kernel that can't hold a program refuses; only then is
-    /// each verb put to its path's gate.</summary>
-    internal static async Task<(Sandbox? sandbox, data.@this? refused)> Of(IEnumerable<data.@this> permissions, FilePath program,
-        actor.context.@this context)
+    /// <summary>The hold for <paramref name="program"/> under <paramref name="fence"/> — each verb with the folders it is
+    /// given on, each named exactly, each verb one its folder's gate lets the caller use; or why not. A folder that is no
+    /// good is refused as such first, whatever the kernel can do; then a kernel that can't hold a program refuses; only
+    /// then is each verb put to its folder's gate. A folder named under several verbs is one rule holding their rights.</summary>
+    internal static async Task<(Sandbox? sandbox, data.@this? refused)> Of(IEnumerable<(Verb Verb, IEnumerable<data.@this> Paths)> fence,
+        FilePath program, actor.context.@this context)
     {
-        var given = new List<(PathItem Path, IReadOnlyCollection<Verb> Verbs)>();
-        foreach (var row in permissions)
-        {
-            if (await row.Value<Permission>() is not { } permission)
-                return (null, row.Error != null ? context.Error(row.Error) : Invalid($"{row.Name} is no permission — {{path, verbs}}"));
-            // a permission read as empty names nothing to hold (an empty path would be the app's root)
-            if (permission.Path is not { } path)
-                return (null, Invalid("a permission names no path"));
-            if (path.Glob != null)
-                return (null, Invalid($"{path.Absolute} is a glob: the kernel holds a program to folders, named exactly"));
-            if (permission.Verbs.Count == 0)
-                return (null, Invalid($"the permission for {path.Absolute} names no verbs — read, write, delete"));
-            if (permission.Verbs.Contains(Verb.execute))
-                return (null, Invalid($"execute ({path.Absolute}) is not given to a program yet — read, write, delete"));
-            // the place itself, never a link to elsewhere: a permission for a link would hold the program to where it
-            // leads, which no one granted
-            // (//tmp/x, an os-absolute path as plang keeps it, is /tmp/x on the disk; the disk is asked on Linux, the only
-            // place a program is held)
-            if (OperatingSystem.IsLinux() && Landlock.Real(path.Absolute) is { } real
-                && real != System.Text.RegularExpressions.Regex.Replace(path.Absolute, "/{2,}", "/").TrimEnd('/'))
-                return (null, Invalid($"{path.Absolute} is reached through a link (it is {real}): name the place itself"));
-            given.Add((path, permission.Verbs));
-        }
+        var given = new List<(PathItem Path, Verb Verb)>();
+        foreach (var (verb, paths) in fence)
+            foreach (var row in paths)
+            {
+                // a folder read as empty names nothing to hold (an empty path would be the app's root)
+                if (await row.Value<PathItem>() is not { } path || string.IsNullOrEmpty(path.Absolute))
+                    return (null, row.Error != null ? context.Error(row.Error) : Invalid($"{row.Name} is no path to {verb}"));
+                if (path.Glob != null)
+                    return (null, Invalid($"{path.Absolute} is a glob: the kernel holds a program to folders, named exactly"));
+                // the place itself, never a link to elsewhere: a folder given through a link would hold the program to
+                // where it leads, which no one granted
+                // (//tmp/x, an os-absolute path as plang keeps it, is /tmp/x on the disk; the disk is asked on Linux, the
+                // only place a program is held)
+                if (OperatingSystem.IsLinux() && Landlock.Real(path.Absolute) is { } real
+                    && real != System.Text.RegularExpressions.Regex.Replace(path.Absolute, "/{2,}", "/").TrimEnd('/'))
+                    return (null, Invalid($"{path.Absolute} is reached through a link (it is {real}): name the place itself"));
+                given.Add((path, verb));
+            }
         if (Unavailable() is { } why)
             return (null, context.Error(new global::app.error.ActionError(why, "PermissionNotEnforced", 501)));
-        var rules = new List<Rule>();
-        foreach (var (path, verbs) in given)
+        var rights = new Dictionary<string, ulong>();
+        foreach (var (path, verb) in given)
         {
-            ulong rights = 0;
-            foreach (var verb in verbs)
-            {
-                var allowed = await path.Authorize(verb, context);
-                if (allowed.Exits || !allowed.Success) return (null, allowed);
-                rights |= Landlock.Rights(verb);
-            }
-            rules.Add(new Rule(path.Absolute, rights));
+            var allowed = await path.Authorize(verb, context);
+            if (allowed.Exits || !allowed.Success) return (null, allowed);
+            rights[path.Absolute] = rights.GetValueOrDefault(path.Absolute) | Landlock.Rights(verb);
         }
-        return (new Sandbox(program.Absolute, rules), null);
+        return (new Sandbox(program.Absolute, rights.Select(rule => new Rule(rule.Key, rule.Value)).ToList()), null);
 
         data.@this Invalid(string message) => context.Error(new global::app.error.ActionError(message, "PermissionInvalid", 400));
     }

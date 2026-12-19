@@ -119,11 +119,11 @@ public class OutAttributeInventoryTests
         await Assert.That(HasOut(t, "Modified")).IsTrue();
     }
 
-    // 8. permission (the terminal's) -------------------------------------------
-    [Test] public async Task Permission_Path_Verbs_HaveOut()
+    // 8. permission (the permission module's) ------------------------------------
+    [Test] public async Task Permission_Identity_Verbs_HaveOut()
     {
-        var t = typeof(global::app.module.terminal.type.permission.@this);
-        await Assert.That(HasOut(t, "Path")).IsTrue();
+        var t = typeof(global::app.module.permission.type.permission.@this);
+        await Assert.That(HasOut(t, "Identity")).IsTrue();
         await Assert.That(HasOut(t, "Verbs")).IsTrue();
     }
 

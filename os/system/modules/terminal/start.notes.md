@@ -8,3 +8,4 @@
 - `Clean`: "with a clean environment" → true. The program gets none of plang's environment (no keys, no tokens): only PATH and LANG, plus `Keep` and `Environment`.
 - `Keep`: "keep PULSE_SERVER, HOME" → `["PULSE_SERVER", "HOME"]` — names of variables copied from plang's own environment into a clean one; names only, never `NAME=value`.
 - Defaults for every run live in `%!terminal%`: `environment`, `encoding`, `timeoutInSec` (0 = none), `maxOutputSize`, `echo` (also write output to plang's output as it arrives). `save %!terminal%` keeps them.
+- `Read`, `Write`, `Delete`: the folders the program may touch, one list per verb. "permission: read /videos, write /out" → `Read=["/videos"], Write=["/out"]`. Any named, the kernel holds the program to them and nothing else (Linux); none named, it runs free. Each folder is named exactly (no glob, no link), and is first this app's to grant. Not with `Administrator`.

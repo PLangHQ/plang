@@ -3603,8 +3603,6 @@ type app.module.math.setting
 
 type app.module.math.setting.equal
 
-type app.module.permission.type.permission
-
 type app.module.screen.setting
 
 type app.module.screen.type.element.list
@@ -4556,7 +4554,9 @@ action terminal.open
   Parameter : list
   Environment : dict
   WorkingDirectory : path
-  Permission : list<permission>
+  Read : list<path>
+  Write : list<path>
+  Delete : list<path>
   OnOutput : action
   Binary : bool
   OutputTo : screen
@@ -4574,7 +4574,9 @@ action terminal.start
   Parameter : list
   Environment : dict
   WorkingDirectory : path
-  Permission : list<permission>
+  Read : list<path>
+  Write : list<path>
+  Delete : list<path>
   Clean : bool
   Keep : list
   Input : text

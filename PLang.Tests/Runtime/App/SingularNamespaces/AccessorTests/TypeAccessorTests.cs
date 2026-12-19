@@ -68,25 +68,25 @@ public class TypeAccessorTests
         await Assert.That(p.Shape).IsNotNull();
     }
 
-    // what the builder shows the model for a permission: its {path, verbs} form
-    [Test] public async Task APermission_ShowsItsPathAndVerbsForm()
+    // what the builder shows the model for a record: its form
+    [Test] public async Task ARecord_ShowsItsForm()
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
-        var p = app.type.list["permission"];
-        await Assert.That(await p.Example(ctx).Text(ctx)).IsEqualTo("{\"path\": \"/src/os\", \"verbs\": [\"read\", \"write\"]}");
-        await Assert.That(p.Shape).IsEqualTo("object");
-        await Assert.That(await p.Description(ctx).Text(ctx)).IsNotEmpty();
+        var limit = app.type.list["limit"];
+        await Assert.That(await limit.Example(ctx).Text(ctx)).IsEqualTo("{token: 16000, tool: 10, retry: 0}");
+        await Assert.That(limit.Shape).IsEqualTo("object");
+        await Assert.That(await limit.Description(ctx).Text(ctx)).IsNotEmpty();
     }
 
-    // a list of records shows one of its element, and names it — so a list<permission> slot teaches {path, verbs}
-    [Test] public async Task AListOfPermissions_ShowsOneOfItsElement()
+    // a list of records shows one of its element, and names it — so a list<limit> slot teaches its element's form
+    [Test] public async Task AListOfRecords_ShowsOneOfItsElement()
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
-        var listed = app.type.list[new global::app.type.@this("list", "permission"), ctx];
-        await Assert.That(await listed.Example(ctx).Text(ctx)).IsEqualTo("[{\"path\": \"/src/os\", \"verbs\": [\"read\", \"write\"]}]");
-        await Assert.That(await listed.Description(ctx).Text(ctx)).StartsWith("A list of permission: What a program the terminal starts may touch");
+        var listed = app.type.list[new global::app.type.@this("list", "limit"), ctx];
+        await Assert.That(await listed.Example(ctx).Text(ctx)).IsEqualTo("[{token: 16000, tool: 10, retry: 0}]");
+        await Assert.That(await listed.Description(ctx).Text(ctx)).StartsWith("A list of limit: How far a query may go");
     }
 
     // a record is written as an object: one with builder properties, or one that declares the object shape

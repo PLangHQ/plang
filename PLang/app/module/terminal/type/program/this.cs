@@ -42,22 +42,27 @@ public sealed partial class @this(IProgram asked)
     internal async Task<Data?> Prepare()
     {
         var context = asked.Context;
-        var permission = asked.Permission;
-        // what the step wrote, before it is read: a %ref% names permissions even when it holds none
-        var named = permission?.Peek() is { } item and not global::app.type.item.@null.@this ? item : null;
-        var given = permission == null ? null : await permission.Value();
-        // permissions named but not read (one that is no permission, a %ref% holding none) stop the start — a step that
-        // gives a program permissions never runs it free; to run free, the step leaves Permission out
-        if (permission != null && (!permission.Success || permission.Error != null))
-            return permission.Error != null ? context.Error(permission.Error) : permission;
-        if (given == null && named != null)
-            return context.Error(new ActionError(
-                $"The step gives the program permissions, but {named} holds none — leave Permission out to run it free.", "PermissionInvalid", 400));
-        if (await Locate(sandbox: given != null) is { } failed) return failed;
+        // the folders the step gives the program, each verb its own list: any named holds the program, none runs it free
+        var fence = new List<(Verb Verb, IEnumerable<Data> Paths)>();
+        foreach (var (verb, paths) in new[] { (Verb.read, asked.Read), (Verb.write, asked.Write), (Verb.delete, asked.Delete) })
+        {
+            if (paths == null) continue;
+            // what the step wrote, before it is read: a %ref% names folders even when it holds none
+            var named = paths.Peek() is { } item and not global::app.type.item.@null.@this ? item : null;
+            var given = await paths.Value();
+            // folders named but not read (one that is no path, a %ref% holding none) stop the start — a step that fences
+            // a program never runs it free; to run free, the step names none
+            if (!paths.Success || paths.Error != null) return paths.Error != null ? context.Error(paths.Error) : paths;
+            if (given == null && named != null)
+                return context.Error(new ActionError(
+                    $"The step gives the program {verb} on {named}, which holds none — name no folders to run it free.", "PermissionInvalid", 400));
+            if (given != null) fence.Add((verb, given.Rows(context)));
+        }
+        if (await Locate(sandbox: fence.Count > 0) is { } failed) return failed;
         // a start trusted by its origin runs by the terminal's defaults, none of the actor's settings
         Setting = Trusted ? new(context.App.type.list[typeof(setting.@this)]) : await context.Setting.Get<setting.@this>();
-        if (given == null) return null;
-        var (sandbox, refused) = await Sandbox.Of(given.Rows(context), File!, context);
+        if (fence.Count == 0) return null;
+        var (sandbox, refused) = await Sandbox.Of(fence, File!, context);
         Sandbox = sandbox;
         return sandbox == null ? refused : null;
     }

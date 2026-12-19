@@ -29,9 +29,10 @@ public class SelfWritingItemsTests : System.IAsyncDisposable
         await Assert.That(await Json(new global::app.type.item.url.@this(httpPath, Ctx))).IsEqualTo("\"https://example.com/x/y.json\"");
         await Assert.That(await Json(new global::app.module.crypto.type.hash.@this(new byte[] { 1, 2, 3 }, (global::app.module.crypto.type.hash.kind.sha256.@this)Ctx.App.type.list[typeof(global::app.module.crypto.type.hash.@this)].kind["sha256"]!))).IsEqualTo("\"AQID\"");
         await Assert.That(await Json(new global::app.type.code.@this("x = 1", "python", Ctx.App.type.list[typeof(global::app.type.code.@this)]))).IsEqualTo("\"x = 1\"");
-        await Assert.That(await Json(new global::app.module.terminal.type.permission.@this(null,
-                new HashSet<global::app.type.item.path.verb> { global::app.type.item.path.verb.read }, Ctx.App.type.list[typeof(global::app.module.terminal.type.permission.@this)])))
-            .IsEqualTo("{\"path\":null,\"verbs\":[\"read\"]}");
+        var identity = (global::app.module.identity.Identity)(await (await Ctx.App.actor.list.System.Identity(Ctx.App.actor.list.System.Context)).Value())!;
+        await Assert.That(await Json(new global::app.module.permission.type.permission.@this(identity,
+                new HashSet<global::app.type.item.path.verb> { global::app.type.item.path.verb.read }, Ctx.App.type.list[typeof(global::app.module.permission.type.permission.@this)])))
+            .IsEqualTo("{\"identity\":\"" + identity.PublicKey + "\",\"verbs\":[\"read\"]}");
         var hops = global::app.type.item.variable.@this.Resolve("%a.b%", Ctx).Code.Items().ToList();
         await Assert.That(await Json(hops[0])).IsEqualTo("{\"variable\":\"a\"}");
         await Assert.That(await Json(hops[1])).IsEqualTo("{\"property\":\"b\"}");

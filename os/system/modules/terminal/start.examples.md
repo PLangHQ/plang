@@ -12,3 +12,6 @@ Formal: `terminal.start(App="wsl.exe", Parameter=["--install", "--no-distributio
 
 Step text: `start dotnet build in /src/app, on output call ShowLine, on error call ShowError`
 Formal: `terminal.start(App="dotnet", Parameter=["build"], WorkingDirectory="/src/app", OnOutput=goal.call(Name="ShowLine"), OnError=goal.call(Name="ShowError"))` — each runs once per line, the line as `%!data%`.
+
+Step text: `run terminal 'ffmpeg' with parameters '-i', '/videos/a.mp4', '/out/a.webm', permission: read /videos, write /out`
+Formal: `terminal.start(App="ffmpeg", Parameter=["-i", "/videos/a.mp4", "/out/a.webm"], Read=["/videos"], Write=["/out"])` — each verb its own list of folders; the program may touch nothing else.

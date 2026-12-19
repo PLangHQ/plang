@@ -48,10 +48,12 @@ public class NamespaceMoveTests
         await Assert.That(pathType!.Name).IsEqualTo("this");
     }
 
-    [Test] public async Task PermissionType_IsTheTerminals()
+    [Test] public async Task PermissionType_IsThePermissionModules()
     {
-        // A permission is what a program the terminal starts may touch: the terminal's own type, no core one.
-        await Assert.That(AppAssembly.GetType("app.module.terminal.type.permission.this")).IsNotNull();
+        // A permission is to whom and which verbs, carried on a path (126): the permission module's own type, no core
+        // one, and the terminal holds a program by its lists of folders, with no type of its own (130).
+        await Assert.That(AppAssembly.GetType("app.module.permission.type.permission.this")).IsNotNull();
+        await Assert.That(AppAssembly.GetType("app.module.terminal.type.permission.this")).IsNull();
         await Assert.That(AppAssembly.GetType("app.type.item.permission.this")).IsNull();
         await Assert.That(AppAssembly.GetType("app.type.item.path.permission.this")).IsNull();
     }
