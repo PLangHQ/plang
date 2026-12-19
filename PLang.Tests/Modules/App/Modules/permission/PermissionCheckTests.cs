@@ -338,6 +338,30 @@ public class PermissionCheckTests
         await Assert.That((await Checked(app, Place(app, outside), Verb.delete)).Error?.Key).IsEqualTo("PermissionDenied");
     }
 
+    // A permission given for a while counts until it expires, and then counts for nothing.
+    [Test]
+    public async Task AnExpiredPermission_DoesntCount()
+    {
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        var context = app.actor.list.System.Context;
+        var give = new global::app.module.permission.give(context)
+        {
+            Identity = context.Ok(await IdentityOf(app)),
+            Path = context.Ok(Place(app, outside)),
+            Expires = context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)TimeSpan.FromSeconds(3)),
+        };
+        var given = await new global::app.goal.step.action.composed.@this(give, context).Start(context);
+        await given.IsSuccess();
+        await Assert.That(given.Signature!.Expires).IsNotNull();
+        await Hold(app, given);
+        await (await Checked(app, Place(app, outside), Verb.read)).IsSuccess();
+
+        // past the window, whatever the load the give, keep and first check ran under
+        while (DateTimeOffset.UtcNow <= given.Signature.Expires!.Value) await Task.Delay(200);
+        await Assert.That((await Checked(app, Place(app, outside), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
+    }
+
     // A stored permission has no window: past the signing setting's window it still verifies and still opens its path.
     [Test]
     public async Task AStoredPermission_PastTheSettingsWindow_StillCounts()

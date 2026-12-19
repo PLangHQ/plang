@@ -61,6 +61,54 @@ public class PropertyLayerTests
         await Assert.That(properties.GetProperty("dict").GetProperty("type").GetProperty("name").GetString()).IsEqualTo("dict");
     }
 
+    // a signed layer held as a property: what it signed, under its own signature
+    private async Task<string> SignedLayer(string text)
+    {
+        var context = _app.actor.list.System.Context;
+        var signed = await new global::app.goal.step.action.composed.@this(
+            new global::app.module.signing.sign(context) { Data = context.Ok(text) }, context).Start(context);
+        await signed.IsSuccess();
+        return (await context.Format("application/plang").Serialize(signed, context).Value())!.Clr<string>()!;
+    }
+
+    private global::app.data.@this Holding(string layer)
+        => Context.Format("application/plang").Stored(
+            "{\"@schema\":\"data\",\"name\":\"v\",\"type\":{\"name\":\"text\"},\"value\":\"v\",\"properties\":{\"k\":" + layer + "}}", Context);
+
+    private static global::app.data.@this Held(global::app.data.@this data) => (global::app.data.@this)data.Properties.Single().Value!;
+
+    private async Task<global::app.data.@this> Verified(global::app.data.@this data)
+    {
+        var context = _app.actor.list.System.Context;
+        return await new global::app.goal.step.action.composed.@this(new global::app.module.signing.verify(context) { Data = data }, context).Start(context);
+    }
+
+    // a signed layer read as a property keeps its signature: the read decides no trust, and writes it back signed
+    [Test, Skip("waits on fix 3: the signature names its view")]
+    public async Task ASignedProperty_ReadsBackWithItsSignature_AndWritesBackSigned()
+    {
+        var back = Holding(await SignedLayer("hello"));
+        var held = Held(back);
+        await Assert.That(held.Signature).IsNotNull();
+        await Assert.That((await held.Value())?.ToString()).IsEqualTo("hello");
+        await (await Verified(held)).IsSuccess();
+
+        var again = Holding(await SignedLayer("hello"));
+        var written = await Written(again);
+        await Assert.That(written).Contains("\"@schema\":\"signature\"");
+    }
+
+    // a tampered signed property reads (nothing counts it on read) and is refused when it is asked to verify
+    [Test] public async Task ATamperedSignedProperty_Reads_AndIsRefusedWhenAsked()
+    {
+        var layer = await SignedLayer("hello");
+        await Assert.That(layer).Contains("\"hello\"");
+        var held = Held(Holding(layer.Replace("\"hello\"", "\"howdy\"")));
+        await Assert.That(held.Signature).IsNotNull();
+        await Assert.That((await held.Value())?.ToString()).IsEqualTo("howdy");
+        await Assert.That((await Verified(held)).Error?.Key).IsEqualTo("DataHashMismatch");
+    }
+
     // an object with no schema is a dict, as written: no type is guessed from what it holds
     [Test] public async Task AnObjectPropertyWithNoSchema_ReadsAsADict()
     {
