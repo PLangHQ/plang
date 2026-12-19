@@ -202,7 +202,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         {
             var resolved = await Start(data.Context);
             if (resolved.IsInitialized && resolved.Success) return await resolved.Value();
-            data.Fail(resolved.IsInitialized ? resolved.Error! : new global::app.error.VariableNotFoundException(Name).Error);
+            data.Fail(resolved.IsInitialized ? resolved.Error! : new global::app.error.@this(
+                $"Variable %{Name}% is not set, or is not reachable in the current context. Check that it was assigned before this point.",
+                "VariableNotFound", 404));
             return data.Empty;
         }
         finally { resolving.Value--; }
