@@ -38,6 +38,8 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 
 ### Types, data and the serializer (locked: each addition is Ingi's)
 
+- **A place's name is the path's** (codeanalyzer v36 finding 6, identity stage 4): `access.Key` (`module/access/type/access/this.cs`) spells a place as `path.Absolute` outside `app.type.path.**`, a second string spelling of the path's identity. The path answers it (its identity as a name); a locked addition, Ingi's yes. Harmless until then: no IO reads it.
+
 - **The variable parser answers each variable's place** (codeanalyzer, set-add-order v2 re-check): the decider's `pick/list/this.cs` `Placed()` asks `parser.Read(at)` at every place to know where each variable ends, while `parser.Variable` walks them its own way. On a malformed reference (`%x.%y%`) the two answer differently (Placed finds y). The one answer: the parser's variables carry where they stand in the text. A locked addition (variable memory): Ingi's yes.
 
 - **`type.list.Of(name, kind, …)` by parts** (item-doors 198, Ingi: "sounds good"; never built): 96 sites still write `new global::app.type.@this("…")`. With it, F2.
