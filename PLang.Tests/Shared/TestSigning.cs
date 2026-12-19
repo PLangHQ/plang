@@ -49,7 +49,7 @@ public sealed class TestSigning : global::app.module.signing.code.ISigning
             nonce: action.Context.Text("test-nonce"),
             created: new global::app.type.item.datetime.@this(System.DateTimeOffset.FromUnixTimeSeconds(0),
                 action.Context.App.type.list[typeof(global::app.type.item.datetime.@this)]),
-            identity: action.Context.Text(identity.PublicKey),
+            identity: identity,
             hash: await data.Digest(view, Sha256(action.Context), action.Context),
             signature: new global::app.type.item.binary.@this(System.Array.Empty<byte>(), action.Context.App.type.list[typeof(global::app.type.item.binary.@this)]));
         // the Data it settled, holding its layer — as the real signer answers

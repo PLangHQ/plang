@@ -35,7 +35,8 @@ public sealed partial class @this
             w.WriteString("created", Created.Value.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
             if (_expires is { } e) w.WriteString("expires", e.Value.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
             else w.WriteNull("expires");
-            w.WriteString("identity", Identity.ToString());
+            // the signer as the wire carries it, its public key: no part of it travels unsigned
+            w.WriteString("identity", Identity.PublicKey);
             w.WriteStartArray("contracts");
             foreach (var c in ContractStrings()) w.WriteStringValue(c);
             w.WriteEndArray();

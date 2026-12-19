@@ -101,8 +101,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         return await base.Get(parent, key);
     }
 
-    /// <summary>The signing identity (public-key name).</summary>
-    public text Identity { get; }
+    /// <summary>Who signed: <c>%x!signature.identity%</c>, read only after the Data it signs verifies. The Identity
+    /// itself, so it compares by its key: just signed, the one that signed; read off the wire, the one its key names,
+    /// holding no private key. A signature points at its signer, written by its key (<see cref="Write"/>).</summary>
+    [global::app.LlmBuilder]
+    public global::app.module.identity.Identity Identity { get; }
 
     /// <summary>The view the value is re-hashed in to verify it: the one its own type is written in (a snapshot's), else
     /// the one its origin says — plang's own store's, else the wire's.</summary>
@@ -127,7 +130,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         text algorithm,
         text nonce,
         datetime created,
-        text identity,
+        global::app.module.identity.Identity identity,
         hash hash,
         binary signature,
         datetime? expires = null,
@@ -145,7 +148,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         text algorithm,
         text nonce,
         datetime created,
-        text identity,
+        global::app.module.identity.Identity identity,
         hash hash,
         binary signature,
         datetime? expires,
@@ -240,7 +243,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         w.Name("nonce"); await Nonce.Output(w);
         w.Name("created"); await Created.Output(w);
         if (_expires is { } exp) { w.Name("expires"); await exp.Output(w); }
-        w.Name("identity"); await Identity.Output(w);
+        // who signed, by what finds it — its public key; never the identity whole, so no view writes a private key
+        w.Name("identity"); await (await Identity.Key(w.Context))!.Output(w);
         // Contracts are bare strings on the wire (and in ToSigningBytes), not
         // data records — emit the strings directly.
         if (Contracts is not null)

@@ -64,7 +64,7 @@ public class Ed25519 : ISigning
             algorithm: new global::app.type.item.text.@this(Name, text),
             nonce: new global::app.type.item.text.@this(nonce, text),
             created: new global::app.type.item.datetime.@this(now, datetime),
-            identity: new global::app.type.item.text.@this(identity.PublicKey, text),
+            identity: identity,
             hash: hash,
             signature: new global::app.type.item.binary.@this(Array.Empty<byte>(), action.Context.App.type.list[typeof(global::app.type.item.binary.@this)]),
             expires: expires is { } e ? new global::app.type.item.datetime.@this(e, datetime) : null,
@@ -209,7 +209,7 @@ public class Ed25519 : ISigning
         var algorithm = SignatureAlgorithm.Ed25519;
         // the signer's key as it signed it, in an identity's one form (URL-safe, unpadded, from its birth): a key that
         // isn't that form exactly — the form its bytes write back to — is no signer's, and the signature doesn't verify
-        var identity = signature.Identity.ToString();
+        var identity = signature.Identity.PublicKey;
         if (!System.Buffers.Text.Base64Url.IsValid(identity)) return false;
         var publicKeyBytes = System.Buffers.Text.Base64Url.DecodeFromChars(identity);
         if (System.Buffers.Text.Base64Url.EncodeToString(publicKeyBytes) != identity) return false;

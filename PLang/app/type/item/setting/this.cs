@@ -135,8 +135,8 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         if (provider == null) throw new global::app.error.AppException(missing!);
         var listed = await provider.List(context);
         if (await listed.Value() is not { } identities) throw new global::app.error.AppException(listed.Error!);
-        var signer = global::app.module.identity.Identity.Create(signature.Identity, context.App.type.list[typeof(global::app.module.identity.Identity)])!;
-        return (await identities.Contains(signer, context)).Value || (await identities.Archived.Contains(signer, context)).Value;
+        return (await identities.Contains(signature.Identity, context)).Value
+               || (await identities.Archived.Contains(signature.Identity, context)).Value;
     }
 
     /// <summary>Who signs this setting's saved row, when it has a signer of its own; none, the app's identity.</summary>

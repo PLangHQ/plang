@@ -181,6 +181,79 @@ public class VerifyActionTests
         return signed;
     }
 
+    // The identity the app signs as, holding its private key.
+    private async Task<global::app.module.identity.Identity> Signer()
+        => (global::app.module.identity.Identity)(await _app.actor.list.System.Identity(Ctx)).Peek();
+
+    // %signed!signature.identity% is who signed: the Identity itself, the one that signed.
+    [Test]
+    public async Task TheSignersIdentity_IsTheIdentityThatSigned()
+    {
+        var signed = await SignedOrder();
+        var signer = await Signer();
+
+        // the signer whole, as it was handed: its key and its private key
+        await Assert.That(signed.Signature!.Identity.Equals(signer)).IsTrue();
+        await Assert.That(signed.Signature.Identity.Secret?.ToString()).IsEqualTo(signer.Secret!.ToString());
+        var identity = await Read("signed!signature.identity");
+        await identity.IsSuccess();
+        await Assert.That(await identity.Value()).IsTypeOf<global::app.module.identity.Identity>();
+        await Assert.That(((global::app.module.identity.Identity)(await identity.Value())!).Equals(signer)).IsTrue();
+    }
+
+    // A signature points at its signer by its public key: in every view it writes the key, never the identity whole,
+    // so no view of it carries a private key.
+    [Test]
+    [Arguments("out")]
+    [Arguments("store")]
+    [Arguments("debug")]
+    public async Task ASignature_WritesItsSignerByPublicKey_NeverAPrivateKey(string name)
+    {
+        var view = name switch { "out" => global::app.View.Out, "store" => global::app.View.Store, _ => global::app.View.Debug };
+        var signed = await SignedOrder();
+        var signer = await Signer();
+        await Assert.That(signer.Secret).IsNotNull();
+
+        using var stream = new System.IO.MemoryStream();
+        await (await _app.type.list.Mime("application/plang").Encode(stream, signed, Ctx, view)).IsSuccess();
+        var written = System.Text.Encoding.UTF8.GetString(stream.ToArray());
+
+        await Assert.That(System.Text.Json.Nodes.JsonNode.Parse(written)!["identity"]!.GetValue<string>()).IsEqualTo(signer.PublicKey);
+        await Assert.That(written).DoesNotContain(signer.Secret!.ToString());
+    }
+
+    // A value signed here and read back verifies, and its signer is the one that signed, by key: someone else's form of
+    // it, holding no private key.
+    [Test]
+    public async Task ASignedValue_ReadBack_VerifiesAndIsItsSigner()
+    {
+        var signed = await SignedOrder();
+        var signer = await Signer();
+        var plang = _app.type.list.Mime("application/plang");
+        using var wire = new System.IO.MemoryStream();
+        await (await plang.Encode(wire, signed, Ctx, global::app.View.Out)).IsSuccess();
+
+        var arrived = await plang.Decode(wire.ToArray(), Ctx, global::app.View.Out);
+        await arrived.IsSuccess();
+        var identity = arrived.Signature!.Identity;
+        await Assert.That(identity).IsNotSameReferenceAs(signer);
+        await Assert.That(identity.Equals(signer)).IsTrue();
+        await Assert.That(await identity.Compare(signer, Ctx)).IsEqualTo(global::app.data.Comparison.Equal);
+        await Assert.That(identity.Secret).IsNull();
+    }
+
+    // `%signed!signature.identity% is <a public key as text>` compares by key.
+    [Test]
+    public async Task TheSignersIdentity_IsATextPublicKey_ComparedByKey()
+    {
+        await SignedOrder();
+        var signer = await Signer();
+        var identity = await Read("signed!signature.identity");
+
+        await Assert.That(await identity.Compare(Ctx.Ok(Ctx.Text(signer.PublicKey)))).IsEqualTo(global::app.data.Comparison.Equal);
+        await Assert.That(await identity.Compare(Ctx.Ok(Ctx.Text(signer.PublicKey + "x")))).IsNotEqualTo(global::app.data.Comparison.Equal);
+    }
+
     // In memory as off the wire: %signed.total% is the signed order's total, and %signed!signature% its layer.
     [Test]
     public async Task ASignedValue_ReadsAsTheDataItSigned()
@@ -210,7 +283,7 @@ public class VerifyActionTests
         await SignedOrder();
         var identity = await Read("signed!signature.identity");
         await identity.IsSuccess();
-        await Assert.That((await identity.Value())?.ToString()).IsNotEmpty();
+        await Assert.That((await identity.Value())?.ToString()).IsEqualTo((await Signer()).PublicKey);
     }
 
     // A member written after signing is a different Data: verify names it (the digest no longer matches), the write

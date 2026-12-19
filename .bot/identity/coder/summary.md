@@ -91,6 +91,13 @@ Module settings live at `app.module.<name>.setting`. On the command line they ar
 - Workaround undone: test.start's Tests is required again, test.goal is `test.start tests %!app.test.list%` (its .pr already matches), and the surface golden is back to `4d3ba7d85`.
 - `--test.lst` names the plang path: "'lst' is no member of app.test".
 
+## Stage 6 — a value says who signed it (v11, decisions 34/36/44/66/83)
+- `signature.@this.Identity` is the `module.identity.Identity`, tagged `[LlmBuilder]`. Just signed, it is the identity the signer was handed, whole. Read off the wire (`data/schema/signature.cs`), it is `Identity.Create(text)`, a key with no private key.
+- `Write` writes the signer by `Identity.Key(w.Context)` (its public key); `ToSigningBytes` signs `Identity.PublicKey`; Ed25519 verify reads `Identity.PublicKey` at NSec.
+- The signer's readers (`snapshot/resume.cs`, both `IsOwn`) use `signature.Identity` directly.
+- Found: the member was never `[LlmBuilder]`, so `%x!signature.identity%` always answered NotFound. The old "IsItsName" test passed on the text "null"; it now asserts the key.
+- Pins are in `VerifyActionTests`: the signer is the Identity; out/store/debug write the key and never the secret; a read-back verifies and equals the signer; `is` a text key. Writing the identity whole was mutation-checked red.
+
 ## Open / next
 - With Ingi (v31 #4): the test node's `"list"` literal in Get/Set.
 - The architect's backlog: reading back an option of a module with no setting class (`%!http.setting.timeout%`) answers null. It is older than this branch.

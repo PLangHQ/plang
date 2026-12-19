@@ -26,7 +26,10 @@ public sealed class signature : ISchemaReader
         // Data — it reads through the data reader (recurse), so the verify re-hashes the same
         // reconstruction the writer produced.
         var text = context.App.type.list[typeof(global::app.type.item.text.@this)];
-        global::app.type.item.text.@this algorithm = new("ed25519", text), nonce = new("", text), identity = new("", text);
+        global::app.type.item.text.@this algorithm = new("ed25519", text), nonce = new("", text);
+        // the signer, read as a key (someone else's: it holds no private key)
+        var identityType = context.App.type.list[typeof(global::app.module.identity.Identity)];
+        var identity = new global::app.module.identity.Identity(identityType);
         System.DateTimeOffset created = default;
         System.DateTimeOffset? expires = null;
         // the hash's kind is what the layer says — none said, the signature is refused below, never a kind guessed
@@ -49,7 +52,7 @@ public sealed class signature : ISchemaReader
                 case "nonce": nonce = new(reader.String(), text); break;
                 case "created": created = reader.DateTimeOffset(); break;
                 case "expires": expires = reader.Null() ? null : reader.DateTimeOffset(); break;
-                case "identity": identity = new(reader.String(), text); break;
+                case "identity": identity = global::app.module.identity.Identity.Create(new global::app.type.item.text.@this(reader.String(), text), identityType)!; break;
                 case "contracts":
                 {
                     reader.BeginArray();

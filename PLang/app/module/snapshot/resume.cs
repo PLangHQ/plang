@@ -62,10 +62,9 @@ public partial class resume : IContext
         if (identities == null) return Context.Error(missing!);
         // the app's identities in use: the one it signs as now, and every other (a rotated default still opens what it
         // signed); an archived one's snapshot goes on nowhere
-        var signer = global::app.module.identity.Identity.Create(signature.Identity, Context.App.type.list[typeof(global::app.module.identity.Identity)])!;
         var listed = await identities.List(Context);
         if (await listed.Value() is not { } list) return listed;
-        if ((await list.Contains(signer, Context)).Value) return null;
+        if ((await list.Contains(signature.Identity, Context)).Value) return null;
         return Context.Error(new global::app.error.@this(
             $"%{Snapshot.Name}% was signed by '{signature.Identity}', which is none of this app's identities: a snapshot goes on only in the app that saved it",
             "SnapshotNotTheApps", 403));

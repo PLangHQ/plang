@@ -136,8 +136,5 @@ public sealed class @this : global::app.type.item.setting.module.@this
     /// read, its lists not yet read: each is read through the context.</summary>
     internal override async System.Threading.Tasks.ValueTask<bool> IsOwn(global::app.type.item.signature.@this signature,
         global::app.actor.context.@this context)
-    {
-        var signer = global::app.module.identity.Identity.Create(signature.Identity, context.App.type.list[typeof(global::app.module.identity.Identity)])!;
-        return (await Identity.Contains(signer, context)).Value || (await Archived.Contains(signer, context)).Value;
-    }
+        => (await Identity.Contains(signature.Identity, context)).Value || (await Archived.Contains(signature.Identity, context)).Value;
 }
