@@ -44,11 +44,10 @@ public partial class give : IContext
                 verbs.Add(verb);
             }
             if (verbs.Count == 0) verbs.Add(Verb.read);
-            // the entry the path names, as the gate names places (a file's on the disk: //tmp/x is /tmp/x, its folder's
-            // links followed): a link given is that link, never where it leads
-            if (path.Spot(Context.Filesystem) is not { } place) return Context.Error(path.Loop);
+            // the path as it was handed, born in the view of the app it is for (the place its gate refused): signed as
+            // it is, never re-formed in this app's view
             var session = Session == null ? null : await Session.Value();
-            var access = global::app.module.access.type.access.@this.Of(identity, place, verbs, session?.Value == true, Context);
+            var access = global::app.module.access.type.access.@this.Of(identity, path, verbs, session?.Value == true, Context);
             return await new global::app.goal.step.action.composed.@this(
                 new global::app.module.signing.sign(Context) { Data = Context.Ok<global::app.module.access.type.access.@this>(access), Expires = Expires },
                 Context).Start(Context);

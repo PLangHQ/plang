@@ -17,14 +17,43 @@ public class @this
     /// folder and <paramref name="store"/>, the app's stores' folder, where its maker says.</summary>
     public @this(global::app.type.item.path.file.@this folder, global::app.type.item.path.file.@this store)
     {
-        _root = new(() => folder.Location(this) ?? folder);
-        _os = new(() =>
-        {
-            var os = new global::app.type.item.path.file.@this(AppContext.BaseDirectory, folder.Type).Combine("os");
-            return os.Location(this) ?? os;
-        });
+        // its own folders are where the OS lands for them, as the OS names them: the form a place is written in is read
+        // from these, so they are never written in it
+        _root = new(() => Landed(folder));
+        _os = new(() => Landed(new global::app.type.item.path.file.@this(AppContext.BaseDirectory, folder.Type).Combine("os")));
         // the stores' folder lands as the stores' own kind of path, so what plang's stores open under it stays theirs
-        _store = new(() => new file.store.@this(store.Location(this) ?? store));
+        _store = new(() => new file.store.@this(Landed(store)));
+    }
+
+    // where the OS lands for one of its own folders, each link followed; the folder as given when its links loop
+    private global::app.type.item.path.file.@this Landed(global::app.type.item.path.file.@this folder)
+        => folder.Landing(this, last: true) is { } landing ? Long(landing) : folder;
+
+    /// <summary>Where the OS lands for <paramref name="path"/> — its entry itself when not <paramref name="last"/> (an
+    /// unlink, a rename acts on a link, never through it) — written in plang's form (<see cref="Relative"/>); null when
+    /// its links loop.</summary>
+    internal global::app.type.item.path.file.@this? Land(global::app.type.item.path.file.@this path, bool last)
+        => path.Landing(this, last) is { } landing ? Relative(Long(landing)) : null;
+
+    /// <summary><paramref name="path"/> written in plang's form, from this app's root: <c>/x</c> under the root,
+    /// <c>/system/x</c> in the runtime's system folder (every app's <c>/system/</c>), <c>/</c> for the root itself, and
+    /// <c>//x</c> anywhere else (<c>c:/x</c> on Windows) — never the OS's bare string, which plang reads as under the
+    /// root. "/" is its separator on every OS.</summary>
+    internal global::app.type.item.path.file.@this Relative(global::app.type.item.path.file.@this path)
+    {
+        var absolute = path.Absolute;
+        var folder = root.Absolute;
+        var under = folder.EndsWith(PathHelper.DirectorySeparatorChar) || folder.EndsWith(PathHelper.AltDirectorySeparatorChar)
+            ? folder : folder + PathHelper.DirectorySeparatorChar;
+        var system = os.Combine("system").Absolute;
+        var comparison = global::app.type.item.path.@this.RootComparison;
+        var raw = (absolute + PathHelper.DirectorySeparatorChar).StartsWith(system + PathHelper.DirectorySeparatorChar, comparison)
+                ? "/system" + absolute[system.Length..].Replace('\\', '/')
+            : absolute.StartsWith(under, comparison) ? "/" + absolute[under.Length..].Replace('\\', '/')
+            : string.Equals(absolute, folder, comparison) ? "/"
+            : absolute.StartsWith("//") || OperatingSystem.IsWindows() ? absolute.Replace('\\', '/')
+            : "/" + absolute;
+        return path.At(absolute, raw);
     }
 
     /// <summary>A filesystem over <paramref name="under"/>: its folders are the ones under it.</summary>

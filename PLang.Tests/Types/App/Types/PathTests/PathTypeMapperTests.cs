@@ -64,8 +64,8 @@ public class PathTypeMapperTests
         var (value, error) = Build("rel.txt", context);
         await Assert.That(error).IsNull();
         var fp = (FilePath)value!;
-        // Relative resolution preserves Raw and produces an absolute path.
-        await Assert.That(fp.Raw).IsEqualTo("rel.txt");
+        // a path typed from its goal's folder is born from the app's root (decision 124): no goal, so the root
+        await Assert.That(fp.Raw).IsEqualTo("/rel.txt");
         await Assert.That(System.IO.Path.IsPathRooted(fp.Absolute)).IsTrue();
     }
 

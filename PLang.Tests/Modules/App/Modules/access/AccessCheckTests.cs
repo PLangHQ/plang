@@ -29,8 +29,9 @@ public class AccessCheckTests
     private static async Task<Identity> IdentityOf(global::app.@this app)
         => (Identity)(await (await app.actor.list.System.Identity(app.actor.list.System.Context)).Value())!;
 
+    // a place as the app's gate refuses it: born in the app's own view (//x outside it, /x inside)
     private static global::app.type.item.path.@this Path(global::app.@this app, string absolute)
-        => new global::app.type.item.path.file.@this(absolute, app.type.list["path"].Kinded("file"));
+        => new global::app.type.item.path.file.@this(absolute, app.type.list["path"].Kinded("file")).Relative(app.actor.list.System.Context);
 
     // `give access` run by the giver's System: the access, signed with the giver's key
     private static async Task<global::app.data.@this> Given(global::app.@this giver, Identity to, global::app.type.item.path.@this path,
@@ -55,7 +56,7 @@ public class AccessCheckTests
 
     // the row kept for verb on path, read from the app's store as a check reads it
     private static async Task<global::app.data.@this> Row(global::app.@this app, global::app.type.item.path.@this path, Verb verb)
-        => await app.store.Get<Access>(global::app.module.access.type.access.exact.Rows, Access.Key(path, verb));
+        => await app.store.Get<Access>(global::app.module.access.type.access.exact.Rows, Access.Key(path, verb, app.actor.list.System.Context));
 
     // `check access` run by the app's System, as the gate runs it
     private static async Task<global::app.data.@this> Checked(global::app.@this app, global::app.type.item.path.@this path, Verb verb)
@@ -179,6 +180,70 @@ public class AccessCheckTests
         await verified.IsSuccess();
         await (await Checked(again, Path(again, System.IO.Path.Combine(_dir, "outside", "b.txt")), Verb.read)).IsSuccess();
     }
+
+    // An access's path is written as the path writes itself in the app that keeps it, and read back as a path: given,
+    // kept and reloaded, it is the same place, written the same way — on the disk (//), in the app (/), a glob of each.
+    [Test]
+    [Arguments("//etc/hostname", "//etc/hostname")]
+    [Arguments("//usr/bin/*", "//usr/bin/dash")]
+    [Arguments("/.data/data.sqlite", "/.data/data.sqlite")]
+    [Arguments("/own/*", "/own/x.txt")]
+    public async Task AnAccessGivenKeptAndReloaded_IsTheSamePlace(string given, string covered)
+    {
+        var folder = System.IO.Path.Combine(_dir, "app");
+        await using (var app = global::PLang.Tests.Root.App(folder))
+            await Hold(app, await Given(app.App(Resolved(app, given)), await IdentityOf(app), Resolved(app, given), "read"));
+
+        await using var again = global::PLang.Tests.Root.App(folder);
+        var context = again.actor.list.System.Context;
+        var place = Resolved(again, given);
+        var table = place.Glob != null ? global::app.module.access.type.access.glob.Rows : global::app.module.access.type.access.exact.Rows;
+        var row = await again.store.Get<Access>(table, Access.Key(place, Verb.read, context));
+        var access = (Access)(await row.Value())!;
+        await Assert.That(access.Path.ToString()).IsEqualTo(given);
+        await Assert.That(access.Path.Equals(place)).IsTrue();
+        await (await Checked(again, Resolved(again, covered), Verb.read)).IsSuccess();
+    }
+
+    // An app moved to another folder keeps its access to its own stores' folder: the access names /.data, never the
+    // folder the app was in.
+    [Test]
+    public async Task AMovedApp_KeepsItsAccessToItsOwnData()
+    {
+        var folder = System.IO.Path.Combine(_dir, "app");
+        await using (var app = global::PLang.Tests.Root.App(folder))
+            await Hold(app, await Given(app, await IdentityOf(app), Resolved(app, "/.data/data.sqlite"), "read"));
+
+        var moved = System.IO.Path.Combine(_dir, "moved");
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        System.IO.Directory.Move(folder, moved);
+        await using var again = global::PLang.Tests.Root.App(moved);
+        await (await Checked(again, Resolved(again, "/.data/data.sqlite"), Verb.read)).IsSuccess();
+        await Assert.That((await Checked(again, Resolved(again, "/.data/other.sqlite"), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
+    }
+
+    // The tests' root app sits at "/", so /usr/bin is under its root; its sub app reads /usr/bin as its own folder. The
+    // path the sub app's gate refused (born in its view: //usr/bin/*) is handed whole to the root, which signs it
+    // unchanged (decision 124): the sub app's access covers what it ran.
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task ARootAtTheFilesystemsRoot_GivesASubAppItsOsPrograms()
+    {
+        var folder = System.IO.Path.Combine(_dir, "sub");
+        System.IO.Directory.CreateDirectory(folder);
+        await using var app = global::PLang.Tests.Parent.App(folder).Testing();
+        var context = app.actor.list.System.Context;
+        var refused = Resolved(app, "//usr/bin/*");
+        await Assert.That(app.App(refused).filesystem.root.Absolute).IsEqualTo("/");
+
+        var given = await Given(app.App(refused), await IdentityOf(app), refused, "execute");
+        await Assert.That(((Access)(await given.Value())!).Path.ToString()).IsEqualTo("//usr/bin/*");
+        await Hold(app, given);
+        await (await Checked(app, context.File("//usr/bin/env"), Verb.execute)).IsSuccess();
+    }
+
+    // a path as a step's Path is: typed, resolved in the app
+    private static global::app.type.item.path.@this Resolved(global::app.@this app, string typed)
+        => global::app.type.item.path.@this.Resolve(typed, app.actor.list.System.Context);
 
     // An access for read, then one for write, to the same path: each is kept under its own verb, and both count.
     [Test]

@@ -856,6 +856,57 @@
         "health": "C# green except baseline red; plang no regression, 3 new goals unbuilt (decider key)",
         "notes": "115 serializer work dropped; no locked serializer change"
       }
+    },
+    {
+      "id": "999066c5-4bc5-4d13-a3c3-29f2b0620de7",
+      "bot": "coder",
+      "timestamp_start": "2026-12-19T22:30:00Z",
+      "timestamp_end": "2026-12-20T01:30:00Z",
+      "intent": "Decisions 122-124: an access's path written as the path writes itself; a path's text fixed at birth; // the filesystem's root",
+      "before": {
+        "assumptions": "the form rule can live once on the filesystem, which holds root and os",
+        "risk": "the written form moves for every goal-relative path"
+      },
+      "plan": ".bot/identity/coder/summary.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/path/file/filesystem/this.cs",
+            "PLang/app/type/item/path/file/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Relative rule once on the filesystem; landings born in plang form; //x canonical /x; goal-relative born from root"
+        },
+        {
+          "paths": [
+            "PLang/app/module/access/give.cs",
+            "PLang/app/module/access/type/access/this.cs",
+            "PLang/app/module/access/code/Default.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "give keeps the handed path; access writes/reads its path as a path; key by the path's form in the asking app"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Shared/Giving.cs",
+            "PLang.Tests/Modules/App/Modules/access/AccessCheckTests.cs",
+            "PLang.Tests/Types/App/Types/PathTests/RelativeFormTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "pins for 123/124; old pins moved naming their decision; formal_bare golden held"
+        }
+      ],
+      "after": {
+        "status": "committed",
+        "health": "C# green except baseline teaching red and the held formal_bare golden; plang 324/325 pass, 1 skipped",
+        "notes": "links in a given path's folders are no longer resolved by give"
+      }
     }
   ]
 }

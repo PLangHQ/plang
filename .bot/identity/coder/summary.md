@@ -52,9 +52,16 @@ An access counts only when the app the path is in signed it (`App(path)`, the ne
 - **`actor.Permission`** is made by its first asker; its doc names build as the only caller.
 - **`access.Create`** reads the identity through `Identity.Create` and each verb as `choice<path.verb>`. An unknown verb or a missing field refuses the access. The path is still read as the place it was written: path has no form that reads back the same in another app, which goes with the parked `access.Key` proposal.
 
+## Decisions 122–124: an access's path is a path, its text fixed at its birth
+- **The form rule lives once, on the filesystem** (`path/file/filesystem/this.cs`, `Relative(file)`): `/x` under the root, `/system/x`, `/`, else `//x` (`c:/x` on Windows), never the bare OS string. `path.Relative(context)` asks it. The private constructor takes its answer. A landing (`Location`, `Spot`) is `filesystem.Land(path, last)`, so it is born in plang's form. The filesystem's own root, os and store land unformed, because the form is read from them.
+- **A typed `//x` is the OS place** (123): Absolute `/x`, Raw `//x` (`file/this.cs` `Canonicalize`).
+- **A path typed from its goal's folder is born from the app's root** (124): `own/x.txt` in `/goals` → `/goals/own/x.txt` (`file/this.cs` `Resolve`). A location typed from a root is kept as typed.
+- **`give` keeps the path it is handed**, the place the asker's gate refused, born in the asker's view, and signs it unchanged; it no longer re-spots it. `access.Write` writes the path's own write and `Create` reads it through `path.Create`. The key is `<verb>!<path.Relative(context)>`.
+- Tests: `Giving` and `AccessCheckTests.Path` hand `give` the receiver's view (`path.Relative(receiver)`), as stage 5's flow will. New pins: `AnAccessGivenKeptAndReloaded_IsTheSamePlace` (4 cases), `AMovedApp_KeepsItsAccessToItsOwnData`, `ARootAtTheFilesystemsRoot_GivesASubAppItsOsPrograms`, and `RelativeFormTests` (5). Old pins of the bare-string and typed-relative forms were moved, each naming its decision.
+
 ## State
-- C# green except `ATeachingFileThatCantBeRead…`, which was red in the baseline.
-- plang: no regression against the baseline. The three new Stage 4 goals are not built yet: the decider key was in the old settings table, and the builder bot re-saves it.
+- C# green except `ATeachingFileThatCantBeRead…` (red in the baseline) and `FormalReaderTests.EveryBareSymbolOption_ReadsAsThePinnedOption`. That golden (`formal_bare.json`) re-reads `file.read(Path="a.txt")` as `"/a.txt"`; it is held for the architect, not re-pinned.
+- plang: 325 total, 324 pass, 0 fail.
 
 ## Next
 1. Once the decider key is back, build the three Stage 4 goals, read their `.pr` files, and run `plang --test`.

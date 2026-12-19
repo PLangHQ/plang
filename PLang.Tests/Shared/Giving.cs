@@ -3,7 +3,8 @@ using Verb = global::app.type.item.path.verb;
 namespace PLang.Tests;
 
 /// <summary>
-/// Access given to a test's app as production gives it: the app the path is in (its nearest app, up to the root, which
+/// Access given to a test's app as production gives it: the path as the app's gate refused it, in the app's own view,
+/// handed to the app the path is in (its nearest app, up to the root, which
 /// holds what no app holds — a url, another folder) runs <c>give access</c> for the app's identity, signed by it, and the
 /// app keeps the access through its access provider, where the gate's <c>access.check</c> reads it.
 /// </summary>
@@ -22,12 +23,14 @@ public static class Giving
         var identity = await system.Identity(system.Context);
         if (!identity.Success) throw new global::app.error.AppException(identity.Error!);
 
-        var holder = app.App(path).actor.list.System.Context;
+        // the path as the app's gate refuses it: born in the app's own view, handed whole to the app the path is in
+        var refused = path.Relative(system.Context);
+        var holder = app.App(refused).actor.list.System.Context;
         var named = (verbs.Length == 0 ? System.Enum.GetValues<Verb>() : verbs).Select(verb => verb.ToString()).ToList();
         var given = await new global::app.goal.step.action.composed.@this(new global::app.module.access.give(holder)
         {
             Identity = holder.Ok((global::app.module.identity.Identity)(await identity.Value())!),
-            Path = holder.Ok(path),
+            Path = holder.Ok(refused),
             Verbs = new global::app.data.@this<global::app.type.item.list.@this>("", global::PLang.Tests.Shared.Make.List(named, holder), context: holder),
         }, holder).Start(holder);
         if (!given.Success) throw new global::app.error.AppException(given.Error!);

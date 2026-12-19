@@ -43,7 +43,8 @@ public partial class @this : global::app.type.item.path.@this
         // The "//x" prefix is an OS-rooted out-of-root form preserved
         // verbatim for idempotency under repeat normalization. GetFullPath
         // would collapse "//tmp/x" to "/tmp/x" and break that.
-        if (absolutePath.StartsWith("//")) return Trimmed(absolutePath);
+        // "//" is the filesystem's root: a typed //x is the OS place /x (its written form stays //x)
+        if (absolutePath.StartsWith("//")) return Trimmed(PathHelper.GetFullPath(absolutePath[1..]));
         // GetFullPath throws on inputs that can't be a real OS path
         // (ArgumentException, PathTooLongException, NotSupportedException,
         // SecurityException). Let those escape — the invariant above can't
@@ -63,15 +64,16 @@ public partial class @this : global::app.type.item.path.@this
     [Out, Store] public override string Scheme => "file";
 
     // Where the OS lands for this file: each link on the way followed (the OS-rooted //x form read as /x, its ..
-    // resolved), each part as the OS holds its name (an 8.3 short part long). Links that loop or run past 40 land
-    // nowhere the gate can tell: null, never the path as written (an OS that follows more links may land elsewhere).
+    // resolved), each part as the OS holds its name (an 8.3 short part long), written in plang's form. Links that loop
+    // or run past 40 land nowhere the gate can tell: null, never the path as written (an OS that follows more links may
+    // land elsewhere).
     internal override @this? Location(global::app.type.item.path.file.filesystem.@this filesystem)
-        => Landing(filesystem, last: true) is { } landing ? filesystem.Long(landing) : null;
+        => filesystem.Land(this, last: true);
 
     // The entry an unlink or a rename acts on: where the OS lands for its folder, and its own name as written — a link
-    // there is the entry, never followed. Null when its folder's links loop or run past 40.
+    // there is the entry, never followed — written in plang's form. Null when its folder's links loop or run past 40.
     internal override global::app.type.item.path.@this? Spot(global::app.type.item.path.file.filesystem.@this filesystem)
-        => Landing(filesystem, last: false) is { } entry ? filesystem.Long(entry) : null;
+        => filesystem.Land(this, last: false);
 
     /// <summary>How big the file at this path is, as its asker may read it — through the gate; a size, written in the
     /// asker's standard; 0 when nothing is there.</summary>
@@ -112,45 +114,27 @@ public partial class @this : global::app.type.item.path.@this
             resolved = PathHelper.Combine(folder.Absolute, rawPath);
 
         var absolute = ValidatePath(resolved, context.App);
-        // An OS location handed in (C# infra, a listing root) is shown in its plang form;
-        // a location the developer typed is shown as typed.
+        // Its text is fixed here, from the root of the app it is born in, and written as is by whoever writes it: a
+        // location typed from a root (/x, //x, c:/x) as typed; an OS location handed in (C# infra, a listing root) or a
+        // location typed from its goal's folder (own/x.txt) in its plang form (/goals/own/x.txt).
         // both sides canonical: an out-of-root location comes back as given, so an OS path written with "/" on Windows
         // (C:\app/x) is still the location it names
         var isOsLocation = PathHelper.IsPathRooted(rawPath)
             && string.Equals(Canonicalize(rawPath), Canonicalize(absolute), RootComparison);
-        return isOsLocation ? new @this(absolute, context) : new @this(absolute, type) { Raw = rawPath };
+        return isOsLocation || !PathHelper.IsPathRooted(rawPath) ? new @this(absolute, context) : new @this(absolute, type) { Raw = rawPath };
     }
 
-    /// <summary>This file written from the root of the asker's app: <c>/system/…</c> in the runtime's system folder,
-    /// which is every app's <c>/system/</c> wherever the app sits (an app whose folder holds the os too);
-    /// <c>/data/a.json</c> under the root, <c>/</c> for the root itself, "/" as its separator on every OS (as a goal's
-    /// path is written in its .pr). A file elsewhere is written as it is — it has no place under either. Before the app
-    /// is up there is no root, and it is written as typed.</summary>
+    /// <summary>This file written from the root of the asker's app, as its filesystem writes a place: <c>/system/…</c> in
+    /// the runtime's system folder, which is every app's <c>/system/</c> wherever the app sits (an app whose folder holds
+    /// the os too); <c>/data/a.json</c> under the root, <c>/</c> for the root itself, <c>//x</c> anywhere else
+    /// (<c>c:/x</c> on Windows); "/" as its separator on every OS (as a goal's path is written in its .pr). Before the
+    /// app is up there is no root, and it is written as typed.</summary>
     public override global::app.type.item.path.@this Relative(actor.context.@this context)
-    {
-        var root = context.App?.filesystem.root.Absolute;
-        if (root == null) return this;
-        var under = root.EndsWith(PathHelper.DirectorySeparatorChar) || root.EndsWith(PathHelper.AltDirectorySeparatorChar)
-            ? root : root + PathHelper.DirectorySeparatorChar;
-        var system = context.App!.filesystem.os.Combine("system").Absolute;
-        // the system folder and everything under it: its location replaced by /system
-        var raw = (Absolute + PathHelper.DirectorySeparatorChar).StartsWith(system + PathHelper.DirectorySeparatorChar, RootComparison)
-                ? "/system" + Absolute[system.Length..].Replace('\\', '/')
-            : Absolute.StartsWith(under, RootComparison) ? "/" + Absolute[under.Length..].Replace('\\', '/')
-            : string.Equals(Absolute, root, RootComparison) ? "/"
-            : Absolute;
-        return new @this(Absolute, Type) { Raw = raw };
-    }
+        => context.App?.filesystem.Relative(this) ?? (global::app.type.item.path.@this)this;
 
     /// <summary>An OS location, shown as a plang form under <paramref name="context"/>'s root —
-    /// never the install root: "/x" under the app root, "/system/x" in the runtime's system
-    /// folder, "//x" (or "c:/x") anywhere else. The context is not kept.</summary>
+    /// never the install root. The context is not kept.</summary>
     private @this(string absolute, actor.context.@this context)
         : this(absolute, context.App.type.list["path"].Kinded("file"))
-    {
-        var relative = Relative(context).Raw;
-        if (!string.Equals(relative, Absolute, StringComparison.Ordinal)) Raw = relative;
-        else if (Absolute.StartsWith("//") || OperatingSystem.IsWindows()) Raw = Absolute.Replace('\\', '/');
-        else Raw = "/" + Absolute;
-    }
+        => Raw = Relative(context).Raw;
 }

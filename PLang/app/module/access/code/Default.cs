@@ -22,7 +22,7 @@ public sealed class Default : IAccess
             var store = context.App.store;
             // the access to this place, found by its key, and every glob: a row that doesn't read is kept as it read,
             // and the check skips it; a table that can't be read is the answer
-            var exact = await store.Get<Access>(global::app.module.access.type.access.exact.Rows, Access.Key(place, asked.Value));
+            var exact = await store.Get<Access>(global::app.module.access.type.access.exact.Rows, Access.Key(place, asked.Value, context));
             var globs = await store.GetAll<Access>(global::app.module.access.type.access.glob.Rows);
             if (!globs.Success) return globs;
             global::app.data.@this[] rows = [exact, .. (await globs.Value())!.Items(context)];
@@ -38,7 +38,7 @@ public sealed class Default : IAccess
             if (given.Session)
                 return context.Error(new global::app.error.@this(
                     $"an access to '{given.Path}' for this run only is never saved", "SessionAccessNotSaved", 400));
-            foreach (var key in given.Keys)
+            foreach (var key in given.Keys(context))
                 if (await context.App.store.Set(given.Table, key, access) is { Success: false } failed) return failed;
             return context.Ok();
         });

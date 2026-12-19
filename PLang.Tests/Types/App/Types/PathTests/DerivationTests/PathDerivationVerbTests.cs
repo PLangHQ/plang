@@ -97,20 +97,22 @@ public class PathDerivationVerbTests
 
     [Test] public async Task DerivedPath_ShowsTypedForm_FromSource_NeverAbsolute()
     {
+        // a path typed from its goal's folder is born from the app's root (decision 124); what it derives keeps that form
         var p = Typed("Cache/Start.goal");
-        await Assert.That(p.ToString()).IsEqualTo("Cache/Start.goal");
-        await Assert.That(p.Parent.ToString()).IsEqualTo("Cache");
-        await Assert.That(p.Combine("nested").ToString()).IsEqualTo("Cache/Start.goal/nested");
-        await Assert.That(p.Parent.Combine("x.txt").ToString()).IsEqualTo("Cache/x.txt");
-        await Assert.That(p.WithExtension(".pr").ToString()).IsEqualTo("Cache/Start.pr");
-        await Assert.That(p.InFolder(".build").ToString()).IsEqualTo("Cache/.build/Start.goal");
+        await Assert.That(p.ToString()).IsEqualTo("/Cache/Start.goal");
+        await Assert.That(p.Parent.ToString()).IsEqualTo("/Cache");
+        await Assert.That(p.Combine("nested").ToString()).IsEqualTo("/Cache/Start.goal/nested");
+        await Assert.That(p.Parent.Combine("x.txt").ToString()).IsEqualTo("/Cache/x.txt");
+        await Assert.That(p.WithExtension(".pr").ToString()).IsEqualTo("/Cache/Start.pr");
+        await Assert.That(p.InFolder(".build").ToString()).IsEqualTo("/Cache/.build/Start.goal");
     }
 
     [Test] public async Task DerivedPath_ParentOfBareName_IsDot()
     {
+        // a path typed from its goal's folder is born from the app's root (decision 124): its folder is the root
         var p = Typed("Start.goal");
-        await Assert.That(p.Parent.ToString()).IsEqualTo(".");
-        await Assert.That(p.WithName("Other.goal").ToString()).IsEqualTo("Other.goal");
+        await Assert.That(p.Parent.ToString()).IsEqualTo("/");
+        await Assert.That(p.WithName("Other.goal").ToString()).IsEqualTo("/Other.goal");
     }
 
     [Test] public async Task DerivedPath_OnFilePath_StaysFilePath_ViaSchemeRegistry()
