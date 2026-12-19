@@ -38,6 +38,8 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 
 ### Types, data and the serializer (locked: each addition is Ingi's)
 
+- **A step's check reads formal's output by its shape** (codeanalyzer v39, identity 127): `goal/step/this.Validate.cs:217` asks `quoted.StartsWith('"')` of what a formal writer wrote. The same family as the wire's `RawText` check 127 removed: the value it wrote should answer, not its text's first character.
+
 - **`IReader.Slice()`, so a list hands its element to its type's door** (coder, identity decision 125): a list of paths in a step (`Paths=["a.txt"]`) shown in formal is born in the writer's context (`/a.txt`). The fix is each element a lazy wire, through `type.Read` as a value alone is, but `type.Read` takes the concrete `json.Reader` (it slices the verbatim bytes, `kind/json/reader.cs:168`) and the generic `IReader` has only `RawValue()`, which unquotes a string (`format/IReader.cs:100`). Without `Slice()` on `IReader` (and `type.Read` generic over it), the only way was a helper re-encoding the string through `JsonSerializer`, refused. A locked addition, Ingi's yes. Only formal's display is wrong: a `.pr` write pastes the slice.
 
 - **`/system/x` names two places** (codeanalyzer v37, identity): `filesystem.Relative` writes `/system/x` both for the runtime's os system folder and for an app's own `<root>/system/x`, so one text covers two places. Both are standing today (no gate effect). Decide whether an app's own `system/` folder is shadowed by the os's, or written another way.
