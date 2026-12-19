@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "stage 4 432c53ba6: stores folder is grantable (probe: self-given access opens .data incl. data.sqlite; the old override pins were deleted); 3 plan tests stale; table-name collisions; who may give is open for stage 5; bench not run (load 19)" }
