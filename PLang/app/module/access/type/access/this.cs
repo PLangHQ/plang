@@ -101,17 +101,35 @@ public abstract class @this : global::app.type.item.@this, global::app.type.item
                 "CreateItemDeclined", 400));
             return null;
         }
-        var key = dict.Get<global::app.type.item.text.@this>("identity", context)?.ToString() ?? "";
-        var location = dict.Get<global::app.type.item.text.@this>("path", context)?.ToString() ?? "";
-        // a place with no scheme is a file's, kept where it is; any other its scheme's
-        var path = global::app.type.item.path.scheme.@this.ParseScheme(location) is ""
-            ? new global::app.type.item.path.file.@this(location, context.App.type.list["path"].Kinded("file"))
-            : global::app.type.item.path.@this.Resolve(location, context);
+        // each field as its own type: the identity from its public key, each verb a choice of path.verb (one it doesn't
+        // name refuses the access, never narrows it); a field missing refuses it
+        if (Identity.Create(dict.Get("identity", context)?.Peek(), context.App.type.list[typeof(Identity)]) is not { } identity)
+            return Refused("its identity", data);
+        if (dict.Get("path", context)?.Peek() is not global::app.type.item.text.@this location) return Refused("its path", data);
         var verbs = new HashSet<Verb>();
-        if (dict.Get("verbs", context)?.Peek() is global::app.type.item.list.@this list)
-            foreach (var entry in list.Items(context))
-                if (System.Enum.TryParse<Verb>(entry.Peek()?.ToString(), ignoreCase: true, out var verb)) verbs.Add(verb);
+        if (dict.Get("verbs", context)?.Peek() is not global::app.type.item.list.@this list) return Refused("its verbs", data);
+        var choice = context.App.type.list[typeof(global::app.type.item.choice.@this<Verb>)];
+        foreach (var entry in list.Items(context))
+        {
+            if (global::app.type.item.choice.@this<Verb>.Create(entry.Peek(), choice, data) is not { } verb) return null;
+            verbs.Add(verb.Value);
+        }
         var session = dict.Get("session", context)?.Peek() is global::app.type.item.@bool.@this { Value: true };
-        return Of(Identity.Create(key, context.App.type.list[typeof(Identity)])!, path, verbs, session, context);
+        return Of(identity, Place(location, context), verbs, session, context);
+    }
+
+    // The place an access's path names, as it wrote it (Write: the place itself, never a form re-rooted in the app that
+    // reads it). A file's place has no scheme and is kept where it is; any other is its scheme's.
+    private static global::app.type.item.path.@this Place(global::app.type.item.text.@this location,
+        global::app.actor.context.@this context)
+        => global::app.type.item.path.scheme.@this.ParseScheme(location.ToString()) is ""
+            ? new global::app.type.item.path.file.@this(location.ToString(), context.App.type.list["path"].Kinded("file"))
+            : global::app.type.item.path.@this.Resolve(location.ToString(), context);
+
+    // An access read from a form missing one of its fields: none, with why.
+    private static @this? Refused(string field, global::app.data.@this data)
+    {
+        data.Fail(new global::app.error.@this($"%{data.Name}% is no access: {field} is missing", "AccessInvalid", 400));
+        return null;
     }
 }

@@ -219,41 +219,45 @@ public sealed class @this : global::app.store.@this
         }
     }
 
-    // One table of the database: its name as SQLite takes it (letters, digits and underscores, lower case; none left:
-    // default_table), and its statements. Its first statement makes it; every statement awaits that one making.
+    // One table of the database, under the name the verb gave it, never another: a statement writes it quoted (a quote
+    // in it doubled), so every character is the name's and none is SQL. SQLite folds the case of a name's ASCII letters,
+    // so two names differing only in that case are one table. An empty name is no table. Its first statement makes it;
+    // every statement awaits that one making.
     private sealed class table
     {
         private readonly @this _store;
-        // the name the verb gave, for its errors
-        private readonly string _given;
         private readonly Lazy<Task<string>> _made;
 
         internal table(@this store, string name)
         {
             _store = store;
-            _given = name;
-            var sanitized = new string(name.Where(c => char.IsLetterOrDigit(c) || c == '_').ToArray());
-            Name = string.IsNullOrEmpty(sanitized) ? "default_table" : sanitized.ToLowerInvariant();
+            Name = name;
             _made = new(Make);
         }
 
-        /// <summary>The table's name as SQLite takes it.</summary>
+        /// <summary>The table's name, as the verb gave it.</summary>
         internal string Name { get; }
+
+        // The name as a statement writes it: quoted, a quote inside doubled.
+        private string Sql => "\"" + Name.Replace("\"", "\"\"") + "\"";
 
         // The table made in the opened database — the connection string its statements open, once it exists.
         private async Task<string> Make()
         {
+            if (Name.Length == 0)
+                throw new global::app.error.AppException(new global::app.error.@this(
+                    "a table needs a name: the store keeps a row only in a table it names", "TableNameEmpty", 400));
             var connectionString = await _store.Opened();
             using var connection = new SqliteConnection(connectionString);
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = $"CREATE TABLE IF NOT EXISTS [{Name}] (key TEXT PRIMARY KEY, data TEXT);";
+            cmd.CommandText = $"CREATE TABLE IF NOT EXISTS {Sql} (key TEXT PRIMARY KEY, data TEXT);";
             cmd.ExecuteNonQuery();
             return connectionString;
         }
 
         internal Task<data.@this<T>> Get<T>(string key) where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
-            => Run(key, $"SELECT data FROM [{Name}] WHERE key = @key;", error => _store.Context.Error<T>(error), async cmd =>
+            => Run(key, $"SELECT data FROM {Sql} WHERE key = @key;", error => _store.Context.Error<T>(error), async cmd =>
             {
                 cmd.Parameters.AddWithValue("@key", key);
                 var result = cmd.ExecuteScalar();
@@ -263,7 +267,7 @@ public sealed class @this : global::app.store.@this
             });
 
         internal Task<data.@this<global::app.type.item.list.@this>> GetAll<T>() where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
-            => Run(null, $"SELECT key, data FROM [{Name}];", error => _store.Context.Error<global::app.type.item.list.@this>(error), async cmd =>
+            => Run(null, $"SELECT key, data FROM {Sql};", error => _store.Context.Error<global::app.type.item.list.@this>(error), async cmd =>
             {
                 // Read all rows first (the reader is sync), then deserialize each — keeps the
                 // connection lifetime tight and the await off the open reader.
@@ -286,7 +290,7 @@ public sealed class @this : global::app.store.@this
             });
 
         internal Task<data.@this> Set(string key, data.@this data)
-            => Run(key, $@"INSERT INTO [{Name}] (key, data) VALUES (@key, @data)
+            => Run(key, $@"INSERT INTO {Sql} (key, data) VALUES (@key, @data)
                            ON CONFLICT(key) DO UPDATE SET data = @data;", error => _store.Context.Error(error), async cmd =>
             {
                 cmd.Parameters.AddWithValue("@key", key);
@@ -302,7 +306,7 @@ public sealed class @this : global::app.store.@this
             });
 
         internal Task<data.@this> Remove(string key)
-            => Run(key, $"DELETE FROM [{Name}] WHERE key = @key;", error => _store.Context.Error(error), cmd =>
+            => Run(key, $"DELETE FROM {Sql} WHERE key = @key;", error => _store.Context.Error(error), cmd =>
             {
                 cmd.Parameters.AddWithValue("@key", key);
                 cmd.ExecuteNonQuery();
@@ -310,7 +314,7 @@ public sealed class @this : global::app.store.@this
             });
 
         internal Task<data.@this<global::app.type.item.@bool.@this>> Exists(string key)
-            => Run(key, $"SELECT COUNT(*) FROM [{Name}] WHERE key = @key;", error => _store.Context.Error<global::app.type.item.@bool.@this>(error), cmd =>
+            => Run(key, $"SELECT COUNT(*) FROM {Sql} WHERE key = @key;", error => _store.Context.Error<global::app.type.item.@bool.@this>(error), cmd =>
             {
                 cmd.Parameters.AddWithValue("@key", key);
                 var count = Convert.ToInt64(cmd.ExecuteScalar());
@@ -331,7 +335,7 @@ public sealed class @this : global::app.store.@this
                 return await statement(cmd);
             }
             catch (global::app.error.AppException ex) { return failed(ex.Error); }
-            catch (Exception ex) { return failed(SettingsError.FromException(ex, _given, key)); }
+            catch (Exception ex) { return failed(SettingsError.FromException(ex, Name, key)); }
         }
     }
 

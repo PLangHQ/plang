@@ -20,8 +20,8 @@ public class AnUnreadableSettingRowIsNamedLoudlyTests
         {
             connection.Open();
             var write = connection.CreateCommand();
-            write.CommandText = "CREATE TABLE [settinguser] (key TEXT PRIMARY KEY, data TEXT);"
-                + "INSERT INTO [settinguser] VALUES ('app.module.llm.setting', '{not json');";
+            write.CommandText = "CREATE TABLE \"setting.user\" (key TEXT PRIMARY KEY, data TEXT);"
+                + "INSERT INTO \"setting.user\" VALUES ('app.module.llm.setting', '{not json');";
             write.ExecuteNonQuery();
         }
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();

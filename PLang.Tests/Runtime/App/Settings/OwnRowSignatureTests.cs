@@ -28,12 +28,12 @@ public class OwnRowSignatureTests
         {
             connection.Open();
             var read = connection.CreateCommand();
-            read.CommandText = "SELECT data FROM [settingsystem] WHERE key = @key";
+            read.CommandText = "SELECT data FROM \"setting.system\" WHERE key = @key";
             read.Parameters.AddWithValue("@key", Address);
             var wire = System.Text.Json.Nodes.JsonNode.Parse((string)read.ExecuteScalar()!)!.AsObject();
             var layer = wire["@schema"]?.GetValue<string>() == "signature" ? wire["value"]!.ToJsonString() : wire.ToJsonString();
             var write = connection.CreateCommand();
-            write.CommandText = "UPDATE [settingsystem] SET data = @data WHERE key = @key";
+            write.CommandText = "UPDATE \"setting.system\" SET data = @data WHERE key = @key";
             write.Parameters.AddWithValue("@key", Address);
             write.Parameters.AddWithValue("@data", layer);
             write.ExecuteNonQuery();

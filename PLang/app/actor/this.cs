@@ -68,8 +68,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public context.@this Context { get; }
 
     /// <summary>The actor's consent — <c>Ask</c>, a question it answers itself, y or n. Access is the app's, never the
-    /// actor's (<c>give access</c>).</summary>
-    public permission.@this Permission { get; } = new();
+    /// actor's (<c>give access</c>). Made by its first asker.</summary>
+    public permission.@this Permission => _permission ??= new();
+    private permission.@this? _permission;
 
     private readonly global::app.channel.list.@this _channels;
 

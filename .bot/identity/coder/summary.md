@@ -46,6 +46,12 @@ An access counts only when the app the path is in signed it (`App(path)`, the ne
   - new: `AccessCheckTests` (9), `OsFolderTests` (2), `AnUnreadableSettingRowIsNamedLoudlyTests`;
   - three Stage 4 plang goals in `test/plan/identity/`.
 
+## Review fixes (codeanalyzer v36 + architect's rulings, `.bot/identity/architect/reviews/stage4-architect.md`)
+- **Stores pins:** `PermissionTests/StoresTests.cs`. A stores place with no access is PermissionDenied when named exactly, through `..`, as `.DATA`, or through a link; plang's own store still opens its file. Granting the stores stays open (decision 71).
+- **Table names:** the sqlite store keeps a table's name as given, quoted with any quote inside doubled (`store/sqlite/this.cs`, `table.Sql`). An empty name is refused (`TableNameEmpty`); no caller used `default_table`. SQLite still folds the case of ASCII letters in a name.
+- **`actor.Permission`** is made by its first asker; its doc names build as the only caller.
+- **`access.Create`** reads the identity through `Identity.Create` and each verb as `choice<path.verb>`. An unknown verb or a missing field refuses the access. The path is still read as the place it was written: path has no form that reads back the same in another app, which goes with the parked `access.Key` proposal.
+
 ## State
 - C# green except `ATeachingFileThatCantBeRead…`, which was red in the baseline.
 - plang: no regression against the baseline. The three new Stage 4 goals are not built yet: the decider key was in the old settings table, and the builder bot re-saves it.
