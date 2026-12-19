@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "stage 9 c87786cd2: tampered permission denied (properties covered by the signature); Keep/Check gate holds; bench clean; notes: a property can hold a signature layer (pin it), two signing doors (View dropped in composed sign), type named by namespace; 1 stale plan test (builder)" }
