@@ -802,9 +802,10 @@ private protected async Task<data.@this> Authorize(Verb verb, @this path, actor.
         new global::app.module.access.check(context) { Path = /* path */, Verb = /* verb */ }, context).Start(context);
 }
 
-// in the app's folder but not its stores (case-blind, IsStore :85), or the os folder to read and run: no actor, no grant
+// in the app's folder but not its stores (case-blind, IsStore :85), every verb, the os folder too when it lies inside
+// (a dev checkout, the builder writing os/.build); the os folder anywhere else to read and run: no actor, no grant
 internal virtual bool Standing(Verb verb, file.filesystem.@this filesystem)
-    => IsUnder(filesystem.root).Value && !IsUnder(filesystem.os).Value && !IsStore(filesystem)
+    => IsUnder(filesystem.root).Value && !IsStore(filesystem)
        || IsUnder(filesystem.os).Value && verb is Verb.read or Verb.execute;
 ```
 
