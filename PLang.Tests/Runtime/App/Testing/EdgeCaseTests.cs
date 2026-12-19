@@ -91,8 +91,7 @@ public class EdgeCaseTests
     [Test]
     public async Task Discover_PathTraversal_OutsideProjectRoot_Rejected()
     {
-        var action = new global::app.module.test.discover(_app.actor.list.User.Context) { Path = _app.actor.list.User.Context.Ok<global::app.type.item.path.@this>(
-                global::app.type.item.path.@this.Resolve("../../../etc", _app.actor.list.User.Context)),
+        var action = new global::app.module.test.discover(_app.actor.list.User.Context) { Path = global::PLang.Tests.Paths.Of(_app.actor.list.User.Context, "../../../etc"),
             Pattern = new global::app.data.@this<global::app.type.item.text.@this>("Pattern", "*.test.goal", context: _app.actor.list.User.Context),
             Subfolder = new global::app.data.@this<global::app.type.item.choice.@this<global::app.type.item.path.subfolder>>("Subfolder",
                 _app.actor.list.User.Context.Choice(global::app.type.item.path.subfolder.include), context: _app.actor.list.User.Context)

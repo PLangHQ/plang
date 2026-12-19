@@ -8,9 +8,9 @@ namespace app.module.test;
 [Action("discover")]
 public partial class discover : IContext
 {
-    /// <summary>Directory to walk. AuthGate(Read) enforces in-root vs prompt-or-deny.</summary>
-    [Default(".")]
-    public partial data.@this<global::app.type.item.path.@this> Path { get; init; }
+    /// <summary>Where the tests are found — each a folder to walk or a .test.goal, in order; the app's root when none is
+    /// named (<c>%!app.test.path%</c> unwritten). AuthGate(Read) enforces in-root vs prompt-or-deny.</summary>
+    public partial data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>? Path { get; init; }
 
     /// <summary>Filename pattern. Default matches PLang test convention.</summary>
     [Default("*.test.goal")]
@@ -21,8 +21,13 @@ public partial class discover : IContext
     public partial data.@this<global::app.type.item.choice.@this<global::app.type.item.path.subfolder>> Subfolder { get; init; }
 
     public async Task<data.@this<global::app.type.item.list.@this<global::app.test.@this>>> Start()
-        => Context.App.test is { } testing
-            ? data.@this<global::app.type.item.list.@this<global::app.test.@this>>.From(
-                await Path.Use(root => testing.list.Discover(root, Pattern, Subfolder, Context)))
-            : Context.Error<global::app.type.item.list.@this<global::app.test.@this>>(new NotTesting());
+    {
+        if (Context.App.test is not { } testing)
+            return Context.Error<global::app.type.item.list.@this<global::app.test.@this>>(new NotTesting());
+        var roots = (Path is null ? null : await Path.Value())
+            ?? new global::app.type.item.list.@this<global::app.type.item.path.@this>([new data.@this("", Context.App.filesystem.root, context: Context)],
+                Context.App.type.list[typeof(global::app.type.item.list.@this<global::app.type.item.path.@this>)]);
+        return data.@this<global::app.type.item.list.@this<global::app.test.@this>>.From(
+            await testing.list.Discover(roots, Pattern, Subfolder, Context));
+    }
 }

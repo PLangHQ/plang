@@ -33,8 +33,7 @@ public class DiscoverDenialPathTests
         var app = NewApp(out _);
         app.actor.list.User.Channel.Register(new CannedChannel(app.actor.list.User.Channel, "n", app.actor.list.User.Context));
         var outOfRoot = "//etc";
-        var action = new global::app.module.test.discover(app.actor.list.User.Context) { Path = app.actor.list.User.Context.Ok<global::app.type.item.path.@this>(
-                global::app.type.item.path.@this.Resolve(outOfRoot, app.actor.list.User.Context)),
+        var action = new global::app.module.test.discover(app.actor.list.User.Context) { Path = global::PLang.Tests.Paths.Of(app.actor.list.User.Context, outOfRoot),
             Pattern = new global::app.data.@this<global::app.type.item.text.@this>("Pattern", "*.test.goal", context: app.actor.list.User.Context),
             Subfolder = new global::app.data.@this<global::app.type.item.choice.@this<global::app.type.item.path.subfolder>>("Subfolder",
                 app.actor.list.User.Context.Choice(global::app.type.item.path.subfolder.skip), context: app.actor.list.User.Context)
@@ -48,8 +47,7 @@ public class DiscoverDenialPathTests
     {
         var app = NewApp(out _);
         app.actor.list.User.Channel.Register(new CannedChannel(app.actor.list.User.Channel, "n", app.actor.list.User.Context));
-        var action = new global::app.module.test.discover(app.actor.list.User.Context) { Path = app.actor.list.User.Context.Ok<global::app.type.item.path.@this>(
-                global::app.type.item.path.@this.Resolve("//../../../etc", app.actor.list.User.Context)),
+        var action = new global::app.module.test.discover(app.actor.list.User.Context) { Path = global::PLang.Tests.Paths.Of(app.actor.list.User.Context, "//../../../etc"),
             Pattern = new global::app.data.@this<global::app.type.item.text.@this>("Pattern", "*.test.goal", context: app.actor.list.User.Context),
             Subfolder = new global::app.data.@this<global::app.type.item.choice.@this<global::app.type.item.path.subfolder>>("Subfolder",
                 app.actor.list.User.Context.Choice(global::app.type.item.path.subfolder.skip), context: app.actor.list.User.Context)

@@ -541,10 +541,9 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         // an app whose build is on runs it: the PLang builder
         if (Mode.Value == global::app.Mode.Build) return await build!.Start(context);
 
-        // the goal it runs: its own testing on, the test runner, handed what it tests from the app's root (the goal named,
-        // else the path the line gave; none, its own default), its session opened first; else the .goal named, Start when
-        // none (an app made by a testing one runs its goal, testing as its maker is). Loaded through the goal collection,
-        // which registers what it loads.
+        // the goal it runs: its own testing on, the test runner (what it tests is the testing's path), its session opened
+        // first; else the .goal named, Start when none (an app made by a testing one runs its goal, testing as its maker
+        // is). Loaded through the goal collection, which registers what it loads.
         var user = actor.list.User.Context;
         var name = named?.ToString();
         var testing = test?.Enabled.Value == true;
@@ -554,19 +553,12 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         var loaded = await this.goal.Load(source);
         if (!loaded.Success) return loaded;
         var goal = ((await loaded.Value()) as Goal)!;
-        object? tested = testing ? (object?)named ?? (await user.Variable.Get("path") is { IsInitialized: true } given ? await given.Value() : null) : null;
-        IEnumerable<data.@this>? handed = tested switch
-        {
-            global::app.type.item.path.@this path => [new data.@this("path", path, context: user)],
-            { } text => [new data.@this("path", global::app.type.item.path.@this.Resolve(text.ToString()!, user), context: user)],
-            _ => null,
-        };
 
         // User code executes under the User actor's context — the app starts running through its on.start: a
         // before that fails or cancels is the answer and the goal doesn't start; every after runs on the result.
         var on = await actor.list.User.@event.On(this);
         var answer = await on.before.Start(this, user);
-        var result = answer is { Success: false } or { Handled: true } ? answer : await goal.Start(user, handed);
+        var result = answer is { Success: false } or { Handled: true } ? answer : await goal.Start(user, null);
         return await on.after.Start(this, result, user);
     }
 

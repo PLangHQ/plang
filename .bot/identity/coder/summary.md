@@ -66,6 +66,15 @@ Module settings live at `app.module.<name>.setting`. On the command line they ar
 - `actor.setting.Get(host)` takes the named T kept at an address of its own, so a base `setting` named by a dynamic owner never reaches `Address`.
 - Teaching: `os/system/type/{size,duration}/setting.notes.md` (what `standard` holds). The size and duration page goldens gain the line; the decider fixtures and module pages did not move.
 
+## Decision 112: what's tested is `app.test.path`
+- `app.test.path` is a `list<path>` on the test node (`PLang/app/test/node/this.cs`). Each element is made a path as it is written, from the app's root context, so `module/math` is `/module/math` wherever it is later read.
+- The line writes it like any path: `--test.path=module/math`, `--test.path=[…]`, or `--test={"path":[…]}`. A dict given to a member that is an object is written as its members, one path each, in `start.Write`; a setting or a dict is still written whole.
+- The goal word under `--test` writes `%!app.test.path%`. Naming both is refused (ArgumentRefused, "named twice").
+- Launch no longer reads `%path%`. A user's `path=x` is only a variable.
+- `test.discover`'s `Path` is now a `list<path>`; with none it finds from the app's root. `test.list.Discover` takes the list in order. test.goal reads `%!app.test.path%` (its .pr waits on the builder bot).
+- property.Write: a typed list member is made through its type's `Make`, not a one-argument constructor (`list<path>` has none).
+- v30 note: `actor.setting.Get(host)` asks `code[host].Setting` (the one fact), then whether that class has an address, using a class→address dictionary built with the index. `Address` uses the same dictionary.
+
 ## Open / next
 - The architect's backlog: reading back an option of a module with no setting class (`%!http.setting.timeout%`) answers null. It is older than this branch.
 - With Ingi: whether a `path=` beside a named goal is refused or loses (pinned: the goal word wins).

@@ -351,12 +351,11 @@ public sealed class @this : IDisposable
     /// names none. What a value, a type, a host or a concept answers its settings through, by its class.</summary>
     public async ValueTask<data.@this?> Get(System.Type host)
     {
-        // a class named that is kept at an address of its own; one whose settings are made per owner (a module's, an
-        // action's, a value's by its class) answers them itself
-        var @class = Classes().ContainsValue(host) ? host
-            : host.GetInterfaces().Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(global::app.type.item.setting.ISetting<>))
-                .Select(i => i.GetGenericArguments()[0]).FirstOrDefault(Classes().ContainsValue);
-        return @class == null ? null : await Get(Address(@class));
+        // the class it names (its code's fact), when that class is kept at an address of its own; one whose settings
+        // are made per owner (a module's, an action's, a value's by its class) answers them itself
+        Classes();
+        var @class = _addressed!.ContainsKey(host) ? host : _context.App.type.list.code[host].Setting;
+        return @class is not null && _addressed.TryGetValue(@class, out var address) ? await Get(address) : null;
     }
 
     /// <summary>The settings at <paramref name="address"/> as this scope sees them: the settings class kept there, as this
@@ -434,8 +433,8 @@ public sealed class @this : IDisposable
     /// mistake.</summary>
     public string Address(System.Type @class, string? option = null)
     {
-        // the index's one entry for the class (some thirty classes: a look is cheap)
-        var address = Classes().FirstOrDefault(entry => entry.Value == @class).Key
+        Classes();
+        var address = _addressed!.GetValueOrDefault(@class)
             ?? throw new InvalidOperationException($"{@class.FullName} is not a settings class");
         return option == null ? address : $"{address}.{option}";
     }
@@ -451,8 +450,14 @@ public sealed class @this : IDisposable
                 && clr != typeof(global::app.type.item.setting.@this) && !clr.IsAbstract
                 && clr.GetConstructor(new[] { typeof(global::app.type.@this) }) != null)
                 classes[type.Facts(clr).Path] = clr;
+        var addressed = new System.Collections.Generic.Dictionary<System.Type, string>();
+        foreach (var (path, clr) in classes) addressed.TryAdd(clr, path);
+        _addressed = addressed;
         return _classes = classes;
     }
+
+    // Each class kept at an address, by its class: made with the index, read whichever way is asked.
+    private System.Collections.Generic.Dictionary<System.Type, string>? _addressed;
 
     /// <summary>The settings class <paramref name="path"/> names, at its defaults (the empty lists the one apply walk
     /// gives a member left out); null when no class names it. Stores no context (Rows takes the asker's). What the

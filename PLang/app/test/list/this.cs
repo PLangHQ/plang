@@ -99,26 +99,30 @@ public sealed class @this : global::app.type.item.list.@this<global::app.test.@t
     }
 
     /// <summary>
-    /// The tests under <paramref name="root"/>: every file matching <paramref name="pattern"/> (its subfolders'
-    /// too unless <paramref name="subfolder"/> skips them), listed through the path's gate — an out-of-root root
-    /// is a prompt or a denial, never a silent empty list. A file whose built goal is fresh becomes its test as a
-    /// run takes it; one that isn't (no .pr, a stale or refused .pr) is a Stale test naming why. A pattern or
-    /// a choice that didn't resolve is its own answer.
+    /// The tests under each of <paramref name="roots"/>, in order: every file matching <paramref name="pattern"/>
+    /// (its subfolders' too unless <paramref name="subfolder"/> skips them), listed through the path's gate — an
+    /// out-of-root root is a prompt or a denial, never a silent empty list. A file whose built goal is fresh becomes
+    /// its test as a run takes it; one that isn't (no .pr, a stale or refused .pr) is a Stale test naming why. A
+    /// pattern or a choice that didn't resolve is its own answer.
     /// </summary>
-    public Task<data.@this> Discover(global::app.type.item.path.@this root,
+    public Task<data.@this> Discover(global::app.type.item.list.@this<global::app.type.item.path.@this> roots,
         data.@this<global::app.type.item.text.@this> pattern,
         data.@this<global::app.type.item.choice.@this<global::app.type.item.path.subfolder>> subfolder,
         actor.context.@this context)
         => pattern.Use(match => subfolder.Use(async under =>
         {
-            var listed = await root.List(match.ToString(), under.Value == global::app.type.item.path.subfolder.include, context);
-            if (!listed.Success) return listed;
             var files = new List<global::app.type.item.path.file.@this>();
-            if (await listed.Value() is global::app.type.item.list.@this list)
-                foreach (var row in list.Items(context))
-                    // .test.goal files resolve only under the file scheme; another scheme is skipped
-                    if (await row.Value<global::app.type.item.path.@this>() is global::app.type.item.path.file.@this file)
-                        files.Add(file);
+            foreach (var at in roots.Items(context))
+            {
+                if (await at.Value<global::app.type.item.path.@this>() is not { } root) continue;
+                var listed = await root.List(match.ToString(), under.Value == global::app.type.item.path.subfolder.include, context);
+                if (!listed.Success) return listed;
+                if (await listed.Value() is global::app.type.item.list.@this list)
+                    foreach (var row in list.Items(context))
+                        // .test.goal files resolve only under the file scheme; another scheme is skipped
+                        if (await row.Value<global::app.type.item.path.@this>() is global::app.type.item.path.file.@this file)
+                            files.Add(file);
+            }
             // each file made its test as many at once as a run runs tests (each writes nothing shared), the tests
             // kept in the listing's order
             using var gate = new SemaphoreSlim((await context.Setting.Get<global::app.test.setting.@this>()).Width);

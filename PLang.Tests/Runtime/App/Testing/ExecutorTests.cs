@@ -221,35 +221,73 @@ public class ExecutorTests
         await using var _ = engine;
     }
 
-    // In test mode the positional is what to test, wherever it stands: --test module/math and module/math --test both
-    // test module/math: the runner is handed it as its path.
+    // What the testing finds its tests in, as written: each path from the app's root.
+    private static async Task<string[]?> Tested(global::app.@this app)
+    {
+        if (app.test?.Path is not { } paths) return null;
+        var found = new List<string>();
+        foreach (var at in paths.Items(app.actor.list.System.Context))
+            {
+            // as found: where it is from the app's root
+            var path = (await at.Value<global::app.type.item.path.@this>())!;
+            found.Add("/" + System.IO.Path.GetRelativePath(app.filesystem.root.Absolute, path.Absolute).Replace('\\', '/'));
+        }
+        return found.ToArray();
+    }
+
+    // In test mode the goal word is what to test, wherever it stands — --test.path=<word> written short: --test
+    // module/math and module/math --test both test module/math.
     [Test]
-    [Arguments(new[] { "--test", "module/math" }, "module/math")]
-    [Arguments(new[] { "module/math", "--test" }, "module/math")]
-    [Arguments(new[] { "--test", "module/math/AddRoundTripDecimal.test.goal" }, "module/math/AddRoundTripDecimal.test.goal")]
-    // both: the goal word wins, handed to the runner as its path, as a goal's parameter beats a variable of its name
-    [Arguments(new[] { "--test", "path=module/list", "module/math" }, "module/math")]
-    public async Task Configure_TestWithAPositional_TestsThatPath(string[] args, string tested)
+    [Arguments(new[] { "--test", "module/math" }, "/module/math")]
+    [Arguments(new[] { "module/math", "--test" }, "/module/math")]
+    [Arguments(new[] { "--test", "module/math/AddRoundTripDecimal.test.goal" }, "/module/math/AddRoundTripDecimal.test.goal")]
+    public async Task Configure_TestWithAGoalWord_IsTheTestsPath(string[] args, string tested)
     {
         var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, args);
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
         await Assert.That(engine!.Mode.Value).IsEqualTo(global::app.Mode.Test);
-        await Assert.That(await global::PLang.Tests.Line.Goal(_tempDir, args)).IsEqualTo(tested);
+        await Assert.That(string.Join(",", await Tested(engine) ?? [])).IsEqualTo(tested);
     }
 
-    // With no goal word, path= says what is tested: the runner reads it as its %path%, its own default left unused.
+    // The line writes what's tested like any path: one (a list of one), a list, or the testing written whole.
     [Test]
-    public async Task Configure_TestWithAPathAndNoGoal_TestsThePath()
+    [Arguments(new[] { "--test.path=module/math" }, new[] { "/module/math" })]
+    [Arguments(new[] { "--test.path=[\"module/math\",\"module/list\"]" }, new[] { "/module/math", "/module/list" })]
+    [Arguments(new[] { "--test={\"path\":[\"module/math\",\"module/list\"]}" }, new[] { "/module/math", "/module/list" })]
+    public async Task Configure_TheTestPathWritten_IsWhatsTested(string[] args, string[] tested)
     {
-        var line = new[] { "--test", "path=module/list" };
-        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, line);
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, args);
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
-        await Assert.That(await global::PLang.Tests.Line.Goal(_tempDir, line)).IsNull();
-        await Assert.That((await engine!.actor.list.User.Context.Variable.GetValue("path"))?.ToString()).IsEqualTo("module/list");
+        await Assert.That(engine!.Mode.Value).IsEqualTo(global::app.Mode.Test);
+        await Assert.That(string.Join(",", await Tested(engine) ?? [])).IsEqualTo(string.Join(",", tested));
+    }
+
+    // What to test named twice — the goal word and --test.path — is refused, never one silently lost.
+    [Test]
+    public async Task Configure_TheGoalWordAndTheTestPath_IsRefused()
+    {
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--test", "module/math", "--test.path=module/list" });
+        await using var _ = engine;
+
+        await Assert.That(error).IsNotNull();
+        await Assert.That(error!.Error!.Key).IsEqualTo("ArgumentRefused");
+        await Assert.That(error.Error!.Message).Contains("named twice");
+    }
+
+    // A user's path= is only a variable: the testing names nothing, so the whole app is tested.
+    [Test]
+    public async Task Configure_TestWithAPathVariable_TestsTheWholeApp()
+    {
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--test", "path=module/list" });
+        await using var _ = engine;
+
+        await Assert.That(error).IsNull();
+        await Assert.That(engine!.test!.Path).IsNull();
+        await Assert.That((await engine.actor.list.User.Context.Variable.GetValue("path"))?.ToString()).IsEqualTo("module/list");
     }
 
     // Run mode: the positional is the goal to run, wherever it stands.
@@ -299,7 +337,8 @@ public class ExecutorTests
         await Assert.That(new[] { error.Error.Key }.Concat(error.Error.list.Select(cause => cause.Key))).Contains("UnknownSetting");
     }
 
-    // debug's options are its setting's, not its own: a dict of them written on debug is refused, naming what the line said.
+    // debug's options are its setting's, not its own: a dict written on debug is its members, so one of its setting's
+    // options is refused, naming the path it is written at.
     [Test]
     public async Task Configure_ADebugDictOfItsSettings_IsRefused()
     {
@@ -307,7 +346,7 @@ public class ExecutorTests
 
         await Assert.That(engine).IsNull();
         await error!.IsFailure();
-        await Assert.That(error.Error!.Message).Contains("--debug=");
+        await Assert.That(error.Error!.Message).Contains("--debug.goal=Start");
     }
 
     // A mode is on when the run writes its setting: --debug.setting.goal=Start alone debugs, as the bare word does.

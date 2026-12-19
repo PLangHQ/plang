@@ -64,22 +64,18 @@ public partial class start : IContext
         var system = app.actor.list.System.Context;
         var given = Setting is null ? null : await Setting.Value();
         foreach (var name in given?.KeyNames ?? [])
+            if (await Write(name, given!.Get(name, system)!) is { Success: false } line) return line;
+
+        // under --test the goal word is what to test, --test.path=<word> written short (as --debug is --debug.enabled)
+        if (Goal is not null && await Goal.Value() is { } word && word.ToString().Length > 0 && app.test is { Enabled.Value: true } testing)
         {
-            var value = given!.Get(name, system)!;
-            var path = name.StartsWith("app.", StringComparison.OrdinalIgnoreCase) ? name : "app." + name;
-            var named = await Names(path);
-            if (!named.Success) return named;
-            // a bool written on a member that is an object is whether it is on (--debug is --debug.enabled=true)
-            if (value.Peek() is global::app.type.item.@bool.@this && named.Peek() is global::app.type.@this type
-                && !typeof(global::app.type.item.@bool.@this).IsAssignableFrom(type.ClrType))
-                path += ".enabled";
-            var parser = new global::app.type.item.variable.parser.@this($"%!{path}%", app.type.list);
-            if (parser.Whole is not { } variable) return system.Error(parser.Error[0]);
-            var set = await variable.Set(value, system);
-            // a write the path refuses is the line's refusal: it names what the line said, the path's reason its cause
-            if (!set.Success)
+            if (testing.Path is not null)
                 return system.Error(new global::app.error.@this(
-                    $"'--{name}={value.Peek()}' can't be written: {set.Error!.Message}", "ArgumentRefused", 400) { list = [set.Error!] });
+                    $"what to test is named twice: '{word}' and '--test.path'. Name it once.", "ArgumentRefused", 400));
+            var written = await new global::app.type.item.variable.parser.@this("%!app.test.path%", app.type.list).Whole!.Set(word, system);
+            if (!written.Success)
+                return system.Error(new global::app.error.@this(
+                    $"'--test {word}' can't be tested: {written.Error!.Message}", "ArgumentRefused", 400) { list = [written.Error!] });
         }
 
         var user = app.actor.list.User.Context;
@@ -88,6 +84,35 @@ public partial class start : IContext
 
         if (app.debug is { Enabled.Value: true } debug && await debug.Grep(system) is { Success: false } refused) return refused;
         return system.Ok();
+
+        // One path the line gives, written on the app through the set door. A bool on a member that is an object is
+        // whether it is on (--debug is --debug.enabled=true); a dict on one is its members, each written as its own path
+        // (--test={"path":…} is --test.path=…) — a setting, a dict, takes it whole.
+        async Task<data.@this> Write(string name, data.@this value)
+        {
+            var path = name.StartsWith("app.", StringComparison.OrdinalIgnoreCase) ? name : "app." + name;
+            var named = await Names(path);
+            if (!named.Success) return named;
+            var type = named.Peek() as global::app.type.@this;
+            if (value.Peek() is global::app.type.item.dict.@this members && type?.ClrType is { } clr
+                && !typeof(global::app.type.item.dict.@this).IsAssignableFrom(clr)
+                && !typeof(global::app.type.item.setting.@this).IsAssignableFrom(clr))
+            {
+                foreach (var key in members.KeyNames)
+                    if (await Write($"{name}.{key}", members.Get(key, system)!) is { Success: false } member) return member;
+                return system.Ok();
+            }
+            if (value.Peek() is global::app.type.item.@bool.@this && type is not null
+                && !typeof(global::app.type.item.@bool.@this).IsAssignableFrom(type.ClrType))
+                path += ".enabled";
+            var parser = new global::app.type.item.variable.parser.@this($"%!{path}%", app.type.list);
+            if (parser.Whole is not { } variable) return system.Error(parser.Error[0]);
+            var set = await variable.Set(value, system);
+            // a write the path refuses is the line's refusal: it names what the line said, the path's reason its cause
+            return set.Success ? system.Ok()
+                : system.Error(new global::app.error.@this(
+                    $"'--{name}={value.Peek()}' can't be written: {set.Error!.Message}", "ArgumentRefused", 400) { list = [set.Error!] });
+        }
 
         // What path names, read step by step from the app: the line configures what exists, so a name that holds nothing,
         // that its owner doesn't list, on an owner a write would add it to (a property owner, the app) is refused — a `set`

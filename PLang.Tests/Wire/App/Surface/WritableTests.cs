@@ -30,6 +30,7 @@ public class WritableTests
         "app.module.terminal.type.process.this.Id",
         "app.module.terminal.type.process.this.Program",
         "app.test.node.this.Enabled",
+        "app.test.node.this.Path",
         "app.this.build",
         "app.this.debug",
         "app.this.test",

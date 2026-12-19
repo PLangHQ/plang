@@ -18,6 +18,22 @@ public sealed class @this : global::app.type.node.current.@this<global::app.test
     /// (<c>--test.enabled=false</c>).</summary>
     [global::app.LlmBuilder, global::app.Out] public global::app.type.item.@bool.@this Enabled { get; set; } = true;
 
+    /// <summary>Where its tests are found — <c>%!app.test.path%</c>, each a folder or a <c>.test.goal</c>, found in
+    /// order (<c>--test.path=["module/math","module/list"]</c>; the goal word under <c>--test</c> writes it). Null when
+    /// none is named: the runner finds them from the app's root. Each is made a path as it is written, from the app's
+    /// root (<c>module/math</c> is <c>/module/math</c>), never from where a later reader stands.</summary>
+    [global::app.LlmBuilder, global::app.Out]
+    public global::app.type.item.list.@this<global::app.type.item.path.@this>? Path
+    {
+        get => _path;
+        set
+        {
+            var root = _app.actor.list.System.Context;
+            _path = value is null ? null : new(value.Items(root).ToList(), value.Type);
+        }
+    }
+    private global::app.type.item.list.@this<global::app.type.item.path.@this>? _path;
+
     /// <summary>A new testing for another holder: what one holds (its tests, its report) is its own app's alone.</summary>
     public override global::app.type.item.@this Copy() => new @this(_app);
 
