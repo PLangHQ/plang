@@ -19,3 +19,7 @@ Refusal "X is in the step but not in your answer: copy it exactly" is on both si
 The retry often fixes it: the second answer is `goal.call(Name="/module/loop/foreach/LoopItemEndsWithTheLoop")` (capture line 5722 of dbg.err), which holds the path. A step still broken after the retry is the refusal.
 
 No .goal rephrased. Next (if the architect wants it): a teaching line in os/system/modules/goal/call.notes.md, measured, under the teaching-edit rule.
+
+## Teaching line in goal/call.notes.md — measured, no gain, not shipped
+Added to call.notes.md: "the token after `call` is the goal's name whatever its folders are called" (placeholders `/a/loop/foreach/X`). plan/app-systems/start.goal, 3 runs: before (e3de1233f) 5, 3, 2 = 10 refused steps; after 2, 4, 4 = 10. No change, so reverted; no fixture moved, nothing re-pinned.
+Why it can't help: call.notes.md goes to the writer for the actions the decider listed, but the starting line is already `loop.foreach(Collection)` from the decider's stage 1 (module choice by path words). The writer's first answer follows its starting line; only the retry corrects it. The fix is in what the decider reads (goal.call description / the module question), or in core (a `call` step's path is never read for a module).
