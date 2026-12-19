@@ -359,6 +359,10 @@ public class PermissionCheckTests
 
         // past the window, whatever the load the give, keep and first check ran under
         while (DateTimeOffset.UtcNow <= given.Signature.Expires!.Value) await Task.Delay(200);
+        // the one answer is verify's: the row as given, never through the store, is refused as expired
+        var verified = await new global::app.goal.step.action.composed.@this(
+            new global::app.module.signing.verify(context) { Data = given }, context).Start(context);
+        await Assert.That(verified.Error?.Key).IsEqualTo("Expired");
         await Assert.That((await Checked(app, Place(app, outside), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
     }
 

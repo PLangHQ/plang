@@ -42,15 +42,14 @@ public sealed class Default : IPermission
             var giver = (global::app.module.identity.Identity)(await theirs.Value())!;
             foreach (var row in (global::app.data.@this[])[exact, .. (await globs.Value())!.Items(context)])
             {
-                // a row counts by its own signature, verified before its signer is trusted: one carried inside another's
-                // signed value (a snapshot's) has none of its own, and counts for nothing
+                // a row counts by its own signature, verified (its expiry with it) before its signer is trusted: one
+                // carried inside another's signed value (a snapshot's) has none of its own, and counts for nothing
                 if (row.Signature is not { } signature) continue;
                 var verified = await new global::app.goal.step.action.composed.@this(
                     new global::app.module.signing.verify(context) { Data = row }, context).Start(context);
                 if (!verified.Success || await row.Value() is not global::app.type.item.path.@this given) continue;
                 if (Permission.Create(await row.Properties.Value("permission"), null, row) is not { } permission) continue;
                 if (given.Covers(place) && await permission.Allows(identity, asked.Value, context)
-                    && !(await signature.Expired(context)).Value
                     && await giver.Compare(signature.Identity, context) == global::app.data.Comparison.Equal)
                     return context.Ok();
             }

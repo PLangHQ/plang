@@ -70,11 +70,8 @@ public sealed class Properties : IEnumerable<KeyValuePair<string, object?>>
                 var probe = reader;
                 if (probe.NextName(out var first) && first == global::app.data.@this.WireSchema)
                 {
-                    // held as the Data it was written as: its value materializes on its first read (Value). A signed
-                    // one keeps its signature, never verified here: reading decides no trust, so nothing counts it
-                    // until it verifies, when asked
-                    props._items[key] = global::app.data.schema.@this.Instance.Reader(probe.String())
-                        .Read(ref reader, ctx with { Verify = true, DeferVerify = true });
+                    // held as the Data it was written as: its value materializes on its first read (Value)
+                    props._items[key] = global::app.data.schema.@this.Instance.Reader(probe.String()).Read(ref reader, ctx);
                     continue;
                 }
             }
