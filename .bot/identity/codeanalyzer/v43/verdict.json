@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "2fe5b672f: no security hole (nothing trusts a property layer unasked; one writer door), but two deletion-test findings: Checks Expired clause and Properties.Reads ctx-with are each unpinned (mutation: no test fails)" }
