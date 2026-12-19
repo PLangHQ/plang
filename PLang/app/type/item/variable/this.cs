@@ -183,9 +183,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         => Code.Replace(expected, value, context);
 
     /// <summary>What the variable holds, through that value's own door (a container deep-renders, a
-    /// template renders, a scalar answers itself). Loud: a variable that holds nothing throws — a
-    /// referenced value that isn't there is a bug at the reference. Boolean questions (conditions)
-    /// tolerate absence through their own path (condition.code.Default), never here. A chain of
+    /// template renders, a scalar answers itself) — the one read a value holding just this variable (a text, a
+    /// source) answers with. The asker's answer: a variable that holds nothing is VariableNotFound, a read that
+    /// answered an error is that error, each on <paramref name="data"/> with nothing held — never a success holding
+    /// nothing. Boolean questions (conditions) tolerate absence through their own path. A chain of
     /// references deeper than the memory allows is a cycle: the crash net for this door. Unreachable today —
     /// a set stores what a reference names, never the reference (data.Settle), so no stored chain exists — kept
     /// so a future binding that stores a reference fails as a plang error instead of overflowing the stack.</summary>
@@ -200,15 +201,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         try
         {
             var resolved = await Start(data.Context);
-            if (!resolved.IsInitialized)
-                throw new global::app.error.VariableNotFoundException(Name);
-            // a read that answered an error is the asker's answer, whole — never a success holding nothing
-            if (!resolved.Success)
-            {
-                data.Fail(resolved.Error!);
-                return data.Empty;
-            }
-            return await resolved.Value();
+            if (resolved.IsInitialized && resolved.Success) return await resolved.Value();
+            data.Fail(resolved.IsInitialized ? resolved.Error! : new global::app.error.VariableNotFoundException(Name).Error);
+            return data.Empty;
         }
         finally { resolving.Value--; }
     }

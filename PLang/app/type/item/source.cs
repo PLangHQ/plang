@@ -167,26 +167,7 @@ public class source : @this
         // never parse the name through the declared type's reader (a `list` reader on the string
         // "%!data%" has nothing to read). Same resolve door as text's full-match / variable.@this;
         // the declared {type,kind} was only the pre-resolution label. IsVariable decided at birth.
-        if (IsVariable)
-        {
-            var resolved = await Get(asking);
-            // Get returns a NotFound Data (IsInitialized == false) on a miss, never null for a
-            // reference. A variable set to null IS initialized, so it resolves (to null); only a
-            // genuinely-absent name fails here.
-            if (resolved is null || !resolved.IsInitialized)
-            {
-                data.Fail(new global::app.error.@this(
-                    $"{_value} is not set — nothing to answer for it.", "VariableNotFound", 404));
-                return data.Empty;
-            }
-            // a read that answered an error is the asker's answer, whole — never a success holding nothing
-            if (!resolved.Success)
-            {
-                data.Fail(resolved.Error!);
-                return data.Empty;
-            }
-            return await resolved.Value();
-        }
+        if (IsVariable) return await _variable[0].Value(data);
 
         try
         {

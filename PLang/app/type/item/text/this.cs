@@ -136,24 +136,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         if (Type.Template == null) return this;
         var context = data.Context;
         if (context?.Variable == null) return this;
-        if (IsVariable)
-        {
-            var resolved = await _variable[0].Start(context);
-            if (!resolved.IsInitialized)
-            {
-                data.Fail(new global::app.error.@this(
-                    $"%{_variable[0].Name}% is not set — nothing to answer for {_value}.",
-                    "VariableNotFound", 404));
-                return data.Empty;
-            }
-            // a read that answered an error is the asker's answer, whole — never a success holding nothing
-            if (!resolved.Success)
-            {
-                data.Fail(resolved.Error!);
-                return data.Empty;
-            }
-            return await resolved.Value();
-        }
+        if (IsVariable) return await _variable[0].Value(data);
         return new @this(await Rendered(context), Type.Family);
     }
 

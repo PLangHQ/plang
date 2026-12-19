@@ -307,8 +307,10 @@ public class ExecutorTests
 
         await Assert.That(error).IsNull();
         var user = engine!.actor.list.User.Context;
-        await Assert.ThrowsAsync<global::app.error.VariableNotFoundException>(async () => await Started(engine, new global::app.data.@this("tests",
-            new global::app.type.item.variable.parser.@this("%nothing%", engine.type.list).Whole!, context: user)));
+        var started = await Started(engine, new global::app.data.@this("tests",
+            new global::app.type.item.variable.parser.@this("%nothing%", engine.type.list).Whole!, context: user));
+        await started.IsFailure();
+        await Assert.That(started.Error!.Key).IsEqualTo("VariableNotFound");
     }
 
     // A test run runs no goal: a word under --test is refused, naming the write that says what's tested.
