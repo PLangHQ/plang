@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "c94800c36: order and refusals preserved; but this kernel (WSL2) has no Landlock: 9 PermissionTests skipped; the only unguarded gate pin (AFolderTheAppMayNotGrant) passes on PermissionNotEnforced; Sandbox lifecycle better born from the step" }
