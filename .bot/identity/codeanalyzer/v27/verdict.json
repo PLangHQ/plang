@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "b2588ee0a: one door, golden/fixtures match, node shape ok; but --test path=Y is silently dropped when a goal is named, item.Set special-cases the literal key \"setting\", terminal/program applies --channel.setting itself beside start.Apply, setting.Set not all-or-none" }
