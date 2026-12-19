@@ -13,3 +13,11 @@
 ```
 - Any setting from the command line: `--<path>=<value>`, `app.` optional: a path on the app, written as a `set` step writes it (`- set %!app.<path>% = <value>`). `--channel.setting.format=plang`, `--build.setting.cache=skip`, `--test.setting.parallel=1`; a module's setting goes through the registry: `--module.llm.setting.cache=skip`. A bare `--x` on an object is `--x.enabled=true` (`--debug`, `--build`, `--test`); a made debug or build is enabled by default, so `--debug.setting.goal=Start` alone debugs. A path no setting takes is refused.
 ```
+
+## architect — v113 — 2026-12-19
+**Target:** /CLAUDE.md (Running plang Tests)
+**Why:** Decision 113: what's tested is handed to the test list (`app.test.list`), and the line's words map to the app tree only, so `plang --test module/math` (a goal word under `--test`) is refused. Bots run a folder's tests often; the old form would fail.
+**Proposed change:** after the `cd test && ../PlangConsole/bin/Debug/net10.0/plang --test` block, add:
+```
+  To run some of them, hand the test list where they are: `--test.list=module/math`, or several, `'--test.list=["module/math","module/list"]'` (the same write as `--test={"list":[…]}`). A goal word under `--test` is refused.
+```
