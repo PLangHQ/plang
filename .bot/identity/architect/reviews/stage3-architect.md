@@ -19,3 +19,7 @@ Still open: the rest of the argument reader (with Ingi: the action's birth, or a
 Tools/Bench didn't build after 50 (the sweep doesn't build it); the coder ported `born/this.cs` to the one birth (94d064233) and built every project outside the sweep. A B A B, load 2.5–3.1: sub birth 54 → 51 KB, times inside A's spread; root birth up to +20 KB (band ±25); requests and held memory equal. The path made at a sub app's birth doesn't show. No finding.
 
 Stage 3 is done but for Ingi's answer on the rest of the argument reader (the action's birth, or a `line` value).
+
+## 107/108 so far (v20–v26) and the bench at cbdd802ef
+
+Reviews v20–v26 passed with notes, each fixed: the rename, the write-through make (piece 1), `line`, the module write-in to its own layer, the module `Set` owner check, the layer's read-through (module, property and type layers had resolved their under at birth; now by name at each ask), debug made lazy (wide handlers reading the setting at each event; the User's events take it in; the provider asks it; debug times what it shows). Bench A = 8076090c8, B = cbdd802ef: inside every band; bytes are the sound part (load rose to 6.5–9.9 in round two): root birth +9 to +21 KB (the per-module property closure, now made only for a layer), sub request +5 KB. 109 (on is `enabled`, every setting address a path, `--module.<name>.setting…`) and 110 (`app.test` null until set) are with the coder.
