@@ -201,10 +201,10 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
         global::app.actor.context.@this context)
     {
         var member = isIndex ? null : Listed(key, context);
-        // its settings — a member of a setting's type, or a key its type doesn't list that its read answers with a
-        // setting — written whole: each option through the setting's own write, the owner unchanged
-        if (!isIndex && (member is null || typeof(setting.@this).IsAssignableFrom(member.Type.ClrType))
-            && (await Get(new global::app.data.@this(key, this, context: context), key)).Peek() is setting.@this settings)
+        // a member of a setting's type (its settings) is written whole: each option through the setting's own write, the
+        // owner unchanged
+        if (member is not null && typeof(setting.@this).IsAssignableFrom(member.Type.ClrType)
+            && (await member.Read(this, new global::app.data.@this(key, this, context: context))).Peek() is setting.@this settings)
             return await settings.Set(value, context) is { Success: false } refused ? refused : context.Ok(this);
         if (member is not null) return await member.Write(this, value, context);
         if (!isIndex && this is property.IOwner owner)
@@ -270,6 +270,11 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// null when it names none. An owner whose settings are not one class (a module, an action) answers its own.</summary>
     protected virtual async System.Threading.Tasks.ValueTask<global::app.data.@this?> Setting(global::app.data.@this parent)
         => await parent.Context.Setting.Get(GetType());
+
+    /// <summary>The member <c>setting</c> the type list lists on an owner that has settings: what
+    /// <see cref="Setting(global::app.data.@this)"/> answers for the asker.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.data.@this?> Settings(global::app.actor.context.@this context)
+        => await Setting(new global::app.data.@this("setting", this, context: context));
 
     /// <summary>The child at <paramref name="key"/>, where <paramref name="isIndex"/> tells a position
     /// (<c>[0]</c>) from a member (<c>.name</c>) — the read twin of <see cref="Set"/>. A value that

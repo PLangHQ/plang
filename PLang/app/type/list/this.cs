@@ -385,6 +385,11 @@ public sealed partial class @this
             list.Add(Property(prop.Name, prop.PropertyType, owner: owner, member: prop));
         }
         while (methods.TryDequeue(out var m)) list.Add(Method(m));
+        // its settings, when it has them: a member like any other, of its settings' class, read through the owner
+        if (code[@class].Setting is { } settings)
+            list.Add(Property("setting", settings, owner: owner,
+                member: typeof(global::app.type.item.@this).GetMethod(nameof(global::app.type.item.@this.Settings),
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)));
         return list;
 
         // A method as the catalog lists it: what it answers (an asynchronous one, what its task completes with), and —

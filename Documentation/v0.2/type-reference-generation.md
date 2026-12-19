@@ -280,6 +280,11 @@ A size read from text keeps the standard its suffix names — `95.4 MiB` is IEC,
 ## Comparing and testing
 
 A size compares and sorts by its exact bytes, whatever unit each was written in, so `100 MB` and `95.4 MiB` order correctly against each other. A size of zero bytes is falsy, so `if %size%` asks "is there anything".
+
+## setting
+
+
+**Returns:** a `app.type.item.size.setting`.
 ```
 
 ## Golden output — dict
@@ -571,6 +576,11 @@ The whole span measured in milliseconds.
 `%elapsed.milliseconds%`
 
 **Returns:** a number.
+
+## setting
+
+
+**Returns:** a `app.type.item.duration.setting`.
 ```
 
 ## Golden output — path

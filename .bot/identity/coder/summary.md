@@ -55,8 +55,15 @@ Module settings live at `app.module.<name>.setting`. On the command line they ar
 - **5:** `Mode`'s doc says which question each asker means. **6:** `Holds` became `Names`, and it returns the path's member type or the refusal.
 - The MissingDeciderKey hint and the decider docs name `%!app.module.llm.decider.setting.key%`. A write through `%!llm…%` lands at `app.module.<name>.setting` (pinned).
 
+## codeanalyzer v28 (third commit)
+- `start.Names` answers a `data`: the member's type, or the refusal.
+- `setting` is a listed member of every owner that has settings. The type list's `Code.Setting` fact names the class: `ISetting<T>`'s T, else `setting` for an owner that answers its own (a module, an action). `item.Settings(context)` reads it. `item.Set` asks the listed member's type, with no read per unlisted write. The test node names `ISetting<test.setting>`; `IConcept`, its fact and the node's `"setting"` branch are gone.
+- What moved: the surface golden (`.setting` on 11 types, `IConcept<T>` removed), and the size and duration page goldens in `Documentation/v0.2/type-reference-generation.md` (a `## setting` member).
+- Launch hands what's tested whole: a path as it is, a text resolved once from the root context.
+
 ## Open / next
-- Reading back an option of a module with no setting class (`%!http.setting.timeout%`) answers null by both names. The value is kept at its one address, and the action reads it there.
+- The architect's backlog: reading back an option of a module with no setting class (`%!http.setting.timeout%`) answers null. It is older than this branch.
+- With Ingi: whether a `path=` beside a named goal is refused or loses (pinned: the goal word wins).
 - `doc/settings.md` still shows `--llm.setting.cache`, and its examples need re-running.
 
 ## Code example

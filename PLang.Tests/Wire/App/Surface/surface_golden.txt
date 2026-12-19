@@ -2550,8 +2550,6 @@ class app.type.item.serializer.Reader : app.type.reader.ITypeReader
 class app.type.item.serializer.json
   ctor(app.actor.context.this context)
 
-interface app.type.item.setting.IConcept<T>
-
 interface app.type.item.setting.ISetting<T>
 
 class app.type.item.setting.OwnAttribute : System.Attribute
@@ -3412,6 +3410,7 @@ type action
   .note : app.type.item.note
   .examples : file
   .guide : file
+  .setting : setting
 
 type actor
   .property : app.type.item.property.list
@@ -3445,6 +3444,7 @@ type app
   .type : app.type.node.root
   .parent : app.parent
   .actor : node
+  .setting : app.setting
 
 type app.actor.context.trace
   .id : text
@@ -3557,6 +3557,7 @@ type app.call.step
   .depth : number
 
 type app.channel.list
+  .setting : app.channel.setting
 
 type app.channel.setting
 
@@ -3579,6 +3580,7 @@ type app.event.inherited
 type app.event.list
   .current : item
   .list : list<event>
+  .setting : app.event.setting
 
 type app.event.setting
 
@@ -3604,11 +3606,13 @@ type app.module.browser.type.cdp.session
 
 type app.module.build
   .enabled : bool
+  .setting : app.module.build.setting
 
 type app.module.build.setting
 
 type app.module.debug
   .enabled : bool
+  .setting : app.module.debug.setting
 
 type app.module.debug.setting
 
@@ -3659,6 +3663,7 @@ type app.task.list
 
 type app.test.node
   .enabled : bool
+  .setting : app.test.setting
 
 type app.test.setting
 
@@ -3717,6 +3722,7 @@ type choice
 type clipboard
 
 type clr
+  .setting : setting
 
 type code
 
@@ -3764,6 +3770,7 @@ type duration
   .minutes : number
   .seconds : number
   .milliseconds : number
+  .setting : app.type.item.duration.setting
 
 type element
   .selector : text
@@ -3862,6 +3869,7 @@ type module
   .description : file
   .notes : file
   .guide : file
+  .setting : setting
 
 type node
 
@@ -3922,6 +3930,7 @@ type signature
   .expired : bool
 
 type size
+  .setting : app.type.item.size.setting
 
 type snapshot
 

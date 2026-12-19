@@ -554,10 +554,13 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         var loaded = await this.goal.Load(source);
         if (!loaded.Success) return loaded;
         var goal = ((await loaded.Value()) as Goal)!;
-        var tested = name ?? (testing && await user.Variable.Get("path") is { IsInitialized: true } given ? (await given.Value())?.ToString() : null);
-        IEnumerable<data.@this>? handed = testing && tested != null
-            ? [new data.@this("path", global::app.type.item.path.@this.Resolve("/" + tested.TrimStart('/', '\\'), user), context: user)]
-            : null;
+        object? tested = testing ? (object?)named ?? (await user.Variable.Get("path") is { IsInitialized: true } given ? await given.Value() : null) : null;
+        IEnumerable<data.@this>? handed = tested switch
+        {
+            global::app.type.item.path.@this path => [new data.@this("path", path, context: user)],
+            { } text => [new data.@this("path", global::app.type.item.path.@this.Resolve(text.ToString()!, user), context: user)],
+            _ => null,
+        };
 
         // User code executes under the User actor's context — the app starts running through its on.start: a
         // before that fails or cancels is the answer and the goal doesn't start; every after runs on the result.

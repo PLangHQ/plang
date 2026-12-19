@@ -67,10 +67,10 @@ public partial class start : IContext
         {
             var value = given!.Get(name, system)!;
             var path = name.StartsWith("app.", StringComparison.OrdinalIgnoreCase) ? name : "app." + name;
-            var (unknown, type) = await Names(path);
-            if (unknown is not null) return system.Error(unknown);
+            var named = await Names(path);
+            if (!named.Success) return named;
             // a bool written on a member that is an object is whether it is on (--debug is --debug.enabled=true)
-            if (value.Peek() is global::app.type.item.@bool.@this && type is not null
+            if (value.Peek() is global::app.type.item.@bool.@this && named.Peek() is global::app.type.@this type
                 && !typeof(global::app.type.item.@bool.@this).IsAssignableFrom(type.ClrType))
                 path += ".enabled";
             var parser = new global::app.type.item.variable.parser.@this($"%!{path}%", app.type.list);
@@ -92,8 +92,9 @@ public partial class start : IContext
         // What path names, read step by step from the app: the line configures what exists, so a name that holds nothing,
         // that its owner doesn't list, on an owner a write would add it to (a property owner, the app) is refused — a `set`
         // step's add is not the line's. Past a name that holds nothing (a member a write makes, a setting's option) the
-        // write's own door answers. Else the type of the member the path ends on, as its owner lists it.
-        async Task<(global::app.error.@this? Unknown, global::app.type.@this? Type)> Names(string path)
+        // write's own door answers. Else the type of the member the path ends on, as its owner lists it (nothing when it
+        // lists none).
+        async Task<data.@this> Names(string path)
         {
             var names = path.Split('.');
             global::app.type.item.@this owner = app;
@@ -101,7 +102,7 @@ public partial class start : IContext
             {
                 var listed = app.type.list.Member(owner.GetType())
                     .FirstOrDefault(member => string.Equals(member.Name, names[at], StringComparison.OrdinalIgnoreCase));
-                if (at == names.Length - 1 && listed is not null) return (null, listed.Type);
+                if (at == names.Length - 1 && listed is not null) return system.Ok(listed.Type);
                 var read = new global::app.type.item.variable.parser.@this($"%!{string.Join('.', names[..(at + 1)])}%", app.type.list);
                 if (read.Whole is { } variable && await variable.Start(system) is { Success: true } held
                     && held.Peek() is global::app.type.item.@this { IsNull: false } item)
@@ -110,12 +111,12 @@ public partial class start : IContext
                     continue;
                 }
                 if (listed is null && owner is global::app.type.item.property.IOwner)
-                    return (new global::app.error.@this(
+                    return system.Error(new global::app.error.@this(
                         $"'--{string.Join('.', names[1..])}' names nothing on the app: '{names[at]}' is no member of {owner.Type.Name}. The command line sets what exists.",
-                        "UnknownSetting", 400), null);
-                return (null, null);
+                        "UnknownSetting", 400));
+                return system.Ok();
             }
-            return (null, null);
+            return system.Ok();
         }
     }
 

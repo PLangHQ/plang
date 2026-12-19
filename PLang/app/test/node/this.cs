@@ -5,7 +5,8 @@ namespace app.test.node;
 /// <c>--test.setting.format=junit</c>), never by a read, and then on. Its tests (<c>%!app.test.list%</c>), the one
 /// running (<c>%!app.test.current%</c>) and its setting (<c>%!app.test.setting%</c>) are reached through it.
 /// </summary>
-public sealed class @this : global::app.type.node.current.@this<global::app.test.@this, global::app.test.list.@this>
+public sealed class @this : global::app.type.node.current.@this<global::app.test.@this, global::app.test.list.@this>,
+    global::app.type.item.setting.ISetting<global::app.test.setting.@this>
 {
     /// <summary>The testing of the asker's app, made by a write on it (the type's empty value: its type, its
     /// asker).</summary>

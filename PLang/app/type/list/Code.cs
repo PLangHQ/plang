@@ -55,16 +55,19 @@ public sealed partial class @this
         private System.Type? _setting;
         private bool _settingRead;
 
-        /// <summary>The class of the concept's own settings, when the class names one (<c>IConcept&lt;test.setting&gt;</c>);
-        /// null when it names none. Worked out the first time it is asked, once per code.</summary>
+        /// <summary>The class of this class's settings: the one it names (<c>goal.list : ISetting&lt;goal.list.setting&gt;</c>),
+        /// else a setting, when it answers its settings itself (a module's, an action's); null when it has none. Worked
+        /// out the first time it is asked, once per code.</summary>
         internal System.Type? Setting
         {
             get
             {
                 if (System.Threading.Volatile.Read(ref _settingRead)) return _setting;
+                var answers = _clr.GetMethod("Setting", BindingFlags.NonPublic | BindingFlags.Instance, null, [typeof(global::app.data.@this)], null)
+                    ?.DeclaringType is { } declaring && declaring != typeof(global::app.type.item.@this);
                 _setting = _clr.GetInterfaces()
-                    .FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(global::app.type.item.setting.IConcept<>))
-                    ?.GetGenericArguments()[0];
+                    .FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(global::app.type.item.setting.ISetting<>))
+                    ?.GetGenericArguments()[0] ?? (answers ? typeof(global::app.type.item.setting.@this) : null);
                 System.Threading.Volatile.Write(ref _settingRead, true);
                 return _setting;
             }
