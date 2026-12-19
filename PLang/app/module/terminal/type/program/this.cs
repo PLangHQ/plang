@@ -43,10 +43,7 @@ public sealed partial class @this(IProgram asked)
     {
         var context = asked.Context;
         // the folders the step gives the program, each verb its own list: any named holds the program, none runs it free
-        var fence = new Sandbox(context);
-        if (await fence.Take(Verb.read, asked.Read) is { Success: false } read) return read;
-        if (await fence.Take(Verb.write, asked.Write) is { Success: false } write) return write;
-        if (await fence.Take(Verb.delete, asked.Delete) is { Success: false } delete) return delete;
+        var fence = new Sandbox(asked);
         if (await Locate(sandbox: fence.Held) is { } failed) return failed;
         // a start trusted by its origin runs by the terminal's defaults, none of the actor's settings
         Setting = Trusted ? new(context.App.type.list[typeof(setting.@this)]) : await context.Setting.Get<setting.@this>();

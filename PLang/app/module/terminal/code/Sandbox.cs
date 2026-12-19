@@ -51,7 +51,8 @@ internal sealed class Sandbox
         public ulong Rights => Verbs.Aggregate(0UL, (rights, verb) => rights | Landlock.Rights(verb));
     }
 
-    private readonly actor.context.@this _context;
+    private readonly global::app.module.terminal.type.program.IProgram _asked;
+    private actor.context.@this _context => _asked.Context;
     // each folder named, once, whatever verbs name it
     private readonly Dictionary<string, Rule> _rules = new();
 
@@ -59,26 +60,32 @@ internal sealed class Sandbox
     /// (<see cref="Hold"/>).</summary>
     private string _program = "";
 
-    /// <summary>A hold for a program a step starts in <paramref name="context"/>, naming no folders yet.</summary>
-    internal Sandbox(actor.context.@this context) => _context = context;
+    /// <summary>The hold the step <paramref name="asked"/> names: its folders for each verb (<c>Read</c>, <c>Write</c>,
+    /// <c>Delete</c>), read when it holds the program.</summary>
+    internal Sandbox(global::app.module.terminal.type.program.IProgram asked)
+    {
+        _asked = asked;
+        Held = Named(asked.Read) || Named(asked.Write) || Named(asked.Delete);
+    }
+
+    // a list the step names, as written before it is read (a %ref% names folders even when it holds none); one left out
+    // is its fallback, nothing
+    private static bool Named(data.@this? paths) => paths?.Peek() is { } item and not global::app.type.item.@null.@this;
 
     /// <summary>Whether the step names any folder list — even an empty one: then the program is held, never free.</summary>
-    internal bool Held { get; private set; }
+    internal bool Held { get; }
 
-    /// <summary>Takes the folders the step gives the program for <paramref name="verb"/>: each named exactly, the place
-    /// itself. A list left out takes nothing; one named but holding none, a folder that is no path, a glob or a place
-    /// reached through a link is refused (PermissionInvalid) — a step that fences a program never runs it free.</summary>
-    internal async Task<data.@this> Take(Verb verb, data.@this<global::app.type.item.list.@this<PathItem>>? paths)
+    // Takes the folders the step gives the program for verb: each named exactly, the place itself. A list left out takes
+    // nothing; one named but holding none, a folder that is no path, a glob or a place reached through a link is refused
+    // (PermissionInvalid) — a step that fences a program never runs it free.
+    private async Task<data.@this> Take(Verb verb, data.@this<global::app.type.item.list.@this<PathItem>>? paths)
     {
-        if (paths == null) return _context.Ok();
-        // what the step wrote, before it is read: a %ref% names folders even when it holds none
-        var named = paths.Peek() is { } item and not global::app.type.item.@null.@this ? item : null;
+        if (!Named(paths)) return _context.Ok();
+        var named = paths!.Peek();
         var given = await paths.Value();
         if (!paths.Success || paths.Error != null) return paths.Error != null ? _context.Error(paths.Error) : paths;
         if (given == null)
-            return named == null ? _context.Ok()
-                : Invalid($"The step gives the program {verb} on {named}, which holds none — name no folders to run it free.");
-        Held = true;
+            return Invalid($"The step gives the program {verb} on {named}, which holds none — name no folders to run it free.");
         foreach (var row in given.Rows(_context))
         {
             // a folder read as empty names nothing to hold (an empty path would be the app's root)
@@ -99,11 +106,16 @@ internal sealed class Sandbox
         return _context.Ok();
     }
 
-    /// <summary>Holds <paramref name="program"/> to the folders taken: ok when the kernel can hold it and each verb on
-    /// each folder is one its gate lets the caller use; else why not. A kernel that can't hold a program refuses before
-    /// any folder is put to its gate.</summary>
+    /// <summary>Holds <paramref name="program"/> to the folders the step names: ok when each is good, the kernel can hold
+    /// it, and each verb on each folder is one its gate lets the caller use; else why not. A folder that is no good is
+    /// refused first, whatever the kernel can do; a kernel that can't hold a program refuses before any folder is put to
+    /// its gate, so no one is asked for a program that can't be held.</summary>
     internal async Task<data.@this> Hold(FilePath program)
     {
+        // each verb's list, its own
+        if (await Take(Verb.read, _asked.Read) is { Success: false } read) return read;
+        if (await Take(Verb.write, _asked.Write) is { Success: false } write) return write;
+        if (await Take(Verb.delete, _asked.Delete) is { Success: false } delete) return delete;
         if (Unavailable() is { } why) return _context.Error(new global::app.error.ActionError(why, "PermissionNotEnforced", 501));
         foreach (var rule in _rules.Values)
             foreach (var verb in rule.Verbs)

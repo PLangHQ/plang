@@ -140,9 +140,11 @@ public class PermissionTests : IDisposable
         File.WriteAllText(Path.Combine(_outside, "after.txt"), "x");
     }
 
-    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    [Test]
     public async Task AFolderTheAppMayNotGrant_IsRefused_AndTheProgramNeverStarts()
     {
+        // the gate is asked only where the kernel can hold the program: no one is asked for one that can't be held
+        Kernel();
         // the program lives in the app (no execute question), so the one question is the folder's — answered no
         var sh = Path.Combine(_root, "sh");
         File.Copy("/bin/sh", sh);
@@ -151,7 +153,19 @@ public class PermissionTests : IDisposable
             Fence(Write("/granted", "//" + _outside.TrimStart('/'))), answer: "n", sh: "/sh");
 
         await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("PermissionDenied");
         await Assert.That(File.Exists(Path.Combine(_root, "granted", "ran.txt"))).IsFalse();
+    }
+
+    // a list named but empty still holds the program: where the kernel can't hold it, the start is refused, never run free
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    public async Task AnEmptyList_WhereTheKernelCantHold_IsRefused_NeverRunFree()
+    {
+        if (global::app.module.terminal.code.Sandbox.Unavailable() == null) Skip.Test("the kernel holds programs here: AnEmptyList_HoldsTheProgramToItsBase pins it");
+        var result = await Sh($"echo ran > {_outside}/ran.txt", Fence(Read()));
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("PermissionNotEnforced");
+        await Assert.That(File.Exists(Path.Combine(_outside, "ran.txt"))).IsFalse();
     }
 
     [Test]
