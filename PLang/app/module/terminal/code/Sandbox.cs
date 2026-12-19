@@ -42,57 +42,80 @@ internal sealed class Sandbox
         ["LANG"] = "C.UTF-8",
     };
 
-    /// <summary>A folder (or file) and the kernel rights the step's verbs on it give.</summary>
-    internal readonly record struct Rule(string Path, ulong Rights);
-
-    /// <summary>The program file: read and run, nothing else of its folder.</summary>
-    public string Program { get; }
-    public IReadOnlyList<Rule> Rules { get; }
-
-    private Sandbox(string program, IReadOnlyList<Rule> rules)
+    /// <summary>A folder (or file) the step names, and the verbs it gives the program there.</summary>
+    internal sealed class Rule(PathItem path)
     {
-        Program = program;
-        Rules = rules;
+        public PathItem Path { get; } = path;
+        public HashSet<Verb> Verbs { get; } = [];
+        /// <summary>The kernel rights its verbs give, each verb only its own.</summary>
+        public ulong Rights => Verbs.Aggregate(0UL, (rights, verb) => rights | Landlock.Rights(verb));
     }
 
-    /// <summary>The hold for <paramref name="program"/> under <paramref name="fence"/> — each verb with the folders it is
-    /// given on, each named exactly, each verb one its folder's gate lets the caller use; or why not. A folder that is no
-    /// good is refused as such first, whatever the kernel can do; then a kernel that can't hold a program refuses; only
-    /// then is each verb put to its folder's gate. A folder named under several verbs is one rule holding their rights.</summary>
-    internal static async Task<(Sandbox? sandbox, data.@this? refused)> Of(IEnumerable<(Verb Verb, IEnumerable<data.@this> Paths)> fence,
-        FilePath program, actor.context.@this context)
+    private readonly actor.context.@this _context;
+    // each folder named, once, whatever verbs name it
+    private readonly Dictionary<string, Rule> _rules = new();
+
+    /// <summary>The program file it holds, read and run, nothing else of its folder: known once it is found
+    /// (<see cref="Hold"/>).</summary>
+    private string _program = "";
+
+    /// <summary>A hold for a program a step starts in <paramref name="context"/>, naming no folders yet.</summary>
+    internal Sandbox(actor.context.@this context) => _context = context;
+
+    /// <summary>Whether the step names any folder list — even an empty one: then the program is held, never free.</summary>
+    internal bool Held { get; private set; }
+
+    /// <summary>Takes the folders the step gives the program for <paramref name="verb"/>: each named exactly, the place
+    /// itself. A list left out takes nothing; one named but holding none, a folder that is no path, a glob or a place
+    /// reached through a link is refused (PermissionInvalid) — a step that fences a program never runs it free.</summary>
+    internal async Task<data.@this> Take(Verb verb, data.@this<global::app.type.item.list.@this<PathItem>>? paths)
     {
-        var given = new List<(PathItem Path, Verb Verb)>();
-        foreach (var (verb, paths) in fence)
-            foreach (var row in paths)
-            {
-                // a folder read as empty names nothing to hold (an empty path would be the app's root)
-                if (await row.Value<PathItem>() is not { } path || string.IsNullOrEmpty(path.Absolute))
-                    return (null, row.Error != null ? context.Error(row.Error) : Invalid($"{row.Name} is no path to {verb}"));
-                if (path.Glob != null)
-                    return (null, Invalid($"{path.Absolute} is a glob: the kernel holds a program to folders, named exactly"));
-                // the place itself, never a link to elsewhere: a folder given through a link would hold the program to
-                // where it leads, which no one granted
-                // (//tmp/x, an os-absolute path as plang keeps it, is /tmp/x on the disk; the disk is asked on Linux, the
-                // only place a program is held)
-                if (OperatingSystem.IsLinux() && Landlock.Real(path.Absolute) is { } real
-                    && real != System.Text.RegularExpressions.Regex.Replace(path.Absolute, "/{2,}", "/").TrimEnd('/'))
-                    return (null, Invalid($"{path.Absolute} is reached through a link (it is {real}): name the place itself"));
-                given.Add((path, verb));
-            }
-        if (Unavailable() is { } why)
-            return (null, context.Error(new global::app.error.ActionError(why, "PermissionNotEnforced", 501)));
-        var rights = new Dictionary<string, ulong>();
-        foreach (var (path, verb) in given)
+        if (paths == null) return _context.Ok();
+        // what the step wrote, before it is read: a %ref% names folders even when it holds none
+        var named = paths.Peek() is { } item and not global::app.type.item.@null.@this ? item : null;
+        var given = await paths.Value();
+        if (!paths.Success || paths.Error != null) return paths.Error != null ? _context.Error(paths.Error) : paths;
+        if (given == null)
+            return named == null ? _context.Ok()
+                : Invalid($"The step gives the program {verb} on {named}, which holds none — name no folders to run it free.");
+        Held = true;
+        foreach (var row in given.Rows(_context))
         {
-            var allowed = await path.Authorize(verb, context);
-            if (allowed.Exits || !allowed.Success) return (null, allowed);
-            rights[path.Absolute] = rights.GetValueOrDefault(path.Absolute) | Landlock.Rights(verb);
+            // a folder read as empty names nothing to hold (an empty path would be the app's root)
+            if (await row.Value<PathItem>() is not { } path || string.IsNullOrEmpty(path.Absolute))
+                return row.Error != null ? _context.Error(row.Error) : Invalid($"{row.Name} is no path to {verb}");
+            if (path.Glob != null)
+                return Invalid($"{path.Absolute} is a glob: the kernel holds a program to folders, named exactly");
+            // the place itself, never a link to elsewhere: a folder given through a link would hold the program to
+            // where it leads, which no one granted
+            // (//tmp/x, an os-absolute path as plang keeps it, is /tmp/x on the disk; the disk is asked on Linux, the
+            // only place a program is held)
+            if (OperatingSystem.IsLinux() && Landlock.Real(path.Absolute) is { } real
+                && real != System.Text.RegularExpressions.Regex.Replace(path.Absolute, "/{2,}", "/").TrimEnd('/'))
+                return Invalid($"{path.Absolute} is reached through a link (it is {real}): name the place itself");
+            if (!_rules.TryGetValue(path.Absolute, out var rule)) _rules[path.Absolute] = rule = new Rule(path);
+            rule.Verbs.Add(verb);
         }
-        return (new Sandbox(program.Absolute, rights.Select(rule => new Rule(rule.Key, rule.Value)).ToList()), null);
-
-        data.@this Invalid(string message) => context.Error(new global::app.error.ActionError(message, "PermissionInvalid", 400));
+        return _context.Ok();
     }
+
+    /// <summary>Holds <paramref name="program"/> to the folders taken: ok when the kernel can hold it and each verb on
+    /// each folder is one its gate lets the caller use; else why not. A kernel that can't hold a program refuses before
+    /// any folder is put to its gate.</summary>
+    internal async Task<data.@this> Hold(FilePath program)
+    {
+        if (Unavailable() is { } why) return _context.Error(new global::app.error.ActionError(why, "PermissionNotEnforced", 501));
+        foreach (var rule in _rules.Values)
+            foreach (var verb in rule.Verbs)
+            {
+                var allowed = await rule.Path.Authorize(verb, _context);
+                if (allowed.Exits || !allowed.Success) return allowed;
+            }
+        _program = program.Absolute;
+        return _context.Ok();
+    }
+
+    private data.@this Invalid(string message) => _context.Error(new global::app.error.ActionError(message, "PermissionInvalid", 400));
 
     /// <summary>Why a program can't be held here, or null when it can.</summary>
     public static string? Unavailable()
@@ -112,7 +135,7 @@ internal sealed class Sandbox
         {
             try
             {
-                Landlock.Restrict(Base, Sink, Program, Rules);
+                Landlock.Restrict(Base, Sink, _program, _rules.Values);
                 started.SetResult(start());
             }
             catch (Exception ex) { started.SetException(ex); }
@@ -192,7 +215,7 @@ internal sealed class Sandbox
                 foreach (var path in system) Allow(ruleset, path, Reading | Execute, required: false, follow: true);
                 Allow(ruleset, sink, ReadFile | WriteFile, required: false, follow: true);
                 Allow(ruleset, program, ReadFile | Execute, required: true, follow: true);
-                foreach (var rule in rules) Allow(ruleset, rule.Path, rule.Rights, required: true, follow: false);
+                foreach (var rule in rules) Allow(ruleset, rule.Path.Absolute, rule.Rights, required: true, follow: false);
                 if (prctl(NoNewPrivileges, 1, 0, 0, 0) != 0) throw new InvalidOperationException("no_new_privs was refused");
                 if (syscall(RestrictSelf, ruleset, 0) < 0) throw new InvalidOperationException($"Landlock refused the lock (errno {Marshal.GetLastPInvokeError()})");
             }

@@ -43,28 +43,17 @@ public sealed partial class @this(IProgram asked)
     {
         var context = asked.Context;
         // the folders the step gives the program, each verb its own list: any named holds the program, none runs it free
-        var fence = new List<(Verb Verb, IEnumerable<Data> Paths)>();
-        foreach (var (verb, paths) in new[] { (Verb.read, asked.Read), (Verb.write, asked.Write), (Verb.delete, asked.Delete) })
-        {
-            if (paths == null) continue;
-            // what the step wrote, before it is read: a %ref% names folders even when it holds none
-            var named = paths.Peek() is { } item and not global::app.type.item.@null.@this ? item : null;
-            var given = await paths.Value();
-            // folders named but not read (one that is no path, a %ref% holding none) stop the start — a step that fences
-            // a program never runs it free; to run free, the step names none
-            if (!paths.Success || paths.Error != null) return paths.Error != null ? context.Error(paths.Error) : paths;
-            if (given == null && named != null)
-                return context.Error(new ActionError(
-                    $"The step gives the program {verb} on {named}, which holds none — name no folders to run it free.", "PermissionInvalid", 400));
-            if (given != null) fence.Add((verb, given.Rows(context)));
-        }
-        if (await Locate(sandbox: fence.Count > 0) is { } failed) return failed;
+        var fence = new Sandbox(context);
+        if (await fence.Take(Verb.read, asked.Read) is { Success: false } read) return read;
+        if (await fence.Take(Verb.write, asked.Write) is { Success: false } write) return write;
+        if (await fence.Take(Verb.delete, asked.Delete) is { Success: false } delete) return delete;
+        if (await Locate(sandbox: fence.Held) is { } failed) return failed;
         // a start trusted by its origin runs by the terminal's defaults, none of the actor's settings
         Setting = Trusted ? new(context.App.type.list[typeof(setting.@this)]) : await context.Setting.Get<setting.@this>();
-        if (fence.Count == 0) return null;
-        var (sandbox, refused) = await Sandbox.Of(fence, File!, context);
-        Sandbox = sandbox;
-        return sandbox == null ? refused : null;
+        if (!fence.Held) return null;
+        if (await fence.Hold(File!) is { Success: false } refused) return refused;
+        Sandbox = fence;
+        return null;
     }
 
     private async Task<Data?> Locate(bool sandbox)
