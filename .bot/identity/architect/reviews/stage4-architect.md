@@ -10,3 +10,19 @@ Read independently, to compare with its review.
 6. **ToString (pattern 8):** `access.Create` reads `identity`/`path` through `.ToString()` and verbs through `Enum.TryParse(entry.Peek()?.ToString())`; an unknown verb is dropped silently (narrower, not wider, so not a security hole).
 7. **Opened by cast:** `list.Check` casts `(Identity)(await mine.Value())!`; `actor.Identity(context)` answers an untyped Data.
 8. **Security:** the setting table name comes from `_actor.Name.ToLowerInvariant()`, and sqlite strips non-letters. Can two actor names land on one table?
+
+## Compared with the codeanalyzer's v36 (e7a132a23)
+
+| Its finding | Mine | Ruling |
+|---|---|---|
+| 1 BLOCKER: the stores folder is grantable (an access signed by the app's own System opens `.data/**`) | — | Not a blocker: decision 71 (Ingi's yes) sends a stores read to `access.check`, and the user is asked; a yes gives it. The fix it proposes (refuse the stores whatever the rows say) reverses 71, so it's Ingi's, not mine. Required: pins replacing the deleted ones (a stores place with no access is PermissionDenied: exact, `..`, `.DATA`, a link into it; plang's own stores still open theirs) |
+| 2 who may run `give` | — | Stage 5's decision; carried into its brief |
+| 3 forged/stranger/other-app rows don't count | — | Holds |
+| 4 table names collide (`setting.a-b` = `setting.ab`; actor `s` lands on `settings`) | 8 | Fix at the cause: the store renames a table's name (strips, lower-cases, empty → `default_table`). By 120's rule it keeps the name as given, quoted; an empty name is refused |
+| 5 121's unreadable row named by its key isn't a fork | 5 | Agreed; Copy of a failed Data is a nit, left |
+| 6 `access.Key` reads `.Absolute`: belongs on the path, a core addition | 2 | Parked: a proposal to Ingi, harmless until then |
+| 7 golden matches 117/118/121 | — | Holds |
+| — | 1 `actor.Permission` made at birth | Fix: lazy again (pattern 11) |
+| — | 4 stale doc on the consent door | Fix |
+| — | 6 `access.Create` reads through `.ToString()`/`Enum.TryParse` | Fix: each field read as its plang type |
+| — | 3, 7 | Nits, left |
