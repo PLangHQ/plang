@@ -1,6 +1,6 @@
 {
   "name": "Start",
-  "comment": "`check access` answers PermissionDenied for a path and verb the app holds no access to. (Ok once an access is\ngiven: an access joins the app's accesses through `request access`, stage 5.)",
+  "comment": "`check permission` answers PermissionDenied for a path and verb the app holds no permission on. (Ok once a permission\nis given: a permission joins the app's permissions through `request permission`, stage 5.)",
   "step": [
     {
       "index": 0,
@@ -37,13 +37,6 @@
                 "name": "bool"
               },
               "value": false
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "bool"
             }
           ],
           "default": [
@@ -60,14 +53,14 @@
     },
     {
       "index": 1,
-      "text": "check access to '//etc/hostname' for write, on error call Refused",
+      "text": "check permission to '//etc/hostname' for write, on error call Refused",
       "line": {
         "number": 5,
         "indent": 0
       },
       "code": [
         {
-          "module": "access",
+          "module": "permission",
           "name": "check",
           "property": [
             {
@@ -128,7 +121,7 @@
     },
     {
       "index": 2,
-      "text": "assert %refused% is true, \"check access answers PermissionDenied with no access held\"",
+      "text": "assert %refused% is true, \"check permission answers PermissionDenied with no permission held\"",
       "line": {
         "number": 6,
         "indent": 0
@@ -161,7 +154,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "check access answers PermissionDenied with no access held"
+              "value": "check permission answers PermissionDenied with no permission held"
             }
           ]
         }
@@ -315,6 +308,6 @@
     }
   ],
   "visibility": "Public",
-  "file": "CheckAccess.test.goal",
-  "hash": "6d5aec22c2ae3404ad7e95866ca5a16b4d9ebdd548de1007ee99242598b1879b"
+  "file": "CheckPermission.test.goal",
+  "hash": "6585375b43df25ed4a0bf9387afdf909f3fc49e0bbe5963877abf3c7ab5d4d01"
 }
