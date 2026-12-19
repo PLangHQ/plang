@@ -83,11 +83,11 @@ Stage6
 Stage4
 / a step writes and reads its own folder, as the System and as the User, and nothing asks — plang test
 - call /plan/identity/OwnFolderNeedsNoAccess
-/ a step reading its own .data/system.sqlite by a file verb, as the System or the User, gets noaccess; the app's
+/ a step reading its own .data/system.sqlite by a file verb, as the System or the User, gets PermissionDenied; the app's
 / stores still open their files there — C# test (after stage 4 without 71, the read is a yes)
-/ a read outside the app's folder, with no access held and no noaccess event, fails with noaccess and asks nobody
-- call /plan/identity/OutsideThrowsNoAccess
-/ `check access to /x for write` answers noaccess, and ok once an access is given — plang test
+/ a read outside the app's folder, with no access held and no PermissionDenied event, fails with PermissionDenied and asks nobody
+- call /plan/identity/OutsideIsPermissionDenied
+/ `check access to /x for write` answers PermissionDenied, and ok once an access is given — plang test
 - call /plan/identity/CheckAccess
 / an access signed by the app the path is in, for this app, covers the read until it expires — C# test
 / an access to /data/** covers /data/x; an access to /data/x covers only it — C# test
@@ -97,15 +97,15 @@ Stage4
 / an expired access is refused — C# test
 
 Stage5
-/ B (a sub app) reads a file in A's folder: noaccess goes up to A, A's HandleNoAccess gives access, and the read runs
+/ B (a sub app) reads a file in A's folder: PermissionDenied goes up to A, A's HandlePermissionDenied gives access, and the read runs
 / again by itself; B's step names no retry — C# test with a handler that answers yes
 / B reads /etc/passwd: the request passes A (not its holder) and reaches the root, whose handler decides — C# test
-/ an error with another key passes the runtime's noaccess event untouched, and the app's own error events see it
+/ an error with another key passes the runtime's PermissionDenied event untouched, and the app's own error events see it
 / — C# test
-/ HandleNoAccess missing: the read fails with noaccess, the 404 in its list — C# test
-/ an app's own system/event/NoAccess.goal replaces the runtime's; its own system/access/HandleNoAccess.goal answers
+/ HandlePermissionDenied missing: the read fails with PermissionDenied, the 404 in its list — C# test
+/ an app's own system/event/PermissionDenied.goal replaces the runtime's; its own system/access/HandlePermissionDenied.goal answers
 / for its folder — C# test
-/ HandleNoAccess answered "a" keeps the access past the session (a new run reads it from the app's settings); "y"
+/ HandlePermissionDenied answered "a" keeps the access past the session (a new run reads it from the app's settings); "y"
 / keeps it for the session only; an answer in words gives it for the days the LLM reads — plang test with the ask
 / answered
-- call /plan/identity/HandleNoAccessKeepsWhatItWasTold
+- call /plan/identity/HandlePermissionDeniedKeepsWhatItWasTold
