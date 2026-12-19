@@ -15,7 +15,7 @@ Read independently, to compare with its review.
 
 | Its finding | Mine | Ruling |
 |---|---|---|
-| 1 BLOCKER: the stores folder is grantable (an access signed by the app's own System opens `.data/**`) | — | Not a blocker: decision 71 (Ingi's yes) sends a stores read to `access.check`, and the user is asked; a yes gives it. The fix it proposes (refuse the stores whatever the rows say) reverses 71, so it's Ingi's, not mine. Required: pins replacing the deleted ones (a stores place with no access is PermissionDenied: exact, `..`, `.DATA`, a link into it; plang's own stores still open theirs) |
+| 1 BLOCKER: the stores folder is grantable (an access signed by the app's own System opens `.data/**`) | — | Not a blocker: decision 71 (Ingi's yes) sends a stores read to `access.check`, and the user is asked; a yes gives it. The fix it proposes (refuse the stores whatever the rows say) reverses 71, so it's Ingi's, not mine. Asked, Ingi kept 71: "yes it's fine". Required: pins replacing the deleted ones (a stores place with no access is PermissionDenied: exact, `..`, `.DATA`, a link into it; plang's own stores still open theirs) |
 | 2 who may run `give` | — | Stage 5's decision; carried into its brief |
 | 3 forged/stranger/other-app rows don't count | — | Holds |
 | 4 table names collide (`setting.a-b` = `setting.ab`; actor `s` lands on `settings`) | 8 | Fix at the cause: the store renames a table's name (strips, lower-cases, empty → `default_table`). By 120's rule it keeps the name as given, quoted; an empty name is refused |
