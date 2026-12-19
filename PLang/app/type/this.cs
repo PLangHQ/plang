@@ -441,14 +441,12 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// the parse stays at first touch. The one place a slice is made (a re-declared slice comes back here).
     /// The capture build beside the content <see cref="Make(object?, actor.context.@this?)"/> build —
     /// same verb, the capture's knowledge as an argument, never a format name. Not a birth.
-    /// <paramref name="pr"/>: the slice is the build's own bytes, a <c>.pr</c> (its read granted it). <paramref name="view"/>:
-    /// what the bytes were written for, the view the slice is read in. <paramref name="text"/>: the slice is one written
-    /// text (its capture read it as a string token), a <see cref="item.wire.text"/>.</summary>
+    /// <paramref name="built"/>: the slice is the build's own bytes, a <c>.pr</c> (its read granted it). <paramref name="view"/>:
+    /// what the bytes were written for, the view the slice is read in.</summary>
     internal item.wire.@this Make(string slice, global::app.type.item.wire.kind.plang.@this reader, global::app.View view,
-        IReadOnlyList<global::app.type.item.variable.@this>? variable = null, bool pr = false, bool text = false)
-        => Template != null ? new item.wire.template(slice, this, reader, view, variable ?? [], pr)
-            : text ? new item.wire.text(slice, this, reader, view, pr)
-            : new item.wire.@this(slice, this, reader, view, built: pr);
+        IReadOnlyList<global::app.type.item.variable.@this>? variable = null, bool built = false)
+        => Template != null ? new item.wire.template(slice, this, reader, view, variable ?? [], built)
+            : new item.wire.@this(slice, this, reader, view, built: built);
 
     /// <summary>Reads a value slot of this type off the reader — the one door for a
     /// <c>{name, type, value}</c> row's value, a Data's or an action property's. The slot is exactly
@@ -476,11 +474,11 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
             var slice = System.Text.Encoding.UTF8.GetString(reader.Slice());
             // A template (its row's marker) takes the content door, with the variables its row's list says
             // it holds — when the read is the build's own (the source decides); the kind-parse stays lazy on
-            // the content source. A literal string under any other type rides the wire (strict,
+            // the content source. A literal string under any other type rides the wire as one written text (strict,
             // byte-identical). A name was read above, by its own eager reader.
             return Template != null
                 ? kind.Make(JsonSerializer.Deserialize<string>(slice)!, this, null, ctx.Variable, ctx.IsBuilt)
-                : Make(slice, transport, ctx.View, pr: ctx.IsBuilt, text: true);
+                : new item.wire.text(slice, this, transport, ctx.View, ctx.IsBuilt);
         }
         // EVERY other slot is a wire: a VERBATIM Slice with the capturing transport named at the
         // mint site, holding the view it was read in. Face validation is free — the type's own pull IS the validator

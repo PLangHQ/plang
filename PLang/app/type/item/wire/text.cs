@@ -21,7 +21,9 @@ public sealed class text : @this
         writer.String(RawText!);
     }
 
-    // re-declared, it is still one written text, read as its new type
+    // re-declared, it is still one written text, read as its new type (a template is never declared over one: a
+    // marked string takes the content door when it is read, and a re-declaration as a template asks for variables,
+    // which a text slice never holds)
     internal override global::app.type.item.source Declared(global::app.type.@this type)
-        => type.Make((string)Raw, _kind, _view, Variable, IsBuilt, text: true);
+        => new text((string)Raw, type, _kind, _view, IsBuilt);
 }
