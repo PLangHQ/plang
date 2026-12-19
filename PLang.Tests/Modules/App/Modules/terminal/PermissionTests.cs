@@ -37,10 +37,9 @@ public class PermissionTests : IDisposable
     /// <summary>Runs <c>sh -c script</c> through terminal.start, given the folders <paramref name="fence"/> names, each
     /// verb's list its own parameter — the goal as made (its values born typed), or <paramref name="wire"/>: written as a
     /// .pr and read back, as a built app runs it.</summary>
-    private async Task<global::app.data.@this> Sh(string script, (string, object?)[]? fence, string answer = "a", string sh = "//bin/sh",
+    private async Task<global::app.data.@this> Sh(string script, (string, object?)[]? fence, string sh = "//bin/sh",
         bool wire = false, Dictionary<string, object?>? environment = null, params (string, object?)[] more)
     {
-        Context.Actor!.Channel.Register(new CannedAnswerChannel(Context.Actor!.Channel, answer));
         if (!_given) { await _app.GivePrograms(); _given = true; }
         var parameters = new List<(string, object?)> { ("App", sh), ("Parameter", new List<object?> { "-c", script }) };
         if (fence != null) parameters.AddRange(fence);
@@ -145,12 +144,13 @@ public class PermissionTests : IDisposable
     {
         // the gate is asked only where the kernel can hold the program: no one is asked for one that can't be held
         Kernel();
-        // the program lives in the app (no execute question), so the one question is the folder's — answered no
+        // the program lives in the app (it may run it), so the one permission at stake is the folder's: write outside the
+        // app, which nothing gave it — the gate denies, asking no one
         var sh = Path.Combine(_root, "sh");
         File.Copy("/bin/sh", sh);
         File.SetUnixFileMode(sh, UnixFileMode.UserRead | UnixFileMode.UserExecute);
         var result = await Sh($"echo ran > {_root}/granted/ran.txt",
-            Fence(Write("/granted", "//" + _outside.TrimStart('/'))), answer: "n", sh: "/sh");
+            Fence(Write("/granted", "//" + _outside.TrimStart('/'))), sh: "/sh");
 
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("PermissionDenied");
@@ -199,6 +199,9 @@ public class PermissionTests : IDisposable
         File.WriteAllText(Path.Combine(seed, "a.txt"), "a");
         foreach (var args in new[] { $"-C {seed} add a.txt", $"-C {seed} -c user.name=t -c user.email=t@t commit -qm seed", $"-C {seed} push -q origin HEAD" })
             System.Diagnostics.Process.Start("/usr/bin/git", args)!.WaitForExit();
+        // the origin is outside the app: read on it is a permission given, as production gives it — by the app the
+        // place is in (the root), kept by this app
+        await _app.Give(Context.File("//" + origin.TrimStart('/')), global::app.type.item.path.verb.read);
 
         // held: it reads and writes /granted (its HOME too), and reads the origin
         var repo = $"{_root}/granted/repo";
@@ -306,9 +309,8 @@ public class PermissionTests : IDisposable
 
     /// <summary>Runs <paramref name="formal"/> as a built app does: the formal line read by the formal reader (as the
     /// builder writes a step), written as a .pr and read back.</summary>
-    private async Task<global::app.data.@this> Built(string formal, string answer = "a")
+    private async Task<global::app.data.@this> Built(string formal)
     {
-        Context.Actor!.Channel.Register(new CannedAnswerChannel(Context.Actor!.Channel, answer));
         if (!_given) { await _app.GivePrograms(); _given = true; }
         var made = Make.Goal(Context, "Run" + Guid.NewGuid().ToString("N")[..6], Make.Step("run it"));
         var step = new global::app.goal.step.@this(Context.App.type.list) { Goal = made };

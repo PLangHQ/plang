@@ -71,15 +71,16 @@ public sealed class Properties : IEnumerable<KeyValuePair<string, object?>>
                 var probe = reader;
                 if (probe.NextName(out var first) && first == global::app.data.@this.WireSchema)
                 {
-                    // a signed layer is a value no write puts in a bag (the setter refuses a Data): one spliced in
-                    // refuses the whole Data, never a property read as if it were plain
-                    var schema = probe.String();
-                    if (schema == global::app.type.item.signature.@this.WireSchemaSignature)
+                    // the layer as the schema table names it, in whatever case it is written: a property holds a value,
+                    // so only a data layer is one; any other (a signed one) is no write's — the setter refuses a Data —
+                    // and spliced in it refuses the whole Data, never a property read as if it were plain
+                    var layer = global::app.data.schema.@this.Instance.Reader(probe.String());
+                    if (layer.Schema != global::app.data.@this.WireSchemaData)
                         throw new global::app.error.DeclinedException(new global::app.error.@this(
-                            $"property '{key}' is a signed layer: a property holds a value, never a signed Data",
+                            $"property '{key}' is a {layer.Schema} layer: a property holds a value, never a {layer.Schema}",
                             "PropertyInvalid", 400));
                     // held as the item it was written as, opened by its asker through the Data it is a property of
-                    props._items[key] = global::app.data.schema.@this.Instance.Reader(schema).Read(ref reader, ctx).Peek();
+                    props._items[key] = layer.Read(ref reader, ctx).Peek();
                     continue;
                 }
             }
@@ -123,16 +124,9 @@ public sealed class Properties : IEnumerable<KeyValuePair<string, object?>>
         return clone;
     }
 
-    // EnsureSupportedValue is a best-effort top-level gate: scalars are
-    // checked exhaustively, container types (dict/list) are accepted
-    // structurally without recursing into their leaves. The recursion would
-    // catch nested non-primitives at the call site (rather than at the wire
-    // boundary where STJ surfaces an opaque emit error) but the cost is real
-    // domain-object containers — `List<LlmMessage>` and similar — that today
-    // pass through Properties.* untouched. The right tightening lives at
-    // those upstream call sites (convert to dict/list-of-primitives before
-    // storing); this gate keeps Data instances out of Properties (the one
-    // invariant this layer enforces) and trusts the producer for everything else.
+    // A top-level gate: a Data never enters the bag (a property holds a value; the read refuses any layer but a
+    // value's for the same reason); a CLR scalar, an item or a raw collection does. A collection is taken without
+    // walking its members: a member the writer can't write refuses at the write, naming its type.
     private static void EnsureSupportedValue(object? value)
     {
         if (value is null) return;
@@ -142,10 +136,7 @@ public sealed class Properties : IEnumerable<KeyValuePair<string, object?>>
                 nameof(value));
         if (value is string or bool or int or long or double or decimal or float
             or DateTime or DateTimeOffset or byte[] or Guid) return;
-        // Any value type (scalar wrapper, dict, list) is wire-supported — they each
-        // ride the wire bare via their own renderer/converter. `item` is the apex
-        // of every value, so this one check covers number/text/bool/date-family/
-        // duration/null and the collections.
+        // every value is an item — a final leaf writes as its token, any other as its own layer
         if (value is global::app.type.item.@this) return;
         // Raw infra collections (a C#-composed IDictionary/IEnumerable) ride
         // structurally — the native dict/list are already covered by `item` above.

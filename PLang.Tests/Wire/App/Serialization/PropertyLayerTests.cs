@@ -89,6 +89,21 @@ public class PropertyLayerTests
         }
     }
 
+    // the schema is named as the schema table names it, in any case: a signed layer written "Signature" or "SIGNATURE"
+    // is the same layer, refused the same — never read as a value with its signature dropped
+    [Test]
+    [Arguments("signature")]
+    [Arguments("Signature")]
+    [Arguments("SIGNATURE")]
+    public async Task ASignedLayer_InAnyCase_RefusesTheWholeData(string schema)
+    {
+        var layer = await SignedLayer("hello");
+        await Assert.That(layer).Contains("\"@schema\":\"signature\"");
+        var back = Holding(layer.Replace("\"@schema\":\"signature\"", "\"@schema\":\"" + schema + "\""));
+        await back.IsFailure();
+        await Assert.That(back.Error!.Key).IsEqualTo("PropertyInvalid");
+    }
+
     // an object with no schema is a dict, as written: no type is guessed from what it holds
     [Test] public async Task AnObjectPropertyWithNoSchema_ReadsAsADict()
     {

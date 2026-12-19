@@ -96,6 +96,36 @@ public class PermissionCheckTests
         await Assert.That(await permission.Identity.Compare(await IdentityOf(app), context)).IsEqualTo(global::app.data.Comparison.Equal);
     }
 
+    // A row signed by the right app whose permission is no permission — none, a text, a number — counts for nothing:
+    // keeping it is refused, and one in the store anyway (kept by another provider, a copied store) is denied.
+    [Test]
+    [Arguments("absent")]
+    [Arguments("text")]
+    [Arguments("number")]
+    public async Task ASignedRow_WhosePermissionIsMalformed_IsRefusedAndDenied(string form)
+    {
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        var place = Place(app, outside);
+        var holder = app.App(place).actor.list.System.Context;
+        var row = holder.Ok<Path>(place);
+        if (form == "text") row.Properties["permission"] = "read";
+        if (form == "number") row.Properties["permission"] = 7;
+        // signed as give signs: by the app the place is in, in plang's store's view
+        var (signing, missing) = holder.App.Code.Get<global::app.module.signing.code.ISigning>();
+        await Assert.That(missing).IsNull();
+        var signed = await signing!.Sign(new global::app.module.signing.sign(holder) { Data = row, View = global::app.View.Store });
+        await signed.IsSuccess();
+
+        var (provider, _) = app.Code.Get<global::app.module.permission.code.IPermission>();
+        var kept = await provider!.Keep(signed.As<Path>(), app.actor.list.System.Context);
+        // the permission type's own refusal, answered whole
+        await Assert.That(kept.Error?.Key).IsEqualTo("CreateItemDeclined");
+
+        await (await app.store.Set(Default.Exact, Key(app, place, Verb.read), signed)).IsSuccess();
+        await Assert.That((await Checked(app, place, Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
+    }
+
     // A kept permission read back from the store opens to a permission through %x!permission%: the bag holds its item,
     // read unopened, and the asker opens it in the row's context.
     [Test]
