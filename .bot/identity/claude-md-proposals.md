@@ -5,3 +5,11 @@
 ```
 - **No `Async` in a name.** Nearly everything in the runtime is async, so the suffix says nothing: `Sign`, `Verify`, `Get`, never `SignAsync`. A file a branch touches drops it (the boy scout rule).
 ```
+
+## architect — v109 — 2026-12-19
+**Target:** /CLAUDE.md (Debugging)
+**Why:** Decision 109: every command-line setting is a real path on the app, written through the set door. A module's setting is reached through the registry, so its name gains `module.` (`--llm.setting.cache` → `--module.llm.setting.cache`), and debug, build and test turn on through `enabled`. The Debugging section's examples and "Any setting from the command line" line would mislead.
+**Proposed change:**
+```
+- Any setting from the command line: `--<path>=<value>`, `app.` optional: a path on the app, written as a `set` step writes it (`- set %!app.<path>% = <value>`). `--channel.setting.format=plang`, `--build.setting.cache=skip`, `--test.setting.parallel=1`; a module's setting goes through the registry: `--module.llm.setting.cache=skip`. A bare `--x` on an object is `--x.enabled=true` (`--debug`, `--build`, `--test`); a made debug or build is enabled by default, so `--debug.setting.goal=Start` alone debugs. A path no setting takes is refused.
+```
