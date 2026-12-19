@@ -9,3 +9,6 @@ The trace holds: a slot read answers an initialized Data carrying an error; the 
 
 ## v31 items
 2 (PrLoadTests) fixed; 3 (written twice) refused for any case; 5 (Discover defaults) now nullable, Find names none; 6 (property.Write) — `Make` reverted to `Activator` (back to the pre-112 line; nothing else changed); 7 (garbled path; the `_found`/`_given` window) — path now `app.test`, one lock covers check and set. 4 stays by Ingi's ruling.
+
+## Correction (architect, after the report)
+v31 finding 4 (the test node's `"list"` literal in `test.node.Get`/`Set`) is **not** ruled on. Ingi is hesitant to change the stable core classes; nothing is decided. It stays **open**, carried from v31; this report's PASS does not close it.
