@@ -4,9 +4,10 @@
   "step": [
     {
       "index": 0,
-      "text": "set default %path% = '.'",
+      "text": "set default %path% = '/'",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -35,14 +36,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "."
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "path"
+              "value": "/"
             },
             {
               "name": "Default",
@@ -59,7 +53,8 @@
       "index": 1,
       "text": "test.discover tests in %path% recursive, write to %tests%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -159,7 +154,8 @@
       "index": 2,
       "text": "test.start tests %tests%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -193,7 +189,8 @@
       "index": 3,
       "text": "test.report",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -204,9 +201,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/system/test.goal",
-  "prPath": "/system/.build/test.pr",
-  "hash": "2a0089465daefedf3717cc5dcd54cc9af29f1b290f1be230c79bfa1aeb4c1ac8"
+  "file": "test.goal",
+  "hash": "b0d6c2f4c5ab17ceaa5aca0c85df1fb3fdaa75a27251af4a41480920ae9ebeed"
 }
