@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "63d6a2e3d+87656264e: expiry one answer in verify, lifecycle landed, Held=false caught (7 fail); but dropping Delete from Held is caught by no pin (Delete-only step would run free)" }
