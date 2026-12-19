@@ -313,6 +313,14 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
         foreach (var address in files)
         {
             var goal = await context.App.goal.list.Load(global::app.type.item.path.@this.Resolve(address + ".goal", context));
+            // a file not built yet binds what its .pr will say, so nobody knows what it enforces: a run fails on it, and a
+            // build, the one thing that makes it, passes over it, warned on the debug channel
+            if (goal.Error is { Key: "GoalNotBuilt" } && context.App.Mode.Value == global::app.Mode.Build)
+            {
+                await (context.App.debug?.Write($"{address}.goal isn't built: the build makes it, and binds nothing of it until it runs", context)
+                    ?? Task.CompletedTask);
+                continue;
+            }
             var started = goal.Success && await goal.Value() is global::app.goal.@this bound ? await bound.Start(context) : goal;
             if (started.Success) continue;
             context.CancellationToken.ThrowIfCancellationRequested();

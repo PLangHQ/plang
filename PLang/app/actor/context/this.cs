@@ -132,6 +132,12 @@ public sealed class @this : IDisposable
         => _setting ?? System.Threading.LazyInitializer.EnsureInitialized(ref _setting,
             () => Parent?.Setting is { } parent ? new(this, parent) : ReferenceEquals(this, Actor.Context) ? Actor.Setting : new(this, Actor.Setting));
 
+    /// <summary>The permissions given to this execution for its run alone (a <c>y</c>): in memory, gone with it, never
+    /// stored. A child reads through its parent's; a parent never sees a child's. Made at its first ask.</summary>
+    internal global::app.module.permission.list.@this Given
+        => _given ?? System.Threading.Interlocked.CompareExchange(ref _given, new(this), null) ?? _given;
+    private global::app.module.permission.list.@this? _given;
+
     /// <summary>The json reader this context reads with — it holds only the context, so one serves every read here:
     /// made at its first ask.</summary>
     internal global::app.type.item.serializer.json Json

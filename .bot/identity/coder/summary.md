@@ -1,55 +1,68 @@
 # identity — coder summary
 
-**Version:** v13. Stage 9: a path owns its permission (decisions 126, 129). The order is 4 (done), 9, 5, 10.
+**Version:** v14. Stage 5: `/system` handles `PermissionDenied` (decisions 60–65, 114, 124, 129, 134, 135). The order is 9 (done), 5 (this), 10 (last). The C# is done; the two `/system` goals wait for stage 10.
 
 ## What this is
-The gate's "may this app do this here" outside its kind's own rules (own folder, os folder, stores) was an `access` value: `{identity, path, verbs, session}` with kinds exact/glob. Ingi's idea (126): the path owns its permission. A given permission is the path's Data carrying a `permission` property, `{identity, verbs}` (`%x!permission%`), signed by the giver. The path's value stays its text. Only the app a place is in signs for it (129): a step's permission for `//etc` counts for nothing.
+When the gate refuses a path, the runtime should ask the app the path is in for permission, keep what it gives, and run the failed action again, with no retry written on the user's step. A `y` counts for the run of the execution that asked, `a` for always, `n` refuses. Three pieces make that possible:
+- an app-wide error event that can hold an `on.error` clause (63);
+- a `request permission` door that runs the place's app's handler (60, 61);
+- a place in memory for the run's `y` (135).
 
 ## What was done
-- **Module** `PLang/app/module/permission/` (was `access/`):
-  - `give.cs` sets `Properties["permission"]` on the handed path's Data. It signs through the signer (`[Code] ISigning`) in the Store view, the view the row is kept and re-hashed in; a composed `sign` drops its `View`.
-  - `check.cs` → `IPermission` / `code/Default.cs`.
-  - Keep: one row per verb, key `<verb>!<path.Relative(context)>`, in table `permission.exact`, or `permission.glob` when the path holds a wildcard. A Data with no signature of its own is refused (`PermissionUnsigned`): the keeper never signs it.
-  - Check: a row counts when all of these hold:
-    - its own signature verifies;
-    - its signer is `App(place)`'s System;
-    - `permission.Allows(identity, verb)`;
-    - `path.Covers(place)`;
-    - it is not expired.
-- **Type** `module/permission/type/permission/this.cs`: `{identity, verbs}`, its own `Write`/`Create`. It has no `[PlangType]` yet: the terminal owns a plang `permission` (`{path, verbs}`) and Ingi is deciding how the two meet.
-- **Path**: internal `Covers(other)` (glob match, else equal) in `type/item/path/this.cs`. The gate (`this.Authorize.cs`) composes `permission.check`.
-- **Gone**: the `access` type, `exact`/`glob`, `access.list`, `Session`/`SessionAccessNotSaved`, and `os/system/type/access/`.
-- **Data fix (ruled option 1)**: a non-leaf property is written as its own `@schema` data layer (`wire/kind/plang/writer.cs`). `Properties.Read` reads an object whose first key is `@schema` through that schema's reader and holds the Data, which `Value()` opens. Any other object is a dict, as before. `@schema` is a reserved dict key, so no dict reads as a layer. `variable/set.cs` opens such a Data when it carries properties to a forced-type value (it was a private static helper, now inlined at its one caller).
-- **Teaching**: `os/system/modules/permission/*.md` reworded. `pick_golden.json` re-pinned (only the access → permission lines move).
-- **Surface** re-pinned under 126/129. Removed: `type access`, `action access.check`, `action access.give` (with `Session`). Added: `type app.module.permission.type.permission` (its namespace name until the terminal ruling), `action permission.check`, and `action permission.give` with no `Session`.
-- **Tests**:
-  - `PermissionCheckTests` (17): the access scenarios rewritten, plus:
-    - a permission from another app for its own place never counts on ours;
-    - a step's `//etc` counts for nothing;
-    - a permission under an enclosing signature is refused and counts for nothing;
-    - `%x!permission%` read back is a permission.
-  - `PropertyLayerTests` (5): dict, list and typed properties round-trip; a non-leaf is written as a layer; an object with no schema is a dict.
-  - Covers pins moved onto the path (`AbsoluteCanonicalFormTests`, `NoSwallowedValueErrorsTests`).
-- **Goals**: moved to `test/plan/identity/module/permission/CheckPermission.test.goal`, reworded. They wait on the builder bot (`builder-handoff.md`).
+- **63, the held action answers which event runs it**
+  - `goal/step/action/this.cs`: NEW `internal virtual Event(item, name, when, binder, actor, sub)`, which makes a call event.
+  - `goal/step/action/clause/this.cs` overrides it. The clause's handler binds on a temporary `on` of the item, and the event it bound on the asked moment is held for the binder (`event.clause.Bound`). A moment the clause doesn't answer is `ClauseNoEvent`.
+  - `module/IClause.cs`: `Bind(clause, on)`, losing `action`. `on/error|cache|timeout.cs` follow.
+  - `event/clause/this.cs` is born from its `on`, runs on `context.call.Current.Action`, and answers `action` (its binder) and `IsInheritable` (its `Sub`).
+  - `module/on/event.cs` calls `action.Event(...)`.
+- **135, `y` on the asker's context**
+  - `actor/context/this.cs`: `internal Given` → `module/permission/list/this.cs`: an immutable array, `Add`, and `Items` (its own, then its parent's).
+  - `Default.Keep`: a `Run` permission goes to `context.Given`. Any other goes to the store.
+  - `Default.Check`: the held ones first, then the store read at each ask, one rule: `Counts(row, held)`, with `permission.Run == held`.
+- **`Run`**
+  - `give.Run` (`[Default(false)]`).
+  - The permission type's `Run` (`[Out, Store]`, written only when true).
+  - The guard: a stored `run` row counts for nothing.
+- **`request`**
+  - `module/permission/request.cs` → `IPermission.Request` → `Default.Request`. It finds `App(path)`'s `/system/permission/HandlePermissionDenied`; a 404 is the answer as it is.
+  - It runs the handler as that app's System, in a child context, through a composed `goal.call` (identity, path whole, verb).
+  - Then `Keep(answer, asker's context)`.
+  - Teaching: `request.{description,examples,notes}.md`, give's `Run` note and example, the module description.
+- **Verifier's view (131, brought forward)**
+  - `check` carries `[Code] ISigning Signer`, and `IPermission.Check(check action)` takes the action.
+  - `verify.View` (internal) is read by `Ed25519` and the test signer (`action.View ?? over.Hashed`).
+  - Check verifies every row in `View.Store`.
+- **The run's mode, a birth fact**
+  - `module/line/this.cs` is read from words alone. Its `Mode` is Build / Test / Run; an object value ends where `Utf8JsonReader` finds it whole; `Setting(context)`/`Variable(context)` type the values later.
+  - `origin.Testing` → `origin.Mode`. `origin.code(wiring, store, mode)`. An actor origin answers its app's `Mode`.
+  - `app.Mode` answers its own flags, else `origin.Mode`. `app.Start` asks `build` itself.
+  - `Executor` reads the line first, makes the root in its mode, and wires interactive stdin only when the root isn't Test.
+- **Build and unbuilt system events**: `event/list/this.cs` passes over an unbuilt `system/event` file with a debug warning only while `context.App.Mode` is Build. A run still fails `GoalNotBuilt`.
+- **Pins**:
+  - `PermissionCheckTests` (+4 tests):
+    - a run row in the store counts for nothing (red without the guard);
+    - y counts in its execution and its child, not its parent, not a new execution, never stored;
+    - held but tampered → denied; held from another signer → denied;
+    - a row kept through the parent shows to the sub app.
+  - `PermissionRequestTests`: no handler → 404. The full flow is `[Skip]` until stage 10.
+  - `OnEventTests`: an error event holding a clause recovers and re-runs; another key passes by.
+  - `SystemEventsTests`: a build passes over an unbuilt file, warned.
+  - `StartTests`: the line's `Mode` is the started app's (9 cases); an object value with a `}` inside a string.
+  - `SelfWritingItemsTests`: `run` in the permission's form.
+- **Re-pinned**:
+  - the surface, under 63 / 135 / 61: `IClause.Bind` without `action`, `give.Run`, `action permission.request`;
+  - `pick_golden.json`: only the permission module's line and three examples.
 
-## Terminal (decision 130)
-- `terminal.start`/`open` and `IProgram`: `Permission` is replaced by `Read`, `Write` and `Delete`, each a `data<list<path>>?` of plain paths.
-- `Sandbox.Of` builds its rules from the three lists, one rule per folder holding the rights of each verb that names it. The behaviour is unchanged:
-  - any list named → the program is held; none named → it runs free;
-  - each verb passes the folder's gate first;
-  - a glob, a link or an empty path is refused;
-  - execute has no list.
-- The terminal's `type/permission` and `os/system/type/permission` (its teaching) are gone. The module's type takes `[PlangType("permission")]` and gets its own `type.description.md`.
-- The terminal's notes and examples teach `permission: read /videos, write /out` → `Read=["/videos"], Write=["/out"]`.
-- Tests: `terminal/PermissionTests` rewritten to the three lists (same scenarios). Execute is pinned as "no list exists"; "no verbs" became "an empty folder is refused". `PipeTests`, `FormalReaderTests`, `SelfWritingItemsTests`, `OutAttributeInventoryTests` and `NamespaceMoveTests` were moved to the module's type. `TypeAccessorTests`' record-form pins now use `limit`. The `given` offer pin is removed: its only producer was the terminal's type.
-- Open, proposed to the architect: `type.item.given` and `IWriter.Given()` (locked core) now have no producer.
-
-## What's next
-- Stage 5, then stage 10.
+## What's next (stage 10)
+- `stage10/notes.md`: give and check in Out through the composed actions; `Hashed` and both signer doors go; the request pin goes green.
+- The two goals in `v14/stage10/os/system/` move into `os/`, built by the builder bot, with their plang tests in `test/plan/identity/`.
+- Open with Ingi: removing `app.WireDefaultConsoleChannels` (no production caller now), and the `origin` mode surface (origin isn't on the golden).
 
 ## Code example
 ```csharp
-var given = Context.Ok<path>(path);
-given.Properties["permission"] = new permission(identity, verbs, Context.App.type.list[typeof(permission)]);
-return await Signing.Sign(new signing.sign(Context) { Data = given, Expires = Expires, View = View.Store });
+// on.event: the held action answers which event runs it — a call, or a clause
+var @event = await Context.Actor!.@event.Add(action.Event(item, moment.Name, when.Value, __action!, Context.Actor!, sub.Value));
+
+// Keep: a permission for the run is held by the asking execution, never stored
+if (permission.Run) { context.Given.Add(given); return context.Ok(); }
 ```

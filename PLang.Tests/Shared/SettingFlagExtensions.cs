@@ -8,14 +8,15 @@ public static class SettingFlagExtensions
     public static async Task<global::app.data.@this> Flag(this global::app.actor.setting.@this store, string path, object? value,
         global::app.actor.context.@this context)
     {
-        var line = new global::app.module.line.@this([$"--{path}={System.Text.Json.JsonSerializer.Serialize(value)}"], context);
+        var line = new global::app.module.line.@this([$"--{path}={System.Text.Json.JsonSerializer.Serialize(value)}"]);
+        var setting = line.Setting(context);
         global::app.data.@this written = context.Ok();
-        foreach (var name in line.Setting.KeyNames)
+        foreach (var name in setting.KeyNames)
         {
             var parser = new global::app.type.item.variable.parser.@this(
                 $"%!{(name.StartsWith("app.", StringComparison.OrdinalIgnoreCase) ? name : "app." + name)}%", context.App.type.list);
             if (parser.Whole is not { } variable) return context.Error(parser.Error[0]);
-            written = await variable.Set(line.Setting.Get(name, context)!, context);
+            written = await variable.Set(setting.Get(name, context)!, context);
             if (!written.Success) return written;
         }
         return written;

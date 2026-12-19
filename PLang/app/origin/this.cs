@@ -25,10 +25,11 @@ internal interface @this
     /// under the terminal's owner reads what the user types, and what the app registers stays its own.</summary>
     global::app.channel.list.@this? Channel { get; }
 
-    /// <summary>Whether the app is testing from its birth, before any session of its own opens: the code, never; an
-    /// actor, when its own app is testing — so every app a testing app's actors make, a chain of them too, keeps its
-    /// stores in memory.</summary>
-    bool Testing { get; }
+    /// <summary>What the app's run is from its birth, before any setting of its own turns building or testing on: the
+    /// code, what its maker says (the command line's run: a build, a test run, else a run); an actor, its own app's — so
+    /// every app a testing app's actors make, a chain of them too, keeps its stores in memory, and every app a build makes
+    /// serves the build.</summary>
+    global::app.Mode Mode { get; }
 
     /// <summary>How deep the app is nested: the code's app is the first (0); an actor's, one under its own app.</summary>
     int Depth { get; }

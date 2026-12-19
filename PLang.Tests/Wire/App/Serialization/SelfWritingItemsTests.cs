@@ -31,8 +31,12 @@ public class SelfWritingItemsTests : System.IAsyncDisposable
         await Assert.That(await Json(new global::app.type.code.@this("x = 1", "python", Ctx.App.type.list[typeof(global::app.type.code.@this)]))).IsEqualTo("\"x = 1\"");
         var identity = (global::app.module.identity.Identity)(await (await Ctx.App.actor.list.System.Identity(Ctx.App.actor.list.System.Context)).Value())!;
         await Assert.That(await Json(new global::app.module.permission.type.permission.@this(identity,
-                new HashSet<global::app.type.item.path.verb> { global::app.type.item.path.verb.read }, Ctx.App.type.list[typeof(global::app.module.permission.type.permission.@this)])))
+                new HashSet<global::app.type.item.path.verb> { global::app.type.item.path.verb.read }, false, Ctx.App.type.list[typeof(global::app.module.permission.type.permission.@this)])))
             .IsEqualTo("{\"identity\":\"" + identity.PublicKey + "\",\"verbs\":[\"read\"]}");
+        // a permission for the run alone says so in its form; one for good writes none
+        await Assert.That(await Json(new global::app.module.permission.type.permission.@this(identity,
+                new HashSet<global::app.type.item.path.verb> { global::app.type.item.path.verb.read }, true, Ctx.App.type.list[typeof(global::app.module.permission.type.permission.@this)])))
+            .IsEqualTo("{\"identity\":\"" + identity.PublicKey + "\",\"verbs\":[\"read\"],\"run\":true}");
         var hops = global::app.type.item.variable.@this.Resolve("%a.b%", Ctx).Code.Items().ToList();
         await Assert.That(await Json(hops[0])).IsEqualTo("{\"variable\":\"a\"}");
         await Assert.That(await Json(hops[1])).IsEqualTo("{\"property\":\"b\"}");

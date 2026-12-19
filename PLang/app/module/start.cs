@@ -28,9 +28,9 @@ public partial class start : IContext
     internal start(global::app.type.item.path.@this folder, global::app.module.line.@this line, global::app.actor.context.@this context) : this(context)
     {
         Path = context.Ok(folder);
-        if (line.Goal != null) Goal = context.Ok(line.Goal);
-        Setting = context.Ok(line.Setting);
-        Variable = context.Ok(line.Variable);
+        if (line.Goal != null) Goal = context.Ok(new global::app.type.item.text.@this(line.Goal, context.App.type.list[typeof(global::app.type.item.text.@this)]));
+        Setting = context.Ok(line.Setting(context));
+        Variable = context.Ok(line.Variable(context));
     }
 
     public async Task<data.@this> Start()

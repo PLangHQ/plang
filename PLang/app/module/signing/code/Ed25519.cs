@@ -114,11 +114,11 @@ public class Ed25519 : ISigning
             return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError(
                 "The signed hash names no kind — it can't be checked", "DataHashMismatch", 400));
 
-        // Re-hash in the view the data was signed in, by the kind it was signed with: its own type's (a snapshot's), else
-        // the one its origin says (a store read is a property-bag carrying every [Store] field; hashing it in Out, a
-        // subset, would diverge).
+        // Re-hash in the view the data was signed in, by the kind it was signed with: the one its user names, else its own
+        // type's (a snapshot's), else the one its origin says (a store read is a property-bag carrying every [Store] field;
+        // hashing it in Out, a subset, would diverge).
         var over = signature.Over(bearer);
-        if (!(await over.Value.Digest(over.Hashed, kind, action.Context)).DigestEquals(storedHash))
+        if (!(await over.Value.Digest(action.View ?? over.Hashed, kind, action.Context)).DigestEquals(storedHash))
             return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError("Data hash does not match signed hash", "DataHashMismatch", 400));
 
         // 4. Signature verification — over the signature's canonical signing bytes.

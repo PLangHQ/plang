@@ -22,19 +22,29 @@ namespace PLang
 			var store = new global::app.type.item.path.file.@this(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), type).Combine("plang");
 			var folder = new global::app.type.item.path.file.@this(startupDirectory, type);
 
-			// the root is the one interactive terminal owner: made with no wiring, it binds real stdin, and the app it
-			// starts reads and writes through it
-			await using var app = new global::app.@this(root, new global::app.origin.code(global::app.Wiring.none, store));
-			global::app.@this.WireDefaultConsoleChannels(app.actor.list.System);
-			global::app.@this.WireDefaultConsoleChannels(app.actor.list.User);
+			// the line, read first: the run it says (a build, a test run, else a run) is the root's from its birth. A line it
+			// can't read is the run's answer, the argument named, answered by a root that only runs
+			global::app.module.line.@this? line = null;
+			global::app.error.AppException? refused = null;
+			try { line = new global::app.module.line.@this(args); }
+			catch (global::app.error.AppException ex) { refused = ex; }
+
+			// the root is the one terminal owner: made with no wiring, it binds the console, and the app it starts reads and
+			// writes through it
+			await using var app = new global::app.@this(root, new global::app.origin.code(global::app.Wiring.none, store,
+				line?.Mode ?? global::app.Mode.Run));
+			var context = app.actor.list.User.Context;
+			if (line is null) return context.Error(refused!.Error);
+
+			// its input is real stdin when a person is at it; a test run has none, so an ask in it reads an empty input
+			// and fails fast, never waiting on the terminal
+			var person = app.Mode.Value != global::app.Mode.Test;
+			global::app.@this.WireConsoleChannels(app.actor.list.System, interactiveInput: person);
+			global::app.@this.WireConsoleChannels(app.actor.list.User, interactiveInput: person);
 			// the run's cancellation cancels its actors: their tasks end Cancelled, as `cancel %task%` ends one
 			using var cancelled = cancellationToken.Register(() => { foreach (var actor in app.actor.list.Items()) actor.Cancel(); });
 
-			var context = app.actor.list.User.Context;
-			// a line it can't read is the run's answer, the argument named
-			global::app.module.start start;
-			try { start = new global::app.module.start(folder, new global::app.module.line.@this(args, context), context); }
-			catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
+			var start = new global::app.module.start(folder, line, context);
 			return await new global::app.goal.step.action.composed.@this(start, context).Start(context);
 		}
 	}

@@ -172,7 +172,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     global::app.channel.list.@this? global::app.origin.@this.Channel => _channels;
 
-    bool global::app.origin.@this.Testing => App.Mode.Value == global::app.Mode.Test;
+    global::app.Mode global::app.origin.@this.Mode => App.Mode.Value;
 
     global::app.type.list.@this global::app.origin.@this.type => App.type.list;
 

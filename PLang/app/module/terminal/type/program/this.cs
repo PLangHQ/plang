@@ -169,14 +169,15 @@ public sealed partial class @this(IProgram asked)
         foreach (var argument in Info!.ArgumentList)
         {
             global::app.module.line.@this line;
-            try { line = new global::app.module.line.@this([argument], context); }
+            try { line = new global::app.module.line.@this([argument]); }
             catch (global::app.error.AppException) { continue; }
-            foreach (var name in line.Setting.KeyNames)
+            var setting = line.Setting(context);
+            foreach (var name in setting.KeyNames)
             {
                 var path = name.StartsWith("app.", StringComparison.OrdinalIgnoreCase) ? name[4..] : name;
                 if (!path.StartsWith(channel, StringComparison.OrdinalIgnoreCase)) continue;
                 if (new global::app.type.item.variable.parser.@this($"%!app.{path}%", context.App.type.list).Whole is { } variable
-                    && (await variable.Set(line.Setting.Get(name, child)!, child)).Success)
+                    && (await variable.Set(setting.Get(name, child)!, child)).Success)
                     written = true;
             }
         }

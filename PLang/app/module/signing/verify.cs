@@ -15,6 +15,9 @@ public partial class verify : IContext
     /// <summary>Required contracts for verification.</summary>
     public partial data.@this<global::app.type.item.list.@this>? Contracts { get; init; }
 
+    /// <summary>The view the data is re-hashed in, named by whoever uses it; none: the one its signature reads it in.</summary>
+    internal global::app.View? View { get; init; }
+
     [Code]
     public partial ISigning Signer { get; }
 

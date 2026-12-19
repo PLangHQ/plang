@@ -7,8 +7,8 @@ namespace app.module;
 /// </summary>
 public interface IClause
 {
-    /// <summary>Binds <paramref name="clause"/> — the program's on.* action — on <paramref name="on"/>,
-    /// <paramref name="action"/>'s own events, which the action hands over when it takes its clause: added to the ones
-    /// this kind of clause answers, on the side it answers them.</summary>
-    void Bind(global::app.goal.step.action.@this clause, global::app.goal.step.action.@this action, global::app.@event.on.@this on);
+    /// <summary>Binds <paramref name="clause"/> — the program's on.* action — on <paramref name="on"/>, the moments it
+    /// runs on (the action's own, which the action hands over when it takes its clause): added to the ones this kind of
+    /// clause answers, on the side it answers them. It runs on the action whose moment came.</summary>
+    void Bind(global::app.goal.step.action.@this clause, global::app.@event.on.@this on);
 }

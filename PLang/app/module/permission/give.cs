@@ -24,6 +24,10 @@ public partial class give : IContext
     /// <summary>How long it is good; none: for ever.</summary>
     public partial data.@this<global::app.type.item.duration.@this>? Expires { get; init; }
 
+    /// <summary>For the asking app's run alone: held in its memory while it runs, never stored.</summary>
+    [Default(false)]
+    public partial data.@this<global::app.type.item.@bool.@this> Run { get; init; }
+
     [Code]
     public partial global::app.module.signing.code.ISigning Signing { get; }
 
@@ -47,7 +51,7 @@ public partial class give : IContext
             // text: the permission rides beside it, and the two are signed as they are, never re-formed in this app's view
             var given = Context.Ok<global::app.type.item.path.@this>(path);
             given.Properties["permission"] = new global::app.module.permission.type.permission.@this(identity, verbs,
-                Context.App.type.list[typeof(global::app.module.permission.type.permission.@this)]);
+                await Run.ToBooleanAsync(), Context.App.type.list[typeof(global::app.module.permission.type.permission.@this)]);
             // signed through the signer itself, in plang's store's view (which no step gives), where it is kept, sent and
             // read: its signature covers the same bytes there
             return await Signing.Sign(new global::app.module.signing.sign(Context) { Data = given, Expires = Expires, View = global::app.View.Store });

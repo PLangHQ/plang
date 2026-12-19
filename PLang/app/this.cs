@@ -266,14 +266,15 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     public global::app.module.build.@this? build { get; set; }
 
     /// <summary>What this App is doing — derived from what it holds: building when its build is on, testing when its
-    /// testing is on or the app that made it is testing, otherwise running. Not a stored field, so there is no second
-    /// truth. Test here means the app is in a test run (its stores in memory, its signing a test's), which an app made by
-    /// a testing one is too; whether the app runs the test runner itself is a different question, its own
-    /// <c>test.enabled</c>, which only <see cref="Start"/> asks.</summary>
+    /// testing is on, otherwise what it was born in, its origin's (the command line's run for a root; the app that made
+    /// it for a sub app). Not a stored field, so there is no second truth. Test here means the app is in a test run (its
+    /// stores in memory, its signing a test's), which an app made by a testing one is too; whether the app runs the
+    /// test runner or the builder itself is a different question, its own <c>test.enabled</c> or <c>build</c>, which
+    /// only <see cref="Start"/> asks.</summary>
     public global::app.type.item.choice.@this<global::app.Mode> Mode
         => build?.Enabled.Value == true ? global::app.Mode.Build
-         : test?.Enabled.Value == true || origin.Testing ? global::app.Mode.Test
-         : global::app.Mode.Run;
+         : test?.Enabled.Value == true ? global::app.Mode.Test
+         : origin.Mode;
 
     /// <summary>
     /// The type system — <c>%!app.type%</c>: its <c>list</c> is the app's types (the lookups by name, C# class,
@@ -544,8 +545,8 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         // Execution flows the actor via its context — there is no global "current actor".
         var context = actor.list.System.Context;
 
-        // an app whose build is on runs it: the PLang builder
-        if (Mode.Value == global::app.Mode.Build) return await build!.Start(context);
+        // an app whose build is on runs it: the PLang builder (an app made while a build runs serves it, and runs its goal)
+        if (build is { Enabled.Value: true } building) return await building.Start(context);
 
         // the goal it runs: its own testing on, the test runner (what it tests is the testing's path), its session opened
         // first; else the .goal named, Start when none (an app made by a testing one runs its goal, testing as its maker

@@ -21,17 +21,10 @@ public sealed class Default : IPermission
     internal const string Exact = "permission.exact", Glob = "permission.glob";
 
     // each carrier is opened where its value is used; a failed one is the answer as it is
-    public async Task<global::app.data.@this> Check(global::app.data.@this<global::app.type.item.path.@this> path,
-        global::app.data.@this<global::app.type.item.choice.@this<Verb>> verb,
-        global::app.actor.context.@this context)
-        => await path.Use(place => verb.Use(async asked =>
+    public async Task<global::app.data.@this> Check(global::app.module.permission.check action)
+        => await action.Path.Use(place => action.Verb.Use(async asked =>
         {
-            var store = context.App.store;
-            // the permission on this place, found by its key, and every glob: a row that doesn't read is kept as it read,
-            // and the check skips it; a table that can't be read is the answer
-            var exact = await store.Get<global::app.type.item.path.@this>(Exact, Key(place, asked.Value, context));
-            var globs = await store.GetAll<global::app.type.item.path.@this>(Glob);
-            if (!globs.Success) return globs;
+            var context = action.Context;
             // this app's identity (its System's), and the identity of the app the place is in, which alone gives there
             var mine = await context.App.actor.list.System.Identity(context);
             if (!mine.Success) return mine;
@@ -40,21 +33,38 @@ public sealed class Default : IPermission
             if (!theirs.Success) return theirs;
             var identity = (global::app.module.identity.Identity)(await mine.Value())!;
             var giver = (global::app.module.identity.Identity)(await theirs.Value())!;
+
+            // the ones given to this execution for its run first, in its memory
+            foreach (var row in context.Given.Items)
+                if (await Counts(row, held: true)) return context.Ok();
+
+            // then the stored: the permission on this place, found by its key, and every glob, read through the store at
+            // each ask. A row that doesn't read is kept as it read, and the check skips it; a table that can't be read is
+            // the answer
+            var store = context.App.store;
+            var exact = await store.Get<global::app.type.item.path.@this>(Exact, Key(place, asked.Value, context));
+            var globs = await store.GetAll<global::app.type.item.path.@this>(Glob);
+            if (!globs.Success) return globs;
             foreach (var row in (global::app.data.@this[])[exact, .. (await globs.Value())!.Items(context)])
-            {
-                // a row counts by its own signature, verified (its expiry with it) before its signer is trusted: one
-                // carried inside another's signed value (a snapshot's) has none of its own, and counts for nothing
-                if (row.Signature is not { } signature) continue;
-                var verified = await new global::app.goal.step.action.composed.@this(
-                    new global::app.module.signing.verify(context) { Data = row }, context).Start(context);
-                if (!verified.Success || await row.Value() is not global::app.type.item.path.@this given) continue;
-                if (await new global::app.data.@this("permission", row.Properties["permission"], parent: row).Value<Permission>()
-                    is not { } permission) continue;
-                if (given.Covers(place) && await permission.Allows(identity, asked.Value, context)
-                    && await giver.Compare(signature.Identity, context) == global::app.data.Comparison.Equal)
-                    return context.Ok();
-            }
+                if (await Counts(row, held: false)) return context.Ok();
             return context.Error(new global::app.error.PermissionDenied(place, asked.Value));
+
+            // whether row lets this app do what it asks here. A row counts by its own signature, verified (its expiry with
+            // it) before its signer is trusted: one carried inside another's signed value (a snapshot's) has none of its
+            // own. It is re-hashed in plang's store's view, the one give signs it in, held or stored alike. A permission
+            // for a run alone counts only where it is held, in that run's memory: one that reached the store by any route
+            // never outlives its run.
+            async Task<bool> Counts(global::app.data.@this row, bool held)
+            {
+                if (row.Signature is not { } signature) return false;
+                var verified = await action.Signer.Verify(
+                    new global::app.module.signing.verify(context) { Data = row, View = global::app.View.Store });
+                if (!verified.Success || await row.Value() is not global::app.type.item.path.@this given) return false;
+                if (await new global::app.data.@this("permission", row.Properties["permission"], parent: row).Value<Permission>()
+                    is not { } permission || permission.Run != held) return false;
+                return given.Covers(place) && await permission.Allows(identity, asked.Value, context)
+                    && await giver.Compare(signature.Identity, context) == global::app.data.Comparison.Equal;
+            }
         }));
 
     // the row is the Data as its giver signed it, kept under each verb its permission allows; saving writes it as it is,
@@ -72,10 +82,47 @@ public sealed class Default : IPermission
             if (await held.Value<Permission>() is not { } permission)
                 return context.Error(held.Error ?? new global::app.error.@this(
                     $"'{path}' carries no permission to keep", "PermissionInvalid", 400));
+            // one for the run alone is held by the asking execution, in its memory, never stored
+            if (permission.Run)
+            {
+                context.Given.Add(given);
+                return context.Ok();
+            }
             var table = path.Glob is null ? Exact : Glob;
             foreach (var verb in permission.Verbs)
                 if (await context.App.store.Set(table, Key(path, verb, context), given) is { Success: false } failed) return failed;
             return context.Ok();
+        });
+
+    /// <summary>The goal an app asks with, as its System, when another asks it for a permission on a place it holds.</summary>
+    internal const string Handler = "/system/permission/HandlePermissionDenied";
+
+    // the place's app asks, in an execution of its System's own made for the ask (the asker's cancellation its), handed
+    // the path as the asker's gate refused it, whole; the permission it gives is kept where the asker runs
+    public async Task<global::app.data.@this> Request(global::app.data.@this<global::app.type.item.path.@this> path,
+        global::app.data.@this<global::app.type.item.choice.@this<Verb>> verb,
+        global::app.actor.context.@this context)
+        => await path.Use(async place =>
+        {
+            var identity = await context.App.actor.list.System.Identity(context);
+            if (!identity.Success) return identity;
+            var holder = context.App.App(place);
+            var system = holder.actor.list.System;
+            var goal = await holder.goal.list.Find(Handler);
+            if (!goal.Success) return goal;
+            // an app that deleted its handler asks nobody: the miss is the answer
+            if (!goal.IsInitialized)
+                return context.Error(new global::app.error.@this($"Goal '{Handler}' not found.", "GoalNotFound", 404));
+            using var asking = system.Context.Child(system, context.CancellationToken);
+            var given = await new global::app.goal.step.action.composed.@this(new global::app.module.goal.Call(asking)
+            {
+                Name = goal,
+                Parameter = new global::app.type.item.list.@this(
+                    new List<global::app.data.@this> { identity.Copy("identity"), path.Copy("path"), verb.Copy("verb") },
+                    holder.type.list["list"]),
+            }, asking).Start(asking);
+            if (!given.Success) return given;
+            return await Keep(given.As<global::app.type.item.path.@this>(), context);
         });
 
     // the key a permission is kept and found under: the verb and the place as the path writes itself in the asking app

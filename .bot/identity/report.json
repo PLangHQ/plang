@@ -1013,6 +1013,101 @@
         "health": "C# green except baseline ATeachingFileThatCantBeRead; plang 323 pass, 1 stale (CheckPermission, waits on builder)",
         "notes": "see coder/summary.md"
       }
+    },
+    {
+      "id": "1a63a113-d304-4458-8682-016c397f3ac8",
+      "bot": "coder",
+      "timestamp_start": "2026-12-19T00:00:00Z",
+      "timestamp_end": "2026-12-19T23:48:33.864439+00:00",
+      "intent": "Stage 5: /system handles PermissionDenied: on.event holds an on.error clause (63), request permission (60,61), y held on the asker's context (135)",
+      "before": {
+        "assumptions": "stage 9 landed; locked-core additions only by ruling",
+        "risk": "the clause event, the run's mode and the line touch every run"
+      },
+      "plan": ".bot/identity/coder/v14/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/goal/step/action/this.cs",
+            "PLang/app/goal/step/action/clause/this.cs",
+            "PLang/app/event/clause/this.cs",
+            "PLang/app/module/IClause.cs",
+            "PLang/app/module/on/event.cs",
+            "PLang/app/module/on/error.cs",
+            "PLang/app/module/on/cache.cs",
+            "PLang/app/module/on/timeout.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "63: action.Event virtual; clause override; IClause.Bind loses action"
+        },
+        {
+          "paths": [
+            "PLang/app/actor/context/this.cs",
+            "PLang/app/module/permission/list/this.cs",
+            "PLang/app/module/permission/code/Default.cs",
+            "PLang/app/module/permission/code/IPermission.cs",
+            "PLang/app/module/permission/check.cs",
+            "PLang/app/module/permission/give.cs",
+            "PLang/app/module/permission/request.cs",
+            "PLang/app/module/permission/type/permission/this.cs",
+            "PLang/app/module/signing/verify.cs",
+            "PLang/app/module/signing/code/Ed25519.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "135 context.Given; Run + guard; request; Check through the signer's door in Store (131 for the verifier)"
+        },
+        {
+          "paths": [
+            "PLang/app/module/line/this.cs",
+            "PLang/Executor.cs",
+            "PLang/app/origin/this.cs",
+            "PLang/app/origin/code.cs",
+            "PLang/app/actor/this.cs",
+            "PLang/app/this.cs",
+            "PLang/app/module/start.cs",
+            "PLang/app/module/terminal/type/program/this.cs",
+            "PLang/app/event/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "(b)+(i)+(A): the line's Mode is the root's birth fact; test runs wire no interactive input; a build passes over unbuilt system events"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/permission/PermissionCheckTests.cs",
+            "PLang.Tests/Modules/App/Modules/permission/PermissionRequestTests.cs",
+            "PLang.Tests/Modules/App/Modules/event/OnEventTests.cs",
+            "PLang.Tests/Runtime/App/Events/SystemEventsTests.cs",
+            "PLang.Tests/Data/App/Core/StartTests.cs",
+            "PLang.Tests/Wire/App/Serialization/SelfWritingItemsTests.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt",
+            "PLang.Tests/Wire/App/Decider/pick_golden.json"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "pins; surface and decider re-pinned"
+        },
+        {
+          "paths": [
+            ".bot/identity/coder/v14/stage10/"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "the two /system goals unshipped until stage 10: the handler's answer comes back renamed and Store hashes the name"
+        }
+      ],
+      "after": {
+        "status": "stage 5 C# done; goals wait for stage 10",
+        "health": "see gate",
+        "notes": "request pin skipped until stage 10"
+      }
     }
   ]
 }

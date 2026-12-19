@@ -19,12 +19,18 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>What it allows.</summary>
     [Out, Store] public IReadOnlySet<Verb> Verbs { get; }
 
+    /// <summary>Whether it is good for the asking app's run alone: held in its memory while it runs, never stored. Signed
+    /// with the rest, so only its giver says it; one that reaches a store by any route counts for nothing there.</summary>
+    [Out, Store] public bool Run { get; }
+
     /// <summary>A permission for <paramref name="identity"/>, kept by its public key alone (one handed whole, the app's own
-    /// with its private key, keeps none of it), born holding <paramref name="type"/>.</summary>
-    internal @this(Identity identity, IReadOnlySet<Verb> verbs, global::app.type.@this type) : base(type)
+    /// with its private key, keeps none of it), for the run alone when <paramref name="run"/>, born holding
+    /// <paramref name="type"/>.</summary>
+    internal @this(Identity identity, IReadOnlySet<Verb> verbs, bool run, global::app.type.@this type) : base(type)
     {
         Identity = Identity.Create(identity.PublicKey, identity.Type)!;
         Verbs = verbs;
+        Run = run;
     }
 
     /// <summary>Whether it lets <paramref name="identity"/> <paramref name="verb"/>, by its own facts. Where is its path's,
@@ -33,7 +39,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         => Verbs.Contains(verb) && await Identity.Compare(identity, context) == global::app.data.Comparison.Equal;
 
     /// <summary>A permission writes its own form in every view: <c>{identity, verbs}</c>, its identity by its public
-    /// key, each verb its word.</summary>
+    /// key, each verb its word, and <c>run</c> when it is for the run alone (a permission for good writes none, so its
+    /// form is the one it always had).</summary>
     protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter w)
     {
         w.BeginObject();
@@ -42,6 +49,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         w.BeginArray(Verbs.Count);
         foreach (var verb in Verbs) w.String(verb.ToString());
         w.EndArray();
+        if (Run) { w.Name("run"); w.Bool(true); }
         w.EndObject();
         return default;
     }
@@ -71,7 +79,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             if (global::app.type.item.choice.@this<Verb>.Create(entry.Peek(), choice, data) is not { } verb) return null;
             verbs.Add(verb.Value);
         }
-        return new @this(identity, verbs, type ?? context.App.type.list[typeof(@this)]);
+        // for the run alone only when its form says so, a bool true; none is for good
+        var run = dict.Get("run", context)?.Peek() is global::app.type.item.@bool.@this { Value: true };
+        return new @this(identity, verbs, run, type ?? context.App.type.list[typeof(@this)]);
     }
 
     // A permission read from a form missing one of its fields: none, with why.

@@ -65,7 +65,7 @@ public sealed class TestSigning : global::app.module.signing.code.ISigning
             return action.Context.Error<global::app.type.item.@bool.@this>(new global::app.error.@this("Data has no signature", "NoSignature", 400));
         var over = signature.Over(bearer);
         if (signature.Hash.Algorithm is not { } kind
-            || !(await over.Value.Digest(over.Hashed, kind, action.Context)).DigestEquals(signature.Hash))
+            || !(await over.Value.Digest(action.View ?? over.Hashed, kind, action.Context)).DigestEquals(signature.Hash))
             return action.Context.Error<global::app.type.item.@bool.@this>(new global::app.error.@this("Data hash does not match signed hash", "DataHashMismatch", 400));
         return action.Context.Ok<global::app.type.item.@bool.@this>(new global::app.type.item.@bool.@this(true,
             action.Context.App.type.list[typeof(global::app.type.item.@bool.@this)]));

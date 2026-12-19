@@ -24,6 +24,20 @@ public class @this : global::app.goal.step.action.@this
         before?.Take((global::app.module.IClause)Module.Create(Name, Module.App.actor.list.System.Context)!, this);
     }
 
+    /// <summary>Held by an <c>on.event</c> step, a clause runs on <paramref name="item"/>'s moment as it runs on its own
+    /// action's: its handler binds it on that item's moments, and the event it binds on <paramref name="name"/>,
+    /// <paramref name="when"/>, is held by <paramref name="binder"/> for <paramref name="actor"/>. A moment this kind of
+    /// clause doesn't answer (<c>on.error</c> held on a start) is refused, thrown to the step.</summary>
+    internal override global::app.@event.@this Event(global::app.type.item.@this item, string name, global::app.@event.When when,
+        global::app.goal.step.action.@this binder, global::app.actor.@this actor, global::app.@event.Sub sub)
+    {
+        var on = new global::app.@event.on.@this(item);
+        ((global::app.module.IClause)Module.Create(Name, actor.Context)!).Bind(this, on);
+        return on[name]?[when] is [global::app.@event.clause.@this bound] ? bound.Bound(binder, actor, sub)
+            : throw new global::app.error.AppException(new global::app.error.@this(
+                $"{Module.Name}.{Name} runs on no {when} {name}: it can't be held on that moment", "ClauseNoEvent", 400));
+    }
+
     /// <summary>A clause belongs to the step action before it, and so does what follows it.</summary>
     internal override bool Belongs(global::app.goal.step.action.@this? before) => true;
 

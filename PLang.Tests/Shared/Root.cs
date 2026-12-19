@@ -17,7 +17,7 @@ public static class Root
     /// <summary>The code a root at <paramref name="folder"/> is made from, its stores in the folder's <c>.data</c> — for a
     /// test of the code's own facts (its types), with no app made.</summary>
     internal static global::app.origin.code Code(global::app.Wiring wiring = global::app.Wiring.none, string folder = "/")
-        => new(wiring, Folder(folder).Combine(global::app.store.@this.Folder));
+        => new(wiring, Folder(folder).Combine(global::app.store.@this.Folder), global::app.Mode.Run);
 
     // the folder a root is at, a path once here
     private static global::app.type.item.path.file.@this Folder(string folder)

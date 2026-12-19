@@ -68,9 +68,12 @@ public class PermissionCheckTests
         => await app.store.Get<Path>(path.Glob != null ? Default.Glob : Default.Exact, Key(app, path, verb));
 
     // `check permission` run by the app's System, as the gate runs it
-    private static async Task<global::app.data.@this> Checked(global::app.@this app, Path path, Verb verb)
+    private static Task<global::app.data.@this> Checked(global::app.@this app, Path path, Verb verb)
+        => Checked(app, path, verb, app.actor.list.System.Context);
+
+    // `check permission` asked in one execution, context
+    private static async Task<global::app.data.@this> Checked(global::app.@this app, Path path, Verb verb, global::app.actor.context.@this context)
     {
-        var context = app.actor.list.System.Context;
         var check = new global::app.module.permission.check(context)
         {
             Path = context.Ok(path),
@@ -124,6 +127,114 @@ public class PermissionCheckTests
 
         await (await app.store.Set(Default.Exact, Key(app, place, Verb.read), signed)).IsSuccess();
         await Assert.That((await Checked(app, place, Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
+    }
+
+    // A permission given for the run alone never outlives its run: one in the store anyway (a copied store, another
+    // provider) counts for nothing there, where the same permission given for good counts.
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task ARunPermission_InTheStore_CountsForNothing(bool run)
+    {
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        var context = app.actor.list.System.Context;
+        var place = Place(app, outside);
+        var given = new global::app.module.permission.give(context)
+        {
+            Identity = context.Ok(await IdentityOf(app)),
+            Path = context.Ok(place),
+            Run = context.Ok(new global::app.type.item.@bool.@this(run, app.type.list[typeof(global::app.type.item.@bool.@this)])),
+        };
+        var signed = await new global::app.goal.step.action.composed.@this(given, context).Start(context);
+        await signed.IsSuccess();
+        await Assert.That(((Permission)(await signed.Opened("permission"))!).Run).IsEqualTo(run);
+
+        await (await app.store.Set(Default.Exact, Key(app, place, Verb.read), signed)).IsSuccess();
+        var answer = await Checked(app, place, Verb.read);
+        await Assert.That(answer.Error?.Key).IsEqualTo(run ? "PermissionDenied" : null);
+    }
+
+    // `give permission … for this run only`, signed by the giver's System
+    private static async Task<global::app.data.@this> GivenForTheRun(global::app.@this giver, Identity to, Path path)
+    {
+        var context = giver.actor.list.System.Context;
+        var given = new global::app.module.permission.give(context)
+        {
+            Identity = context.Ok(to),
+            Path = context.Ok(path),
+            Run = context.Ok(new global::app.type.item.@bool.@this(true, giver.type.list[typeof(global::app.type.item.@bool.@this)])),
+        };
+        return await new global::app.goal.step.action.composed.@this(given, context).Start(context);
+    }
+
+    // A permission for the run, kept in one execution, counts for the rest of it and in the executions it starts (a
+    // task's child), never in its parent, never in another execution of the same app, and is never stored.
+    [Test]
+    public async Task ARunPermission_CountsInItsExecution_AndItsChildren_Only()
+    {
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        var system = app.actor.list.System;
+        var place = Place(app, outside);
+        using var run = new global::app.actor.context.@this(app, system);
+        using var task = run.Child(system, run.CancellationToken);
+        using var parent = new global::app.actor.context.@this(app, system);
+        using var kept = parent.Child(system, parent.CancellationToken);
+
+        var (provider, _) = app.Code.Get<global::app.module.permission.code.IPermission>();
+        await (await provider!.Keep((await GivenForTheRun(app, await IdentityOf(app), place)).As<Path>(), run)).IsSuccess();
+        await (await provider.Keep((await GivenForTheRun(app, await IdentityOf(app), place)).As<Path>(), kept)).IsSuccess();
+
+        await (await Checked(app, place, Verb.read, run)).IsSuccess();
+        await (await Checked(app, place, Verb.read, task)).IsSuccess();
+        await (await Checked(app, place, Verb.read, kept)).IsSuccess();
+        await Assert.That((await Checked(app, place, Verb.read, parent)).Error?.Key).IsEqualTo("PermissionDenied");
+        using var next = new global::app.actor.context.@this(app, system);
+        await Assert.That((await Checked(app, place, Verb.read, next)).Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That((await Row(app, place, Verb.read)).Peek() is { IsNull: false }).IsFalse();
+    }
+
+    // A held permission counts by its own signature, as a stored one does: one changed after it was kept fails its
+    // verify, and one signed by an app the place isn't in counts for nothing.
+    [Test]
+    [Arguments("tampered")]
+    [Arguments("another signer")]
+    public async Task AHeldPermission_CountsOnlyAsItsGiverSigned(string how)
+    {
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var other = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "other"));
+        var system = app.actor.list.System;
+        var place = Place(app, outside);
+        using var run = new global::app.actor.context.@this(app, system);
+        var given = await GivenForTheRun(how == "tampered" ? app : other, await IdentityOf(app), place);
+        await given.IsSuccess();
+
+        var (provider, _) = app.Code.Get<global::app.module.permission.code.IPermission>();
+        await (await provider!.Keep(given.As<Path>(), run)).IsSuccess();
+        if (how == "tampered")
+        {
+            await (await Checked(app, place, Verb.read, run)).IsSuccess();
+            given.Properties["permission"] = new Permission(await IdentityOf(app), new HashSet<Verb> { Verb.read, Verb.write }, true,
+                app.type.list[typeof(Permission)]);
+        }
+        await Assert.That((await Checked(app, place, Verb.read, run)).Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That((await Checked(app, place, Verb.write, run)).Error?.Key).IsEqualTo("PermissionDenied");
+    }
+
+    // A permission for good, kept through one app, shows to the next check of every app over the same store: the stored
+    // rows are read through the store at each ask, never copied.
+    [Test]
+    public async Task APermissionKeptThroughTheParent_ShowsToTheSubAppsNextCheck()
+    {
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = new global::app.@this(app.filesystem.root, app.actor.list.User);
+        var place = Place(app, outside);
+        await Assert.That((await Checked(sub, place, Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
+        await Hold(app, await Given(app, await IdentityOf(sub), place, "read"));
+        await (await Checked(sub, place, Verb.read)).IsSuccess();
     }
 
     // A kept permission read back from the store opens to a permission through %x!permission%: the bag holds its item,

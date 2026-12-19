@@ -1,0 +1,3 @@
+- `Path` is the place as the refusal names it, whole: the path the gate refused, never one rebuilt from its text.
+- The app the place is in answers, through its `/system/permission/HandlePermissionDenied`; a place no app under the root holds is the root's.
+- No handler there, or a refusal, is the answer as it is: PermissionDenied stays the step's error.

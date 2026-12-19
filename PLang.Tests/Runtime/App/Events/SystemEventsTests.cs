@@ -299,6 +299,31 @@ public class SystemEventsTests
         await Assert.That((await user.Context.Variable.Get("done")).IsInitialized).IsFalse();
     }
 
+    // A build is the one thing that makes a system event file: building, an unbuilt one is passed over, warned on the debug
+    // channel, and the events that are built still bind; nothing of the unbuilt one binds
+    [Test] public async Task AnUnbuiltSystemEventFile_WhileBuilding_IsPassedOver_WarnedOnDebug()
+    {
+        var root = Root();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing().Building();
+        app.debug = new global::app.module.debug.@this(app.type.list[typeof(global::app.module.debug.@this)]);
+        var system = app.actor.list.System;
+        system.Channel.Register(global::app.channel.type.stream.@this.Memory(system.Channel, global::app.channel.list.@this.Error));
+        var capture = (global::app.channel.type.stream.@this)system.Channel.Get(global::app.channel.list.@this.Error)!;
+        await Hello(app, root, "hello");
+        await Unbuilt(root, "Mark");
+        var user = app.actor.list.User;
+        await Assert.That(app.Mode.Value).IsEqualTo(global::app.Mode.Build);
+
+        var started = await Work().Start(user.Context);
+
+        await started.IsSuccess();
+        await Assert.That(user.@event.Items()).IsNotEmpty();
+        await Assert.That(user.@event.Items().Any(e => e.IsBoundIn("/system/event/Mark"))).IsFalse();
+        capture.Stream.Position = 0;
+        using var reader = new StreamReader(capture.Stream, leaveOpen: true);
+        await Assert.That(reader.ReadToEnd()).Contains("/system/event/Mark.goal isn't built");
+    }
+
     // system/event/Slow.goal in `root`: it sleeps, then binds as Mark does — a load that takes a while
     private static async Task Slow(string root)
     {

@@ -275,7 +275,14 @@ public partial class @this
     /// <summary>Takes <paramref name="clause"/>, read after this action, on its own events — the one door to an item's
     /// own events: what the program binds when it is read stays on the item, and what is bound while it runs is held
     /// by the context that binds it.</summary>
-    internal void Take(global::app.module.IClause handler, clause.@this clause) => handler.Bind(clause, this, _on!);
+    internal void Take(global::app.module.IClause handler, clause.@this clause) => handler.Bind(clause, _on!);
+
+    /// <summary>The event that runs this action when <paramref name="item"/>'s moment <paramref name="name"/> comes,
+    /// <paramref name="when"/>, held by <paramref name="binder"/> (an <c>on.event</c> step's) for <paramref name="actor"/>,
+    /// a sub app taking it in as <paramref name="sub"/> says: a call, which runs the goal it names.</summary>
+    internal virtual global::app.@event.@this Event(global::app.type.item.@this item, string name, global::app.@event.When when,
+        @this binder, actor.@this actor, global::app.@event.Sub sub)
+        => new global::app.@event.call.@this(item, name, when, binder, actor, sub);
 
     /// <summary>Whether this action belongs to <paramref name="before"/>, the step action it follows (a clause does: it
     /// is that action's) — a step action is its own, so after a condition it stands beside it.</summary>

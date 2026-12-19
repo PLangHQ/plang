@@ -7,7 +7,7 @@ public class StartTests
     private static global::app.actor.context.@this Context => global::PLang.Tests.Line.Context;
 
     private static global::app.module.start Line(params string[] args)
-        => new(Context.App.filesystem.root, new global::app.module.line.@this(args, Context), Context);
+        => new(Context.App.filesystem.root, new global::app.module.line.@this(args), Context);
 
     private static async Task<string?> Goal(global::app.module.start start)
         => start.Goal is null ? null : (await start.Goal.Value())?.ToString();
@@ -22,11 +22,11 @@ public class StartTests
     [Test]
     public async Task TheLine_KnowsNoMode_EachFlagIsAPath()
     {
-        var line = new global::app.module.line.@this(["build", "--debug", "--debug.setting.goal=Start", "x=1"], Context);
+        var line = new global::app.module.line.@this(["build", "--debug", "--debug.setting.goal=Start", "x=1"]);
 
         await Assert.That(line.Goal).IsNull();
-        await Assert.That(line.Setting.KeyNames.Order()).IsEquivalentTo(new[] { "build", "debug", "debug.setting.goal" });
-        await Assert.That(line.Variable.KeyNames).IsEquivalentTo(new[] { "x" });
+        await Assert.That(line.Setting(Context).KeyNames.Order()).IsEquivalentTo(new[] { "build", "debug", "debug.setting.goal" });
+        await Assert.That(line.Variable(Context).KeyNames).IsEquivalentTo(new[] { "x" });
     }
 
     [Test]
@@ -165,6 +165,38 @@ public class StartTests
         await Assert.That(error).IsNull();
         await Assert.That(app!.test?.Enabled.Value).IsTrue();
         await Assert.That(app.Mode.Value).IsEqualTo(global::app.Mode.Test);
+    }
+
+    // the run a line says is known from its words, before any app is made (the root is born in it), and it is the run
+    // the app it starts is in
+    [Test]
+    [Arguments(new[] { "--test" }, "Test")]
+    [Arguments(new[] { "--test.setting.format=junit" }, "Test")]
+    [Arguments(new[] { "--app.test" }, "Test")]
+    [Arguments(new[] { "--test=false" }, "Run")]
+    [Arguments(new[] { "--debug" }, "Run")]
+    [Arguments(new[] { "test=1" }, "Run")]
+    [Arguments(new[] { "build" }, "Build")]
+    [Arguments(new[] { "--build" }, "Build")]
+    [Arguments(new[] { "--test", "--build" }, "Build")]
+    public async Task ALine_SaysItsRun_AsTheAppItStartsIsIn(string[] words, string expected)
+    {
+        var line = new global::app.module.line.@this(words);
+        await Assert.That(line.Mode.ToString()).IsEqualTo(expected);
+        var (app, _) = await global::PLang.Tests.Line.App("/app", words);
+        await using var _app = app;
+        await Assert.That(app!.Mode.Value.ToString()).IsEqualTo(expected);
+    }
+
+    // an object value runs on over the words until a json reader finds it whole: a brace inside a string is the string's
+    [Test]
+    public async Task AnObjectValue_SplitOverWords_IsWholeWhereJsonSaysSo()
+    {
+        var line = new global::app.module.line.@this(["x={\"a\":", "\"}", "{\",", "\"b\":", "1}", "Start"]);
+        await Assert.That(line.Goal).IsEqualTo("Start");
+        var x = line.Variable(Context).Get("x", Context)!.Peek() as global::app.type.item.dict.@this;
+        await Assert.That(x).IsNotNull();
+        await Assert.That(x!.KeyNames).IsEquivalentTo(new[] { "a", "b" });
     }
 
     // a setting written whole is all or none: one option it doesn't have refuses the write, and none is written

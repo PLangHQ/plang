@@ -18,12 +18,12 @@ public partial class OnCache : IContext, IClause
 
     public Task<global::app.data.@this> Start() => Task.FromResult(Context.Ok());
 
-    public void Bind(global::app.goal.step.action.@this clause, global::app.goal.step.action.@this action, global::app.@event.on.@this on)
+    public void Bind(global::app.goal.step.action.@this clause, global::app.@event.on.@this on)
     {
         on.Add(new global::app.@event.clause.@this("start", global::app.@event.When.before,
-            clause, action, (handler, _, result, context) => ((OnCache)handler).Begin(result, context)));
+            clause, on, (handler, _, result, context) => ((OnCache)handler).Begin(result, context)));
         on.Add(new global::app.@event.clause.@this("start", global::app.@event.When.after,
-            clause, action, (handler, _, result, context) => ((OnCache)handler).End(result, context)));
+            clause, on, (handler, _, result, context) => ((OnCache)handler).End(result, context)));
     }
 
     // What this attempt's lookup found, held on the action's frame from before its start to after it.
