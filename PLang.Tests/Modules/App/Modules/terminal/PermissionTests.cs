@@ -168,6 +168,24 @@ public class PermissionTests : IDisposable
         await Assert.That(File.Exists(Path.Combine(_outside, "ran.txt"))).IsFalse();
     }
 
+    // each list alone holds the program: where the kernel can't hold it, the start is refused, never run free
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    [Arguments("Read")]
+    [Arguments("Write")]
+    [Arguments("Delete")]
+    public async Task EachListAlone_WhereTheKernelCantHold_IsRefused_NeverRunFree(string verb)
+    {
+        if (global::app.module.terminal.code.Sandbox.Unavailable() == null) Skip.Test("the kernel holds programs here: the hold's own pins cover each list");
+        File.WriteAllText(Path.Combine(_root, "granted", "kept.txt"), "k");
+        var result = await Sh($"echo ran > {_outside}/ran.txt; echo x > {_root}/granted/new.txt; rm {_root}/granted/kept.txt",
+            Fence((verb, new List<object?> { "/granted" })));
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("PermissionNotEnforced");
+        await Assert.That(File.Exists(Path.Combine(_outside, "ran.txt"))).IsFalse();
+        await Assert.That(File.Exists(Path.Combine(_root, "granted", "new.txt"))).IsFalse();
+        await Assert.That(File.Exists(Path.Combine(_root, "granted", "kept.txt"))).IsTrue();
+    }
+
     [Test]
     public async Task Git_InitAddCommitFetchMoveLink_WorksWithItsFolders()
     {
