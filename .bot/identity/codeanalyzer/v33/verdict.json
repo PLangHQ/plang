@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "0fade4761: one door for the full-match read; unset stays VariableNotFound on the Data; remaining catches only for partial templates; notes: exception built for its Error, ResolveOrNull ignores Success. Finding 4 open" }
