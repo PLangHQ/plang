@@ -3081,9 +3081,12 @@ class app.type.item.wire.kind.plang.this : app.type.kind.this<app.type.item.wire
 class app.type.item.wire.template : app.type.item.wire.this
   ctor(System.String slice, app.type.this type, app.type.item.wire.kind.plang.this reader, app.View view, System.Collections.Generic.IReadOnlyList<app.type.item.variable.this> variable, System.Boolean built = …)
 
+class app.type.item.wire.text : app.type.item.wire.this
+  override RawText : System.String { get; }
+  protected override Write(app.goal.step.action.formal.Writer writer) : System.Threading.Tasks.ValueTask
+
 class app.type.item.wire.this : app.type.item.source [PlangType]
   ctor(System.String slice, app.type.this type, app.type.item.wire.kind.plang.this reader, app.View view, System.Collections.Generic.IReadOnlyList<app.type.item.variable.this> variable = …, System.Boolean built = …)
-  override RawText : System.String { get; }
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   protected override Write(app.type.item.kind.json.Writer writer) : System.Threading.Tasks.ValueTask
   protected override Write(app.type.item.wire.kind.plang.Writer writer) : System.Threading.Tasks.ValueTask

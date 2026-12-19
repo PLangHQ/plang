@@ -1,0 +1,27 @@
+namespace app.type.item.wire;
+
+/// <summary>
+/// A still-encoded slice holding one written text: a string token as its document wrote it. Decoded, it is born as
+/// its type by whoever asks; in formal, a step's form as written, it is the text written, never a value born in the
+/// writer's context. Read, relayed and lowered as any wire is.
+/// </summary>
+public sealed class text : @this
+{
+    // made only by its type's one wire birth (type.Make), which knows the slice is a string token
+    internal text(string slice, global::app.type.@this type, kind.plang.@this reader, global::app.View view, bool built = false)
+        : base(slice, type, reader, view, built: built) { }
+
+    /// <summary>The text as written: the characters its string token holds, unquoted, as a source's are.</summary>
+    public override string? RawText => System.Text.Json.JsonSerializer.Deserialize<string>((string)Raw);
+
+    // in formal it is the text written, unless the one writing it out opened it
+    protected internal override async System.Threading.Tasks.ValueTask Write(global::app.goal.step.action.formal.Writer writer)
+    {
+        if (Pending(writer.Context) is { } value) { await value.Output(writer); return; }
+        writer.String(RawText!);
+    }
+
+    // re-declared, it is still one written text, read as its new type
+    internal override global::app.type.item.source Declared(global::app.type.@this type)
+        => type.Make((string)Raw, _kind, _view, Variable, IsBuilt, text: true);
+}

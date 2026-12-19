@@ -25,10 +25,10 @@ public class @this : global::app.type.item.source
 
     // The format that sliced this raw — an object reference, never a format name. Held since birth; the
     // read reaches it directly.
-    private readonly kind.plang.@this _kind;
+    private protected readonly kind.plang.@this _kind;
 
     // What the bytes were written for: the view the slice is read in when it is first touched.
-    private readonly global::app.View _view;
+    private protected readonly global::app.View _view;
 
     // An encoded slice is never parsed for its variables: the build's own holds what its row lists, any other
     // holds none (the source decides).
@@ -51,12 +51,6 @@ public class @this : global::app.type.item.source
             await value.Output(new kind.plang.Writer(utf8, view, context));
         return new(System.Text.Encoding.UTF8.GetString(bytes.ToArray()), value.Type, context.App.type.list.Plang, view);
     }
-
-    /// <summary>The text as written: a string slice is the text it holds (unquoted, as a source's is); any other
-    /// slice is its raw form.</summary>
-    public override string? RawText => Raw is string slice && slice.StartsWith('"')
-        ? System.Text.Json.JsonSerializer.Deserialize<string>(slice)
-        : base.RawText;
 
     // A slice is no text: decoded, its parts render themselves (a %ref% leaf is the value it names).
     private protected override global::app.type.item.text.@this? Text(global::app.actor.context.@this context) => null;

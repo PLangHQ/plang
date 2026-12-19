@@ -442,10 +442,13 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// The capture build beside the content <see cref="Make(object?, actor.context.@this?)"/> build —
     /// same verb, the capture's knowledge as an argument, never a format name. Not a birth.
     /// <paramref name="pr"/>: the slice is the build's own bytes, a <c>.pr</c> (its read granted it). <paramref name="view"/>:
-    /// what the bytes were written for, the view the slice is read in.</summary>
+    /// what the bytes were written for, the view the slice is read in. <paramref name="text"/>: the slice is one written
+    /// text (its capture read it as a string token), a <see cref="item.wire.text"/>.</summary>
     internal item.wire.@this Make(string slice, global::app.type.item.wire.kind.plang.@this reader, global::app.View view,
-        IReadOnlyList<global::app.type.item.variable.@this>? variable = null, bool pr = false)
-        => Template != null ? new item.wire.template(slice, this, reader, view, variable ?? [], pr) : new item.wire.@this(slice, this, reader, view, built: pr);
+        IReadOnlyList<global::app.type.item.variable.@this>? variable = null, bool pr = false, bool text = false)
+        => Template != null ? new item.wire.template(slice, this, reader, view, variable ?? [], pr)
+            : text ? new item.wire.text(slice, this, reader, view, pr)
+            : new item.wire.@this(slice, this, reader, view, built: pr);
 
     /// <summary>Reads a value slot of this type off the reader — the one door for a
     /// <c>{name, type, value}</c> row's value, a Data's or an action property's. The slot is exactly
@@ -477,7 +480,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
             // byte-identical). A name was read above, by its own eager reader.
             return Template != null
                 ? kind.Make(JsonSerializer.Deserialize<string>(slice)!, this, null, ctx.Variable, ctx.IsBuilt)
-                : Make(slice, transport, ctx.View, pr: ctx.IsBuilt);
+                : Make(slice, transport, ctx.View, pr: ctx.IsBuilt, text: true);
         }
         // EVERY other slot is a wire: a VERBATIM Slice with the capturing transport named at the
         // mint site, holding the view it was read in. Face validation is free — the type's own pull IS the validator

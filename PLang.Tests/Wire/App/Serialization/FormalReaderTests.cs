@@ -500,6 +500,59 @@ public class FormalReaderTests : System.IAsyncDisposable
         await Assert.That(string.Join("\n", differ)).IsEqualTo("");
     }
 
+    // A step's path in its .pr is what the developer wrote (decision 125): the build reads `a.txt` for a goal in
+    // /goals while its own goal runs elsewhere, and writes `a.txt`, never a form from either folder. The path is born
+    // when the step runs, under its goal: /goals/a.txt.
+    [Test]
+    public async Task AStepsPath_IsKeptAsWritten_AndBornUnderItsGoalWhenItRuns()
+    {
+        var context = app.actor.list.User.Context;
+        var goal = global::app.goal.@this.Parse("Probe\n- read a.txt\n", global::app.type.item.path.@this.Resolve("/goals/probe.goal", context), context)!;
+        var builder = global::app.goal.@this.Parse("Build\n- build it\n", global::app.type.item.path.@this.Resolve("/builder/build.goal", context), context)!;
+
+        global::app.goal.step.action.@this action;
+        string pr;
+        await using (var building = context.call.Push(builder, await context.call.Setting()))
+        {
+            var step = new global::app.goal.step.@this(app.type.list) { Goal = goal };
+            var read = await new global::app.goal.step.action.formal.Reader(step, app.module).Read("file.read(Path=\"a.txt\")", context);
+            await read.IsSuccess();
+            action = ((global::app.goal.step.action.list.@this)read.Peek()!).Items().Single();
+            using var bytes = new System.IO.MemoryStream();
+            await using (var utf8 = new System.Text.Json.Utf8JsonWriter(bytes))
+                await action.Output(new global::app.type.item.wire.kind.plang.Writer(utf8, global::app.View.Store, context));
+            pr = System.Text.Encoding.UTF8.GetString(bytes.ToArray());
+        }
+        await Assert.That(pr).Contains("\"a.txt\"");
+        await Assert.That(pr).DoesNotContain("/a.txt");
+
+        await using var running = context.call.Push(goal, await context.call.Setting());
+        var path = await action["Path"]!.Data(context).As<global::app.type.item.path.@this>().Value();
+        await Assert.That(path!.ToString()).IsEqualTo("/goals/a.txt");
+    }
+
+    // A list's paths are what the developer wrote too: each element read through its type's own door, as a path alone
+    // in a slot is, so formal writes them as written; when the step runs each is born under its goal.
+    [Test, Skip("waits on the proposal for Slice() on IReader: the list reader hands a bare element to its type's own door with the reader it has")]
+    public async Task AListsPaths_AreKeptAsWritten_AndBornUnderTheirGoalWhenItRuns()
+    {
+        const string input = "variable.set(Name: variable = %x%, Value: list<path> = [\"a.txt\", \"b/c.txt\"])";
+        await Assert.That(await Reread(input)).IsEqualTo(input);
+
+        var context = app.actor.list.User.Context;
+        var goal = global::app.goal.@this.Parse("Probe\n- set x\n", global::app.type.item.path.@this.Resolve("/goals/probe.goal", context), context)!;
+        var step = new global::app.goal.step.@this(app.type.list) { Goal = goal };
+        var read = await new global::app.goal.step.action.formal.Reader(step, app.module).Read(input, context);
+        await read.IsSuccess();
+        var action = ((global::app.goal.step.action.list.@this)read.Peek()!).Items().Single();
+
+        await using var running = context.call.Push(goal, await context.call.Setting());
+        var list = await action["Value"]!.Data(context).As<global::app.type.item.list.@this>().Value();
+        var born = new List<string>();
+        foreach (var entry in list!.Items(context)) born.Add((await entry.As<global::app.type.item.path.@this>().Value())!.ToString());
+        await Assert.That(born).IsEquivalentTo(new[] { "/goals/a.txt", "/goals/b/c.txt" });
+    }
+
     // Re-pins formal_errors.json's messages and formal_bare.json's formal from C#: run by hand after an intended change
     // to the reader, then review the diff.
     [Test, Explicit]

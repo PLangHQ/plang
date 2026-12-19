@@ -907,6 +907,46 @@
         "health": "C# green except baseline teaching red and the held formal_bare golden; plang 324/325 pass, 1 skipped",
         "notes": "links in a given path's folders are no longer resolved by give"
       }
+    },
+    {
+      "id": "262a60bd-7105-4a02-834e-faad11a37508",
+      "bot": "coder",
+      "timestamp_start": "2026-12-20T01:30:00Z",
+      "timestamp_end": "2026-12-20T05:00:00Z",
+      "intent": "Decisions 125/127: a step's path in its .pr is what the developer wrote; wire.text writes formal as written",
+      "before": {
+        "assumptions": "the formal writer births a step's literal by decoding its wire in the writer's context",
+        "risk": "surface change on the locked core"
+      },
+      "plan": ".bot/identity/coder/summary.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/wire/text.cs",
+            "PLang/app/type/item/wire/this.cs",
+            "PLang/app/type/this.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "wire.text: a kind of wire decided at birth for a string token; formal writes it as written; base RawText shape check gone. List case parked (needs IReader.Slice())."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/App/Serialization/FormalReaderTests.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "pins for 125; list pin Skip naming the Slice() proposal; surface re-pinned naming 127"
+        }
+      ],
+      "after": {
+        "status": "committed",
+        "health": "C# green except the baseline teaching red; plang 324/325 pass, 1 skipped",
+        "notes": "next: decision 126 as its own stage"
+      }
     }
   ]
 }

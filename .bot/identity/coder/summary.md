@@ -59,8 +59,15 @@ An access counts only when the app the path is in signed it (`App(path)`, the ne
 - **`give` keeps the path it is handed**, the place the asker's gate refused, born in the asker's view, and signs it unchanged; it no longer re-spots it. `access.Write` writes the path's own write and `Create` reads it through `path.Create`. The key is `<verb>!<path.Relative(context)>`.
 - Tests: `Giving` and `AccessCheckTests.Path` hand `give` the receiver's view (`path.Relative(receiver)`), as stage 5's flow will. New pins: `AnAccessGivenKeptAndReloaded_IsTheSamePlace` (4 cases), `AMovedApp_KeepsItsAccessToItsOwnData`, `ARootAtTheFilesystemsRoot_GivesASubAppItsOsPrograms`, and `RelativeFormTests` (5). Old pins of the bare-string and typed-relative forms were moved, each naming its decision.
 
+## Decisions 125 and 127: a step's path in its .pr is what the developer wrote
+- A string token read from a row is a `wire.text` (`PLang/app/type/item/wire/text.cs`), a kind of wire decided at birth: `type.Make(…, text: true)` from `type.Read`'s string branch, and from its own `Declared`. Its `RawText` is the text unquoted, and the base wire's `StartsWith('"')` check is gone. In formal it writes the text as written (unless the writer opened it), so the formal writer never makes a path in its own context. A path is made when its step runs, under its goal.
+- Surface, re-pinned under 127: `+ class app.type.item.wire.text`, `+ override RawText`, `+ protected override Write(formal.Writer)`, `- wire.this override RawText`.
+- Pins: `FormalReaderTests.AStepsPath_IsKeptAsWritten_AndBornUnderItsGoalWhenItRuns`; `formal_bare.json` as pinned.
+- The list case (`list<path> = ["a.txt"]`) is parked. It needs `Slice()` on `IReader`, a locked addition proposed to Ingi. Its pin `AListsPaths_AreKeptAsWritten_AndBornUnderTheirGoalWhenItRuns` is Skip, naming that proposal.
+- Next: decision 126, a path owns its permission as a property of its Data. It is its own stage, after stage 4.
+
 ## State
-- C# green except `ATeachingFileThatCantBeRead…` (red in the baseline) and `FormalReaderTests.EveryBareSymbolOption_ReadsAsThePinnedOption`. That golden (`formal_bare.json`) re-reads `file.read(Path="a.txt")` as `"/a.txt"`; it is held for the architect, not re-pinned.
+- C# green except `ATeachingFileThatCantBeRead…`, which was red in the baseline.
 - plang: 325 total, 324 pass, 0 fail.
 
 ## Next
