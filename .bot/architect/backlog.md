@@ -176,6 +176,7 @@ Equality asked from outside, as strings, where the value has its own `Equals` (e
 
 ### Settings, secrets, identity
 
+- **An option of a module with no settings class reads back null** (identity codeanalyzer v28, 2026-12-19, older than identity). `%!http.setting.timeout%` (or `%!app.module.http.setting.timeout%`) is written to its one address and read by nothing that navigates it: `setting/module/this.cs` has a `Set` override and no `Get`. `http.request` reads it through the store at `app.module.http.setting.timeout`, so the action works; a program reading the option back gets null. Pin the read when fixed.
 - **Two concurrent asks for a missing key each prompt** (decider-key N1): `IKey.Asked` has no gate.
 - **The build reads `.data/setting/data.sqlite` and is refused** (doc2): why a builder goal reads it is untraced. The builder bot's.
 - **Ingi replaces the TypeSafe, OpenAI and GitHub keys** doc2 printed (windows, Finding H): "later".
