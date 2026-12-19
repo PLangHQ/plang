@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "72049eb4c: Code.Setting reads one source (most derived ISetting<T>); teaching resolves and the decider fixtures are unmoved; note: actor.setting.Get(host) picks first-with-address, a second rule beside most-derived" }
