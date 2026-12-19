@@ -747,7 +747,7 @@ An app's accesses are an access list type (decision 57), held by the access sett
 public sealed class list : global::app.type.item.list.@this<access>
 {
     /// <summary>Ok when one of these accesses lets this app <paramref name="verb"/> <paramref name="path"/>, signed by
-    /// the app the path is in and not past its expiry; else noaccess (decision 16).</summary>
+    /// the app the path is in and not past its expiry; else PermissionDenied (decision 16).</summary>
     internal async Task<data.@this> Check(global::app.type.item.path.@this path, Verb verb, global::app.actor.context.@this context)
     {
         // this app's identity, its System's, loaded on its first use (1d); and the app the path is in (4a)
@@ -763,7 +763,7 @@ public sealed class list : global::app.type.item.list.@this<access>
                 && await app.actor.list.System.Identity!.Compare(signature.Identity, context) == global::app.data.Comparison.Equal)
                 return context.Ok();
         }
-        return context.Error(new global::app.error.NoAccess(path, verb));
+        return context.Error(new global::app.error.PermissionDenied(path, verb));
     }
 }
 
@@ -796,8 +796,8 @@ private protected async Task<data.@this> Authorize(Verb verb, @this path, actor.
     // what ships with plang naming its own path: trusted, as today (:44); left as it is (decision 56)
     if (named && AskedByOs(context)) return context.Ok();
     // the access module answers, through the composed door signature uses for verify (signature/this.cs:97-98): an
-    // access this app was given by the app the path is in, or noaccess; its answer is the gate's, whole (decision 55).
-    // Nobody is asked: a noaccess goes to whoever handles it (decision 10)
+    // access this app was given by the app the path is in, or PermissionDenied; its answer is the gate's, whole (decision 55).
+    // Nobody is asked: a PermissionDenied goes to whoever handles it (decision 10)
     return await new global::app.goal.step.action.composed.@this(
         new global::app.module.access.check(context) { Path = /* path */, Verb = /* verb */ }, context).Start(context);
 }
@@ -808,7 +808,7 @@ internal virtual bool Standing(Verb verb, file.filesystem.@this filesystem)
        || IsUnder(filesystem.os).Value && verb is Verb.read or Verb.execute;
 ```
 
-**The stores' own kind of path (decision 71).** A step's file verbs treat `.data` as outside the app, so `read file %request.file%` in a web goal can't hand a caller `.data/system.sqlite` and the app's key in it: the read goes to `access.check`, noaccess, and the user is asked. plang's stores still open their files there (`store/sqlite/this.cs:104`), through a kind only they hold:
+**The stores' own kind of path (decision 71).** A step's file verbs treat `.data` as outside the app, so `read file %request.file%` in a web goal can't hand a caller `.data/system.sqlite` and the app's key in it: the read goes to `access.check`, PermissionDenied, and the user is asked. plang's stores still open their files there (`store/sqlite/this.cs:104`), through a kind only they hold:
 
 ```csharp
 // NEW path/file/store/this.cs: the stores' folder lands as this kind (filesystem/this.cs:22), and a path combined
@@ -819,7 +819,7 @@ internal override bool Standing(Verb verb, file.filesystem.@this filesystem) => 
 
 `App(path)` (4a) still answers the app whose folder holds `.data`: an access to it is that app's to give.
 
-`PLang/app/module/access/check.cs`, **NEW**: "check access to /x for write" answers ok or noaccess, so a plang program can ask before it writes.
+`PLang/app/module/access/check.cs`, **NEW**: "check access to /x for write" answers ok or PermissionDenied, so a plang program can ask before it writes.
 
 ```csharp
 [Action("check")]
@@ -831,18 +831,18 @@ public partial class check : IContext
 
     public async Task<data.@this> Start()
     {
-        // the provider's answer, whole: ok, or noaccess carrying the path and the verb
+        // the provider's answer, whole: ok, or PermissionDenied carrying the path and the verb
         return await Access.Check(Path, Verb, Context);
     }
 }
 ```
 
-`NoAccess` is **NEW** (key `noaccess`, 403, carrying the path and the verb), made by the provider. It replaces `PermissionDenied` as the gate's answer. The actor is gone from every line.
+`PermissionDenied` stays the gate's answer (decision 114): key `PermissionDenied`, 403, now carrying the path and the verb instead of a grant, made by the provider. The actor is gone from every line.
 
 **The verb is path's (decision 72).** The four verbs leave the permission type's file (`type/item/permission/this.cs:21-27`), which becomes the access type:
 
 ```csharp
-// NEW type/item/path/Verb.cs: what a path is asked to do. The gate, the access type and NoAccess all use it
+// NEW type/item/path/Verb.cs: what a path is asked to do. The gate, the access type and PermissionDenied all use it
 public enum Verb { read, write, delete, execute, }
 ```
 
@@ -900,20 +900,20 @@ public partial class Give : IContext
 internal Glob? Glob => _glob ??= /* a Glob over this path when it holds a wildcard */;
 ```
 
-## Stage 5 — `/system` handles `noaccess` (decisions 16, 22, 23, 32)
+## Stage 5 — `/system` handles `PermissionDenied` (decisions 16, 22, 23, 32)
 
 ```
-os/system/event/NoAccess.goal          NEW: in every app (a sub app takes in its maker's, run for its own actor, events.md:70)
-- on error key 'noaccess' in any action, request access to %!error.path%, %!error.verb%, then retry
+os/system/event/PermissionDenied.goal          NEW: in every app (a sub app takes in its maker's, run for its own actor, events.md:70)
+- on error key 'PermissionDenied' in any action, request access to %!error.path%, %!error.verb%, then retry
   → on.event { Event = %!app.type.action.on.error%, When = before,
-               Action = on.error { Key = 'noaccess', Recovery = [access.request(Path=%!error.path%, Verbs=%!error.verb%)],
+               Action = on.error { Key = 'PermissionDenied', Recovery = [access.request(Path=%!error.path%, Verbs=%!error.verb%)],
                                    RetryCount = 1, Order = GoalFirst } }
   (no Request.goal: the recovery holds the action itself, module/on/error.cs:26-27; decision 65)
 
-os/system/access/HandleNoAccess.goal   NEW: Ingi's sketch as plang (decision 64), runs in the app the path is in, as its System
+os/system/access/HandlePermissionDenied.goal   NEW: Ingi's sketch as plang (decision 64), runs in the app the path is in, as its System
 / Another app (%identity%) was refused %verbs% on %path%, which is in this app. Asks the user; answers the signed
-/ access, or noaccess.
-HandleNoAccess
+/ access, or PermissionDenied.
+HandlePermissionDenied
 - ask user 'An app asks to %verbs% %path%. y: for this run, a: always, n: no, or say for how long', write to %answer%
 - if %answer% is 'n', throw no access to %path%, %verbs%
 - if %answer% is 'y'
@@ -934,7 +934,7 @@ Its parameters are the provider's `Request` (61): `%identity%`, the asking app's
 ```csharp
 /// <summary>Asks the app the path is in for access, for this app. Each app answers whether the path is in its folder
 /// (4a), so the request reaches the nearest that holds it, up to the root (decisions 16, 18). That app runs its
-/// /system/access/HandleNoAccess as its own System, so what it gives is signed with its key. What comes back is kept in
+/// /system/access/HandlePermissionDenied as its own System, so what it gives is signed with its key. What comes back is kept in
 /// this app's accesses, as the access says.</summary>
 [Action("request")]
 public partial class Request : IContext
@@ -963,7 +963,7 @@ public async Task<data.@this> Request(data.@this<global::app.type.item.path.@thi
         var actor = context.App.App(path).actor.list.System;
         // its own /system goal before the os's (goal/list/this.cs:198). The user may delete it: a miss is NotFound
         // (404), which rides into the call whole and is the answer as it is
-        var goal = await actor.App.goal.list.Find("/system/access/HandleNoAccess");
+        var goal = await actor.App.goal.list.Find("/system/access/HandlePermissionDenied");
         // goal.call through the composed door, started in that app's System context; the verbs and this app's
         // identity ride in whole as its parameters
         var access = await new global::app.goal.step.action.composed.@this(
@@ -977,7 +977,7 @@ public async Task<data.@this> Request(data.@this<global::app.type.item.path.@thi
 
 The handler runs in the app the path is in, in that app's context. An inherited event would run in the asker's context and sign with the asker's key (`events.md:70`), so an inherited event can't be used here.
 
-**The event retries (decision 62).** Today an app-wide error event runs only a goal call (`event/call/this.cs:61-63`, `EventNoGoalCall`): it has no key filter, and its answer is never the failure handed back, so it takes every failure (`event/on/before.cs:67`) and never runs the failed action again. `on.event` takes an `on.error` clause as its action, and the clause runs on the action the moment came for (`goal/step/action/this.cs:215` hands it, `on.error.before.Catch(this, …)`). So the clause's own code does the rest, unchanged (`module/on/error.cs`): a failure whose key isn't `noaccess` is handed back as it is (`:59`) and the next event sees it; a `noaccess` runs `Request`, then the action again (`GoalFirst`, `:70-94`); a refusal or a 404 lets the retry fail with `noaccess` again, the refusal in that error's list (`Chain`, `:128-131`); the retry's own `noaccess` doesn't run the event again (`before.cs:64-65`, an event already running in this flow is passed by). The user's step names no retry.
+**The event retries (decision 62).** Today an app-wide error event runs only a goal call (`event/call/this.cs:61-63`, `EventNoGoalCall`): it has no key filter, and its answer is never the failure handed back, so it takes every failure (`event/on/before.cs:67`) and never runs the failed action again. `on.event` takes an `on.error` clause as its action, and the clause runs on the action the moment came for (`goal/step/action/this.cs:215` hands it, `on.error.before.Catch(this, …)`). So the clause's own code does the rest, unchanged (`module/on/error.cs`): a failure whose key isn't `PermissionDenied` is handed back as it is (`:59`) and the next event sees it; a `PermissionDenied` runs `Request`, then the action again (`GoalFirst`, `:70-94`); a refusal or a 404 lets the retry fail with `PermissionDenied` again, the refusal in that error's list (`Chain`, `:128-131`); the retry's own `PermissionDenied` doesn't run the event again (`before.cs:64-65`, an event already running in this flow is passed by). The user's step names no retry.
 
 **The held action answers which event runs it (decision 63).** An action is born its kind when its module registers it: a clause is `goal.step.action.clause.@this` (`module/this.cs:207-210`). So `on.event` asks the action, one virtual, and the clause overrides it; `on.event` has no `if`.
 
