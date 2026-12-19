@@ -179,6 +179,12 @@ public class source : @this
                     $"{_value} is not set — nothing to answer for it.", "VariableNotFound", 404));
                 return data.Empty;
             }
+            // a read that answered an error is the asker's answer, whole — never a success holding nothing
+            if (!resolved.Success)
+            {
+                data.Fail(resolved.Error!);
+                return data.Empty;
+            }
             return await resolved.Value();
         }
 

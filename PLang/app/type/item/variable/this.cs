@@ -202,6 +202,12 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             var resolved = await Start(data.Context);
             if (!resolved.IsInitialized)
                 throw new global::app.error.VariableNotFoundException(Name);
+            // a read that answered an error is the asker's answer, whole — never a success holding nothing
+            if (!resolved.Success)
+            {
+                data.Fail(resolved.Error!);
+                return data.Empty;
+            }
             return await resolved.Value();
         }
         finally { resolving.Value--; }

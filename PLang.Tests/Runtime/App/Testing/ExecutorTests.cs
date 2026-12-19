@@ -269,11 +269,46 @@ public class ExecutorTests
         await found.IsFailure();
         await Assert.That(found.Error!.Key).IsEqualTo("NotFound");
         await Assert.That(found.Error.Message).Contains("module/nothing");
-        // test.start, given no tests, runs the app's own: their refusal is its answer
-        var started = await new global::app.module.test.start(engine.actor.list.User.Context).Start();
-        await started.IsFailure();
-        await Assert.That(started.Error!.Key).IsEqualTo("NotFound");
-        await Assert.That(started.Error.Message).Contains("module/nothing");
+        // test.start handed %!app.test.list% as the runner's own step hands it (its slot as /system/test.goal's .pr holds
+        // it), and as the variable itself: the read's own answer reaches the action, never "has no value"
+        var user = engine.actor.list.User.Context;
+        var loaded = await engine.goal.Load("/system/test.goal");
+        await loaded.IsSuccess();
+        var step = ((global::app.goal.@this)(await loaded.Value())!).Step[0].Code[0];
+        foreach (var tests in new[] { step["tests"]!.Data(user), new global::app.data.@this("tests",
+                     new global::app.type.item.variable.parser.@this("%!app.test.list%", engine.type.list).Whole!, context: user) })
+        {
+            var started = await Started(engine, tests);
+            await started.IsFailure();
+            await Assert.That(started.Error!.Key).IsEqualTo("NotFound");
+            await Assert.That(started.Error.Message).Contains("module/nothing");
+        }
+        // a text slot reading it answers the same
+        var text = new global::app.data.@this("text", new global::app.type.item.text.@this("%!app.test.list%",
+            engine.type.list[new global::app.type.@this("text", template: new global::app.type.item.template.kind.plang.@this()), user]), context: user);
+        await text.Value();
+        await Assert.That(text.Error?.Key).IsEqualTo("NotFound");
+    }
+
+    // test.start with its tests as a step's slot holds them: typed by the action's slot (the generated resolver's As<T>)
+    // and opened by the action.
+    private static async Task<global::app.data.@this> Started(global::app.@this app, global::app.data.@this tests)
+        => await new global::app.module.test.start(app.actor.list.User.Context)
+        {
+            Tests = tests.As<global::app.type.item.list.@this<global::app.test.@this>>(),
+        }.Start();
+
+    // A variable that holds nothing is no error of a read: it stays the variable's own "not set", never a read's answer.
+    [Test]
+    public async Task Configure_TestsAnUndefinedVariable_IsTheVariablesNotSet()
+    {
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--test" });
+        await using var _ = engine;
+
+        await Assert.That(error).IsNull();
+        var user = engine!.actor.list.User.Context;
+        await Assert.ThrowsAsync<global::app.error.VariableNotFoundException>(async () => await Started(engine, new global::app.data.@this("tests",
+            new global::app.type.item.variable.parser.@this("%nothing%", engine.type.list).Whole!, context: user)));
     }
 
     // A test run runs no goal: a word under --test is refused, naming the write that says what's tested.
@@ -341,7 +376,7 @@ public class ExecutorTests
     [Arguments("--callstack={\"timing\":true}", "callstack")]
     [Arguments("--debgu", "debgu")]
     // past an owner the write makes (the testing): its last name is still the line's to name
-    [Arguments("--test.lst=x", "'--test.lst' names nothing on the app: 'lst' is no member of")]
+    [Arguments("--test.lst=x", "'--test.lst' names nothing on the app: 'lst' is no member of app.test.")]
     public async Task Configure_APathNoMemberAnswers_IsRefused(string flag, string named)
     {
         var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "Start.goal", flag });

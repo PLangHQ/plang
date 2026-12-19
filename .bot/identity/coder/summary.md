@@ -84,9 +84,15 @@ Module settings live at `app.module.<name>.setting`. On the command line they ar
 - property.Write's `Make` change is dropped: no production door reaches a plain `list<T>` member.
 - PrLoadTests: test.goal has 2 steps.
 
+## The cause behind v31 #1: a slot's read that answered an error
+- A slot holding one variable (`%!app.test.list%`) opened the variable's read and checked only that it was initialized. A read that answered an error is initialized but holds nothing, so the slot became a success holding nothing, and `Use` said "has no value".
+- The three full-match reads now land the read's own error on the data that asked (`data.Fail`): `type/item/source.cs` (a typed slot, as a .pr holds it), `type/item/variable/this.cs` and `type/item/text/this.cs`. An unset variable is unchanged.
+- Pinned at the door production uses: the step from /system/test.goal's `.pr` (`Code[0]["tests"].Data`) hands test.start NotFound. Each of the three hunks was mutation-checked.
+- Workaround undone: test.start's Tests is required again, test.goal is `test.start tests %!app.test.list%` (its .pr already matches), and the surface golden is back to `4d3ba7d85`.
+- `--test.lst` names the plang path: "'lst' is no member of app.test".
+
 ## Open / next
 - With Ingi (v31 #4): the test node's `"list"` literal in Get/Set.
-- A failed `%!…%` read handed to an action parameter becomes "has no value" instead of carrying its error.
 - The architect's backlog: reading back an option of a module with no setting class (`%!http.setting.timeout%`) answers null. It is older than this branch.
 - `doc/settings.md` still shows `--llm.setting.cache`, and its examples need re-running.
 

@@ -146,6 +146,12 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
                     "VariableNotFound", 404));
                 return data.Empty;
             }
+            // a read that answered an error is the asker's answer, whole — never a success holding nothing
+            if (!resolved.Success)
+            {
+                data.Fail(resolved.Error!);
+                return data.Empty;
+            }
             return await resolved.Value();
         }
         return new @this(await Rendered(context), Type.Family);

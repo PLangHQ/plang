@@ -104,23 +104,20 @@ public partial class start : IContext
             var set = await variable.Set(value, system);
             if (set.Success) return system.Ok();
             // a last name its owner has no place for (an owner the write made, so its names couldn't be read before) names
-            // nothing, as Names says it
-            if (set.Error is { Key: "CannotSetChild" or "NoAddedMember" }
-                && path.LastIndexOf('.') is var last and > 0
-                && await new global::app.type.item.variable.parser.@this($"%!{path[..last]}%", app.type.list).Whole!.Start(system) is { Success: true } held
-                && held.Peek() is global::app.type.item.@this { IsNull: false } owner)
-                return Unknown(path, path.Split('.').Length - 1, owner);
+            // nothing, as Names says it, by its plang path
+            if (set.Error is { Key: "CannotSetChild" or "NoAddedMember" })
+                return Unknown(path, path.Split('.').Length - 1);
             // a write the path refuses is the line's refusal: it names what the line said, the path's reason its cause
             return system.Error(new global::app.error.@this(
                 $"'--{name}={value.Peek()}' can't be written: {set.Error!.Message}", "ArgumentRefused", 400) { list = [set.Error!] });
         }
 
         // A name on the line that its owner has no member for: the command line sets what exists.
-        data.@this Unknown(string path, int at, global::app.type.item.@this owner)
+        data.@this Unknown(string path, int at)
         {
             var names = path.Split('.');
             return system.Error(new global::app.error.@this(
-                $"'--{string.Join('.', names[1..])}' names nothing on the app: '{names[at]}' is no member of {owner.Type.Name}. The command line sets what exists.",
+                $"'--{string.Join('.', names[1..])}' names nothing on the app: '{names[at]}' is no member of {string.Join('.', names[..at])}. The command line sets what exists.",
                 "UnknownSetting", 400));
         }
 
@@ -147,7 +144,7 @@ public partial class start : IContext
                     owner = item;
                     continue;
                 }
-                if (listed is null && owner is global::app.type.item.property.IOwner) return Unknown(path, at, owner);
+                if (listed is null && owner is global::app.type.item.property.IOwner) return Unknown(path, at);
                 return system.Ok();
             }
             return system.Ok();

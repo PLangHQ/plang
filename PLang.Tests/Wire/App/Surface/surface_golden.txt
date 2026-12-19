@@ -4611,7 +4611,7 @@ action test.discover
 action test.report
 
 action test.start
-  Tests : list<test>
+  Tests : list<test> required
 
 action test.tag
   Tags : list required
