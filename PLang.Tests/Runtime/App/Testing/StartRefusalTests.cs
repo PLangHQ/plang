@@ -5,7 +5,7 @@ namespace PLang.Tests.App.Tester;
 /// <summary>
 /// A command line plang can't read is refused, the argument named — never answered quietly with what it may have
 /// meant: a second goal, a setting written as a goal, a mode word given a value it would drop, a mode turned off
-/// while its settings turn it on, one property written twice in different case.
+/// while its settings turn it on, one property written twice, in any case.
 /// </summary>
 public class StartRefusalTests
 {
@@ -41,18 +41,20 @@ public class StartRefusalTests
     [Test] public async Task AModeWordGivenAValue_IsRefused()
         => await Refused(["--test=module/x"], "--test=module/x");
 
-    [Test] public async Task OnePropertyWrittenTwiceInDifferentCase_IsRefused()
-        => await Refused(["name=a", "Name=b"], "Name");
+    // one property written twice is refused, in any case: neither write is dropped quietly
+    [Test]
+    [Arguments("--test.list=a", "--test.list=b", "'--test.list' is written twice: write it once")]
+    [Arguments("--test.setting.timeout=5s", "--Test.Setting.Timeout=6s", "'--Test.Setting.Timeout' is written twice")]
+    [Arguments("name=a", "name=b", "'name' is written twice")]
+    [Arguments("name=a", "Name=b", "'Name' is written twice")]
+    public async Task OnePropertyWrittenTwice_IsRefused(string first, string second, string names)
+        => await Refused([first, second], names);
 
-    [Test] public async Task OneFlagWrittenTwiceInDifferentCase_IsRefused()
-        => await Refused(["--test.setting.timeout=5s", "--Test.Setting.Timeout=6s"], "Test.Setting.Timeout");
-
-    // what reads still reads: a goal and a folder to test, a path that starts with a dot, the same property twice
+    // what reads still reads: a goal and a folder to test, a path that starts with a dot
     [Test]
     [Arguments("Start name=a")]
     [Arguments("--test.list=./module")]
     [Arguments("sub/Run.goal")]
-    [Arguments("name=a name=b")]
     [Arguments("--debug=false")]
     public async Task ALineItReads_IsNotRefused(string line)
     {

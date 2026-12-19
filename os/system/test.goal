@@ -1,5 +1,5 @@
 / Replacement for the iteration-based runner — uses C# test.discover/start/report.
 / The C# test.start loop ensures one test's failure can't silent-skip the rest.
 Test
-- test.start tests %!app.test.list%
+- test.start the app's tests
 - test.report

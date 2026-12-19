@@ -256,6 +256,26 @@ public class ExecutorTests
         await Assert.That(await Found(engine)).IsEqualTo(found);
     }
 
+    // A path that can't be listed is the answer: NotFound, naming the path — the run's tests, never an empty list.
+    [Test]
+    public async Task Configure_WhatsTestedNamingNothing_IsNotFound()
+    {
+        Tests();
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--test.list=[\"module/math\",\"module/nothing\"]" });
+        await using var _ = engine;
+
+        await Assert.That(error).IsNull();
+        var found = await engine!.test!.list.Find();
+        await found.IsFailure();
+        await Assert.That(found.Error!.Key).IsEqualTo("NotFound");
+        await Assert.That(found.Error.Message).Contains("module/nothing");
+        // test.start, given no tests, runs the app's own: their refusal is its answer
+        var started = await new global::app.module.test.start(engine.actor.list.User.Context).Start();
+        await started.IsFailure();
+        await Assert.That(started.Error!.Key).IsEqualTo("NotFound");
+        await Assert.That(started.Error.Message).Contains("module/nothing");
+    }
+
     // A test run runs no goal: a word under --test is refused, naming the write that says what's tested.
     [Test]
     [Arguments("--test", "module/math")]
@@ -320,6 +340,8 @@ public class ExecutorTests
     [Arguments("--nothing.here=1", "nothing.here")]
     [Arguments("--callstack={\"timing\":true}", "callstack")]
     [Arguments("--debgu", "debgu")]
+    // past an owner the write makes (the testing): its last name is still the line's to name
+    [Arguments("--test.lst=x", "'--test.lst' names nothing on the app: 'lst' is no member of")]
     public async Task Configure_APathNoMemberAnswers_IsRefused(string flag, string named)
     {
         var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "Start.goal", flag });
@@ -339,7 +361,7 @@ public class ExecutorTests
 
         await Assert.That(engine).IsNull();
         await error!.IsFailure();
-        await Assert.That(error.Error!.Message).Contains("--debug.goal=Start");
+        await Assert.That(error.Error!.Message).Contains("'--debug.goal' names nothing on the app");
     }
 
     // A mode is on when the run writes its setting: --debug.setting.goal=Start alone debugs, as the bare word does.

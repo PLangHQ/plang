@@ -206,7 +206,7 @@ public class PrLoadTests : System.IAsyncDisposable
     // The runtime loads /system/test.goal for `plang --test`; /system/error/Show.goal is loaded and run by
     // ErrorShowTests.
     [Test]
-    [Arguments("/system/test.goal", 4)]
+    [Arguments("/system/test.goal", 2)]
     [Arguments("/system/error/Show.goal", 3)]
     public async Task TheLiveSystemPr_StillLoads(string source, int steps)
     {

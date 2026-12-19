@@ -102,10 +102,26 @@ public partial class start : IContext
             var parser = new global::app.type.item.variable.parser.@this($"%!{path}%", app.type.list);
             if (parser.Whole is not { } variable) return system.Error(parser.Error[0]);
             var set = await variable.Set(value, system);
+            if (set.Success) return system.Ok();
+            // a last name its owner has no place for (an owner the write made, so its names couldn't be read before) names
+            // nothing, as Names says it
+            if (set.Error is { Key: "CannotSetChild" or "NoAddedMember" }
+                && path.LastIndexOf('.') is var last and > 0
+                && await new global::app.type.item.variable.parser.@this($"%!{path[..last]}%", app.type.list).Whole!.Start(system) is { Success: true } held
+                && held.Peek() is global::app.type.item.@this { IsNull: false } owner)
+                return Unknown(path, path.Split('.').Length - 1, owner);
             // a write the path refuses is the line's refusal: it names what the line said, the path's reason its cause
-            return set.Success ? system.Ok()
-                : system.Error(new global::app.error.@this(
-                    $"'--{name}={value.Peek()}' can't be written: {set.Error!.Message}", "ArgumentRefused", 400) { list = [set.Error!] });
+            return system.Error(new global::app.error.@this(
+                $"'--{name}={value.Peek()}' can't be written: {set.Error!.Message}", "ArgumentRefused", 400) { list = [set.Error!] });
+        }
+
+        // A name on the line that its owner has no member for: the command line sets what exists.
+        data.@this Unknown(string path, int at, global::app.type.item.@this owner)
+        {
+            var names = path.Split('.');
+            return system.Error(new global::app.error.@this(
+                $"'--{string.Join('.', names[1..])}' names nothing on the app: '{names[at]}' is no member of {owner.Type.Name}. The command line sets what exists.",
+                "UnknownSetting", 400));
         }
 
         // What path names, read step by step from the app: the line configures what exists, so a name that holds nothing,
@@ -131,10 +147,7 @@ public partial class start : IContext
                     owner = item;
                     continue;
                 }
-                if (listed is null && owner is global::app.type.item.property.IOwner)
-                    return system.Error(new global::app.error.@this(
-                        $"'--{string.Join('.', names[1..])}' names nothing on the app: '{names[at]}' is no member of {owner.Type.Name}. The command line sets what exists.",
-                        "UnknownSetting", 400));
+                if (listed is null && owner is global::app.type.item.property.IOwner) return Unknown(path, at, owner);
                 return system.Ok();
             }
             return system.Ok();

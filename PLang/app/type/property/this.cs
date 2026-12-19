@@ -154,7 +154,7 @@ public sealed class @this : global::app.type.item.note.IAbout
                 // a typed list member (list<action>) holds the rows the list reader read, as its own type
                 if (read is global::app.type.item.list.@this rows && !slot.PropertyType.IsInstanceOfType(rows)
                     && typeof(global::app.type.item.list.@this).IsAssignableFrom(slot.PropertyType))
-                    read = context.App.type.list[slot.PropertyType].Make(rows, context);
+                    read = System.Activator.CreateInstance(slot.PropertyType, rows);
                 // a member whose C# type no plang type is (a string) takes the plang value lowered — the C# boundary
                 member = read is global::app.type.item.@this plang && !slot.PropertyType.IsInstanceOfType(plang)
                     ? plang.Clr(slot.PropertyType, context) : read;

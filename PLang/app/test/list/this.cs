@@ -73,9 +73,10 @@ public sealed class @this : global::app.type.item.list.@this<global::app.test.@t
     internal global::app.@this App => _app;
 
     // What's tested, as written (each a path from the app's root); null: the whole app. And the finding of its tests,
-    // made by the first read.
+    // made by the first read; the two agree under one lock (a write after the find has begun is refused).
     private System.Collections.Generic.List<global::app.type.item.path.@this>? _given;
     private Task<data.@this>? _found;
+    private readonly object _finding = new();
 
     /// <summary>Hands the list what's tested — <c>--test.list=["module/math","module/list"]</c>,
     /// <c>--test={"list":…}</c>: paths, one or a list, text or path, each made a path from the app's root as it is
@@ -83,9 +84,6 @@ public sealed class @this : global::app.type.item.list.@this<global::app.test.@t
     /// finds the tests under them. Refused once they are found: what was tested is what the run holds.</summary>
     public async System.Threading.Tasks.ValueTask<data.@this> Set(object? value, actor.context.@this context)
     {
-        if (_found is not null)
-            return context.Error(new global::app.error.@this(
-                "what's tested is named before its tests are found; they already are", "AlreadyFound", 400));
         var root = _app.actor.list.System.Context;
         var given = value is data.@this data ? await data.Value() : value;
         var paths = new System.Collections.Generic.List<global::app.type.item.path.@this>();
@@ -96,27 +94,31 @@ public sealed class @this : global::app.type.item.list.@this<global::app.test.@t
                 if (!row.Success) return row;
                 paths.Add((await row.Value<global::app.type.item.path.@this>())!);
             }
-        _given = paths;
+        lock (_finding)
+        {
+            if (_found is not null)
+                return context.Error(new global::app.error.@this(
+                    "what's tested is named before its tests are found; they already are", "AlreadyFound", 400));
+            _given = paths;
+        }
         return context.Ok(this);
     }
 
     /// <summary>The tests under what's tested, found once, by the first asker: a file is that test, a folder every test
     /// under it, in the order named; given nothing, every test in the app. A path that can't be listed is the answer.</summary>
     public Task<data.@this> Find()
-        => System.Threading.LazyInitializer.EnsureInitialized(ref _found, async () =>
+    {
+        lock (_finding) return _found ??= Found(_given ?? [_app.filesystem.root]);
+
+        async Task<data.@this> Found(System.Collections.Generic.IEnumerable<global::app.type.item.path.@this> roots)
         {
-            var root = _app.actor.list.System.Context;
-            var found = await Discover(_given ?? [_app.filesystem.root],
-                new data.@this<global::app.type.item.text.@this>("pattern", "*.test.goal", context: root),
-                new data.@this<global::app.type.item.choice.@this<global::app.type.item.path.subfolder>>("subfolder",
-                    new global::app.type.item.choice.@this<global::app.type.item.path.subfolder>(global::app.type.item.path.subfolder.include,
-                        root.App.type.list[typeof(global::app.type.item.choice.@this<global::app.type.item.path.subfolder>)]), context: root),
-                root);
+            var found = await Discover(roots, null, null, _app.actor.list.System.Context);
             if (!found.Success) return found;
             if (await found.Value() is global::app.type.item.list.@this<global::app.test.@this> tests)
                 foreach (var test in tests.Items()) Add(test);
             return found;
-        })!;
+        }
+    }
 
     /// <summary>
     /// Runs the tests <paramref name="given"/> holds, as many at once as test's setting says (≤ 0: one per
@@ -149,20 +151,24 @@ public sealed class @this : global::app.type.item.list.@this<global::app.test.@t
     /// <summary>
     /// The tests under each of <paramref name="roots"/>, in order: every file matching <paramref name="pattern"/>
     /// (its subfolders' too unless <paramref name="subfolder"/> skips them), listed through the path's gate — an
-    /// out-of-root root is a prompt or a denial, never a silent empty list. A file whose built goal is fresh becomes
-    /// its test as a run takes it; one that isn't (no .pr, a stale or refused .pr) is a Stale test naming why. A
-    /// pattern or a choice that didn't resolve is its own answer.
+    /// out-of-root root is a prompt or a denial, never a silent empty list, and one that can't be listed is NotFound,
+    /// naming it. A file whose built goal is fresh becomes its test as a run takes it; one that isn't (no .pr, a stale
+    /// or refused .pr) is a Stale test naming why. No pattern is a test's (<c>*.test.goal</c>), no choice finds the
+    /// subfolders' too; a pattern or a choice that didn't resolve is its own answer.
     /// </summary>
-    public Task<data.@this> Discover(System.Collections.Generic.IEnumerable<global::app.type.item.path.@this> roots,
-        data.@this<global::app.type.item.text.@this> pattern,
-        data.@this<global::app.type.item.choice.@this<global::app.type.item.path.subfolder>> subfolder,
+    public async Task<data.@this> Discover(System.Collections.Generic.IEnumerable<global::app.type.item.path.@this> roots,
+        data.@this<global::app.type.item.text.@this>? pattern,
+        data.@this<global::app.type.item.choice.@this<global::app.type.item.path.subfolder>>? subfolder,
         actor.context.@this context)
-        => pattern.Use(match => subfolder.Use(async under =>
-        {
+    {
+            var match = pattern is null ? "*.test.goal" : (await pattern.Value())?.ToString();
+            if (pattern is { Success: false }) return pattern;
+            var include = subfolder is null || (await subfolder.Value())?.Value == global::app.type.item.path.subfolder.include;
+            if (subfolder is { Success: false }) return subfolder;
             var files = new List<global::app.type.item.path.file.@this>();
             foreach (var root in roots)
             {
-                var listed = await root.List(match.ToString(), under.Value == global::app.type.item.path.subfolder.include, context);
+                var listed = await root.List(match ?? "*.test.goal", include, context);
                 if (!listed.Success) return listed;
                 if (await listed.Value() is global::app.type.item.list.@this list)
                     foreach (var row in list.Items(context))
@@ -182,7 +188,7 @@ public sealed class @this : global::app.type.item.list.@this<global::app.test.@t
             return (data.@this)context.Ok<global::app.type.item.list.@this<global::app.test.@this>>(
                 new global::app.type.item.list.@this<global::app.test.@this>(tests.ToList(),
                     context.App.type.list[typeof(global::app.type.item.list.@this<global::app.test.@this>)]));
-        }));
+    }
 
     // The test a .test.goal file is: its goal read first (even with no .pr the source names the test), then
     // its built .pr — fresh (the same hash) is the test as a run takes it; anything else is Stale, saying why.

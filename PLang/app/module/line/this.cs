@@ -7,7 +7,7 @@ namespace app.module.line;
 /// <c>--build</c>); a <c>--path[=value]</c> is a write at that path on the app (a bare one is true); a
 /// <c>name=value</c> is a variable. Values are json (text when they aren't, an object or a list running on over the
 /// words after it until it is whole). A line it can't read — a second goal, a setting's path written as the goal, one
-/// property written twice in different case — is refused when it is read: an AppException carrying ArgumentRefused,
+/// property written twice, in any case — is refused when it is read: an AppException carrying ArgumentRefused,
 /// naming the word and the form that says what was meant.
 /// </summary>
 internal sealed class @this
@@ -80,15 +80,10 @@ internal sealed class @this
             var value = equals < 0
                 ? new global::app.type.item.@bool.@this(true, types[typeof(global::app.type.item.@bool.@this)])
                 : Value(word[(equals + 1)..], ref i);
-            // the dict holds each name as first written, read in any case: one written again in another case is refused
+            // the dict holds each name as written, read in any case: one written again, in any case, is refused
             var held = flag ? Setting : Variable;
-            if (held.KeyNames.FirstOrDefault(key => string.Equals(key, name, StringComparison.OrdinalIgnoreCase)) is { } before
-                && !string.Equals(before, name, StringComparison.Ordinal))
-            {
-                var dashes = flag ? "--" : "";
-                throw new global::app.error.AppException(Refused(
-                    $"'{dashes}{before}' and '{dashes}{name}' are one {(flag ? "setting" : "value")} written twice in different case: write it once."));
-            }
+            if (held.KeyNames.Any(key => string.Equals(key, name, StringComparison.OrdinalIgnoreCase)))
+                throw new global::app.error.AppException(Refused($"'{(flag ? "--" : "")}{name}' is written twice: write it once."));
             held.Set(name, value);
         }
         if (goal != null) Goal = new(goal, text);

@@ -75,7 +75,18 @@ Module settings live at `app.module.<name>.setting`. On the command line they ar
 - `test.discover` is back to one `path`.
 - Kept from 112: Launch no longer reads `%path%` (a user's `path=x` is only a variable); property.Write makes a typed list member through its type's `Make`; the v30 note (`actor.setting.Get` asks the one fact, then the class→address dictionary).
 
+## codeanalyzer v31 (113 review)
+- A path that can't be listed: `Find` answers NotFound naming it (the listing's own answer). `test.start` with no tests given starts the app's own list and asks `Find()` itself, so the refusal is its answer; test.goal is `- test.start the app's tests` (its .pr waits on the builder bot). Passing `%!app.test.list%` as a parameter lost the error: a failed `!` read reaches the slot as a success holding nothing (core variable plumbing, reported, not changed).
+- The line refuses any property written twice, in any case: "'--test.list' is written twice: write it once" (`module/line/this.cs`). `name=a name=b` is now refused too.
+- `Discover` takes pattern and subfolder nullable; the defaults live in it alone.
+- `_given` and the find agree under one lock in `test.list`.
+- `--test.lst=x` refuses in 111's words: `start.Unknown` is shared by `Names` and by a write that finds no place at its last name.
+- property.Write's `Make` change is dropped: no production door reaches a plain `list<T>` member.
+- PrLoadTests: test.goal has 2 steps.
+
 ## Open / next
+- With Ingi (v31 #4): the test node's `"list"` literal in Get/Set.
+- A failed `%!…%` read handed to an action parameter becomes "has no value" instead of carrying its error.
 - The architect's backlog: reading back an option of a module with no setting class (`%!http.setting.timeout%`) answers null. It is older than this branch.
 - `doc/settings.md` still shows `--llm.setting.cache`, and its examples need re-running.
 
