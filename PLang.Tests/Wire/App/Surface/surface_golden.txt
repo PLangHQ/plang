@@ -3663,7 +3663,6 @@ type app.task.list
 
 type app.test.node
   .enabled : bool
-  .path : list<path>
   .setting : app.test.setting
 
 type app.test.setting
@@ -4605,7 +4604,7 @@ action terminal.wait
   Process : process required
 
 action test.discover
-  Path : list<path>
+  Path : path
   Pattern : text
   Subfolder : choice<subfolder>
 

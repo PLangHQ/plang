@@ -66,17 +66,11 @@ public partial class start : IContext
         foreach (var name in given?.KeyNames ?? [])
             if (await Write(name, given!.Get(name, system)!) is { Success: false } line) return line;
 
-        // under --test the goal word is what to test, --test.path=<word> written short (as --debug is --debug.enabled)
-        if (Goal is not null && await Goal.Value() is { } word && word.ToString().Length > 0 && app.test is { Enabled.Value: true } testing)
-        {
-            if (testing.Path is not null)
-                return system.Error(new global::app.error.@this(
-                    $"what to test is named twice: '{word}' and '--test.path'. Name it once.", "ArgumentRefused", 400));
-            var written = await new global::app.type.item.variable.parser.@this("%!app.test.path%", app.type.list).Whole!.Set(word, system);
-            if (!written.Success)
-                return system.Error(new global::app.error.@this(
-                    $"'--test {word}' can't be tested: {written.Error!.Message}", "ArgumentRefused", 400) { list = [written.Error!] });
-        }
+        // a test run runs its tests, never a goal: what's tested is said to its list, as every word on the line maps to
+        // the app
+        if (Goal is not null && await Goal.Value() is { } word && word.ToString().Length > 0 && app.test is { Enabled.Value: true })
+            return system.Error(new global::app.error.@this(
+                $"a test run runs no goal ('{word}'): name what's tested to its list, --test.list={word}", "ArgumentRefused", 400));
 
         var user = app.actor.list.User.Context;
         if (Variable is not null && await Variable.Value() is { } variables)
@@ -87,7 +81,7 @@ public partial class start : IContext
 
         // One path the line gives, written on the app through the set door. A bool on a member that is an object is
         // whether it is on (--debug is --debug.enabled=true); a dict on one is its members, each written as its own path
-        // (--test={"path":…} is --test.path=…) — a setting, a dict, takes it whole.
+        // (--test={"list":…} is --test.list=…) — a setting, a dict, takes it whole.
         async Task<data.@this> Write(string name, data.@this value)
         {
             var path = name.StartsWith("app.", StringComparison.OrdinalIgnoreCase) ? name : "app." + name;
@@ -128,8 +122,10 @@ public partial class start : IContext
                 var listed = app.type.list.Member(owner.GetType())
                     .FirstOrDefault(member => string.Equals(member.Name, names[at], StringComparison.OrdinalIgnoreCase));
                 if (at == names.Length - 1 && listed is not null) return system.Ok(listed.Type);
-                var read = new global::app.type.item.variable.parser.@this($"%!{string.Join('.', names[..(at + 1)])}%", app.type.list);
-                if (read.Whole is { } variable && await variable.Start(system) is { Success: true } held
+                // a name before the last is read for the owner of the next; the last is what's written, never read
+                var read = at == names.Length - 1 ? null
+                    : new global::app.type.item.variable.parser.@this($"%!{string.Join('.', names[..(at + 1)])}%", app.type.list);
+                if (read?.Whole is { } variable && await variable.Start(system) is { Success: true } held
                     && held.Peek() is global::app.type.item.@this { IsNull: false } item)
                 {
                     owner = item;

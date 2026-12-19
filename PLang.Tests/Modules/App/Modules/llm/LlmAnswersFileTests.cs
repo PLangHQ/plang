@@ -152,7 +152,7 @@ public class LlmAnswersFileTests
         await (await context.Setting.Flag("app.test.setting", new Dictionary<string, object?> { ["parallel"] = 2 }, context)).IsSuccess();
         var discovered = await new global::app.module.test.discover(context)
         {
-            Path = global::PLang.Tests.Paths.Of(context, "."),
+            Path = context.Ok<global::app.type.item.path.@this>(global::app.type.item.path.@this.Resolve(".", context)),
             Pattern = new global::app.data.@this<global::app.type.item.text.@this>("Pattern", "*.test.goal", context: context),
             Subfolder = new global::app.data.@this<global::app.type.item.choice.@this<global::app.type.item.path.subfolder>>("Subfolder",
                 context.Choice(global::app.type.item.path.subfolder.include), context: context),

@@ -18,26 +18,23 @@ public sealed class @this : global::app.type.node.current.@this<global::app.test
     /// (<c>--test.enabled=false</c>).</summary>
     [global::app.LlmBuilder, global::app.Out] public global::app.type.item.@bool.@this Enabled { get; set; } = true;
 
-    /// <summary>Where its tests are found — <c>%!app.test.path%</c>, each a folder or a <c>.test.goal</c>, found in
-    /// order (<c>--test.path=["module/math","module/list"]</c>; the goal word under <c>--test</c> writes it). Null when
-    /// none is named: the runner finds them from the app's root. Each is made a path as it is written, from the app's
-    /// root (<c>module/math</c> is <c>/module/math</c>), never from where a later reader stands.</summary>
-    [global::app.LlmBuilder, global::app.Out]
-    public global::app.type.item.list.@this<global::app.type.item.path.@this>? Path
-    {
-        get => _path;
-        set
-        {
-            var root = _app.actor.list.System.Context;
-            _path = value is null ? null : new(value.Items(root).ToList(), value.Type);
-        }
-    }
-    private global::app.type.item.list.@this<global::app.type.item.path.@this>? _path;
-
     /// <summary>A new testing for another holder: what one holds (its tests, its report) is its own app's alone.</summary>
     public override global::app.type.item.@this Copy() => new @this(_app);
 
-    /// <summary>One step by dot: its own members (<c>enabled</c>) first, then the node's.</summary>
+    /// <summary>One step by dot: its own members (<c>enabled</c>) first, then the node's; its tests
+    /// (<c>%!app.test.list%</c>) found under what's tested by the first read.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
-        => await Member(parent, key) ?? await base.Get(parent, key);
+    {
+        if (string.Equals(key, "list", System.StringComparison.OrdinalIgnoreCase) && await list.Find() is { Success: false } refused)
+            return refused;
+        return await Member(parent, key) ?? await base.Get(parent, key);
+    }
+
+    /// <summary>A write on its tests hands the list what's tested (<c>--test.list=["module/math"]</c>); any other is the
+    /// item's.</summary>
+    public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex, object? value,
+        global::app.actor.context.@this context)
+        => !isIndex && string.Equals(key, "list", System.StringComparison.OrdinalIgnoreCase)
+            ? await list.Set(value, context) is { Success: false } refused ? refused : context.Ok(this)
+            : await base.Set(key, isIndex, value, context);
 }

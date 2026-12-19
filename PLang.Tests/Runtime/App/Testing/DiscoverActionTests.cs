@@ -116,12 +116,10 @@ public class DiscoverActionTests
         return relativePath;
     }
 
-    private Task<List<global::app.test.@this>> Discover(string path = ".", bool recursive = true) => Discover([path], recursive);
-
-    private async Task<List<global::app.test.@this>> Discover(string[] paths, bool recursive = true)
+    private async Task<List<global::app.test.@this>> Discover(string path = ".", bool recursive = true)
     {
-        var user = _app.actor.list.User.Context;
-        var action = new global::app.module.test.discover(user) { Path = global::PLang.Tests.Paths.Of(user, paths),
+        var action = new global::app.module.test.discover(_app.actor.list.User.Context) { Path = _app.actor.list.User.Context.Ok<global::app.type.item.path.@this>(
+                global::app.type.item.path.@this.Resolve(path, _app.actor.list.User.Context)),
             Pattern = new global::app.data.@this<global::app.type.item.text.@this>("Pattern", "*.test.goal", context: _app.actor.list.User.Context),
             Subfolder = new global::app.data.@this<global::app.type.item.choice.@this<global::app.type.item.path.subfolder>>("Subfolder",
                 _app.actor.list.User.Context.Choice(recursive ? global::app.type.item.path.subfolder.include : global::app.type.item.path.subfolder.skip), context: _app.actor.list.User.Context)
@@ -186,21 +184,6 @@ public class DiscoverActionTests
         await Assert.That(test.Status).IsEqualTo(global::app.test.Status.Stale);
         await Assert.That(test.StatusReason?.ToString()).IsEqualTo("rebuild needed");
         await Assert.That(test.Error?.Message).Contains("json");
-    }
-
-    // Several paths are each found, in the order named (`--test.path=["b","a/Foo.test.goal"]`); a path named in none
-    // of them is left out.
-    [Test]
-    public async Task Discover_SeveralPaths_FindsEachsTestsInTheOrderNamed()
-    {
-        await CreateTestFile("a/Foo.test.goal", "Start", new[] { "set %x% = 1" });
-        await CreateTestFile("b/Bar.test.goal", "Start", new[] { "set %x% = 2" });
-        await CreateTestFile("c/Baz.test.goal", "Start", new[] { "set %x% = 3" });
-
-        var files = await Discover(["b", "a/Foo.test.goal"]);
-
-        await Assert.That(files.Select(f => System.IO.Path.GetFileName(f.Goal.Path!.ToString())).ToList())
-            .IsEquivalentTo(new[] { "Bar.test.goal", "Foo.test.goal" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
     // A root that is a test file is that one test (`plang --test sub/Bar.test.goal`).

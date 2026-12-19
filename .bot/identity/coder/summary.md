@@ -66,18 +66,17 @@ Module settings live at `app.module.<name>.setting`. On the command line they ar
 - `actor.setting.Get(host)` takes the named T kept at an address of its own, so a base `setting` named by a dynamic owner never reaches `Address`.
 - Teaching: `os/system/type/{size,duration}/setting.notes.md` (what `standard` holds). The size and duration page goldens gain the line; the decider fixtures and module pages did not move.
 
-## Decision 112: what's tested is `app.test.path`
-- `app.test.path` is a `list<path>` on the test node (`PLang/app/test/node/this.cs`). Each element is made a path as it is written, from the app's root context, so `module/math` is `/module/math` wherever it is later read.
-- The line writes it like any path: `--test.path=module/math`, `--test.path=[…]`, or `--test={"path":[…]}`. A dict given to a member that is an object is written as its members, one path each, in `start.Write`; a setting or a dict is still written whole.
-- The goal word under `--test` writes `%!app.test.path%`. Naming both is refused (ArgumentRefused, "named twice").
-- Launch no longer reads `%path%`. A user's `path=x` is only a variable.
-- `test.discover`'s `Path` is now a `list<path>`; with none it finds from the app's root. `test.list.Discover` takes the list in order. test.goal reads `%!app.test.path%` (its .pr waits on the builder bot).
-- property.Write: a typed list member is made through its type's `Make`, not a one-argument constructor (`list<path>` has none).
-- v30 note: `actor.setting.Get(host)` asks `code[host].Setting` (the one fact), then whether that class has an address, using a class→address dictionary built with the index. `Address` uses the same dictionary.
+## Decision 113 (replaces 112): what's tested is said to `app.test.list`
+- `app.test.list` takes what's tested: paths, one or a list, text or path. `test.list.Set(value, context)` makes each a path from the app's root as it is written; nothing is found then. `test.list.Find()` finds the tests once, the first time it is asked (`LazyInitializer`): a file is that test, a folder every test under it, in the order named; given nothing, the whole app. It goes through the same `Discover` body that the `test.discover` action uses.
+- The test node routes a write on `list` to `list.Set`, and a read of `list` asks `list.Find()` first (`PLang/app/test/node/this.cs`). There is no `app.test.path`.
+- On the line: `--test.list=x`, `--test.list=[…]`, `--test={"list":[…]}`. The dict form becomes `--test.list` because `start.Write` writes a dict given to an object member as its members. A goal word under `--test` is refused (ArgumentRefused, naming `--test.list=<word>`). `start.Names` no longer reads the last name of a path, so a write's check never triggers a find.
+- `test.list.Start(given)` adds tests only when given is another list (a goal's own discovery); running its own found tests adds none twice. `Run` no longer adds.
+- test.goal: `- test.start tests %!app.test.list%`, then `- test.report` (its .pr waits on the builder bot).
+- `test.discover` is back to one `path`.
+- Kept from 112: Launch no longer reads `%path%` (a user's `path=x` is only a variable); property.Write makes a typed list member through its type's `Make`; the v30 note (`actor.setting.Get` asks the one fact, then the class→address dictionary).
 
 ## Open / next
 - The architect's backlog: reading back an option of a module with no setting class (`%!http.setting.timeout%`) answers null. It is older than this branch.
-- With Ingi: whether a `path=` beside a named goal is refused or loses (pinned: the goal word wins).
 - `doc/settings.md` still shows `--llm.setting.cache`, and its examples need re-running.
 
 ## Code example

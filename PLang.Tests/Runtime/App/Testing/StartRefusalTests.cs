@@ -50,7 +50,7 @@ public class StartRefusalTests
     // what reads still reads: a goal and a folder to test, a path that starts with a dot, the same property twice
     [Test]
     [Arguments("Start name=a")]
-    [Arguments("--test ./module")]
+    [Arguments("--test.list=./module")]
     [Arguments("sub/Run.goal")]
     [Arguments("name=a name=b")]
     [Arguments("--debug=false")]

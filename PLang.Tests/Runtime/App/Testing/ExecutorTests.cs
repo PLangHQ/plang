@@ -34,12 +34,11 @@ public class ExecutorTests
     [Test]
     public async Task Configure_TestFlag_SetsTestingIsEnabled_RoutesToSystemTestPr()
     {
-        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "Start.goal", "--test" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--test" });
 
         await Assert.That(error).IsNull();
         await Assert.That(engine).IsNotNull();
         await Assert.That(engine!.Mode.Value).IsEqualTo(global::app.Mode.Test);
-        await Assert.That(await global::PLang.Tests.Line.Goal(_tempDir, new[] { "Start.goal", "--test" })).IsEqualTo("Start.goal");
         await using var _ = engine;
     }
 
@@ -78,7 +77,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_Test_OpensTheSettingsInMemory()
     {
-        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "Start.goal", "--test" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--test" });
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
@@ -89,7 +88,7 @@ public class ExecutorTests
     [Test]
     public async Task Configure_TestSettingActor_RunsTheSessionThere()
     {
-        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "Start.goal", "--test.setting.actor=system" });
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--test.setting.actor=system" });
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
@@ -221,73 +220,67 @@ public class ExecutorTests
         await using var _ = engine;
     }
 
-    // What the testing finds its tests in, as written: each path from the app's root.
-    private static async Task<string[]?> Tested(global::app.@this app)
+    // An app with tests in three folders: module/math, module/list and other.
+    private void Tests()
     {
-        if (app.test?.Path is not { } paths) return null;
-        var found = new List<string>();
-        foreach (var at in paths.Items(app.actor.list.System.Context))
-            {
-            // as found: where it is from the app's root
-            var path = (await at.Value<global::app.type.item.path.@this>())!;
-            found.Add("/" + System.IO.Path.GetRelativePath(app.filesystem.root.Absolute, path.Absolute).Replace('\\', '/'));
+        foreach (var file in new[] { "module/math/Add.test.goal", "module/list/Sort.test.goal", "other/Else.test.goal" })
+        {
+            var at = System.IO.Path.Combine(_tempDir, file);
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(at)!);
+            System.IO.File.WriteAllText(at, "Start\n- set %x% = 1\n");
         }
-        return found.ToArray();
     }
 
-    // In test mode the goal word is what to test, wherever it stands — --test.path=<word> written short: --test
-    // module/math and module/math --test both test module/math.
-    [Test]
-    [Arguments(new[] { "--test", "module/math" }, "/module/math")]
-    [Arguments(new[] { "module/math", "--test" }, "/module/math")]
-    [Arguments(new[] { "--test", "module/math/AddRoundTripDecimal.test.goal" }, "/module/math/AddRoundTripDecimal.test.goal")]
-    public async Task Configure_TestWithAGoalWord_IsTheTestsPath(string[] args, string tested)
+    // The tests the app's test list finds, by their file's name, in order.
+    private static async Task<string> Found(global::app.@this app)
     {
+        await (await app.test!.list.Find()).IsSuccess();
+        return string.Join(",", app.test.list.Items().Select(test => System.IO.Path.GetFileName(test.Goal.Path!.ToString())));
+    }
+
+    // What's tested is said to the test list, as any path is written: one as text, a list, or the testing written whole
+    // (one write through the tree). Each is found from the app's root, in the order named; nothing before the first read.
+    [Test]
+    [Arguments(new[] { "--test.list=module/math" }, "Add.test.goal")]
+    [Arguments(new[] { "--test.list=[\"module/list\",\"module/math\"]" }, "Sort.test.goal,Add.test.goal")]
+    [Arguments(new[] { "--test={\"list\":[\"module/list\",\"module/math/Add.test.goal\"]}" }, "Sort.test.goal,Add.test.goal")]
+    public async Task Configure_WhatsTestedSaidToTheList_IsWhatsFound(string[] args, string found)
+    {
+        Tests();
         var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, args);
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
         await Assert.That(engine!.Mode.Value).IsEqualTo(global::app.Mode.Test);
-        await Assert.That(string.Join(",", await Tested(engine) ?? [])).IsEqualTo(tested);
+        await Assert.That(engine.test!.list.Items().Count()).IsEqualTo(0);
+        await Assert.That(await Found(engine)).IsEqualTo(found);
     }
 
-    // The line writes what's tested like any path: one (a list of one), a list, or the testing written whole.
+    // A test run runs no goal: a word under --test is refused, naming the write that says what's tested.
     [Test]
-    [Arguments(new[] { "--test.path=module/math" }, new[] { "/module/math" })]
-    [Arguments(new[] { "--test.path=[\"module/math\",\"module/list\"]" }, new[] { "/module/math", "/module/list" })]
-    [Arguments(new[] { "--test={\"path\":[\"module/math\",\"module/list\"]}" }, new[] { "/module/math", "/module/list" })]
-    public async Task Configure_TheTestPathWritten_IsWhatsTested(string[] args, string[] tested)
+    [Arguments("--test", "module/math")]
+    [Arguments("module/math", "--test")]
+    public async Task Configure_AGoalWordUnderTest_IsRefused(string first, string second)
     {
-        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, args);
+        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { first, second });
         await using var _ = engine;
 
-        await Assert.That(error).IsNull();
-        await Assert.That(engine!.Mode.Value).IsEqualTo(global::app.Mode.Test);
-        await Assert.That(string.Join(",", await Tested(engine) ?? [])).IsEqualTo(string.Join(",", tested));
-    }
-
-    // What to test named twice — the goal word and --test.path — is refused, never one silently lost.
-    [Test]
-    public async Task Configure_TheGoalWordAndTheTestPath_IsRefused()
-    {
-        var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--test", "module/math", "--test.path=module/list" });
-        await using var _ = engine;
-
-        await Assert.That(error).IsNotNull();
+        await Assert.That(engine).IsNull();
         await Assert.That(error!.Error!.Key).IsEqualTo("ArgumentRefused");
-        await Assert.That(error.Error!.Message).Contains("named twice");
+        await Assert.That(error.Error!.Message).Contains("--test.list=module/math");
     }
 
-    // A user's path= is only a variable: the testing names nothing, so the whole app is tested.
+    // A user's path= is only a variable: the list is told nothing, so every test in the app is found.
     [Test]
     public async Task Configure_TestWithAPathVariable_TestsTheWholeApp()
     {
+        Tests();
         var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "--test", "path=module/list" });
         await using var _ = engine;
 
         await Assert.That(error).IsNull();
-        await Assert.That(engine!.test!.Path).IsNull();
-        await Assert.That((await engine.actor.list.User.Context.Variable.GetValue("path"))?.ToString()).IsEqualTo("module/list");
+        await Assert.That((await engine!.actor.list.User.Context.Variable.GetValue("path"))?.ToString()).IsEqualTo("module/list");
+        await Assert.That((await Found(engine)).Split(',').Order().ToArray()).IsEquivalentTo(new[] { "Add.test.goal", "Else.test.goal", "Sort.test.goal" });
     }
 
     // Run mode: the positional is the goal to run, wherever it stands.
