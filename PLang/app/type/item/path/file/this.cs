@@ -10,8 +10,13 @@ namespace app.type.item.path.file;
 /// caller already knows it wants a file Path (test fixtures, internal cleanup).
 /// </summary>
 [PathScheme("file")]
-public sealed partial class @this : global::app.type.item.path.@this
+public partial class @this : global::app.type.item.path.@this
 {
+    /// <summary>A path of this kind at <paramref name="absolute"/>, written as <paramref name="raw"/> (none: as it is
+    /// placed): every path this one is derived into (its folder, a child, where the OS lands for it) is born here, so a
+    /// kind stays itself. The stores' own kind of path answers its own.</summary>
+    internal virtual @this At(string absolute, string? raw = null) => new(absolute, Type) { Raw = raw ?? "" };
+
     /// <summary>
     /// Constructs a FilePath. The incoming <paramref name="absolutePath"/> is
     /// canonicalized via <see cref="Canonicalize"/> before being stored, so
@@ -67,15 +72,6 @@ public sealed partial class @this : global::app.type.item.path.@this
     // there is the entry, never followed. Null when its folder's links loop or run past 40.
     internal override global::app.type.item.path.@this? Spot(global::app.type.item.path.file.filesystem.@this filesystem)
         => Landing(filesystem, last: false) is { } entry ? filesystem.Long(entry) : null;
-
-    // A change under the os folder (write, delete) changes what ships with plang — and a goal there runs programs
-    // without asking — so the question says so; it asks, it doesn't refuse.
-    protected override string Question(global::app.type.item.permission.Verb verb, global::app.type.item.path.@this place,
-        actor.context.@this context)
-        => verb is global::app.type.item.permission.Verb.write or global::app.type.item.permission.Verb.delete
-           && place.IsUnder(context.Filesystem.os).Value
-            ? $"Allow {context.Actor.Name} to {verb} {Naming(place)}? (files under /system/ ship with plang; a goal there runs programs without asking) (y/n/a)"
-            : base.Question(verb, place, context);
 
     /// <summary>How big the file at this path is, as its asker may read it — through the gate; a size, written in the
     /// asker's standard; 0 when nothing is there.</summary>

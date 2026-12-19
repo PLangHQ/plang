@@ -168,6 +168,12 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     /// </summary>
     public global::app.type.item.@bool.@this IsUnder(@this root) => IsUnder(root, RootComparison);
 
+    /// <summary>This path's glob when its text holds a wildcard (<c>*</c>, <c>?</c>), else null; made on the first ask.
+    /// A file's compares as the OS's disk names it, any other scheme's (a URL's path counts case) as written.</summary>
+    internal Glob? Glob => _glob ??= Absolute.IndexOfAny(['*', '?']) < 0 ? null
+        : new Glob(Absolute, Scheme == "file" ? RootComparison : StringComparison.Ordinal);
+    private Glob? _glob;
+
     // Containment by comparison: the root's rule, or case-blind where a folder is held in any case (the stores'
     // folder, as a case-blind disk opens it).
     private protected bool IsUnder(@this root, StringComparison comparison) => root.Holds(Absolute, comparison);

@@ -188,9 +188,9 @@ public class FormalReaderTests : System.IAsyncDisposable
     {
         var value = await Slot("variable.set(Name=%p%, Value={actor: \"u\", path: \"/granted\", verbs: [\"write\"]})", "Value");
 
-        var grant = await global::app.data.@this<global::app.type.item.permission.@this>.From(value).Value();
+        var grant = await global::app.data.@this<global::app.module.terminal.type.permission.@this>.From(value).Value();
 
-        await Assert.That(grant!.Path.ToString()).IsEqualTo("/granted");
+        await Assert.That(grant!.Path!.Absolute).EndsWith("/granted");
         await Assert.That(grant.Verbs.Count).IsEqualTo(1);
     }
 
@@ -200,10 +200,10 @@ public class FormalReaderTests : System.IAsyncDisposable
     {
         var value = await Slot("variable.set(Name=%p%, Value=[{actor: \"u\", path: \"/granted\", verbs: [\"write\"]}])", "Value");
 
-        var grants = await global::app.data.@this<global::app.type.item.list.@this<global::app.type.item.permission.@this>>.From(value).Value();
-        var grant = await grants!.Rows(app.actor.list.User.Context).Single().Value<global::app.type.item.permission.@this>();
+        var grants = await global::app.data.@this<global::app.type.item.list.@this<global::app.module.terminal.type.permission.@this>>.From(value).Value();
+        var grant = await grants!.Rows(app.actor.list.User.Context).Single().Value<global::app.module.terminal.type.permission.@this>();
 
-        await Assert.That(grant!.Path.ToString()).IsEqualTo("/granted");
+        await Assert.That(grant!.Path!.Absolute).EndsWith("/granted");
         await Assert.That(grant.Verbs.Count).IsEqualTo(1);
     }
 
@@ -219,10 +219,10 @@ public class FormalReaderTests : System.IAsyncDisposable
                 global::PLang.Tests.Shared.Make.Param(ctx, "Name", "p", "variable"), ("Value", may)))));
         var value = goal.Step[0].Code[0].Property["Value"]!.Data(ctx);
 
-        var grants = await global::app.data.@this<global::app.type.item.list.@this<global::app.type.item.permission.@this>>.From(value).Value();
-        var grant = await grants!.Rows(ctx).Single().Value<global::app.type.item.permission.@this>();
+        var grants = await global::app.data.@this<global::app.type.item.list.@this<global::app.module.terminal.type.permission.@this>>.From(value).Value();
+        var grant = await grants!.Rows(ctx).Single().Value<global::app.module.terminal.type.permission.@this>();
 
-        await Assert.That(grant!.Path.ToString()).IsEqualTo("/granted");
+        await Assert.That(grant!.Path!.Absolute).EndsWith("/granted");
         await Assert.That(grant.Verbs.Count).IsEqualTo(1);
     }
 

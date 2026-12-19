@@ -84,23 +84,4 @@ public class SnapshotThroughTextTests
         var back = await (await into.Variable.Get("t")).Value<global::app.type.item.dict.@this>();
         await Assert.That((await back!.Get("greeting", into)!.Value())?.ToString()).IsEqualTo("%x%!");
     }
-
-    [Test]
-    public async Task AOneTimeGrant_IsNeverInTheSnapshotsText()
-    {
-        // a "y" grant read back from a file would be consent nobody gave in the run that uses it — a resumed run asks again
-        var app = global::PLang.Tests.Parent.App("/app").Testing();
-        var user = app.actor.list.User;
-        var place = "/granted-once-" + System.Guid.NewGuid().ToString("N")[..8];
-        var path = global::app.type.item.path.@this.Resolve(place, user.Context);
-        var permission = new global::app.type.item.permission.@this(
-            Actor: user.Name, Path: path.Location(user.Context.Filesystem).Absolute,
-            Verbs: new HashSet<global::app.type.item.permission.Verb> { global::app.type.item.permission.Verb.read },
-            Match: global::app.type.item.permission.Match.exact, app.type.list[typeof(global::app.type.item.permission.@this)]);
-        await user.Permission.Add(new global::app.data.@this<global::app.type.item.permission.@this>("", permission, context: user.Context), persist: false);
-
-        var text = await app.Snapshot(user.Context).Saved().Text(user.Context);
-
-        await Assert.That(text).DoesNotContain(place[1..]);
-    }
 }

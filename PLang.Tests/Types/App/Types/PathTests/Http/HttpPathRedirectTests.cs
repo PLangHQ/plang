@@ -2,9 +2,7 @@ using System.Text.Json;
 using HttpPath = global::app.type.item.path.http.@this;
 using AppEngine = global::app.@this;
 using Ctx = global::app.actor.context.@this;
-using PathPermission = global::app.type.item.permission.@this;
-using PermVerb = global::app.type.item.permission.Verb;
-using PermMatch = global::app.type.item.permission.Match;
+using PermVerb = global::app.type.item.path.verb;
 using PLang.Tests.App.Types.PathTests.Contract;
 
 namespace PLang.Tests.App.Types.PathTests.Http;
@@ -35,12 +33,7 @@ public class HttpPathRedirectTests
 
     private static async Task Grant(Ctx context, string url)
     {
-        var perm = new PathPermission(
-            "User", context.Url(url).Absolute,
-            global::app.type.item.permission.@this.AllVerbs,
-            PermMatch.exact,
-            context.App.type.list[typeof(PathPermission)]);
-        await context.Actor!.Permission.Add(new global::app.data.@this<PathPermission>("", perm, context: context), persist: true);
+        await context.App.Give(context.Url(url));
     }
 
     [Test]

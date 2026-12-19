@@ -125,17 +125,17 @@ public class RealPathGateReCheckProbeTests : System.IAsyncDisposable
 
     // ---- what the question says -----------------------------------------------------------------------------------
 
-    // a link in the root leading out is asked about; the question must name where it lands, not the innocent-looking name
-    [Test] public async Task TheQuestion_NamesWhereTheLinkLands_NotJustTheLinksName()
+    // a link in the root leading out is refused; the refusal names where it lands, not the innocent-looking name
+    [Test] public async Task TheRefusal_NamesWhereTheLinkLands_NotJustTheLinksName()
     {
         if (!Unix) return;
         var secret = System.IO.Path.Combine(outside, "secret.txt");
         System.IO.File.CreateSymbolicLink(At("notes.txt"), secret);
 
         var read = await user.File(At("notes.txt")).Read(user);
-        await read.IsFailure();
-        await Assert.That(channel.Count).IsEqualTo(1);
-        await Assert.That(channel.Question ?? "").Contains(secret);
+        await Assert.That(((global::app.error.PermissionDenied)read.Error!).Path!.Absolute).IsEqualTo(secret);
+        await Assert.That(read.Error!.Message).Contains(secret);
+        await Assert.That(channel.Count).IsEqualTo(0);
     }
 
     // ---- a link made outside plang to the stores / the os folder / outside ---------------------------------------
@@ -200,7 +200,7 @@ public class RealPathGateReCheckProbeTests : System.IAsyncDisposable
         await Assert.That(System.IO.File.Exists(System.IO.Path.Combine(os, "plang-probe-should-not-exist.txt"))).IsFalse();
     }
 
-    [Test] public async Task ARelativeLinkChainLeavingTheRoot_IsAsked()
+    [Test] public async Task ARelativeLinkChainLeavingTheRoot_IsRefused()
     {
         if (!Unix) return;
         var up = "../" + System.IO.Path.GetFileName(outside);
@@ -208,8 +208,8 @@ public class RealPathGateReCheckProbeTests : System.IAsyncDisposable
         System.IO.Directory.CreateSymbolicLink(At("l2"), "l3");
         System.IO.Directory.CreateSymbolicLink(At("l1"), "l2");
         var read = await user.File(At("l1", "secret.txt")).Read(user);
-        await read.IsFailure();
-        await Assert.That(channel.Count).IsEqualTo(1);
+        await Assert.That(read.Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(channel.Count).IsEqualTo(0);
     }
 
     // ---- forms of the stores' folder ----------------------------------------------------------------------------------
@@ -274,12 +274,13 @@ public class RealPathGateReCheckProbeTests : System.IAsyncDisposable
         await Assert.That(System.IO.File.Exists(System.IO.Path.Combine(outside, "secret.txt"))).IsTrue();
     }
 
-    [Test] public async Task ACopyOfALinkedOutsideFolder_IsAsked_NotDone()
+    [Test] public async Task ACopyOfALinkedOutsideFolder_IsRefused_NotDone()
     {
         if (!Unix) return;
         System.IO.Directory.CreateSymbolicLink(At("out"), outside);
-        await user.File(At("out")).CopyTo(user.File(At("grabbed")), overwrite: true, subfolder: true, user);
+        var copied = await user.File(At("out")).CopyTo(user.File(At("grabbed")), overwrite: true, subfolder: true, user);
+        await Assert.That(copied.Error?.Key).IsEqualTo("PermissionDenied");
         await Assert.That(System.IO.File.Exists(At("grabbed", "secret.txt"))).IsFalse();
-        await Assert.That(channel.Count).IsGreaterThan(0);
+        await Assert.That(channel.Count).IsEqualTo(0);
     }
 }

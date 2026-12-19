@@ -1,5 +1,5 @@
 using app.error;
-using Verb = global::app.type.item.permission.Verb;
+using Verb = global::app.type.item.path.verb;
 
 namespace app.channel.type.file;
 

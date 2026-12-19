@@ -9,6 +9,9 @@ namespace app.type.item.path;
 /// </summary>
 internal sealed class Glob(string text, System.StringComparison comparison)
 {
+    /// <summary>Whether this glob covers <paramref name="path"/>, as it is placed.</summary>
+    internal bool Matches(@this path) => Matches(path.Absolute);
+
     /// <summary>Whether this glob covers <paramref name="candidate"/>. One pass per piece of the glob over the places the
     /// candidate has reached: no backtracking.</summary>
     internal bool Matches(string candidate)

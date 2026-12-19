@@ -1,0 +1,1 @@
+Access to a path, given to one app: the app's identity, the path (a glob matches many), the verbs it allows — read, write, delete, execute — and whether it is for this run only. Its signature says who gave it and until when.

@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
-using Permission = app.type.item.permission.@this;
-using Verb = app.type.item.permission.Verb;
+using Permission = app.module.terminal.type.permission.@this;
+using Verb = app.type.item.path.verb;
 using FilePath = app.type.item.path.file.@this;
 using PathItem = app.type.item.path.@this;
 
@@ -13,9 +13,8 @@ namespace app.module.terminal.code;
 /// there: a process is born with the lock of the thread that started it, and keeps it through exec, so the program
 /// can never lift it, while the rest of plang never was locked. The thread ends with the start.
 ///
-/// <para>Each permission is first the caller's to grant (asked on the caller's channel when it isn't yet): a program
-/// is never given more than the app may touch itself. The kernel holds folders, named exactly: a glob or regex
-/// permission is refused. A verb is its rights, and only its own: read — read files, list folders; write — write, make,
+/// <para>Each verb of a permission first passes its path's gate: a program is never given more than the app may touch
+/// itself. The kernel holds folders, named exactly: a glob permission is refused. A verb is its rights, and only its own: read — read files, list folders; write — write, make,
 /// move and link (a checkout makes symlinks; <c>git mv</c> moves between folders); delete — remove (a program that
 /// replaces files, as git does its locks, needs write and delete). Execute is not given to a
 /// program yet. Besides its permissions a program reads its own file and the system's libraries (/usr /lib /lib64
@@ -57,40 +56,34 @@ internal sealed class Sandbox
         Rules = rules;
     }
 
-    /// <summary>The hold for <paramref name="program"/> under <paramref name="permissions"/> — each one the caller's to
-    /// grant, each an exact path with the verbs it gives; or why not. A permission that is no good is refused as such
-    /// first, whatever the kernel can do; then a kernel that can't hold a program refuses; only then is the caller asked.</summary>
+    /// <summary>The hold for <paramref name="program"/> under <paramref name="permissions"/> — each an exact path with
+    /// the verbs it gives, each verb one its path's gate lets the caller use; or why not. A permission that is no good is
+    /// refused as such first, whatever the kernel can do; then a kernel that can't hold a program refuses; only then is
+    /// each verb put to its path's gate.</summary>
     internal static async Task<(Sandbox? sandbox, data.@this? refused)> Of(IEnumerable<data.@this> permissions, FilePath program,
         actor.context.@this context)
     {
-        var caller = context.Actor?.Name ?? "";
-        var given = new List<(global::app.type.item.path.@this Path, IReadOnlyCollection<Verb> Verbs)>();
+        var given = new List<(PathItem Path, IReadOnlyCollection<Verb> Verbs)>();
         foreach (var row in permissions)
         {
             if (await row.Value<Permission>() is not { } permission)
                 return (null, row.Error != null ? context.Error(row.Error) : Invalid($"{row.Name} is no permission — {{path, verbs}}"));
-            if (permission.Match != global::app.type.item.permission.Match.exact)
-                return (null, Invalid($"{permission.Path} is a {permission.Match}: the kernel holds a program to folders, named exactly"));
-            // the actor is the caller until a program is an actor of its own (the Service actor)
-            if (permission.Actor is { Length: > 0 } named && !string.Equals(named, caller, StringComparison.OrdinalIgnoreCase))
-                return (null, Invalid($"a permission for {named}: a program {caller} starts is given {caller}'s own"));
             // a permission read as empty names nothing to hold (an empty path would be the app's root)
-            if (string.IsNullOrWhiteSpace(permission.Path))
+            if (permission.Path is not { } path)
                 return (null, Invalid("a permission names no path"));
+            if (path.Glob != null)
+                return (null, Invalid($"{path.Absolute} is a glob: the kernel holds a program to folders, named exactly"));
             if (permission.Verbs.Count == 0)
-                return (null, Invalid($"the permission for {permission.Path} names no verbs — read, write, delete"));
+                return (null, Invalid($"the permission for {path.Absolute} names no verbs — read, write, delete"));
             if (permission.Verbs.Contains(Verb.execute))
-                return (null, Invalid($"execute ({permission.Path}) is not given to a program yet — read, write, delete"));
-            var carrier = new data.@this("path", permission.Path, context: context);
-            if (PathItem.Create(permission.Path, null, carrier) is not { } path)
-                return (null, carrier.Error != null ? context.Error(carrier.Error) : Invalid($"{permission.Path} is no path"));
+                return (null, Invalid($"execute ({path.Absolute}) is not given to a program yet — read, write, delete"));
             // the place itself, never a link to elsewhere: a permission for a link would hold the program to where it
             // leads, which no one granted
             // (//tmp/x, an os-absolute path as plang keeps it, is /tmp/x on the disk; the disk is asked on Linux, the only
             // place a program is held)
             if (OperatingSystem.IsLinux() && Landlock.Real(path.Absolute) is { } real
                 && real != System.Text.RegularExpressions.Regex.Replace(path.Absolute, "/{2,}", "/").TrimEnd('/'))
-                return (null, Invalid($"{permission.Path} is reached through a link (it is {real}): name the place itself"));
+                return (null, Invalid($"{path.Absolute} is reached through a link (it is {real}): name the place itself"));
             given.Add((path, permission.Verbs));
         }
         if (Unavailable() is { } why)

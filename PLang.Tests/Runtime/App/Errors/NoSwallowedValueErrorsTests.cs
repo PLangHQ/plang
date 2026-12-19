@@ -1,5 +1,3 @@
-using permission = global::app.type.item.permission;
-
 namespace PLang.Tests.App.Errors;
 
 // A value that can't be what it claims is an error naming it — never a quiet fallback.
@@ -14,12 +12,14 @@ public class NoSwallowedValueErrorsTests
         await Assert.That(thrown!.Error.Key).IsEqualTo("InvalidPattern");
     }
 
-    [Test] public async Task AGlobGrantWithRegexCharacters_MatchesThemLiterally()
+    [Test] public async Task AGlobAccessWithRegexCharacters_MatchesThemLiterally()
     {
         await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-glob-" + Guid.NewGuid().ToString("N")[..8])).Testing();
-        var user = app.actor.list.User;
-        var grant = new permission.@this(user.Name, "/a(b/*", permission.@this.AllVerbs, permission.Match.glob, app.type.list[typeof(permission.@this)]);
-        await Assert.That(grant.Allows(permission.@this.Request(user, "/a(b/x", permission.Verb.read))).IsTrue();
+        var context = app.actor.list.System.Context;
+        var identity = (global::app.module.identity.Identity)(await (await app.actor.list.System.Identity(context)).Value())!;
+        var access = global::app.module.access.type.access.@this.Of(identity, context.File("/a(b/*"),
+            new HashSet<global::app.type.item.path.verb> { global::app.type.item.path.verb.read }, false, context);
+        await Assert.That(await access.Allows(identity, context.File("/a(b/x"), global::app.type.item.path.verb.read, context)).IsTrue();
     }
 
     [Test] public async Task APropertyOfTheWrongType_ThrowsInsteadOfReadingAsAbsent()

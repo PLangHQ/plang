@@ -53,7 +53,7 @@ public class JsonSourceContextTests : System.IAsyncDisposable
         var leaf = await LeafAsTheUser("""{"p": "/.data/setting/data.sqlite"}""", "p");
         // the path a user goal now reads is checked as the user — System's standing grant must not apply
         var path = await leaf.Value<global::app.type.item.path.@this>();
-        var auth = await path!.Authorize(global::app.type.item.permission.Verb.read, leaf.Context);
+        var auth = await path!.Authorize(global::app.type.item.path.verb.read, leaf.Context);
         await Assert.That(leaf.Context.Actor.Name).IsEqualTo(User.Actor.Name);
         await Assert.That(auth.Success).IsFalse();
     }

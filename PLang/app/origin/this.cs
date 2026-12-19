@@ -62,4 +62,9 @@ internal interface @this
     /// <summary>A module below the app's layer taken out by <paramref name="context"/>: the code takes its own out (for
     /// the sub apps over it too), true or false as it held it; an actor answers its refusal.</summary>
     System.Threading.Tasks.ValueTask<global::app.data.@this<global::app.type.item.@bool.@this>> Remove(global::app.module.@this module, global::app.actor.context.@this context);
+
+    /// <summary>The app <paramref name="path"/> is in, asked of what <paramref name="app"/> is made from when the path is
+    /// outside <paramref name="app"/>'s folder: an actor asks its own app the same; the code answers <paramref name="app"/>,
+    /// the root, which holds whatever reaches it (another drive, a URL).</summary>
+    global::app.@this App(global::app.type.item.path.@this path, global::app.@this app);
 }

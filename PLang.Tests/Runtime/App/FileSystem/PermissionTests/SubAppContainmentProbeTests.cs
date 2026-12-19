@@ -1,5 +1,4 @@
-using Verb = global::app.type.item.permission.Verb;
-using Grant = global::app.type.item.permission.@this;
+using Verb = global::app.type.item.path.verb;
 
 namespace PLang.Tests.App.FileSystem.PermissionTests;
 
@@ -259,25 +258,16 @@ public class SubAppContainmentProbeTests : System.IAsyncDisposable
         // what the parent's own actors reach: the whole disk is in-root for them
         await Assert.That(await Passes(global::PLang.Tests.Parent.Actor.Context, os, Verb.read)).IsTrue();
 
-        // the test's app, made from it: outside its own root a read asks, and 'n' denies; the parent's width is not inherited
+        // the test's app, made from it: outside its own root a read is denied, nobody asked; the parent's width is not
+        // inherited
         var user = Mute(app.actor.list.User);
         await Assert.That(await Passes(app.actor.list.User.Context, os, Verb.read)).IsFalse();
-        await Assert.That(user.Questions.Count).IsGreaterThan(0);
-        var system = Mute(app.actor.list.System);
+        await Assert.That(user.Questions.Count).IsEqualTo(0);
+        Mute(app.actor.list.System);
         await Assert.That(await Passes(app.actor.list.System.Context, os, Verb.write)).IsFalse();
 
-        // its stores folder is its own; its standing grants are the role's, on the os and on its own stores only
+        // its stores folder is its own
         await Assert.That(app.filesystem.store.Absolute).IsEqualTo(System.IO.Path.Combine(app.filesystem.root.Absolute, ".data"));
-        var field = typeof(global::app.actor.permission.@this).GetField("_standing",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
-        foreach (var actor in new[] { app.actor.list.System, app.actor.list.User })
-        {
-            var paths = ((System.Collections.IEnumerable)field.GetValue(actor.Permission)!).Cast<(global::app.type.item.path.@this Place, global::app.data.@this Grant)>().Select(s => s.Grant)
-                .Select(d => ((Grant)d.Peek()!).Path).ToList();
-            foreach (var path in paths)
-                await Assert.That(path.StartsWith(app.filesystem.os.Absolute, System.StringComparison.Ordinal)
-                                  || path.StartsWith(app.filesystem.store.Absolute, System.StringComparison.Ordinal)).IsTrue();
-        }
 
         // a sibling app's stores (also under the root parent) are not reachable by this app's actors
         var sibling = System.IO.Path.Combine(baseDir, "maker2");

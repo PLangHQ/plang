@@ -24,12 +24,7 @@ public class Stage3_PathDemolitionTests
 
     private static async Task Grant(global::app.actor.context.@this context, string url)
     {
-        var perm = new global::app.type.item.permission.@this(
-            "User", context.Url(url).Absolute,
-            global::app.type.item.permission.@this.AllVerbs,
-            global::app.type.item.permission.Match.exact,
-            context.App.type.list[typeof(global::app.type.item.permission.@this)]);
-        await context.Actor!.Permission.Add(new global::app.data.@this<global::app.type.item.permission.@this>("", perm, context: context), persist: true);
+        await context.App.Give(context.Url(url));
     }
 
     private static async Task<Data> Read(global::app.actor.context.@this context, global::app.type.item.path.@this p)

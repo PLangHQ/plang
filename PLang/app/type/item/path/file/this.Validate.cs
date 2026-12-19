@@ -5,10 +5,9 @@ using app.Utils;
 namespace app.type.item.path.file;
 
 /// <summary>
-/// Path-string normalization — relocated from the deleted
-/// <c>PLangFileSystem.ValidatePath</c>. This is <b>not</b> a security gate:
-/// out-of-root access is gated by <see cref="@this.Authorize"/> /
-/// <c>Actor.Permission</c> (the filesystem-permission model). This method
+/// Path-string normalization. This is <b>not</b> a security gate:
+/// out-of-root access is gated by <see cref="@this.Authorize"/> (the app's
+/// own folder, else its accesses). This method
 /// only resolves a raw path string to an absolute OS path:
 /// <list type="bullet">
 ///   <item>OS-rooted paths (<c>//tmp/x</c>, <c>C:\…</c>) pass through — the
@@ -21,7 +20,7 @@ namespace app.type.item.path.file;
 /// Bootstrap callers with no Goal in scope (App.Load/Save, builder) call it
 /// directly.
 /// </summary>
-public sealed partial class @this
+public partial class @this
 {
     /// <summary>
     /// Normalizes <paramref name="path"/> to an absolute OS path, anchored to

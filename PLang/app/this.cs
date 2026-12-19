@@ -198,6 +198,12 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     [global::app.LlmBuilder, System.Text.Json.Serialization.JsonIgnore]
     public global::app.type.item.path.file.filesystem.@this filesystem { get; }
 
+    /// <summary>The app <paramref name="path"/> is in: this one when it is in its folder (its stores included), else the
+    /// app its origin answers, up to the root, which answers for whatever reaches it (another drive, a URL). Each app
+    /// answers for its own folder, the nearest first.</summary>
+    internal global::app.@this App(global::app.type.item.path.@this path)
+        => path.IsUnder(filesystem.root).Value ? this : origin.App(path, this);
+
     /// <summary>
     /// The step cache, in memory, made at its first ask (on.cache, the signing nonce): an app that never caches pays for
     /// none.

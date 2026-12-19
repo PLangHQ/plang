@@ -13,11 +13,14 @@ namespace app.actor.setting;
 /// </summary>
 public sealed class @this : IDisposable
 {
-    internal const string Table = "settings";                       // the store's table: one row per actor per setting
     private readonly @this? _parent;
     private readonly actor.context.@this _context;                  // born-with-context (not-found Data, the store's reach)
     private readonly ConcurrentDictionary<string, data.@this> _values = new(StringComparer.OrdinalIgnoreCase);
     private readonly global::app.actor.@this? _actor;               // an actor's own: the actor whose rows it holds
+
+    // The store's table an actor's own settings keep its rows in (setting.system, setting.user): one row per setting,
+    // keyed by its path, which is the row's own name.
+    private string Table => $"setting.{_actor!.Name.ToLowerInvariant()}";
     private readonly Lazy<Task<ConcurrentDictionary<string, data.@this>>>? _rows;   // the actor's saved rows, read once
     private global::app.error.@this? _unread;                       // why the rows could not be read, when they couldn't
     // While the rows are being read, a setting read inside that (the store reading a row back) builds
@@ -217,7 +220,7 @@ public sealed class @this : IDisposable
             : global::app.type.item.@this.Create(Under(path), _context);
         var row = await Signed(setting, new data.@this(path, value, context: _context));
         if (row.Signature == null) return row;
-        var stored = await Store.Set(Table, owner._actor!.Row(path), row);
+        var stored = await Store.Set(owner.Table, path, row);
         if (!stored.Success) return stored;
         (await owner.Rows())![path] = row;
         Move();
@@ -241,7 +244,7 @@ public sealed class @this : IDisposable
         var path = setting.Path;
         var owner = Owner;
         if (await owner.Load() is { Success: false } unread) return unread;
-        var removed = await Store.Remove(Table, owner._actor!.Row(path));
+        var removed = await Store.Remove(owner.Table, path);
         if (!removed.Success) return removed;
         (await owner.Rows())!.TryRemove(path, out _);
         Move();
@@ -285,8 +288,8 @@ public sealed class @this : IDisposable
         _ => null,
     };
 
-    // The actor's rows, read from the settings' store — each under the key the actor answers for it — each value read
-    // through, so a setting builds from them in memory.
+    // The actor's rows, read from its own table in the settings' store — each named by its setting's path — each value
+    // read through, so a setting builds from them in memory.
     private async Task<ConcurrentDictionary<string, data.@this>> Read()
     {
         var rows = new ConcurrentDictionary<string, data.@this>(StringComparer.OrdinalIgnoreCase);
@@ -303,7 +306,7 @@ public sealed class @this : IDisposable
         }
         foreach (var row in (await all.Value())!.Items(_context))
         {
-            if (_actor!.Address(row.Name) is not { } address) continue;
+            var address = row.Name;
             var value = await row.Value();
             // A row that could NOT be read — an older-shape row no reader takes, a signature that can't be checked —
             // is kept WITH why, never silently skipped: held as an error naming the row and how to fix it (delete it

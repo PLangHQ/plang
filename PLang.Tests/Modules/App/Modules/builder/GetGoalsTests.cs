@@ -54,10 +54,8 @@ public class GetGoalsTests
 
             var ctx = _app.actor.list.User.Context;
             var folder = global::app.type.item.path.@this.Resolve("/" + outside, ctx);   // OS-absolute: out of root
-            // a grant is on the place the OS lands for the folder (the gate's reading of it)
-            var grant = global::app.type.item.permission.@this.Request(ctx.Actor!, folder.Location(ctx.Filesystem).Absolute,
-                global::app.type.item.permission.Verb.read, global::app.type.item.permission.Match.exact);
-            await ctx.Actor.Permission.Add(new global::app.data.@this<global::app.type.item.permission.@this>("", grant, context: ctx), false);
+            // the access is on the place the OS lands for the folder (the gate's reading of it)
+            await _app.Give(folder.Location(ctx.Filesystem)!, global::app.type.item.path.verb.read);
 
             var action = new goals(ctx) { Path = ctx.Ok<global::app.type.item.path.@this>(folder) };
             var result = await new global::app.goal.step.action.composed.@this(action, ctx).Start(ctx);

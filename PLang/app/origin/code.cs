@@ -70,4 +70,7 @@ internal sealed class code : @this
 
     public System.Threading.Tasks.ValueTask<global::app.data.@this<global::app.type.item.@bool.@this>> Remove(global::app.module.@this module, global::app.actor.context.@this context)
         => module.Root.Drop(module, context);
+
+    // the root holds whatever no app under it holds
+    public global::app.@this App(global::app.type.item.path.@this path, global::app.@this app) => app;
 }

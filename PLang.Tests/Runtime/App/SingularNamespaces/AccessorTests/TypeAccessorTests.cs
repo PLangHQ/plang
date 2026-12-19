@@ -86,7 +86,7 @@ public class TypeAccessorTests
         var ctx = app.actor.list.User.Context;
         var listed = app.type.list[new global::app.type.@this("list", "permission"), ctx];
         await Assert.That(await listed.Example(ctx).Text(ctx)).IsEqualTo("[{\"path\": \"/src/os\", \"verbs\": [\"read\", \"write\"]}]");
-        await Assert.That(await listed.Description(ctx).Text(ctx)).StartsWith("A list of permission: What may be done where");
+        await Assert.That(await listed.Description(ctx).Text(ctx)).StartsWith("A list of permission: What a program the terminal starts may touch");
     }
 
     // a record is written as an object: one with builder properties, or one that declares the object shape

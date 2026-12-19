@@ -1,0 +1,6 @@
+/ A step writes, reads and deletes in its own app's folder, and nothing asks: in its own folder an app needs no access.
+Start
+- write "mine" to file 'own/x.txt'
+- read file 'own/x.txt', write to %read%
+- assert %read% equals "mine", "a file in the app's own folder is read back"
+- delete file 'own/x.txt'

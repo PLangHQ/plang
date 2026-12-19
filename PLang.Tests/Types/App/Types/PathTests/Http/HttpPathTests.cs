@@ -22,12 +22,7 @@ public class HttpPathTests
     /// <summary>Pre-authorize an http URL so the verb under test isn't blocked by the gate.</summary>
     private static async Task Grant(global::app.@this app, global::app.actor.context.@this context, string url)
     {
-        var perm = new global::app.type.item.permission.@this(
-            "User", context.Url(url).Absolute,
-            global::app.type.item.permission.@this.AllVerbs,
-            global::app.type.item.permission.Match.exact,
-            app.type.list[typeof(global::app.type.item.permission.@this)]);
-        await context.Actor!.Permission.Add(new global::app.data.@this<global::app.type.item.permission.@this>("", perm, context: context), persist: true);
+        await context.App.Give(context.Url(url));
     }
 
     [Test] public async Task Get_200_ReadText_ReturnsBody()

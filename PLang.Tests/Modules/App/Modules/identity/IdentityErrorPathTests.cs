@@ -179,13 +179,13 @@ public class IdentityErrorPathTests
 
         // the identities' row naming next first is signed by next, not by main, the app's identity before it saved
         var system = _app.actor.list.System;
-        var identities = recording.Written[system.Row((await system.Setting.Get<global::app.module.identity.setting.@this>()).Path)];
+        var identities = recording.Written[((await system.Setting.Get<global::app.module.identity.setting.@this>()).Path)];
         await Assert.That(identities.Signature!.Identity.ToString()).IsEqualTo(next.PublicKey);
         await Assert.That(identities.Signature!.Identity.ToString()).IsNotEqualTo(main.PublicKey);
         // any other row is signed by the app's identity: now next
         var signing = await system.Setting.Get<global::app.module.signing.setting.@this>();
         await (await system.Setting.Save(signing.Copy())).IsSuccess();
-        var other = recording.Written[system.Row(signing.Path)];
+        var other = recording.Written[(signing.Path)];
         await Assert.That(other.Signature!.Identity.ToString()).IsEqualTo(next.PublicKey);
     }
 
@@ -235,7 +235,7 @@ public class IdentityErrorPathTests
         var setting = await system.Setting.Get<global::app.module.identity.setting.@this>();
         await Assert.That(setting.Identity!.Count).IsEqualTo(1).Because("the first identity, made by create, is the only one");
         await Assert.That((await _app.Identity()).PublicKey).IsEqualTo(first.PublicKey).Because("the first identity is the default");
-        var identities = recording.Written[system.Row(setting.Path)];
+        var identities = recording.Written[(setting.Path)];
         await Assert.That(identities.Signature!.Identity.ToString()).IsEqualTo(first.PublicKey);
     }
 
@@ -251,7 +251,7 @@ public class IdentityErrorPathTests
         await create.Attach(null, Ctx);
         var next = (Identity)(await (await create.Start()).Value())!;
         // one row written, the identities', holding next with its key
-        await Assert.That(recording.Written.Keys).IsEquivalentTo([_app.actor.list.System.Row((await Ctx.Setting.Get<global::app.module.identity.setting.@this>()).Path)]);
+        await Assert.That(recording.Written.Keys).IsEquivalentTo([((await Ctx.Setting.Get<global::app.module.identity.setting.@this>()).Path)]);
         var stored = (await Ctx.Setting.Get<global::app.module.identity.setting.@this>()).Identity.Items(Ctx)
             .Select(r => (Identity)r.Peek()!).Single(i => i.Name == "next");
         await Assert.That(stored.Secret?.ToString()).IsEqualTo(next.Secret!.ToString());

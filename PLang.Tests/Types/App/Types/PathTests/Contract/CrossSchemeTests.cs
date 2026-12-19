@@ -11,8 +11,10 @@ namespace PLang.Tests.App.Types.PathTests.Contract;
 /// </summary>
 public class CrossSchemeTests
 {
-    private static void Authorize(global::app.actor.context.@this context)
-        => context.Actor!.Channel.Register(new CannedAnswerChannel(context.Actor!.Channel, "a"));
+    private static async Task Authorize(global::app.actor.context.@this context, params global::app.type.item.path.@this[] paths)
+    {
+        foreach (var path in paths) await context.App.Give(path);
+    }
 
     [Test] public async Task CopyTo_FilePath_To_HttpPath_UsesBaseDefault_RoundTrips()
     {
@@ -21,7 +23,7 @@ public class CrossSchemeTests
         var src = await fileFx.CreateFresh();
         var dst = await httpFx.CreateFresh();
         var context = fileFx.Context;
-        Authorize(context);
+        await Authorize(context, src, dst);
 
         await src.WriteText("cross hello", context);
         var copied = await src.CopyTo(dst, overwrite: true, subfolder: true, context);
@@ -37,7 +39,7 @@ public class CrossSchemeTests
         var src = await httpFx.CreateFresh();
         var dst = await fileFx.CreateFresh();
         var context = fileFx.Context;
-        Authorize(context);
+        await Authorize(context, src, dst);
 
         await src.WriteText("reverse hello", context);
         var copied = await src.CopyTo(dst, overwrite: true, subfolder: true, context);
@@ -53,7 +55,7 @@ public class CrossSchemeTests
         var src = await fileFx.CreateFresh();
         var dst = await httpFx.CreateFresh();
         var context = fileFx.Context;
-        Authorize(context);
+        await Authorize(context, src, dst);
 
         await src.WriteText("move cross", context);
         var moved = await src.MoveTo(dst, overwrite: true, context);

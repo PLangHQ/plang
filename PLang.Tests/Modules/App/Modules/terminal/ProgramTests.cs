@@ -17,7 +17,7 @@ public class ProgramTests : IDisposable
     {
         _root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "plang_program_" + Guid.NewGuid().ToString("N"))).FullName;
         _app = global::PLang.Tests.Parent.App(_root).Testing();
-        Context.Actor!.Channel.Register(new CannedAnswerChannel(Context.Actor!.Channel, "a"));
+        _app.GivePrograms().GetAwaiter().GetResult();
     }
 
     public void Dispose()

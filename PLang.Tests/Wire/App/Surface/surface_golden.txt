@@ -2344,7 +2344,6 @@ class app.type.item.path.file.this : app.type.item.path.this [PathScheme]
   override Write(System.IO.Stream content, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   override WriteBytes(System.Byte[] content, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   override WriteText(System.String content, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
-  protected override Question(app.type.item.permission.Verb verb, app.type.item.path.this place, app.actor.context.this context) : System.String
   static Resolve(System.String rawPath, app.actor.context.this context) : app.type.item.path.file.this
   static ValidatePath(System.String path, app.this app) : System.String
   virtual Combine(System.String child) : app.type.item.path.file.this
@@ -2372,7 +2371,6 @@ class app.type.item.path.http.this : app.type.item.path.this, app.type.item.ICre
   override WithName(System.String name) : app.type.item.path.this
   override WriteBytes(System.Byte[] content, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   override WriteText(System.String content, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
-  protected override Question(app.type.item.permission.Verb verb, app.type.item.path.this place, app.actor.context.this context) : System.String
   static Create(System.Object value) : app.type.item.path.http.this
   static Create(System.Object value, app.type.this type, app.data.this data) : app.type.item.path.http.this
   static Resolve(System.String rawPath, app.actor.context.this context) : app.type.item.path.http.this
@@ -2399,7 +2397,7 @@ enum app.type.item.path.subfolder [Choice, PlangType]
   static const skip : app.type.item.path.subfolder
 
 abstract class app.type.item.path.this : app.type.item.this, app.type.item.ICreate<app.type.item.path.this> [Kinds, PlangType]
-  Authorize(app.type.item.permission.Verb verb, app.actor.context.this context, System.Boolean named = …) : System.Threading.Tasks.Task<app.data.this>
+  Authorize(app.type.item.path.verb verb, app.actor.context.this context, System.Boolean named = …) : System.Threading.Tasks.Task<app.data.this>
   Delete(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   IsUnder(app.type.item.path.this root) : app.type.item.bool.this
   Kind(app.actor.context.this context) : app.type.this
@@ -2431,10 +2429,9 @@ abstract class app.type.item.path.this : app.type.item.this, app.type.item.ICrea
   override Equals(System.Object obj) : System.Boolean
   override GetHashCode() : System.Int32
   override ToString() : System.String
-  protected AuthGate(app.type.item.permission.Verb verb, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this>
+  protected AuthGate(app.type.item.path.verb verb, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this>
   protected Reference(System.String type, app.actor.context.this context) : app.type.this
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
-  protected virtual Question(app.type.item.permission.Verb verb, app.type.item.path.this place, app.actor.context.this context) : System.String
   static Create(System.Object value) : app.type.item.path.this
   static Create(System.Object value, app.type.this type, app.data.this data) : app.type.item.path.this
   static OwnedClrTypes : System.Collections.Generic.IReadOnlyList<app.type.convert.OwnedClr> { get; }
@@ -2457,36 +2454,11 @@ class app.type.item.path.this+StatInfo : app.type.item.this, app.type.item.ICrea
   Size : app.type.item.size.this { get; } [Out]
   ctor(System.Boolean Exists, System.Nullable<System.Boolean> IsFile = …, app.type.item.size.this Size = …, System.Nullable<System.DateTime> Modified = …)
 
-enum app.type.item.permission.Match
-  static const exact : app.type.item.permission.Match
-  static const glob : app.type.item.permission.Match
-
-enum app.type.item.permission.Verb
-  static const delete : app.type.item.permission.Verb
-  static const execute : app.type.item.permission.Verb
-  static const read : app.type.item.permission.Verb
-  static const write : app.type.item.permission.Verb
-
-class app.type.item.permission.serializer.Reader : app.type.reader.ITypeReader
-  Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
-  ctor()
-
-class app.type.item.permission.this : app.type.item.this, app.type.item.ICreate<app.type.item.permission.this> [PlangType]
-  Actor : System.String { get; } [Out, Store]
-  Allows(app.type.item.permission.this request) : System.Boolean
-  Match : app.type.item.permission.Match { get; } [Out, Store]
-  Path : System.String { get; } [Out, Store]
-  Verbs : System.Collections.Generic.IReadOnlySet<app.type.item.permission.Verb> { get; } [Out, Store]
-  ctor(System.String Actor, System.String Path, System.Collections.Generic.IReadOnlySet<app.type.item.permission.Verb> Verbs, app.type.item.permission.Match Match, app.type.this type)
-  override Equals(System.Object obj) : System.Boolean
-  override GetHashCode() : System.Int32
-  protected override Write(app.type.format.IWriter w) : System.Threading.Tasks.ValueTask
-  static AllVerbs : System.Collections.Generic.IReadOnlySet<app.type.item.permission.Verb> { get; }
-  static Create(System.Object value, app.type.this type, app.data.this data) : app.type.item.permission.this
-  static Offer : System.Collections.Generic.IReadOnlyList<app.type.item.this> { get; }
-  static Request(app.actor.this actor, System.String path, app.type.item.permission.Verb verb, app.type.item.permission.Match match = …) : app.type.item.permission.this
-  static Shape : System.String { get; }
+enum app.type.item.path.verb [Choice, PlangType]
+  static const delete : app.type.item.path.verb
+  static const execute : app.type.item.path.verb
+  static const read : app.type.item.path.verb
+  static const write : app.type.item.path.verb
 
 interface app.type.item.property.IOwner
   abstract property : app.type.item.property.list.this { get; }
@@ -3400,6 +3372,8 @@ class app.type.this : app.type.item.this, app.type.item.ICreate<app.type.this>, 
 
 # What a plang program sees
 
+type access
+
 type action
   .module : module
   .name : text
@@ -3448,8 +3422,6 @@ type app
 
 type app.actor.context.trace
   .id : text
-
-type app.actor.permission.setting
 
 type app.call
   .property : app.type.item.property.list
@@ -4007,6 +3979,17 @@ type window
   .title : text
 
 type wire
+
+action access.check
+  Path : path required
+  Verb : choice<verb> required
+
+action access.give
+  Identity : identity required
+  Path : path required
+  Verbs : list
+  Session : bool
+  Expires : duration
 
 action app.start
   Path : path required

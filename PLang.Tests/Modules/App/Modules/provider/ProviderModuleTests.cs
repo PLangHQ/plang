@@ -57,30 +57,12 @@ public class ProviderModuleTests
         => global::app.type.item.path.@this.Resolve(new System.Uri(location).AbsoluteUri, Ctx);
 
     /// <summary>
-    /// Pre-grant Execute (+ Read) on a fixture DLL path. The fixture DLLs
-    /// live outside the per-test App root, so AuthGate would prompt
-    /// without an explicit grant.
+    /// The app given access to read and run a fixture DLL: the fixture DLLs live outside the per-test app's folder, so
+    /// the gate refuses them otherwise. The access is on the place the gate reads the path at, where the OS lands for it.
     /// </summary>
     private async Task GrantExecute(string dllPath)
-    {
-        // Use the exact resolved path so the grant's Path key matches the
-        // canonical-form path that AuthGate compares against.
-        var resolved = OsPath(dllPath);
-        var verbs = new HashSet<global::app.type.item.permission.Verb>
-        {
-            global::app.type.item.permission.Verb.read,
-            global::app.type.item.permission.Verb.execute,
-        };
-        var permission = new global::app.type.item.permission.@this(
-            Actor: _app.actor.list.System.Name,
-            // the grant's key is the place the gate reads the path at, where the OS lands for it
-            Path: resolved.Location(Ctx.Filesystem).Absolute,
-            Verbs: verbs,
-            Match: global::app.type.item.permission.Match.exact,
-            _app.type.list[typeof(global::app.type.item.permission.@this)]);
-        var data = new global::app.data.@this<global::app.type.item.permission.@this>("", permission, context: Ctx);
-        await _app.actor.list.System.Permission.Add(data, persist: true);
-    }
+        => await _app.Give(OsPath(dllPath).Location(Ctx.Filesystem)!,
+            global::app.type.item.path.verb.read, global::app.type.item.path.verb.execute);
 
     #region Load
 

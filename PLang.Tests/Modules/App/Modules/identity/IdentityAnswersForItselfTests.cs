@@ -172,8 +172,6 @@ public class IdentityAnswersForItselfTests
         var root = Folder();
         try
         {
-            var secret = System.IO.Path.Combine(root, "secret.txt");
-            System.IO.File.WriteAllText(secret, "kept");
             // real signing: each identity made has a key of its own
             await using var app = global::PLang.Tests.Root.App(root);
             var user = app.actor.list.User;
@@ -183,9 +181,11 @@ public class IdentityAnswersForItselfTests
             await (await Run("identity.get()")).IsSuccess();
             var oldKey = (await app.Identity()).PublicKey;
             // a row and a snapshot the old identity signs
-            await (await user.Permission.Add(new global::app.data.@this<global::app.type.item.permission.@this>("",
-                global::app.type.item.permission.@this.Request(user, secret, global::app.type.item.permission.Verb.read), context: context),
-                persist: true)).IsSuccess();
+            var system = app.actor.list.System;
+            await (await system.Setting.Load()).IsSuccess();
+            var signing = (global::app.module.signing.setting.@this)(await system.Setting.Get<global::app.module.signing.setting.@this>()).Copy();
+            signing.Expiry = TimeSpan.FromMinutes(7);
+            await (await system.Setting.Save(signing)).IsSuccess();
             var snapshot = await app.Snapshot(context);
             await snapshot.IsSuccess();
 
@@ -194,7 +194,7 @@ public class IdentityAnswersForItselfTests
             await Assert.That((await app.Identity()).PublicKey).IsNotEqualTo(oldKey);
 
             // the row the old identity signed is still read, as the settings build it again
-            await Assert.That(await user.Permission.Find(context.File(secret), global::app.type.item.permission.Verb.read)).IsNotNull();
+            await Assert.That((TimeSpan)(await system.Setting.Get<global::app.module.signing.setting.@this>()).Expiry).IsEqualTo(TimeSpan.FromMinutes(7));
 
             await context.Variable.Set("snap", snapshot);
             var resumed = await Run("snapshot.resume(Snapshot=%snap%)");

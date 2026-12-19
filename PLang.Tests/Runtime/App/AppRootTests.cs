@@ -21,8 +21,8 @@ public class AppRootTests
         }
     }
 
-    // a test's app is rooted at its runner's folder (test.list makes it so): a file there is read without asking; a
-    // file outside it is asked for
+    // a test's app is rooted at its runner's folder (test.list makes it so): a file there is read; a file outside it is
+    // refused, nobody asked
     [Test] public async Task AnAppRootedAtTheRunnersFolder_TreatsItAsInRoot()
     {
         var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-approot-" + System.Guid.NewGuid().ToString("N")[..8]);
@@ -40,8 +40,9 @@ public class AppRootTests
 
             await (await app.actor.list.User.Context.File(System.IO.Path.Combine(root, "in.txt")).Touch(app.actor.list.User.Context)).IsSuccess();
             await Assert.That(ch.AskCount).IsEqualTo(0);
-            await app.actor.list.User.Context.File(System.IO.Path.Combine(outside, "out.txt")).Touch(app.actor.list.User.Context);
-            await Assert.That(ch.AskCount).IsGreaterThan(0);
+            var refused = await app.actor.list.User.Context.File(System.IO.Path.Combine(outside, "out.txt")).Touch(app.actor.list.User.Context);
+            await Assert.That(refused.Error?.Key).IsEqualTo("PermissionDenied");
+            await Assert.That(ch.AskCount).IsEqualTo(0);
         }
         finally
         {

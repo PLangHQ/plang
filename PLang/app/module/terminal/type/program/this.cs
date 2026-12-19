@@ -6,7 +6,7 @@ using Data = app.data.@this;
 using FilePath = app.type.item.path.file.@this;
 using Sandbox = app.module.terminal.code.Sandbox;
 using Text = app.type.item.text.@this;
-using Verb = app.type.item.permission.Verb;
+using Verb = app.type.item.path.verb;
 
 namespace app.module.terminal.type.program;
 

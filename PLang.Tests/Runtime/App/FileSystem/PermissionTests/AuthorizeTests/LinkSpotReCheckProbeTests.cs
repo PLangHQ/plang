@@ -51,8 +51,8 @@ public class LinkSpotReCheckProbeTests : System.IAsyncDisposable
     private string Out(params string[] parts) => System.IO.Path.Combine([outside, .. parts]);
     private static bool Unix => !System.OperatingSystem.IsWindows();
 
-    // a file moved into a folder LINK that leads out: it lands under where the link leads — asked, never moved unasked
-    [Test] public async Task AFileMoved_IntoAFolderLinkLeadingOut_IsAsked_AndNotMovedOnNo()
+    // a file moved into a folder LINK that leads out: it lands under where the link leads — refused, never moved
+    [Test] public async Task AFileMoved_IntoAFolderLinkLeadingOut_IsRefused_AndNotMoved()
     {
         if (!Unix) return;
         System.IO.File.WriteAllText(At("in.txt"), "mine");
@@ -60,39 +60,37 @@ public class LinkSpotReCheckProbeTests : System.IAsyncDisposable
 
         var moved = await user.File(At("in.txt")).MoveTo(user.File(At("dl")), overwrite: true, user);
 
-        await moved.IsFailure();
-        await Assert.That(channel.Questions.Count).IsGreaterThan(0);
+        await Assert.That(moved.Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(channel.Questions.Count).IsEqualTo(0);
         await Assert.That(System.IO.File.Exists(At("in.txt"))).IsTrue();
         await Assert.That(System.IO.File.Exists(Out("in.txt"))).IsFalse();
     }
 
-    // a delete's 'always' on the link never answers a read or a write of the file it leads to
-    [Test] public async Task ADeletesGrantOnTheLink_NeverAnswersTheTargetsReadOrWrite()
+    // a delete access on the link never answers a read or a write of the file it leads to
+    [Test] public async Task ADeleteAccessOnTheLink_NeverAnswersTheTargetsReadOrWrite()
     {
         if (!Unix) return;
         System.IO.File.CreateSymbolicLink(Out("lnk"), Out("secret.txt"));
-        channel.Answer = "a";
+        await app.Give(user.File(Out("lnk")), global::app.type.item.path.verb.delete);
         await (await user.File(Out("lnk")).Delete(user)).IsSuccess();
-        channel.Answer = "n";
-        var asks = channel.Questions.Count;
 
-        await (await user.File(Out("secret.txt")).Read(user)).IsFailure();
-        await (await user.File(Out("secret.txt")).WriteText("x", user)).IsFailure();
+        await Assert.That((await user.File(Out("secret.txt")).Read(user)).Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That((await user.File(Out("secret.txt")).WriteText("x", user)).Error?.Key).IsEqualTo("PermissionDenied");
 
-        await Assert.That(channel.Questions.Count).IsEqualTo(asks + 2);
+        await Assert.That(channel.Questions.Count).IsEqualTo(0);
         await Assert.That(System.IO.File.ReadAllText(Out("secret.txt"))).IsEqualTo("outside");
     }
 
-    // "dl/" is the link "dl": a list of it follows the link — asked on where it lands, never listed unasked
-    [Test] public async Task AListOfAFolderLinkWithATrailingSeparator_IsAskedOnWhereItLands()
+    // "dl/" is the link "dl": a list of it follows the link — judged where it lands, refused there
+    [Test] public async Task AListOfAFolderLinkWithATrailingSeparator_IsRefusedWhereItLands()
     {
         if (!Unix) return;
         System.IO.Directory.CreateSymbolicLink(At("dl"), outside);
 
         var listed = await user.File(At("dl") + "/").List((global::app.type.item.text.@this)"*", (global::app.type.item.@bool.@this)false, user);
 
-        await listed.IsFailure();
-        await Assert.That(channel.Questions.Count).IsEqualTo(1);
+        await Assert.That(listed.Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(channel.Questions.Count).IsEqualTo(0);
     }
 
     // a move of a link to a folder moves the link, never what it leads to: the folder's files stay where they are

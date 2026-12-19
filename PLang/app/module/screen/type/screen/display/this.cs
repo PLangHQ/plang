@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using app.error;
 using FilePath = global::app.type.item.path.file.@this;
-using Verb = global::app.type.item.permission.Verb;
+using Verb = global::app.type.item.path.verb;
 using Text = global::app.type.item.text.@this;
 using Wayland = global::app.module.screen.type.screen.display.code.Display;
 

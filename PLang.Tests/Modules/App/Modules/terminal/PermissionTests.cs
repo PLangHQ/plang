@@ -14,6 +14,7 @@ public class PermissionTests : IDisposable
     private readonly string _root;
     private readonly string _outside;
     private readonly global::app.@this _app;
+    private bool _given;
 
     public PermissionTests()
     {
@@ -39,6 +40,7 @@ public class PermissionTests : IDisposable
         bool wire = false, Dictionary<string, object?>? environment = null, params (string, object?)[] more)
     {
         Context.Actor!.Channel.Register(new CannedAnswerChannel(Context.Actor!.Channel, answer));
+        if (!_given) { await _app.GivePrograms(); _given = true; }
         var parameters = new List<(string, object?)> { ("App", sh), ("Parameter", new List<object?> { "-c", script }) };
         if (permission != null) parameters.Add(("Permission", permission));
         if (environment != null) parameters.Add(("Environment", environment));
@@ -275,22 +277,12 @@ public class PermissionTests : IDisposable
         await Assert.That(File.Exists(Path.Combine(_outside, "ran.txt"))).IsFalse();
     }
 
-    [Test]
-    public async Task AnotherActorsPermission_IsRefused()
-    {
-        var theirs = May("/granted", "read");
-        theirs["actor"] = "system";
-        var result = await Sh($"echo ran > {_outside}/ran.txt", Permissions(theirs));
-        await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("PermissionInvalid");
-        await Assert.That(File.Exists(Path.Combine(_outside, "ran.txt"))).IsFalse();
-    }
-
     /// <summary>Runs <paramref name="formal"/> as a built app does: the formal line read by the formal reader (as the
     /// builder writes a step), written as a .pr and read back.</summary>
     private async Task<global::app.data.@this> Built(string formal, string answer = "a")
     {
         Context.Actor!.Channel.Register(new CannedAnswerChannel(Context.Actor!.Channel, answer));
+        if (!_given) { await _app.GivePrograms(); _given = true; }
         var made = Make.Goal(Context, "Run" + Guid.NewGuid().ToString("N")[..6], Make.Step("run it"));
         var step = new global::app.goal.step.@this(Context.App.type.list) { Goal = made };
         var read = await new global::app.goal.step.action.formal.Reader(step, Context.App.module).Read(formal, Context);

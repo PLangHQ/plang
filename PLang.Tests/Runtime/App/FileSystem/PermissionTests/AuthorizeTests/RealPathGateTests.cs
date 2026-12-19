@@ -47,13 +47,13 @@ public class RealPathGateTests : System.IAsyncDisposable
         }
     }
 
-    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)] public async Task ALinkInTheRootLeadingOut_IsAsked_NeverInRoot()
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)] public async Task ALinkInTheRootLeadingOut_IsRefused_NeverInRoot()
     {
         System.IO.Directory.CreateSymbolicLink(System.IO.Path.Combine(root, "out"), outside);
         var read = await user.File(System.IO.Path.Combine(root, "out", "secret.txt")).Read(user);
         await read.IsFailure();
         await Assert.That(read.Error!.Key).IsEqualTo("PermissionDenied");
-        await Assert.That(channel.Count).IsEqualTo(1);
+        await Assert.That(channel.Count).IsEqualTo(0);
     }
 
     [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)] public async Task ALinkOutsideLeadingIntoTheRoot_IsInRoot_Unasked()
@@ -80,13 +80,12 @@ public class RealPathGateTests : System.IAsyncDisposable
         await Assert.That(asking.Count).IsEqualTo(0);
     }
 
-    // a grant is on the place: read through a link in the root to a granted file outside, it is that grant's
-    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)] public async Task AGrantOnThePlace_CoversAReadThroughALinkToIt()
+    // an access is on the place: read through a link in the root to a file outside it was given, it is that access's
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)] public async Task AnAccessOnThePlace_CoversAReadThroughALinkToIt()
     {
         var secret = System.IO.Path.Combine(outside, "secret.txt");
         System.IO.File.CreateSymbolicLink(System.IO.Path.Combine(root, "x.txt"), secret);
-        var grant = global::app.type.item.permission.@this.Request(app.actor.list.User, secret, global::app.type.item.permission.Verb.read);
-        await app.actor.list.User.Permission.Add(new global::app.data.@this<global::app.type.item.permission.@this>("", grant, context: user), persist: false);
+        await app.Give(user.File(secret), global::app.type.item.path.verb.read);
 
         var read = await user.File(System.IO.Path.Combine(root, "x.txt")).Read(user);
         await Assert.That((await read.Value())?.ToString()).IsEqualTo("outside");
@@ -107,10 +106,10 @@ public class RealPathGateTests : System.IAsyncDisposable
         var counting = new Counting(app.filesystem);
         var ctx = new global::app.actor.context.@this(app, app.actor.list.User, parent: user, filesystem: counting);
         var file = ctx.File(System.IO.Path.Combine(root, "a.txt"));
-        await (await file.Authorize(global::app.type.item.permission.Verb.read, ctx)).IsSuccess();
+        await (await file.Authorize(global::app.type.item.path.verb.read, ctx)).IsSuccess();
 
         counting.Links = 0;
-        await (await file.Authorize(global::app.type.item.permission.Verb.read, ctx)).IsSuccess();
+        await (await file.Authorize(global::app.type.item.path.verb.read, ctx)).IsSuccess();
         // one link read per part below the OS's root (a drive, on Windows, has none)
         var parts = file.Absolute[System.IO.Path.GetPathRoot(file.Absolute)!.Length..]
             .Split(System.IO.Path.DirectorySeparatorChar, System.StringSplitOptions.RemoveEmptyEntries).Length;

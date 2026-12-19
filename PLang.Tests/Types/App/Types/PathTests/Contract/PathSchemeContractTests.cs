@@ -12,8 +12,8 @@ namespace PLang.Tests.App.Types.PathTests.Contract;
 /// round-trips, Permission gating, and failure-shape uniformity asserted once,
 /// applied to every scheme via a one-line closed subclass.
 ///
-/// Authorization is driven by registering a <see cref="CannedAnswerChannel"/>
-/// on the caller's actor — "a" for the authorized tests, "n" for the gate tests.
+/// Authorization is an access given to the caller's app for the authorized tests,
+/// none for the gate tests.
 /// Fixtures mint OUT-OF-ROOT paths so the gate fires uniformly for every scheme.
 /// </summary>
 public abstract class PathSchemeContractTests<TFixture> : IDisposable
@@ -23,23 +23,19 @@ public abstract class PathSchemeContractTests<TFixture> : IDisposable
 
     private global::app.actor.context.@this context => Fixture.Context;
 
-    /// <summary>Registers the "allow" channel on the caller's actor and returns the path.</summary>
-    private Path Authorized(Path p)
+    /// <summary>Gives the caller's app access to the path, every verb, and returns it.</summary>
+    private async Task<Path> Authorized(Path p)
     {
-        context.Actor!.Channel.Register(new CannedAnswerChannel(context.Actor!.Channel, "a"));
+        await context.App.Give(p);
         return p;
     }
 
-    /// <summary>Registers the "deny" channel on the caller's actor and returns the path.</summary>
-    private Path Denied(Path p)
-    {
-        context.Actor!.Channel.Register(new CannedAnswerChannel(context.Actor!.Channel, "n"));
-        return p;
-    }
+    /// <summary>The path, given no access.</summary>
+    private static Path Denied(Path p) => p;
 
     [Test] public async Task ReadText_Returns_What_WriteText_Wrote()
     {
-        var p = Authorized(await Fixture.CreateFresh());
+        var p = await Authorized(await Fixture.CreateFresh());
         try
         {
             var content = $"contract {Guid.NewGuid()}";
@@ -54,7 +50,7 @@ public abstract class PathSchemeContractTests<TFixture> : IDisposable
 
     [Test] public async Task Exists_Reflects_Lifecycle()
     {
-        var p = Authorized(await Fixture.CreateFresh());
+        var p = await Authorized(await Fixture.CreateFresh());
         try
         {
             var before = await p.Exists(context);
@@ -72,7 +68,7 @@ public abstract class PathSchemeContractTests<TFixture> : IDisposable
     [Test] public async Task Stat_Length_Matches_Written_Bytes()
     {
         if (!Fixture.CanPerform(VerbName.Stat)) return;
-        var p = Authorized(await Fixture.CreateFresh());
+        var p = await Authorized(await Fixture.CreateFresh());
         try
         {
             await p.WriteText("1234567", context);
@@ -87,8 +83,8 @@ public abstract class PathSchemeContractTests<TFixture> : IDisposable
     [Test] public async Task CopyTo_Same_Scheme_RoundTrips()
     {
         if (!Fixture.CanPerform(VerbName.CopyTo)) return;
-        var src = Authorized(await Fixture.CreateFresh());
-        var dst = Authorized(await Fixture.CreateFresh());
+        var src = await Authorized(await Fixture.CreateFresh());
+        var dst = await Authorized(await Fixture.CreateFresh());
         try
         {
             await src.WriteText("copy me", context);
@@ -105,8 +101,8 @@ public abstract class PathSchemeContractTests<TFixture> : IDisposable
     [Test] public async Task MoveTo_Is_CopyTo_Plus_Delete()
     {
         if (!Fixture.CanPerform(VerbName.MoveTo)) return;
-        var src = Authorized(await Fixture.CreateFresh());
-        var dst = Authorized(await Fixture.CreateFresh());
+        var src = await Authorized(await Fixture.CreateFresh());
+        var dst = await Authorized(await Fixture.CreateFresh());
         try
         {
             await src.WriteText("move me", context);

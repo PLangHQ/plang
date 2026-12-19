@@ -3,7 +3,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using app.error;
-using Verb = global::app.type.item.permission.Verb;
+using Verb = global::app.type.item.path.verb;
 
 namespace app.type.item.path.http;
 
@@ -105,22 +105,8 @@ public sealed partial class @this : global::app.type.item.path.@this
     public Uri Uri => _uri;
 
     /// <summary>
-    /// Warn the user before persisting a URL whose query string carries
-    /// likely secrets (tokens, keys, signatures). Answering 'a' writes the
-    /// full Absolute — query string included — into the local permission
-    /// store; this hint lands in the consent prompt so a user who would
-    /// strip <c>?token=…</c> before sharing the URL elsewhere gets the same
-    /// signal here. Suppressed when there is no query string.
-    /// </summary>
-    // A url with a query string says that "always" keeps it whole.
-    protected override string Question(global::app.type.item.permission.Verb verb, global::app.type.item.path.@this place,
-        global::app.actor.context.@this context)
-        => string.IsNullOrEmpty(_uri.Query) || _uri.Query == "?" ? base.Question(verb, place, context)
-            : $"Allow {context.Actor.Name} to {verb} {Absolute}? (note: answering 'a' saves the full URL — query string included — to your local permission store) (y/n/a)";
-
-    /// <summary>
     /// Canonical-form URL — two HttpPaths addressing the same logical resource
-    /// produce the same <c>Absolute</c>, so Permission grants match reliably.
+    /// produce the same <c>Absolute</c>, so an access matches reliably.
     /// Rules:
     /// <list type="number">
     ///   <item>Scheme + host lowercased.</item>

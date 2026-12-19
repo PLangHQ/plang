@@ -154,7 +154,7 @@ public class PipeTests : IDisposable
     /// <summary>terminal.open with Pipe: the program, its pipe a channel of its own.</summary>
     private async Task<global::app.module.terminal.type.process.@this> Open(string script, params (string, object?)[] more)
     {
-        Context.Actor!.Channel.Register(new CannedAnswerChannel(Context.Actor!.Channel, "a"));
+        await _app.GivePrograms();
         var parameters = new List<(string, object?)> { ("App", "//bin/sh"), ("Parameter", new List<object?> { "-c", script }), ("Pipe", true) };
         parameters.AddRange(more);
         var goal = Make.Goal(Context, "Open" + Guid.NewGuid().ToString("N")[..6],

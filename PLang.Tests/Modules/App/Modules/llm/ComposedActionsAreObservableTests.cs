@@ -67,9 +67,7 @@ public class ComposedActionsAreObservableTests
         await Watch(app, "output", "ask", seen);
         var input = new Asked(ctx.Actor!.Channel, ctx);
         app.actor.list.User.Channel.Register(input);
-        var request = global::app.type.item.permission.@this.Request(ctx.Actor!, "/elsewhere", global::app.type.item.permission.Verb.write);
-
-        _ = await ctx.Actor.Permission.Ask("Allow? (y/n/a)", request, ctx, _ => Task.FromResult(ctx.Ok()));
+        _ = await ctx.Actor!.Permission.Ask(new global::app.type.item.text.@this("Allow? (y/n)", app.type.list[typeof(global::app.type.item.text.@this)]), ctx);
 
         await Assert.That(input.Count).IsEqualTo(1);
         await Assert.That(seen).DoesNotContain("output.ask");

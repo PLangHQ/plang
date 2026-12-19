@@ -57,9 +57,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             var userContext = context.App.actor.list.User.Context;
             var asker = userContext.Actor!;
             var root = context.App.filesystem.root;
-            var consent = await asker.Permission.Ask($"No app found at {root.Absolute}. Create new app? (y/n)",
-                global::app.type.item.permission.@this.Request(asker, root.Absolute, global::app.type.item.permission.Verb.write),
-                userContext, _ => System.Threading.Tasks.Task.FromResult(userContext.Ok()));
+            var consent = await asker.Permission.Ask(new global::app.type.item.text.@this(
+                $"No app found at {root.Absolute}. Create new app? (y/n)", context.App.type.list[typeof(global::app.type.item.text.@this)]), userContext);
             if (!consent.Success) return consent;
         }
 

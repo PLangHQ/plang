@@ -73,9 +73,9 @@ public class ContentShapeVerbTests
             "plang-foreign-" + System.Guid.NewGuid().ToString("N")[..8], "data.bin");
         System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(outOfRoot)!);
         System.IO.File.WriteAllBytes(outOfRoot, new byte[] { 1 });
-        await Content(app.actor.list.User.Context.File(outOfRoot), app.actor.list.User.Context);
-        await Assert.That(canned.Prompts.Count).IsGreaterThanOrEqualTo(1);
-        await Assert.That(canned.Prompts[0]).Contains("read");
+        var result = await Content(app.actor.list.User.Context.File(outOfRoot), app.actor.list.User.Context);
+        await Assert.That(((global::app.error.PermissionDenied)result.Error!).Verb).IsEqualTo(global::app.type.item.path.verb.read);
+        await Assert.That(canned.Prompts.Count).IsEqualTo(0);
     }
 
     [Test] public async Task Content_OfAFolder_IsNotA_Content()

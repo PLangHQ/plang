@@ -158,31 +158,25 @@ public class SharedProgramTests
         await Assert.That(list.Items(_app.actor.list.User.Context).Count()).IsEqualTo(n);
     }
 
-    // A literal file read by two actors: the one holding the grant reads it, the other is denied
-    // (never served the first run's content), and a later run reads the file as it is now.
+    // A literal file out of the app's folder: denied while the app has no access to it (and never served content), read
+    // once it is given, and a later run reads the file as it is now.
     [Test]
-    public async Task LiteralFile_TwoActors_DeniedWithoutGrant_FreshAfterChange()
+    public async Task LiteralFile_DeniedWithoutAccess_FreshAfterChange()
     {
         var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-shared-" + System.Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(dir);
         var file = System.IO.Path.Combine(dir, "data.txt");
         System.IO.File.WriteAllText(file, "v1");
-        var grant = new global::app.type.item.permission.@this(
-            Actor: _app.actor.list.User.Name,
-            Path: file,
-            Verbs: new System.Collections.Generic.HashSet<global::app.type.item.permission.Verb> { global::app.type.item.permission.Verb.read },
-            Match: global::app.type.item.permission.Match.exact,
-            _app.type.list[typeof(global::app.type.item.permission.@this)]);
-        await _app.actor.list.User.Permission.Add(new global::app.data.@this<global::app.type.item.permission.@this>("", grant, context: _app.actor.list.User.Context), persist: false);
         // Out of the app root: the root and the file both sit under the temp folder.
         var read = await ActionFromPr("file", "read", ("Path", "../" + System.IO.Path.GetFileName(dir) + "/data.txt"));
 
+        var denied = await read.Start(_app.actor.list.User.Context);
+        var deniedContent = denied.Success ? (await denied.Value())?.ToString() : null;
+
+        await _app.Give(_app.actor.list.User.Context.File(file), global::app.type.item.path.verb.read);
         var first = await read.Start(_app.actor.list.User.Context);
         await first.IsSuccess();
         var firstContent = (await first.Value())!.ToString();
-
-        var denied = await read.Start(_app.actor.list.System.Context);
-        var deniedContent = denied.Success ? (await denied.Value())?.ToString() : null;
 
         System.IO.File.WriteAllText(file, "v2");
         var again = await read.Start(_app.actor.list.User.Context);

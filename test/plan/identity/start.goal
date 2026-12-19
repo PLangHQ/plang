@@ -82,13 +82,13 @@ Stage6
 
 Stage4
 / a step writes and reads its own folder, as the System and as the User, and nothing asks — plang test
-- call /plan/identity/OwnFolderNeedsNoAccess
+- call /plan/identity/app/type/path/OwnFolderNeedsNoAccess
 / a step reading its own .data/system.sqlite by a file verb, as the System or the User, gets noaccess; the app's
 / stores still open their files there — C# test (after stage 4 without 71, the read is a yes)
 / a read outside the app's folder, with no access held and no noaccess event, fails with noaccess and asks nobody
-- call /plan/identity/OutsideThrowsNoAccess
+- call /plan/identity/app/type/path/OutsideThrowsNoAccess
 / `check access to /x for write` answers noaccess, and ok once an access is given — plang test
-- call /plan/identity/CheckAccess
+- call /plan/identity/module/access/CheckAccess
 / an access signed by the app the path is in, for this app, covers the read until it expires — C# test
 / an access to /data/** covers /data/x; an access to /data/x covers only it — C# test
 / the same access read by another app is refused: it is for the first app — C# test

@@ -24,18 +24,13 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
     private static readonly string TypeProviderDll = Fixture("TypeProvider");
     private static readonly string TestProviderDll = Fixture("TestProvider");
 
-    // The DLL at its OS location, with a one-time Execute (and Read) grant for the user on it: a DLL outside the app's
-    // root is asked for otherwise.
+    // The DLL at its OS location, the app given access to read and run it: a DLL outside the app's folder is refused
+    // otherwise.
     private static async Task<global::app.type.item.path.@this> Granted(global::app.@this app, string dll)
     {
         var context = app.actor.list.User.Context;
         var path = global::app.type.item.path.@this.Resolve(new System.Uri(dll).AbsoluteUri, context);
-        var permission = new global::app.type.item.permission.@this(
-            Actor: app.actor.list.User.Name, Path: path.Location(context.Filesystem).Absolute,
-            Verbs: new HashSet<global::app.type.item.permission.Verb> { global::app.type.item.permission.Verb.read, global::app.type.item.permission.Verb.execute },
-            Match: global::app.type.item.permission.Match.exact, app.type.list[typeof(global::app.type.item.permission.@this)]);
-        await app.actor.list.User.Permission.Add(
-            new global::app.data.@this<global::app.type.item.permission.@this>("", permission, context: context), persist: false);
+        await app.Give(path.Location(context.Filesystem)!, global::app.type.item.path.verb.read, global::app.type.item.path.verb.execute);
         return path;
     }
 
@@ -93,8 +88,9 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
     {
         // the DLL's provider is taken in again before the defaults are applied — a default naming it then finds it. Plain
         // apps: a test app's own signing mock answers to the fixture provider's name.
+        // two folders, one app: a snapshot goes on only in the app (by name) that saved it
         var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-dll-" + System.Guid.NewGuid().ToString("N")[..8]);
-        await using var src = global::PLang.Tests.Root.App(root + "-src");
+        await using var src = global::PLang.Tests.Root.App(System.IO.Path.Combine(root, "src", "app"));
         src.TestIdentity();
         var context = src.actor.list.User.Context;
         await Load(src, TestProviderDll);
@@ -106,7 +102,7 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
         await Assert.That(await (await snap.Node("app.code.default")).Text("signing", context)).IsEqualTo("test-signing");
 
         var text = await snap.Text(context);
-        await using var dst = global::PLang.Tests.Root.App(root + "-dst");
+        await using var dst = global::PLang.Tests.Root.App(System.IO.Path.Combine(root, "dst", "app"));
         dst.TestIdentity();
         var into = dst.actor.list.User.Context;
         await Granted(dst, TestProviderDll);
@@ -123,14 +119,15 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
     [Test]
     public async Task ADllTheRunLoaded_ComesBackInAFreshApp_AndItsProviderAnswers()
     {
+        // two folders, one app: a snapshot goes on only in the app (by name) that saved it
         var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-dll-" + System.Guid.NewGuid().ToString("N")[..8]);
-        await using var src = global::PLang.Tests.Root.App(root + "-src");
+        await using var src = global::PLang.Tests.Root.App(System.IO.Path.Combine(root, "src", "app"));
         src.TestIdentity();
         var context = src.actor.list.User.Context;
         await Load(src, TestProviderDll);
         var text = await src.Snapshot(context).Saved().Text(context);
 
-        await using var dst = global::PLang.Tests.Root.App(root + "-dst");
+        await using var dst = global::PLang.Tests.Root.App(System.IO.Path.Combine(root, "dst", "app"));
         dst.TestIdentity();
         var into = dst.actor.list.User.Context;
         await Granted(dst, TestProviderDll);

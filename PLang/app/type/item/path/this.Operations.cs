@@ -1,6 +1,6 @@
 using app.type;
 using app.type.list;
-using Verb = global::app.type.item.permission.Verb;
+using Verb = global::app.type.item.path.verb;
 
 namespace app.type.item.path;
 

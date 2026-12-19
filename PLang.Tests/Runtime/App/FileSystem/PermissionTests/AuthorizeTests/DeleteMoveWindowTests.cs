@@ -72,7 +72,7 @@ public class DeleteMoveWindowTests : System.IAsyncDisposable
 
         var moved = await ctx.File(root).MoveTo(ctx.File(outside), overwrite: false, ctx);
         await moved.IsFailure();
-        await Assert.That(moved.Error!.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(moved.Error!.Key).IsEqualTo("StoresNotMoved");
         await Assert.That(System.IO.File.Exists(At("a.txt"))).IsTrue();
         await Assert.That(System.IO.Directory.Exists(outside)).IsFalse();
     }

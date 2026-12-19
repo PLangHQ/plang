@@ -117,10 +117,10 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         => System.Threading.Tasks.ValueTask.FromResult(parent.Context.NotFound(key));
 
     /// <summary>What a step's write, save or remove of this setting is denied with, when its class is an actor's own
-    /// (<see cref="OwnAttribute"/>): only its owner's code writes its row — a grant is given when the actor is asked at
-    /// the gate, an identity changes through the identity actions. Null for any other setting.</summary>
+    /// (<see cref="OwnAttribute"/>): only its owner's code writes its row — an access is given through `give access`, an
+    /// identity changes through the identity actions. Null for any other setting.</summary>
     internal global::app.error.@this? Refusal => System.Attribute.IsDefined(GetType(), typeof(OwnAttribute))
-        ? new($"'{Path}' is the actor's own: no step writes, saves or removes it — a grant is given when the actor is asked at the gate; an identity changes through the identity actions.",
+        ? new($"'{Path}' is the actor's own: no step writes, saves or removes it — an access is given through `give access`; an identity changes through the identity actions.",
             "PermissionDenied", 403)
         : null;
 

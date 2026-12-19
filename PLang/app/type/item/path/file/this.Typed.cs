@@ -2,7 +2,7 @@ using app.Utils;
 
 namespace app.type.item.path.file;
 
-public sealed partial class @this
+public partial class @this
 {
     /// <summary>
     /// The typed form's math — the form a goal writes and a .pr holds: "/" between its parts on every OS (an OS

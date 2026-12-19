@@ -23,7 +23,8 @@ public class @this
             var os = new global::app.type.item.path.file.@this(AppContext.BaseDirectory, folder.Type).Combine("os");
             return os.Location(this) ?? os;
         });
-        _store = new(() => store.Location(this) ?? store);
+        // the stores' folder lands as the stores' own kind of path, so what plang's stores open under it stays theirs
+        _store = new(() => new file.store.@this(store.Location(this) ?? store));
     }
 
     /// <summary>A filesystem over <paramref name="under"/>: its folders are the ones under it.</summary>
@@ -59,7 +60,7 @@ public class @this
         var buffer = new char[32768];
         var length = GetLongPathNameW(at, buffer, (uint)buffer.Length);
         if (length == 0 || length > buffer.Length) return path;
-        return new file.@this(PathHelper.Combine([new string(buffer, 0, (int)length), .. rest]), path.Type);
+        return path.At(PathHelper.Combine([new string(buffer, 0, (int)length), .. rest]));
     }
 
     // The OS boundary's own call (kernel32): a path's long form, every short part expanded. Windows only.

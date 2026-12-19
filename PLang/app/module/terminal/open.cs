@@ -27,7 +27,7 @@ public partial class open : IContext, type.program.IProgram
     /// <summary>What the program may touch — <c>[{path: "/src/os", verbs: ["read", "write"]}]</c>: the kernel holds it
     /// to these folders and verbs, and nothing else. Each is first this app's to grant. Left out, the program runs free;
     /// named, it never does (a %ref% holding none is refused).</summary>
-    public partial data.@this<global::app.type.item.list.@this<global::app.type.item.permission.@this>>? Permission { get; init; }
+    public partial data.@this<global::app.type.item.list.@this<global::app.module.terminal.type.permission.@this>>? Permission { get; init; }
 
     /// <summary>Goal called for each line the program writes to stdout, the line as <c>%!data%</c>.</summary>
     public partial data.@this<global::app.goal.step.action.@this>? OnOutput { get; init; }

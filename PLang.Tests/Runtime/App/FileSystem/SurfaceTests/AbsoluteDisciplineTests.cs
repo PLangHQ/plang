@@ -2,7 +2,7 @@ using TUnit.Core;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using FilePath = global::app.type.item.path.file.@this;
-using Verb = global::app.type.item.permission.Verb;
+using Verb = global::app.type.item.path.verb;
 using PLangEngine = global::app.@this;
 
 namespace PLang.Tests.App.FileSystem.SurfaceTests;
@@ -37,7 +37,7 @@ public class AbsoluteDisciplineTests
         var outOfRoot = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang-foreign-" + System.Guid.NewGuid().ToString("N")[..8], "db.sqlite");
         var p = app.actor.list.User.Context.File(outOfRoot);
-        var auth = await p.Authorize(global::app.type.item.permission.Verb.write, app.actor.list.User.Context);
+        var auth = await p.Authorize(global::app.type.item.path.verb.write, app.actor.list.User.Context);
         await auth.IsFailure();
     }
 
@@ -45,7 +45,7 @@ public class AbsoluteDisciplineTests
     {
         var app = NewApp(out var root);
         var p = app.actor.list.User.Context.File(System.IO.Path.Combine(root, "db.sqlite"));
-        var auth = await p.Authorize(global::app.type.item.permission.Verb.write, app.actor.list.User.Context);
+        var auth = await p.Authorize(global::app.type.item.path.verb.write, app.actor.list.User.Context);
         await auth.IsSuccess();
         // .Absolute is now safe to read.
         await Assert.That(p.Absolute).IsNotNull();

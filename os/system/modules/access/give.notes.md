@@ -1,0 +1,4 @@
+- `Verbs` named none: read.
+- A path holding a wildcard (`*`, `?`) gives every path it matches; any other gives that path alone.
+- `Path` starting with `//` is a place on the disk; starting with `/` is under the app's folder.
+- The answer is the access, signed. Giving does not keep it anywhere.

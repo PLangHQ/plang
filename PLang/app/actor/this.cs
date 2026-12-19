@@ -49,15 +49,6 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     [global::app.Snapshot]
     internal global::app.@event.list.@this @event { get; }
 
-    /// <summary>The key this actor's row for the setting at <paramref name="address"/> is kept under in the settings'
-    /// store (<c>user!app.test.setting</c>).</summary>
-    internal string Row(string address) => $"{Name.ToLowerInvariant()}!{address}";
-
-    /// <summary>The setting address <paramref name="row"/> is this actor's row for; null when it is another actor's
-    /// (every key of this actor's starts as its row for no address does).</summary>
-    internal string? Address(string row)
-        => Row("") is var prefix && row.StartsWith(prefix, System.StringComparison.OrdinalIgnoreCase) ? row[prefix.Length..] : null;
-
     /// <summary>An actor written alone, in every view, is its name — what a program reads an actor by; its context,
     /// channels and permissions are its own, never written with it.</summary>
     protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
@@ -76,17 +67,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     [global::app.LlmBuilder, global::app.Snapshot]
     public context.@this Context { get; }
 
-    /// <summary>
-    /// Per-actor permission view — signed grants on paths, keyed by verb
-    /// + sub-options. <c>Find/Add/Revoke</c>. Routes "y" grants to an
-    /// in-memory list (live for the App's lifetime) and "a" grants to the
-    /// actor's permission setting, saved in the settings' store.
-    /// </summary>
-    public permission.@this Permission
-        => _permission ?? System.Threading.LazyInitializer.EnsureInitialized(ref _permission, () => new(this));
-
-    // the permission view, made when first asked; the first made is the one kept (it holds the grants)
-    private permission.@this? _permission;
+    /// <summary>The actor's consent — <c>Ask</c>, a question it answers itself, y or n. Access is the app's, never the
+    /// actor's (<c>give access</c>).</summary>
+    public permission.@this Permission { get; } = new();
 
     private readonly global::app.channel.list.@this _channels;
 
@@ -223,6 +206,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     System.Threading.Tasks.ValueTask<global::app.data.@this<global::app.type.item.@bool.@this>> global::app.origin.@this.Remove(global::app.module.@this module, global::app.actor.context.@this context)
         => new(context.Error<global::app.type.item.@bool.@this>(new global::app.error.@this($"the module '{module.Name}' is shared with the "
             + $"app that made this one: a sub app takes out only its own modules", "ModuleShared", 400)));
+
+    // a path outside the sub app's folder is in its own app's, or further up: its app answers for itself
+    global::app.@this global::app.origin.@this.App(global::app.type.item.path.@this path, global::app.@this app) => App.App(path);
 
     /// <summary>
     /// Cancels this actor. If System, cascades to User and Service.

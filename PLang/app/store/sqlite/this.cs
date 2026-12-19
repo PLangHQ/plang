@@ -101,7 +101,7 @@ public sealed class @this : global::app.store.@this
 
         // Take-over API: authorize before passing .Absolute. Out-of-root paths the actor hasn't granted
         // fail the open — sqlite never sees them.
-        var auth = await _file.Authorize(global::app.type.item.permission.Verb.write, Context);
+        var auth = await _file.Authorize(global::app.type.item.path.verb.write, Context);
         if (!auth.Success) throw new global::app.error.AppException(auth.Error!);
         // a folder that can't be made is the open's answer, as a refused file is — never a database that then can't open
         if (_file.Parent is { } parent && await parent.Mkdir(Context) is { Success: false } made)
@@ -271,14 +271,16 @@ public sealed class @this : global::app.store.@this
                 using (var reader = cmd.ExecuteReader())
                     while (reader.Read())
                         if (!reader.IsDBNull(1)) raws.Add((reader.GetString(0), reader.GetString(1)));
-                // each row answered under its key — the key it was set under, whatever the Data's own name. A row that
-                // doesn't read is answered holding why, never dropped: whoever reads it (a setting) says so, loud; a row
-                // that reads to nothing is no row.
+                // each row answered as it was saved, its own name untouched (a signed row's name is in what its
+                // signature covers). A row that doesn't read is no saved row: it is answered holding why, born under
+                // the key it was set under, never dropped, so whoever reads it (a setting) says so, loud; a row that
+                // reads to nothing is no row.
                 var list = _store.Empty;
                 foreach (var (key, raw) in raws)
                 {
                     var loaded = await _store.Hydrate<T>(raw);
-                    if (!loaded.Success || !loaded.Peek().IsNull) list.Add(loaded.Copy(key));
+                    if (!loaded.Success) list.Add(loaded.Copy(key));
+                    else if (!loaded.Peek().IsNull) list.Add(loaded);
                 }
                 return _store.Context.Ok<global::app.type.item.list.@this>(list);
             });

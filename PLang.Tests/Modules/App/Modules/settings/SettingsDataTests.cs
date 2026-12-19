@@ -108,7 +108,7 @@ public class SettingsDataTests
             await (await onDisk.actor.list.System.Setting.Save(llm)).IsSuccess();
 
             await Assert.That(System.IO.File.Exists(System.IO.Path.Combine(_tempDir, ".data", "setting", "data.sqlite"))).IsTrue();
-            var inData = await onDisk.store.Get<global::app.type.item.@this>("settings", $"system!{llm.Path}");
+            var inData = await onDisk.store.Get<global::app.type.item.@this>("setting.system", llm.Path);
             await Assert.That(inData.IsInitialized && inData.Peek() is { IsNull: false }).IsFalse();
         }
 

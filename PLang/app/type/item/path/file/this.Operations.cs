@@ -3,7 +3,7 @@ using app.type;
 using app.error;
 using app.Utils;
 using app.data;
-using Verb = global::app.type.item.permission.Verb;
+using Verb = global::app.type.item.path.verb;
 
 namespace app.type.item.path.file;
 
@@ -14,7 +14,7 @@ namespace app.type.item.path.file;
 /// filesystem's own Move/Copy and the bundled-consent prompt for fresh out-of-root pairs. Every verb acts as the
 /// caller: its context carries the actor asked for permission and is the context the result Data is born with.
 /// </summary>
-public sealed partial class @this
+public partial class @this
 {
     /// <summary>
     /// Loads a .NET assembly from this path. Gated by
@@ -139,13 +139,13 @@ public sealed partial class @this
             return context.Error<global::app.type.item.list.@this<global::app.type.item.path.@this>>(new global::app.error.ServiceError($"Directory not found: {Raw}", "NotFound", 404));
         try
         {
-            // Each entry is this folder combined with its place under it — typed text included. An entry the gate
-            // refuses (the stores' folder, and all under it) is left out; one it would ask about is listed, as named.
+            // Each entry is this folder combined with its place under it — typed text included. The stores' folder, and
+            // all under it, is left out (plang's, never a step's); any other entry is listed, as named.
             var files = new List<data.@this>();
             foreach (var f in context.Filesystem.List(this, pattern.ToString(), recursive.Value)
                          .Where(entry == Entry.folder ? context.Filesystem.IsFolder : context.Filesystem.IsFile).ToList())
             {
-                if (f.Location(context.Filesystem) is not { } place || await place.Standing(Verb.read, context) is { Success: false }) continue;
+                if (f.Location(context.Filesystem) is not { } place || place.IsStore(context.Filesystem)) continue;
                 files.Add(new data.@this("", Combine(f.Absolute[Absolute.Length..].TrimStart(PathHelper.DirectorySeparatorChar, PathHelper.AltDirectorySeparatorChar)),
                     context: context));
             }
@@ -310,7 +310,7 @@ public sealed partial class @this
     internal @this? Landing(global::app.type.item.path.file.filesystem.@this filesystem, bool last)
     {
         var root = PathHelper.GetPathRoot(Absolute);
-        return string.IsNullOrEmpty(root) ? this : new @this(root, Type).Reach(Absolute[root.Length..], last, filesystem);
+        return string.IsNullOrEmpty(root) ? this : At(root).Reach(Absolute[root.Length..], last, filesystem);
     }
 
     // what parts a path is written in: / everywhere, \ too on Windows (a legal name character elsewhere)
@@ -332,7 +332,7 @@ public sealed partial class @this
             var part = parts.Pop();
             if (part == ".") continue;
             if (part == "..") { if (at.Count > 0) at.RemoveAt(at.Count - 1); continue; }
-            var here = new @this(root + separator + string.Join(separator, at.Append(part)), Type);
+            var here = At(root + separator + string.Join(separator, at.Append(part)));
             if ((parts.Count > 0 || last) && filesystem.Link(here) is { } link)
             {
                 if (++hops > 40) return null;
@@ -348,7 +348,7 @@ public sealed partial class @this
             }
             at.Add(part);
         }
-        return at.Count == 0 && root == Absolute.TrimEnd(Separators) ? this : new @this(root + separator + string.Join(separator, at), Type);
+        return at.Count == 0 && root == Absolute.TrimEnd(Separators) ? this : At(root + separator + string.Join(separator, at));
     }
 
     public override async Task<data.@this<global::app.type.item.path.@this>> Append(string content, actor.context.@this context)
@@ -399,7 +399,7 @@ public sealed partial class @this
                 if (recursive.Value)
                 {
                     var tree = Tree(null, subfolder: true, filesystem).ToList();
-                    if (await Refusal(tree, Verb.delete, Verb.delete, null, entry => entry.Spot(filesystem), context) is { } refused)
+                    if (await Refusal(tree, Verb.delete, Verb.delete, Spot(filesystem), null, entry => entry.Spot(filesystem), context) is { } refused)
                         return data.@this<global::app.type.item.path.@this>.From(refused);
                     foreach (var (entry, _) in Enumerable.Reverse(tree)) filesystem.Delete(entry, recursive: false);
                 }
@@ -419,15 +419,13 @@ public sealed partial class @this
     // --- Same-scheme fast paths for Move/Copy --------------------------------
 
     /// <summary>
-    /// Same-scheme move with action-level options. Bundled-consent for the
-    /// out-of-root pair stays — calls into BundledTransfer with the overwrite
-    /// option threaded through PerformTransfer. Cross-scheme moves fall
-    /// through to the base default (Bytes → WriteBytes → Delete).
+    /// Same-scheme move with action-level options: each end through the gate, then one rename (<see cref="Transfer"/>).
+    /// Cross-scheme moves fall through to the base default (Bytes → WriteBytes → Delete).
     /// </summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> MoveTo(global::app.type.item.path.@this destination, global::app.type.item.@bool.@this overwrite, actor.context.@this context)
     {
         if (destination is not @this fileDest) return await base.MoveTo(destination, overwrite, context);
-        return await BundledTransfer(fileDest, isMove: true, overwrite.Value, subfolder: true, context);
+        return await Transfer(fileDest, isMove: true, overwrite.Value, subfolder: true, context);
     }
 
     /// <summary>
@@ -436,16 +434,14 @@ public sealed partial class @this
     public override async Task<data.@this<global::app.type.item.path.@this>> CopyTo(global::app.type.item.path.@this destination, global::app.type.item.@bool.@this overwrite, global::app.type.item.@bool.@this subfolder, actor.context.@this context)
     {
         if (destination is not @this fileDest) return await base.CopyTo(destination, overwrite, subfolder, context);
-        return await BundledTransfer(fileDest, isMove: false, overwrite.Value, subfolder.Value, context);
+        return await Transfer(fileDest, isMove: false, overwrite.Value, subfolder.Value, context);
     }
 
     /// <summary>
-    /// Bundled-consent transfer. <paramref name="overwrite"/> and
-    /// <paramref name="subfolder"/> are threaded through PerformTransfer
-    /// so action-handler options (file.copy / file.move) ride along on the
-    /// same bundled-prompt flow.
+    /// A same-scheme transfer: each end through the gate, then every entry it writes, before anything is touched.
+    /// <paramref name="overwrite"/> and <paramref name="subfolder"/> are the action's options (file.copy / file.move).
     /// </summary>
-    private async Task<data.@this<global::app.type.item.path.@this>> BundledTransfer(@this destination, bool isMove, bool overwrite, bool subfolder, actor.context.@this context)
+    private async Task<data.@this<global::app.type.item.path.@this>> Transfer(@this destination, bool isMove, bool overwrite, bool subfolder, actor.context.@this context)
     {
         var filesystem = context.Filesystem;
         // Where the OS acts at each end, named once and worked out once for the whole transfer. A copy opens both: the
@@ -461,21 +457,22 @@ public sealed partial class @this
         // a move carries what the folder holds in one rename: a folder that holds the stores' folder's place is never
         // moved, whether the stores are there yet or not
         if (isMove && filesystem.store.IsUnder(source).Value)
-            return context.Error<global::app.type.item.path.@this>(new global::app.error.PermissionDenied(source.Request(context.Actor, Verb.delete)));
+            return context.Error<global::app.type.item.path.@this>(new global::app.error.@this(
+                $"{Raw} holds the app's stores' folder, which is never moved", "StoresNotMoved", 403));
 
         // A copy reads its source; a move reads it too (what it holds is reachable where it lands) and deletes it (the
-        // name taken away): a read grant alone never removes a file by moving it. Either writes its destination.
-        var readAuth   = await source.Standing(Verb.read, context);
-        var deleteAuth = isMove ? await source.Standing(Verb.delete, context) : context.Ok();
-        var writeAuth  = await target.Standing(Verb.write, context);
-
-        // a side the gate refuses without asking (the stores' folder) is the answer, never asked
-        foreach (var auth in new[] { readAuth, deleteAuth, writeAuth })
-            if (auth is { Success: false }) return data.@this<global::app.type.item.path.@this>.From(auth);
+        // name taken away): a read access alone never removes a file by moving it. Either writes its destination.
+        if (await Authorize(Verb.read, source, context) is { Success: false } unread)
+            return data.@this<global::app.type.item.path.@this>.From(unread);
+        if (isMove && await Authorize(Verb.delete, source, context) is { Success: false } undeleted)
+            return data.@this<global::app.type.item.path.@this>.From(undeleted);
+        if (await Authorize(Verb.write, target, context) is { Success: false } unwritten)
+            return data.@this<global::app.type.item.path.@this>.From(unwritten);
 
         // The entries the transfer writes, walked once: a folder's, or a file alone where it lands (under the destination
         // when that names a folder). Each asked of the gate, both ends, before anything is touched — an entry it refuses
-        // refuses the transfer whole; one it would ask is covered by the top's answer. The transfer takes this walk.
+        // refuses the transfer whole; one under the top's place is covered by the top's answer. The transfer takes this
+        // walk.
         List<(@this Entry, @this? Into)> tree;
         try
         {
@@ -486,35 +483,10 @@ public sealed partial class @this
         {
             return context.Error<global::app.type.item.path.@this>(new global::app.error.ServiceError(ex.Message, "IOError", 500));
         }
-        if (await Refusal(tree, Verb.read, Verb.write, target, place, context) is { } refused)
+        if (await Refusal(tree, Verb.read, Verb.write, source, target, place, context) is { } refused)
             return data.@this<global::app.type.item.path.@this>.From(refused);
 
-        // what is not yet granted, each on its place, asked in one question
-        var asked = new List<(Verb verb, global::app.type.item.path.@this at, string named)>();
-        if (readAuth == null)   asked.Add((Verb.read, source, Naming(source)));
-        if (deleteAuth == null) asked.Add((Verb.delete, source, Naming(source)));
-        if (writeAuth == null)  asked.Add((Verb.write, target, destination.Naming(target)));
-
-        if (asked.Count == 0)
-            return await PerformTransfer(destination, isMove, overwrite, tree, context);
-
-        var question = new StringBuilder();
-        question.Append(context.Actor!.Name).Append(" wants to:");
-        foreach (var (verb, _, named) in asked) question.Append("\n  - ").Append(verb).Append(' ').Append(named);
-        question.Append("\n(y/n/a — covers all)");
-
-        // the denial names the first side not yet granted; an answer's grants are on the places asked about
-        var request = asked[0].at.Request(context.Actor, asked[0].verb);
-        var consented = await context.Actor.Permission.Ask(question.ToString(), request, context, async persist =>
-        {
-            // one grant per place, holding every verb asked there (a move's source: read and delete); a grant that
-            // couldn't be kept (an "always" whose save failed) is the answer, never a yes
-            foreach (var each in asked.GroupBy(a => a.at.Absolute))
-                if (await each.First().at.Keep(context.Actor, each.Select(a => a.verb), persist, context) is { Success: false } unkept)
-                    return unkept;
-            return await PerformTransfer(destination, isMove, overwrite, tree, context);
-        });
-        return data.@this<global::app.type.item.path.@this>.From(consented);
+        return await PerformTransfer(destination, isMove, overwrite, tree, context);
     }
 
     // The entries a verb over this folder touches, each beside where it lands under to (null: nowhere — a delete): its
@@ -535,27 +507,29 @@ public sealed partial class @this
         }
     }
 
-    // The first entry the gate refuses, asked without asking: each entry for verb, its into for toward, both at the place
-    // the door acts on (place: where an open lands, or the entry an unlink or a rename acts on). Null when none is
-    // refused — an entry it would ask is the top's answer's while it lands under the top's place (target); one a link in
-    // the destination leads out of it is no part of what the top's answer covers, and without a grant of its own is
-    // refused.
+    // The first entry the gate refuses: each entry for verb, its into for toward, both at the place the door acts on
+    // (place: where an open lands, or the entry an unlink or a rename acts on; a link entry is never opened — it is made
+    // again or taken away as the link — so it is judged where it is). An entry under the top's place (from, or target
+    // for where it lands) is the top's answer's; one a link leads out of it, or one in the stores' folder, is no part of
+    // what the top's answer covers, and goes through the gate itself. Null when none is refused.
     private async Task<data.@this?> Refusal(IEnumerable<(@this Entry, @this? Into)> tree, Verb verb, Verb toward,
-        global::app.type.item.path.@this? target, Func<@this, global::app.type.item.path.@this?> place, actor.context.@this context)
+        global::app.type.item.path.@this? from, global::app.type.item.path.@this? target,
+        Func<@this, global::app.type.item.path.@this?> place, actor.context.@this context)
     {
         foreach (var (entry, into) in tree)
         {
-            if (place(entry) is not { } at) return context.Error(entry.Loop);
-            if (await at.Standing(verb, context) is { Success: false } refused) return refused;
+            if ((context.Filesystem.Link(entry) != null ? entry.Spot(context.Filesystem) : place(entry)) is not { } at)
+                return context.Error(entry.Loop);
+            if (!Covered(at, from) && await Authorize(verb, at, context) is { Success: false } refused) return refused;
             if (into == null) continue;
             if (place(into) is not { } lands) return context.Error(into.Loop);
-            var standing = await lands.Standing(toward, context);
-            if (standing is { Success: false }) return standing;
-            var outside = target != null && !lands.IsUnder(target).Value;
-            if (standing == null && outside)
-                return context.Error(new global::app.error.PermissionDenied(lands.Request(context.Actor, toward)));
+            if (!Covered(lands, target) && await Authorize(toward, lands, context) is { Success: false } landed) return landed;
         }
         return null;
+
+        // under the top's place, and not in the stores' folder
+        bool Covered(global::app.type.item.path.@this at, global::app.type.item.path.@this? top)
+            => top != null && at.IsUnder(top).Value && !at.IsStore(context.Filesystem);
     }
 
     /// <summary>

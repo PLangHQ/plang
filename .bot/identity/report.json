@@ -783,6 +783,79 @@
         "health": "plang --test gate waits on test.goal rebuild",
         "notes": "OPEN with Ingi: unknown line path becomes an app property"
       }
+    },
+    {
+      "id": "6c67ef55-242f-491d-b032-dabe0f226b7d",
+      "bot": "coder",
+      "timestamp_start": "2026-12-19T09:00:00Z",
+      "timestamp_end": "2026-12-19T22:00:00Z",
+      "intent": "Stage 4: access by the app tree, with decisions 117, 118, 121",
+      "before": {
+        "assumptions": "stage 4 plan, decisions 115-121 as they came",
+        "risk": "locked core: path surface, store, settings"
+      },
+      "plan": ".bot/identity/coder/v12/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/access/",
+            "PLang/app/type/item/path/this.Authorize.cs",
+            "PLang/app/type/item/path/file/this.Operations.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "access module, gate; each access its own row keyed verb!place (118)"
+        },
+        {
+          "paths": [
+            "PLang/app/store/sqlite/this.cs",
+            "PLang/app/actor/setting/this.cs",
+            "PLang/app/actor/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "121: GetAll answers rows as saved; settings table per actor keyed by path; actor.Row/Address gone"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/permission/",
+            "PLang/app/actor/permission/",
+            "PLang/app/error/PermissionDenied.cs"
+          ],
+          "type": "delete",
+          "category": "code",
+          "confidence": "high",
+          "context": "demolition per start.md 102-112"
+        },
+        {
+          "paths": [
+            "PLang/app/module/terminal/type/permission/this.cs",
+            "PLang/app/type/item/path/verb.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "terminal's own type; decision 117"
+        },
+        {
+          "paths": [
+            "PLang.Tests/",
+            "test/plan/identity/",
+            "test/app/permission/"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "tests onto Giving.Give/Keep; probes of the consent flow deleted; new pins"
+        }
+      ],
+      "after": {
+        "status": "committed",
+        "health": "C# green except baseline red; plang no regression, 3 new goals unbuilt (decider key)",
+        "notes": "115 serializer work dropped; no locked serializer change"
+      }
     }
   ]
 }

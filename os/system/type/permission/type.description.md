@@ -1,1 +1,1 @@
-What may be done where: a path (a glob matches many) and the verbs allowed on it — read, write, delete, execute.
+What a program the terminal starts may touch: a folder or file, named exactly, and the verbs it may use there — read, write, delete.
