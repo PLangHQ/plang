@@ -304,8 +304,8 @@ public class SystemEventsTests
     [Test] public async Task AnUnbuiltSystemEventFile_WhileBuilding_IsPassedOver_WarnedOnDebug()
     {
         var root = Root();
-        await using var app = global::PLang.Tests.Parent.App(root).Testing().Building();
-        app.debug = new global::app.module.debug.@this(app.type.list[typeof(global::app.module.debug.@this)]);
+        await using var app = global::PLang.Tests.Root.App(root, global::app.Wiring.none, global::app.Mode.Build).Testing().Building();
+        app.debug =new global::app.module.debug.@this(app.type.list[typeof(global::app.module.debug.@this)]);
         var system = app.actor.list.System;
         system.Channel.Register(global::app.channel.type.stream.@this.Memory(system.Channel, global::app.channel.list.@this.Error));
         var capture = (global::app.channel.type.stream.@this)system.Channel.Get(global::app.channel.list.@this.Error)!;
@@ -322,6 +322,22 @@ public class SystemEventsTests
         capture.Stream.Position = 0;
         using var reader = new StreamReader(capture.Stream, leaveOpen: true);
         await Assert.That(reader.ReadToEnd()).Contains("/system/event/Mark.goal isn't built");
+    }
+
+    // a build is what the app was born in: a run that turns its own build on is still a run, and an unbuilt system event
+    // file fails its load
+    [Test] public async Task AnUnbuiltSystemEventFile_InARunThatWritesItsBuildOn_FailsTheLoad()
+    {
+        var root = Root();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing().Building();
+        await Hello(app, root, "hello");
+        await Unbuilt(root, "Mark");
+        var user = app.actor.list.User;
+        await Assert.That(app.Mode.Value).IsEqualTo(global::app.Mode.Build);
+
+        var started = await Work().Start(user.Context);
+
+        await Assert.That(started.Error?.Key).IsEqualTo("GoalNotBuilt");
     }
 
     // system/event/Slow.goal in `root`: it sleeps, then binds as Mark does — a load that takes a while

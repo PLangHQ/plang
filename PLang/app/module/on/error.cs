@@ -47,9 +47,13 @@ public partial class OnError : IContext, IClause, IAction
         return null;
     }
 
+    public global::app.@event.clause.@this? Event(Action clause, global::app.type.item.@this item, string name, global::app.@event.When when)
+        => string.Equals(name, "error", StringComparison.OrdinalIgnoreCase) && when == global::app.@event.When.before
+            ? new(item, name, when, clause, (handler, action, failed, context) => ((OnError)handler).Catch(action, failed, context))
+            : null;
+
     public void Bind(Action clause, global::app.@event.on.@this on)
-        => on.Add(new global::app.@event.clause.@this("error", global::app.@event.When.before,
-            clause, on, (handler, action, failed, context) => ((OnError)handler).Catch(action, failed, context)));
+        => on.Add(Event(clause, on.item!, "error", global::app.@event.When.before)!);
 
     /// <summary>This clause's answer to <paramref name="action"/>'s failure: the failure itself, handed back, when
     /// its filters don't match (the next clause gets its turn); otherwise its own answer — ordered by Order — of

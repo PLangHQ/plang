@@ -18,12 +18,17 @@ public partial class OnCache : IContext, IClause
 
     public Task<global::app.data.@this> Start() => Task.FromResult(Context.Ok());
 
+    public global::app.@event.clause.@this? Event(global::app.goal.step.action.@this clause, global::app.type.item.@this item,
+        string name, global::app.@event.When when)
+        => !string.Equals(name, "start", StringComparison.OrdinalIgnoreCase) ? null
+         : when == global::app.@event.When.before
+            ? new(item, name, when, clause, (handler, _, result, context) => ((OnCache)handler).Begin(result, context))
+            : new(item, name, when, clause, (handler, _, result, context) => ((OnCache)handler).End(result, context));
+
     public void Bind(global::app.goal.step.action.@this clause, global::app.@event.on.@this on)
     {
-        on.Add(new global::app.@event.clause.@this("start", global::app.@event.When.before,
-            clause, on, (handler, _, result, context) => ((OnCache)handler).Begin(result, context)));
-        on.Add(new global::app.@event.clause.@this("start", global::app.@event.When.after,
-            clause, on, (handler, _, result, context) => ((OnCache)handler).End(result, context)));
+        on.Add(Event(clause, on.item!, "start", global::app.@event.When.before)!);
+        on.Add(Event(clause, on.item!, "start", global::app.@event.When.after)!);
     }
 
     // What this attempt's lookup found, held on the action's frame from before its start to after it.

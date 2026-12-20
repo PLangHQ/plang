@@ -179,6 +179,24 @@ public class StartTests
     [Arguments(new[] { "build" }, "Build")]
     [Arguments(new[] { "--build" }, "Build")]
     [Arguments(new[] { "--test", "--build" }, "Build")]
+    [Arguments(new[] { "--test=\"false\"" }, "Run")]
+    [Arguments(new[] { "--test='false'" }, "Run")]
+    [Arguments(new[] { "--test=\"true\"" }, "Test")]
+    [Arguments(new[] { "--test=null" }, "Run")]
+    [Arguments(new[] { "--build=null" }, "Run")]
+    [Arguments(new[] { "--test.setting.parallel=1" }, "Test")]
+    [Arguments(new[] { "--test.enabled=false" }, "Run")]
+    [Arguments(new[] { "--test.enabled=null" }, "Run")]
+    [Arguments(new[] { "--test.enabled=5" }, "Run")]
+    [Arguments(new[] { "--test", "--test.enabled=false" }, "Run")]
+    [Arguments(new[] { "--test.enabled=false", "--test.setting.format=junit" }, "Run")]
+    [Arguments(new[] { "--test={}" }, "Run")]
+    [Arguments(new[] { "--test={\"enabled\":false}" }, "Run")]
+    [Arguments(new[] { "--test={\"enabled\":\"false\"}" }, "Run")]
+    [Arguments(new[] { "--test={\"list\":[\"a\"]}" }, "Test")]
+    [Arguments(new[] { "--test={\"setting\":{\"parallel\":1}}" }, "Test")]
+    [Arguments(new[] { "--app.build.enabled=\"true\"" }, "Build")]
+    [Arguments(new[] { "--test=null", "--build=true" }, "Build")]
     public async Task ALine_SaysItsRun_AsTheAppItStartsIsIn(string[] words, string expected)
     {
         var line = new global::app.module.line.@this(words);
@@ -186,6 +204,30 @@ public class StartTests
         var (app, _) = await global::PLang.Tests.Line.App("/app", words);
         await using var _app = app;
         await Assert.That(app!.Mode.Value.ToString()).IsEqualTo(expected);
+    }
+
+    // a value a mode word can't be made from is refused by the line, as the app's write refuses it: one rule, both sides
+    [Test]
+    [Arguments("--test=5")]
+    [Arguments("--test=abc")]
+    [Arguments("--test=[1]")]
+    [Arguments("--test=FALSE")]
+    [Arguments("--test=")]
+    [Arguments("--test=0")]
+    [Arguments("--build=abc")]
+    public async Task AValueAModeWordCantBeMadeFrom_IsRefused_ByTheLineAsByTheApp(string word)
+    {
+        var refused = Assert.Throws<global::app.error.AppException>(() => new global::app.module.line.@this([word]));
+        await Assert.That(refused.Error.Key).IsEqualTo("ArgumentRefused");
+
+        // the app's side: the same value, typed as the line types it, written at the node through the door start writes by
+        await using var app = global::PLang.Tests.Parent.App("/app");
+        var system = app.actor.list.System.Context;
+        var name = word[2..word.IndexOf('=')];
+        var value = new global::app.module.line.@this([$"x={word[(word.IndexOf('=') + 1)..]}"]).Variable(system).Get("x", system)!;
+        var variable = new global::app.type.item.variable.parser.@this($"%!app.{name}%", app.type.list).Whole!;
+        var written = await variable.Set(value, system);
+        await Assert.That(written.Success).IsFalse();
     }
 
     // an object value runs on over the words until a json reader finds it whole: a brace inside a string is the string's

@@ -16,8 +16,10 @@ internal sealed class @this
     /// <summary>The goal the line names; null when it names none.</summary>
     internal string? Goal { get; }
 
-    /// <summary>The run the line says: a build when it writes on <c>build</c>, else a test run when it writes on
-    /// <c>test</c> (a write there turns testing on), else a run; <c>--build=false</c>, <c>--test=false</c> say none.</summary>
+    /// <summary>The run the line says, by what its writes leave on the app: a build when they leave <c>build</c> on, else
+    /// a test run when they leave <c>test</c> on, else a run. A write is read as the app's own write reads it (a bare word
+    /// is on, a bool is whether, null is no node, an object its members, a write under the node makes it on); a value
+    /// the node can't be made from refuses the line.</summary>
     internal global::app.Mode Mode { get; }
 
     // each property as written: its name, and its value's raw text (null for a bare --flag, which is true)
@@ -45,7 +47,8 @@ internal sealed class @this
             return whole;
         }
 
-        var mode = global::app.Mode.Run;
+        // the run's two mode words as the line's writes leave them: null while nothing made the node, else whether it is on
+        bool? build = null, test = null;
         for (var i = 0; i < words.Length; i++)
         {
             var word = words[i];
@@ -68,29 +71,80 @@ internal sealed class @this
             if (held.Any(entry => string.Equals(entry.Name, name, StringComparison.OrdinalIgnoreCase)))
                 throw new global::app.error.AppException(Refused($"'{(flag ? "--" : "")}{name}' is written twice: write it once."));
             held.Add((name, raw));
-            if (flag) mode = Says(name, raw, mode);
-        }
-        Mode = mode;
-
-        // the run a write at name says, after what the line said before it: a build over anything, a test run over a
-        // run; a write of false says none
-        global::app.Mode Says(string name, string? raw, global::app.Mode said)
-        {
-            if (string.Equals(raw, "false", StringComparison.OrdinalIgnoreCase)) return said;
+            if (!flag) continue;
             var path = name.StartsWith("app.", StringComparison.OrdinalIgnoreCase) ? name[4..] : name;
-            bool On(string node) => path.Equals(node, StringComparison.OrdinalIgnoreCase) || path.StartsWith(node + ".", StringComparison.OrdinalIgnoreCase);
-            if (On("build")) return global::app.Mode.Build;
-            if (On("test") && said == global::app.Mode.Run) return global::app.Mode.Test;
-            return said;
+            Write(path, raw, ref build, "build");
+            Write(path, raw, ref test, "test");
+        }
+        Mode = build == true ? global::app.Mode.Build : test == true ? global::app.Mode.Test : global::app.Mode.Run;
+
+        // What the app's write at path does to the mode word node, by the same rule (start's Write): a value at the node
+        // itself is a bool (whether it is on), null (no node), or an object (its members, each written at node.member);
+        // any other the node can't be made from, and the line is refused as the app would refuse it. A write at
+        // node.enabled is the bool it reads as; any other write under the node makes it, on.
+        void Write(string path, string? raw, ref bool? on, string node)
+        {
+            if (path.Equals(node, StringComparison.OrdinalIgnoreCase))
+            {
+                var value = Unquoted(raw);
+                switch (raw is null ? JsonTokenType.True : Token(value))
+                {
+                    case JsonTokenType.True: on = true; return;
+                    case JsonTokenType.False: on = false; return;
+                    case JsonTokenType.Null: on = null; return;
+                    case JsonTokenType.StartObject:
+                        foreach (var (member, inner) in Members(value!)) Write($"{node}.{member}", inner, ref on, node);
+                        return;
+                    default:
+                        throw new global::app.error.AppException(Refused(
+                            $"'--{path}={raw}' can't be written: {node} is on or off (--{node}, --{node}=false) or its members (--{node}.<member>=…)."));
+                }
+            }
+            if (!path.StartsWith(node + ".", StringComparison.OrdinalIgnoreCase)) return;
+            on ??= true;
+            if (path.Equals(node + ".enabled", StringComparison.OrdinalIgnoreCase))
+                on = raw is null || (bool.TryParse(Unquoted(raw), out var enabled) && enabled);
         }
 
         // whether text is one json value, whole: a json reader at the command line's perimeter, reading no app's types
-        bool IsWhole(string text)
+        bool IsWhole(string text) => Token(text) is not null;
+    }
+
+    // a value as its words write it: an object or a list as it is, anything else with its shell quotes off
+    private static string? Unquoted(string? raw)
+        => raw is null || raw.StartsWith('{') || raw.StartsWith('[') ? raw
+         : raw.Length > 1 && ((raw[0] == '"' && raw[^1] == '"') || (raw[0] == '\'' && raw[^1] == '\'')) ? raw[1..^1] : raw;
+
+    // the json value text is, by its first token, when text is one json value, whole; null when it is none (it is text)
+    private static JsonTokenType? Token(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return null;
+        var reader = new Utf8JsonReader(System.Text.Encoding.UTF8.GetBytes(text));
+        try
         {
-            var reader = new Utf8JsonReader(System.Text.Encoding.UTF8.GetBytes(text));
-            try { return reader.Read() && reader.TrySkip() && !reader.Read(); }
-            catch (JsonException) { return false; }
+            if (!reader.Read()) return null;
+            var token = reader.TokenType;
+            return reader.TrySkip() && !reader.Read() ? token : null;
         }
+        catch (JsonException) { return null; }
+    }
+
+    // an object's members as written: each name, and its value's raw json
+    private static IEnumerable<(string Name, string Raw)> Members(string json)
+    {
+        var bytes = System.Text.Encoding.UTF8.GetBytes(json);
+        var members = new List<(string, string)>();
+        var reader = new Utf8JsonReader(bytes);
+        reader.Read();
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var name = reader.GetString()!;
+            reader.Read();
+            var start = (int)reader.TokenStartIndex;
+            reader.Skip();
+            members.Add((name, System.Text.Encoding.UTF8.GetString(bytes, start, (int)reader.BytesConsumed - start)));
+        }
+        return members;
     }
 
     /// <summary>The paths it writes on the app (<c>debug.setting.goal</c>), each with its value, typed in
@@ -109,24 +163,12 @@ internal sealed class @this
         var json = types["item"].kind["json"]!;
         var dict = new global::app.type.item.dict.@this(types[typeof(global::app.type.item.dict.@this)]);
 
-        global::app.type.item.@this? Json(string raw)
-        {
-            if (raw.Length == 0) return null;
-            try { return json.Parse(raw, context); }
-            catch (JsonException) { return null; }
-        }
-
         foreach (var (name, raw) in entries)
         {
-            global::app.type.item.@this value;
-            if (raw is null) value = new global::app.type.item.@bool.@this(true, types[typeof(global::app.type.item.@bool.@this)]);
-            else if (raw.StartsWith('{') || raw.StartsWith('[')) value = Json(raw) ?? new global::app.type.item.text.@this(raw, text);
-            else
-            {
-                var unquoted = raw.Length > 1 && ((raw[0] == '"' && raw[^1] == '"') || (raw[0] == '\'' && raw[^1] == '\'')) ? raw[1..^1] : raw;
-                value = Json(unquoted) ?? new global::app.type.item.text.@this(unquoted, text);
-            }
-            dict.Set(name, value);
+            var value = Unquoted(raw);
+            dict.Set(name, value is null ? new global::app.type.item.@bool.@this(true, types[typeof(global::app.type.item.@bool.@this)])
+                : Token(value) is null ? new global::app.type.item.text.@this(value, text)
+                : json.Parse(value, context));
         }
         return dict;
     }

@@ -15,12 +15,12 @@ public sealed class @this : global::app.@event.@this
     private readonly global::app.@event.Sub _sub;
 
     /// <summary>The clause <paramref name="clause"/>, run <paramref name="when"/> the moment <paramref name="name"/> of
-    /// <paramref name="on"/>'s item, by the app's System.</summary>
-    internal @this(string name, global::app.@event.When when, global::app.goal.step.action.@this clause,
-        global::app.@event.on.@this on,
+    /// <paramref name="item"/>, by the app's System.</summary>
+    internal @this(global::app.type.item.@this item, string name, global::app.@event.When when,
+        global::app.goal.step.action.@this clause,
         Func<global::app.module.ICodeGenerated, global::app.goal.step.action.@this, global::app.data.@this,
             global::app.actor.context.@this, Task<global::app.data.@this>> fire)
-        : this(on.item!, name, when, clause, clause.Module.App.actor.list.System, null, global::app.@event.Sub.inherit, fire)
+        : this(item, name, when, clause, clause.Module.App.actor.list.System, null, global::app.@event.Sub.inherit, fire)
     { }
 
     private @this(global::app.type.item.@this item, string name, global::app.@event.When when,

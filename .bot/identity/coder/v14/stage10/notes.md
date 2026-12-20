@@ -30,3 +30,9 @@ The architect ruled the name stays in Store's hash: in the store a row's name is
 - What renames the answer: `goal.call`'s return (`module/goal/call.cs`, `goal.return`, the frame's answer), and whether 116's "a value is handed on, never copied" already covers it.
 - `%!error.path%` / `%!error.verb%`: `PermissionDenied` has `Path` and `Verb`, but `app.error.@this` lists no such members. `EveryMemberAnOsFileNavigates_IsOnItsClassesMemberList` refused them in teaching files, so the teaching uses `%path%`/`%verb%`. `PermissionDenied.goal` reads `%!error.path%`: check it navigates at run on the subclass, and that the os-file navigation check accepts it once the goal is in `os/`.
 - A consent refusal has the same key and no `Path`: `request` then refuses (Path is required), and the original error stands. Pin it.
+
+## Codeanalyzer v49 notes (not blocking, for stage 10)
+
+- `Default.Counts(row, held)`: the `held` flag is a fork on where the row came from. Once give/check are in Out and the row's origin says where it lives, see whether the held/stored rule can be the row's own answer.
+- `app.Start` asks `build is { Enabled.Value: true }` while `app.Mode` asks the same question. One question, one answer: `Start` should ask `Mode` (or `Mode` the build), not both read `build.Enabled`.
+- A sub app's origin (its maker's actor) answers its maker's live `Mode`, so the build load in a sub app made by a run that turned its own build on would pass over an unbuilt event. The root and the app that turns it on fail closed (pinned). Decide whether an actor origin answers its maker's birth mode.

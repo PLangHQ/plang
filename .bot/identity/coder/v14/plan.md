@@ -29,3 +29,8 @@ Decisions: 60–65, 114, 124, 129, 134, 135, plus the architect's rulings on thi
 ## Not shipped (stage 10)
 
 `os/system/event/PermissionDenied.goal` and `os/system/permission/HandlePermissionDenied.goal` live in `stage10/os/system/` here (see `stage10/notes.md`).
+
+## Codeanalyzer v49 (architect's rulings)
+
+1. The line's `Mode` follows the app's write exactly (one rule, no `false` read by hand); what the app refuses, the line refuses. The build load keys on `origin.Mode`, the birth fact.
+2. 63: `IClause.Event(clause, item, name, when)` answers; `Bind` registers what it answers; the clause override asks `Event`.

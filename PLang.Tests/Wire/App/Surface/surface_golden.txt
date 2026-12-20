@@ -618,6 +618,7 @@ interface app.module.IClass
 
 interface app.module.IClause
   abstract Bind(app.goal.step.action.this clause, app.event.on.this on) : System.Void
+  abstract Event(app.goal.step.action.this clause, app.type.item.this item, System.String name, app.event.When when) : app.event.clause.this
 
 interface app.module.ICodeGenerated
   abstract Start() : System.Threading.Tasks.Task<app.data.this>

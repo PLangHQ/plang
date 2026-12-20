@@ -53,6 +53,18 @@ When the gate refuses a path, the runtime should ask the app the path is in for 
   - the surface, under 63 / 135 / 61: `IClause.Bind` without `action`, `give.Run`, `action permission.request`;
   - `pick_golden.json`: only the permission module's line and three examples.
 
+## After codeanalyzer v49 (NEEDS WORK, ruled by the architect)
+- **One rule for the run's mode.** The line's `Mode` no longer reads `false` by hand. It follows the app's own write (start's `Write`):
+  - a mode word bare is on; a bool is whether; null is no node; an object is its members; a write under the node makes it on;
+  - `node.enabled` is the bool it reads as;
+  - a value the node can't be made from (number, text, list, empty) refuses the line, as the app refuses it.
+  - Its json-or-text reading is the one `Typed` uses (`Unquoted` + `Token`, one `Utf8JsonReader`).
+  - Pinned: 18 more line ↔ app cases, plus 7 refusals checked on both sides.
+  - Found on the way: `--test.enabled=null` crashed `app.Mode` (a null `Enabled`). `Mode` now asks by pattern.
+- **The build load keys on the birth fact**, `context.App.origin.Mode`. A run that turns its own build on still fails `GoalNotBuilt` (pinned). The build pin uses a root born in Build (`Root.App(…, mode)`).
+- **63, one birth method:** `IClause.Event(clause, item, name, when)` answers the clause's event at a moment (null where it doesn't run). `Bind` adds what `Event` answers. The clause action's override asks `Event` (no throwaway `on`).
+- Stage 10 notes: `Counts`' `held` flag, `app.Start` vs `Mode` both asking `build.Enabled`, and a sub app's origin answering its maker's live mode.
+
 ## What's next (stage 10)
 - `stage10/notes.md`: give and check in Out through the composed actions; `Hashed` and both signer doors go; the request pin goes green.
 - The two goals in `v14/stage10/os/system/` move into `os/`, built by the builder bot, with their plang tests in `test/plan/identity/`.

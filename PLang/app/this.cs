@@ -272,8 +272,8 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     /// test runner or the builder itself is a different question, its own <c>test.enabled</c> or <c>build</c>, which
     /// only <see cref="Start"/> asks.</summary>
     public global::app.type.item.choice.@this<global::app.Mode> Mode
-        => build?.Enabled.Value == true ? global::app.Mode.Build
-         : test?.Enabled.Value == true ? global::app.Mode.Test
+        => build is { Enabled.Value: true } ? global::app.Mode.Build
+         : test is { Enabled.Value: true } ? global::app.Mode.Test
          : origin.Mode;
 
     /// <summary>
