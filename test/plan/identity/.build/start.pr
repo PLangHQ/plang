@@ -162,6 +162,29 @@
           ]
         }
       ]
+    },
+    {
+      "index": 7,
+      "text": "call Stage10",
+      "line": {
+        "number": 14,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Stage10"
+            }
+          ]
+        }
+      ]
     }
   ],
   "child": [
@@ -172,7 +195,7 @@
           "index": 0,
           "text": "call /plan/identity/app/variable/system/IdentityIsNoneLocally",
           "line": {
-            "number": 18,
+            "number": 19,
             "indent": 0
           },
           "comment": "in a local run %Identity% is none, so `if %Identity% is %MyIdentity%` is false; %MyIdentity% read twice is the\nsame identity",
@@ -211,7 +234,7 @@
           "index": 0,
           "text": "call /plan/identity/RunAppStartsASubApp",
           "line": {
-            "number": 72,
+            "number": 73,
             "indent": 0
           },
           "comment": "`plang` started in a folder runs that folder's Start as a sub app of the root app, and its %MyIdentity% is its\nown — C# test through the Executor\nthe root app's key is read from settings, kept by default in the user's app data folder, and only when the root\nfirst signs — C# test (settings in memory)\nthe command line's flags and variables reach the requested app, not the root — C# test\nthe app started under the root owns the terminal: its `ask user` reads what the user types — C# test\n`- run app '/myapp', goal=Start` runs that app as a sub app, its identity its own — plang test",
@@ -242,7 +265,7 @@
           "index": 0,
           "text": "call /plan/identity/ValueSaysWhoSignedIt",
           "line": {
-            "number": 76,
+            "number": 77,
             "indent": 0
           },
           "comment": "a value the app signed says who signed it: `if %x!signature.identity% is %MyIdentity%` is true",
@@ -273,7 +296,7 @@
           "index": 0,
           "text": "call /plan/identity/app/type/path/OwnFolderNeedsNoAccess",
           "line": {
-            "number": 85,
+            "number": 86,
             "indent": 0
           },
           "comment": "a step writes and reads its own folder, as the System and as the User, and nothing asks — plang test",
@@ -297,7 +320,7 @@
           "index": 1,
           "text": "call /plan/identity/app/type/path/OutsideThrowsNoAccess",
           "line": {
-            "number": 89,
+            "number": 90,
             "indent": 0
           },
           "comment": "a step reading its own .data/system.sqlite by a file verb, as the System or the User, gets noaccess; the app's\nstores still open their files there — C# test (after stage 4 without 71, the read is a yes)\na read outside the app's folder, with no access held and no noaccess event, fails with noaccess and asks nobody",
@@ -321,7 +344,7 @@
           "index": 2,
           "text": "call /plan/identity/module/permission/CheckPermission",
           "line": {
-            "number": 91,
+            "number": 92,
             "indent": 0
           },
           "comment": "`check permission to /x for write` answers noaccess, and ok once a permission is given — plang test",
@@ -373,7 +396,7 @@
           "index": 0,
           "text": "call /plan/identity/HandleNoAccessKeepsWhatItWasTold",
           "line": {
-            "number": 113,
+            "number": 114,
             "indent": 0
           },
           "comment": "B (a sub app) reads a file in A's folder: noaccess goes up to A, A's HandleNoAccess gives access, and the read runs\nagain by itself; B's step names no retry — C# test with a handler that answers yes\nB reads /etc/passwd: the request passes A (not its holder) and reaches the root, whose handler decides — C# test\nan error with another key passes the runtime's noaccess event untouched, and the app's own error events see it\n— C# test\nHandleNoAccess missing: the read fails with noaccess, the 404 in its list — C# test\nan app's own system/event/NoAccess.goal replaces the runtime's; its own system/access/HandleNoAccess.goal answers\nfor its folder — C# test\nHandleNoAccess answered \"a\" keeps the access past the session (a new run reads it from the app's settings); \"y\"\nkeeps it for the session only; an answer in words gives it for the days the LLM reads — plang test with the ask\nanswered",
@@ -396,9 +419,40 @@
       ],
       "visibility": "Private",
       "hash": "229cdcd5bac6a776ab1d94a8b32a2996f8b48552574869c711aad8a456fbab63"
+    },
+    {
+      "name": "Stage10",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/identity/app/variable/AValueIsAValue",
+          "line": {
+            "number": 119,
+            "indent": 0
+          },
+          "comment": "a value is a value: a variable set from another holds its own copy, so a write through one never changes the other;\na signed value keeps the value its signature covers; a step's literal is never changed by a run",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/identity/app/variable/AValueIsAValue"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "d895296f32c936c59b895354809cf0e3eccd6171dfa64bac00eee50323444227"
     }
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "cb26bdc9918a46fc49b61fbd9223deb87533a8d49ee2a4fbf949613a187ca449"
+  "hash": "fe78bee0d5973655f788c41edb4930011dd56d00ec274919f3ba9f63a2481f80"
 }
