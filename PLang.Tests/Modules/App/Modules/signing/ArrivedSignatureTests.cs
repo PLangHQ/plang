@@ -115,6 +115,44 @@ public class ArrivedSignatureTests
         await Assert.That(again.Error?.Key).IsEqualTo("NonceReplay");
     }
 
+    // A step that caches under an arrival's nonce: a step named "nonce:<n>" as its key, kept for a minute.
+    private async Task<Data> CachedUnder(string nonce, string variable)
+    {
+        var set = global::PLang.Tests.Shared.Make.Action(Ctx, "variable", "set",
+            global::PLang.Tests.Shared.Make.Param(Ctx, "Name", $"%{variable}%", "variable"), ("Value", "the step's own"));
+        var cached = global::PLang.Tests.Shared.Make.Action(Ctx, "on", "cache",
+            ("Duration", TimeSpan.FromMinutes(1)), ("Key", $"nonce:{nonce}"));
+        var goal = global::PLang.Tests.Shared.Make.Goal(Ctx, "Cached",
+            global::PLang.Tests.Shared.Make.Step($"set %{variable}%, cache it under the nonce", set, cached));
+        return await goal.Start(Ctx);
+    }
+
+    // a step's cache key is the step's, never an arrival's nonce: one cached under it first leaves the arrival to arrive
+    // once, and the same wire again is replay
+    [Test]
+    public async Task AStepCachedUnderANonceFirst_TheArrivalArrivesOnce()
+    {
+        var wire = await Sent();
+        var nonce = (await Plang.Decode(wire, Ctx, global::app.View.Out)).Signature!.Nonce.ToString();
+        await (await CachedUnder(nonce, "first")).IsSuccess();
+
+        await (await Opened(wire)).IsSuccess();
+        await Assert.That((await Opened(wire)).Error?.Key).IsEqualTo("NonceReplay");
+    }
+
+    // a step cached under a nonce that arrived does its own work: it never reads the arrival's entry
+    [Test]
+    public async Task AStepCachedUnderANonceThatArrived_DoesItsOwnWork()
+    {
+        var wire = await Sent();
+        var nonce = (await Arrived(wire)).Signature!.Nonce.ToString();
+
+        await (await CachedUnder(nonce, "after")).IsSuccess();
+
+        await Assert.That((await (await Read("after")).Value())?.ToString()).IsEqualTo("the step's own");
+        await Assert.That((await Opened(wire)).Error?.Key).IsEqualTo("NonceReplay");
+    }
+
     // a callback off the wire arrives once, as any signed value from another actor does: the first goes on through the
     // resume door (an empty one holds no frame to go on from), the same wire again is replay
     [Test]

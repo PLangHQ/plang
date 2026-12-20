@@ -31,10 +31,13 @@ public sealed class @this : global::app.type.item.setting.@this
         Module = module;
     }
 
+    /// <summary>The action's options — its properties.</summary>
+    internal override IEnumerable<string> Names(global::app.actor.context.@this context) => _action.Property.Select(option => option.Name);
+
     /// <summary>One of the action's options, as this run and the saved rows set it, else its default.</summary>
     protected override async System.Threading.Tasks.ValueTask<global::app.data.@this> Next(global::app.data.@this parent, string key)
     {
-        if (_action.Property[key] is not { } option) return parent.Context.NotFound(key);
+        if (_action.Property[key] is not { } option) return parent.Context.Error(Unknown(key, parent.Context));
         var set = await parent.Context.Setting.Get(_action, option.Name);
         return set.IsInitialized ? set : new global::app.data.@this(key, option.Default, parent: parent);
     }
@@ -44,8 +47,7 @@ public sealed class @this : global::app.type.item.setting.@this
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex,
         object? value, global::app.actor.context.@this context)
     {
-        if (_action.Property[key] is not { } option)
-            return context.Error(new global::app.error.@this($"action '{Path}' has no option '{key}'", "UnknownSetting", 400));
+        if (_action.Property[key] is not { } option) return context.Error(Unknown(key, context));
         // born as the option's type — a record from its dict, the members it leaves out at their defaults; a value
         // the option can't take is refused before this run holds it
         var raw = value is global::app.data.@this given ? await given.Value() : value;

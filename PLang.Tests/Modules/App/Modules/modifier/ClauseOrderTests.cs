@@ -41,7 +41,7 @@ public class ClauseOrderTests
         var result = await action.Start(Ctx);
 
         await result.IsSuccess();
-        await Assert.That(await Ctx.App!.Cache.GetAsync("ignored-key")).IsNull();
+        await Assert.That(await Ctx.App!.Cache.GetAsync("step:ignored-key")).IsNull();
     }
 
     [Test]

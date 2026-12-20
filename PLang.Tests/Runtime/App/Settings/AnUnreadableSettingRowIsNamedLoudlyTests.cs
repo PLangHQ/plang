@@ -173,6 +173,20 @@ public class AnUnreadableSettingRowIsNamedLoudlyTests
         await Assert.That(rows.Error?.Key).IsEqualTo("SettingsUnreadable");
     }
 
+    // a C# reader that holds it as a setting reads loud: whether it is on and its rows answer why, never "on" and no rows
+    [Test] public async Task AnUnreadableSettingRow_HeldAsASetting_ItsEnabledAndRows_AreTheRefusal()
+    {
+        await using var app = global::PLang.Tests.Root.App(_dir);
+        var context = app.actor.list.User.Context;
+        var read = await Variable(app, "%!app.module.llm.setting%").Start(context);
+        var setting = (global::app.type.item.setting.@this)read.Peek()!;
+
+        var enabled = await Assert.That(() => setting.Enabled).Throws<global::app.error.AppException>();
+        await Assert.That(enabled!.Error.Key).IsEqualTo("SettingsUnreadable");
+        var rows = await Assert.That(() => setting.Rows(context)).Throws<global::app.error.AppException>();
+        await Assert.That(rows!.Error.Key).IsEqualTo("SettingsUnreadable");
+    }
+
     // opened as its class off the settings' answer, it answers why, never the class at its defaults
     [Test] public async Task AnUnreadableSettingRow_OpenedAsItsClass_IsTheRefusal()
     {

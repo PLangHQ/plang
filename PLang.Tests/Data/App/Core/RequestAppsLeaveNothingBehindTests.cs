@@ -18,7 +18,7 @@ public class RequestAppsLeaveNothingBehindTests
             global::PLang.Tests.Shared.Make.Step("set %answer%, cache for a minute", set, cached));
 
         await (await goal.Start(ctx)).IsSuccess();
-        await Assert.That(await app.Cache.GetAsync("request")).IsNotNull();
+        await Assert.That(await app.Cache.GetAsync("step:request")).IsNotNull();
 
         await app.DisposeAsync();
         return (new System.WeakReference(app), new System.WeakReference(app.Cache));

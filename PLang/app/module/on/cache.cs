@@ -40,8 +40,11 @@ public partial class OnCache : IContext, IClause
     {
         // The handler USES the key — the door, not Peek: an authored template key ("user-%id%") renders per
         // run here; Peek would hand the literal holes and every user would share one entry.
-        var keyText = Key == null ? null : await Key.Value();
-        string key = keyText?.IsTruthy() == true ? keyText.ToString() : DefaultKey(context);
+        var named = Key == null ? null : await Key.Value();
+        var step = context.call.Step;
+        // the key the step names, else its goal's path and its index — every one under `step:`, so no step reaches
+        // what another owner keeps in the app's cache (an arrival's `nonce:`)
+        var key = "step:" + (named?.IsTruthy() == true ? named.ToString() : $"{step?.Goal?.Path?.ToString() ?? "unknown"}:{step?.Index}");
         var cached = await context.App!.Cache.GetAsync(key);
         context.call.Current?.SetItem(new Lookup(key, cached != null));
         if (cached == null) return result;
@@ -65,12 +68,5 @@ public partial class OnCache : IContext, IClause
         await context.App!.Cache.SetAsync(lookup.Key, result,
             new CacheSettings { DurationMs = (long)duration.TotalMilliseconds, Sliding = sliding });
         return result;
-    }
-
-    private static string DefaultKey(actor.context.@this context)
-    {
-        var step = context.call.Step;
-        var goalPath = step?.Goal?.Path?.ToString() ?? "unknown";
-        return $"step:{goalPath}:{step?.Index}";
     }
 }

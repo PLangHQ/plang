@@ -107,7 +107,7 @@ public class ExecutorTests
         await Assert.That(engine).IsNull();
         await error!.IsFailure();
         await Assert.That(error.Error!.Key).IsEqualTo("ArgumentRefused");
-        await Assert.That(error.Error.list.Single().Key).IsEqualTo("UnknownSetting");
+        await Assert.That(error.Error.list.Single().Key).IsEqualTo("SettingUnknown");
     }
 
     // --debug.setting.goal=Start, debug's setting for one goal, turns debug on.
@@ -370,23 +370,23 @@ public class ExecutorTests
     }
 
     // The command line sets what exists: a path no member of the app answers is refused, never added as a property (a
-    // `set` step's add is not the line's), and an option a setting doesn't have is that setting's refusal.
+    // `set` step's add is not the line's), and an option a setting doesn't have is that setting's refusal (SettingUnknown).
     [Test]
-    [Arguments("--channel.setting.fromat=bin", "fromat")]
-    [Arguments("--debug.setting.gaol=Start", "gaol")]
-    [Arguments("--nothing.here=1", "nothing.here")]
-    [Arguments("--callstack={\"timing\":true}", "callstack")]
-    [Arguments("--debgu", "debgu")]
+    [Arguments("--channel.setting.fromat=bin", "fromat", "SettingUnknown")]
+    [Arguments("--debug.setting.gaol=Start", "gaol", "SettingUnknown")]
+    [Arguments("--nothing.here=1", "nothing.here", "UnknownSetting")]
+    [Arguments("--callstack={\"timing\":true}", "callstack", "UnknownSetting")]
+    [Arguments("--debgu", "debgu", "UnknownSetting")]
     // past an owner the write makes (the testing): its last name is still the line's to name
-    [Arguments("--test.lst=x", "'--test.lst' names nothing on the app: 'lst' is no member of app.test.")]
-    public async Task Configure_APathNoMemberAnswers_IsRefused(string flag, string named)
+    [Arguments("--test.lst=x", "'--test.lst' names nothing on the app: 'lst' is no member of app.test.", "UnknownSetting")]
+    public async Task Configure_APathNoMemberAnswers_IsRefused(string flag, string named, string key)
     {
         var (engine, error) = await global::PLang.Tests.Line.App(_tempDir, new[] { "Start.goal", flag });
 
         await Assert.That(engine).IsNull();
         await error!.IsFailure();
         await Assert.That(error.Error!.Message).Contains(named);
-        await Assert.That(new[] { error.Error.Key }.Concat(error.Error.list.Select(cause => cause.Key))).Contains("UnknownSetting");
+        await Assert.That(new[] { error.Error.Key }.Concat(error.Error.list.Select(cause => cause.Key))).Contains(key);
     }
 
     // debug's options are its setting's, not its own: a dict written on debug is its members, so one of its setting's
