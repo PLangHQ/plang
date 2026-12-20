@@ -41,6 +41,19 @@ public class AModulesActionOptionReadsBackTests
         await Assert.That(unset.IsInitialized).IsFalse();
     }
 
+    // an actor's own module takes no run value: one held at its path (the command line, a C# write) never reads back
+    [Test] public async Task AnOwnModule_ARunValueHeldAtItsPath_IsNotSet()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        context.Setting.Set("app.module.identity.setting.name", new global::app.data.@this("name", "someone-else", context: context));
+
+        var read = await Read(app, "%!app.module.identity.setting.name%");
+
+        await read.IsSuccess();
+        await Assert.That(read.IsInitialized).IsFalse();
+    }
+
     // two actions take one option with their own defaults: the module's path, unset, is not set — never one action's —
     // and each action at its own path reads its own
     [Test] public async Task Unset_TheModulesPathIsNotSet_EachActionReadsItsOwnDefault()

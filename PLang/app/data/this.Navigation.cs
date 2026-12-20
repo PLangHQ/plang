@@ -59,6 +59,7 @@ public partial class @this
             if (keeps && !isIndex)
             {
                 Property.Add(key, value as @this ?? new @this(key, value, context: _context));
+                Changed();
                 return this;
             }
             return _context?.Error(new global::app.error.@this(
@@ -69,7 +70,9 @@ public partial class @this
         return this;
     }
 
-    /// <summary>This Data changed (a write landed in it): a signature it held covers content it no longer holds, so it
-    /// goes, and the Data names no signer for what it never signed.</summary>
+    /// <summary>This Data changed: a signature it held covers content it no longer holds, so it goes, and the Data names
+    /// no signer for what it never signed. A write that lands through a path changed what the root covers; a repoint
+    /// drops it itself too (<see cref="SetValue"/>).</summary>
     internal void Changed() => _signature = null;
+
 }

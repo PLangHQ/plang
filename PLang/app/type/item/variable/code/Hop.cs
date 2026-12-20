@@ -79,7 +79,8 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
     {
         if (parent is null) return Next is null ? await Set(parent, value, context, binding) : context.NotFound(Text);
         var written = await Landed(parent, value, context, binding);
-        // a write landed in parent, at this step or deeper: parent changed
+        // a write that landed in parent, at this step or deeper, changed what parent covers — whether a level repointed
+        // or the rebuild stopped in place below (a structure, a domain object, a bag)
         if (written.Success) parent.Changed();
         return written;
     }

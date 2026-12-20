@@ -2966,7 +2966,6 @@ class app.type.item.variable.list.this
   Ensure(System.String name, System.Func<System.Threading.Tasks.ValueTask<app.data.this>> value) : System.Threading.Tasks.ValueTask<app.data.this>
   Get(System.String name) : System.Threading.Tasks.ValueTask<app.data.this>
   Get<T>(System.String name) : System.Threading.Tasks.ValueTask<app.data.this<T>>
-  Own(System.String name) : System.Threading.Tasks.ValueTask<app.data.this>
   Peek(System.String name) : app.data.this
   Remove(System.String name) : System.Threading.Tasks.ValueTask<app.data.this>
   Replace(System.String name, app.data.this expected, app.type.item.this value) : System.Threading.Tasks.ValueTask<app.data.this>

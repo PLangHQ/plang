@@ -114,6 +114,23 @@ public class ListPositionTests
         await Assert.That(held.CountRaw).IsEqualTo(1);
     }
 
+    // a list's own edits, made as a list makes them
+    private sealed class Edits : global::app.type.item.list.@this
+    {
+        public Edits(global::app.type.@this type) : base(type) { }
+
+        // the rows an edit written with a null literal for its row makes of none
+        public static int RowsAfterANullLiteral()
+            => new Held(System.Collections.Immutable.ImmutableList<object?>.Empty).Apply(new Edit(0, 0, null)).Items.Count;
+    }
+
+    // an edit given a null literal puts one null row in — never a null list of rows
+    [Test]
+    public async Task AnEditGivenANullLiteral_PutsOneNullRowIn()
+    {
+        await Assert.That(Edits.RowsAfterANullLiteral()).IsEqualTo(1);
+    }
+
     // a removal takes its row out and puts none in; a null added is a row like any other
     [Test]
     public async Task ARemoval_PutsNothingIn_ANullAdded_IsARow()

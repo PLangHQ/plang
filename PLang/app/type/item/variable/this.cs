@@ -158,10 +158,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public async System.Threading.Tasks.Task<global::app.data.@this> Change<TAs>(actor.context.@this context,
         System.Func<TAs, System.Threading.Tasks.Task<global::app.data.@this>> then) where TAs : global::app.type.item.@this
     {
-        // what the root holds must be this context's own (a task's copy of its caller's), and the stack is handed what
-        // it holds before the change, which a history keeps as it was
+        // the stack is handed what the root holds before the change, which a history keeps as it was (a value never
+        // changes: the change makes a new one, written where the write lands)
         var root = Code.Root.Name;
-        if (!root.StartsWith('!') && await context.Variable.Own(root) is { Success: true, IsInitialized: true } stored)
+        if (!root.StartsWith('!') && await context.Variable.Get(root) is { Success: true, IsInitialized: true } stored)
             context.call.Record(context.Variable, root, await stored.Value());
         while (true)
         {
@@ -174,9 +174,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 try { changed = await then(value); }
                 catch (global::app.error.AppException refused) { return context.Error(refused.Error); }
                 if (!changed.Success || changed.Exits) return changed;
-                // the change answers the new value (a program's structure answers itself, changed in place: the Data
-                // holding it changed), and the variable is written to hold it
-                data.Changed();
+                // the change answers the new value (a program's structure answers itself, changed in place), and the
+                // variable is written to hold it in a binding of its own: the Data read still holds what it held
                 var next = await changed.Value();
                 // a program's structure changed in place is the one the holder holds already: nothing to write back
                 if (ReferenceEquals(next, value)) return changed;

@@ -129,10 +129,12 @@ public sealed class @this : IDisposable
     /// <summary>
     /// A module's option that its actions take, read at the module's own path (<c>%!http.setting.timeout%</c>): this
     /// run's value there, the closest scope first, else the module's saved row; not set when neither — a module holds no
-    /// default of its own, each action has its own, read at the action's path.
+    /// default of its own, each action has its own, read at the action's path. An actor's own module (identity) takes no
+    /// run value (<see cref="Under"/>): its options are not set here.
     /// </summary>
     internal async ValueTask<data.@this> Get(global::app.type.item.setting.module.@this module, string option)
     {
+        if (Own(module.Path)) return _context.NotFound($"{module.Path}.{option}");
         var setting = await Saved(module.Path);
         if (setting is { Success: false }) return setting;
         var run = Run([$"{module.Path}.{option}"]);

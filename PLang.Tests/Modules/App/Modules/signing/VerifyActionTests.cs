@@ -341,6 +341,19 @@ public class VerifyActionTests
         await Assert.That(result.Error?.Key).IsEqualTo("NoSignature");
     }
 
+    // A Data pointed at a new value drops its signature itself: no write path tells it.
+    [Test]
+    public async Task ARepointedData_DropsItsSignatureItself()
+    {
+        await SignedOrder();
+        var signed = await Ctx.Variable.Get("signed");
+        await Assert.That(signed.Signature).IsNotNull();
+
+        signed.SetValue(new Dictionary<string, object?> { ["message"] = "repointed" });
+
+        await Assert.That(signed.Signature).IsNull();
+    }
+
     // A signed value kept in a list is the same signed Data: its row verifies.
     [Test]
     public async Task ASignedValue_InAList_Verifies()

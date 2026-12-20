@@ -419,10 +419,12 @@ public partial class @this
 
     /// <summary>
     /// Replaces the value — the write side of the door. The new value lifts to
-    /// its typed instance at this seam.
+    /// its typed instance at this seam. A signature it held covers the value it no longer holds, so it goes, and the
+    /// Data names no signer for what it never signed.
     /// </summary>
     public virtual void SetValue(object? value)
     {
+        _signature = null;
         _item = global::app.type.item.@this.Create(_context.Json.Parse(value), _context);
         Updated = System.DateTime.UtcNow;
         IsInitialized = true;
@@ -727,9 +729,9 @@ public partial class @this
 
     private protected virtual @this Copy(string name, actor.context.@this? context)
     {
-        // a signed value is its holder's alone: the copy holds its own (the same bytes, so the signature still holds), so
-        // a change through one holder never reaches the value another holder's signature covers
-        var copy = new @this(name, _signature is null ? _item : _item.Copy(), context: context) { Attachment = Carried?.Copy() };
+        // the copy holds the same value: a value never changes, so a change through one holder makes a new value there and
+        // never reaches the value another holder's signature covers
+        var copy = new @this(name, _item, context: context) { Attachment = Carried?.Copy() };
         copy.Take(this);
         return copy;
     }
