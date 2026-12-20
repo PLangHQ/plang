@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "06b1f70bf: refused setting written out whole shows defaults (and save writes them); a set persists the run-only values into the new row; set-it-again fails for signing/own; one flag asked in 3 places with 3 holes — a setting.refused kind would remove them" }
