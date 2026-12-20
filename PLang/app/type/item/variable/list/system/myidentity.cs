@@ -5,6 +5,6 @@ internal sealed class myidentity : builtin
 {
     internal override string Called => Reserved.MyIdentity;
 
-    internal override System.Threading.Tasks.ValueTask<global::app.data.@this> Read(global::app.actor.context.@this context)
-        => new(context.App.actor.list.System.Identity(context));
+    internal override async System.Threading.Tasks.ValueTask<global::app.data.@this> Read(global::app.actor.context.@this context)
+        => await context.App.actor.list.System.Identity(context);
 }

@@ -8,6 +8,6 @@ internal sealed class user : @this
     internal override global::app.actor.@this In(global::app.actor.list.@this list) => list.User;
 
     /// <summary>None: a user never acts for the app.</summary>
-    internal override System.Threading.Tasks.Task<global::app.data.@this> Identity(global::app.actor.context.@this context)
-        => System.Threading.Tasks.Task.FromResult(context.Null());
+    internal override System.Threading.Tasks.Task<global::app.data.@this<global::app.module.identity.Identity>> Identity(global::app.actor.context.@this context)
+        => System.Threading.Tasks.Task.FromResult(context.Ok<global::app.module.identity.Identity>(null!));
 }

@@ -107,7 +107,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <paramref name="context"/>, its role answering: the system's is the app's identity, the identity code's answer; a
     /// user's is none, never the app's.
     /// </summary>
-    public System.Threading.Tasks.Task<global::app.data.@this> Identity(global::app.actor.context.@this context)
+    public System.Threading.Tasks.Task<global::app.data.@this<global::app.module.identity.Identity>> Identity(global::app.actor.context.@this context)
         => Role.Identity(context);
 
     // the system actor, whose settings answer what this one's don't; none for the system itself

@@ -80,6 +80,9 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         var datetime = context.App.type.list[typeof(global::app.type.item.datetime.@this)];
         var text = context.App.type.list[typeof(global::app.type.item.text.@this)];
         var binary = context.App.type.list[typeof(global::app.type.item.binary.@this)];
+        // The signature is set on `settled` itself, which is the step's own Data when Settle answers it unchanged: no
+        // other run holds it, since each run's Data is its own (an action's property is resolved per run,
+        // type/property/this.cs:278-280), so signing it in place changes nothing another run reads.
         try
         {
             settled.Signature = new global::app.type.item.signature.@this(

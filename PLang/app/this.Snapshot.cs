@@ -25,9 +25,8 @@ public sealed partial class @this
         catch (global::app.error.AppException ex) { return global::app.data.@this<snapshot.@this>.FromError(ex.Error, context); }
 
         // signed by the identity the app signs as now, in the snapshot's view, where it is read back
-        var asked = await actor.list.System.Identity(context);
-        if (await asked.Value() is not global::app.module.identity.Identity identity) return global::app.data.@this<snapshot.@this>.From(asked);
-        var signed = await identity.Sign(wire, global::app.View.Snapshot, null, null, context);
+        var signed = await (await actor.list.System.Identity(context))
+            .Use(identity => identity.Sign(wire, global::app.View.Snapshot, null, null, context));
         // a snapshot is never unsigned: a sign that failed says why, whole; one that answered with no signature is the
         // signer's fault, named so
         if (!signed.Success) return global::app.data.@this<snapshot.@this>.From(signed);

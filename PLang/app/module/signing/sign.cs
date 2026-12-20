@@ -21,8 +21,7 @@ public partial class sign : IContext
     /// else what crosses to others.</summary>
     public async Task<data.@this> Start()
     {
-        var asked = await Context.App.actor.list.System.Identity(Context);
-        if (await asked.Value() is not global::app.module.identity.Identity identity) return asked;
-        return await identity.Sign(Data!, null, Expires, Contracts, Context);
+        return await (await Context.App.actor.list.System.Identity(Context))
+            .Use(identity => identity.Sign(Data!, null, Expires, Contracts, Context));
     }
 }

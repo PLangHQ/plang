@@ -51,8 +51,7 @@ public partial class give : IContext
                 await Run.ToBooleanAsync(), Context.App.type.list[typeof(global::app.module.permission.type.permission.@this)]);
             // signed by this app's identity, in plang's store's view, where it is kept and read back: its signature
             // covers the same bytes there
-            var mine = await Context.App.actor.list.System.Identity(Context);
-            if (await mine.Value() is not global::app.module.identity.Identity me) return mine;
-            return await me.Sign(given, global::app.View.Store, Expires, null, Context);
+            return await (await Context.App.actor.list.System.Identity(Context))
+                .Use(me => me.Sign(given, global::app.View.Store, Expires, null, Context));
         }));
 }

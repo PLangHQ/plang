@@ -15,5 +15,5 @@ internal abstract class @this
     internal abstract global::app.actor.@this In(global::app.actor.list.@this list);
 
     /// <summary>Who an actor of this role acts for, asked now in <paramref name="context"/>.</summary>
-    internal abstract System.Threading.Tasks.Task<global::app.data.@this> Identity(global::app.actor.context.@this context);
+    internal abstract System.Threading.Tasks.Task<global::app.data.@this<global::app.module.identity.Identity>> Identity(global::app.actor.context.@this context);
 }

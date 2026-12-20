@@ -231,14 +231,9 @@ public sealed class @this : IDisposable
     // never saved unsigned.
     private async ValueTask<data.@this> Signed(global::app.type.item.setting.@this setting, data.@this saved)
     {
-        var signer = setting.Signer(_context);
-        if (signer == null)
-        {
-            var asked = await _context.App.actor.list.System.Identity(_context);
-            if (await asked.Value() is not global::app.module.identity.Identity identity) return asked;
-            signer = identity;
-        }
-        return await signer.Sign(saved, global::app.View.Store, null, null, _context);
+        if (setting.Signer(_context) is { } signer) return await signer.Sign(saved, global::app.View.Store, null, null, _context);
+        return await (await _context.App.actor.list.System.Identity(_context))
+            .Use(identity => identity.Sign(saved, global::app.View.Store, null, null, _context));
     }
 
     // Why a save or remove can't reach this scope's saved settings: it holds no actor's

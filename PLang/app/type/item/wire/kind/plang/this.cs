@@ -39,9 +39,8 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             {
                 // signed by the identity the app signs as now, in the view being written: the verifier, re-hashing the
                 // wire-reconstructed bag in the same view, gets matching bytes
-                var asked = await context.App.actor.list.System.Identity(context);
-                if (await asked.Value() is not global::app.module.identity.Identity identity) return asked;
-                var signed = await identity.Sign(data, view, null, null, context);
+                var signed = await (await context.App.actor.list.System.Identity(context))
+                    .Use(identity => identity.Sign(data, view, null, null, context));
                 // A Data that should cross signed and couldn't be is the write's failure — never sent unsigned. A failed
                 // result signs as itself, so what tells is the signature it holds.
                 if (signed.Signature == null) return signed;
