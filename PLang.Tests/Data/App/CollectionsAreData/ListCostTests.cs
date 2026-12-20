@@ -33,6 +33,34 @@ public class ListCostTests
         await Assert.That(bytes).IsLessThan(60_000_000L).Because("an add copies a log n path of the rows, never all of them");
     }
 
+    [Test]
+    public async Task Any_OverTenThousandRows_WhoseFirstMatches_JudgesOneRow()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/list-cost").Testing();
+        var context = app.actor.list.User.Context;
+        var dict = app.type.list[typeof(global::app.type.item.dict.@this)];
+        var list = new global::app.type.item.list.@this(
+            Enumerable.Range(0, N).Select(i => new global::app.data.@this("", new global::app.type.item.dict.@this(dict).Set("n", (long)i), context: context)),
+            app.type.list["list"]);
+        var equals = new global::app.data.Operator("==");
+
+        async Task<(long Bytes, bool Holds)> Ask(long n)
+        {
+            var start = System.GC.GetAllocatedBytesForCurrentThread();
+            var answer = await list.Any("n", equals, new global::app.data.@this("", n, context: context), context);
+            var bytes = System.GC.GetAllocatedBytesForCurrentThread() - start;
+            return (bytes, answer.Success && answer.ToBoolean());
+        }
+        await Ask(0);
+        var first = await Ask(0);
+        var none = await Ask(-1);
+
+        await Assert.That(first.Holds).IsTrue();
+        await Assert.That(none.Holds).IsFalse();
+        // a row judged costs the same wherever it stands: the first row's answer is a ten-thousandth of judging them all
+        await Assert.That(first.Bytes * 100).IsLessThan(none.Bytes).Because("any stops at the first row that holds");
+    }
+
     // the process's memory is measured, so nothing else runs beside it
     [Test, NotInParallel]
     public async Task TenThousandRows_ReadFromJson_HoldLessThanTenMegabytes()

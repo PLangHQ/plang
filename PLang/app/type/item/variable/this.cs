@@ -176,9 +176,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 data.Changed();
                 var next = await changed.Value();
                 var written = await Replace(data, next, context);
-                // the variable held a newer value than the one changed, and holds it still: that one is changed next
-                newer = written.Success && !written.Handled && !ReferenceEquals(written.Peek(), next)
-                    && ReferenceEquals(await Start(context), written);
+                // the variable held a newer value than the one changed, so this change didn't land: the change is made
+                // again on what it holds then, however many landed in between
+                newer = written.Success && !written.Handled && !ReferenceEquals(written.Peek(), next);
                 return written.Success && !written.Handled ? changed : written;
             });
             if (!newer) return answer;
