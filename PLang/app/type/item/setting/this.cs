@@ -144,8 +144,9 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
 
     /// <summary>Writes an option for this run: the value lands in the writer's settings under this class's
     /// path (<c>set %!app.goal.list.setting.os% = true</c> → <c>app.goal.list.setting.os</c>), where the next read
-    /// builds it from. The answer is a copy with the option set; this instance — the one the settings handed out,
-    /// read-only — is unchanged. An actor's own setting is denied (<see cref="Refusal"/>).</summary>
+    /// builds it from. A setting is an address, not a value: the answer is this setting, which a write through a path
+    /// ends its rebuild at (the setting it was read from holds it still); the option is checked on a copy first, so a
+    /// value it can't take is refused before this run holds it. An actor's own setting is denied (<see cref="Refusal"/>).</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex,
         object? value, global::app.actor.context.@this context)
     {
@@ -159,8 +160,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         // them as the CLR shape it descends, and each is kept at its own address; a dict option (an environment) is a value
         var holds = Property(key)?.PropertyType is { } type && (IsComposite(type) || typeof(@this).IsAssignableFrom(type));
         var members = holds && raw is global::app.type.item.dict.@this nested ? nested.Clr(typeof(object), context) as IDictionary<string, object?> : null;
-        var set = Copy();
-        var applied = set.Apply(new Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase) { [key] = members ?? raw }, context);
+        var applied = Copy().Apply(new Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase) { [key] = members ?? raw }, context);
         if (!applied.Success) return context.Error(applied.Error!);
         if (members is null) await Write(key, value, context);
         else
@@ -168,7 +168,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
             var leaves = Leaves($"{Path}.{key}", members, new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]));
             foreach (var leaf in leaves.Entries(context)) context.Setting.Set(leaf.Name, leaf);
         }
-        return context.Ok(set);
+        return context.Ok(this);
     }
 
     /// <summary>Writes this setting whole for this run (<c>set %!app.test.setting% = {"format": "junit"}</c>): each entry of
