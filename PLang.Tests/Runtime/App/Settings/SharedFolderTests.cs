@@ -107,21 +107,29 @@ public class SharedFolderTests
         await Assert.That(await Read(again, "k")).IsEqualTo("held");
     }
 
-    // An app let go closes only its own connections: another app on the same file goes on working. With every app let go
-    // no handle on the file is left, so the folder can be moved (on Windows a held handle refuses the move). The stores on
-    // one file share SQLite's cache, which holds one handle for them all, so the handles are counted only once all are
-    // gone; they are counted through /proc, so this runs on Linux.
+    // An app let go closes its own connections and only those: another app on the same file keeps its own open (its idle
+    // pooled one too) and goes on working. Each connection holds its own handle on the file (the cache is each one's
+    // own), so the handles never drop below the other's; a drain of every pool closes the other's too and drops them all.
+    // They aren't counted down by exactly the app's own: on Unix SQLite keeps a closed connection's handle until the
+    // last lock on the file goes, and the other's WAL connection holds one for its life. With every app let go no handle
+    // is left, so the folder can be moved (on Windows a held handle refuses the move). The handles are counted through
+    // /proc, so this runs on Linux.
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
-    public async Task AnAppLetGo_ReleasesItsOwnHandles_AnotherOnTheFileGoesOn()
+    public async Task AnAppLetGo_ClosesItsOwnHandles_AnothersStayOpen()
     {
         var file = Store(_dir);
         var other = global::PLang.Tests.Root.App(_dir);
         await Write(other, "other", "1");
-        await Assert.That(Handles(file)).IsGreaterThan(0).Because("the other app's pool holds its connections open");
+        var others = Handles(file);
+        await Assert.That(others).IsGreaterThan(0).Because("the other app's pool holds its idle connection open");
 
         await using (var app = global::PLang.Tests.Root.App(_dir))
+        {
             await Write(app, "k", "held");
+            await Assert.That(Handles(file)).IsGreaterThan(others).Because("the app's connections hold handles of their own");
+        }
 
+        await Assert.That(Handles(file)).IsGreaterThanOrEqualTo(others).Because("the app let go closed none of the other's handles");
         await Write(other, "other", "2");
         await Assert.That(await Read(other, "other")).IsEqualTo("2");
         await Assert.That(await Read(other, "k")).IsEqualTo("held");
@@ -131,5 +139,57 @@ public class SharedFolderTests
         var moved = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_moved_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.Move(_dir, moved);
         _dir = moved;
+    }
+
+    // Two stores on one file each open their own connections: the second never takes the first's idle one (their pools
+    // are not one), so their handles add up.
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    public async Task TwoStoresOnOneFile_EachOpensItsOwn()
+    {
+        var file = Store(_dir);
+        await using var first = global::PLang.Tests.Root.App(_dir);
+        await Write(first, "first", "1");
+        var firsts = Handles(file);
+        await Assert.That(firsts).IsGreaterThan(0);
+
+        await using var second = global::PLang.Tests.Root.App(_dir);
+        await Write(second, "second", "1");
+
+        await Assert.That(Handles(file)).IsGreaterThan(firsts).Because("the second store opened a connection of its own");
+    }
+
+    // A read answers while another connection on the same file holds a write open: each reads the file through its own
+    // cache, and WAL lets a reader run beside the writer. A cache shared with the writer would answer LOCKED (the library
+    // retries it until the write ends), so the read is given seconds, not the write's whole life.
+    [Test]
+    public async Task AReadAnswers_WhileAnotherHoldsAWriteOpen()
+    {
+        await using var app = global::PLang.Tests.Root.App(_dir);
+        await Write(app, "k", "committed");
+
+        // a writer in the cache a shared store would join: SQLite keys the shared cache by the file
+        var shared = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+        {
+            DataSource = Store(_dir),
+            Cache = Microsoft.Data.Sqlite.SqliteCacheMode.Shared,
+            Pooling = false
+        }.ToString();
+        using var writer = new Microsoft.Data.Sqlite.SqliteConnection(shared);
+        writer.Open();
+        using var transaction = writer.BeginTransaction();
+        using (var write = writer.CreateCommand())
+        {
+            write.Transaction = transaction;
+            write.CommandText = "UPDATE \"shared\" SET data = data WHERE key = 'k'";
+            write.ExecuteNonQuery();
+        }
+
+        var read = Task.Run(() => Read(app, "k"));
+        var answered = await Task.WhenAny(read, Task.Delay(System.TimeSpan.FromSeconds(5))) == read;
+        transaction.Rollback();
+        var value = await read;
+
+        await Assert.That(answered).IsTrue().Because("a read beside an open write answers at once");
+        await Assert.That(value).IsEqualTo("committed");
     }
 }

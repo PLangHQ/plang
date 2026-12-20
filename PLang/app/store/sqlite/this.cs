@@ -364,7 +364,9 @@ public sealed class @this : global::app.store.@this
 
         // A store that opened lets its database go: its pool is its own (in memory and on disk alike), so clearing it
         // closes only the connections this store opened. One that never opened holds nothing.
-        if (_opened is { IsCompletedSuccessfully: true } opened)
-            SqliteConnection.ClearPool(new SqliteConnection(opened.Result));
+        // The connection names the pool and opens nothing.
+        if (_opened is not { IsCompletedSuccessfully: true } opened) return;
+        using var pool = new SqliteConnection(opened.Result);
+        SqliteConnection.ClearPool(pool);
     }
 }
