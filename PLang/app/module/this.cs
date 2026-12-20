@@ -39,7 +39,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     private readonly @this? _root;
     // Held by the app's module only: the app, the modules, and the lock a registration takes.
     private readonly global::app.@this? _app;
-    private readonly global::app.type.item.list.@this<@this>? _modules;
+    private readonly layer.@this? _modules;
     private readonly object? _registering;
 
     /// <summary>The module name — "file", "variable", "list"; empty for the app's module.</summary>
@@ -203,7 +203,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             if (root._named.GetValueOrDefault(name) is { } own) return own;
             var born = new @this(name, root, isRow: root._under?.Named(name) is null);
             root._named = root._named.SetItem(name, born);
-            if (born._isRow) list.Add(born);
+            if (born._isRow) root._modules!.Add(born);
             System.Threading.Interlocked.Increment(ref root._own);
             return born;
         }

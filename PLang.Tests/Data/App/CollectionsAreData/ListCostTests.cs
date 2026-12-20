@@ -53,8 +53,8 @@ public class ListCostTests
         var held = Held(out var list);
 
         await Assert.That(((global::app.type.item.list.@this)list!).CountRaw).IsEqualTo(N);
-        // 7.9 MB measured, rows in immutable trees (6.8 MB in flat arrays); a tree node per element at five times the
-        // flat cost would hold above 12 MB
+        // 8.1 MB measured, rows and entries in immutable trees (6.8 MB in flat arrays); a tree node per element at five
+        // times the flat cost would hold above 12 MB
         await Assert.That(held).IsLessThan(10_000_000L).Because("the rows' trees cost a node an element, not more");
         System.GC.KeepAlive(list);
     }

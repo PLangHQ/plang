@@ -26,9 +26,10 @@ public class ContainerCloneTests : System.IAsyncDisposable
         var clone = (global::app.type.item.dict.@this)dict.Clone();
 
         await Assert.That(clone.Get("inner", Context)!.Context).IsSameReferenceAs(Context);
-        // a copy: a change to the clone's nested container doesn't reach the original's
+        // a change to the clone's nested container is a new dict; the original's is as it was
         var clonedNested = await clone.Get("nested", Context)!.Value<global::app.type.item.dict.@this>();
-        clonedNested!.Set(new global::app.data.@this("deep", "after", context: Context));
+        clonedNested = clonedNested!.Set(new global::app.data.@this("deep", "after", context: Context));
+        await Assert.That((await clonedNested.Get("deep", Context)!.Value())?.ToString()).IsEqualTo("after");
         await Assert.That((await nested.Get("deep", Context)!.Value())?.ToString()).IsEqualTo("before");
     }
 
@@ -48,7 +49,8 @@ public class ContainerCloneTests : System.IAsyncDisposable
         var rows = clone.Items(Context).ToList();
         await Assert.That(rows[0].Context).IsSameReferenceAs(Context);
         var clonedNested = await rows[1].Value<global::app.type.item.dict.@this>();
-        clonedNested!.Set(new global::app.data.@this("deep", "after", context: Context));
+        clonedNested = clonedNested!.Set(new global::app.data.@this("deep", "after", context: Context));
+        await Assert.That((await clonedNested.Get("deep", Context)!.Value())?.ToString()).IsEqualTo("after");
         await Assert.That((await nested.Get("deep", Context)!.Value())?.ToString()).IsEqualTo("before");
     }
 

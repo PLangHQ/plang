@@ -147,10 +147,10 @@ public class AsTIdentityTests
         await Assert.That(ReferenceEquals(paramData, canonical)).IsTrue();
     }
 
-    // A full-match %var% follows to the LIVE variable Data: mutations through it are visible
-    // through Variables.Get.
+    // A full-match %var% follows to the variable's own Data; the list it holds never changes: an add answers a new
+    // list, and the variable still holds the one it held.
     [Test]
-    public async Task AsT_PlainDataTarget_VarReference_ReturnsLiveVariableData()
+    public async Task AsT_PlainDataTarget_VarReference_ReturnsTheVariablesData_ItsListUnchangedByAnAdd()
     {
         var context = _app.actor.list.User.Context;
         var live = new global::app.data.@this("products", global::PLang.Tests.Shared.Make.List(new List<object?> { "a", "b" }, context), context: context);
@@ -160,10 +160,10 @@ public class AsTIdentityTests
         var canonical = await paramData.Follow(context);
 
         await Assert.That(ReferenceEquals(canonical, live)).IsTrue();
-        // Mutation propagates: appending via live's value is visible through Variables.Get.
-        ((global::app.type.item.list.@this)(await canonical.Value())!).Add(_app.Data("", "c"));
+        var grown = ((global::app.type.item.list.@this)(await canonical.Value())!).Add(_app.Data("", "c"));
         var stored = (global::app.type.item.list.@this)(await (await context.Variable.Get("products")).Value())!;
-        await Assert.That(stored.Count).IsEqualTo(3);
+        await Assert.That(grown.CountRaw).IsEqualTo(3);
+        await Assert.That(stored.CountRaw).IsEqualTo(2);
     }
 
     // A template list's value door resolves the %var% references its elements hold.

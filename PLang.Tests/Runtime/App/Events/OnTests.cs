@@ -256,7 +256,7 @@ public class OnTests
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var item = Item(context);
-        await item.Set("a", false, 1, context);
+        item = item.Set("a", 1);
         await Bind(app, item, "start", global::app.@event.When.after, Record(new List<string>(), "x"));
 
         var copy = item.Clone();
@@ -271,9 +271,9 @@ public class OnTests
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
         var plain = context.Dict();
-        await plain.Set("a", false, 1, context);
+        plain = plain.Set("a", 1);
         var bound = context.Dict();
-        await bound.Set("a", false, 1, context);
+        bound = bound.Set("a", 1);
         await Bind(app, bound, "start", global::app.@event.When.after, Record(new List<string>(), "x"));
 
         foreach (var view in new[] { global::app.View.Out, global::app.View.Store })
