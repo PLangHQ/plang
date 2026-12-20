@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "543dfa45a: v65 text/json/jsonl egress closed (probe); forgery still reproduces as expected (157); flake is a shared /app,/src real-folder store + Sqlite pool NRE (reproduced), SettingSignatureInvalid not reproduced" }
