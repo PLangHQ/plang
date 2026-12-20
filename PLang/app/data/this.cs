@@ -424,7 +424,7 @@ public partial class @this
     /// </summary>
     public virtual void SetValue(object? value)
     {
-        _signature = null;
+        Changed();
         _item = global::app.type.item.@this.Create(_context.Json.Parse(value), _context);
         Updated = System.DateTime.UtcNow;
         IsInitialized = true;
