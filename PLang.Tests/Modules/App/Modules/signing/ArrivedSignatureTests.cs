@@ -269,6 +269,27 @@ public class ArrivedSignatureTests
         await Assert.That((await Ctx.Variable.Get("signed")).Signature).IsNull();
     }
 
+    // an edit in place (the list actions) changes the very Data the name holds: it holds no signature after, and verify
+    // names it unsigned
+    [Test]
+    [Arguments("list.add(ListName=%items%, Value=3)")]
+    [Arguments("list.remove(ListName=%items%, Value=1)")]
+    [Arguments("list.reverse(ListName=%items%)")]
+    [Arguments("list.set(ListName=%items%, Index=0, Value=9)")]
+    public async Task AnEditInPlace_UnsignsTheList(string edit)
+    {
+        await Ctx.Variable.Set("raw", new List<object?> { 1L, 2L });
+        var signed = await Program("signing", "sign", ("Data", "%raw%"));
+        await signed.IsSuccess();
+        await Ctx.Variable.Set("items", signed);
+        await Assert.That((await Ctx.Variable.Get("items")).Signature).IsNotNull();
+
+        await (await Step(edit)).IsSuccess();
+
+        await Assert.That((await Ctx.Variable.Get("items")).Signature).IsNull();
+        await Assert.That((await Program("signing", "verify", ("Data", "%items%"))).Error?.Key).IsEqualTo("NoSignature");
+    }
+
     [Test]
     public async Task ACopyThatChangesNothing_KeepsItsSignature()
     {

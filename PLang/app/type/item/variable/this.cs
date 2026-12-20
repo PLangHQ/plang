@@ -169,6 +169,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         {
             var changed = await then(value);
             if (!changed.Success || changed.Exits) return changed;
+            // changed in place: the Data holding it changed, a write or none to follow
+            data.Changed();
             var answer = await Replace(data, value, context);
             return answer.Success && !answer.Handled ? changed : answer;
         });
