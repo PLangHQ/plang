@@ -33,6 +33,16 @@ public class IdentityHandlerTests
 
     private global::app.actor.context.@this Ctx => _app.actor.list.System.Context;
 
+    // The answer failed with `key`; any other answer names the exception it holds whole and the sqlite library this run
+    // loaded, as Succeeded does.
+    private static async Task Refused(global::app.data.@this data, string key)
+    {
+        var exception = data.Error?.Exception is { } ex ? "\n" + ex : "";
+        var sqlite = typeof(Microsoft.Data.Sqlite.SqliteConnection).Assembly.Location;
+        await Assert.That(data.Error?.Key).IsEqualTo(key)
+            .Because($"answered [{data.Error?.Key}] {data.Error?.Message}{exception}\nsqlite: {sqlite}");
+    }
+
     // The answer succeeded; a failure names the exception it holds whole (its type, message, inner exceptions, stack)
     // and the sqlite library this run loaded, so a red from the store says what was running.
     private static async Task Succeeded(global::app.data.@this data)
@@ -198,7 +208,7 @@ public class IdentityHandlerTests
         await h2.Attach(null, Ctx);
         var result = await h2.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("DuplicateName");
+        await Refused(result, "DuplicateName");
     }
 
     [Test]
@@ -218,7 +228,7 @@ public class IdentityHandlerTests
         await h2.Attach(null, Ctx);
         var result = await h2.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("DuplicateName");
+        await Refused(result, "DuplicateName");
     }
 
     [Test]
@@ -228,13 +238,13 @@ public class IdentityHandlerTests
         await h1.Attach(null, Ctx);
         var result1 = await h1.Start();
         await result1.IsFailure();
-        await Assert.That(result1.Error!.Key).IsEqualTo("ValidationError");
+        await Refused(result1, "ValidationError");
 
         var h2 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"   ", Default = (global::app.type.item.@bool.@this)false };
         await h2.Attach(null, Ctx);
         var result2 = await h2.Start();
         await result2.IsFailure();
-        await Assert.That(result2.Error!.Key).IsEqualTo("ValidationError");
+        await Refused(result2, "ValidationError");
     }
 
     // --- get ---
@@ -246,7 +256,7 @@ public class IdentityHandlerTests
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("NotFound");
+        await Refused(result, "NotFound");
     }
 
     [Test]
@@ -420,7 +430,7 @@ public class IdentityHandlerTests
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("CannotArchiveDefault");
+        await Refused(result, "CannotArchiveDefault");
     }
 
     [Test]
@@ -430,7 +440,7 @@ public class IdentityHandlerTests
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("NotFound");
+        await Refused(result, "NotFound");
     }
 
     [Test]
@@ -480,7 +490,7 @@ public class IdentityHandlerTests
         await h1.Attach(null, Ctx);
         var r1 = await h1.Start();
         await r1.IsFailure();
-        await Assert.That(r1.Error!.Key).IsEqualTo("NotFound");
+        await Refused(r1, "NotFound");
 
         // Archived
         await Main();
@@ -495,7 +505,7 @@ public class IdentityHandlerTests
         await h2.Attach(null, Ctx);
         var r2 = await h2.Start();
         await r2.IsFailure();
-        await Assert.That(r2.Error!.Key).IsEqualTo("ArchivedIdentity");
+        await Refused(r2, "ArchivedIdentity");
     }
 
     [Test]
@@ -545,7 +555,7 @@ public class IdentityHandlerTests
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("NotFound");
+        await Refused(result, "NotFound");
     }
 
     [Test]
@@ -595,16 +605,16 @@ public class IdentityHandlerTests
     {
         var h1 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"a", Default = (global::app.type.item.@bool.@this)false };
         await h1.Attach(null, Ctx);
-        await h1.Start();
+        await Succeeded(await h1.Start());
         var h2 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"b", Default = (global::app.type.item.@bool.@this)false };
         await h2.Attach(null, Ctx);
-        await h2.Start();
+        await Succeeded(await h2.Start());
 
         var handler = new Rename(Ctx) { Name = (global::app.type.item.text.@this)"a", NewName = (global::app.type.item.text.@this)"b" };
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("DuplicateName");
+        await Refused(result, "DuplicateName");
     }
 
     [Test]
@@ -614,7 +624,7 @@ public class IdentityHandlerTests
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("NotFound");
+        await Refused(result, "NotFound");
     }
 
     [Test]
@@ -644,7 +654,7 @@ public class IdentityHandlerTests
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("ValidationError");
+        await Refused(result, "ValidationError");
     }
 
     // The private key the app keeps for the identity named — the identity's own, in the identity row; empty when the app
@@ -690,7 +700,7 @@ public class IdentityHandlerTests
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("ExportWaitsForCriticalActions");
+        await Refused(result, "ExportWaitsForCriticalActions");
         await Assert.That(await StoredKey("default")).IsEqualTo("");
     }
 }
