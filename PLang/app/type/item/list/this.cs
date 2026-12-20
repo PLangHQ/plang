@@ -23,7 +23,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     // A CHUNK row: another list's elements appended in O(1) by an extend (`Add(list)`), read in
     // place as this list's elements. The meaning is recorded at ADD time — a row whose value is a
     // list but that is NOT a chunk is ONE element (a nested array, a list-valued parameter).
-    private sealed record Chunk(@this List);
+    private protected sealed record Chunk(@this List);
 
     /// <summary>Catalog example — read via reflection by the schema builder.</summary>
     public static IReadOnlyList<string> Alias { get; } = ["array"];
@@ -43,29 +43,47 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     private Made<System.Array>? _chunks;
 
     // The rows by the key a subclass names for a row (goal.list: a goal by its .pr): made at the first look at a set of
-    // rows, carried on by an append. A list that names no key keeps none.
-    private Made<System.Collections.Immutable.ImmutableDictionary<object, object?>>? _index;
+    // rows, followed by every change after. A list that names no key keeps none.
+    private Keys? _keys;
 
     /// <summary>The key a row is found by in <see cref="Row"/>; none (null) for a list that keeps no index. A key names
-    /// one row: a list holding a row under a key refuses a second under it (whoever replaces a row takes the old one out
-    /// first). A key is a fact of its row while the list holds it.</summary>
+    /// one row: the index refuses a second under it (a list that takes a row in place of the one its key names says so
+    /// in <see cref="Fit"/>). A key is a fact of its row while the list holds it.</summary>
     private protected virtual object? Key(object? row) => null;
 
     /// <summary>The row <paramref name="key"/> names, found in one look; null when no row has it. O(log n); the first
-    /// look at a set of rows makes their index once, O(n), and every change carries it on.</summary>
-    private protected object? Row(object key) => Keyed(System.Threading.Volatile.Read(ref _held)).GetValueOrDefault(key);
-
-    // The rows of `held` by their keys: the index kept for those rows, else made from them, once.
-    private System.Collections.Immutable.ImmutableDictionary<object, object?> Keyed(Held held)
+    /// look at a set of rows makes their index once, O(n), and every change after follows it.</summary>
+    private protected object? Row(object key)
     {
-        if (System.Threading.Volatile.Read(ref _index) is { } index && ReferenceEquals(index.Of, held.Items)) return index.Value;
-        var keyed = System.Collections.Immutable.ImmutableDictionary.CreateBuilder<object, object?>();
-        foreach (var row in held.Items)
-            if (Key(row) is { } key) keyed[key] = row;
-        var made = keyed.ToImmutable();
-        System.Threading.Volatile.Write(ref _index, new(held.Items, made));
+        var held = System.Threading.Volatile.Read(ref _held);
+        return Keyed(held).At(key) is int at ? held.Items[at] : null;
+    }
+
+    // The index of `held`'s rows: the one kept for them, else made from them, once.
+    private Keys Keyed(Held held)
+    {
+        if (System.Threading.Volatile.Read(ref _keys) is { } index && ReferenceEquals(index.Of, held.Items)) return index;
+        var made = new Keys(this, held.Items);
+        System.Threading.Volatile.Write(ref _keys, made);
         return made;
     }
+
+    // The index `edit` must follow on `held`: the one kept for its rows, else made when the edit takes out or puts in a
+    // row with a key; null when the list keeps none and the edit touches no key. O(rows it touches); a first make, O(n).
+    private Keys? Keyed(Held held, Edit edit)
+    {
+        if (System.Threading.Volatile.Read(ref _keys) is { } index && ReferenceEquals(index.Of, held.Items)) return index;
+        for (var i = edit.At; i < edit.At + edit.Out; i++)
+            if (Key(held.Items[i]) != null) return Keyed(held);
+        foreach (var row in edit.In)
+            if (Key(row) != null) return Keyed(held);
+        return null;
+    }
+
+    /// <summary><paramref name="edit"/> as this list makes it, its rows' <paramref name="index"/> in hand (null when it
+    /// keeps none): as asked. A list that takes a row in place of the one its key names (goal.list: a goal read again
+    /// from its .pr) answers the replace. O(1).</summary>
+    private protected virtual Edit Fit(Edit edit, Keys? index) => edit;
 
     /// <summary>The lists this one's chunk rows read through, in row order, as the <typeparamref name="TList"/> its
     /// subclass admits as a chunk — what a list that is a layer over another reads its misses from. None for a list no
@@ -164,39 +182,29 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// shared, never copied, and a change to it is made in it (Change). O(1).</summary>
     private protected virtual @this Holding(Held held) => new @this(held, Type);
 
-    /// <summary><paramref name="into"/> with this list joined at row <paramref name="at"/>: a value never grows, so its
-    /// rows are laid out there as the other's own (its rows, not its elements: nothing is read). A structure joins as one
-    /// chunk. O(its rows).</summary>
-    private protected virtual Held Join(Held into, int at) => into.Lay(at, System.Threading.Volatile.Read(ref _held));
+    /// <summary>The rows this list is when it joins another: a value never grows, so its rows, laid out there as the
+    /// other's own (its rows, not its elements: nothing is read). A structure is one chunk. O(1).</summary>
+    private protected virtual System.Collections.Immutable.ImmutableList<object?> Joined => System.Threading.Volatile.Read(ref _held).Items;
 
-    // The one change door: the edit makes new rows from the rows held. A value answers a new list of its own kind
-    // holding them (Holding), this one untouched; a program's structure (Holding answers itself) swaps them in as its
-    // own, in one swap, again from the rows it then holds if another change landed first. The index the rows carry
-    // follows the row the edit took out and the row it put in, so a change to a keyed structure costs the same however
-    // many rows it holds; a row put in under a key another row holds is refused (a key names one row). Costs what the
-    // edit costs; a keyed list's first change makes its index, O(n), once.
-    private @this Change(System.Func<Held, Held> edit)
+    // The one change door: the edit is worked out from the rows held (null: it changes nothing, and this list answers).
+    // A value answers a new list of its own kind holding the rows it makes (Holding), this one untouched; a program's
+    // structure (Holding answers itself) swaps them in as its own, in one swap, again from the rows it then holds if
+    // another change landed first. A keyed list's index follows the edit, refusing a second row under a key. Costs what
+    // the edit costs; a keyed list's first change makes its index, O(n), once.
+    private @this Change(System.Func<Held, Edit?> edit)
     {
         while (true)
         {
             var held = System.Threading.Volatile.Read(ref _held);
-            var next = edit(held);
-            // an edit that changes nothing (an index outside the list) answers this list
-            if (ReferenceEquals(next, held)) return this;
-            var added = Key(next.Added);
-            var removed = Key(next.Removed);
-            // the index, when a key moves (made if none is kept), else the one kept for these rows (none: nothing to carry)
-            var index = added != null || removed != null ? Keyed(held)
-                : System.Threading.Volatile.Read(ref _index) is { } kept && ReferenceEquals(kept.Of, held.Items) ? kept.Value : null;
-            if (added != null && index!.ContainsKey(added) && !Equals(added, removed))
-                throw new System.InvalidOperationException($"a list holds one row under a key: '{added}' is held already");
+            if (edit(held) is not { } asked) return this;
+            var index = Keyed(held, asked);
+            var change = Fit(asked, index);
+            var next = held.Apply(change);
+            index = index?.Follow(change, next.Items);
             var answer = Holding(next);
             if (!ReferenceEquals(answer, this)) return answer;
             if (!ReferenceEquals(System.Threading.Interlocked.CompareExchange(ref _held, next, held), held)) continue;
-            if (index == null || next.Laid) return this;
-            if (removed != null) index = index.Remove(removed);
-            if (added != null) index = index.SetItem(added, next.Added);
-            System.Threading.Volatile.Write(ref _index, new(next.Items, index));
+            if (index != null) System.Threading.Volatile.Write(ref _keys, index);
             return this;
         }
     }
@@ -224,7 +232,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     internal @this AddRaw(object? raw)
     {
         Admit(raw);
-        return Change(held => held.Add(raw));
+        return Change(held => new Edit(held.Items.Count, raw));
     }
 
     // The raw slots in element order — a chunk contributes its list's slots. No Data is made: the
@@ -353,7 +361,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     public @this Add(global::app.type.item.@this value)
     {
         Admit(value);
-        return Change(held => held.Add(value));
+        return Change(held => new Edit(held.Items.Count, value));
     }
 
     /// <summary>The list extended with every element of <paramref name="other"/> (the <c>Add(list)</c> form — no separate
@@ -363,7 +371,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     public @this Add(@this other)
     {
         Admit(other);
-        return Change(held => held.Add(new Chunk(other)));
+        return Change(held => new Edit(held.Items.Count, 0, other.Joined));
     }
 
     /// <summary>The list extended with every element of <paramref name="other"/> at the element
@@ -372,7 +380,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     internal @this Insert(int index, @this other)
     {
         Admit(other);
-        return Change(held => Inserted(held, index, new Chunk(other)));
+        return Change(held => held.Inserted(index, other.Joined));
     }
 
     internal @this Insert(global::app.type.item.number.@this index, @this other) => Insert(index.ToInt32(), other);
@@ -381,7 +389,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     public @this Add(Data item)
     {
         Admit(item);
-        return Change(held => held.Add(item));
+        return Change(held => new Edit(held.Items.Count, item));
     }
 
     /// <summary>The list with <paramref name="item"/> at the flattened <paramref name="index"/>
@@ -389,15 +397,11 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     internal @this Insert(int index, Data item)
     {
         Admit(item);
-        return Change(held => Inserted(held, index, item));
+        return Change(held => held.Inserted(index, System.Collections.Immutable.ImmutableList.Create<object?>(item)));
     }
 
-    // The rows with `row` at the flattened index (clamped to [0, Count]): inside a chunk, among its elements laid out.
-    private Held Inserted(Held held, int index, object? row)
-    {
-        if (!held.Locate(System.Math.Max(index, 0), out int at, out int offset, out @this? inner)) return held.Add(row);
-        return inner == null ? held.Insert(at, row) : held.Unfold(at, inner).Insert(at + offset, row);
-    }
+    // This list's elements, a row each, as a chunk over it is laid out when an edit reaches inside it. O(its count).
+    private System.Collections.Immutable.ImmutableList<object?> Laid => System.Collections.Immutable.ImmutableList.CreateRange(Slots());
 
     // --- The list's own positional steps under its public faces (Add/SetAt/Remove taking values). The index
     //     args are FLATTENED — Locate maps each to its (row, offset) before editing. A `number` lowers to
@@ -411,9 +415,9 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// <summary>The list without the leaf at the flattened <paramref name="index"/> (the same rows when out of range).
     /// O(log n); inside a chunk, the chunk laid out as rows first, O(its count).</summary>
     internal @this RemoveAt(int index)
-        => Change(held => !held.Locate(index, out int row, out int offset, out @this? inner) ? held
-            : inner == null ? held.RemoveAt(row)
-            : held.Unfold(row, inner).RemoveAt(row + offset));
+        => Change(held => !held.Locate(index, out int row, out int offset, out @this? inner) ? null
+            : inner == null ? new Edit(row, 1, System.Collections.Immutable.ImmutableList<object?>.Empty)
+            : new Edit(row, 1, inner.Laid.RemoveAt(offset)));
 
     /// <summary>The flattened slots in reverse — one flat list (a new order is a new flat list, per the row model). The
     /// walk reads rows that never change, so the list it makes holds what it walked. O(n): one pass, then the order
@@ -423,7 +427,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         {
             var slots = Slots(held.Items).ToArray();
             System.Array.Reverse(slots);
-            return new Held(System.Collections.Immutable.ImmutableList.Create(slots));
+            return new Edit(0, held.Items.Count, System.Collections.Immutable.ImmutableList.Create(slots));
         });
 
     // The sort boundary: Comparison → sign. Nulls sort LAST (sort owns its null
@@ -491,9 +495,9 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     {
         Admit(slot);
         return Change(held => !held.Locate(index, out int row, out int offset, out @this? inner)
-            ? index == held.Count ? held.Add(slot) : held
-            : inner == null ? held.SetItem(row, slot)
-            : held.Unfold(row, inner).SetItem(row + offset, slot));
+            ? index == held.Count ? new Edit(held.Items.Count, slot) : null
+            : inner == null ? new Edit(row, 1, System.Collections.Immutable.ImmutableList.Create(slot))
+            : new Edit(row, 1, inner.Laid.SetItem(offset, slot)));
     }
 
     /// <summary>A list owns its child write — the list with the element at the index replaced. The key is already

@@ -172,16 +172,7 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
             throw new ArgumentException($"Goal '{goal.Name}' must have a Path set. Its .pr is derived from Path and is required for keying.");
         lock (_gate)
         {
-            // the goal held from the same .pr, found in one look, gives way — its row, by reference
-            if (this[pr] is { } replaced)
-            {
-                var at = 0;
-                foreach (var each in Items())
-                {
-                    if (ReferenceEquals(each, replaced)) { RemoveAt(at); break; }
-                    at++;
-                }
-            }
+            // the goal held from the same .pr gives way, in its place (Fit)
             base.Add((global::app.type.item.@this)goal);
             _stamp.AddOrUpdate(goal, stamp);
             _app = _system = null;
@@ -414,10 +405,21 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
 
     /// <summary>The goal read from <paramref name="pr"/>, when it is held; null when it isn't. Found in one look: the
     /// list's index of its rows, which no edit leaves behind.</summary>
-    public goal.@this? this[global::app.type.item.path.@this pr] => Row(pr) as goal.@this;
+    public goal.@this? this[global::app.type.item.path.@this pr] => Row(pr) switch
+    {
+        data.@this d => d.Peek() as goal.@this,
+        var row => row as goal.@this,
+    };
 
     // A goal is found by its .pr. It is a fact of the goal by the time the list holds it: its Path is set as it is
     // made (the reader, a build) and a sub-goal, whose .pr is its parent's, is never a row; nothing changes a held
     // goal's Path or Parent.
-    private protected override object? Key(object? row) => (row as goal.@this)?.Pr;
+    private protected override object? Key(object? row) => ((row is data.@this d ? d.Peek() : row) as goal.@this)?.Pr;
+
+    /// <summary>A goal coming in from a .pr a held goal was read from takes that goal's place: one goal per .pr, however
+    /// it is added (a read, a build, a step's <c>list.add</c>). Its row is found in one look. O(log n).</summary>
+    private protected override Edit Fit(Edit edit, Keys? index)
+        => edit is { Out: 0, In.Count: 1 } && Key(edit.In[0]) is { } pr && index?.At(pr) is int at
+            ? new Edit(at, 1, edit.In)
+            : edit;
 }

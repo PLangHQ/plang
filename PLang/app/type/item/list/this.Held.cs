@@ -4,11 +4,19 @@ namespace app.type.item.list;
 
 public partial class @this
 {
+    /// <summary>A change to a list's rows: the <paramref name="Out"/> rows from row <paramref name="At"/> taken out and
+    /// <paramref name="In"/> put in their place. Every change a list makes is one (an append takes none out; a remove puts
+    /// none in; a chunk laid out takes its one row out and puts its elements in).</summary>
+    private protected sealed record Edit(int At, int Out, ImmutableList<object?> In)
+    {
+        /// <summary><paramref name="row"/> put in at row <paramref name="at"/>.</summary>
+        public Edit(int at, object? row) : this(at, 0, ImmutableList.Create(row)) { }
+    }
+
     /// <summary>A list's rows with what is known of them from their birth. A row is one element, or a chunk over a
     /// program's structure, which grows where it stands and so is asked its count at a read; another list's rows joining
     /// a value are laid out as its own at the join, since a value never grows. The rows never change: an edit answers
-    /// new rows, swapped in whole (one swap, so a reader never sees rows with another's facts), carrying the row it put
-    /// in and the row it took out, so whatever is kept by the rows (their index by key) follows them.</summary>
+    /// new rows, swapped in whole (one swap, so a reader never sees rows with another's facts).</summary>
     private protected sealed class Held
     {
         /// <summary>The rows, in order.</summary>
@@ -17,24 +25,10 @@ public partial class @this
         // the chunk rows, each over a structure: its row and its list, in row order
         private readonly ImmutableList<(int Row, @this List)> _live;
 
-        /// <summary>The one-element row this edit put in, when it put one in.</summary>
-        public object? Added { get; }
-
-        /// <summary>The one-element row this edit took out, when it took one out.</summary>
-        public object? Removed { get; }
-
-        /// <summary>Whether this edit laid rows out in a way an index kept by the rows can't follow row by row (a chunk
-        /// laid out as its elements): what is kept by the rows is made again from them.</summary>
-        public bool Laid { get; }
-
-        private Held(ImmutableList<object?> items, ImmutableList<(int Row, @this List)> live,
-            object? added = null, object? removed = null, bool laid = false)
+        private Held(ImmutableList<object?> items, ImmutableList<(int Row, @this List)> live)
         {
             Items = items;
             _live = live;
-            Added = added;
-            Removed = removed;
-            Laid = laid;
         }
 
         /// <summary>Rows holding no chunk, each one element. O(1).</summary>
@@ -85,46 +79,32 @@ public partial class @this
             return row < Items.Count;
         }
 
-        /// <summary>The rows with <paramref name="row"/> at the end. O(log n); a value's rows laid out, O(its rows).</summary>
-        public Held Add(object? row) => Insert(Items.Count, row);
-
-        /// <summary>The rows with <paramref name="row"/> at row <paramref name="at"/>. A list joining answers how it joins
-        /// (<see cref="Join"/>); any other row is one element. O(log n) plus the chunks after it moved, O(live chunks).</summary>
-        public Held Insert(int at, object? row)
-            => row is Chunk { List: var list } ? list.Join(this, at) : new(Items.Insert(at, row), Moved(at, 1), added: row);
-
-        /// <summary>The rows with one chunk over <paramref name="list"/>, a structure, at row <paramref name="at"/>: read in
-        /// place as it grows. O(log n) plus the chunks after it moved, O(live chunks).</summary>
-        public Held Hold(int at, @this list)
-            => new(Items.Insert(at, new Chunk(list)), Moved(at, 1).Add((at, list)).Sort((a, b) => a.Row.CompareTo(b.Row)));
-
-        /// <summary>The rows with <paramref name="rows"/>, a value's, laid out at row <paramref name="at"/>, their chunks
-        /// with them. O(its rows) plus the chunks moved.</summary>
-        public Held Lay(int at, Held rows)
+        /// <summary>The edit putting <paramref name="rows"/> in at the element <paramref name="index"/> (clamped to
+        /// [0, Count]): inside a chunk, among its elements laid out in its place. O(live chunks); inside a chunk, O(its
+        /// count).</summary>
+        public Edit Inserted(int index, ImmutableList<object?> rows)
         {
-            var live = Moved(at, rows.Items.Count).AddRange(rows._live.Select(chunk => (chunk.Row + at, chunk.List)));
-            return new(Items.InsertRange(at, rows.Items), live.Sort((a, b) => a.Row.CompareTo(b.Row)), laid: true);
+            if (!Locate(System.Math.Max(index, 0), out int at, out int offset, out @this? inner)) return new(Items.Count, 0, rows);
+            return inner == null ? new(at, 0, rows) : new(at, 1, inner.Laid.InsertRange(offset, rows));
         }
 
-        /// <summary>The rows without the one-element row at <paramref name="at"/> (a chunk is laid out before an edit
-        /// reaches inside it). O(log n) plus the chunks after it moved, O(live chunks).</summary>
-        public Held RemoveAt(int at) => new(Items.RemoveAt(at), Moved(at + 1, -1), removed: Items[at]);
-
-        /// <summary>The rows with the one-element row at <paramref name="at"/> become <paramref name="row"/>. O(log n).</summary>
-        public Held SetItem(int at, object? row) => new(Items.SetItem(at, row), _live, added: row, removed: Items[at]);
-
-        /// <summary>The rows with the chunk at <paramref name="at"/> over <paramref name="inner"/> laid out as its
-        /// elements, a row each: what it holds now is the rows' own. O(its count).</summary>
-        public Held Unfold(int at, @this inner)
+        /// <summary>The rows <paramref name="edit"/> makes of these: the chunks it took out gone, those after it moved, a
+        /// chunk it put in held where it stands. O(log n) plus what it puts in, plus the chunks moved, O(live chunks).</summary>
+        public Held Apply(Edit edit)
         {
-            var slots = inner.Slots().ToArray();
-            var live = _live.RemoveAll(chunk => chunk.Row == at);
-            live = live.ConvertAll(chunk => chunk.Row > at ? (chunk.Row + slots.Length - 1, chunk.List) : chunk);
-            return new(Items.RemoveAt(at).InsertRange(at, slots), live, laid: true);
+            var items = (edit.Out == 0 ? Items : Items.RemoveRange(edit.At, edit.Out)).InsertRange(edit.At, edit.In);
+            var end = edit.At + edit.Out;
+            var by = edit.In.Count - edit.Out;
+            var live = _live.IsEmpty ? _live : _live.RemoveAll(chunk => chunk.Row >= edit.At && chunk.Row < end);
+            if (by != 0 && !live.IsEmpty) live = live.ConvertAll(chunk => chunk.Row >= end ? (chunk.Row + by, chunk.List) : chunk);
+            var joined = false;
+            for (var i = 0; i < edit.In.Count; i++)
+            {
+                if (edit.In[i] is not Chunk { List: var list }) continue;
+                live = live.Add((edit.At + i, list));
+                joined = true;
+            }
+            return new(items, joined ? live.Sort((a, b) => a.Row.CompareTo(b.Row)) : live);
         }
-
-        // The chunks with every one standing at or after row `from` moved by `by` rows. O(live chunks).
-        private ImmutableList<(int Row, @this List)> Moved(int from, int by)
-            => _live.IsEmpty ? _live : _live.ConvertAll(chunk => chunk.Row >= from ? (chunk.Row + by, chunk.List) : chunk);
     }
 }

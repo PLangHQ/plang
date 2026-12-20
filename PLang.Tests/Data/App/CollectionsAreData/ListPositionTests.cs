@@ -91,8 +91,8 @@ public class ListPositionTests
         await Assert.That(Shown(list.Reverse(), context)).IsEqualTo("b,x,a");
     }
 
-    // The app's goals hold one goal per .pr: the replacing add finds the new one by its .pr at once, and a second row
-    // under a .pr already held is refused.
+    // The app's goals hold one goal per .pr: an add finds the new one by its .pr at once, through the goals' own add and
+    // through a list's add alike, each in the held one's place.
     [Test]
     public async Task TheGoals_HoldOneGoalPerPr_TheIndexFollowsTheReplace()
     {
@@ -100,6 +100,7 @@ public class ListPositionTests
         var context = app.actor.list.User.Context;
         var first = global::PLang.Tests.Shared.Make.Goal(context, "Show");
         var second = global::PLang.Tests.Shared.Make.Goal(context, "Show");
+        var third = global::PLang.Tests.Shared.Make.Goal(context, "Show");
 
         app.goal.list.Add(first);
         await Assert.That(app.goal.list[first.Pr!]).IsSameReferenceAs(first);
@@ -107,6 +108,9 @@ public class ListPositionTests
         await Assert.That(app.goal.list[second.Pr!]).IsSameReferenceAs(second);
 
         var held = (global::app.type.item.list.@this)app.goal.list;
-        await Assert.That(() => held.Add(global::PLang.Tests.Shared.Make.Goal(context, "Show"))).Throws<System.InvalidOperationException>();
+        var answer = held.Add(third);
+        await Assert.That(answer).IsSameReferenceAs(held);
+        await Assert.That(app.goal.list[third.Pr!]).IsSameReferenceAs(third);
+        await Assert.That(held.CountRaw).IsEqualTo(1);
     }
 }

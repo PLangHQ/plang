@@ -30,6 +30,7 @@ public abstract class structure<T> : @this<T>
     /// <summary>A structure is itself: a change to it is made in it (Change swaps the rows in). O(1).</summary>
     private protected override global::app.type.item.list.@this Holding(Held held) => this;
 
-    /// <summary>A structure joins a list as one chunk, read in place as it grows. O(log n).</summary>
-    private protected override Held Join(Held into, int at) => into.Hold(at, this);
+    /// <summary>A structure joins a list as one chunk, read in place as it grows. O(1).</summary>
+    private protected override System.Collections.Immutable.ImmutableList<object?> Joined
+        => System.Collections.Immutable.ImmutableList.Create<object?>(new Chunk(this));
 }
