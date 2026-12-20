@@ -113,4 +113,20 @@ public class ListPositionTests
         await Assert.That(app.goal.list[third.Pr!]).IsSameReferenceAs(third);
         await Assert.That(held.CountRaw).IsEqualTo(1);
     }
+
+    // a removal takes its row out and puts none in; a null added is a row like any other
+    [Test]
+    public async Task ARemoval_PutsNothingIn_ANullAdded_IsARow()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/list-position").Testing();
+        var context = app.actor.list.User.Context;
+        var list = new global::app.type.item.list.@this(app.type.list["list"]).Add(Row(context, "a")).Add(Row(context, "b"));
+
+        var removed = list.RemoveAt(0);
+        var withNull = list.AddRaw(null);
+
+        await Assert.That(removed.CountRaw).IsEqualTo(1);
+        await Assert.That(Shown(removed, context)).IsEqualTo("b");
+        await Assert.That(withNull.CountRaw).IsEqualTo(3);
+    }
 }

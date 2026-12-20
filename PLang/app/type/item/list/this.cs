@@ -417,7 +417,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// O(log n); inside a chunk, the chunk laid out as rows first, O(its count).</summary>
     internal @this RemoveAt(int index)
         => Change(held => !held.Locate(index, out int row, out int offset, out @this? inner) ? null
-            : inner == null ? new Edit(row, 1, rows: System.Collections.Immutable.ImmutableList<object?>.Empty)
+            : inner == null ? new Edit(row, 1)
             : new Edit(row, 1, rows: inner.Laid.RemoveAt(offset)));
 
     /// <summary>The flattened slots in reverse — one flat list (a new order is a new flat list, per the row model). The

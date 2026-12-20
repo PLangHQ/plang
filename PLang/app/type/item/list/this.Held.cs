@@ -20,14 +20,27 @@ public partial class @this
         private readonly object? _row;
         private readonly ImmutableList<object?>? _rows;
 
-        /// <summary>At row <paramref name="at"/>, the <paramref name="out"/> rows there taken out and in their place
-        /// <paramref name="rows"/> put in, or, given none, the one <paramref name="row"/> (held as itself, so a one-row
-        /// edit makes no list).</summary>
-        public Edit(int at, int @out, object? row = null, ImmutableList<object?>? rows = null)
+        /// <summary>At row <paramref name="at"/>, the <paramref name="out"/> rows there taken out, nothing put in.</summary>
+        public Edit(int at, int @out) : this(at, @out, ImmutableList<object?>.Empty) { }
+
+        /// <summary>At row <paramref name="at"/>, the <paramref name="out"/> rows there taken out and the one
+        /// <paramref name="row"/> put in their place — null a row like any other — held as itself, so a one-row edit
+        /// makes no list.</summary>
+        public Edit(int at, int @out, object? row)
         {
             At = at;
             Out = @out;
             _row = row;
+            _rows = null;
+        }
+
+        /// <summary>At row <paramref name="at"/>, the <paramref name="out"/> rows there taken out and
+        /// <paramref name="rows"/> put in their place.</summary>
+        public Edit(int at, int @out, ImmutableList<object?> rows)
+        {
+            At = at;
+            Out = @out;
+            _row = null;
             _rows = rows;
         }
 
