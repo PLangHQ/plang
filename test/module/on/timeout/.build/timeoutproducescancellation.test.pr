@@ -4,9 +4,10 @@
   "step": [
     {
       "index": 0,
-      "text": "call SlowGoal, timeout after 100ms, on error set %timedOut% = true",
+      "text": "call /app/callstack/SlowGoal, timeout after 100ms, on error set %timedOut% = true",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -18,7 +19,7 @@
               "type": {
                 "name": "goal"
               },
-              "value": "SlowGoal"
+              "value": "/app/callstack/SlowGoal"
             }
           ]
         },
@@ -73,6 +74,13 @@
                         "name": "bool"
                       },
                       "value": true
+                    },
+                    {
+                      "name": "Type",
+                      "type": {
+                        "name": "type"
+                      },
+                      "value": "bool"
                     }
                   ],
                   "default": [
@@ -97,45 +105,6 @@
               "value": false
             }
           ]
-        },
-        {
-          "module": "variable",
-          "name": "set",
-          "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%timedOut%",
-              "variable": [
-                {
-                  "text": "%timedOut%",
-                  "code": [
-                    {
-                      "variable": "timedOut"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "bool"
-              },
-              "value": true
-            }
-          ],
-          "default": [
-            {
-              "name": "default",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            }
-          ]
         }
       ]
     },
@@ -143,7 +112,8 @@
       "index": 1,
       "text": "assert %timedOut% is true",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -173,9 +143,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/on/timeout/TimeoutProducesCancellation.test.goal",
-  "prPath": "/module/on/timeout/.build/timeoutproducescancellation.test.pr",
-  "hash": "dc4b9c1b4108ef20ba0e140bb8c4bf8226497f1cf41049100937c0fe1539ceaa"
+  "file": "TimeoutProducesCancellation.test.goal",
+  "hash": "0a3c1c6c45edae2f7a1844b71de6861df77d1bf603c43dc139ef29a57c3243f9"
 }
