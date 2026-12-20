@@ -45,9 +45,32 @@ public class AFailedUseTests : System.IAsyncDisposable
         await Assert.That((await User.Variable.Get("doc")).Success).IsTrue().Because("a read that succeeds clears the last failure");
     }
 
+    // the same, opened through a value that holds the variable (an action's slot over %doc%): the read of the variable
+    // hands the use a Data of its own, so the use's failure is never the binding's
+    [Test]
+    public async Task AVariableOpenedThroughAValueHoldingIt_IsReadAgainAtItsNextUse()
+    {
+        var late = System.IO.Path.Combine(root, "late.txt");
+        System.IO.File.WriteAllText(late, "the late text");
+        var read = await Run("file.read(Path=\"late.txt\")");
+        await read.IsSuccess();
+        await User.Variable.Set("doc", read);
+        System.IO.File.Delete(late);
+        global::app.data.@this Slot() => new("data", new global::app.type.item.variable.parser.@this("%doc%", app.type.list).Whole!, context: User);
+
+        var gone = Slot();
+        await gone.Value();
+        await Assert.That(gone.Success).IsFalse();
+        await Assert.That((await User.Variable.Get("doc")).Success).IsTrue().Because("the use failed, never the binding");
+
+        System.IO.File.WriteAllText(late, "the late text");
+        var again = Slot();
+        await Assert.That((await again.Value())?.ToString()).IsEqualTo("the late text");
+    }
+
     // the same, used through an action that opens the value: a required slot (crypto.hash's Data), a save that sends it.
     // A use never writes the holder: the required slot's check opens the binding itself, so its failure sticks on it.
-    [Test, Skip("immutable values: a use never writes the holder (stage 11)")]
+    [Test]
     [Arguments("crypto.hash(Data=%doc%)")]
     [Arguments("file.save(Path=\"copy.txt\", Value=%doc%)")]
     public async Task AVariableWhoseUseFails_IsReadAgainAtItsNextUse_ThroughAnActionThatOpensIt(string use)

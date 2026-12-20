@@ -410,7 +410,9 @@ public static class @this
         // isn't there, or a read that fails, is the action's to answer as it reads; a literal is judged as written
         // (Resolve); a name slot names, it is not read. Only a variable whose read only looks up is asked: one that
         // calls a method is left to the action, so what the method does happens once. A value its own open refuses (a
-        // signature that doesn't hold) holds nothing for that reason, so the refusal is the answer.
+        // signature that doesn't hold) holds nothing for that reason, so the refusal is the answer. A use never writes a
+        // failure on the holder: the binding is opened for the slot's use (data.Value(asker)), so a read that fails is the
+        // slot's, and the variable reads again at its next use.
         foreach (var prop in info.Properties.OfType<DataProperty>()
                      .Where(p => !p.IsName && info.IsNotNullProperties.Contains(p.Name)))
         {
@@ -418,8 +420,8 @@ public static class @this
             sb.Append($$"""
                         if ({{prop.Name}}.IsVariable && {{prop.Name}}.Peek().Variable[0] is { Code.IsLookup: true } __variable{{prop.Name}}
                             && await __variable{{prop.Name}}.Start(context) is { Success: true, IsInitialized: true } __data{{prop.Name}}
-                            && await __data{{prop.Name}}.Value() is null or { IsNull: true })
-                            return __data{{prop.Name}}.Error ?? new global::app.error.ServiceError(
+                            && await __data{{prop.Name}}.Value({{prop.Name}}) is null or { IsNull: true })
+                            return {{prop.Name}}.Error ?? new global::app.error.ServiceError(
                                 $"'{{lower}}' must have a value: {__variable{{prop.Name}}.Text} holds nothing", context, "ValueRequired", 400);
 
                 """);

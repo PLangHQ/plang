@@ -32,7 +32,7 @@ public class ListKeyTests
     }
 
     // A step's list.add on %!app.goal.list% adds a goal whose .pr is held: it takes the held goal's place, found by its .pr.
-    [Test, Skip("stage 11 step 3: a use never writes the holder — today the step writes its answer back onto app.goal, a node (CannotSetChild)")]
+    [Test]
     public async Task AStepsListAdd_OfAGoalWhosePrIsHeld_TakesItsPlace()
     {
         await using var app = global::PLang.Tests.Parent.App("/list-key").Testing();

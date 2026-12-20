@@ -151,9 +151,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         => await (await Content(context)).Use(then);
 
     /// <summary>What the variable holds, as a <typeparamref name="TAs"/>, handed to <paramref name="then"/>, which
-    /// answers it changed — a new value, or a program's structure changed in place — then written back
-    /// (<see cref="Replace"/>), so what is bound on the set runs AFTER the change is made: a refusal there is the
-    /// answer. A newer value written in between is changed in its turn, so no change is lost. A failure, an ask, or a
+    /// answers it changed — a new value, written back (<see cref="Replace"/>), so what is bound on the set runs AFTER
+    /// the change is made: a refusal there is the answer; or a program's structure changed in place, which the holder
+    /// holds already, so nothing is written back. A newer value written in between is changed in its turn, so no change is lost. A failure, an ask, or a
     /// value that isn't a TAs is the answer, nothing changed.</summary>
     public async System.Threading.Tasks.Task<global::app.data.@this> Change<TAs>(actor.context.@this context,
         System.Func<TAs, System.Threading.Tasks.Task<global::app.data.@this>> then) where TAs : global::app.type.item.@this
@@ -178,6 +178,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 // holding it changed), and the variable is written to hold it
                 data.Changed();
                 var next = await changed.Value();
+                // a program's structure changed in place is the one the holder holds already: nothing to write back
+                if (ReferenceEquals(next, value)) return changed;
                 var written = await Replace(data, next, context);
                 // the variable held a newer value than the one changed, so this change didn't land: the change is made
                 // again on what it holds then, however many landed in between
@@ -215,7 +217,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         try
         {
             var resolved = await Start(data.Context);
-            if (resolved.IsInitialized && resolved.Success) return await resolved.Value();
+            // a use never writes a failure on the holder: a read that fails (a file gone) fails this use, and the
+            // variable reads again at its next
+            if (resolved.IsInitialized && resolved.Success) return await resolved.Value(data);
             data.Fail(resolved.IsInitialized ? resolved.Error! : new global::app.error.@this(
                 $"Variable %{Name}% is not set, or is not reachable in the current context. Check that it was assigned before this point.",
                 "VariableNotFound", 404));

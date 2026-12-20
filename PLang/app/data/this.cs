@@ -393,6 +393,24 @@ public partial class @this
         return answer;
     }
 
+    /// <summary>This binding's value, opened for <paramref name="asker"/>'s use through a Data of its own over its value: a
+    /// read that fails is the asker's failure, never this binding's, so the binding reads again at its next use; a read
+    /// that succeeds is this binding's, kept as its own open keeps it (the value it narrows to, what the read came with).</summary>
+    internal async ValueTask<global::app.type.item.@this> Value(@this asker)
+    {
+        var use = Copy(asker.Context);
+        var item = use._item;
+        var answer = await use.Value();
+        if (!use.Success)
+        {
+            asker.Fail(use.Error!);
+            return asker.Empty;
+        }
+        Carry(use);
+        if (!ReferenceEquals(use._item, item)) _item = use._item;
+        return answer;
+    }
+
     /// <summary>
     /// The typed instance — THE value. Internal: for type-internal seams (a
     /// file reading itself through the channel) and the wire writer. Couriers
