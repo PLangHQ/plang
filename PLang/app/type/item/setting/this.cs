@@ -129,9 +129,9 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
             ? parent.Context.NotFound(key)
             : parent.Context.Error(Unknown(key, parent.Context)));
 
-    /// <summary>Whether <paramref name="key"/> is an option this setting takes beside its class's: none. A module's
-    /// settings take each one an action of the module takes.</summary>
-    internal virtual bool IsOption(string key, global::app.actor.context.@this context) => false;
+    /// <summary>Whether <paramref name="key"/> is an option this setting takes (<see cref="Names"/>).</summary>
+    internal bool IsOption(string key, global::app.actor.context.@this context)
+        => Names(context).Contains(key, System.StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The names of the options this setting takes: its class's. An action's settings take the action's; a
     /// module's, its class's and any its actions take — in the asker's app.</summary>

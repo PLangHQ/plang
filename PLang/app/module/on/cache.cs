@@ -42,9 +42,10 @@ public partial class OnCache : IContext, IClause
         // run here; Peek would hand the literal holes and every user would share one entry.
         var named = Key == null ? null : await Key.Value();
         var step = context.call.Step;
-        // the key the step names, else its goal's path and its index — every one under `step:`, so no step reaches
-        // what another owner keeps in the app's cache (an arrival's `nonce:`)
-        var key = "step:" + (named?.IsTruthy() == true ? named.ToString() : $"{step?.Goal?.Path?.ToString() ?? "unknown"}:{step?.Index}");
+        // every key under `step:`, so no step reaches what another owner keeps in the app's cache (an arrival's `nonce:`);
+        // the key a step names under `key:`, a step's own (its goal's path and its index) under `goal:`, so a named key
+        // never reads another step's answer
+        var key = named?.IsTruthy() == true ? $"step:key:{named}" : $"step:goal:{step?.Goal?.Path?.ToString() ?? "unknown"}:{step?.Index}";
         var cached = await context.App!.Cache.GetAsync(key);
         context.call.Current?.SetItem(new Lookup(key, cached != null));
         if (cached == null) return result;
