@@ -126,6 +126,21 @@ public sealed class @this : IDisposable
         return answer;
     }
 
+    /// <summary>
+    /// A module's option that its actions take, read at the module's own path (<c>%!http.setting.timeout%</c>): this
+    /// run's value there, the closest scope first, else the module's saved row; not set when neither — a module holds no
+    /// default of its own, each action has its own, read at the action's path.
+    /// </summary>
+    internal async ValueTask<data.@this> Get(global::app.type.item.setting.module.@this module, string option)
+    {
+        var setting = await Saved(module.Path);
+        if (setting is { Success: false }) return setting;
+        var run = Run([$"{module.Path}.{option}"]);
+        if (run.IsInitialized) return run;
+        if (setting != null && Option(setting, option) is { } entry) return entry;
+        return _context.NotFound($"{module.Path}.{option}");
+    }
+
     // The option as the scopes and the saved rows hold it: read at the action's address, then its module's.
     private async ValueTask<data.@this> Answer(global::app.goal.step.action.@this action, string option)
     {

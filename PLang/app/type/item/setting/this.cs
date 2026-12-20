@@ -125,9 +125,14 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// options (<c>%!llm.query.setting.cache%</c>); a class has nothing past its options but what it takes beside
     /// them (<see cref="IsOption"/>), so any other key is refused (<see cref="Unknown"/>).</summary>
     protected virtual System.Threading.Tasks.ValueTask<global::app.data.@this> Next(global::app.data.@this parent, string key)
-        => System.Threading.Tasks.ValueTask.FromResult(IsOption(key, parent.Context)
-            ? parent.Context.NotFound(key)
-            : parent.Context.Error(Unknown(key, parent.Context)));
+        => IsOption(key, parent.Context)
+            ? Option(parent, key)
+            : System.Threading.Tasks.ValueTask.FromResult(parent.Context.Error(Unknown(key, parent.Context)));
+
+    /// <summary>An option this setting takes beside its class's, as the asker's settings hold it: not set. A module's
+    /// settings read one an action of the module takes at the module's path.</summary>
+    internal virtual System.Threading.Tasks.ValueTask<global::app.data.@this> Option(global::app.data.@this parent, string key)
+        => System.Threading.Tasks.ValueTask.FromResult(parent.Context.NotFound(key));
 
     /// <summary>Whether <paramref name="key"/> is an option this setting takes (<see cref="Names"/>).</summary>
     internal bool IsOption(string key, global::app.actor.context.@this context)

@@ -37,6 +37,11 @@ public class @this : global::app.type.item.setting.@this
         return context.Ok(this);
     }
 
+    /// <summary>One an action of the module takes, read at the module's path: this run's value, else the module's saved
+    /// row; not set when neither — each action's default is its own, read at its path.</summary>
+    internal override async System.Threading.Tasks.ValueTask<global::app.data.@this> Option(global::app.data.@this parent, string key)
+        => await parent.Context.Setting.Get(this, key);
+
     /// <summary>Its class's options, then each one an action of the module takes.</summary>
     internal override IEnumerable<string> Names(global::app.actor.context.@this context)
         => base.Names(context).Concat(Actions(context).SelectMany(action => action.Property.Select(option => option.Name)))
