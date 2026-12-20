@@ -461,7 +461,6 @@ public class PermissionCheckTests
             await Hold(app, await Given(app, await IdentityOf(app), Resolved(app, "/.data/data.sqlite"), "read"));
 
         var moved = System.IO.Path.Combine(_dir, "moved");
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         System.IO.Directory.Move(folder, moved);
         await using var again = global::PLang.Tests.Root.App(moved);
         await (await Checked(again, Resolved(again, "/.data/data.sqlite"), Verb.read)).IsSuccess();

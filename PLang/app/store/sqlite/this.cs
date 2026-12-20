@@ -7,7 +7,7 @@ namespace app.store.sqlite;
 /// A store in SQLite, on disk or in memory.
 /// Two-column schema per table: key TEXT PRIMARY KEY, data TEXT (a whole Data in plang's own format).
 /// WAL mode for concurrent reads. Each table made by its first statement.
-/// Connection per operation (SQLite pools internally via connection string).
+/// Connection per operation, from a pool that is the store's own (see <see cref="Open"/>).
 /// Born knowing where its database lives, for its life; the database opened at the first verb.
 /// </summary>
 public sealed class @this : global::app.store.@this
@@ -20,7 +20,8 @@ public sealed class @this : global::app.store.@this
     // Where the database lives: in memory, else in this file.
     private readonly global::app.type.item.path.@this? _file;
     private readonly bool _memory;
-    // The in-memory database's name: the store's own, made with it, so no other store reaches it.
+    // The store's own name, made with it: its in-memory database's name, and on disk the part of its connection string no
+    // other store's has — so no other store reaches its database in memory, nor its pool on disk.
     private readonly string _name = "store-" + System.Guid.NewGuid().ToString("N");
     // The store's own context — system-owned. Its result Data is born from it, and its rows are written
     // and read (verified) with it.
@@ -113,22 +114,34 @@ public sealed class @this : global::app.store.@this
             && await folder.Mode((System.IO.UnixFileMode)0b111_000_000, Context) is { Success: false } closed)   // 0700
             throw new global::app.error.AppException(closed.Error!);
 
+        // The file as a URI with the store's name as its query, `file:///…/data.sqlite?store=<name>`. The pool is keyed by
+        // the connection string, so the name makes the pool the store's own: two apps on one file never share one, and the
+        // store's dispose releases exactly the connections it opened (a pooled handle left open keeps the file from being
+        // moved or deleted on Windows). SQLite ignores a query parameter it doesn't know, and Microsoft.Data.Sqlite opens a
+        // data source starting `file:` as a URI. The Uri escapes what a path may hold (a space, a non-ASCII letter, a Windows
+        // drive). The cache is each connection's own: a shared cache is keyed by the file, query aside, so every store on
+        // the file would lock each other's tables through it (SQLite discourages it); WAL already lets readers run beside
+        // the one writer. Only a database in memory shares its cache, since that is how its connections reach it.
         var connectionString = new SqliteConnectionStringBuilder
         {
-            DataSource = _file.Absolute,
+            DataSource = new UriBuilder(new Uri(_file.Absolute)) { Query = "store=" + _name }.Uri.AbsoluteUri,
             Mode = SqliteOpenMode.ReadWriteCreate,
-            Cache = SqliteCacheMode.Shared
+            Cache = SqliteCacheMode.Private
         }.ToString();
-        EnableWalMode(connectionString);
+        Wal(connectionString);
         return connectionString;
     }
 
-    // WAL journaling. A database that can't take it answers its mode (in memory: "memory") without throwing,
-    // so a throw here is the database failing, and it bubbles.
-    private void EnableWalMode(string connectionString)
+    // The database journaled in WAL. WAL is kept in the file, so it is set only on a file not yet in it: setting it needs
+    // the database to itself, and another app may hold the same file open. A database that can't take it answers its mode
+    // (in memory: "memory") without throwing, so a throw here is the database failing, and it bubbles.
+    private void Wal(string connectionString)
     {
         using var connection = new SqliteConnection(connectionString);
         connection.Open();
+        using var mode = connection.CreateCommand();
+        mode.CommandText = "PRAGMA journal_mode;";
+        if (string.Equals(mode.ExecuteScalar() as string, "wal", StringComparison.OrdinalIgnoreCase)) return;
         using var cmd = connection.CreateCommand();
         cmd.CommandText = "PRAGMA journal_mode=WAL;";
         cmd.ExecuteNonQuery();
@@ -349,8 +362,11 @@ public sealed class @this : global::app.store.@this
             _sentinel.Dispose();
         }
 
-        // A store that opened lets its database go; one that never opened holds nothing.
-        if (_opened is { IsCompletedSuccessfully: true } opened)
-            SqliteConnection.ClearPool(new SqliteConnection(opened.Result));
+        // A store that opened lets its database go: its pool is its own (in memory and on disk alike), so clearing it
+        // closes only the connections this store opened. One that never opened holds nothing.
+        // The connection names the pool and opens nothing.
+        if (_opened is not { IsCompletedSuccessfully: true } opened) return;
+        using var pool = new SqliteConnection(opened.Result);
+        SqliteConnection.ClearPool(pool);
     }
 }

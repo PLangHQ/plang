@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "stage 11 step 1 86c9b03d4: v67 walks closed, 61 reds = the trial 61 by name, both mutations red; findings: Grows/Laid flags (index owner missing), key refusal on one door only and reachable from a user step as a plain InvalidOperationException, goal.list replace walks" }

@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "12e4df525: store pool is its own (reading right; 3 forced sweeps, no NRE recurrence) but SharedFolderTests pass with ClearAllPools, a shared pool and a shared cache restored (3 mutations); stale cache comment; bench times owed" }
