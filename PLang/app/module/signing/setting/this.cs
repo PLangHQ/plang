@@ -19,4 +19,8 @@ public sealed class @this : global::app.type.item.setting.module.@this
     /// signature carries its own, so one is checked with the kind it was made with, whatever this says now.</summary>
     [Out, Store, global::app.module.Default("keccak256")]
     public global::app.type.item.choice.@this<global::app.module.crypto.type.hash.kind.@this> Hash { get; set; } = null!;
+
+    /// <summary>The signing setting's own row is signed with the hash it saves — never through the stored one, so a
+    /// refused signing setting can be set again.</summary>
+    internal override global::app.module.crypto.type.hash.kind.@this? Hashed => Hash.Value;
 }

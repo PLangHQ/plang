@@ -54,10 +54,11 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     /// others), hashed in the view it is read back in — the one given, else its own type's (a snapshot's), else what
     /// crosses to others — and the signature, born with its bytes by this identity's key, set on that Data: the Data
     /// it signs, never a copy. <paramref name="expires"/> and <paramref name="contracts"/> are opened here, where they are
-    /// used. One with no private key here (another's, read off a signature) can't sign.</summary>
+    /// used. It is hashed with <paramref name="hash"/> (none: the app's signing setting's). One with no private key here
+    /// (another's, read off a signature) can't sign.</summary>
     internal async System.Threading.Tasks.Task<global::app.data.@this> Sign(global::app.data.@this data, global::app.View? view,
         global::app.data.@this<global::app.type.item.duration.@this>? expires, global::app.data.@this<global::app.type.item.list.@this>? contracts,
-        global::app.actor.context.@this context)
+        global::app.actor.context.@this context, global::app.module.crypto.type.hash.kind.@this? hash = null)
     {
         if (Secret is not { } secret)
             return context.Error(new global::app.error.@this(
@@ -71,8 +72,8 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         global::app.data.@this settled;
         try { settled = await data.Settle(view ?? global::app.View.Out); }
         catch (global::app.error.AppException exception) { return context.Error(exception.Error); }
-        var hash = await settled.Digest(view ?? settled.Type?.View ?? global::app.View.Out,
-            (await context.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value, context);
+        var digest = await settled.Digest(view ?? settled.Type?.View ?? global::app.View.Out,
+            hash ?? (await context.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value, context);
 
         var now = await (await context.Variable.Get("NowUtc")).Clr<System.DateTimeOffset>(default);
         var nonce = (await (await context.Variable.Get("GUID")).Clr<System.Guid>(default)).ToString();
@@ -91,7 +92,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                 new global::app.type.item.text.@this(signer.Name, text),
                 new global::app.type.item.text.@this(nonce, text),
                 new global::app.type.item.datetime.@this(now, datetime),
-                this, hash,
+                this, digest,
                 unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary), secret),
                 lasts is { } duration ? new global::app.type.item.datetime.@this(now.Add(duration.Value), datetime) : null,
                 contracts == null ? null : await contracts.Value());
