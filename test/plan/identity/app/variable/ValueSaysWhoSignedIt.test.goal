@@ -1,0 +1,10 @@
+/ A value the app signed says who signed it: `if %signed!signature.identity% is %MyIdentity%` is true.
+Start
+- set %order% = {"total": 5}
+- sign %order%, write to %signed%
+- set %same% = false
+- if %signed!signature.identity% is %MyIdentity%, call Same
+- assert %same% is true, "a value this app signed says this app's identity signed it"
+
+Same
+- set %same% = true

@@ -1,0 +1,3 @@
+/ A sub app for RunAppStartsASubApp: its goal answers the identity this app holds.
+Start
+- set %id% = %MyIdentity%
