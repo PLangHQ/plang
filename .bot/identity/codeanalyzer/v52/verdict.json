@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "C2 3d8fb4e9b: own-row guard now pinned (mutation red); every door onto a signer verifies; Data.Signature set in two places; plang Encode of an unopened %x!signature% writes the claim (note); NRE traced to _reading never reset + Save null-forgiving, not reproduced" }
