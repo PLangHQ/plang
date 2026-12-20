@@ -103,6 +103,14 @@ Each pattern comes from a real case: a design that was proposed, reversed, and s
 ## How to practise
 
 - **Name the pattern first.** Every proposal and review opens with the pattern it follows or the smell it risks.
-- **Two questions before any proposal or ruling goes out** (patterns 11 and 12): *who asks for each new piece, and when?* — it must be "its first asker loads it", never "it's prepared at X"; and *who answers each question?* — it must be the element the question is about, through one member. Run them on a bot's shape before ruling on it too: a bot's convenient exception is still an exception.
+- **First, of every line: does this logic belong to another class?** Code jumps from reference to reference (`object_pattern_formal.md` "Jump to where the code lives"), and the logic happens where the last jump lands, as late as it can. A method made only of jumps is whole: a search that asks `app.product.search(q)`, `app.category.search(q)` and `app.supplier.search(q)`, then hands the three to render, searches nothing itself, and its own logic is only "these three, then render". If a line's logic is another class's, it moves there and the line becomes a jump. To answer it, ask of the line:
+  1. *Whose data does it touch?* A line that reads another object's members to compute or decide is that object's logic (`object_pattern_formal.md` "The owner does the work"). A truster reading `signature.Hash` and `signature.Expires` to verify was doing the signature's job.
+  2. *Does it ask what something is?* An `if`, `switch`, `is`, null check, flag or mode is a decision about something else; it belongs to that thing, as a member each kind answers (patterns 2, 12). `Hashed && !_begun` in plang's writer is the hash deciding inside the writer.
+  3. *Would it change if another class changed?* Then it is that class's. The writer changes whenever the hash's rule about names changes.
+  4. *Does it loop over another object's items?* The collection owns it.
+  5. *Does it open a value it doesn't use, or leave closed one it does?* The user opens it; a courier passes it on whole. `sign` used its value but didn't open it; the wire opens nothing, rightly.
+
+  None fires: the line is the class's own. Cases (identity, 2026-12-20): a verify on every truster was the signature's own; a hash writer with a virtual on `item` was the `sign` action opening the value it uses; a `Hashed` flag on plang's writer is the hash's job, sitting on the writer.
+- **Then two questions before any proposal or ruling goes out** (patterns 11 and 12): *who asks for each new piece, and when?* — it must be "its first asker loads it", never "it's prepared at X"; and *who answers each question?* — it must be the element the question is about, through one member. Run them on a bot's shape before ruling on it too: a bot's convenient exception is still an exception.
 - **Drills.** Take a past decision from a branch's log, hide the answer, solve it by pattern, then compare with what was settled. A miss becomes a new row here.
 - **Reviews are practice.** Each finding in a review names its pattern by number.
