@@ -66,7 +66,7 @@ public class PermissionRequestTests
 
     // A sub app refused a place outside it asks the root, the app the place is in: the root's handler gives, signed by the
     // root, and what it gave counts in the sub app's execution, held there.
-    [Test, Skip("waits on stage 10: the handler's answer comes back renamed; give and check flip to Out")]
+    [Test]
     public async Task ARequest_IsAnsweredByThePlacesApp_SignedByIt_KeptInTheAskersExecution()
     {
         await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));

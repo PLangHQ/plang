@@ -22,6 +22,14 @@ public sealed class Writer : global::app.type.format.IWriter
         Kind = context.App.type.list.Plang;
     }
 
+    /// <summary>A writer whose bytes are hashed (a signature's digest): the record it begins with is written without its
+    /// name in every view — a name is what a variable calls the value, never what a signature covers. A record nested
+    /// inside it keeps its own.</summary>
+    internal bool Hashed { private get; init; }
+
+    // whether a record has begun yet: only the first is the one hashed
+    private bool _begun;
+
     public global::app.type.kind.@this Kind { get; }
     public global::app.View View { get; }
     public global::app.actor.context.@this Context { get; }
@@ -39,8 +47,10 @@ public sealed class Writer : global::app.type.format.IWriter
             _json.Name(global::app.data.@this.WireSchema);
             _json.String(global::app.data.@this.WireSchemaData);
         }
-        // the name the record shows under, as the view says
-        if (View.Name(record) is { } name)
+        // the name the record shows under, as the view says — never the hashed record's
+        var hashed = Hashed && !_begun;
+        _begun = true;
+        if (!hashed && View.Name(record) is { } name)
         {
             _json.Name("name");
             _json.String(name);

@@ -436,13 +436,16 @@ public class SignedSnapshotTests
     }
 
     // A Data signed for plang's own store, read from a .plang file, is never judged at rest: its type states no view of
-    // its own, so it is re-hashed in Out, and its Out bytes are not the Store bytes it was signed over: refused.
+    // its own, so it is re-hashed in Out, and its Out bytes are not the Store bytes it was signed over (a sensitive leaf
+    // the store keeps and Out masks): refused.
     [Test]
     public async Task AStoreSignedData_FromAFile_IsNeverAtRest()
     {
         await using var app = App();
         var context = app.actor.list.User.Context;
-        var file = await Plang(await Signed(context, store: true), context);
+        var secret = new global::app.type.item.sensitive.@this("the-secret", app.type.list[typeof(global::app.type.item.sensitive.@this)]);
+        var login = new global::app.data.@this("login", new Dictionary<string, object?> { ["password"] = secret }, context: context);
+        var file = await Plang(await (await context.App.Identity()).Sign(login, global::app.View.Store, null, null, context), context);
 
         var read = await Read(file, context);
 

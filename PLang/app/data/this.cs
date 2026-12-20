@@ -830,6 +830,9 @@ public class @this<T> : @this
     /// already failed is not asked again (a second ask would replace its first error).</summary>
     public async System.Threading.Tasks.Task<@this> Use(System.Func<T, System.Threading.Tasks.Task<@this>> then)
     {
+        // a slot holding plang's null resolved to nothing: there is no T to make from it
+        if (Success && !Exits && IsInitialized && Peek() is { IsNull: true })
+            return Context.Error(new global::app.error.@this($"'{Name}' has no value", "ValueRequired", 400));
         var value = Success ? await Value() : default;
         if (!Success || Exits) return this;
         if (value is null)

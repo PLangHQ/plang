@@ -275,16 +275,15 @@ public sealed class @this : global::app.store.@this
                 using (var reader = cmd.ExecuteReader())
                     while (reader.Read())
                         if (!reader.IsDBNull(1)) raws.Add((reader.GetString(0), reader.GetString(1)));
-                // each row answered as it was saved, its own name untouched (a signed row's name is in what its
-                // signature covers). A row that doesn't read is no saved row: it is answered holding why, born under
-                // the key it was set under, never dropped, so whoever reads it (a setting) says so, loud; a row that
-                // reads to nothing is no row.
+                // each row answered under the key it is kept at: a name is what the row is called here, never what a
+                // signature covers, so the key is the name (a reader that binds a value to its place checks the two). A
+                // row that doesn't read is no saved row: it is answered holding why, never dropped, so whoever reads it
+                // (a setting) says so, loud; a row that reads to nothing is no row.
                 var list = _store.Empty;
                 foreach (var (key, raw) in raws)
                 {
                     var loaded = await _store.Hydrate<T>(raw);
-                    if (!loaded.Success) list.Add(loaded.Copy(key));
-                    else if (!loaded.Peek().IsNull) list.Add(loaded);
+                    if (!loaded.Success || !loaded.Peek().IsNull) list.Add(loaded.Copy(key));
                 }
                 return _store.Context.Ok<global::app.type.item.list.@this>(list);
             });
