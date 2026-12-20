@@ -45,6 +45,11 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
         global::app.data.@this data, global::app.actor.context.@this context, global::app.View view,
         System.Text.Encoding? encoding = null, System.Threading.CancellationToken ct = default)
     {
+        // the value written is settled first, as text's is: one its signature's check refuses is the write's answer, and
+        // nothing is written; a result that had failed before is written as it is
+        var failed = !data.Success;
+        await data.Settle();
+        if (!failed && !data.Success) return context.Error(data.Error!);
         try
         {
             var setting = await context.Setting.Get<setting.@this>();

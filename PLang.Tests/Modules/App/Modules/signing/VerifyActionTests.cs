@@ -506,10 +506,10 @@ public class VerifyActionTests
         await (await VerifyHelper(signed, contracts: new List<string> { "C0" })).IsSuccess();
     }
 
-    // Expires is what the signer signed, never capped; for one that arrived from another actor whose signer named none,
-    // the signing setting's window after Created, once the arrival is checked.
+    // Expires is what the signer signed, never capped, and nothing else: one that arrived from another actor whose signer
+    // named none has none, and the arrival's window is what ends it (expired past the window after Created).
     [Test]
-    public async Task Expires_IsTheSignersOwn_ElseTheWindowOnceArrived()
+    public async Task Expires_IsTheSignersOwn_TheWindowEndsAnArrivalWhoseSignerNamedNone()
     {
         var signedLong = await SignHelper("test", expires: TimeSpan.FromHours(1));
         var liveLong = Live(signedLong, window: TimeSpan.FromMinutes(5));
@@ -518,7 +518,13 @@ public class VerifyActionTests
 
         var unbounded = Live(await SignHelper("test"), window: TimeSpan.FromMinutes(5));
         await (await VerifyHelper(unbounded)).IsSuccess();
-        await Assert.That(Layer(unbounded).Expires!.Value).IsEqualTo(Layer(unbounded).Created.Value + TimeSpan.FromMinutes(5));
+        var layer = Layer(unbounded);
+        await Assert.That(layer.Expires).IsNull();
+        var datetime = _app.type.list[typeof(global::app.type.item.datetime.@this)];
+        await Ctx.Variable.Set("NowUtc", new global::app.type.item.datetime.@this(layer.Created.Value + TimeSpan.FromMinutes(4), datetime));
+        await Assert.That((await layer.Expired(Ctx)).Value).IsFalse();
+        await Ctx.Variable.Set("NowUtc", new global::app.type.item.datetime.@this(layer.Created.Value + TimeSpan.FromMinutes(6), datetime));
+        await Assert.That((await layer.Expired(Ctx)).Value).IsTrue();
 
         await Assert.That(Layer(await SignHelper("test")).Expires).IsNull();
     }

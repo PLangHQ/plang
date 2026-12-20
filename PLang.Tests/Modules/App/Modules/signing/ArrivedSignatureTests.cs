@@ -199,6 +199,24 @@ public class ArrivedSignatureTests
         await Assert.That(arrived.Error!.Key).IsEqualTo("DataHashMismatch");
     }
 
+    // a value changed after signing, written out as content, is refused where it is written: the write answers the
+    // refusal and writes nothing
+    [Test]
+    [Arguments("text/plain")]
+    [Arguments("application/json")]
+    public async Task ATamperedArrival_WrittenAsContent_AnswersTheRefusal_AndWritesNothing(string mime)
+    {
+        var arrived = await Plang.Decode(await Tampered(), Ctx, global::app.View.Out);
+        await arrived.IsSuccess();
+        using var written = new System.IO.MemoryStream();
+
+        var encoded = await _app.type.list.Mime(mime).Encode(written, arrived, Ctx);
+
+        await encoded.IsFailure();
+        await Assert.That(encoded.Error!.Key).IsEqualTo("DataHashMismatch");
+        await Assert.That(written.Length).IsEqualTo(0L);
+    }
+
     // a read hands the Data it read on as it is: the signed Data is the one its layer holds, never a copy of it
     [Test]
     public async Task AnArrivedValue_IsTheDataItsLayerHolds()
@@ -316,6 +334,34 @@ public class ArrivedSignatureTests
 
         await Assert.That((await Ctx.Variable.Get("items")).Signature).IsNull();
         await Assert.That((await Program("signing", "verify", ("Data", "%items%"))).Error?.Key).IsEqualTo("NoSignature");
+    }
+
+    // signing owns what it signs: a change to the value it was signed from never reaches the signed one, which stays
+    // signed and verifies
+    [Test, Skip("immutable values: a value signed from another is its own (157)")]
+    public async Task AChangeToTheValueSignedFrom_LeavesTheSignedOne()
+    {
+        await Ctx.Variable.Set("x", new Dictionary<string, object?> { ["total"] = 5L });
+        await Ctx.Variable.Set("sx", await Program("signing", "sign", ("Data", "%x%")));
+
+        await (await Step("variable.set(Name=%x.total%, Value=9)")).IsSuccess();
+
+        await Assert.That((await (await Read("sx.total")).Value())?.ToString()).IsEqualTo("5");
+        await Assert.That((await Ctx.Variable.Get("sx")).Signature).IsNotNull();
+        await (await Program("signing", "verify", ("Data", "%sx%"))).IsSuccess();
+    }
+
+    [Test, Skip("immutable values: a value signed from another is its own (157)")]
+    public async Task AnAddToTheListSignedFrom_LeavesTheSignedOne()
+    {
+        await Ctx.Variable.Set("x", new List<object?> { 1L, 2L });
+        await Ctx.Variable.Set("sx", await Program("signing", "sign", ("Data", "%x%")));
+
+        await (await Step("list.add(ListName=%x%, Value=3)")).IsSuccess();
+
+        await Assert.That((await (await Read("sx")).Value())?.ToString()).DoesNotContain("3");
+        await Assert.That((await Ctx.Variable.Get("sx")).Signature).IsNotNull();
+        await (await Program("signing", "verify", ("Data", "%sx%"))).IsSuccess();
     }
 
     [Test]

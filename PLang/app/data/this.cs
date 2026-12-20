@@ -142,11 +142,13 @@ public partial class @this
     /// the one place a value door is opened, since a template renders by opening the values it names. A name it
     /// can't read fails the render, and that failure is the answer.</item>
     /// <item>A signed Data answers itself: it holds what was signed, as its view took it, and reading it again would make
-    /// it something the signature doesn't cover.</item>
+    /// it something the signature doesn't cover. One whose signature arrived is checked first, loading nothing: refused,
+    /// it answers its failure and holds nothing.</item>
     /// <item>A failure, and any other Data, answers itself.</item>
     /// </list></summary>
     public virtual async System.Threading.Tasks.ValueTask<@this> Settle()
     {
+        await Check();
         if (!HasVariable || Error != null || Signature != null) return this;
         @this answer;
         if (!IsVariable) answer = await Rendered();
@@ -154,6 +156,16 @@ public partial class @this
         else answer = await Missed();
         answer.Take(this);
         return answer;
+    }
+
+    // A signature this Data holds is checked before its value is taken out, opened or handed on: one that arrived is
+    // checked on the Data as it arrived, once, and its time at every ask. Refused, what arrived goes onto the error as its
+    // evidence, and this Data holds nothing from then on. Nothing is loaded: the check reads only what the hash covers.
+    private async ValueTask Check()
+    {
+        if (Signature is not { } signature || await signature.Check(this) is not { } refused) return;
+        Fail(refused);
+        _item = Empty;
     }
 
     // This value rendered: what its door answers, held under this name. A render that fails answers null, failed with
@@ -369,13 +381,7 @@ public partial class @this
     /// </summary>
     public virtual async ValueTask<global::app.type.item.@this> Value()
     {
-        // A signature that arrived is checked at the first open, on the Data as it arrived: refused, what arrived goes onto
-        // the error as its evidence, and this Data holds nothing from then on
-        if (Signature is { } signature && await signature.Check(this) is { } refused)
-        {
-            Fail(refused);
-            _item = Empty;
-        }
+        await Check();
         if (!Success) return Empty;
         // No catch here — a load/parse/render failure propagates LOUD (stack
         // intact, exception never lost). The seams that own a consumed error
