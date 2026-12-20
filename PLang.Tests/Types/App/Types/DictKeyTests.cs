@@ -46,12 +46,15 @@ public class DictKeyTests : System.IAsyncDisposable
         await Assert.That(keys!.Items(Context).Select(k => k.Peek().ToString()).ToList()).IsEquivalentTo(new[] { "name", "age" });
     }
 
-    [Test] public async Task Key_HoldsItsDict_AKeySetLaterIsInIt()
+    [Test] public async Task Key_IsOfItsDict_AKeySetLaterIsTheNewDicts()
     {
         var person = await Person();
         var key = person.Key(Context);
-        person = person.Set(new global::app.data.@this("city", "London", context: Context));
+        var moved = person.Set(new global::app.data.@this("city", "London", context: Context));
+        // a dict never changes: the key made of it holds its keys; the dict the set answers has the new one
         await Assert.That(key.list(Context).Items(Context).Select(k => k.Peek().ToString()).ToList())
+            .IsEquivalentTo(new[] { "name", "age" });
+        await Assert.That(moved.Key(Context).list(Context).Items(Context).Select(k => k.Peek().ToString()).ToList())
             .IsEquivalentTo(new[] { "name", "age", "city" });
     }
 

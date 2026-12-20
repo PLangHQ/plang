@@ -38,26 +38,23 @@ public class RowModelTests : System.IAsyncDisposable
     }
 
     [Test]
-    public async Task AddList_ReferenceSemantics_SharedInstanceBothWays()
+    public async Task AddList_JoinsItsRows_NeitherSeesTheOthersLaterChange()
     {
-        // Collections are reference semantics: `add %b% to %a%` stores %b%'s
-        // list INSTANCE (a new entry Data pointing at it, nothing copied) —
-        // an in-place mutation of either side is visible through both names,
-        // exactly like List<T> in C#. The [1,2,3] rule.
+        // `add %b% to %a%` joins b's rows into a (the same element values, nothing copied); a list never changes, so a
+        // change to either answers a new list and the other is as it was.
         var b = Of(50, 60);
         var a = Of(10, 20);
-        a = a.Add(b);                               // extend: a chunk reading the shared b instance itself
+        a = a.Add(b);
 
         await Assert.That(a.Count).IsEqualTo(4);
 
-        // write-through: set the leaf inside the shared row → visible via b too.
         a = a.SetAt(2, D(99L));
         await Assert.That((await a.At(2, app.actor.list.User.Context)!.Value())?.ToString()).IsEqualTo("99");
-        await Assert.That((await b.At(0, app.actor.list.User.Context)!.Value())?.ToString()).IsEqualTo("99");
+        await Assert.That((await b.At(0, app.actor.list.User.Context)!.Value())?.ToString()).IsEqualTo("50");
 
-        // read-view: mutate b → a flattens through the shared row and tracks it.
         b = b.Add(D(70L));
-        await Assert.That(a.Count).IsEqualTo(5);
+        await Assert.That(a.Count).IsEqualTo(4);
+        await Assert.That(b.Count).IsEqualTo(3);
     }
 
     [Test]
