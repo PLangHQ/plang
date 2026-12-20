@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "a15f3e82c: no refusal after a write found; dropped 3,000 pin rests on a false premise (bench has no cache path); flake is not a shared store (static, unverified)" }
