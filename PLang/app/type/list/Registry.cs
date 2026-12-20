@@ -58,9 +58,10 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
         foreach (var type in Types) yield return Element(type, context);
     }
 
-    /// <summary>The type at <paramref name="index"/> as the list shows it: a layer in the place of the type it lies over.</summary>
+    /// <summary>The type at <paramref name="index"/> as the list shows it: a layer in the place of the type it lies over.
+    /// The row at the position, resolved as <see cref="Types"/> resolves it: O(log n), as a positional read.</summary>
     internal override global::app.data.@this? At(int index, global::app.actor.context.@this context)
-        => Shown(index, context);
+        => Stored(index) is global::app.type.@this type ? Element(Layered ? Named(type.Name) ?? type : type, context) : null;
 
     // The rows, each through the name it goes by here.
     private IEnumerable<global::app.type.@this> Resolved()

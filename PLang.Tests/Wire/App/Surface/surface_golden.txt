@@ -2008,7 +2008,6 @@ class app.type.item.list.this : app.type.item.this, app.type.item.ICreate<app.ty
   static Create(System.Object value, app.type.this type, app.data.this data) : app.type.item.list.this
   virtual All(app.actor.context.this context, app.type.item.dict.this setting = …) : System.Threading.Tasks.ValueTask<app.type.item.list.this> [LlmBuilder]
   virtual Items(app.actor.context.this context) : System.Collections.Generic.IEnumerable<app.data.this>
-  virtual Remove(System.Object value, app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
 
 class app.type.item.list.this<T> : app.type.item.list.this, app.type.item.ICreate<app.type.item.list.this<T>>
   Contains(T value, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.type.item.bool.this>

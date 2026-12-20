@@ -10,5 +10,7 @@ internal sealed class @this(global::app.module.@this registry, global::app.type.
         foreach (var module in registry.Modules) yield return Element(module, context);
     }
 
-    internal override global::app.data.@this? At(int index, global::app.actor.context.@this context) => Shown(index, context);
+    // the row at the position, resolved as the registry resolves it: O(log n), as a positional read
+    internal override global::app.data.@this? At(int index, global::app.actor.context.@this context)
+        => Stored(index) is global::app.module.@this module ? Element(registry.Named(module.Name) ?? module, context) : null;
 }

@@ -21,7 +21,8 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         // An authored list (ctx carries "plang") is born a template and re-resolves its `%ref%` string
         // leaves on read — list.@this.Value → Resolve. A runtime-ingest read (ctx.Template null) stays literal.
         var type = ctx.Context.App.type.list[typeof(global::app.type.item.list.@this)].Kinded(null, ctx.Template);
-        var rows = new System.Collections.Generic.List<object?>();
+        // the rows filled once, in place: the list takes them as they stand, no second copy
+        var rows = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();
         // The element type rides as this list's kind (list<action> = {list, kind:action}). A bare element
         // reads ITSELF through the element type's reader — its own (a .pr's action → its params), else as
         // a record its Create makes (a list of messages holds messages). An element the list wrote as its
@@ -35,7 +36,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         if (reader.Peek() != global::app.type.format.TokenKind.Array)
         {
             rows.Add(elementReader is null ? parser.Entry(ref reader, ctx) : elementReader.Read(ref reader, null, ctx));
-            return new global::app.type.item.list.@this(rows, type);
+            return new global::app.type.item.list.@this(rows.ToImmutable(), type);
         }
         reader.BeginArray();
         while (reader.NextElement())
@@ -46,7 +47,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
             else rows.Add(Element(reader.RawValue(), elementReader, parser, ctx));
         }
         reader.EndArray();
-        return new global::app.type.item.list.@this(rows, type);
+        return new global::app.type.item.list.@this(rows.ToImmutable(), type);
     }
 
     // An object element: the Data row the list wrote, else a bare element its type reads over its bytes.

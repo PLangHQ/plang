@@ -24,10 +24,10 @@ public class Plng006DroppedChangeTests
                 public void Clear() { }
                 public void Inside() { Add(1); this.Add(2); }
             }
-            public class @this<T> : @this { }
+            public class @this<T> : @this { public void Typed() { Add(3); } }
         }
         namespace app.type.item.dict { public sealed class @this { public @this Set(string k, object v) => this; } }
-        namespace app.goal.list { public sealed class @this : app.type.item.list.@this<int> { } }
+        namespace app.goal.list { public sealed class @this : app.type.item.list.@this<int> { public void Mine() { Add(4); this.Reverse(); } } }
         """;
 
     private static System.Collections.Immutable.ImmutableArray<Diagnostic> Run(string body)
@@ -105,10 +105,15 @@ public class Plng006DroppedChangeTests
         await Assert.That(Found(diags)).IsEqualTo(0);
     }
 
-    [Test] public async Task DoesNotFire_OnACallAListMakesOnItself()
+    // A value's own code runs for every value: a change it makes on itself and drops (`Add(1);`, `this.Add(2);`, in the
+    // list and in list<T>) went nowhere. A structure's own class (goal.list) changes itself where it stands.
+    [Test] public async Task Fires_OnAChangeAValueMakesOnItself_NeverOnAStructuresOwn()
     {
         var diags = Run("");
+        var inStubs = diags.Where(d => d.Id == "PLNG006" && d.Location.GetLineSpan().Path == "/src/Stubs.cs")
+            .Select(d => d.Location.GetLineSpan().StartLinePosition.Line).ToList();
 
-        await Assert.That(diags.Count(d => d.Id == "PLNG006")).IsEqualTo(0);
+        await Assert.That(inStubs.Count).IsEqualTo(3).Because("Inside's two calls and Typed's one; Mine's are the structure's");
+        await Assert.That(inStubs.Distinct().Count()).IsEqualTo(2).Because("Inside's line and Typed's line, never Mine's");
     }
 }

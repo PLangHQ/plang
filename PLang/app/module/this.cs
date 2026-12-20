@@ -231,7 +231,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             if (!ReferenceEquals(_named.GetValueOrDefault(module.Name), module)) return context.Ok<global::app.type.item.@bool.@this>(false);
             _named = _named.Remove(module.Name);
         }
-        if (module._isRow) await list.Remove(module, context);
+        // the module's row, found by value (no position: -1); the layer is a structure, changed where it stands
+        if (module._isRow) await Root._modules!.Remove(new global::app.data.@this("", module, context: context), -1, context);
         System.Threading.Interlocked.Decrement(ref _own);
         module.Clear();
         return context.Ok<global::app.type.item.@bool.@this>(true);
