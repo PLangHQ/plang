@@ -34,7 +34,12 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// <summary>Whether this setting is on — every setting node answers it, so any switch reads the same way
     /// (<c>%!signing.verify.setting.freshness.check.enabled%</c>) and can grow members without a rename. A node read
     /// as a bool is this; a bool written onto a node is this.</summary>
-    [Out, Store] public global::app.type.item.@bool.@this Enabled { get; set; } = true;
+    [Out, Store] public global::app.type.item.@bool.@this Enabled { get => Readable._enabled; set => _enabled = value; }
+    private global::app.type.item.@bool.@this _enabled = true;
+
+    /// <summary>This setting as it is read — what whether it is on and its rows answer from: itself. One whose saved
+    /// row was refused answers why instead (<see cref="refused"/>).</summary>
+    internal virtual @this Readable => this;
 
     /// <summary>Whether this setting is off — what <see cref="Enabled"/> is not.</summary>
     public global::app.type.item.@bool.@this Disabled => !Enabled.Value;
@@ -386,8 +391,9 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// decider prompt reads from what <c>step.Setting</c> holds — the value holds what it offers. Takes the asker's context, so the value need store none.</summary>
     public global::app.type.property.list.@this Rows(global::app.actor.context.@this context)
     {
+        var setting = Readable;
         var rows = new global::app.type.property.list.@this();
-        foreach (var option in Options)
+        foreach (var option in setting.Options)
         {
             var reflected = new global::app.type.property.@this(option, context.App.type.list);
             rows.Add(new global::app.type.property.@this
@@ -396,7 +402,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
                 Type = reflected.Type,
                 Nullable = reflected.Nullable,
                 Default = !option.IsDefined(typeof(global::app.SensitiveAttribute), inherit: true)
-                          && option.GetValue(this) is global::app.type.item.@this { IsNull: false } value ? value : null,
+                          && option.GetValue(setting) is global::app.type.item.@this { IsNull: false } value ? value : null,
             });
         }
         return rows;

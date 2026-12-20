@@ -29,8 +29,8 @@ internal sealed class refused : @this
         return null;
     }
 
-    /// <summary>Whether it is on is a read: why it was refused.</summary>
-    public override bool IsTruthy() => throw new global::app.error.AppException(Why);
+    /// <summary>Read — whether it is on, its rows — it answers why it was refused.</summary>
+    internal override @this Readable => throw new global::app.error.AppException(Why);
 
     /// <summary>Every option, its path and its rows are reads: why it was refused.</summary>
     public override System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
