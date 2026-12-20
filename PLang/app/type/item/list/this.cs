@@ -68,15 +68,16 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         return made;
     }
 
-    // The index `edit` must follow on `held`: the one kept for its rows, else made when the edit takes out or puts in a
-    // row with a key; null when the list keeps none and the edit touches no key. O(rows it touches); a first make, O(n).
-    private Keys? Keyed(Held held, Edit edit)
+    // The index `edit` touches on `held`, which it then follows: the one kept for its rows, else made when the edit takes
+    // out or puts in a row with a key; null when the list keeps none and the edit touches no key. O(rows it touches); a
+    // first make, O(n).
+    private Keys? Touched(Held held, Edit edit)
     {
         if (System.Threading.Volatile.Read(ref _keys) is { } index && ReferenceEquals(index.Of, held.Items)) return index;
         for (var i = edit.At; i < edit.At + edit.Out; i++)
             if (Key(held.Items[i]) != null) return Keyed(held);
-        foreach (var row in edit.In)
-            if (Key(row) != null) return Keyed(held);
+        for (var i = 0; i < edit.Count; i++)
+            if (Key(edit[i]) != null) return Keyed(held);
         return null;
     }
 
@@ -197,7 +198,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         {
             var held = System.Threading.Volatile.Read(ref _held);
             if (edit(held) is not { } asked) return this;
-            var index = Keyed(held, asked);
+            var index = Touched(held, asked);
             var change = Fit(asked, index);
             var next = held.Apply(change);
             index = index?.Follow(change, next.Items);
@@ -397,7 +398,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     internal @this Insert(int index, Data item)
     {
         Admit(item);
-        return Change(held => held.Inserted(index, System.Collections.Immutable.ImmutableList.Create<object?>(item)));
+        return Change(held => held.Inserted(index, item));
     }
 
     // This list's elements, a row each, as a chunk over it is laid out when an edit reaches inside it. O(its count).
@@ -496,7 +497,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         Admit(slot);
         return Change(held => !held.Locate(index, out int row, out int offset, out @this? inner)
             ? index == held.Count ? new Edit(held.Items.Count, slot) : null
-            : inner == null ? new Edit(row, 1, System.Collections.Immutable.ImmutableList.Create(slot))
+            : inner == null ? new Edit(row, slot, 1)
             : new Edit(row, 1, inner.Laid.SetItem(offset, slot)));
     }
 

@@ -47,20 +47,23 @@ public partial class @this
             var end = edit.At + edit.Out;
             for (var i = edit.At; i < end; i++)
                 if (_list.Key(Of[i]) is { } key) at.Remove(key);
-            var by = edit.In.Count - edit.Out;
+            var by = edit.Count - edit.Out;
             if (by != 0 && end < Of.Count)
                 foreach (var (key, row) in _at)
                     if (row >= end) at[key] = row + by;
-            for (var i = 0; i < edit.In.Count; i++) Hold(at, edit.In[i], edit.At + i);
+            for (var i = 0; i < edit.Count; i++) Hold(at, edit[i], edit.At + i);
             return new(_list, rows, at.ToImmutable());
         }
 
-        // `row`, at `place`, held under its key — refused when another row holds the key
+        // `row`, at `place`, held under its key. A key another row holds is the step's mistake (a list.add or list.set
+        // of a second row under it), answered as KeyHeld, naming the key and its row; an edit has no answer of its own to
+        // carry it, so it travels as the AppException the action answers whole.
         private void Hold(ImmutableDictionary<object, int>.Builder at, object? row, int place)
         {
             if (_list.Key(row) is not { } key) return;
-            if (at.ContainsKey(key))
-                throw new System.InvalidOperationException($"a list holds one row under a key: '{key}' is held already");
+            if (at.TryGetValue(key, out var holder))
+                throw new global::app.error.AppException(new global::app.error.@this(
+                    $"a list holds one row under a key: '{key}' is held by row {holder}", "KeyHeld", 400));
             at[key] = place;
         }
     }

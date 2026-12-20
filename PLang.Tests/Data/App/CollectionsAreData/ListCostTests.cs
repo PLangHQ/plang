@@ -27,10 +27,11 @@ public class ListCostTests
         Bytes();
         var bytes = Bytes();
 
-        // 8.2 MB measured: a log n path of the rows an add, about 820 bytes. A full copy of the rows an add (8 bytes a
-        // slot) is 400 MB for 10,000.
+        // 8.41 MB measured: the rows' own log n path an add (6.65 MB of it), the new list, its rows and the change's
+        // closure. An add that makes anything more for one row (a list of it, an edit's own record, a closure over the
+        // edit) measured 9.29 MB; the bound sits between. A full copy of the rows an add (8 bytes a slot) is 400 MB.
         await Assert.That(bytes).IsGreaterThan(0L).Because("each new list counts and reads back what was added");
-        await Assert.That(bytes).IsLessThan(60_000_000L).Because("an add copies a log n path of the rows, never all of them");
+        await Assert.That(bytes).IsLessThan(8_850_000L).Because("an add makes the rows' log n path and the new list, nothing more for its one row");
     }
 
     [Test]

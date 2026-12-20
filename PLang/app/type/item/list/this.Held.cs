@@ -4,13 +4,58 @@ namespace app.type.item.list;
 
 public partial class @this
 {
-    /// <summary>A change to a list's rows: the <paramref name="Out"/> rows from row <paramref name="At"/> taken out and
-    /// <paramref name="In"/> put in their place. Every change a list makes is one (an append takes none out; a remove puts
-    /// none in; a chunk laid out takes its one row out and puts its elements in).</summary>
-    private protected sealed record Edit(int At, int Out, ImmutableList<object?> In)
+    /// <summary>A change to a list's rows: the <see cref="Out"/> rows from row <see cref="At"/> taken out and the rows it
+    /// puts in set in their place. Every change a list makes is one (an append takes none out; a remove puts none in; a
+    /// chunk laid out takes its one row out and puts its elements in). One row put in is held as itself, so an add makes
+    /// nothing but the rows' own path.</summary>
+    private protected readonly struct Edit
     {
-        /// <summary><paramref name="row"/> put in at row <paramref name="at"/>.</summary>
-        public Edit(int at, object? row) : this(at, 0, ImmutableList.Create(row)) { }
+        /// <summary>The first row it takes out, or where it puts its rows in.</summary>
+        public int At { get; }
+
+        /// <summary>How many rows it takes out.</summary>
+        public int Out { get; }
+
+        // the one row it puts in, when it puts one in; else _rows
+        private readonly object? _row;
+        private readonly ImmutableList<object?>? _rows;
+
+        /// <summary><paramref name="row"/> put in at row <paramref name="at"/>, in place of the <paramref name="out"/> rows
+        /// there (none, or the one it replaces).</summary>
+        public Edit(int at, object? row, int @out = 0)
+        {
+            At = at;
+            Out = @out;
+            _row = row;
+            _rows = null;
+        }
+
+        /// <summary><paramref name="rows"/> put in at row <paramref name="at"/>, in place of the <paramref name="out"/>
+        /// rows there.</summary>
+        public Edit(int at, int @out, ImmutableList<object?> rows)
+        {
+            At = at;
+            Out = @out;
+            _row = null;
+            _rows = rows;
+        }
+
+        /// <summary>How many rows it puts in.</summary>
+        public int Count => _rows?.Count ?? 1;
+
+        /// <summary>The <paramref name="i"/>th row it puts in.</summary>
+        public object? this[int i] => _rows is null ? _row : _rows[i];
+
+        /// <summary><paramref name="items"/> with this edit made. O(log n) plus the rows put in.</summary>
+        public ImmutableList<object?> Of(ImmutableList<object?> items) => (_rows, Out) switch
+        {
+            (null, 0) => At == items.Count ? items.Add(_row) : items.Insert(At, _row),
+            (null, 1) => items.SetItem(At, _row),
+            (null, _) => items.RemoveRange(At, Out).Insert(At, _row),
+            ({ } rows, 0) => items.InsertRange(At, rows),
+            ({ } rows, _) when rows.IsEmpty => Out == 1 ? items.RemoveAt(At) : items.RemoveRange(At, Out),
+            ({ } rows, _) => items.RemoveRange(At, Out).InsertRange(At, rows),
+        };
     }
 
     /// <summary>A list's rows with what is known of them from their birth. A row is one element, or a chunk over a
@@ -88,23 +133,37 @@ public partial class @this
             return inner == null ? new(at, 0, rows) : new(at, 1, inner.Laid.InsertRange(offset, rows));
         }
 
+        /// <summary>The edit putting one <paramref name="row"/> in at the element <paramref name="index"/>, as
+        /// <see cref="Inserted(int, ImmutableList{object?})"/> does rows, held as itself.</summary>
+        public Edit Inserted(int index, object? row)
+        {
+            if (!Locate(System.Math.Max(index, 0), out int at, out int offset, out @this? inner)) return new(Items.Count, row);
+            return inner == null ? new(at, row) : new(at, 1, inner.Laid.Insert(offset, row));
+        }
+
         /// <summary>The rows <paramref name="edit"/> makes of these: the chunks it took out gone, those after it moved, a
         /// chunk it put in held where it stands. O(log n) plus what it puts in, plus the chunks moved, O(live chunks).</summary>
         public Held Apply(Edit edit)
         {
-            var items = (edit.Out == 0 ? Items : Items.RemoveRange(edit.At, edit.Out)).InsertRange(edit.At, edit.In);
-            var end = edit.At + edit.Out;
-            var by = edit.In.Count - edit.Out;
-            var live = _live.IsEmpty ? _live : _live.RemoveAll(chunk => chunk.Row >= edit.At && chunk.Row < end);
-            if (by != 0 && !live.IsEmpty) live = live.ConvertAll(chunk => chunk.Row >= end ? (chunk.Row + by, chunk.List) : chunk);
+            var items = edit.Of(Items);
+            var live = _live.IsEmpty ? _live : Left(edit.At, edit.Out, edit.Count - edit.Out);
             var joined = false;
-            for (var i = 0; i < edit.In.Count; i++)
+            for (var i = 0; i < edit.Count; i++)
             {
-                if (edit.In[i] is not Chunk { List: var list }) continue;
+                if (edit[i] is not Chunk { List: var list }) continue;
                 live = live.Add((edit.At + i, list));
                 joined = true;
             }
             return new(items, joined ? live.Sort((a, b) => a.Row.CompareTo(b.Row)) : live);
+        }
+
+        // The chunks an edit leaves: those in the `out` rows from row `at` gone, those after them moved `by` rows. Asked
+        // only of rows holding chunks, so an edit to rows holding none makes nothing for them. O(live chunks).
+        private ImmutableList<(int Row, @this List)> Left(int at, int @out, int by)
+        {
+            var end = at + @out;
+            var live = _live.RemoveAll(chunk => chunk.Row >= at && chunk.Row < end);
+            return by == 0 || live.IsEmpty ? live : live.ConvertAll(chunk => chunk.Row >= end ? (chunk.Row + by, chunk.List) : chunk);
         }
     }
 }

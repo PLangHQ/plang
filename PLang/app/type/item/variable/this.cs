@@ -169,7 +169,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             var newer = false;
             var answer = await data.Use<TAs>(async value =>
             {
-                var changed = await then(value);
+                // a change the value refuses where it has no answer to carry it (a second row under a key) is the answer
+                global::app.data.@this changed;
+                try { changed = await then(value); }
+                catch (global::app.error.AppException refused) { return context.Error(refused.Error); }
                 if (!changed.Success || changed.Exits) return changed;
                 // the change answers the new value (a program's structure answers itself, changed in place: the Data
                 // holding it changed), and the variable is written to hold it
