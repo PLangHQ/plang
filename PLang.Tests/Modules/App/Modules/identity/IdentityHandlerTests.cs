@@ -202,7 +202,7 @@ public class IdentityHandlerTests
     {
         var h1 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"dup", Default = (global::app.type.item.@bool.@this)false };
         await h1.Attach(null, Ctx);
-        await h1.Start();
+        await Succeeded(await h1.Start());
 
         var h2 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"dup", Default = (global::app.type.item.@bool.@this)false };
         await h2.Attach(null, Ctx);
@@ -214,14 +214,18 @@ public class IdentityHandlerTests
     [Test]
     public async Task Create_DuplicateArchivedName_ReturnsError()
     {
-        // Create and archive
+        // Create and archive — after another, since an app's first identity is its default, which can't be archived
+        var first = new Create(Ctx) { Name = (global::app.type.item.text.@this)"main", Default = (global::app.type.item.@bool.@this)false };
+        await first.Attach(null, Ctx);
+        await Succeeded(await first.Start());
+
         var h1 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"archived", Default = (global::app.type.item.@bool.@this)false };
         await h1.Attach(null, Ctx);
-        await h1.Start();
+        await Succeeded(await h1.Start());
 
         var archiveH = new Archive(Ctx) { Name = (global::app.type.item.text.@this)"archived" };
         await archiveH.Attach(null, Ctx);
-        await archiveH.Start();
+        await Succeeded(await archiveH.Start());
 
         // Try to create with same name — should fail
         var h2 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"archived", Default = (global::app.type.item.@bool.@this)false };
