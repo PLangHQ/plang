@@ -3653,8 +3653,6 @@ type app.type.item.setting.action
 
 type app.type.item.setting.module
 
-type app.type.item.setting.refused
-
 type app.type.item.size.setting
 
 type app.type.node.root

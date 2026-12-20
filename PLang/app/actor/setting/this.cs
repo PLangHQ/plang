@@ -26,7 +26,7 @@ public sealed class @this : IDisposable
     private global::app.error.@this? _unread;                       // why the saved settings could not be read, when they couldn't
     // What this scope built, per settings class, with the version it was built at — read-only by contract (a caller
     // that changes a setting changes its Copy). Read from parallel branches, so concurrent.
-    private readonly ConcurrentDictionary<System.Type, (long Version, global::app.type.item.@this Built)> _built = new();
+    private readonly ConcurrentDictionary<System.Type, (long Version, global::app.type.item.setting.@this Built)> _built = new();
     // The settings' version — held by the root of every chain (the system's): any write anywhere moves it, so a
     // built setting knows it is stale whichever scope was written.
     private long _version;
@@ -389,12 +389,11 @@ public sealed class @this : IDisposable
     /// </summary>
     public async ValueTask<T> Get<T>() where T : global::app.type.item.setting.@this
     {
-        // a setting whose saved row was refused is read by no one: C# reads it loud, as plang does
-        return await Setting(typeof(T)) switch
-        {
-            global::app.type.item.setting.refused.@this refused => throw new global::app.error.AppException(refused.Why),
-            var setting => (T)setting,
-        };
+        // opened as a setting, as a typed slot opens it: one whose saved row was refused answers why — C# reads it loud,
+        // as plang does
+        var setting = await Setting(typeof(T));
+        var opened = new data.@this(setting.Path, context: _context);
+        return setting.Opened(opened) is T open ? open : throw new global::app.error.AppException(opened.Error!);
     }
 
     /// <summary>The settings <paramref name="host"/> names with <c>ISetting&lt;T&gt;</c> — <c>%!app.goal.list.setting%</c>,
@@ -426,7 +425,7 @@ public sealed class @this : IDisposable
 
     // The setting of the class, made once per version: after the rows are read, a read is a lookup until a setting is
     // written somewhere (its address is looked up only then). A refused saved row makes it the refused setting.
-    private async ValueTask<global::app.type.item.@this> Setting(System.Type @class)
+    private async ValueTask<global::app.type.item.setting.@this> Setting(System.Type @class)
     {
         // the rows first: a build is kept at the version after they are read
         for (@this? s = this; s != null; s = s._parent) await s.Items();
@@ -436,8 +435,7 @@ public sealed class @this : IDisposable
         var setting = await Build(address);
         // an own row signed by a key that is not the app's (a store shipped with a cloned app) is refused, loud — as an
         // unsigned one is
-        if (Own(address) && (await Saved(address))?.Signature is { } signature
-            && setting is global::app.type.item.setting.@this own && !await own.IsOwn(signature, _context))
+        if (Own(address) && (await Saved(address))?.Signature is { } signature && !await setting.IsOwn(signature, _context))
             throw new global::app.error.AppException(new global::app.error.@this(
                 $"setting '{address}' is the actor's own and its stored row is signed by a key that is not this app's identity — it was not written by this app, and is not read",
                 "SettingForeign", 403));
@@ -448,13 +446,12 @@ public sealed class @this : IDisposable
     // The setting at path as this scope sees it: the class's defaults ← the saved row ← this run's values. A saved row
     // that could NOT be read (it doesn't verify, an older shape) is never read: the answer is the refused setting, its
     // defaults and why — every read of it answers why, a write saves a new row in the refused one's place.
-    private async ValueTask<global::app.type.item.@this> Build(string path)
+    private async ValueTask<global::app.type.item.setting.@this> Build(string path)
     {
         var instance = Default(path) ?? throw new KeyNotFoundException($"'{path}' names no setting class.");
         var saved = await Saved(path);
         if (saved is { Success: false, Error: { } unreadable })
-            return new global::app.type.item.setting.refused.@this(unreadable, instance,
-                _context.App.type.list[typeof(global::app.type.item.setting.refused.@this)]);
+            return new global::app.type.item.setting.refused(unreadable, instance);
         // the saved row's options, an owned setting copied — this run's values below never reach the row
         if (saved?.Peek() is global::app.type.item.setting.@this setting)
             foreach (var option in setting.Options)

@@ -45,11 +45,10 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// <summary>A setting is its own stored record read back into its class: a new one of the
     /// class the declaration names, each of its options taken from the record. A stored row of an older shape — not
     /// this class's record — is <c>SettingsUnreadable</c>: pre-1.0 there is no reader for it, so the settings refuse
-    /// the row (<see cref="refused.@this"/>). A refused setting opened as a setting answers why it was refused.</summary>
+    /// the row (<see cref="refused"/>). A setting is itself, opened as it says (<see cref="Opened"/>).</summary>
     public static @this? Create(object? raw, global::app.type.@this? type, global::app.data.@this data)
     {
-        if (raw is @this setting) return setting;
-        if (raw is refused.@this refusal) { data.Fail(refusal.Why); return null; }
+        if (raw is @this setting) return setting.Opened(data);
         if (raw is global::app.type.item.dict.@this record
             && type?.ClrType is { IsAbstract: false } clr && typeof(@this).IsAssignableFrom(clr)
             && clr != typeof(@this))
@@ -91,6 +90,10 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
 
     /// <summary>A structure — written through the reflection kind, its [Out] members.</summary>
     public override bool IsLeaf => false;
+
+    /// <summary>This setting opened as a setting by <paramref name="data"/>: itself. One whose saved row was refused
+    /// answers why instead (<see cref="refused"/>).</summary>
+    internal virtual @this? Opened(global::app.data.@this data) => this;
 
     /// <summary>One step down: an option of this class (<c>.os</c>), else what this setting answers next
     /// (<see cref="Next"/>).</summary>
