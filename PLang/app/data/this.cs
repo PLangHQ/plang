@@ -359,13 +359,16 @@ public partial class @this
     /// The type does everything (loads, parses, renders — it may answer as a
     /// DIFFERENT type: file → dict); Data keeps the answer only when the read
     /// succeeded and the type itself allows (<see cref="global::app.type.item.@this.Cacheable"/> —
-    /// parse kept, render never); that one assignment IS the narrow. A failure
-    /// keeps nothing: the value stays what it was, so its next use reads again, and the
-    /// failure is on <see cref="Error"/> until a read succeeds — never a throw into a courier.
+    /// parse kept, render never); that one assignment IS the narrow. A failed read
+    /// keeps nothing: the value stays what it was, and the failure stays on <see cref="Error"/>.
+    /// A Data that has failed gives nothing: its empty value (its app's null), nothing loaded —
+    /// what it holds is never used, and is never handed to a caller that does not ask
+    /// <see cref="Success"/>.
     /// <para><b>Await once</b> per call site — no store-and-await-twice.</para>
     /// </summary>
     public virtual async ValueTask<global::app.type.item.@this> Value()
     {
+        if (!Success) return Empty;
         // No catch here — a load/parse/render failure propagates LOUD (stack
         // intact, exception never lost). The seams that own a consumed error
         // channel catch narrowly: the typed ask (slot error surfaced by the

@@ -215,6 +215,42 @@ public class ArrivedSignatureTests
         await (await Program("signing", "verify", ("Data", "%signed%"))).IsSuccess();
     }
 
+    // a value whose read throws: what a failed Data holds is never read
+    private sealed class Unreadable : global::app.type.item.@this
+    {
+        public Unreadable(global::app.type.@this type) : base(type) { }
+
+        public override System.Threading.Tasks.ValueTask<global::app.type.item.@this> Value(global::app.data.@this data)
+            => throw new System.InvalidOperationException("a failed Data's value was read");
+    }
+
+    // a failed Data is signed as its failure, and what it holds is never read: signing it answers the signed failure
+    [Test]
+    public async Task AFailedDataWhoseValueThrows_IsSignedAsItsFailure_AndNothingIsRead()
+    {
+        var failed = new global::app.data.@this("order", new Unreadable(Ctx.App.type.list["item"]), context: Ctx);
+        failed.Fail(new global::app.error.@this("the order could not be read", "OrderUnread", 400));
+        await Ctx.Variable.Set("order", failed);
+        var got = await Ctx.Variable.Get("order");
+
+        var signed = await Program("signing", "sign", ("Data", "%order%"));
+
+        await Assert.That(signed.Error?.Key).IsEqualTo("OrderUnread");
+        await Assert.That(signed.Signature).IsNotNull();
+        await Assert.That(await signed.Value()).IsTypeOf<global::app.type.item.@null.@this>();
+    }
+
+    // a failed Data gives nothing: its value is its app's null, and what it holds is never read
+    [Test]
+    public async Task AFailedData_GivesItsEmptyValue_AndNeverReadsWhatItHolds()
+    {
+        var failed = new global::app.data.@this("order", new Unreadable(Ctx.App.type.list["item"]), context: Ctx);
+        failed.Fail(new global::app.error.@this("the order could not be read", "OrderUnread", 400));
+
+        await Assert.That(await failed.Value()).IsTypeOf<global::app.type.item.@null.@this>();
+        await Assert.That(failed.Peek()).IsTypeOf<Unreadable>();
+    }
+
     // the wire signs the write, not the Data it carries: a literal sent unread, then read, then sent again arrives good
     // both times, each send with its own nonce, and the variable holds no signature after either
     private async Task<global::app.data.@this> Sent(global::app.data.@this data)
