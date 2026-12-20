@@ -42,10 +42,6 @@ public class @this : global::app.type.item.setting.@this
         => base.Names(context).Concat(Actions(context).SelectMany(action => action.Property.Select(option => option.Name)))
             .Distinct(System.StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Whether <paramref name="key"/> is an option one of the module's actions takes.</summary>
-    internal override bool IsOption(string key, global::app.actor.context.@this context)
-        => Actions(context).Any(action => action.Property[key] != null);
-
     // The module's actions, as the asker's app has them; none when it has no such module.
     private IEnumerable<global::app.goal.step.action.@this> Actions(global::app.actor.context.@this context)
         => context.App.module.Named(Module) is { } catalog

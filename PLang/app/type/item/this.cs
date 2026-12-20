@@ -235,7 +235,7 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     {
         if (!string.Equals(key, "on", System.StringComparison.OrdinalIgnoreCase)) return null;
         var on = await parent.Context.Actor!.@event.On(this);
-        return parent.Context.App.type.list.Kind(on.GetType()).Data(parent.Name, on, parent, parent.Context);
+        return parent.Context.App.type.list.Kind(on.GetType()).Data(key, on, parent, parent.Context);
     }
 
 
