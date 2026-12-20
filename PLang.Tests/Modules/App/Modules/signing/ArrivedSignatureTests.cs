@@ -201,6 +201,20 @@ public class ArrivedSignatureTests
         await Assert.That(ReferenceEquals(arrived.Signature!.Data, arrived)).IsTrue();
     }
 
+    // a value signed while its content is still unread (json not yet parsed, as a step's literal is) verifies after it is
+    // read: what a signature covers is the value, never the form it was held in when it was signed
+    [Test]
+    public async Task AValueSignedUnread_VerifiesAfterItIsRead()
+    {
+        await (await (await Ctx.Action("variable.set(Name=%order%, Value={\"total\": 5})")).Start(Ctx)).IsSuccess();
+        var signed = await Program("signing", "sign", ("Data", "%order%"));
+        await signed.IsSuccess();
+        await Ctx.Variable.Set("signed", signed);
+
+        await Assert.That((await (await Read("signed.total")).Value())?.ToString()).IsEqualTo("5");
+        await (await Program("signing", "verify", ("Data", "%signed%"))).IsSuccess();
+    }
+
     // signing puts the signature on the Data it signs: the signed Data is the one its layer holds, as after a read
     [Test]
     public async Task ASignedValue_IsTheDataItsLayerHolds()
