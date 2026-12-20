@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "identity-immutable c87c1e4c1/b6fe214dc: flags gone, replace O(log n), 61 reds same names, mutations red; but a refused second key is still a plain InvalidOperationException (pinned as one) reachable from list.add/list.set steps, and the refusal is pinned by one test" }
