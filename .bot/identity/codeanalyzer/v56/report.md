@@ -1,0 +1,24 @@
+# codeanalyzer v56 — stage 10 K2, 4df7a915b (merged 5f20305cf): no hash covers the name (144)
+
+Verdict: **NEEDS WORK** (two findings, neither a hole). Sweep: Modules 1 red (standing baseline), rest green; `plang --test` 325/324/0/0/1 skipped; `PermissionRequestTests` 2/2 green. Bench not run (load 9–13).
+
+## Security — what stops a moved signed row (probes throwaway, reverted, tree clean)
+Signed and kept by key: **settings** (own = trusted, others signed but read as data), **permissions** (`Exact`/`Glob` tables), **snapshots** (files/db rows, `resume` never reads the name), the **setup step table** (`goal/setup`, unsigned metadata). Nothing else I found (`llm` cache rows are unsigned).
+- **Permissions: the key is not trusted.** `Counts` (`permission/code/Default.cs:57-66`) re-reads everything from the signed value: `given.Covers(place)`, `permission.Allows(identity, asked.Value)`, the giver by signature. A row moved to another key/verb answers the question its own contents answer. Held.
+- **Snapshots:** `resume` uses the signature and identity only. A moved file is the same signed state (needs filesystem write; no new capability).
+- **Own settings: moved row fails closed but not as claimed.** Probe, a signed llm row put at the identity key and the signed identity row put at llm's key (two directions): both threw a **raw `TargetException`** (`Object type …llm.setting.this does not match target type …identity.setting.this`) out of the settings' `Build` (`actor/setting/this.cs:428-430`: `option.SetValue(instance, option.GetValue(setting))` over the saved row's `Options` with the slot's instance). Nothing was accepted. But (1) the doc/test text says it "reads as the class it is (or not found there)"; what happens is an unhandled reflection exception on the app's first identity read (boot), not a `SettingMoved`-style answer; (2) it throws only because the two classes' own options differ — settings classes sharing a base (`item.setting.module.@this`, not sealed) with only base options would apply cleanly. The pin (`OwnSettingAddressTests`) checks the static address↔class table, never a moved row: **no test moves a row**. Pattern: *a reader never answers another type* / *one question, one answer, on the element*: the row's own type is the question; `Build` should ask the row (`saved.Type` is the class) and answer an Error, not rely on reflection tripping. (A `SettingMoved` check was ruled out; the Error can be the existing "unreadable row" held-with-why path.) Own settings today: one class (`identity`), so the exposure is the boot read.
+- No other signed table is read by key without its contents saying where it belongs.
+
+## 2. `Use`'s null check and K3
+`Use` (`data/this.cs:833-835`) calls `Peek()` on the slot **before** `Value()`. Under K3 an unopened signed Data's `Peek` answers null ⇒ `ValueRequired` without ever opening (fails closed, wrong answer, the open's check never runs; and `Peek` is exactly the pre-open read K3 forbids a courier). Where it belongs: **after the open, from the answer, not before it**. The reason for the line is that a typed `data<T>` holding plang null throws `CreateItemDeclined` at `Value()`; the root is that conversion: a typed slot's `Value()` over plang's null item should answer `default(T)` (no value) like an untyped one, so the existing `value is null → ValueRequired` (`:838`) already answers after the open and the `Peek` line goes. Producer fix, one place; consumers (`Use`, `Given`, others that open typed) stay.
+
+## 3. `AStoreSignedData_FromAFile_IsNeverAtRest`
+Now true only for a value with a sensitive leaf (Store bytes ≠ Out bytes). A Store-signed **plain** value read from a file re-hashes in Out to the same bytes (the name was the only difference) and is **accepted**. That is right (it is a genuine arrival of a good signature, and what it is *for* is judged by its trusters: `Keep` presence, `Check` verifies in Store), but the test's name and comment (`never judged at rest`) over-claim the rule. Ask: say the rule as it is (a signature that holds in Out is an arrival; one whose bytes differ between views is refused) and pin the plain case beside it (accepted), so the claim and its limit are both tests.
+
+## 4. `PermissionRequestTests`
+Unskipped, 2/2 green: the root's give, renamed on the way back, verifies where kept — the unsigned name is what makes it pass (as designed).
+
+## Patterns, standing
+- `writer.Hashed` + `_begun`: a flag on the writer to leave the first record's name out (set by `Digest`): one site sets it, one reads; tidy, but it is a mode on a serializer for one caller (#5 "flag to bypass"); the view could name it. Nit.
+- `sqlite GetAll`: `list.Add(loaded.Copy(key))` — the row is answered under its key; the unreadable branch and the readable now share one line (good: removes a fork).
+- `user.cs` typed null explicit; `NoIdentityTests` pin sign/give/snapshot `ValueRequired` (the v55 gap closed).

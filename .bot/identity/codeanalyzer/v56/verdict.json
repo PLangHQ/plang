@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "K2 4df7a915b: permissions/snapshots independent of the key; a moved own row fails closed as a raw TargetException (no test moves a row); Use peeks before the open (K3 conflict) — root is typed null in Value(); FromAFile claim over-states" }
