@@ -6,12 +6,12 @@ namespace app.module.cache;
 /// The default in-memory ICache, on Microsoft.Extensions.Caching.Memory's MemoryCache: one per app, holding Data
 /// references as they are — no serialization. It has no size limit, so nothing is evicted before its expiry and nothing
 /// is compacted under pressure: an entry is held until it expires (an arrival's nonce until its signature does, so no
-/// replay window opens early). Expired entries are swept by the cache's own scan, at most once a second, started by the
-/// next use. It makes no EventSource or Meter of its own.
+/// replay window opens early). Expiry is exact at the read: an expired entry is never answered. The cache's own scan,
+/// started by a use at most once a minute, only frees what has expired. It makes no EventSource or Meter of its own.
 /// </summary>
 public sealed class Memory : ICache
 {
-    private readonly MemoryCache _cache = new(new MemoryCacheOptions { ExpirationScanFrequency = System.TimeSpan.FromSeconds(1) });
+    private readonly MemoryCache _cache = new(new MemoryCacheOptions());
 
     // what makes a check-then-add one step: the cache has no add-if-absent of its own
     private readonly System.Threading.Lock _adding = new();
