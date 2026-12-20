@@ -46,17 +46,18 @@ public partial class resume : IContext
     private async Task<data.@this?> Refusal()
     {
         // what the step gives, as it is now: a %variable% is the signed Data it holds
-        if ((await Snapshot.Follow(Context))?.Signature is not { } signature)
+        var snapshot = await Snapshot.Follow(Context);
+        if (snapshot?.Signature is not { } signature)
             return Context.Error(new global::app.error.@this(
                 $"%{Snapshot.Name}% is not signed: a run goes on only from a snapshot this app saved (`save snapshot`), kept in a .plang file or a db row",
                 "SnapshotUnsigned", 403));
 
-        var verified = await new global::app.goal.step.action.composed.@this(
-            new global::app.module.signing.verify(Context) { Data = Snapshot }, Context).Start(Context);
-        if (!verified.Success)
+        // its open checks the signature it holds: one that doesn't hold fails it, and that failure is the cause
+        await snapshot.Value();
+        if (!snapshot.Success)
             return Context.Error(new global::app.error.@this(
                 $"%{Snapshot.Name}%'s signature doesn't hold: it was changed after it was signed. A change made on purpose is signed again",
-                "SnapshotSignatureInvalid", 403) { list = verified.Error is { } why ? [why] : [] });
+                "SnapshotSignatureInvalid", 403) { list = snapshot.Error is { } why ? [why] : [] });
 
         var (identities, missing) = Context.App.Code.Get<global::app.module.identity.code.IIdentity>();
         if (identities == null) return Context.Error(missing!);

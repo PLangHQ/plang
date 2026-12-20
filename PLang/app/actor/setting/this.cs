@@ -362,13 +362,13 @@ public sealed class @this : IDisposable
                     "SettingUnsigned", 403));
             }
             // An own setting's open checked the signature it was read with, in the store's view: one changed after it was
-            // signed is refused, held with why
-            else if (Own(address) && await setting.Signature!.Check(setting) is { } refused)
+            // signed failed its open, and is refused, held with why — the open's own error
+            else if (Own(address) && !setting.Success)
             {
                 await (_context.App.debug?.Write($"settings: '{address}' is the actor's own and doesn't verify — refused", _context) ?? Task.CompletedTask);
                 items[address] = _context.Error(new global::app.error.@this(
                     $"setting '{address}' is the actor's own and its stored row doesn't verify — it was changed after it was signed, and is not read. {Recovery(address)}",
-                    "SettingSignatureInvalid", 403) { list = [refused] });
+                    "SettingSignatureInvalid", 403) { list = [setting.Error!] });
             }
             else if (error != null)
             {
