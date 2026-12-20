@@ -122,7 +122,7 @@ public sealed class @this : global::app.type.item.note.IAbout
         }
         if (answer is global::app.data.@this data) return data;
         var kind = answer is null ? context.App.type.list["item"].kind["*"]! : context.App.type.list.Kind(answer.GetType());
-        return kind.Data(parent.Name, answer, parent, context);
+        return kind.Data(Name, answer, parent, context);
     }
 
     /// <summary>Writes <paramref name="value"/> as this member of <paramref name="owner"/>: read as this member's type by

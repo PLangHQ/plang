@@ -65,6 +65,15 @@ public class AnUndeclaredOptionIsRefusedTests : System.IAsyncDisposable
         await set.IsSuccess();
     }
 
+    // a write past a member that holds nothing names the path as written: a member's answer is named for the member
+    [Test] public async Task AWriteUnderAModuleThatIsNone_NamesThePathAsWritten()
+    {
+        var set = await Set("%!app.module.nomodule.setting.y%", 1L);
+
+        await Assert.That(set.Error?.Key).IsEqualTo("VariableNotFound");
+        await Assert.That(set.Error!.Message).IsEqualTo("%!app.module.nomodule% holds nothing, so %!app.module.nomodule.setting.y% has nowhere to be written");
+    }
+
     // the identity actions take a name: on the actor's own identity setting it is written by no step, as its options are
     [Test] public async Task AnActorsOwnSetting_AnOptionItsActionsTake_IsWrittenByNoStep()
     {
