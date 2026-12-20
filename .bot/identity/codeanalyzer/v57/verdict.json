@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "d39a42a66: moved row held through the unreadable path before any own branch; Value<T> answers nothing before the open (held only recorded); PermissionInvalid changes no caller; Mismatch could be the row own Path; Kill race is the test own Exists/ReadAllText, not Kill" }
