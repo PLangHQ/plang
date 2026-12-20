@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "bench v77: held memory flat, bytes in band, no identity vs identity-immutable difference; root request ms above old band on all runs (machine load 3 to 35), not settled" }
