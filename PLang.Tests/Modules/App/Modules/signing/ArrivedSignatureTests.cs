@@ -376,7 +376,7 @@ public class ArrivedSignatureTests
 
     // signing owns what it signs: a change to the value it was signed from never reaches the signed one, which stays
     // signed and verifies
-    [Test, Skip("immutable values: a value signed from another is its own (157)")]
+    [Test]
     public async Task AChangeToTheValueSignedFrom_LeavesTheSignedOne()
     {
         await Ctx.Variable.Set("x", new Dictionary<string, object?> { ["total"] = 5L });
@@ -389,7 +389,7 @@ public class ArrivedSignatureTests
         await (await Program("signing", "verify", ("Data", "%sx%"))).IsSuccess();
     }
 
-    [Test, Skip("immutable values: a value signed from another is its own (157)")]
+    [Test]
     public async Task AnAddToTheListSignedFrom_LeavesTheSignedOne()
     {
         await Ctx.Variable.Set("x", new List<object?> { 1L, 2L });
@@ -410,6 +410,21 @@ public class ArrivedSignatureTests
 
         await Assert.That((await Ctx.Variable.Get("copy")).Signature).IsNotNull();
         await (await Program("signing", "verify", ("Data", "%copy%"))).IsSuccess();
+    }
+
+    // a signed value set to a second variable is held twice: a change through the copy leaves the first as it was
+    // signed, and still signed; the copy holds no signature
+    [Test]
+    public async Task AChangeThroughACopy_LeavesTheSignedValueItCameFrom()
+    {
+        await SignedOrder();
+        await (await Step("variable.set(Name=%copy%, Value=%signed%)")).IsSuccess();
+
+        await (await Step("variable.set(Name=%copy.a.b%, Value=9)")).IsSuccess();
+
+        await Assert.That((await (await Read("signed.a.b")).Value())?.ToString()).IsEqualTo("1");
+        await (await Program("signing", "verify", ("Data", "%signed%"))).IsSuccess();
+        await Assert.That((await Ctx.Variable.Get("copy")).Signature).IsNull();
     }
 
     // a signed value added to a list is held twice: a change through the list's row leaves the variable's value as it
