@@ -78,7 +78,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                     var named0 = reader.String();
                     if (named0.Length == 0 || named0 is "." or ".." || named0.IndexOfAny(['/', '\\', ':']) >= 0)
                         throw new global::app.error.PrFormatOutdatedException(
-                            $"the .pr's 'file' must be a bare goal-file name, not '{named0}' — rebuild it", reader.Source?.Origin);
+                            $"the .pr's 'file' must be a bare goal-file name, not '{named0}' — rebuild it", reader.Source);
                     file = named0;
                     break;
                 // an older .pr wrote where it was built: only its file name is kept, where it is found decides the rest
@@ -99,11 +99,11 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                     break;
                 // Every key the goal writes is read above. A key it doesn't know means another builder
                 // wrote this .pr — skipping it would load a goal missing what that key held, silently.
-                default: throw new global::app.error.PrFormatOutdatedException($"key '{field}' isn't in this .pr format", reader.Source?.Origin);
+                default: throw new global::app.error.PrFormatOutdatedException($"key '{field}' isn't in this .pr format", reader.Source);
             }
         }
         reader.EndObject();
-        if (!named) throw new global::app.error.PrFormatOutdatedException("it has no 'name'", reader.Source?.Origin);
+        if (!named) throw new global::app.error.PrFormatOutdatedException("it has no 'name'", reader.Source);
         // A goal is where its .pr is found: <folder>/.build/x.pr holds <folder>/<file>. A sub-goal is in its parent's
         // file; a .pr read from no file was found nowhere and has no path.
         // Written from the app's root, as a goal's path is, whatever form the .pr was asked for by.

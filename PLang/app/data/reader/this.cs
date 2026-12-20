@@ -104,7 +104,7 @@ public sealed class @this : global::app.data.schema.ISchemaReader
             // An authored row marked a template names its variables; one without the list is an older
             // .pr (rebuild), never parsed on load.
             if (reader.Source?.Type.Template != null && typeRef!.Template != null && variables == null)
-                throw new global::app.error.PrFormatOutdatedException($"'{name}' is a template without its variable list", reader.Source.Origin);
+                throw new global::app.error.PrFormatOutdatedException($"'{name}' is a template without its variable list", reader.Source);
             // The value as written is a source of its own: its row's type and variables, whose bytes these are the
             // read's. Its slice is read with it as the source.
             var slot = new global::app.type.item.source(raw, typeRef!, variables, reader.Source?.Origin, reader.Source?.IsBuilt ?? false);

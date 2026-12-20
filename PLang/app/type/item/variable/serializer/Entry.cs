@@ -39,12 +39,12 @@ public sealed class Entry
                 {
                     case "text": text = reader.String(); break;
                     case "code": root = Code(ref reader); break;
-                    default: throw new global::app.error.PrFormatOutdatedException($"variable key '{key}' isn't in this .pr format", reader.Source?.Origin);
+                    default: throw new global::app.error.PrFormatOutdatedException($"variable key '{key}' isn't in this .pr format", reader.Source);
                 }
             }
             reader.EndObject();
             if (text == null || root is not code.Variable)
-                throw new global::app.error.PrFormatOutdatedException("a variable in the .pr is its text and its code, the root first", reader.Source?.Origin);
+                throw new global::app.error.PrFormatOutdatedException("a variable in the .pr is its text and its code, the root first", reader.Source);
             var types = reader.Context.App.type.list;
             read.Add(new variable.@this(text, new code.@this(root, types[typeof(code.@this)]), types[typeof(variable.@this)]));
         }
@@ -74,7 +74,7 @@ public sealed class Entry
     {
         reader.BeginObject();
         if (!reader.NextName(out var kind))
-            throw new global::app.error.PrFormatOutdatedException("a hop in the .pr names its kind", reader.Source?.Origin);
+            throw new global::app.error.PrFormatOutdatedException("a hop in the .pr names its kind", reader.Source);
         System.Func<code.Hop?, code.Hop> hop;
         var types = reader.Context.App.type.list;
         switch (kind)
@@ -102,7 +102,7 @@ public sealed class Entry
                 var name = reader.String();
                 var values = new List<global::app.type.item.@this>();
                 if (!reader.NextName(out var parameter) || parameter != "parameter")
-                    throw new global::app.error.PrFormatOutdatedException("a method in the .pr lists its parameter", reader.Source?.Origin);
+                    throw new global::app.error.PrFormatOutdatedException("a method in the .pr lists its parameter", reader.Source);
                 reader.BeginArray();
                 var rows = new global::app.data.reader.@this();
                 while (reader.NextElement()) values.Add(rows.Read(ref reader).Peek());
@@ -112,10 +112,10 @@ public sealed class Entry
                 break;
             }
             default:
-                throw new global::app.error.PrFormatOutdatedException($"hop kind '{kind}' isn't in this .pr format", reader.Source?.Origin);
+                throw new global::app.error.PrFormatOutdatedException($"hop kind '{kind}' isn't in this .pr format", reader.Source);
         }
         if (reader.NextName(out var extra))
-            throw new global::app.error.PrFormatOutdatedException($"hop key '{extra}' isn't in this .pr format", reader.Source?.Origin);
+            throw new global::app.error.PrFormatOutdatedException($"hop key '{extra}' isn't in this .pr format", reader.Source);
         reader.EndObject();
         return hop;
     }
@@ -125,16 +125,16 @@ public sealed class Entry
     {
         reader.BeginObject();
         if (!reader.NextName(out var kind))
-            throw new global::app.error.PrFormatOutdatedException("an index in the .pr names its key", reader.Source?.Origin);
+            throw new global::app.error.PrFormatOutdatedException("an index in the .pr names its key", reader.Source);
         global::app.type.item.@this key = kind switch
         {
             "number" => global::app.type.item.number.@this.Create(reader.Number())!,
             "text" => new global::app.type.item.text.@this(reader.String(), reader.Context.App.type.list[typeof(global::app.type.item.text.@this)]),
             "variable" => Read(ref reader).Single(),
-            _ => throw new global::app.error.PrFormatOutdatedException($"index key '{kind}' isn't in this .pr format", reader.Source?.Origin),
+            _ => throw new global::app.error.PrFormatOutdatedException($"index key '{kind}' isn't in this .pr format", reader.Source),
         };
         if (reader.NextName(out var extra))
-            throw new global::app.error.PrFormatOutdatedException($"index key '{extra}' isn't in this .pr format", reader.Source?.Origin);
+            throw new global::app.error.PrFormatOutdatedException($"index key '{extra}' isn't in this .pr format", reader.Source);
         reader.EndObject();
         return key;
     }

@@ -24,9 +24,10 @@ public class AppException : Exception
 /// </summary>
 public class PrFormatOutdatedException : AppException
 {
-    /// <summary>Why <paramref name="origin"/> — the .pr being read, when the read knows it — isn't this format.</summary>
-    public PrFormatOutdatedException(string reason, global::app.type.item.path.@this? origin)
-        : base($"{(origin != null ? $"{origin}: " : "")}{reason} — it was built by an older builder. Rebuild the goal.",
+    /// <summary>Why <paramref name="source"/> — what the read is about, when it knows it — isn't this format, named by
+    /// the .pr it came from.</summary>
+    public PrFormatOutdatedException(string reason, global::app.type.item.source? source)
+        : base($"{(source?.Origin is { } origin ? $"{origin}: " : "")}{reason} — it was built by an older builder. Rebuild the goal.",
             "PrFormatOutdated", 400) { }
 }
 

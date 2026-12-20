@@ -37,13 +37,13 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         where TReader : global::app.type.format.IReader, allows ref struct
     {
         var context = reader.Context;
-        var origin = reader.Source?.Origin;
+        var source = reader.Source;
         global::app.module.@this? module = null;
         string? actionName = null;
         global::app.goal.step.action.@this? action = null;
         global::app.goal.step.action.@this Made()
             => action ??= module == null || actionName == null
-                ? throw new global::app.error.PrFormatOutdatedException("an action's module and name come first", origin)
+                ? throw new global::app.error.PrFormatOutdatedException("an action's module and name come first", source)
                 // An action read is its module's program action, in its step; a name the module doesn't carry still
                 // reads (validation names it), as a plain action.
                 : module[actionName]?.Program(_step)
@@ -82,7 +82,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                 // properties, silently.
                 case "parameter":
                 case "parameters":
-                    throw new global::app.error.PrFormatOutdatedException($"action key '{name}' is now 'property'", origin);
+                    throw new global::app.error.PrFormatOutdatedException($"action key '{name}' is now 'property'", source);
                 case "child":
                     // chain self-feeds: a child step's goal is this action's step's goal
                     var childSteps = new global::app.goal.step.list.@this(context.App.type.list[typeof(global::app.goal.step.list.@this)]);
@@ -96,7 +96,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                     break;
                 // a key this format doesn't write is an older builder's: skipping it would load a
                 // different action, silently
-                default: throw new global::app.error.PrFormatOutdatedException($"action key '{name}' isn't in this .pr format", origin);
+                default: throw new global::app.error.PrFormatOutdatedException($"action key '{name}' isn't in this .pr format", source);
             }
         }
         reader.EndObject();
@@ -112,7 +112,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         where TReader : global::app.type.format.IReader, allows ref struct
     {
         var context = reader.Context;
-        var origin = reader.Source?.Origin;
+        var source = reader.Source;
         var raw = reader.RawValue();
         var utf8 = new System.Text.Json.Utf8JsonReader(raw);
         utf8.Read();
@@ -143,7 +143,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                     break;
                 case "variable": variables = new global::app.type.item.variable.serializer.Entry().Read(ref row); break;
                 case "properties": properties = global::app.data.Properties.Read(ref row); break;
-                default: throw new global::app.error.PrFormatOutdatedException($"property key '{key}' isn't in this .pr format", origin);
+                default: throw new global::app.error.PrFormatOutdatedException($"property key '{key}' isn't in this .pr format", source);
             }
         }
         row.EndObject();
@@ -152,10 +152,10 @@ public sealed class Reader : global::app.type.reader.ITypeReader
             // A row marked a template names its variables; one without the list is an older .pr
             // (rebuild), never parsed on load.
             if (type!.Template != null && variables == null)
-                throw new global::app.error.PrFormatOutdatedException($"property '{name}' is a template without its variable list", origin);
+                throw new global::app.error.PrFormatOutdatedException($"property '{name}' is a template without its variable list", source);
             // The value as written is a source of its own: its row's type and variables, whose bytes these are the
             // read's. Its slice is read with it as the source.
-            var written = new global::app.type.item.source(json, type, variables, origin, reader.Source?.IsBuilt ?? false);
+            var written = new global::app.type.item.source(json, type, variables, source?.Origin, source?.IsBuilt ?? false);
             var bytes = new System.Text.Json.Utf8JsonReader(json);
             bytes.Read();
             var slot = new global::app.type.item.kind.json.Reader(bytes, json, row.View, context, written);
