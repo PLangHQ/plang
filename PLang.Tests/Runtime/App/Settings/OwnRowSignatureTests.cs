@@ -40,6 +40,10 @@ public class OwnRowSignatureTests
         }
     }
 
+    // what a setting holds, read: a setting whose row was refused answers why, for any option it is asked
+    private static async Task<global::app.data.@this> Opened(global::app.data.@this read)
+        => await read.Peek().Get(read, "enabled");
+
     [Test] public async Task ASignedOwnRow_IsReadBack()
     {
         var made = await Made();
@@ -52,7 +56,7 @@ public class OwnRowSignatureTests
         await Made();
         Unsigned();
         await using var next = global::PLang.Tests.Root.App(root);
-        var read = await next.actor.list.System.Setting.Get(Address);
+        var read = await Opened(await next.actor.list.System.Setting.Get(Address));
         await read.IsFailure();
         await Assert.That(read.Error!.Key).IsEqualTo("SettingUnsigned");
     }
@@ -100,7 +104,7 @@ public class OwnRowSignatureTests
         await Made();
         Tampered();
         await using var next = global::PLang.Tests.Root.App(root);
-        var read = await next.actor.list.System.Setting.Get(Address);
+        var read = await Opened(await next.actor.list.System.Setting.Get(Address));
         await read.IsFailure();
         await Assert.That(read.Error!.Key).IsEqualTo("SettingSignatureInvalid");
     }
@@ -145,7 +149,7 @@ public class OwnRowSignatureTests
         await MadeWithLlm();
         Moved(Address, Llm);
         await using var next = global::PLang.Tests.Root.App(root);
-        await IsUnreadable(await next.actor.list.System.Setting.Get(Llm), Llm);
+        await IsUnreadable(await Opened(await next.actor.list.System.Setting.Get(Llm)), Llm);
     }
 
     // and the llm setting's row at the identity's key is no identity setting: refused before its signature is asked
@@ -154,6 +158,6 @@ public class OwnRowSignatureTests
         await MadeWithLlm();
         Moved(Llm, Address);
         await using var next = global::PLang.Tests.Root.App(root);
-        await IsUnreadable(await next.actor.list.System.Setting.Get(Address), Address);
+        await IsUnreadable(await Opened(await next.actor.list.System.Setting.Get(Address)), Address);
     }
 }

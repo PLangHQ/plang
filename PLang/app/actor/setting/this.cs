@@ -313,9 +313,10 @@ public sealed class @this : IDisposable
             var address = setting.Name;
             var value = await setting.Value();
             // A setting that could NOT be read — an older shape no reader takes, a signature that can't be checked — is
-            // kept WITH why, never silently skipped: held as an error naming it and how to fix it (delete it and set it
-            // again), its read's own error whole as the cause. It is said on the debug channel now, and a read of that
-            // setting answers it (loud), not a silent default. One that read to nothing (a null value) is simply absent.
+            // kept WITH why, never silently skipped: held as an error naming it and how to fix it (set it again: a write
+            // saves a new row in its place), its read's own error whole as the cause. It is said on the debug channel
+            // now, and a read of that setting answers it (loud), not a silent default. One that read to nothing (a null
+            // value) is simply absent.
             // A row whose setting is not the class its address names (a row moved from another setting's place) is read
             // as no setting of this address: a reader never answers another type
             var error = setting.Success ? Mismatch(address, value) : setting.Error;
@@ -341,7 +342,8 @@ public sealed class @this : IDisposable
             {
                 await (_context.App.debug?.Write($"settings: '{address}' could not be read — {error?.Message}", _context) ?? Task.CompletedTask);
                 items[address] = _context.Error(new global::app.error.@this(
-                    $"setting '{address}' could not be read — delete it and set it again", "SettingsUnreadable", 400)
+                    $"setting '{address}' could not be read — set it again: a step `set %!{address}.<option>% = …` saves a new row from its defaults",
+                    "SettingsUnreadable", 400)
                     { list = error is { } why ? [why] : [] });
             }
             // an own setting is kept as it was read, holding its signature: whose key signed it is asked when the setting
@@ -371,7 +373,12 @@ public sealed class @this : IDisposable
     /// changes its Copy. A saved row that can't be read is loud.
     /// </summary>
     public async ValueTask<T> Get<T>() where T : global::app.type.item.setting.@this
-        => (T)await Setting(typeof(T));
+    {
+        var setting = await Setting(typeof(T));
+        // a setting whose saved row was refused is read by no one: C# reads it loud, as plang does
+        if (setting.Unread is { } unread) throw new global::app.error.AppException(unread);
+        return (T)setting;
+    }
 
     /// <summary>The settings <paramref name="host"/> names with <c>ISetting&lt;T&gt;</c> — <c>%!app.goal.list.setting%</c>,
     /// <c>%!app.type.size.setting%</c> — or <paramref name="host"/>'s own, when it is a settings class; null when it
@@ -425,9 +432,14 @@ public sealed class @this : IDisposable
     {
         var instance = Default(path) ?? throw new KeyNotFoundException($"'{path}' names no setting class.");
         var saved = await Saved(path);
-        // a saved row that could NOT be read (an older-shape row) answers its error here — the read of this
-        // setting is loud and names the key + how to fix it, never a silent fall-back to the defaults
-        if (saved is { Success: false, Error: { } unreadable }) throw new global::app.error.AppException(unreadable);
+        // a saved row that could NOT be read (it doesn't verify, an older shape) is never read: the setting is its
+        // defaults and this run's values, holding why — a read of it answers that, loud, never the defaults; a write
+        // through it saves a new row in the refused one's place
+        if (saved is { Success: false, Error: { } unreadable })
+        {
+            instance.Unread = unreadable;
+            saved = null;
+        }
         // the saved row's options, an owned setting copied — this run's values below never reach the row
         if (saved?.Peek() is global::app.type.item.setting.@this setting)
             foreach (var option in setting.Options)
