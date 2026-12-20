@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "stage 11 3(c)/3(d): no alias left by the removals (probed), signing pins catch the mutation; bench, task path-write probe and in-place mutation of the 156 pins still open" }
