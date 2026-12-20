@@ -354,15 +354,15 @@ public sealed class @this : IDisposable
             var error = setting.Success ? Mismatch(address, value) : setting.Error;
             // An actor's own setting is its owner's code's, saved signed: one without its signature was written below
             // plang, and is refused — held with why, so a read of that setting is loud, never a grant nobody asked for
-            if (Own(address) && setting.Signature == null)
+            if (Own(address) && setting.Success && setting.Signature == null)
             {
                 await (_context.App.debug?.Write($"settings: '{address}' is the actor's own and arrived unsigned — refused", _context) ?? Task.CompletedTask);
                 items[address] = _context.Error(new global::app.error.@this(
                     $"setting '{address}' is the actor's own and its stored row is not signed — it was written outside plang, and is not read. {Recovery(address)}",
                     "SettingUnsigned", 403));
             }
-            // An own setting's open checked the signature it was read with, in the store's view: one changed after it was
-            // signed failed its open, and is refused, held with why — the open's own error
+            // An own setting's read checked the signature it set, in the store's view: one changed after it was signed
+            // failed its read, and is refused, held with why — the read's own error
             else if (Own(address) && !setting.Success)
             {
                 await (_context.App.debug?.Write($"settings: '{address}' is the actor's own and doesn't verify — refused", _context) ?? Task.CompletedTask);

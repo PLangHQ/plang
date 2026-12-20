@@ -23,10 +23,6 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
         global::app.data.@this data, global::app.actor.context.@this context, global::app.View view,
         System.Text.Encoding? encoding = null, System.Threading.CancellationToken ct = default)
     {
-        // settled first, as json's is: one its signature's check refuses is the answer, and nothing is written
-        var failed = !data.Success;
-        await data.Settle();
-        if (!failed && !data.Success) return context.Error(data.Error!);
         try
         {
             await using var writer = new Writer(stream, view, context);

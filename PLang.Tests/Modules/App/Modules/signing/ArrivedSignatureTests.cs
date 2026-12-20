@@ -133,7 +133,8 @@ public class ArrivedSignatureTests
     public async Task AStepCachedUnderANonceFirst_TheArrivalArrivesOnce()
     {
         var wire = await Sent();
-        var nonce = (await Plang.Decode(wire, Ctx, global::app.View.Out)).Signature!.Nonce.ToString();
+        // the nonce as the wire says it, read off its bytes: a decode between actors would arrive it
+        var nonce = System.Text.Json.Nodes.JsonNode.Parse(wire)!["nonce"]!.GetValue<string>();
         await (await CachedUnder(nonce, "first")).IsSuccess();
 
         await (await Opened(wire)).IsSuccess();
@@ -154,7 +155,7 @@ public class ArrivedSignatureTests
     }
 
     // a callback off the wire arrives once, as any signed value from another actor does: the first goes on through the
-    // resume door (an empty one holds no frame to go on from), the same wire again is replay
+    // resume door (an empty one holds no frame to go on from), the same wire read again is replay
     [Test]
     public async Task ACallbackWire_DecodedTwice_IsReplayTheSecondTime()
     {
@@ -167,9 +168,10 @@ public class ArrivedSignatureTests
         var first = await new global::app.module.callback.start(context) { Callback = await Plang.Decode(sent.ToArray(), context, global::app.View.Out) }.Start();
         await Assert.That(first.Error?.Key).IsEqualTo("NoFrameToResume");
 
-        var again = await new global::app.module.callback.start(context) { Callback = await Plang.Decode(sent.ToArray(), context, global::app.View.Out) }.Start();
-        await Assert.That(again.Error?.Key).IsEqualTo("SnapshotSignatureInvalid");
-        await Assert.That(again.Error!.list.Select(e => e.Key)).Contains("NonceReplay");
+        // the same wire again never arrives: its read is the replay
+        var again = await Plang.Decode(sent.ToArray(), context, global::app.View.Out);
+        await again.IsFailure();
+        await Assert.That(again.Error!.Key).IsEqualTo("NonceReplay");
     }
 
     [Test]
@@ -207,24 +209,15 @@ public class ArrivedSignatureTests
         return System.Text.Encoding.UTF8.GetBytes(node.ToJsonString());
     }
 
-    // the read decides no trust: a value changed after signing, read where nothing trusts it (plang's own store's view),
-    // is handed on holding the signature it arrived in, the same Data the layer holds — and every member plang reads
-    // off that signature is verify's error
+    // the read that sets a signature checks it, in plang's own store's view too: a value changed after signing is the
+    // read's failure, and nothing is handed on
     [Test]
-    [Arguments("identity")]
-    [Arguments("created")]
-    [Arguments("contracts")]
-    public async Task ATamperedLayer_ReadWhereNothingTrustsIt_IsHandedOn_ItsMembersRefused(string member)
+    public async Task ATamperedLayer_ReadFromTheStore_IsRefusedAtItsRead()
     {
         var read = await Plang.Decode(await Tampered(), Ctx, global::app.View.Store);
 
-        await read.IsSuccess();
-        await Assert.That(read.Signature).IsNotNull();
-        await Assert.That(ReferenceEquals(read.Signature!.Data, read)).IsTrue();
-        await Ctx.Variable.Set("read", read);
-        var answer = await Read($"read!signature.{member}");
-        await answer.IsFailure();
-        await Assert.That(answer.Error!.Key).IsEqualTo("DataHashMismatch");
+        await read.IsFailure();
+        await Assert.That(read.Error!.Key).IsEqualTo("DataHashMismatch");
     }
 
     // between actors the decode is the truster: a value changed after signing never arrives
@@ -235,24 +228,6 @@ public class ArrivedSignatureTests
 
         await arrived.IsFailure();
         await Assert.That(arrived.Error!.Key).IsEqualTo("DataHashMismatch");
-    }
-
-    // a value changed after signing, written out as content, is refused where it is written: the write answers the
-    // refusal and writes nothing
-    [Test]
-    [Arguments("text/plain")]
-    [Arguments("application/json")]
-    public async Task ATamperedArrival_WrittenAsContent_AnswersTheRefusal_AndWritesNothing(string mime)
-    {
-        var arrived = await Plang.Decode(await Tampered(), Ctx, global::app.View.Out);
-        await arrived.IsSuccess();
-        using var written = new System.IO.MemoryStream();
-
-        var encoded = await _app.type.list.Mime(mime).Encode(written, arrived, Ctx);
-
-        await encoded.IsFailure();
-        await Assert.That(encoded.Error!.Key).IsEqualTo("DataHashMismatch");
-        await Assert.That(written.Length).IsEqualTo(0L);
     }
 
     // a read hands the Data it read on as it is: the signed Data is the one its layer holds, never a copy of it
@@ -291,25 +266,21 @@ public class ArrivedSignatureTests
         return signed;
     }
 
-    // time is asked at every open, of a signature born here too: past the expiry its signer named, the Data is refused
-    // where it is opened, no verify called, and stays refused
+    // trust is settled by the read; time is a live fact the signature answers now: past the expiry its signer named, the
+    // Data still opens, and its signature says it has expired, for whoever trusts a window to ask
     [Test]
-    public async Task AValueSignedHere_PastItsExpiry_IsRefusedAtItsOpen()
+    public async Task AValueSignedHere_PastItsExpiry_OpensAndSaysItHasExpired()
     {
         await Ctx.Variable.Set("order", new Dictionary<string, object?> { ["total"] = 5L });
         var signed = await Program("signing", "sign", ("Data", "%order%"), ("Expires", Ctx.Duration(TimeSpan.FromSeconds(1))));
         await signed.IsSuccess();
-        var inTime = signed.Copy();
-        await inTime.Value();
-        await inTime.IsSuccess();
+        await Assert.That((await signed.Signature!.Expired(Ctx)).Value).IsFalse();
 
         await Clock(Now.AddSeconds(2));
         await signed.Value();
 
-        await signed.IsFailure();
-        await Assert.That(signed.Error!.Key).IsEqualTo("Expired");
-        await Assert.That((await signed.Value()).IsNull).IsTrue();
-        await signed.IsFailure();
+        await signed.IsSuccess();
+        await Assert.That((await signed.Signature!.Expired(Ctx)).Value).IsTrue();
     }
 
     [Test]

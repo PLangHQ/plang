@@ -73,44 +73,13 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         return new(now > end.Value, type);
     }
 
-    /// <summary>One step down: a signature says something only of a Data it holds for — the Data it is read off (its
-    /// bearer) is checked first, and a check that refuses is the answer, never the member. Its signer, its times, its
-    /// contracts and its hash are claims until then. Its time (<c>expires</c>, <c>expired</c>) is said of a late one too:
-    /// the check answers Expired first, before the bytes, so the time says the signature is no good, never that it
-    /// is.</summary>
-    public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
-    {
-        var refused = await Refusal(parent, key);
-        var late = refused?.Key == "Expired"
-            && (string.Equals(key, nameof(Expires), System.StringComparison.OrdinalIgnoreCase)
-                || string.Equals(key, nameof(Expired), System.StringComparison.OrdinalIgnoreCase));
-        if (refused != null && !late) return parent.Context.Error(refused);
-        return await base.Get(parent, key);
-    }
-
-    /// <summary>The signature read whole (<c>%x!signature%</c>) says what its members say, so it opens through the same
-    /// door: the Data it is read off is checked first, and a check that refuses is the answer.</summary>
-    public override async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Value(global::app.data.@this data)
-    {
-        if (await Refusal(data, "signature") is { } refused) data.Fail(refused);
-        return this;
-    }
-
-    // The check of the Data this signature is read off (its bearer), as the one reading it asks
-    private async System.Threading.Tasks.ValueTask<global::app.error.@this?> Refusal(global::app.data.@this parent, string key)
-        => parent.Parent is { } bearer
-            ? await Check(bearer)
-            : new global::app.error.@this($"a signature's {key} is read off the Data it signs (%x!signature.{key}%)", "SignatureInvalid", 400);
-
-    /// <summary>Why this signature does not hold for <paramref name="bearer"/>, the Data that holds it — null when it holds.
-    /// What it covers is a fact: one signed here was born with its bytes, and one that arrived is checked once, on the Data
-    /// as it arrived, every copy of that arrival sharing the one answer. Time changes: a past expiry is refused at every
-    /// ask, born here or arrived.</summary>
+    /// <summary>Why this signature, as it arrived, does not hold for <paramref name="bearer"/>, the Data its read made —
+    /// null when it holds. Asked by the read that set it, before that read answers: what holds then holds for good (a
+    /// change to the Data drops its signature), so no member refuses after. Its time stays a live fact
+    /// (<see cref="Expired"/>), asked by whoever trusts a window. A signature signed here was born with its bytes: only its
+    /// time is checked.</summary>
     internal async System.Threading.Tasks.Task<global::app.error.@this?> Check(global::app.data.@this bearer)
-    {
-        if (_arrival is { } arrival && await arrival.Answer(() => Verify(bearer, arrival)) is { } refused) return refused;
-        return await Late(bearer);
-    }
+        => _arrival is { } arrival ? await Verify(bearer, arrival) : await Late(bearer);
 
     // The refusal of a signature past its end, or null while it is good
     private async System.Threading.Tasks.ValueTask<global::app.error.@this?> Late(global::app.data.@this bearer)
@@ -222,8 +191,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         : this(type, value, algorithm, nonce, created, identity, hash, null!, expires, contracts, null)
         => Signature = sign(this);
 
-    /// <summary>A signature as it arrived by a read: <paramref name="arrival"/> is that read, which the Data holding it checks
-    /// at its first open. Every layer over another bearer (<see cref="Over"/>) shares it.</summary>
+    /// <summary>A signature as it arrived by a read: <paramref name="arrival"/> is that read, which checks it before it
+    /// answers. Every layer over another bearer (<see cref="Over"/>) shares it.</summary>
     internal @this(
         global::app.type.@this type,
         global::app.data.@this value,
@@ -258,12 +227,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     // The read this signature arrived by, shared by every layer over it; none for one signed here
     private readonly Arrival? _arrival;
 
-    /// <summary>The read a signature arrived by: the view it was read in, and the one answer to whether the signature
-    /// holds — settled once, on the Data as it arrived, for every copy of it.</summary>
+    /// <summary>The read a signature arrived by: the view it was read in, which says how long it is good for.</summary>
     internal sealed class Arrival
     {
-        private System.Threading.Tasks.Task<global::app.error.@this?>? _answer;
-
         /// <summary>An arrival read in <paramref name="view"/>.</summary>
         internal Arrival(global::app.View view) => View = view;
 
@@ -281,18 +247,6 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         // The signing setting's window, for an arrival from another actor
         private async System.Threading.Tasks.Task<global::app.type.item.duration.@this?> Expiry(global::app.actor.context.@this context)
             => View == global::app.View.Out ? (await context.Setting.Get<global::app.module.signing.setting.@this>()).Expiry : null;
-
-        /// <summary>The answer, settled once: the first asker runs <paramref name="check"/>; every later or concurrent
-        /// asker awaits that same answer.</summary>
-        internal async System.Threading.Tasks.Task<global::app.error.@this?> Answer(System.Func<System.Threading.Tasks.Task<global::app.error.@this?>> check)
-        {
-            var mine = new System.Threading.Tasks.TaskCompletionSource<global::app.error.@this?>(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
-            if (System.Threading.Interlocked.CompareExchange(ref _answer, mine.Task, null) is { } first) return await first;
-            // a check that throws is every asker's answer, so none waits on it forever
-            try { mine.SetResult(await check()); }
-            catch (System.Exception ex) { mine.SetException(ex); }
-            return await mine.Task;
-        }
     }
 
     /// <summary>Structural — the inner value is a nested record, not a leaf.</summary>

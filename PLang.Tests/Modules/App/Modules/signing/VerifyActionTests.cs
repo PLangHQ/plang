@@ -100,6 +100,24 @@ public class VerifyActionTests
         return global::PLang.Tests.Shared.SignatureExtensions.Holding(signed, rebuilt);
     }
 
+    // The tampered layer as it arrives: written out in plang and read back through plang's Decode, the door that checks
+    // the signature its read set — from plang's own store, or, given a window, from another actor.
+    private async Task<Data> Arrived(Data signed,
+        global::app.type.item.text.@this? algorithm = null,
+        global::app.type.item.datetime.@this? created = null,
+        global::app.module.crypto.type.hash.@this? hash = null,
+        global::app.type.item.binary.@this? signature = null,
+        bool contractsNull = false,
+        TimeSpan? window = null)
+    {
+        var held = Tampered(signed, algorithm, created, hash, signature, contractsNull, window);
+        var view = window is null ? global::app.View.Store : global::app.View.Out;
+        var plang = _app.type.list.Mime("application/plang");
+        using var wire = new System.IO.MemoryStream();
+        await (await plang.Encode(wire, held, Ctx, view)).IsSuccess();
+        return await plang.Decode(wire.ToArray(), Ctx, view);
+    }
+
     // The signature as it arrives from another actor: good for the signing setting's window.
     private static Data Live(Data signed, TimeSpan? window = null, global::app.type.item.datetime.@this? created = null)
         => Tampered(signed, created: created, window: window ?? TimeSpan.FromMinutes(5));
@@ -465,9 +483,7 @@ public class VerifyActionTests
     public async Task Verify_TamperedAlgorithm_Error()
     {
         var signed = await SignHelper("test", contracts: new List<string> { "C0" });
-        var tampered = Tampered(signed, algorithm: Ctx.Text("unknown-algo"));
-
-        var result = await VerifyHelper(tampered, contracts: new List<string> { "C0" });
+        var result = await Arrived(signed, algorithm: Ctx.Text("unknown-algo"));
         await result.IsFailure();
         // Tampered algorithm changes the signing bytes, so signature verification fails.
         await Assert.That(result.Error!.Key).IsEqualTo("SignatureInvalid");
@@ -501,11 +517,11 @@ public class VerifyActionTests
     public async Task Verify_NonceReplay_Error()
     {
         var signed = await SignHelper("test", contracts: new List<string> { "C0" });
-        var first = await VerifyHelper(Live(signed), contracts: new List<string> { "C0" });
+        var first = await Arrived(signed, window: TimeSpan.FromMinutes(5));
         await first.IsSuccess();
 
         // The same signature arriving again — a second live read, same nonce → replay.
-        var second = await VerifyHelper(Live(signed), contracts: new List<string> { "C0" });
+        var second = await Arrived(signed, window: TimeSpan.FromMinutes(5));
         await second.IsFailure();
         await Assert.That(second.Error!.Key).IsEqualTo("NonceReplay");
     }
@@ -578,9 +594,8 @@ public class VerifyActionTests
         var changed = new Data("", l.Data.Peek(), context: Ctx);
         changed.Properties.Set("note", "changed");
         changed.Signature = l;
-        var tampered = Tampered(changed);
 
-        var result = await VerifyHelper(tampered);
+        var result = await Arrived(changed);
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("DataHashMismatch");
     }
@@ -589,10 +604,8 @@ public class VerifyActionTests
     public async Task Verify_DataHashMismatch_Error()
     {
         var signed = await SignHelper(new { amount = 100 }, contracts: new List<string> { "C0" });
-        var tampered = Tampered(signed,
+        var result = await Arrived(signed,
             hash: new global::app.module.crypto.type.hash.@this(new byte[32], (global::app.module.crypto.type.hash.kind.keccak256.@this)_app.type.list[typeof(global::app.module.crypto.type.hash.@this)].kind["keccak256"]!));
-
-        var result = await VerifyHelper(tampered, contracts: new List<string> { "C0" });
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("DataHashMismatch");
     }
@@ -603,9 +616,7 @@ public class VerifyActionTests
         var signed = await SignHelper("test", contracts: new List<string> { "C0" });
         var sigBytes = (byte[])Layer(signed).Signature.Value.Clone();
         sigBytes[0] ^= 0xFF;
-        var tampered = Tampered(signed, signature: new global::app.type.item.binary.@this(sigBytes, _app.type.list[typeof(global::app.type.item.binary.@this)]));
-
-        var result = await VerifyHelper(tampered, contracts: new List<string> { "C0" });
+        var result = await Arrived(signed, signature: new global::app.type.item.binary.@this(sigBytes, _app.type.list[typeof(global::app.type.item.binary.@this)]));
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("SignatureInvalid");
     }
@@ -661,7 +672,7 @@ public class VerifyActionTests
         var signed = await SignHelper("test", contracts: new List<string> { "C0" });
         var nonce = Layer(signed).Nonce.ToString();
 
-        var result = await VerifyHelper(Live(signed), contracts: new List<string> { "C0" });
+        var result = await Arrived(signed, window: TimeSpan.FromMinutes(5));
         await result.IsSuccess();
 
         var cached = await _app.Cache.GetAsync($"nonce:{nonce}");
@@ -730,9 +741,7 @@ public class VerifyActionTests
     public async Task Verify_SignedDataContractsNull_RequiredNotNull_ReturnsError()
     {
         var signed = await SignHelper("test", contracts: new List<string> { "C0" });
-        var tampered = Tampered(signed, contractsNull: true);
-
-        var result = await VerifyHelper(tampered, contracts: new List<string> { "C0" });
+        var result = await Arrived(signed, contractsNull: true);
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("SignatureInvalid");
     }

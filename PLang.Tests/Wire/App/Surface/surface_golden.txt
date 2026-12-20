@@ -2553,10 +2553,8 @@ class app.type.item.signature.this : app.type.item.this, app.type.item.ICreate<a
   Nonce : app.type.item.text.this { get; }
   Signature : app.type.item.binary.this { get; }
   ctor(app.type.this type, app.data.this value, app.type.item.text.this algorithm, app.type.item.text.this nonce, app.type.item.datetime.this created, app.module.identity.Identity identity, app.module.crypto.type.hash.this hash, app.type.item.binary.this signature, app.type.item.datetime.this expires = …, app.type.item.list.this contracts = …)
-  override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   override IsLeaf : System.Boolean { get; }
   override IsTruthy() : System.Boolean
-  override Value(app.data.this data) : System.Threading.Tasks.ValueTask<app.type.item.this>
   protected override Write(app.type.format.IWriter w) : System.Threading.Tasks.ValueTask
   static Shape : System.String { get; }
   static const WireSchemaSignature : System.String

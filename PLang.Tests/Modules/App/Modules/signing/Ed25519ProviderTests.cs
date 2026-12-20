@@ -108,8 +108,17 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
     private async Task<global::app.data.@this> Signed(KeyPair kp, string payload = "payload")
         => await Identity(kp).Sign(new global::app.data.@this("x", Ctx.Text(payload), context: Ctx), null, null, null, Ctx);
 
+    // The signed Data as it arrives — written to plang's own store and read back through plang's Decode, the door that
+    // checks the signature its read set — then verified: a read that refuses it is the answer.
     private async Task<global::app.data.@this> Verified(global::app.data.@this signed)
-        => await new global::app.goal.step.action.composed.@this(new verify(Ctx) { Data = signed }, Ctx).Start(Ctx);
+    {
+        var plang = app.type.list.Mime("application/plang");
+        using var wire = new System.IO.MemoryStream();
+        await (await plang.Encode(wire, signed, Ctx, global::app.View.Store)).IsSuccess();
+        var arrived = await plang.Decode(wire.ToArray(), Ctx, global::app.View.Store);
+        if (!arrived.Success) return arrived;
+        return await new global::app.goal.step.action.composed.@this(new verify(Ctx) { Data = arrived }, Ctx).Start(Ctx);
+    }
 
     // A copy of a signed Data as it arrives from plang's own store, its signature with one field swapped (or none) — checked
     // at its open, as an arrival is.

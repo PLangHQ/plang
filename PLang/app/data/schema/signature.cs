@@ -5,8 +5,8 @@ using Data = global::app.data.@this;
 /// <summary>
 /// The <c>@schema:signature</c> reader — an attestation layer wrapping inner data. STREAMS the
 /// layer's fields off the reader and reads the inner <c>value</c> through the data reader, and
-/// answers that inner Data holding the layer. It verifies nothing: the Data checks the signature it
-/// arrived in at its first open.
+/// answers that inner Data holding the layer. It verifies nothing: the read is sync, so the async door that
+/// started it (plang's Decode) checks the signature it set before answering.
 /// </summary>
 public sealed class signature : ISchemaReader
 {
@@ -99,8 +99,8 @@ public sealed class signature : ISchemaReader
             expires is { } ex ? new global::app.type.item.datetime.@this(ex, datetime) : null, contracts,
             new global::app.type.item.signature.@this.Arrival(reader.View));
 
-        // The read doesn't decide trust, and stays sync: the Data born in this read is handed on holding the layer it
-        // arrived in, and checks it at its first open.
+        // The read stays sync: the Data born in this read holds the layer it arrived in, which the door that started the
+        // read checks before it answers.
         inner.Signature = layer;
         return inner;
     }

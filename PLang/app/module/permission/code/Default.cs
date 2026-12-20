@@ -49,15 +49,16 @@ public sealed class Default : IPermission
                 if (await Counts(path, held: false)) return context.Ok();
             return context.Error(new global::app.error.PermissionDenied(place, asked.Value));
 
-            // whether the given path lets this app do what it asks here. It counts by its own signature, checked (its
-            // expiry with it) at its open, before its signer is trusted: one carried inside another's signed value (a
-            // snapshot's) has none of its own. A permission for a run alone counts only where it is held, in that run's memory: one that reached the store
-            // by any route never outlives its run.
+            // whether the given path lets this app do what it asks here. It counts by its own signature, checked (its hash
+            // and signer) by the read that brought it: one carried inside another's signed value (a snapshot's) has none of
+            // its own. A permission for a run alone counts only where it is held, in that run's memory: one that reached the
+            // store by any route never outlives its run.
             async Task<bool> Counts(global::app.data.@this path, bool held)
             {
-                // opened before its signer is trusted: the open checks the signature it holds, and one that doesn't hold
-                // gives no path
-                if (path.Signature is not { } signature || await path.Value() is not global::app.type.item.path.@this given) return false;
+                // its window is asked now, at each use: a held one sits in the run's memory past its read, and a past
+                // end counts for nothing
+                if (path.Signature is not { } signature || (await signature.Expired(context)).Value
+                    || await path.Value() is not global::app.type.item.path.@this given) return false;
                 if (await new global::app.data.@this("permission", path.Properties["permission"], parent: path).Value<Permission>()
                     is not { } permission || permission.Run != held) return false;
                 return given.Covers(place) && await permission.Allows(identity, asked.Value, context)

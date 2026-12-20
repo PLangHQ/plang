@@ -1,7 +1,8 @@
 namespace app.module.signing;
 
 /// <summary>
-/// Verifies a signed Data: whether the signature it holds holds for it, and asserts the contracts asked for.
+/// Verifies a signed Data: that it holds a signature — checked by the read that brought it, and dropped by any change
+/// to it — that the signature is not past its end now, and the contracts asked for.
 /// </summary>
 [Action("verify", Cacheable = false)]
 public partial class verify : IContext
@@ -19,7 +20,9 @@ public partial class verify : IContext
         var bearer = Data == null ? null : await Data.Follow(Context);
         if (bearer?.Signature is not { } signature)
             return Context.Error<global::app.type.item.@bool.@this>(new global::app.error.ActionError("Data has no signature", "NoSignature", 400));
-        if (await signature.Check(bearer) is { } refused) return Context.Error<global::app.type.item.@bool.@this>(refused);
+        // its window is a live fact, asked now
+        if ((await signature.Expired(Context)).Value)
+            return Context.Error<global::app.type.item.@bool.@this>(new global::app.error.ActionError("Signature has expired", "Expired", 400));
         if (!signature.Asserts(Contracts == null ? null : await Contracts.Value(), Context))
             return Context.Error<global::app.type.item.@bool.@this>(new global::app.error.ActionError("Contract mismatch", "ContractMismatch", 400));
         return Context.Ok<global::app.type.item.@bool.@this>(true);

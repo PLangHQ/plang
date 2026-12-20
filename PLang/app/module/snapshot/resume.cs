@@ -9,9 +9,9 @@ namespace app.module.snapshot;
 /// serializer). Read stays dumb; the type-driven rebuild is pulled here by
 /// declaring the type.
 ///
-/// <para>A run goes on only from a snapshot this app signed, as it was saved: one with no signature, one whose
-/// signature doesn't verify (a changed value, a moved view), or one signed by an identity that is not one of the app's
-/// own (another app's, or an archived one) is refused before anything is restored.</para>
+/// <para>A run goes on only from a snapshot this app signed, as it was saved: one whose signature doesn't verify (a
+/// changed value, a moved view) never got past its read; one with no signature, or one signed by an identity that is
+/// not one of the app's own (another app's, or an archived one), is refused here before anything is restored.</para>
 ///
 /// <para>Every resume comes through here (<c>start %callback%</c> too), so every one is checked. The run goes on in an
 /// app of its own, a sub app of the asker's (<see cref="global::app.snapshot.@this.Resume"/>), from the captured
@@ -51,13 +51,6 @@ public partial class resume : IContext
             return Context.Error(new global::app.error.@this(
                 $"%{Snapshot.Name}% is not signed: a run goes on only from a snapshot this app saved (`save snapshot`), kept in a .plang file or a db row",
                 "SnapshotUnsigned", 403));
-
-        // its open checks the signature it holds: one that doesn't hold fails it, and that failure is the cause
-        await snapshot.Value();
-        if (!snapshot.Success)
-            return Context.Error(new global::app.error.@this(
-                $"%{Snapshot.Name}%'s signature doesn't hold: it was changed after it was signed. A change made on purpose is signed again",
-                "SnapshotSignatureInvalid", 403) { list = snapshot.Error is { } why ? [why] : [] });
 
         var (identities, missing) = Context.App.Code.Get<global::app.module.identity.code.IIdentity>();
         if (identities == null) return Context.Error(missing!);

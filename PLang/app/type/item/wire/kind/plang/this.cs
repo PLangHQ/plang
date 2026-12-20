@@ -68,8 +68,8 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         }
     }
 
-    /// <summary>The whole Data the bytes are — reconstructed, holding the signature it arrived in, which it checks at its
-    /// first open; between actors (Out) a Data without a signature is refused. A Data carries its own facts, so a <paramref name="template"/> and an
+    /// <summary>The whole Data the bytes are — reconstructed, holding the signature it arrived in, checked before it is
+    /// answered; between actors (Out) a Data without a signature is refused. A Data carries its own facts, so a <paramref name="template"/> and an
     /// <paramref name="origin"/> ask nothing of it.</summary>
     public override async System.Threading.Tasks.Task<global::app.data.@this> Decode(byte[] raw,
         global::app.actor.context.@this context, global::app.View view, string name = "",
@@ -78,10 +78,13 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         try
         {
             if (raw.Length == 0) return context.Ok();
-            // The container IS a Data — the reconstruction itself, never an Ok around it. It holds the signature it
-            // arrived in, which it checks at its first open.
+            // The container IS a Data — the reconstruction itself, never an Ok around it, holding the signature it
+            // arrived in.
             var read = new global::app.data.Wire(view, context: context).ReadBuffered(raw);
             if (read == null) return context.Ok();
+            // The signature the read set is checked here, before the read answers: its hash, its signer, its time and,
+            // arrived from another actor, its nonce. One that doesn't hold is the read's failure, and nothing is bound.
+            if (read.Signature is { } signature && await signature.Check(read) is { } refused) return context.Error(refused);
 
             // Between actors (the Out view) a Data rides signed — this format signs every one it writes — so
             // content that arrives without a signature is refused. plang's own store (Store) keeps what it wrote.
