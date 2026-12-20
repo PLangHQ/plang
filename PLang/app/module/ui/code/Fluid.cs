@@ -312,11 +312,16 @@ public class Fluid : ITemplate
     /// <summary>The memory as liquid's model: a name the template reads is asked of the memory when it is read, never
     /// before. A variable the template doesn't name is never opened, and a system one (<c>%MyIdentity%</c>) answers in
     /// the reader's context. A name not there, or one whose file is gone (its read answers 404), is nil; one that can't
-    /// be read for any other reason fails the render (<see cref="Read"/>).</summary>
+    /// be read for any other reason fails the render (<see cref="Read"/>). One that is there is read through the variable's
+    /// door, so a read that fails is this render's, never the variable's.</summary>
     private sealed class Memory(Fluid template, global::app.actor.context.@this context) : ObjectValueBase(context.Variable)
     {
         public override async ValueTask<FluidValue> GetValueAsync(string name, TemplateContext ctx)
-            => FluidValue.Create(await template.Read(await context.Variable.Get(name)), ctx.Options);
+        {
+            if (!(await context.Variable.Get(name)).IsInitialized) return NilValue.Instance;
+            var variable = new global::app.type.item.variable.@this(name, context.App.type.list);
+            return FluidValue.Create(await template.Read(new global::app.data.@this(name, variable, context: context)), ctx.Options);
+        }
     }
 
     /// <summary>

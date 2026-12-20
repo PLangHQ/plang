@@ -116,6 +116,28 @@ public class SignedSnapshotTests
         await Assert.That(await context.Variable.GetValue("s1")).IsEqualTo("not yet");
     }
 
+    // A .plang read through a file and used twice is one arrival: the first use's read is the variable's, so the second
+    // neither decodes it again nor presents its signature again (no NonceReplay)
+    [Test]
+    public async Task APlangReadThroughAFile_UsedTwice_IsOneArrival()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("run", await Saved(app));
+        await (await (await context.Action("file.save(Path=\"run.plang\", Value=%run%)")).Start(context)).IsSuccess();
+        var read = await (await context.Action("file.read(Path=\"run.plang\")")).Start(context);
+        await read.IsSuccess();
+        await context.Variable.Set("snap", read);
+        global::app.data.@this Use() => new("snap", new global::app.type.item.variable.@this("snap", app.type.list), context: context);
+
+        var first = Use();
+        await first.Value();
+        await first.IsSuccess();
+        var second = Use();
+        await second.Value();
+        await second.IsSuccess();
+    }
+
     // What a .plang holds beside the value comes back through a file read too: its properties (`!`) and what a program
     // added to the value (`.`).
     [Test]

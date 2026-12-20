@@ -45,6 +45,23 @@ public class AFailedUseTests : System.IAsyncDisposable
         await Assert.That((await User.Variable.Get("doc")).Success).IsTrue().Because("a read that succeeds clears the last failure");
     }
 
+    // a variable holding a template (a file read as one) renders at each use: the use's read keeps nothing a template renders (Carry keeps a
+    // read's value by the rule a binding's own open does), so a name changed between two uses shows
+    [Test]
+    public async Task AVariableHoldingATemplate_RendersFreshAtEachUse()
+    {
+        System.IO.File.WriteAllText(System.IO.Path.Combine(root, "greet.txt"), "hi %name%");
+        var greet = await Run("file.read(Path=\"greet.txt\", Template=\"plang\")");
+        await greet.IsSuccess();
+        await User.Variable.Set("greet", greet);
+        global::app.data.@this Use() => new("greet", new global::app.type.item.variable.parser.@this("%greet%", app.type.list).Whole!, context: User);
+
+        await User.Variable.Set("name", "Anna");
+        await Assert.That((await Use().Value())?.ToString()).IsEqualTo("hi Anna");
+        await User.Variable.Set("name", "Bjorn");
+        await Assert.That((await Use().Value())?.ToString()).IsEqualTo("hi Bjorn");
+    }
+
     // the same, opened through a value that holds the variable (an action's slot over %doc%): the read of the variable
     // hands the use a Data of its own, so the use's failure is never the binding's
     [Test]

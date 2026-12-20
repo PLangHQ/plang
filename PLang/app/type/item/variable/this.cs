@@ -217,9 +217,20 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         try
         {
             var resolved = await Start(data.Context);
-            // a use never writes a failure on the holder: a read that fails (a file gone) fails this use, and the
-            // variable reads again at its next
-            if (resolved.IsInitialized && resolved.Success) return await resolved.Value(data);
+            // a use never writes a failure on the holder: the binding is read through a Data of its own, so a read that
+            // fails (a file gone) fails this use and the variable reads again at its next; a read that succeeds is the
+            // binding's, what it came with and the value it narrowed to (data.Carry)
+            if (resolved.IsInitialized && resolved.Success)
+            {
+                var use = resolved.Copy(data.Context);
+                var value = await use.Value();
+                if (use.Success)
+                {
+                    resolved.Carry(use);
+                    return value;
+                }
+                resolved = use;
+            }
             data.Fail(resolved.IsInitialized ? resolved.Error! : new global::app.error.@this(
                 $"Variable %{Name}% is not set, or is not reachable in the current context. Check that it was assigned before this point.",
                 "VariableNotFound", 404));

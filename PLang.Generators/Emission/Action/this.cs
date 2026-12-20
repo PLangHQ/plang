@@ -405,23 +405,23 @@ public static class @this
                 """);
         }
 
-        // A required slot that is a variable is asked what the variable holds, through the variable's own read (the slot
-        // is left as it is): one that is there and holds nothing is refused, naming it, before the action runs. One that
-        // isn't there, or a read that fails, is the action's to answer as it reads; a literal is judged as written
-        // (Resolve); a name slot names, it is not read. Only a variable whose read only looks up is asked: one that
-        // calls a method is left to the action, so what the method does happens once. A value its own open refuses (a
-        // signature that doesn't hold) holds nothing for that reason, so the refusal is the answer. A use never writes a
-        // failure on the holder: the binding is opened for the slot's use (data.Value(asker)), so a read that fails is the
-        // slot's, and the variable reads again at its next use.
+        // A required slot that is a variable is read before the action runs, as it is held (its type's conversion is the
+        // action's), through the variable's own door, which never writes a failure on the binding; the slot is left as it
+        // is. One that holds nothing is refused, naming it; a read that fails (a signature that doesn't hold) holds nothing
+        // for that reason, so the refusal is the answer. A variable that isn't there, or holds a failure, is the action's
+        // to answer as it reads.
+        // A literal is judged as written (Resolve); a name slot names, it is not read. Only a variable whose read only
+        // looks up is read: one that calls a method is left to the action, so what the method does happens once.
         foreach (var prop in info.Properties.OfType<DataProperty>()
                      .Where(p => !p.IsName && info.IsNotNullProperties.Contains(p.Name)))
         {
             var lower = prop.Name.ToLowerInvariant();
             sb.Append($$"""
                         if ({{prop.Name}}.IsVariable && {{prop.Name}}.Peek().Variable[0] is { Code.IsLookup: true } __variable{{prop.Name}}
-                            && await __variable{{prop.Name}}.Start(context) is { Success: true, IsInitialized: true } __data{{prop.Name}}
-                            && await __data{{prop.Name}}.Value({{prop.Name}}) is null or { IsNull: true })
-                            return {{prop.Name}}.Error ?? new global::app.error.ServiceError(
+                            && await __variable{{prop.Name}}.Start(context) is { Success: true, IsInitialized: true }
+                            && new global::app.data.@this("{{lower}}", __variable{{prop.Name}}, context: context) is var __read{{prop.Name}}
+                            && await __read{{prop.Name}}.Value() is null or { IsNull: true })
+                            return __read{{prop.Name}}.Error ?? new global::app.error.ServiceError(
                                 $"'{{lower}}' must have a value: {__variable{{prop.Name}}.Text} holds nothing", context, "ValueRequired", 400);
 
                 """);

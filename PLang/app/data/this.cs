@@ -85,14 +85,16 @@ public partial class @this
     public global::app.type.item.signature.@this? Signature { get => _signature; internal set => _signature = value; }
     private global::app.type.item.signature.@this? _signature;
 
-    /// <summary>This binding takes what its content's read came with, as its value is taken: the read's result (a read
-    /// that succeeds clears the last read's failure), the layer it was verified in, its properties and what a program
-    /// added to it. Asked only by content opening (the read and its layer arrive together).</summary>
+    /// <summary>This binding takes what a read of its value came with: the read's result (a read that succeeds clears the
+    /// last read's failure), the layer it was verified in, its properties, what a program added to it, and the value it
+    /// narrowed to, by the rule its own open keeps one (<see cref="Value()"/>). Asked by content opening (the read and its
+    /// layer arrive together) and by a variable's use, which reads its binding through a Data of its own.</summary>
     internal void Carry(@this read)
     {
         Error = read.Error;
         if (read.Signature is { } signature) _signature = signature;
         if (read.Carried is { } carried) Attachment = carried;
+        Keep(read._item);
     }
 
     /// <summary>Where this Data sits under its parents (<c>config.items[0]</c>) — its navigation's own bookkeeping,
@@ -388,27 +390,15 @@ public partial class @this
         // channel catch narrowly: the typed ask (slot error surfaced by the
         // pre-Run guard) and navigation (MaterializeFailed to the developer).
         var answer = await _item.Value(this);
-        if (Success && !ReferenceEquals(answer, _item) && _item.Cacheable)
-            _item = answer;
+        Keep(answer);
         return answer;
     }
 
-    /// <summary>This binding's value, opened for <paramref name="asker"/>'s use through a Data of its own over its value: a
-    /// read that fails is the asker's failure, never this binding's, so the binding reads again at its next use; a read
-    /// that succeeds is this binding's, kept as its own open keeps it (the value it narrows to, what the read came with).</summary>
-    internal async ValueTask<global::app.type.item.@this> Value(@this asker)
+    // What a read answered, kept as this binding's value when the read succeeded and the item allows (a parse kept, a
+    // render never) — one rule, whether the read was this binding's own or a use's over it
+    private void Keep(global::app.type.item.@this? answer)
     {
-        var use = Copy(asker.Context);
-        var item = use._item;
-        var answer = await use.Value();
-        if (!use.Success)
-        {
-            asker.Fail(use.Error!);
-            return asker.Empty;
-        }
-        Carry(use);
-        if (!ReferenceEquals(use._item, item)) _item = use._item;
-        return answer;
+        if (Success && answer != null && !ReferenceEquals(answer, _item) && _item.Cacheable) _item = answer;
     }
 
     /// <summary>
