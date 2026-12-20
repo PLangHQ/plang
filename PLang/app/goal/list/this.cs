@@ -269,7 +269,9 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
     }
     private found? _found;
 
-    /// <summary>The goals a call's name may be: every one read, newest first, but a setup goal; and those of each folder,
+    /// <summary>The goals a call's name may be: every one read but a setup goal, in the order they were first read, the
+    /// last first (a goal read again keeps its place, so which one a name finds never hangs on which file was saved last);
+    /// and those of each folder,
     /// kept per folder once asked. One object, so a goal coming in lets both go at once.</summary>
     private sealed class found(List<goal.@this> goals)
     {
@@ -307,9 +309,9 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         }
     }
 
-    // The goal already read, of goals (newest first, no setup goal: one runs only through setup, never by a call), that
-    // a call's name writes: an address (a name that starts with /) by its .goal or .pr path exactly; any other by its name
-    // (the last read wins — sub-goals in different files may share one), its path in any of the forms a call writes, or,
+    // The goal already read, of goals (the last first read first, no setup goal: one runs only through setup, never by a
+    // call), that a call's name writes: an address (a name that starts with /) by its .goal or .pr path exactly; any other
+    // by its name (the last first read wins — sub-goals in different files may share one), its path in any of the forms a call writes, or,
     // slash-qualified, a name whose folder is part of it (BuildGoal/Start is Start in a BuildGoal folder).
     private goal.@this? Goal(string name, List<goal.@this> goals)
     {
