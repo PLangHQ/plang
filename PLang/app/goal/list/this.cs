@@ -181,14 +181,15 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
     }
 
     /// <summary>
-    /// The goal a call names, as seen from the goal it is called FROM. The caller's own chain answers
-    /// first — the caller itself, one of its children, then each ancestor and ITS children — so a child
-    /// goal in the same file cannot be shadowed. Then the goals already read. Not read yet → the <c>.goal</c> the
-    /// name writes loads: beside the caller (a slash-qualified name also walks the caller's ancestor folders — it
-    /// may live in a sibling's), then from the app root. Each is resolved from its plang form, so a
-    /// <c>/system/</c> goal is the app's own before the os's. An app-absolute name (<c>/system/builder/X</c>) skips
-    /// the caller's folders. A miss (NotFound) when no goal answers to the name; a <c>.goal</c> with no <c>.pr</c>
-    /// answers <c>GoalNotBuilt</c>; one whose <c>.pr</c> doesn't load answers why. A caller that is another app's goal
+    /// The goal a call names, as seen from the goal it is called FROM. A name without a leading <c>/</c> is the calling
+    /// goal's folder's, and only that: <c>Foo</c> is the caller's own chain first (the caller, one of its children, then
+    /// each ancestor and ITS children — so a child goal in the same file cannot be shadowed), then <c>Foo</c> in the
+    /// caller's folder, read or on disk; <c>orders/Foo</c> is <c>Foo</c> in the <c>orders</c> folder under it. A leading
+    /// <c>/</c> is the app root's (<c>/Foo</c>, <c>/orders/Foo</c>), and a goal no goal called (the CLI's start, an
+    /// app's Start) names from the app root, its folder. What was read before never changes the answer. Resolved from
+    /// its plang form, so a <c>/system/</c> goal is the app's own before the os's. A miss is NotFound naming the folder
+    /// it looked in; a <c>.goal</c> with no <c>.pr</c> answers <c>GoalNotBuilt</c>; one whose <c>.pr</c> doesn't load
+    /// answers why. A caller that is another app's goal
     /// (a maker's goal running in a sub app) is answered in its own app: a call finds its goal in the app its caller goal
     /// is, never redirected by the app it runs in; a caller of no app (the os's, one made outside a list) here.
     /// </summary>
@@ -206,43 +207,36 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         // a name with a wildcard names goals, never one: the pattern of them, so a goal loaded later is named too
         if (name.IndexOfAny(['*', '?']) >= 0) return context.Ok<goal.@this>(new goal.pattern.@this(name, caller?.Folder, App.type.list, context));
 
-        if (Chain(caller).FirstOrDefault(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)) is { } near)
+        var written = name.Replace('\\', '/');
+        var address = written.StartsWith('/');
+        if (!address && Chain(caller).FirstOrDefault(g => string.Equals(g.Name, written, StringComparison.OrdinalIgnoreCase)) is { } near)
             return context.Ok(near);
 
-        // a name is the goal beside its caller before any other of that name: one already read there, then one there on
-        // disk; only then one read anywhere, then the app root's
-        var folder = caller?.Folder;
-        var read = Found;
-        var goals = read.Goals;
-        if (folder != null && Goal(name, read.In(folder)) is { } beside) return context.Ok(beside);
+        // the folder the name is written for: the app root's for an address (`/orders/Foo`), else the caller's (the app
+        // root for a goal no goal called); a name's own folders (`orders/Foo`) are under it
+        var leaf = written.TrimStart('/');
+        if (leaf.EndsWith(".goal", StringComparison.OrdinalIgnoreCase)) leaf = leaf[..^5];
+        var from = (address ? null : caller?.Folder) ?? global::app.type.item.path.@this.Resolve("/", context);
+        var cut = leaf.LastIndexOf('/');
+        var folder = cut < 0 ? from : global::app.type.item.path.@this.Resolve(from.Combine(leaf[..cut]).Raw, context);
+        var goal = leaf[(cut + 1)..];
 
-        var source = name.EndsWith(".goal", StringComparison.OrdinalIgnoreCase) ? name : name + ".goal";
-        if (!source.StartsWith('/') && !source.StartsWith('\\') && folder != null)
+        // the goal in that folder: one already read there (in each place it names: a /system/ one the app's own, then
+        // the os's), then one there on disk
+        if (Goal(goal, Found.In(folder)) is { } there) return context.Ok(there);
+        foreach (var place in folder.Place(context))
+            if (!place.Equals(folder) && Goal(goal, Found.In(place)) is { } placed) return context.Ok(placed);
+        var at = global::app.type.item.path.@this.Resolve(folder.Combine(goal + ".goal").Raw, context);
+        if (!await (await at.Exists(context)).ToBooleanAsync())
         {
-            // a bare name looks in the caller's own folder only; a slash-qualified one walks up to the root's
-            var walks = source.Contains('/') || source.Contains('\\');
-            for (var at = folder; at.Raw is not ("/" or "\\" or "." or ""); at = at.Parent)
-            {
-                var found = await Open(at.Combine(source).Raw);
-                if (found.IsInitialized) return found;
-                if (!walks) break;
-            }
+            if (await Spelled(at) is not { } file)
+                return context.Error<goal.@this>(new Error(
+                    $"goal '{goal}' was not found in {folder.Raw.TrimEnd('/')}/" + (address ? ""
+                        : $": a name without a leading '/' is the calling goal's folder's; '/{leaf}' is the app root's"),
+                    "GoalNotFound", 404));
+            at = global::app.type.item.path.@this.Resolve(at.Parent.Combine(file).Raw, context);
         }
-        if (Goal(name, goals) is { } match) return context.Ok(match);
-        return await Open("/" + source.TrimStart('/', '\\'));
-
-        // opens the goal the .goal at `raw` is built to, resolved as written (the app's /system/ first); its name is
-        // a goal's, compared as plang names are (case aside) — its folder is a path, as written
-        async Task<data.@this<goal.@this>> Open(string raw)
-        {
-            var at = global::app.type.item.path.@this.Resolve(raw, context);
-            if (!await (await at.Exists(context)).ToBooleanAsync())
-            {
-                if (await Spelled(at) is not { } file) return data.@this<goal.@this>.From(context.NotFound(name));
-                at = global::app.type.item.path.@this.Resolve(at.Parent.Combine(file).Raw, context);
-            }
-            return data.@this<goal.@this>.From(await Load(at));
-        }
+        return data.@this<goal.@this>.From(await Load(at));
 
         // The .goal file in `at`'s folder whose goal name is `at`'s, spelled as the file is; null when none answers to
         // the name.
@@ -309,38 +303,13 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         }
     }
 
-    // The goal already read, of goals (the last first read first, no setup goal: one runs only through setup, never by a
-    // call), that a call's name writes: an address (a name that starts with /) by its .goal or .pr path exactly; any other
-    // by its name (the last first read wins — sub-goals in different files may share one), its path in any of the forms a call writes, or,
-    // slash-qualified, a name whose folder is part of it (BuildGoal/Start is Start in a BuildGoal folder).
+    // The goal already read, of one folder's goals (the last first read first, no setup goal: one runs only through setup,
+    // never by a call), that a call's name writes: by its name (the last first read wins — sub-goals in different files
+    // may share one), else the goal of the .goal file of that name.
     private goal.@this? Goal(string name, List<goal.@this> goals)
-    {
-        if (name.EndsWith(".goal", StringComparison.OrdinalIgnoreCase)) name = name[..^5];
-        var isAddress = name.StartsWith('/') || name.StartsWith('\\');
-
-        if (!isAddress && goals.FirstOrDefault(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)) is { } named)
-            return named;
-
-        var leaf = name.TrimStart('/', '\\').Replace('\\', '/');
-        bool Written(string? canonical) => canonical != null
-            && (canonical.Equals("/" + leaf, StringComparison.OrdinalIgnoreCase)
-                || canonical.Equals("/" + leaf + ".goal", StringComparison.OrdinalIgnoreCase)
-                || (!isAddress && (canonical.Equals(leaf, StringComparison.OrdinalIgnoreCase)
-                    || canonical.Equals(leaf + ".goal", StringComparison.OrdinalIgnoreCase))));
-        if (goals.FirstOrDefault(g => Written(g.Path?.ToString().Replace('\\', '/'))
-                                     || Written(g.Pr?.ToString().Replace('\\', '/'))) is { } byPath)
-            return byPath;
-
-        if (!isAddress && (name.Contains('/') || name.Contains('\\')))
-        {
-            var qualified = "/" + leaf;
-            var leafName = qualified[(qualified.LastIndexOf('/') + 1)..];
-            return goals.FirstOrDefault(g => string.Equals(g.Name, leafName, StringComparison.OrdinalIgnoreCase)
-                && g.Address?.Replace('\\', '/') is { } address
-                && address.EndsWith(qualified, StringComparison.OrdinalIgnoreCase));
-        }
-        return null;
-    }
+        => goals.FirstOrDefault(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase))
+           ?? goals.FirstOrDefault(g => g.Parent == null && g.Path is { } path
+               && string.Equals(path.Stem.ToString(), name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Every goal, with no asker: a C# lookup without a request is the app asking as itself,
     /// which is the system actor.</summary>

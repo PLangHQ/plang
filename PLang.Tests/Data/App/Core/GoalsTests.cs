@@ -132,15 +132,17 @@ public class GoalsTests : System.IAsyncDisposable
     }
 
     [Test]
-    public async Task Find_SameNameInTwoFolders_TheLastRead()
+    public async Task Find_SameNameInTwoFolders_IsEachFoldersOwn()
     {
         var goals = Goals();
         goals.Add(Named("Helper", "/a/Helper.goal"));
         var later = Named("Helper", "/b/Helper.goal");
         goals.Add(later);
 
-        await Assert.That(await goals.Find("Helper").Found()).IsEqualTo(later);
+        // neither is the app root's: a name read in some folder is never found from another
+        await Assert.That(await goals.Find("Helper").Found()).IsNull();
         await Assert.That((await goals.Find("a/Helper").Found())!.Path!.ToString()).IsEqualTo("/a/Helper.goal");
+        await Assert.That(await goals.Find("b/Helper").Found()).IsEqualTo(later);
     }
 
     [Test]
