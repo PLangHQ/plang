@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "C1 4a3f39e2c: no member of a forged signature answers (28 names x 2 forms); every settings row reaches IsOwn through the verified Read or its own Save; new own-row verify unpinned until C2 (assert the key, re-run deletion test)" }
