@@ -1,31 +1,33 @@
-namespace app.type.item.setting.refused;
+namespace app.type.item.setting;
 
 /// <summary>
-/// A setting whose saved row was refused — it doesn't verify, or no reader takes its shape: what the settings hand out
-/// in the setting's place, decided as they build it. It is no setting a reader can hold: every read answers why
-/// (<see cref="Why"/>) — an option, whether it is on, its rows, the whole written out or passed on, a typed open — and
-/// never the defaults. A write starts from the defaults (<see cref="Defaults"/>): the defaults' own set, then the new
-/// row saved in the refused one's place; the refused row is never read.
+/// A setting whose saved row was refused — it doesn't verify, or no reader takes its shape: still its setting, born
+/// with its type and path, refused. The settings hand it out in the setting's place, decided as they build it. Every
+/// read answers why (<see cref="Why"/>) — an option, whether it is on, its rows, the whole written out or passed on, a
+/// typed open (<see cref="Opened"/>) — and never the defaults. A write starts from the defaults
+/// (<see cref="Defaults"/>): the defaults' own set, then the new row saved in the refused one's place; the refused row
+/// is never read.
 /// </summary>
-internal sealed class @this : global::app.type.item.@this
+internal sealed class refused : @this
 {
-    /// <summary>Born holding <paramref name="why"/> and the setting's <paramref name="defaults"/>, holding its type — the
-    /// app's, handed in by the settings.</summary>
-    internal @this(global::app.error.@this why, global::app.type.item.setting.@this defaults, global::app.type.@this type)
-        : base(type) => (Why, Defaults) = (why, defaults);
-
-    /// <summary>A refused setting is a type but never LLM vocabulary — kept out of the catalog.</summary>
-    public static bool Internal => true;
+    /// <summary>Born holding <paramref name="why"/> and the setting's <paramref name="defaults"/> — its type and path the
+    /// defaults' own.</summary>
+    internal refused(global::app.error.@this why, @this defaults)
+        : base(defaults.Path, defaults.Type) => (Why, Defaults) = (why, defaults);
 
     /// <summary>Why the saved row was refused, and how it is set again: every read's answer.</summary>
     internal global::app.error.@this Why { get; }
 
     /// <summary>The setting's class at its defaults — nothing of the refused row, nothing of this run: what a write
     /// starts from.</summary>
-    internal global::app.type.item.setting.@this Defaults { get; }
+    internal @this Defaults { get; }
 
-    /// <summary>A structure — its options are read through it, each answering why.</summary>
-    public override bool IsLeaf => false;
+    /// <summary>Opened as a setting, it answers why — never a setting a reader holds.</summary>
+    internal override @this? Opened(global::app.data.@this data)
+    {
+        data.Fail(Why);
+        return null;
+    }
 
     /// <summary>Whether it is on is a read: why it was refused.</summary>
     public override bool IsTruthy() => throw new global::app.error.AppException(Why);
@@ -33,10 +35,6 @@ internal sealed class @this : global::app.type.item.@this
     /// <summary>Every option, its path and its rows are reads: why it was refused.</summary>
     public override System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
         => new(parent.Context.Error(Why));
-
-    /// <summary>Its rows are a read: why it was refused.</summary>
-    public override System.Collections.Generic.IEnumerable<global::app.data.@this>? Rows(global::app.actor.context.@this context)
-        => throw new global::app.error.AppException(Why);
 
     /// <summary>Written out or passed on whole, it is a read: why it was refused.</summary>
     protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
@@ -54,7 +52,7 @@ internal sealed class @this : global::app.type.item.@this
     {
         var written = await Defaults.Set(key, isIndex, value, context);
         if (!written.Success) return written;
-        if (await written.Value() is not global::app.type.item.setting.@this setting) return written;
+        if (await written.Value() is not @this setting) return written;
         var saved = await context.Setting.Save(setting);
         if (!saved.Success) return saved;
         await (context.App.debug?.Write(
