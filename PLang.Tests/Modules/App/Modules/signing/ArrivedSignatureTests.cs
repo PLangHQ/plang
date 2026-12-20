@@ -215,6 +215,54 @@ public class ArrivedSignatureTests
         await (await Program("signing", "verify", ("Data", "%signed%"))).IsSuccess();
     }
 
+    // the wire signs the write, not the Data it carries: a literal sent unread, then read, then sent again arrives good
+    // both times, each send with its own nonce, and the variable holds no signature after either
+    private async Task<global::app.data.@this> Sent(global::app.data.@this data)
+    {
+        using var wire = new System.IO.MemoryStream();
+        await (await Plang.Encode(wire, data, Ctx, global::app.View.Out)).IsSuccess();
+        return await Plang.Decode(wire.ToArray(), Ctx, global::app.View.Out);
+    }
+
+    [Test]
+    public async Task ALiteralSentUnread_ThenRead_ThenSentAgain_ArrivesGoodBothTimes()
+    {
+        await (await (await Ctx.Action("variable.set(Name=%order%, Value={\"total\": 5})")).Start(Ctx)).IsSuccess();
+        var order = await Ctx.Variable.Get("order");
+
+        var first = await Sent(order);
+        await first.IsSuccess();
+        await Assert.That((await (await Read("order.total")).Value())?.ToString()).IsEqualTo("5");
+        var second = await Sent(order);
+        await second.IsSuccess();
+        await Ctx.Variable.Set("first", first);
+        await Ctx.Variable.Set("second", second);
+        await (await Program("signing", "verify", ("Data", "%first%"))).IsSuccess();
+        await (await Program("signing", "verify", ("Data", "%second%"))).IsSuccess();
+    }
+
+    [Test]
+    public async Task TwoSendsOfOneUnsignedData_CarryTwoNonces()
+    {
+        await Ctx.Variable.Set("order", new Dictionary<string, object?> { ["total"] = 5L });
+        var order = await Ctx.Variable.Get("order");
+
+        var first = await Sent(order);
+        var second = await Sent(order);
+        await first.IsSuccess();
+        await second.IsSuccess();
+        await Assert.That(second.Signature!.Nonce.ToString()).IsNotEqualTo(first.Signature!.Nonce.ToString());
+    }
+
+    [Test]
+    public async Task AfterASend_TheVariableHoldsNoSignature()
+    {
+        await (await (await Ctx.Action("variable.set(Name=%order%, Value={\"total\": 5})")).Start(Ctx)).IsSuccess();
+        await (await Sent(await Ctx.Variable.Get("order"))).IsSuccess();
+
+        await Assert.That((await Ctx.Variable.Get("order")).Signature).IsNull();
+    }
+
     // signing puts the signature on the Data it signs: the signed Data is the one its layer holds, as after a read
     [Test]
     public async Task ASignedValue_IsTheDataItsLayerHolds()

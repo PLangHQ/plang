@@ -33,14 +33,17 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         try
         {
             // Sign-if-missing at the I/O boundary: a Data crossing in a real actor scope rides in ONE signature
-            // layer; skipped with no actor (an internal write) or when it holds one already — a Data changed after
-            // signing goes out with the layer it holds and is refused where it arrives, never re-signed here.
+            // layer; skipped with no actor (an internal write) or when it holds one already — a Data its owner signed
+            // goes out with the layer it holds (changed after signing, it is refused where it arrives), never re-signed
+            // here. What the wire signs is this write, not the Data it carries: a copy is signed, so the Data stays
+            // unsigned, a later read of it changes no layer, and each send signs afresh, with its own nonce.
             if (context.Actor != null && data.Signature == null)
             {
                 // signed by the identity the app signs as now, in the view being written: the verifier, re-hashing the
                 // wire-reconstructed bag in the same view, gets matching bytes
+                var write = data.Copy();
                 var signed = await (await context.App.actor.list.System.Identity(context))
-                    .Use(identity => identity.Sign(data, view, null, null, context));
+                    .Use(identity => identity.Sign(write, view, null, null, context));
                 // A Data that should cross signed and couldn't be is the write's failure — never sent unsigned. A failed
                 // result signs as itself, so what tells is the signature it holds.
                 if (signed.Signature == null) return signed;
