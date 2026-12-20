@@ -232,7 +232,7 @@
       "step": [
         {
           "index": 0,
-          "text": "call /plan/identity/RunAppStartsASubApp",
+          "text": "call /plan/identity/module/app/start/RunAppStartsASubApp",
           "line": {
             "number": 73,
             "indent": 0
@@ -248,7 +248,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/identity/RunAppStartsASubApp"
+                  "value": "/plan/identity/module/app/start/RunAppStartsASubApp"
                 }
               ]
             }
@@ -256,14 +256,14 @@
         }
       ],
       "visibility": "Private",
-      "hash": "52445ee87ac8339bf6201fbef63a48017e167e99f017d77e855074dae61b1e8f"
+      "hash": "bbcc526f435938d33fe623563b39fe08260e40d45307a95f86dff3731503d140"
     },
     {
       "name": "Stage6",
       "step": [
         {
           "index": 0,
-          "text": "call /plan/identity/ValueSaysWhoSignedIt",
+          "text": "call /plan/identity/app/variable/ValueSaysWhoSignedIt",
           "line": {
             "number": 77,
             "indent": 0
@@ -279,7 +279,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/identity/ValueSaysWhoSignedIt"
+                  "value": "/plan/identity/app/variable/ValueSaysWhoSignedIt"
                 }
               ]
             }
@@ -287,7 +287,7 @@
         }
       ],
       "visibility": "Private",
-      "hash": "a0a4b06c11ed1635c4d7f2021a600ce76674788f0b2041ce2c07f6cb605a5e9d"
+      "hash": "b97a7e0c16b1b7675662bcd83d408cf73685e3c6a82317a9d51adbd6bb20844e"
     },
     {
       "name": "Stage4",

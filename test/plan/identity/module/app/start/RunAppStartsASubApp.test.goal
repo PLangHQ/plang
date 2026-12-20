@@ -1,0 +1,6 @@
+/ `- run app '/myapp', goal=Start` runs that app as a sub app, and the identity the sub app answers is its own, not
+/ the running app's.
+Start
+- run app '/plan/identity/module/app/start/subapp', goal=Start, write to %sub%
+- assert %sub% is not null, "the sub app ran its goal and answered its identity"
+- assert %sub% not equals %MyIdentity%, "the sub app's identity is its own, not the running app's"

@@ -70,11 +70,11 @@ Stage3
 / the command line's flags and variables reach the requested app, not the root — C# test
 / the app started under the root owns the terminal: its `ask user` reads what the user types — C# test
 / `- run app '/myapp', goal=Start` runs that app as a sub app, its identity its own — plang test
-- call /plan/identity/RunAppStartsASubApp
+- call /plan/identity/module/app/start/RunAppStartsASubApp
 
 Stage6
 / a value the app signed says who signed it: `if %x!signature.identity% is %MyIdentity%` is true
-- call /plan/identity/ValueSaysWhoSignedIt
+- call /plan/identity/app/variable/ValueSaysWhoSignedIt
 / a tampered value's %x!signature.identity% is the verify's failure, never a name — C# test
 / the signature writes its signer by public key, never the identity whole; a changed public key breaks the signature
 / — C# test
