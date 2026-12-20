@@ -84,24 +84,27 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         return new(now > expires.Value, type);
     }
 
-    /// <summary>One step down: <c>identity</c> names the signer only of a Data this signature verifies — the Data it is
-    /// read off (its bearer) is verified first, and a verify that fails is the answer, never the name; every other
-    /// member as any item answers it.</summary>
+    /// <summary>One step down: a signature says something only of a Data it verifies — the Data it is read off (its
+    /// bearer) is verified first, and a verify that fails is the answer, never the member. Its signer, its times, its
+    /// contracts and its hash are claims until then. Its time (<c>expires</c>, <c>expired</c>) is said of a late one too:
+    /// a verify that answers Expired is checked first, before the bytes, so the time says the signature is no good, never
+    /// that it is.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
     {
-        if (string.Equals(key, nameof(Identity), System.StringComparison.OrdinalIgnoreCase))
-        {
-            if (parent.Parent is not { } bearer)
-                return parent.Context.Error(new global::app.error.@this(
-                    "a signature's identity is read off the Data it signs (%x!signature.identity%)", "SignatureInvalid", 400));
-            var verified = await new global::app.goal.step.action.composed.@this(
-                new global::app.module.signing.verify(parent.Context) { Data = bearer }, parent.Context).Start(parent.Context);
-            if (!verified.Success) return verified;
-        }
+        if (parent.Parent is not { } bearer)
+            return parent.Context.Error(new global::app.error.@this(
+                $"a signature's {key} is read off the Data it signs (%x!signature.{key}%)", "SignatureInvalid", 400));
+        var verified = await new global::app.goal.step.action.composed.@this(
+            new global::app.module.signing.verify(parent.Context) { Data = bearer }, parent.Context).Start(parent.Context);
+        var late = verified.Error?.Key == "Expired"
+            && (string.Equals(key, nameof(Expires), System.StringComparison.OrdinalIgnoreCase)
+                || string.Equals(key, nameof(Expired), System.StringComparison.OrdinalIgnoreCase));
+        if (!verified.Success && !late) return verified;
         return await base.Get(parent, key);
     }
 
-    /// <summary>Who signed: <c>%x!signature.identity%</c>, read only after the Data it signs verifies. The Identity
+    /// <summary>Who signed: <c>%x!signature.identity%</c>, read only after the Data it signs verifies (as every member
+    /// plang reads is). The Identity
     /// itself, so it compares by its key: just signed, the one that signed; read off the wire, the one its key names,
     /// holding no private key. A signature points at its signer, written by its key (<see cref="Write"/>).</summary>
     [global::app.LlmBuilder]

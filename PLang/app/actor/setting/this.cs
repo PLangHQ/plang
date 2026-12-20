@@ -329,6 +329,17 @@ public sealed class @this : IDisposable
                     $"setting '{address}' is the actor's own and its stored row is not signed — it was written outside plang, and is not read",
                     "SettingUnsigned", 403));
             }
+            // An own row is verified as it arrives, in the view the store keeps it in, before its signer is trusted: one
+            // changed after it was signed is refused, held with why
+            else if (Own(address) && await new global::app.goal.step.action.composed.@this(
+                         new global::app.module.signing.verify(_context) { Data = row, View = global::app.View.Store }, _context)
+                         .Start(_context) is { Success: false } broken)
+            {
+                await (_context.App.debug?.Write($"settings: '{address}' is the actor's own and doesn't verify — refused", _context) ?? Task.CompletedTask);
+                rows[address] = _context.Error(new global::app.error.@this(
+                    $"setting '{address}' is the actor's own and its stored row doesn't verify — it was changed after it was signed, and is not read",
+                    "SettingSignatureInvalid", 403) { list = broken.Error is { } why ? [why] : [] });
+            }
             // an own row keeps the signature it was read in: whose key signed it is asked when the setting is built
             else if (value is { IsNull: false })
                 rows[address] = Own(address)

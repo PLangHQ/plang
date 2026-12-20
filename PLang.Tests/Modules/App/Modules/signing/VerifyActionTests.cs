@@ -277,6 +277,27 @@ public class VerifyActionTests
         await Assert.That(identity.Error!.Key).IsEqualTo("DataHashMismatch");
     }
 
+    // every member plang reads off a signature is a claim until the Data it signs verifies: changed after signing, each
+    // is verify's error, never the member
+    [Test]
+    [Arguments("identity")]
+    [Arguments("created")]
+    [Arguments("contracts")]
+    [Arguments("nonce")]
+    [Arguments("expires")]
+    [Arguments("expired")]
+    [Arguments("hash")]
+    [Arguments("origin")]
+    public async Task ASignaturesMember_OfADataChangedAfterSigning_IsTheVerifysError(string member)
+    {
+        await SignedOrder();
+        await new global::app.type.item.variable.@this("signed.message", _app.type.list).Set("changed", Ctx);
+
+        var read = await Read($"signed!signature.{member}");
+        await read.IsFailure();
+        await Assert.That(read.Error!.Key).IsEqualTo("DataHashMismatch");
+    }
+
     [Test]
     public async Task TheSignersIdentity_OfAnUntouchedSignedData_IsItsName()
     {

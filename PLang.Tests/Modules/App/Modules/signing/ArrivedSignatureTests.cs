@@ -107,6 +107,31 @@ public class ArrivedSignatureTests
         await Assert.That(again.Error?.Key).IsEqualTo("NonceReplay");
     }
 
+    // a callback off the wire, read as a snapshot at rest: the same wire decoded twice is accepted twice, and both go on
+    // through the resume door (an empty one holds no frame to go on from)
+    [Test]
+    public async Task ACallbackWire_DecodedTwice_IsAcceptedTwice()
+    {
+        var context = _app.actor.list.User.Context;
+        var (signer, _) = _app.Code.Get<global::app.module.signing.code.ISigning>();
+        var signed = await signer!.Sign(new global::app.module.signing.sign(context)
+        {
+            Data = new Data("callback", context.EmptySnapshot(), context: context),
+            View = global::app.View.Snapshot,
+            Identity = await context.App.Identity(),
+        });
+        using var sent = new System.IO.MemoryStream();
+        await (await Plang.Encode(sent, signed, context, global::app.View.Out)).IsSuccess();
+
+        foreach (var _ in Enumerable.Range(0, 2))
+        {
+            var arrived = await Plang.Decode(sent.ToArray(), context, global::app.View.Out);
+            await arrived.IsSuccess();
+            var started = await new global::app.module.callback.start(context) { Callback = arrived }.Start();
+            await Assert.That(started.Error?.Key).IsEqualTo("NoFrameToResume");
+        }
+    }
+
     [Test]
     public async Task TheSameWire_DecodedAtOnce_ArrivesOnce()
     {

@@ -57,4 +57,52 @@ public class OwnRowSignatureTests
         await read.IsFailure();
         await Assert.That(read.Error!.Key).IsEqualTo("SettingUnsigned");
     }
+
+    // the row changed below plang inside its signature layer (its signature kept): one string of its value altered
+    private void Tampered()
+    {
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Store}"))
+        {
+            connection.Open();
+            var read = connection.CreateCommand();
+            read.CommandText = "SELECT data FROM \"setting.system\" WHERE key = @key";
+            read.Parameters.AddWithValue("@key", Address);
+            var wire = System.Text.Json.Nodes.JsonNode.Parse((string)read.ExecuteScalar()!)!.AsObject();
+            static bool Alter(System.Text.Json.Nodes.JsonNode? node)
+            {
+                switch (node)
+                {
+                    case System.Text.Json.Nodes.JsonObject o:
+                        foreach (var (key, child) in o.ToList())
+                        {
+                            if (key == "@schema" || key == "type") continue;
+                            if (child is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<string>(out var text)) { o[key] = text + "x"; return true; }
+                            if (Alter(child)) return true;
+                        }
+                        return false;
+                    case System.Text.Json.Nodes.JsonArray a:
+                        foreach (var child in a) if (Alter(child)) return true;
+                        return false;
+                    default: return false;
+                }
+            }
+            if (!Alter(wire["value"]!["value"])) throw new System.Exception("nothing to alter in the row");
+            var write = connection.CreateCommand();
+            write.CommandText = "UPDATE \"setting.system\" SET data = @data WHERE key = @key";
+            write.Parameters.AddWithValue("@key", Address);
+            write.Parameters.AddWithValue("@data", wire.ToJsonString());
+            write.ExecuteNonQuery();
+        }
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+    }
+
+    // an own row changed after it was signed is refused on read: the setting verifies its row before it trusts its signer
+    [Test] public async Task AnOwnRowChangedAfterSigning_IsRefusedOnRead()
+    {
+        await Made();
+        Tampered();
+        await using var next = global::PLang.Tests.Root.App(root);
+        var read = await next.actor.list.System.Setting.Get(Address);
+        await read.IsFailure();
+    }
 }
