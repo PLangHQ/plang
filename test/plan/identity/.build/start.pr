@@ -361,27 +361,6 @@
                   "value": "/plan/identity/module/permission/CheckPermission"
                 }
               ]
-            },
-            {
-              "module": "permission",
-              "name": "check",
-              "property": [
-                {
-                  "name": "Path",
-                  "type": {
-                    "name": "path"
-                  },
-                  "value": "/x"
-                },
-                {
-                  "name": "Verb",
-                  "type": {
-                    "name": "choice",
-                    "kind": "verb"
-                  },
-                  "value": "write"
-                }
-              ]
             }
           ]
         }
