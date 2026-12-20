@@ -27,6 +27,9 @@
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
 		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 		<RunAnalyzersDuringLiveAnalysis>false</RunAnalyzersDuringLiveAnalysis>
+		<!-- the app's cache (Microsoft.Extensions.Caching.Memory) brings these packages' source generators; nothing here uses them -->
+		<DisableMicrosoftExtensionsLoggingSourceGenerator>true</DisableMicrosoftExtensionsLoggingSourceGenerator>
+		<DisableMicrosoftExtensionsOptionsSourceGenerator>true</DisableMicrosoftExtensionsOptionsSourceGenerator>
 	</PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
@@ -78,7 +81,7 @@
     <PackageReference Include="NSec.Cryptography" Version="26.4.0" />
     <PackageReference Include="SkiaSharp" Version="4.153.1" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.153.1" />
-    <PackageReference Include="System.Runtime.Caching" Version="10.0.13" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.16" />
   </ItemGroup>
 
 
