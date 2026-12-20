@@ -22,7 +22,7 @@ public class Stage4_ChannelResolutionTests
     public async Task ChannelsGet_Output_ReturnsChannelNamedOutput()
     {
         var app = global::PLang.Tests.Parent.App("/tmp/s4a").Testing();
-        global::app.@this.WireDefaultConsoleChannels(app.actor.list.User);
+        global::app.@this.WireConsoleChannels(app.actor.list.User, interactiveInput: true);
         var ch = app.actor.list.User.Channel.Get(global::app.channel.list.@this.Output);
         await Assert.That(ch).IsNotNull();
         await Assert.That(ch!.Name).IsEqualTo("output");

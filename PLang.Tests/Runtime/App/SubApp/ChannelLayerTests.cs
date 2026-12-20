@@ -48,7 +48,7 @@ public class ChannelLayerTests
 
         await Assert.That(sub.actor.list.User.Channel.Get(global::app.channel.list.@this.Output)).IsNull()
             .Because("its maker, wired with none, has no output, and the sub app makes none of its own");
-        global::app.@this.WireDefaultConsoleChannels(maker.actor.list.User);
+        global::app.@this.WireConsoleChannels(maker.actor.list.User, interactiveInput: true);
         await Assert.That(sub.actor.list.User.Channel.Get(global::app.channel.list.@this.Output))
             .IsSameReferenceAs(maker.actor.list.User.Channel.Get(global::app.channel.list.@this.Output));
     }

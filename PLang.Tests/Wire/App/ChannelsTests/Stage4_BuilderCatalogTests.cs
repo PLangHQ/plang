@@ -19,7 +19,7 @@ public class Stage4_BuilderCatalogTests
     public async Task BuilderCatalog_PassesPerActorChannelInventory_AtBuildTime()
     {
         var app = global::PLang.Tests.Parent.App("/tmp/s4cat-b").Testing();
-        global::app.@this.WireDefaultConsoleChannels(app.actor.list.User);
+        global::app.@this.WireConsoleChannels(app.actor.list.User, interactiveInput: true);
         app.actor.list.User.Channel.Register(StreamChannel.Memory(app.actor.list.User.Channel, "logger"));
 
         var inventory = app.actor.list.User.Channel.list.Select(channel => channel.Name).ToList();

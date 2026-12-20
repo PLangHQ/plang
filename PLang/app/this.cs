@@ -388,17 +388,6 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     }
 
     /// <summary>
-    /// Wires the console standard streams onto the given actor's Channels under
-    /// the well-known names ("output", "error", "input"), with real interactive
-    /// stdin as the input source. The interactive CLI (Executor) calls this for
-    /// System and User after constructing the App with Wiring.none.
-    /// Non-interactive constructions (tests, embedded, the test runner's child
-    /// app) are made with Wiring.console, whose input is an EOF sink.
-    /// </summary>
-    public static void WireDefaultConsoleChannels(global::app.actor.@this actor)
-        => WireConsoleChannels(actor, interactiveInput: true);
-
-    /// <summary>
     /// Wires output/error to the console standard streams. The input channel
     /// reads real stdin when <paramref name="interactiveInput"/> is true (the
     /// one terminal owner — the CLI); otherwise it binds <see cref="System.IO.Stream.Null"/>,

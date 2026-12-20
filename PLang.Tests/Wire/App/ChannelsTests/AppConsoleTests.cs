@@ -20,7 +20,7 @@ public class AppConsoleTests
 
         await Assert.That(app.actor.list.User.Channel.Get(global::app.channel.list.@this.Output)).IsNull();
 
-        global::app.@this.WireDefaultConsoleChannels(app.actor.list.User);
+        global::app.@this.WireConsoleChannels(app.actor.list.User, interactiveInput: true);
         await Assert.That(app.actor.list.User.Channel.Get(global::app.channel.list.@this.Output))
             .IsTypeOf<global::app.channel.type.console.@this>();
     }

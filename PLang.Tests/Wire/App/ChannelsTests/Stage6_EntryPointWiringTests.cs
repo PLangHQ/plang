@@ -78,7 +78,7 @@ public class Stage6_EntryPointWiringTests
     public async Task ChannelsVerify_Succeeds_WhenAllDefaultsRegistered()
     {
         await using var app = global::PLang.Tests.Root.App("/tmp/s6g").Testing();
-        global::app.@this.WireDefaultConsoleChannels(app.actor.list.User);
+        global::app.@this.WireConsoleChannels(app.actor.list.User, interactiveInput: true);
 
         var result = app.actor.list.User.Channel.Verify();
         await result.IsSuccess();

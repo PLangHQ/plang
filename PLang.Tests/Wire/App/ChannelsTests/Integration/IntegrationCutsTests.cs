@@ -19,7 +19,7 @@ public class IntegrationCutsTests
         { Mime = "text/plain" });
         app.actor.list.User.Channel.Register(new StreamChannel(app.actor.list.User.Channel, "input", userInput, ChannelDirection.Input, ownsStream: false)
         { Mime = "text/plain" });
-        global::app.@this.WireDefaultConsoleChannels(app.actor.list.System);
+        global::app.@this.WireConsoleChannels(app.actor.list.System, interactiveInput: true);
 
         // Direct write through the resolved Output channel — proves
         // Channels.Get(null) returns Output role channel and WriteAsync routes there.

@@ -1025,7 +1025,6 @@ class app.this : app.type.item.this, System.IAsyncDisposable, app.type.item.prop
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   shortcut : app.type.node.this<app.shortcut.this, app.shortcut.list.this> { get; } [Out]
   static WireConsoleChannels(app.actor.this actor, System.Boolean interactiveInput) : System.Void
-  static WireDefaultConsoleChannels(app.actor.this actor) : System.Void
   store : app.store.this { get; } [LlmBuilder, Out]
   test : app.test.node.this { get; set; } [LlmBuilder, Out]
   trace(app.actor.context.this context) : app.actor.context.trace.this [LlmBuilder]

@@ -31,7 +31,7 @@ public class IChannelHandlerTests
     public async Task IChannelHandler_ChannelsAssigned_BeforeRun()
     {
         await using var app = global::PLang.Tests.Root.App("/app").Testing();
-        global::app.@this.WireDefaultConsoleChannels(app.actor.list.User);
+        global::app.@this.WireConsoleChannels(app.actor.list.User, interactiveInput: true);
         var result = await MatrixRunner.RunAsync<IChannelHandler>(app);
         await Assert.That((await result.Data.Value())?.ToString()).IsEqualTo("true");
     }
@@ -79,7 +79,7 @@ public class MultiMarkerHandlerTests
     public async Task MultiMarker_AllSlotsAssigned_BeforeRun()
     {
         await using var app = global::PLang.Tests.Root.App("/app").Testing();
-        global::app.@this.WireDefaultConsoleChannels(app.actor.list.User);
+        global::app.@this.WireConsoleChannels(app.actor.list.User, interactiveInput: true);
 
         var context = await MatrixRunner.RunAsync<IContextHandler>(app);
         var ch = await MatrixRunner.RunAsync<IChannelHandler>(app);
