@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "K0 71592a3aa: own-setting verify still pinned (mutation red); no nested setting ask in the sweep (debug-on path not covered); SettingsUnheld replaces !; K3 look-ahead: one open at the head is not enough" }
