@@ -35,32 +35,32 @@ public sealed class Default : IPermission
             var giver = (global::app.module.identity.Identity)(await theirs.Value())!;
 
             // the ones given to this execution for its run first, in its memory
-            foreach (var row in context.Given.Items)
-                if (await Counts(row, held: true)) return context.Ok();
+            foreach (var path in context.Given.Items)
+                if (await Counts(path, held: true)) return context.Ok();
 
             // then the stored: the permission on this place, found by its key, and every glob, read through the store at
-            // each ask. A row that doesn't read is kept as it read, and the check skips it; a table that can't be read is
-            // the answer
+            // each ask. A path that doesn't read is kept as it read, and the check skips it; a table that can't be read
+            // is the answer
             var store = context.App.store;
             var exact = await store.Get<global::app.type.item.path.@this>(Exact, Key(place, asked.Value, context));
             var globs = await store.GetAll<global::app.type.item.path.@this>(Glob);
             if (!globs.Success) return globs;
-            foreach (var row in (global::app.data.@this[])[exact, .. (await globs.Value())!.Items(context)])
-                if (await Counts(row, held: false)) return context.Ok();
+            foreach (var path in (global::app.data.@this[])[exact, .. (await globs.Value())!.Items(context)])
+                if (await Counts(path, held: false)) return context.Ok();
             return context.Error(new global::app.error.PermissionDenied(place, asked.Value));
 
-            // whether row lets this app do what it asks here. A row counts by its own signature, verified (its expiry with
-            // it) before its signer is trusted: one carried inside another's signed value (a snapshot's) has none of its
-            // own. It is re-hashed in plang's store's view, the one give signs it in, held or stored alike. A permission
-            // for a run alone counts only where it is held, in that run's memory: one that reached the store by any route
-            // never outlives its run.
-            async Task<bool> Counts(global::app.data.@this row, bool held)
+            // whether the given path lets this app do what it asks here. It counts by its own signature, verified (its
+            // expiry with it) before its signer is trusted: one carried inside another's signed value (a snapshot's) has
+            // none of its own. It is re-hashed in plang's store's view, the one give signs it in, held or stored alike. A
+            // permission for a run alone counts only where it is held, in that run's memory: one that reached the store
+            // by any route never outlives its run.
+            async Task<bool> Counts(global::app.data.@this path, bool held)
             {
-                if (row.Signature is not { } signature) return false;
+                if (path.Signature is not { } signature) return false;
                 var verified = await action.Signer.Verify(
-                    new global::app.module.signing.verify(context) { Data = row, View = global::app.View.Store });
-                if (!verified.Success || await row.Value() is not global::app.type.item.path.@this given) return false;
-                if (await new global::app.data.@this("permission", row.Properties["permission"], parent: row).Value<Permission>()
+                    new global::app.module.signing.verify(context) { Data = path, View = global::app.View.Store });
+                if (!verified.Success || await path.Value() is not global::app.type.item.path.@this given) return false;
+                if (await new global::app.data.@this("permission", path.Properties["permission"], parent: path).Value<Permission>()
                     is not { } permission || permission.Run != held) return false;
                 return given.Covers(place) && await permission.Allows(identity, asked.Value, context)
                     && await giver.Compare(signature.Identity, context) == global::app.data.Comparison.Equal;
