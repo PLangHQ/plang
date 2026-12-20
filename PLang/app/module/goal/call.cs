@@ -33,24 +33,6 @@ public partial class Call : IContext
     /// calls an llm makes side by side.</summary>
     public partial data.@this<global::app.type.item.parallel.@this>? Parallel { get; init; }
 
-    /// <summary>
-    /// Build-time: the name becomes the goal's own address — one truth, a dictionary hit at run. A %variable%
-    /// name is only known at run and stays authored; a goal in the caller's own file stays bare
-    /// (<see cref="global::app.goal.@this.Reference"/>). A goal not found yet may be built later in the same
-    /// run, so the name is left as written. The parameters stay as written: <c>x=%x%</c> gives the callee its
-    /// own <c>%x%</c>, starting as the caller's.
-    /// </summary>
-    public async Task<data.@this> Build()
-    {
-        // at build, the goal is the one the name selects from the goal being built (the frame is the builder's)
-        if (!Name.HasVariable && __action?["Name"] is { Value.RawText: { Length: > 0 } authored } name
-            && (await Context.App.goal.list.Find(authored, __action.Step?.Goal)).Peek() is global::app.goal.@this target
-            && target.Reference(__action.Step?.Goal) is { } address
-            && !string.Equals(address, authored, System.StringComparison.OrdinalIgnoreCase))
-            __action.Property.Set(name.Holding(new global::app.type.item.text.@this(address, Context.App.type.list[typeof(global::app.type.item.text.@this)])));
-        return Context.Ok();
-    }
-
     /// <summary>Build-time: the parameters are named rows, read as <see cref="Run"/> reads them. A %variable% known
     /// only at run is the run's to read.</summary>
     public async Task<global::app.error.@this?> Validate()

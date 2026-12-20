@@ -4,41 +4,47 @@ using System.Collections.Generic;
 namespace PLang.Tests.App.GoalCallBuildTests;
 
 /// <summary>
-/// goal.call's Build() keeps the arguments as written: <c>path=%path%</c> gives the callee its own
-/// <c>%path%</c>, starting as the caller's — so a write to it inside the callee stays the callee's.
+/// goal.call keeps what its step wrote: the goal's name, joined with the caller's folder at run, and the arguments —
+/// <c>path=%path%</c> gives the callee its own <c>%path%</c>, starting as the caller's, so a write to it inside the
+/// callee stays the callee's.
 /// </summary>
 public class CallBuildTests
 {
-    [Test]
-    public async Task Build_KeepsASelfReferenceArgument()
+    // a goal at path in app, its one step doing code (a set, when none is given), read into the app's goals
+    private static Goal At(global::app.@this app, string path, params PrAction[] code)
     {
-        var app = global::PLang.Tests.Parent.App("/t").Testing();
-        var ctx = app.actor.list.User.Context;
+        var context = app.actor.list.User.Context;
+        var goal = new Goal(app.type.list) { Name = System.IO.Path.GetFileNameWithoutExtension(path), Path = global::app.type.item.path.@this.Resolve(path, context) };
+        var step = new Step(app.type.list) { Goal = goal, List = goal.Step, Index = 0, Text = $"{path} step 0" };
+        foreach (var action in code.Length > 0 ? code : [Make.Action(context, "variable", "set", Make.Param(context, "Name", "x", "variable"), ("Value", "1"))])
+            step.Code.Add(action.In(step));
+        goal.Step.Add(step);
+        app.goal.list.Add(goal);
+        return goal;
+    }
 
-        var args = new global::app.type.item.list.@this(new List<Data>
-        {
-            new Data("path", "%path%", context: ctx),
-            new Data("kind", "build", context: ctx),
-            new Data("target", "%path%", context: ctx),
-        }, app.type.list["list"]);
-        var action = new PrAction(app.type.list)
-        {
-            Module = app.actor.list.User.Context.App.Module("goal"),
-            Name = "call",
-            Property = global::PLang.Tests.Shared.Make.Properties(new List<Data>
-            {
-                new Data("Name", "Sub", context: ctx),
-                new Data("Parameter", args, context: ctx),
-            })
-        };
-
-        var (handler, err) = await new global::app.module.goal.Call(ctx).Resolve(action, ctx);
+    // A call keeps the name its step wrote: the caller's folder joined with it is the goal, whatever root the app has,
+    // so a goal built at one root runs from a folder under it made the root.
+    [Test]
+    public async Task ACallBuiltAtOneRoot_RunsFromASubRoot()
+    {
+        await using var built = global::PLang.Tests.Parent.App("/t").Testing();
+        var context = built.actor.list.User.Context;
+        At(built, "/sub/Callee.goal");
+        // the call as its step holds it, in the caller's goal
+        var call = At(built, "/sub/Caller.goal", Make.Action(context, "goal", "call", ("Name", "Callee"))).Step[0].Code[0];
+        var (handler, err) = await new global::app.module.goal.Call(context).Resolve(call, context);
         await Assert.That(err).IsNull();
         await ((global::app.module.IClass)handler!).Build();
+        var written = call["Name"]!.Value!.RawText;
+        await Assert.That(written).IsEqualTo("Callee");
 
-        var arguments = action["Parameter"]!;
-        var names = ((global::app.type.item.list.@this)arguments.Value!).Items(app.actor.list.User.Context).Select(p => p.Name).ToList();
-        await Assert.That(names).IsEquivalentTo(new[] { "path", "kind", "target" });
+        await using var sub = global::PLang.Tests.Parent.App("/t/sub").Testing();
+        var callee = At(sub, "/Callee.goal");
+        var caller = At(sub, "/Caller.goal");
+        var found = await sub.goal.list.Find(written!, caller);
+        await found.IsSuccess();
+        await Assert.That(await found.Value()).IsSameReferenceAs(callee);
     }
 
     [Test]
