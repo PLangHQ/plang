@@ -49,7 +49,7 @@ public class AnUnreadableSettingRowIsNamedLoudlyTests
         var err = read.Error!;
         await Assert.That(err.Key).IsEqualTo("SettingsUnreadable");
         await Assert.That(err.Message).Contains("app.module.llm.setting");
-        await Assert.That(err.Message).Contains("set it again: a step `set %!app.module.llm.setting.<option>% = …`");
+        await Assert.That(err.Message).Contains("Set it again: a step `set %!app.module.llm.setting.<option>% = …`");
         await Assert.That(err.Message).DoesNotContain("delete");
         await Assert.That(err.list.Count).IsEqualTo(1);
     }
@@ -125,21 +125,139 @@ public class AnUnreadableSettingRowIsNamedLoudlyTests
         await Assert.That((await Model(fresh)).Error?.Key).IsEqualTo("SettingsUnreadable");
     }
 
-    // a step's remove of a refused setting reads nothing of it: the row goes, and the setting reads as its defaults
-    [Test] public async Task AnUnreadableSettingRow_Removed_ReadsAsItsDefaults()
+    // the variable a step reads a setting by
+    private static global::app.type.item.variable.@this Variable(global::app.@this app, string text)
+        => new global::app.type.item.variable.parser.@this(text, app.type.list).Whole!;
+
+    // a whole save, and a remove, open the refused setting as a setting: each answers why
+    [Test] public async Task AnUnreadableSettingRow_SavedWholeOrRemoved_IsTheRefusal()
+    {
+        await using var app = global::PLang.Tests.Root.App(_dir);
+        var context = app.actor.list.User.Context;
+
+        var saved = await (await context.Action("setting.save(Setting=%!app.module.llm.setting%)")).Start(context);
+        var removed = await (await context.Action("setting.remove(Setting=%!app.module.llm.setting%)")).Start(context);
+
+        await Assert.That(saved.Error?.Key).IsEqualTo("SettingsUnreadable");
+        await Assert.That(removed.Error?.Key).IsEqualTo("SettingsUnreadable");
+        await using var fresh = global::PLang.Tests.Root.App(_dir);
+        await Assert.That((await Model(fresh)).Error?.Key).IsEqualTo("SettingsUnreadable");
+    }
+
+    // the whole written out answers why — directly, and through a variable it was passed on to
+    [Test] public async Task AnUnreadableSettingRow_WrittenOutWhole_OrPassedOn_IsTheRefusal()
+    {
+        await using var app = global::PLang.Tests.Root.App(_dir);
+        var context = app.actor.list.User.Context;
+        await (await Variable(app, "%y%").Set(await Variable(app, "%!app.module.llm.setting%").Start(context), context)).IsSuccess();
+
+        foreach (var text in new[] { "%!app.module.llm.setting%", "%y%" })
+        {
+            var read = await Variable(app, text).Start(context);
+            using var stream = new System.IO.MemoryStream();
+            var writer = new global::app.type.item.text.Writer(stream, System.Text.Encoding.UTF8,
+                global::app.type.item.culture.@this.Create("en-US", app.type.list[typeof(global::app.type.item.culture.@this)])!, global::app.View.Out, context);
+            var thrown = await Assert.That(async () => await read.Output(writer)).Throws<global::app.error.AppException>();
+            await Assert.That(thrown!.Error.Key).IsEqualTo("SettingsUnreadable");
+        }
+        await Assert.That((await Variable(app, "%y.model%").Start(context)).Error?.Key).IsEqualTo("SettingsUnreadable");
+    }
+
+    // its rows are a read: why
+    [Test] public async Task AnUnreadableSettingRow_Rows_IsTheRefusal()
+    {
+        await using var app = global::PLang.Tests.Root.App(_dir);
+
+        var rows = await Variable(app, "%!app.module.llm.setting.rows%").Start(app.actor.list.User.Context);
+
+        await Assert.That(rows.Error?.Key).IsEqualTo("SettingsUnreadable");
+    }
+
+    // opened as its class off the settings' answer, it answers why, never the class at its defaults
+    [Test] public async Task AnUnreadableSettingRow_OpenedAsItsClass_IsTheRefusal()
+    {
+        await using var app = global::PLang.Tests.Root.App(_dir);
+        var read = await app.actor.list.User.Setting.Get("app.module.llm.setting");
+
+        var setting = await read.Value<global::app.type.item.setting.@this>();
+
+        await Assert.That(setting).IsNull();
+        await Assert.That(read.Error?.Key).IsEqualTo("SettingsUnreadable");
+    }
+
+    // an action's option read from a refused row answers why, never the default beneath it — read, and as the slot
+    [Test] public async Task AnUnreadableSettingRow_AnActionsOption_IsTheRefusal()
+    {
+        await using var app = global::PLang.Tests.Root.App(_dir);
+        var context = app.actor.list.User.Context;
+        var action = await context.Action("llm.query(Message=\"hi\")");
+
+        var model = await context.Setting.Get(action, "model");
+
+        await Assert.That(model.Error?.Key).IsEqualTo("SettingsUnreadable");
+        // the action's slot takes it as the step's error, before anything is asked
+        var started = await action.Start(context);
+        await Assert.That(started.Error?.Key).IsEqualTo("SettingsUnreadable");
+    }
+
+    // an action's own saved row, refused: the option its slot would read from it is the step's error, never the
+    // default beneath it (list.split's Empty reads only through its slot)
+    [Test] public async Task AnUnreadableActionRow_ItsSlot_IsTheRefusal()
+    {
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={System.IO.Path.Combine(_dir, ".data", "setting", "data.sqlite")};Pooling=False"))
+        {
+            connection.Open();
+            var write = connection.CreateCommand();
+            write.CommandText = "INSERT INTO \"setting.user\" VALUES ('app.module.list.split.setting', '{not json');";
+            write.ExecuteNonQuery();
+        }
+        await using var app = global::PLang.Tests.Root.App(_dir);
+        var context = app.actor.list.User.Context;
+
+        var split = await (await context.Action("list.split(Value=\"a,b\", Separator=\",\")")).Start(context);
+
+        await Assert.That(split.Error?.Key).IsEqualTo("SettingsUnreadable");
+    }
+
+    // the replacement is the defaults and the option, nothing else: a value this run was given (the command line's)
+    // never lands in the row
+    [Test] public async Task AnUnreadableSettingRow_Replaced_TakesNoRunValue()
     {
         await using (var app = global::PLang.Tests.Root.App(_dir))
         {
             var context = app.actor.list.User.Context;
-            var removed = await (await context.Action("setting.remove(Setting=%!app.module.llm.setting%)")).Start(context);
-            await removed.IsSuccess();
+            context.Setting.Set("app.module.llm.setting.endpoint", "https://run.example/v1");
+            await (await Variable(app, "%!app.module.llm.setting.model%")
+                .Set(new global::app.data.@this("model", "a-new-model", context: context), context)).IsSuccess();
         }
 
         await using var next = global::PLang.Tests.Root.App(_dir);
-        var model = await Model(next);
-        await model.IsSuccess();
+        var setting = await next.actor.list.User.Setting.Get<global::app.module.llm.setting.@this>();
         var defaults = (global::app.module.llm.setting.@this)next.actor.list.User.Setting.Default("app.module.llm.setting")!;
-        await Assert.That((await model.Value())?.ToString()).IsEqualTo(defaults.Model.ToString());
+        await Assert.That(setting.Model.ToString()).IsEqualTo("a-new-model");
+        await Assert.That(setting.Endpoint?.ToString()).IsEqualTo(defaults.Endpoint?.ToString());
+    }
+
+    // a refused signing setting is set again: its new row is signed with the hash it saves, never through the refused one
+    [Test] public async Task AnUnreadableSigningRow_SetThroughItsPath_IsReplaced()
+    {
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={System.IO.Path.Combine(_dir, ".data", "setting", "data.sqlite")};Pooling=False"))
+        {
+            connection.Open();
+            var write = connection.CreateCommand();
+            write.CommandText = "INSERT INTO \"setting.user\" VALUES ('app.module.signing.setting', '{not json');";
+            write.ExecuteNonQuery();
+        }
+        await using (var app = global::PLang.Tests.Root.App(_dir))
+        {
+            var context = app.actor.list.User.Context;
+            await (await Variable(app, "%!app.module.signing.setting.expiry%")
+                .Set(new global::app.data.@this("expiry", "7m", context: context), context)).IsSuccess();
+        }
+
+        await using var next = global::PLang.Tests.Root.App(_dir);
+        var signing = await next.actor.list.User.Setting.Get<global::app.module.signing.setting.@this>();
+        await Assert.That(signing.Expiry.Value).IsEqualTo(System.TimeSpan.FromMinutes(7));
     }
 
     // with debug on, the read says so on the debug channel as it goes: nothing it does asks a setting, so the read ends

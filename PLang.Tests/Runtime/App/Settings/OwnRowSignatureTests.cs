@@ -59,6 +59,8 @@ public class OwnRowSignatureTests
         var read = await Opened(await next.actor.list.System.Setting.Get(Address));
         await read.IsFailure();
         await Assert.That(read.Error!.Key).IsEqualTo("SettingUnsigned");
+        await Assert.That(read.Error.Message).Contains("An app's own identity can't be replaced by a step");
+        await Assert.That(read.Error.Message).Contains($"move the app's settings store ({next.filesystem.store.Combine("setting").Combine("data.sqlite")}) aside and run again, and a new identity is made");
     }
 
     // the row changed below plang inside its signature layer (its signature kept): one string of its value altered
@@ -107,6 +109,8 @@ public class OwnRowSignatureTests
         var read = await Opened(await next.actor.list.System.Setting.Get(Address));
         await read.IsFailure();
         await Assert.That(read.Error!.Key).IsEqualTo("SettingSignatureInvalid");
+        await Assert.That(read.Error.Message).Contains("An app's own identity can't be replaced by a step");
+        await Assert.That(read.Error.Message).Contains($"move the app's settings store ({next.filesystem.store.Combine("setting").Combine("data.sqlite")}) aside and run again, and a new identity is made");
     }
 
     private const string Llm = "app.module.llm.setting";
@@ -149,7 +153,10 @@ public class OwnRowSignatureTests
         await MadeWithLlm();
         Moved(Address, Llm);
         await using var next = global::PLang.Tests.Root.App(root);
-        await IsUnreadable(await Opened(await next.actor.list.System.Setting.Get(Llm)), Llm);
+        var read = await Opened(await next.actor.list.System.Setting.Get(Llm));
+        await IsUnreadable(read, Llm);
+        await Assert.That(read.Error!.Message).Contains("Set it again: a step `set %!app.module.llm.setting.<option>% = …`");
+        await Assert.That(read.Error.Message).DoesNotContain("identity can't be replaced");
     }
 
     // and the llm setting's row at the identity's key is no identity setting: refused before its signature is asked
@@ -158,6 +165,9 @@ public class OwnRowSignatureTests
         await MadeWithLlm();
         Moved(Llm, Address);
         await using var next = global::PLang.Tests.Root.App(root);
-        await IsUnreadable(await Opened(await next.actor.list.System.Setting.Get(Address)), Address);
+        var read = await Opened(await next.actor.list.System.Setting.Get(Address));
+        await IsUnreadable(read, Address);
+        await Assert.That(read.Error!.Message).Contains("An app's own identity can't be replaced by a step");
+        await Assert.That(read.Error.Message).DoesNotContain("Set it again");
     }
 }

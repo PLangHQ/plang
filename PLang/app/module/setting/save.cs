@@ -12,10 +12,12 @@ public partial class Save : IContext
 
     /// <summary>Returns no value — a setting may hold secrets (an identity's keys), and a result would
     /// carry them onto %!data%, the debug output and the wire. An actor's own setting is denied: its owner's code
-    /// saves it.</summary>
+    /// saves it. A setting whose saved row was refused is saved whole by nothing: its answer is why (it is set again
+    /// through one of its options).</summary>
     public async Task<data.@this> Start()
     {
         var setting = (await Setting.Value())!;
+        if (!Setting.Success) return Context.Error(Setting.Error!);
         if (setting.Refusal is { } refused) return Context.Error(refused);
         return await Context.Setting.Save(setting) is { Success: false } failed ? failed : Context.Ok();
     }

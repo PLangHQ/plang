@@ -39,18 +39,17 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// <summary>Whether this setting is off — what <see cref="Enabled"/> is not.</summary>
     public global::app.type.item.@bool.@this Disabled => !Enabled.Value;
 
-    /// <summary>A setting node read as a bool is whether it is on; one whose saved row was refused is read by no one, so
-    /// its refusal is the answer (<see cref="Unread"/>), never its default.</summary>
-    public override bool IsTruthy()
-        => Unread is { } unread ? throw new global::app.error.AppException(unread) : Enabled.Value;
+    /// <summary>A setting node read as a bool is whether it is on.</summary>
+    public override bool IsTruthy() => Enabled.Value;
 
     /// <summary>A setting is its own stored record read back into its class: a new one of the
     /// class the declaration names, each of its options taken from the record. A stored row of an older shape — not
-    /// this class's record — is <c>SettingsUnreadable</c>: pre-1.0 there is no reader for it, so it is set again (a
-    /// write saves a new row in its place).</summary>
+    /// this class's record — is <c>SettingsUnreadable</c>: pre-1.0 there is no reader for it, so the settings refuse
+    /// the row (<see cref="refused.@this"/>). A refused setting opened as a setting answers why it was refused.</summary>
     public static @this? Create(object? raw, global::app.type.@this? type, global::app.data.@this data)
     {
         if (raw is @this setting) return setting;
+        if (raw is refused.@this refusal) { data.Fail(refusal.Why); return null; }
         if (raw is global::app.type.item.dict.@this record
             && type?.ClrType is { IsAbstract: false } clr && typeof(@this).IsAssignableFrom(clr)
             && clr != typeof(@this))
@@ -83,28 +82,20 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         return null;
     }
 
-    // A stored row that doesn't read back into its class — named by its key, with how a person fixes it by hand.
+    // A stored row that doesn't read back into its class — named by its key; how it is set again is the settings' answer,
+    // which hold this as the cause.
     private static global::app.error.@this Unreadable(string key, global::app.error.@this? cause)
-        => new($"setting '{key}' was saved in an older shape and can't be read — set it again: a step `set %!{key}.<option>% = …` saves a new row from its defaults.",
+        => new($"setting '{key}' was saved in an older shape and can't be read",
             "SettingsUnreadable", 400) { list = cause is { } c ? new() { c } : new() };
 
 
     /// <summary>A structure — written through the reflection kind, its [Out] members.</summary>
     public override bool IsLeaf => false;
 
-    /// <summary>Why the saved row this setting was built over was not read (it doesn't verify, or no reader takes its
-    /// shape): the setting is its defaults and this run's values, never the row. A read of it — an option, whether it is
-    /// on, C#'s typed ask — answers this: a row that doesn't verify never reads as the defaults. A write starts from the
-    /// defaults and saves a new row in the refused one's place (<see cref="Set(string, bool, object?, global::app.actor.context.@this)"/>);
-    /// a step's save or remove of it writes over the row, reading nothing of it. Null when the row was read, or there is
-    /// none. Known as the settings build it.</summary>
-    internal global::app.error.@this? Unread { get; set; }
-
     /// <summary>One step down: an option of this class (<c>.os</c>), else what this setting answers next
-    /// (<see cref="Next"/>). A setting whose saved row was refused answers why for every option.</summary>
+    /// (<see cref="Next"/>).</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
     {
-        if (Unread is { } unread) return parent.Context.Error(unread);
         // a setting answers its own identity and teaching — its address and its option rows — beside its options
         if (key.Equals(nameof(Path), System.StringComparison.OrdinalIgnoreCase))
             return new global::app.data.@this(key, new global::app.type.item.text.@this(Path,
@@ -153,13 +144,14 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// <summary>Who signs this setting's saved row, when it has a signer of its own; none, the app's identity.</summary>
     internal virtual global::app.module.identity.Identity? Signer(global::app.actor.context.@this context) => null;
 
+    /// <summary>The kind of hash this setting's saved row is signed with, when it says one itself; none, the app's
+    /// signing setting's.</summary>
+    internal virtual global::app.module.crypto.type.hash.kind.@this? Hashed => null;
+
     /// <summary>Writes an option for this run: the value lands in the writer's settings under this class's
     /// path (<c>set %!app.goal.list.setting.os% = true</c> → <c>app.goal.list.setting.os</c>), where the next read
     /// builds it from. The answer is a copy with the option set; this instance — the one the settings handed out,
-    /// read-only — is unchanged. An actor's own setting is denied (<see cref="Refusal"/>). A setting whose saved row was
-    /// refused (<see cref="Unread"/>) needs nothing of it: the copy is its defaults, this run's values and the option,
-    /// saved as the writer's new row in the refused one's place, signed by its signer — the old row is never read — and
-    /// said on the debug channel.</summary>
+    /// read-only — is unchanged. An actor's own setting is denied (<see cref="Refusal"/>).</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex,
         object? value, global::app.actor.context.@this context)
     {
@@ -183,13 +175,6 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
             Leaves($"{Path}.{key}", members, leaves);
             foreach (var leaf in leaves.Entries(context)) context.Setting.Set(leaf.Name, leaf);
         }
-        if (Unread is not { } unread) return context.Ok(set);
-        set.Unread = null;
-        var saved = await context.Setting.Save(set);
-        if (!saved.Success) return saved;
-        await (context.App.debug?.Write(
-            $"settings: '{Path}' had a saved row that was refused ({unread.Message}) — replaced by a new row from its defaults and '{key}'",
-            context) ?? System.Threading.Tasks.Task.CompletedTask);
         return context.Ok(set);
     }
 
