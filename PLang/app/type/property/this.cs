@@ -275,7 +275,9 @@ public sealed class @this : global::app.type.item.note.IAbout
         else writer.Null();
     }
 
-    /// <summary>The run's own Data over this property — born with the run's context, the bag its own copy.</summary>
+    /// <summary>The run's own Data over this property — born with the run's context, the bag its own copy, and its own
+    /// copy of the value (item.Copy: a container the step wrote copied, a text or a number itself), so a run's write
+    /// into it never changes the program.</summary>
     public global::app.data.@this Data(global::app.actor.context.@this context)
-        => new(Name, (object?)Value, context: context) { Properties = Properties.Clone() };
+        => new(Name, (object?)Value?.Copy(), context: context) { Properties = Properties.Clone() };
 }

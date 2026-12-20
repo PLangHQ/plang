@@ -1,0 +1,34 @@
+/ A value is a value: a variable set from another holds its own copy, so a write through one never changes the other,
+/ however deep the write; a signed value keeps the value its signature covers; and a step's literal is the program's,
+/ so a run's write into it never reaches the next run.
+Start
+- set %x% = {"total": 5}
+- set %y% = %x%
+- set %y.total% = 9
+- assert %x.total% equals 5, "a write through %y% leaves %x%"
+- assert %y.total% equals 9, "the write lands on %y%"
+- set %a% = {"inner": {"b": 1}}
+- set %c% = %a%
+- set %c.inner.b% = 2
+- assert %a.inner.b% equals 1, "a nested write through %c% leaves %a%'s inner value"
+- set %d% = %a.inner%
+- set %a.inner.b% = 3
+- assert %d.b% equals 1, "a write through %a.inner% leaves %d%, set from it before"
+- call SignedKeepsItsValue
+- call Literal
+- call Literal
+
+SignedKeepsItsValue
+/ a signed value, and a copy of it written: the signed one still verifies
+- set %order% = {"total": 5}
+- sign %order%, write to %signed%
+- set %copy% = %signed%
+- set %copy.total% = 7
+- assert %signed.total% equals 5, "a write through the copy leaves the signed value"
+- verify signature of %signed%
+
+Literal
+/ a step's literal is the program's: each call starts at 5, whatever the call before wrote into it
+- set %literal% = {"total": 5}
+- assert %literal.total% equals 5, "the step's literal is as the program wrote it"
+- set %literal.total% = 9

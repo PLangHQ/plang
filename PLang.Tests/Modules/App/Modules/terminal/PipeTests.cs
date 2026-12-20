@@ -122,8 +122,9 @@ public class PipeTests : IDisposable
         var gone = false;
         for (var i = 0; i < 50 && !gone; i++)
         {
-            var stat = $"/proc/{grandchild}/stat";
-            gone = !File.Exists(stat) || File.ReadAllText(stat).Split(' ')[2] == "Z";
+            // a reaped process can vanish between any two looks: one that can't be read is gone
+            try { gone = File.ReadAllText($"/proc/{grandchild}/stat").Split(' ')[2] == "Z"; }
+            catch (IOException) { gone = true; }
             if (!gone) await Task.Delay(100);
         }
         await Assert.That(gone).IsTrue().Because("the program's own children end with it: it leads their group");

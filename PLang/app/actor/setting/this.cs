@@ -319,7 +319,7 @@ public sealed class @this : IDisposable
             // A row whose setting is not the class its address names (a row moved from another setting's place) is read
             // as no setting of this address: a reader never answers another type
             var error = setting.Success ? Mismatch(address, value) : setting.Error;
-            if (!setting.Success || error != null)
+            if (error != null)
             {
                 await (_context.App.debug?.Write($"settings: '{address}' could not be read — {error?.Message}", _context) ?? Task.CompletedTask);
                 items[address] = _context.Error(new global::app.error.@this(
@@ -354,10 +354,11 @@ public sealed class @this : IDisposable
         return items;
     }
 
-    // Why a row read at address is not that address's setting: it holds a setting of another class. Null when it is
-    // its own (or holds no setting: an address no class keeps holds what it was given)
+    // Why a row read at address is not that address's setting: the setting it holds says it is kept elsewhere (its Path,
+    // the address its class is kept at). Null when it is its own (or holds no setting: an address no class keeps holds
+    // what it was given)
     private global::app.error.@this? Mismatch(string address, global::app.type.item.@this? value)
-        => value is global::app.type.item.setting.@this setting && Class(address) is { } @class && setting.GetType() != @class
+        => value is global::app.type.item.setting.@this setting && !string.Equals(setting.Path, address, StringComparison.OrdinalIgnoreCase)
             ? new global::app.error.@this($"it holds the '{setting.Path}' setting, not the '{address}' setting its place names",
                 "TypeMismatch", 400)
             : null;

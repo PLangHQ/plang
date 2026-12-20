@@ -11,6 +11,7 @@ Start
 - call Stage6
 - call Stage4
 - call Stage5
+- call Stage10
 
 Stage1
 / in a local run %Identity% is none, so `if %Identity% is %MyIdentity%` is false; %MyIdentity% read twice is the
@@ -111,3 +112,8 @@ Stage5
 / keeps it for the session only; an answer in words gives it for the days the LLM reads — plang test with the ask
 / answered
 - call /plan/identity/HandleNoAccessKeepsWhatItWasTold
+
+Stage10
+/ a value is a value: a variable set from another holds its own copy, so a write through one never changes the other;
+/ a signed value keeps the value its signature covers; a step's literal is never changed by a run
+- call /plan/identity/app/variable/AValueIsAValue

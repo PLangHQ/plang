@@ -212,17 +212,17 @@ public class SetTypeInferenceTests
         await Assert.That((await context.Variable.Get("x")).Name).IsEqualTo(named);
     }
 
-    // No copy at set: a later in-place edit of the SOURCE list is visible through
-    // the plang variable (proof the backing was aliased, never walked/copied).
+    // A step's list is the program's: a run binds its own copy, so a later in-place edit of the step's list never
+    // reaches the variable the run set.
     [Test]
-    public async Task Set_ListValue_AliasNotCopied_SourceEditVisible()
+    public async Task Set_ListValue_IsTheRunsOwnCopy_SourceEditNotVisible()
     {
         var context = _app.actor.list.User.Context;
         var src = new List<object?> { "a", "b" };
         await (await global::PLang.Tests.Shared.Make.Action(context, "variable", "set", global::PLang.Tests.Shared.Make.Param(context, "Name", "%list%", "variable"), ("value", src)).Start(context)).IsSuccess();
         src.Add("c");
         var lst = (await (await context.Variable.Get("list")).Value()) as global::app.type.item.list.@this;
-        await Assert.That(lst!.CountRaw).IsEqualTo(3);
+        await Assert.That(lst!.CountRaw).IsEqualTo(2);
     }
 
     // A write elevates a slot to a Data — the backing diverges from its pristine
@@ -307,10 +307,10 @@ public class SetTypeInferenceTests
         await Assert.That((await context.Variable.GetValue("x"))).IsEqualTo("first");
     }
 
-    // The [1,2,3] rule: set %y% = %x% shares the list INSTANCE — an in-place
-    // add through one name is visible through the other, like List<T> in C#.
+    // A value is a value: set %y% = %x% binds y its own copy of the list — an add through %x% is never seen
+    // through %y%.
     [Test]
-    public async Task Set_ListAlias_InPlaceAddVisibleThroughBothNames()
+    public async Task Set_ListCopy_AnAddThroughTheOriginal_IsNotSeenThroughTheCopy()
     {
         var context = _app.actor.list.User.Context;
         var x = new global::app.type.item.list.@this(context.App.type.list["list"]);
@@ -326,8 +326,9 @@ public class SetTypeInferenceTests
         var y = await context.Variable.Get("y");
         var yList = (await y.Value()) as global::app.type.item.list.@this;
         await Assert.That(yList).IsNotNull();
-        await Assert.That(yList!.CountRaw).IsEqualTo(3);
-        await Assert.That((await yList.At(2, _app.actor.list.User.Context)!.Value())?.ToString()).IsEqualTo("3");
+        await Assert.That(yList!.CountRaw).IsEqualTo(2);
+        var xList = (await (await context.Variable.Get("x")).Value()) as global::app.type.item.list.@this;
+        await Assert.That(xList!.CountRaw).IsEqualTo(3);
     }
 
     // The binding owns its property bag: a property write on the alias lands

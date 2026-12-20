@@ -100,7 +100,16 @@ public partial class @this
         if (value is data.@this reference && reference.HasVariable)
         {
             var bound = await reference.Settle();
-            value = bound.IsInitialized ? bound.Copy(name) : _context.NotFound(name);
+            if (!bound.IsInitialized) value = _context.NotFound(name);
+            else
+            {
+                // the name binds its own copy of the value (item.Copy: a container copies what it holds, a text or a
+                // number is itself), carrying what the Data carries (its properties, its signature): a write into it
+                // changes only it, and a write into the variable it was set from never reaches it
+                var copy = bound.Copy(name);
+                if (copy.Peek() is { } held && held.Copy() is var own && !ReferenceEquals(own, held)) copy.SetValueDirect(own);
+                value = copy;
+            }
         }
         // what the value becomes where the name's value was (a task keeps the task written before it)
         if (value is data.@this carrier)
