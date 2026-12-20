@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "503e7503b: sign of a failed Data still answers the signed failure (4 forms); Value() loads a failed Data unconditionally (:373) so a throwing item would now throw — the guard belongs in Value(), not the action" }
