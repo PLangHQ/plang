@@ -109,7 +109,7 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
         string? nonce = null, string? identity = null, global::app.type.item.binary.@this? signature = null)
     {
         var s = signed.Signature!;
-        return signed.Copy(new global::app.type.item.signature.@this(s.Type, s.Value, s.Algorithm,
+        return signed.Copy(new global::app.type.item.signature.@this(s.Type, s.Data, s.Algorithm,
             nonce == null ? s.Nonce : Ctx.Text(nonce), s.Created,
             identity == null ? s.Identity : global::app.module.identity.Identity.Create(identity, app.type.list[typeof(global::app.module.identity.Identity)])!,
             s.Hash, signature ?? s.Signature, s.Expires, s.Contracts));

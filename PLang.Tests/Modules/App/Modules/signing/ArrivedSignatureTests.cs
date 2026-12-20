@@ -159,6 +159,69 @@ public class ArrivedSignatureTests
 
     // a signature layer planted inside a signed value, claiming another signer: refused with the outer, or the inner
     // reads as unsigned — never as signed by whom it claims
+    // the wire with its value changed after signing, its signature kept
+    private async Task<byte[]> Tampered()
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(await Sent())!;
+        node["value"]!["value"]!["total"] = 500;
+        return System.Text.Encoding.UTF8.GetBytes(node.ToJsonString());
+    }
+
+    // the read decides no trust: a value changed after signing, read where nothing trusts it (plang's own store's view),
+    // is handed on holding the signature it arrived in, the same Data the layer holds — and every member plang reads
+    // off that signature is verify's error
+    [Test]
+    [Arguments("identity")]
+    [Arguments("created")]
+    [Arguments("contracts")]
+    public async Task ATamperedLayer_ReadWhereNothingTrustsIt_IsHandedOn_ItsMembersRefused(string member)
+    {
+        var read = await Plang.Decode(await Tampered(), Ctx, global::app.View.Store);
+
+        await read.IsSuccess();
+        await Assert.That(read.Signature).IsNotNull();
+        await Assert.That(ReferenceEquals(read.Signature!.Data, read)).IsTrue();
+        await Ctx.Variable.Set("read", read);
+        var answer = await Read($"read!signature.{member}");
+        await answer.IsFailure();
+        await Assert.That(answer.Error!.Key).IsEqualTo("DataHashMismatch");
+    }
+
+    // between actors the decode is the truster: a value changed after signing never arrives
+    [Test]
+    public async Task ATamperedWire_DecodedBetweenActors_IsRefused()
+    {
+        var arrived = await Plang.Decode(await Tampered(), Ctx, global::app.View.Out);
+
+        await arrived.IsFailure();
+        await Assert.That(arrived.Error!.Key).IsEqualTo("DataHashMismatch");
+    }
+
+    // a read hands the Data it read on as it is: the signed Data is the one its layer holds, never a copy of it
+    [Test]
+    public async Task AnArrivedValue_IsTheDataItsLayerHolds()
+    {
+        var arrived = await Arrived(await Sent());
+
+        await Assert.That(ReferenceEquals(arrived.Signature!.Data, arrived)).IsTrue();
+    }
+
+    // signing makes a new signed value: a literal is the program's, shared by every run, and a run never writes it — two
+    // runs sign twice (two nonces), and the step's literal holds no signature after either
+    [Test]
+    public async Task ALiteralSignedTwice_IsTwoSignatures_AndTheLiteralStaysUnsigned()
+    {
+        var action = global::PLang.Tests.Shared.Make.Action(Ctx, "signing", "sign", ("Data", "hello"));
+
+        var first = await action.Start(Ctx);
+        var second = await action.Start(Ctx);
+
+        await first.IsSuccess();
+        await second.IsSuccess();
+        await Assert.That(first.Signature!.Nonce.ToString()).IsNotEqualTo(second.Signature!.Nonce.ToString());
+        await Assert.That(action["Data"]!.Data(Ctx).Signature).IsNull();
+    }
+
     [Test]
     public async Task ANestedLayer_PlantedInASignedValue_IsRefusedOrReadsAsUnsigned()
     {

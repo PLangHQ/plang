@@ -72,7 +72,9 @@ public class Ed25519 : ISigning
 
         try
         {
-            // the Data it hashed, holding its layer — what a read off the wire answers too
+            // the Data it hashed, holding its layer — what a read off the wire answers too. Signing makes a new signed
+            // value, its own copy: what it signs may be the program's (a literal settles to the step's own Data, shared
+            // by every run), and a run never writes an object its app shares
             var signed = unsigned.Signed(Sign(unsigned, key));
             return data.Copy(signed);
         }
@@ -118,7 +120,7 @@ public class Ed25519 : ISigning
         // type's (a snapshot's), else the one its origin says (a store read is a property-bag carrying every [Store] field;
         // hashing it in Out, a subset, would diverge).
         var over = signature.Over(bearer);
-        if (!(await over.Value.Digest(action.View ?? over.Hashed, kind, action.Context)).DigestEquals(storedHash))
+        if (!(await over.Data.Digest(action.View ?? over.Hashed, kind, action.Context)).DigestEquals(storedHash))
             return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError("Data hash does not match signed hash", "DataHashMismatch", 400));
 
         // 4. Signature verification — over the signature's canonical signing bytes.

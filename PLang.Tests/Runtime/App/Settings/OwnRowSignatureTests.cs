@@ -104,5 +104,6 @@ public class OwnRowSignatureTests
         await using var next = global::PLang.Tests.Root.App(root);
         var read = await next.actor.list.System.Setting.Get(Address);
         await read.IsFailure();
+        await Assert.That(read.Error!.Key).IsEqualTo("SettingSignatureInvalid");
     }
 }

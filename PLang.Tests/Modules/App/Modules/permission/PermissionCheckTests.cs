@@ -314,7 +314,7 @@ public class PermissionCheckTests
         var honest = await Given(stranger, me, Place(stranger, outside), "read");
         await honest.IsSuccess();
         var by = honest.Signature!;
-        var claimed = new global::app.type.item.signature.@this(by.Type, by.Value, by.Algorithm, by.Nonce, by.Created, me,
+        var claimed = new global::app.type.item.signature.@this(by.Type, by.Data, by.Algorithm, by.Nonce, by.Created, me,
             by.Hash, by.Signature, contracts: by.Contracts);
         var forged = honest.Copy(claimed);
 

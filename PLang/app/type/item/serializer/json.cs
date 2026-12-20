@@ -102,13 +102,12 @@ public partial class json
         return Row(doc.RootElement, ctx);
     }
 
-    // The Data an object element is when it is a typed value or a marked Data — read as every nested entry reads (no
-    // verify: the outer read covers it; in the view of the read that holds it, whose bytes are the build's when its
-    // are); null for any other element.
+    // The Data an object element is when it is a typed value or a marked Data — read as every nested entry reads (in
+    // the view of the read that holds it, whose bytes are the build's when its are); null for any other element.
     private global::app.data.@this? Row(System.Text.Json.JsonElement element, global::app.type.reader.ReadContext? ctx)
         => element.ValueKind == System.Text.Json.JsonValueKind.Object && (IsDataMarked(element) || IsTypedEntry(element))
             ? new global::app.data.reader.@this().Read(System.Text.Encoding.UTF8.GetBytes(element.GetRawText()),
-                new global::app.type.reader.ReadContext(_context, Verify: false, IsBuilt: ctx?.IsBuilt ?? false)
+                new global::app.type.reader.ReadContext(_context, IsBuilt: ctx?.IsBuilt ?? false)
                 { View = ctx?.View ?? global::app.View.Out })
             : null;
 

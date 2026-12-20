@@ -40,37 +40,17 @@ public class Wire
     // View, set at the per-actor serializer's construction site.
     private readonly actor.context.@this _context;
 
-    // The authored-content mode threaded into every value read this reader
-    // drives — plang's only on the dedicated goal/.pr-load Wire (a %ref% leaf borns
-    // a live template), null everywhere else (runtime ingest borns literal). The
-    // trust rides the reader instance, set once at the construction site, never
-    // inferred from the bytes. Owned per-instance, like View/Sign.
-    private readonly global::app.type.item.template.kind.@this? _template;
-
     public Wire(global::app.View view, actor.context.@this context, bool sign = true,
-        global::app.type.item.template.kind.@this? template = null, bool verify = true, bool deferVerify = false,
         global::app.type.item.duration.@this? window = null)
     {
         View = view;
         Sign = sign;
         _context = context ?? throw new System.ArgumentNullException(nameof(context));
-        _template = template;
-        _verify = verify;
-        _deferVerify = deferVerify;
         _window = window;
     }
 
     // How long a signature read live is good for — handed in by the async maker of the read.
     private readonly global::app.type.item.duration.@this? _window;
-
-    // Verify a signed Data on read. The OUTER transport read verifies; a nested reconstruction
-    // (goal-param readers) is built with verify:false — the inner Data is already covered by the
-    // outer signature, so re-verifying each layer is wrong (and needs no actor).
-    private readonly bool _verify;
-
-    // Defer the async verify to the async deserialize caller instead of sync-waiting inside the
-    // `ref`-struct reader. Set on the plang serializer's read wires (they verify in DeserializeAsync).
-    private readonly bool _deferVerify;
 
     // Hard ceiling on nested Data depth. The schema reader recurses into a nested
     // Data through this reader, so the budget must apply cumulatively across the
@@ -104,7 +84,7 @@ public class Wire
                 $"app.data.@this wire shape nested past MaxReadDepth ({MaxReadDepth}) — payload rejected to prevent stack overflow.");
         // @schema dispatch: probe a struct COPY of the reader for the first property's value
         // (the writer always emits @schema first), then hand the untouched reader to that
-        // schema's reader — `data` reads the envelope, `signature` verifies + peels. No
+        // schema's reader — `data` reads the envelope, `signature` peels to the Data it holds. No
         // `if signature` special-case; the registry owns the layers.
         var probe = reader;
         probe.Read();
@@ -121,7 +101,7 @@ public class Wire
             var jr = new global::app.type.item.kind.json.Reader(reader, buffer);
             // _context is non-null (born-in-ctor); the Store read routes through the typed wire
             // reader that binds nested typed entries.
-            var ctx = new global::app.type.reader.ReadContext(_context, _template, _verify, _deferVerify) { View = View, Window = _window };
+            var ctx = new global::app.type.reader.ReadContext(_context) { View = View, Window = _window };
             var bodyData = global::app.data.schema.@this.Instance.Reader(schema).Read(ref jr, ctx);
             reader = jr.Inner;
             return bodyData;

@@ -4,14 +4,10 @@ using Data = global::app.data.@this;
 
 /// <summary>
 /// The <c>@schema:signature</c> reader — an attestation layer wrapping inner data. STREAMS the
-/// layer's fields off the reader and reads the inner <c>value</c> through the data reader, then
-/// AUTO-VERIFIES on read (runs the verify action — a bad/expired/wrong-key signature fails the
-/// read) and peels to the verified inner data. The verify is View-gated: a Store read skips the
-/// wire-freshness + nonce-replay window (at-rest artifacts re-present the same nonce by design;
-/// their own Expires is the time bound), a transport (Out) read keeps it.
-///
-/// <para>Sync-over-async verify — the security boundary the Wire owns, now dispatched like any
-/// other <c>@schema</c>. <c>options</c> only feeds the inner data read's goal.call TEMP.</para>
+/// layer's fields off the reader and reads the inner <c>value</c> through the data reader, and
+/// answers that inner Data holding the layer. It verifies nothing: trust is its truster's, which
+/// verifies before it acts on the signer (the Out decode, a setting's own row, a resume, the
+/// permission check, a signature member plang reads).
 /// </summary>
 public sealed class signature : ISchemaReader
 {
@@ -108,26 +104,9 @@ public sealed class signature : ISchemaReader
             stored ? global::app.type.item.signature.Origin.Stored : global::app.type.item.signature.Origin.Live,
             stored ? null : ctx.Window);
 
-        // The OUTER read verifies the signature; a NESTED reconstruction (ctx.Verify == false) peels
-        // without verifying — the inner Data is already covered by the outer signature, and an inner
-        // layer has no actor of its own to verify against, so its claimed signer is not the Data's.
-        if (!ctx.Verify) return layer.Value;
-
-        // The Data answered is born holding the layer it arrived in — its signer known.
-        var peeled = layer.Value.Copy(layer);
-
-        // Async caller (plang's Decode) verifies after the sync read — a `ref`-struct reader can't
-        // `await`, and sync-waiting here starves the threadpool under parallel reads. It answers a
-        // fresh error when the verify fails, so this Data never escapes unverified.
-        if (ctx.DeferVerify) return peeled;
-
-        var verifyAction = new global::app.module.signing.verify(context) { Data = peeled };
-        var verifyResult = new global::app.goal.step.action.composed.@this(verifyAction, context)
-            .Start(context)
-            .GetAwaiter().GetResult();
-        if (!verifyResult.Success)
-            return context.Error(verifyResult.Error
-                ?? new global::app.error.ServiceError("Signature verification failed", "SignatureInvalid", 400));
-        return peeled;
+        // The read doesn't decide trust: the Data born in this read is handed on holding the layer it arrived in, its
+        // signature unverified. Whoever trusts it (its signer, its time) verifies it first.
+        inner.Signature = layer;
+        return inner;
     }
 }

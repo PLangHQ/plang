@@ -77,8 +77,8 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
         if (string.IsNullOrEmpty(s)) return global::app.type.item.@this.Create(null, ctx);    // empty → the null value (NOT a decline)
         // json parses itself into a plang value: an object into a dict, an array into
         // a list, each read through its own type's reader over the json token stream — no JsonElement carrier,
-        // no navigator. A scalar root IS its native value (`42` a number). Verify:false — ingested content is
-        // unsigned, like every nested/ingest read.
+        // no navigator. A scalar root IS its native value (`42` a number). A signature layer inside is handed on
+        // with its Data, unverified, as every read hands it on.
         var bytes = System.Text.Encoding.UTF8.GetBytes(s);
         // json content is one value: anything after it means the characters are no json (JsonException, as any
         // malformed json), never a value with the rest dropped
@@ -90,7 +90,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
         var utf8 = new Utf8JsonReader(bytes);
         utf8.Read();
         var reader = new global::app.type.item.kind.json.Reader(utf8);
-        var read = new global::app.type.reader.ReadContext(ctx, Verify: false);
+        var read = new global::app.type.reader.ReadContext(ctx);
         switch (reader.Peek())
         {
             case global::app.type.format.TokenKind.Object: return new global::app.type.item.dict.serializer.Reader().Read(ref reader, null, read);
@@ -112,8 +112,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
 
     // The format→type read: json bridges its content into a json stream and drives the declared
     // type's OWN reader (the same reader a .pr uses — so a nested goal.call param rides @schema:data
-    // and dispatches), handing it the element kind. Verify:false — ingested content is unsigned, like
-    // every nested/ingest read.
+    // and dispatches), handing it the element kind.
     public override object? Read(object obj, global::app.type.reader.ITypeReader reader, string? kind,
                                  global::app.type.reader.ReadContext ctx)
     {
@@ -122,7 +121,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
             var utf8 = new Utf8JsonReader(System.Text.Encoding.UTF8.GetBytes(((JsonElement)obj).GetRawText()));
             utf8.Read();
             var stream = new global::app.type.item.kind.json.Reader(utf8);
-            return reader.Read(ref stream, kind, ctx with { Verify = false });
+            return reader.Read(ref stream, kind, ctx);
         }
         catch (JsonException shape) { throw Unread(shape, kind ?? reader.GetType().Name); }
     }

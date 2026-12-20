@@ -77,11 +77,12 @@ public partial class @this
     /// <summary>
     /// The signature this Data arrived in — who signed it, read as <c>%x!signature.identity%</c>. Null for a
     /// Data born here. Never written by <see cref="Output"/>: a forwarded Data does not carry its old signer,
-    /// and a re-sign does not hash it. plang's format answers only a Data whose signature it verified.
+    /// and a re-sign does not hash it. A read hands it on unverified (the Data born in the read takes it); whoever
+    /// trusts the signer verifies it first.
     /// </summary>
     [JsonIgnore]
     [LlmIgnore]
-    public global::app.type.item.signature.@this? Signature { get => _signature; private protected init => _signature = value; }
+    public global::app.type.item.signature.@this? Signature { get => _signature; internal set => _signature = value; }
     private global::app.type.item.signature.@this? _signature;
 
     /// <summary>This binding takes what its content's read came with, as its value is taken: the read's result (a read

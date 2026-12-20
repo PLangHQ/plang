@@ -36,8 +36,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 {
     public static string Shape => "object";
 
-    /// <summary>The inner schema this signature attests — the <c>value</c> slot.</summary>
-    public global::app.data.@this Value { get; }
+    /// <summary>The Data this signature attests — <c>%x!signature.data%</c>, the wire's <c>value</c> slot.</summary>
+    public global::app.data.@this Data { get; }
 
     /// <summary>Signing algorithm — the layer's <c>algorithm</c> wire field (<c>ed25519</c> default).</summary>
     public text Algorithm { get; }
@@ -91,16 +91,30 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// that it is.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
     {
-        if (parent.Parent is not { } bearer)
-            return parent.Context.Error(new global::app.error.@this(
-                $"a signature's {key} is read off the Data it signs (%x!signature.{key}%)", "SignatureInvalid", 400));
-        var verified = await new global::app.goal.step.action.composed.@this(
-            new global::app.module.signing.verify(parent.Context) { Data = bearer }, parent.Context).Start(parent.Context);
+        var verified = await Verified(parent, key);
         var late = verified.Error?.Key == "Expired"
             && (string.Equals(key, nameof(Expires), System.StringComparison.OrdinalIgnoreCase)
                 || string.Equals(key, nameof(Expired), System.StringComparison.OrdinalIgnoreCase));
         if (!verified.Success && !late) return verified;
         return await base.Get(parent, key);
+    }
+
+    /// <summary>The signature read whole (<c>%x!signature%</c>) says what its members say, so it opens through the same
+    /// door: the Data it is read off verifies first, and a verify that fails is the answer.</summary>
+    public override async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Value(global::app.data.@this data)
+    {
+        if (await Verified(data, "signature") is { Success: false } refused) data.Fail(refused.Error!);
+        return this;
+    }
+
+    // The verify of the Data this signature is read off (its bearer), as the one reading it asks
+    private static async System.Threading.Tasks.ValueTask<global::app.data.@this> Verified(global::app.data.@this parent, string key)
+    {
+        if (parent.Parent is not { } bearer)
+            return parent.Context.Error(new global::app.error.@this(
+                $"a signature's {key} is read off the Data it signs (%x!signature.{key}%)", "SignatureInvalid", 400));
+        return await new global::app.goal.step.action.composed.@this(
+            new global::app.module.signing.verify(parent.Context) { Data = bearer }, parent.Context).Start(parent.Context);
     }
 
     /// <summary>Who signed: <c>%x!signature.identity%</c>, read only after the Data it signs verifies (as every member
@@ -113,7 +127,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>The view the value is re-hashed in to verify it: the one its own type is written in (a snapshot's), else
     /// the one its origin says — plang's own store's, else the wire's.</summary>
     internal global::app.View Hashed
-        => Value.Type?.View ?? (Origin.Value == global::app.type.item.signature.Origin.Stored ? global::app.View.Store : global::app.View.Out);
+        => Data.Type?.View ?? (Origin.Value == global::app.type.item.signature.Origin.Stored ? global::app.View.Store : global::app.View.Out);
 
     /// <summary>Contracts asserted by this signature (e.g. <c>["C0"]</c>).</summary>
     public global::app.type.item.list.@this? Contracts { get; }
@@ -169,7 +183,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
                 "a signature read live needs the window it is good for (the signing setting's expiry)",
                 "LiveSignatureNeedsWindow", 500));
         Origin = origin;
-        Value = value;
+        Data = value;
         Algorithm = algorithm;
         Nonce = nonce;
         Created = created;
@@ -192,7 +206,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     // This layer again, with the value it signs or its signature bytes in place of its own — every other member as it is.
     private @this Copy(global::app.data.@this? value = null, binary? signature = null)
-        => new(Type, value ?? Value, Algorithm, Nonce, Created, Identity, Hash, signature ?? Signature, _expires, Contracts, Origin.Value, _window, _arrival);
+        => new(Type, value ?? Data, Algorithm, Nonce, Created, Identity, Hash, signature ?? Signature, _expires, Contracts, Origin.Value, _window, _arrival);
 
     // The read this layer arrived by, shared by every copy of it: whether its nonce was presented, and the answer.
     private readonly Arrival _arrival;
@@ -226,7 +240,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     /// <summary>The CLR exit door hands back the attested inner Data.</summary>
     internal override object? Clr(System.Type target)
-        => target.IsAssignableFrom(typeof(global::app.data.@this)) ? Value : ClrConvert(Value, target);
+        => target.IsAssignableFrom(typeof(global::app.data.@this)) ? Data : ClrConvert(Data, target);
 
     /// <summary>
     /// Renders the flat <c>{@schema:"signature", …fields…, value:&lt;inner&gt;}</c>
@@ -266,7 +280,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         w.EndObject();
         w.Name("signature"); await Signature.Output(w);
         // The inner Data is a full layer-level payload (its own @schema:data).
-        w.Name("value"); await Value.Output(w, layer: true);
+        w.Name("value"); await Data.Output(w, layer: true);
         w.EndObject();
     }
 

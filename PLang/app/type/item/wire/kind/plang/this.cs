@@ -82,13 +82,14 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             // a signature read live is good for the signing setting's window: read here, where the read can wait for it
             var window = view == global::app.View.Store ? null
                 : (await context.Setting.Get<global::app.module.signing.setting.@this>()).Expiry;
-            var read = new global::app.data.Wire(view, context: context, deferVerify: true, window: window).ReadBuffered(raw);
+            var read = new global::app.data.Wire(view, context: context, window: window).ReadBuffered(raw);
             if (read == null) return context.Ok();
 
-            // Deferred verify: the sync reader answered the Data holding the signature it arrived in (it can't
-            // await inside a ref-struct reader); verify it now, awaited. A failed verify answers a fresh error,
-            // so a Data this answers holds only a signer it verified.
-            if (read.Signature != null)
+            // What arrives between actors (Out) is trusted here, at the boundary: the read answered the Data holding the
+            // signature it arrived in, unverified, and it is verified now; a failed verify answers a fresh error. What
+            // plang's own store or a snapshot holds is verified by whoever trusts it (a setting's row, a permission,
+            // a resume), in the view it uses.
+            if (view == global::app.View.Out && read.Signature != null)
             {
                 var verified = await new global::app.goal.step.action.composed.@this(
                     new global::app.module.signing.verify(context) { Data = read }, context).Start(context);

@@ -90,7 +90,7 @@ public class VerifyActionTests
     {
         var l = Layer(signed);
         var rebuilt = new global::app.type.item.signature.@this(
-            l.Type, l.Value, algorithm ?? l.Algorithm, l.Nonce, created ?? l.Created,
+            l.Type, l.Data, algorithm ?? l.Algorithm, l.Nonce, created ?? l.Created,
             l.Identity, hash ?? l.Hash, signature ?? l.Signature, l.Expires,
             contractsNull ? null : l.Contracts,
             window is null ? global::app.type.item.signature.Origin.Signed : global::app.type.item.signature.Origin.Live,
@@ -298,6 +298,20 @@ public class VerifyActionTests
         await Assert.That(read.Error!.Key).IsEqualTo("DataHashMismatch");
     }
 
+    // the signature read whole says what its members say: changed after signing, it is verify's error too — no second
+    // door to who signed
+    [Test]
+    public async Task TheSignatureReadWhole_OfADataChangedAfterSigning_IsTheVerifysError()
+    {
+        await SignedOrder();
+        await new global::app.type.item.variable.@this("signed.message", _app.type.list).Set("changed", Ctx);
+
+        var read = await Read("signed!signature");
+        await read.Value();
+        await read.IsFailure();
+        await Assert.That(read.Error!.Key).IsEqualTo("DataHashMismatch");
+    }
+
     [Test]
     public async Task TheSignersIdentity_OfAnUntouchedSignedData_IsItsName()
     {
@@ -499,7 +513,7 @@ public class VerifyActionTests
         var l = Layer(await SignHelper("test"));
 
         var refused = Assert.Throws<global::app.error.AppException>(() => new global::app.type.item.signature.@this(
-            l.Type, l.Value, l.Algorithm, l.Nonce, l.Created, l.Identity, l.Hash, l.Signature, null, l.Contracts,
+            l.Type, l.Data, l.Algorithm, l.Nonce, l.Created, l.Identity, l.Hash, l.Signature, null, l.Contracts,
             global::app.type.item.signature.Origin.Live, window: null));
 
         await Assert.That(refused!.Error.Key).IsEqualTo("LiveSignatureNeedsWindow");
@@ -553,7 +567,7 @@ public class VerifyActionTests
         var signed = await new global::app.goal.step.action.composed.@this(new sign(Ctx) { Data = data }, Ctx).Start(Ctx);
         await signed.IsSuccess();
         var l = Layer(signed);
-        var changed = new Data("", l.Value.Peek(), context: Ctx);
+        var changed = new Data("", l.Data.Peek(), context: Ctx);
         changed.Properties.Set("note", "changed");
         var tampered = changed.Copy(l);
 
