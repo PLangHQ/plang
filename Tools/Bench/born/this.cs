@@ -16,12 +16,13 @@ internal sealed class @this
     }
 
     // A root as the Executor makes one: its folder a path made at the perimeter, made from the code with its stores in
-    // its folder's stores folder.
+    // its folder's stores folder, from a line of no words (a run).
     private global::app.@this Root(global::app.Wiring wiring)
     {
         var type = new global::app.type.@this("path", typeof(global::app.type.item.path.file.@this), "file");
         var folder = new global::app.type.item.path.file.@this(_setting.Root, type);
-        return new global::app.@this(folder, new global::app.origin.code(wiring, folder.Combine(global::app.store.@this.Folder)));
+        return new global::app.@this(folder, new global::app.origin.code(wiring, folder.Combine(global::app.store.@this.Folder),
+            new global::app.module.line.@this([])));
     }
 
     // A sub app as app.start makes one: its folder the path its maker's user reads, made by that actor.
