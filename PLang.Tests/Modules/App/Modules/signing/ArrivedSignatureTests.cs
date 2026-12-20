@@ -215,6 +215,81 @@ public class ArrivedSignatureTests
         await (await Program("signing", "verify", ("Data", "%signed%"))).IsSuccess();
     }
 
+    // a change drops the signature of the Data it changes, and of the Data that holds it; a copy that changes nothing keeps it
+    // a step as the builder writes it, run
+    private async Task<global::app.data.@this> Step(string formal) => await (await Ctx.Action(formal)).Start(Ctx);
+
+    private async Task<global::app.data.@this> SignedOrder()
+    {
+        await Ctx.Variable.Set("order", new Dictionary<string, object?> { ["a"] = new Dictionary<string, object?> { ["b"] = 1L } });
+        var signed = await Program("signing", "sign", ("Data", "%order%"));
+        await signed.IsSuccess();
+        await Ctx.Variable.Set("signed", signed);
+        return signed;
+    }
+
+    [Test]
+    public async Task AWriteIntoAMember_UnsignsTheValue()
+    {
+        await SignedOrder();
+        await (await Step("variable.set(Name=%signed.a%, Value=2)")).IsSuccess();
+
+        await Assert.That((await Ctx.Variable.Get("signed")).Signature).IsNull();
+    }
+
+    [Test]
+    public async Task AWriteThroughAHop_UnsignsTheValueItIsIn()
+    {
+        await SignedOrder();
+        await (await Step("variable.set(Name=%signed.a.b%, Value=2)")).IsSuccess();
+
+        await Assert.That((await Ctx.Variable.Get("signed")).Signature).IsNull();
+    }
+
+    [Test]
+    public async Task ASignedValueNestedInAnother_LosesItsSignature_WhenAWriteLandsBelowIt()
+    {
+        await Ctx.Variable.Set("inner", new Dictionary<string, object?> { ["b"] = new Dictionary<string, object?> { ["c"] = 1L } });
+        var signed = await Program("signing", "sign", ("Data", "%inner%"));
+        await signed.IsSuccess();
+        await Ctx.Variable.Set("outer", new Dictionary<string, object?> { ["a"] = signed });
+        await Assert.That((await Read("outer.a")).Signature).IsNotNull();
+
+        await (await Step("variable.set(Name=%outer.a.b.c%, Value=2)")).IsSuccess();
+
+        await Assert.That((await Read("outer.a")).Signature).IsNull();
+    }
+
+    [Test]
+    public async Task AWrittenProperty_UnsignsTheValue()
+    {
+        await SignedOrder();
+        await (await Step("variable.set(Name=%signed!note%, Value=\"changed\")")).IsSuccess();
+
+        await Assert.That((await Ctx.Variable.Get("signed")).Signature).IsNull();
+    }
+
+    [Test]
+    public async Task ACopyThatChangesNothing_KeepsItsSignature()
+    {
+        await SignedOrder();
+        await (await Step("variable.set(Name=%copy%, Value=%signed%)")).IsSuccess();
+
+        await Assert.That((await Ctx.Variable.Get("copy")).Signature).IsNotNull();
+    }
+
+    [Test]
+    public async Task ChangingACopy_LeavesTheOriginalSigned()
+    {
+        await SignedOrder();
+        await (await Step("variable.set(Name=%copy%, Value=%signed%)")).IsSuccess();
+        await (await Step("variable.set(Name=%copy.a.b%, Value=2)")).IsSuccess();
+
+        await Assert.That((await Ctx.Variable.Get("copy")).Signature).IsNull();
+        await Assert.That((await Ctx.Variable.Get("signed")).Signature).IsNotNull();
+        await (await Program("signing", "verify", ("Data", "%signed%"))).IsSuccess();
+    }
+
     // a value whose read throws: what a failed Data holds is never read
     private sealed class Unreadable : global::app.type.item.@this
     {

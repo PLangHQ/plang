@@ -77,8 +77,18 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
     internal virtual async System.Threading.Tasks.ValueTask<global::app.data.@this> Write(
         global::app.data.@this? parent, object? value, global::app.actor.context.@this context, bool binding = false)
     {
+        if (parent is null) return Next is null ? await Set(parent, value, context, binding) : context.NotFound(Text);
+        var written = await Landed(parent, value, context, binding);
+        // a write landed in parent, at this step or deeper: parent changed
+        if (written.Success) parent.Changed();
+        return written;
+    }
+
+    // The write at this step (the last) or through it to the next
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Landed(
+        global::app.data.@this parent, object? value, global::app.actor.context.@this context, bool binding)
+    {
         if (Next is null) return await Set(parent, value, context, binding);
-        if (parent is null) return context.NotFound(Text);
         var slot = await Slot(parent, context);
         if (!slot.Success) return slot;
         if (!slot.IsInitialized)

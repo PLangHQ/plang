@@ -68,4 +68,8 @@ public partial class @this
         if (!ReferenceEquals(answer.Peek(), Peek())) SetValue(answer.Peek());
         return this;
     }
+
+    /// <summary>This Data changed (a write landed in it): a signature it held covers content it no longer holds, so it
+    /// goes, and the Data names no signer for what it never signed.</summary>
+    internal void Changed() => _signature = null;
 }

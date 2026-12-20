@@ -264,21 +264,20 @@ public class VerifyActionTests
         await Assert.That((await Read("signed!signature")).Peek()).IsTypeOf<global::app.type.item.signature.@this>();
     }
 
-    // %x!signature.identity% names the signer only of a Data its signature verifies: a member written after signing
-    // keeps the signature, but the identity read is verify's error, never the name.
+    // %x!signature.identity% names the signer only of content it signed: a member written after signing drops the
+    // signature, so no signer is named.
     [Test]
-    public async Task TheSignersIdentity_OfADataChangedAfterSigning_IsTheVerifysError()
+    public async Task TheSignersIdentity_OfADataChangedAfterSigning_IsEmpty()
     {
         await SignedOrder();
         await new global::app.type.item.variable.@this("signed.message", _app.type.list).Set("changed", Ctx);
 
         var identity = await Read("signed!signature.identity");
-        await identity.IsFailure();
-        await Assert.That(identity.Error!.Key).IsEqualTo("DataHashMismatch");
+        await identity.IsSuccess();
+        await Assert.That((await identity.Value()).IsNull).IsTrue();
     }
 
-    // every member plang reads off a signature is a claim until the Data it signs verifies: changed after signing, each
-    // is verify's error, never the member
+    // changed after signing, the Data holds no signature: every member read off it is empty
     [Test]
     [Arguments("identity")]
     [Arguments("created")]
@@ -288,28 +287,26 @@ public class VerifyActionTests
     [Arguments("expired")]
     [Arguments("hash")]
     [Arguments("origin")]
-    public async Task ASignaturesMember_OfADataChangedAfterSigning_IsTheVerifysError(string member)
+    public async Task ASignaturesMember_OfADataChangedAfterSigning_IsEmpty(string member)
     {
         await SignedOrder();
         await new global::app.type.item.variable.@this("signed.message", _app.type.list).Set("changed", Ctx);
 
         var read = await Read($"signed!signature.{member}");
-        await read.IsFailure();
-        await Assert.That(read.Error!.Key).IsEqualTo("DataHashMismatch");
+        await read.IsSuccess();
+        await Assert.That((await read.Value()).IsNull).IsTrue();
     }
 
-    // the signature read whole says what its members say: changed after signing, it is verify's error too — no second
-    // door to who signed
+    // the signature read whole says what its members say: changed after signing, it is empty too — no second door to who
+    // signed
     [Test]
-    public async Task TheSignatureReadWhole_OfADataChangedAfterSigning_IsTheVerifysError()
+    public async Task TheSignatureReadWhole_OfADataChangedAfterSigning_IsEmpty()
     {
         await SignedOrder();
         await new global::app.type.item.variable.@this("signed.message", _app.type.list).Set("changed", Ctx);
 
         var read = await Read("signed!signature");
-        await read.Value();
-        await read.IsFailure();
-        await Assert.That(read.Error!.Key).IsEqualTo("DataHashMismatch");
+        await Assert.That((await read.Value()).IsNull).IsTrue();
     }
 
     [Test]
@@ -321,27 +318,26 @@ public class VerifyActionTests
         await Assert.That((await identity.Value())?.ToString()).IsEqualTo((await Signer()).PublicKey);
     }
 
-    // A member written after signing is a different Data: verify names it (the digest no longer matches), the write
-    // doesn't drop the signature.
+    // A member written after signing drops the signature: the Data names no signer for content it never signed.
     [Test]
-    public async Task AMemberWrittenAfterSigning_DataHashMismatch()
+    public async Task AMemberWrittenAfterSigning_DropsTheSignature()
     {
         await SignedOrder();
         await new global::app.type.item.variable.@this("signed.message", _app.type.list).Set("changed", Ctx);
 
         var result = await Program("signing", "verify", ("Data", "%signed%"));
-        await Assert.That(result.Error?.Key).IsEqualTo("DataHashMismatch");
+        await Assert.That(result.Error?.Key).IsEqualTo("NoSignature");
     }
 
-    // Intended: the digest covers the Data's properties, so a property added after signing fails verify too.
+    // A signature covers the Data's properties, so a property added after signing drops it too.
     [Test]
-    public async Task APropertyAddedAfterSigning_DataHashMismatch()
+    public async Task APropertyAddedAfterSigning_DropsTheSignature()
     {
         await SignedOrder();
         await new global::app.type.item.variable.@this("signed!note", _app.type.list).Set("added", Ctx);
 
         var result = await Program("signing", "verify", ("Data", "%signed%"));
-        await Assert.That(result.Error?.Key).IsEqualTo("DataHashMismatch");
+        await Assert.That(result.Error?.Key).IsEqualTo("NoSignature");
     }
 
     // A signed value kept in a list is the same signed Data: its row verifies.
@@ -402,9 +398,9 @@ public class VerifyActionTests
         await Assert.That((await Program("signing", "verify", ("Data", "%arrived[0]%"))).Error?.Key).IsEqualTo("NoSignature");
     }
 
-    // A changed bearer crosses with its old layer — never re-signed on the way out — and the receiver refuses it.
+    // A changed value holds no signature, so the app that sends it signs it afresh: it arrives good, its sender's.
     [Test]
-    public async Task AChangedSignedValue_IsRefusedWhereItArrives()
+    public async Task AChangedSignedValue_IsSignedAfreshByItsSender()
     {
         await SignedOrder();
         await new global::app.type.item.variable.@this("signed.message", _app.type.list).Set("changed", Ctx);
@@ -414,7 +410,10 @@ public class VerifyActionTests
 
         var arrived = await plang.Decode(wire.ToArray(), Ctx, global::app.View.Out);
 
-        await Assert.That(arrived.Error?.Key).IsEqualTo("DataHashMismatch");
+        await arrived.IsSuccess();
+        await Ctx.Variable.Set("arrived", arrived);
+        await Assert.That((await (await Read("arrived.message")).Value())?.ToString()).IsEqualTo("changed");
+        await Assert.That((await (await Read("arrived!signature.identity")).Value())?.ToString()).IsEqualTo((await Signer()).PublicKey);
     }
 
     // A signature binds the content, not the name it is bound under: one kept in plang's own store, read back and bound

@@ -362,7 +362,7 @@ public class SignedSnapshotTests
         await Assert.That(now.Replace("\"EDITED\"", "\"original\"")).IsEqualTo(was);
     }
 
-    // An edit nobody signed again is refused: the signature is the snapshot's as it was saved.
+    // An edit nobody signed again is refused: the edit drops the signature, so the snapshot is unsigned.
     [Test]
     public async Task AnEditedSnapshot_NotSignedAgain_IsRefused()
     {
@@ -374,7 +374,7 @@ public class SignedSnapshotTests
         var result = await (await context.Action("snapshot.resume(Snapshot=%snap%)")).Start(context);
 
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("SnapshotSignatureInvalid");
+        await Assert.That(result.Error!.Key).IsEqualTo("SnapshotUnsigned");
     }
 
     [Test]
