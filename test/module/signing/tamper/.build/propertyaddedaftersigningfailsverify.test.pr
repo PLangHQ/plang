@@ -1,6 +1,6 @@
 {
   "name": "Start",
-  "comment": "The signature covers the Data whole — its properties too: a property added to the signed\nvalue after signing fails verify as a hash mismatch, not as any other refusal.",
+  "comment": "The signature covers the Data whole — its properties too: a property added to the signed\nvalue after signing drops the signature, and verify names it unsigned.",
   "step": [
     {
       "index": 0,
@@ -36,7 +36,7 @@
               "type": {
                 "name": "dict"
               },
-              "value": {"k":"message","v":"as signed"}
+              "value": {"message":"as signed"}
             }
           ],
           "default": [
@@ -260,7 +260,7 @@
     },
     {
       "index": 4,
-      "text": "assert %errorKey% equals \"DataHashMismatch\", \"a property added after signing should fail verification\"",
+      "text": "assert %errorKey% equals \"NoSignature\", \"a property added after signing should fail verification\"",
       "line": {
         "number": 8,
         "indent": 0
@@ -275,7 +275,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "DataHashMismatch"
+              "value": "NoSignature"
             },
             {
               "name": "Actual",
@@ -381,5 +381,5 @@
   ],
   "visibility": "Public",
   "file": "PropertyAddedAfterSigningFailsVerify.test.goal",
-  "hash": "3495da863c2670a5923605b2cc254d487ce38409943659839143c6f0363e2f83"
+  "hash": "60dbd4c5ee98d5e4a0d42a84c3a3525b9d541218a7ef8913d8b1474c7b3a222e"
 }
