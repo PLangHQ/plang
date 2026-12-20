@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "dd9c13f93: Hop.Write drops the layer on member/!/index/rebind; variable.Change (list add/remove/reverse/set) is a second write door that keeps it — caught today only by the pipeline K3.2b removes; flips true; forwarded value signed afresh under our key" }
