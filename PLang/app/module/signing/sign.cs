@@ -23,7 +23,7 @@ public partial class sign : IContext
     {
         // signing uses the value, so it opens it: a value still held as it arrived (a step's literal, a read not yet
         // parsed) is signed as the value it stands for, the form every later read of it holds
-        if (Data!.Success) await Data.Value();
+        await Data!.Value();
         return await (await Context.App.actor.list.System.Identity(Context))
             .Use(identity => identity.Sign(Data!, null, Expires, Contracts, Context));
     }
