@@ -146,14 +146,13 @@ public class DataSourceTests
         await ds.Set("settings", "Key1", new Data("Key1", "Value1", context: _app.actor.list.System.Context!));
         await ds.Set("settings", "Key2", new Data("Key2", "Value2", context: _app.actor.list.System.Context!));
         var file = global::app.type.item.path.@this.Resolve("/.db/test.sqlite", _app.actor.list.System.Context!).Absolute;
-        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={file}"))
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={file};Pooling=False"))
         {
             connection.Open();
             using var write = connection.CreateCommand();
             write.CommandText = "UPDATE [settings] SET data = '{not json' WHERE key = 'Key2'";
             write.ExecuteNonQuery();
         }
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 
         var result = await ds.GetAll<global::app.type.item.@this>("settings");
 

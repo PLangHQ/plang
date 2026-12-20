@@ -24,7 +24,7 @@ public class OwnRowSignatureTests
     // the row's signature layer taken off below plang: its data layer written in its place
     private void Unsigned()
     {
-        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Store}"))
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Store};Pooling=False"))
         {
             connection.Open();
             var read = connection.CreateCommand();
@@ -38,7 +38,6 @@ public class OwnRowSignatureTests
             write.Parameters.AddWithValue("@data", layer);
             write.ExecuteNonQuery();
         }
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
     }
 
     [Test] public async Task ASignedOwnRow_IsReadBack()
@@ -61,7 +60,7 @@ public class OwnRowSignatureTests
     // the row changed below plang inside its signature layer (its signature kept): one string of its value altered
     private void Tampered()
     {
-        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Store}"))
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Store};Pooling=False"))
         {
             connection.Open();
             var read = connection.CreateCommand();
@@ -93,7 +92,6 @@ public class OwnRowSignatureTests
             write.Parameters.AddWithValue("@data", wire.ToJsonString());
             write.ExecuteNonQuery();
         }
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
     }
 
     // an own row changed after it was signed is refused on read: the setting verifies its row before it trusts its signer
@@ -112,7 +110,7 @@ public class OwnRowSignatureTests
     // a row put below plang at another setting's key: the row at `from` copied over (or into) the one at `to`
     private void Moved(string from, string to)
     {
-        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Store}"))
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Store};Pooling=False"))
         {
             connection.Open();
             var copy = connection.CreateCommand();
@@ -122,7 +120,6 @@ public class OwnRowSignatureTests
             copy.Parameters.AddWithValue("@to", to);
             if (copy.ExecuteNonQuery() != 1) throw new System.Exception($"no row at {from}");
         }
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
     }
 
     // the app's identity and an llm setting, each saved by its owner's door, in a first run

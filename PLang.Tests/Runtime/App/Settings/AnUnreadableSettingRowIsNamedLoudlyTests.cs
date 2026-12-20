@@ -16,7 +16,7 @@ public class AnUnreadableSettingRowIsNamedLoudlyTests
         _dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_unreadable_" + System.Guid.NewGuid().ToString("N")[..8]);
         var settingDir = System.IO.Path.Combine(_dir, ".data", "setting");
         System.IO.Directory.CreateDirectory(settingDir);
-        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={System.IO.Path.Combine(settingDir, "data.sqlite")}"))
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={System.IO.Path.Combine(settingDir, "data.sqlite")};Pooling=False"))
         {
             connection.Open();
             var write = connection.CreateCommand();
@@ -24,7 +24,6 @@ public class AnUnreadableSettingRowIsNamedLoudlyTests
                 + "INSERT INTO \"setting.user\" VALUES ('app.module.llm.setting', '{not json');";
             write.ExecuteNonQuery();
         }
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
     }
 
     [After(Test)]
