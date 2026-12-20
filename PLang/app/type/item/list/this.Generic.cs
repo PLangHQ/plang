@@ -53,11 +53,8 @@ public class @this<T> : @this, global::app.type.item.ICreate<@this<T>>
     // A list<T> over rows already made, with what is known of them.
     private protected @this(Held held, global::app.type.@this type) : base(held, type) { }
 
-    /// <summary>A <c>list&lt;T&gt;</c> is a value; its subtypes are program structures. O(1).</summary>
-    private protected override bool Grows => GetType() != typeof(@this<T>);
-
-    /// <summary>A list holding other rows is a <c>list&lt;T&gt;</c> too; a program's structure (a subtype) is itself. O(1).</summary>
-    private protected override global::app.type.item.list.@this Holding(Held held) => Grows ? this : new @this<T>(held, Type);
+    /// <summary>A <c>list&lt;T&gt;</c> holding other rows is a <c>list&lt;T&gt;</c> too. O(1).</summary>
+    private protected override global::app.type.item.list.@this Holding(Held held) => new @this<T>(held, Type);
 
     /// <summary>Value-membership typed to the element — because the parameter is
     /// <typeparamref name="T"/>, a caller can pass what converts to T (e.g. a bare

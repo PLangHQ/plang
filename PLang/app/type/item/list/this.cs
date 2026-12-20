@@ -159,15 +159,15 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
             held.Items.Select(slot => slot is Chunk chunk ? new Chunk((@this)chunk.List.Clone()) : Cloned(slot))), held));
     }
 
-    /// <summary>Whether this list is a program's structure (its steps, its actions, an app's goals), changed where it
-    /// stands — every subclass of a list is; a plain list or a <c>list&lt;T&gt;</c> is a value, which never changes.
-    /// O(1).</summary>
-    private protected virtual bool Grows => GetType() != typeof(@this);
-
     /// <summary>A list of this one's kind holding <paramref name="held"/> — a plain list keeps its element kind; a typed
-    /// list (<c>list&lt;T&gt;</c>) answers its own. A program's structure is itself: a program is shared, never copied, and
-    /// a change to it is made in it (Change). O(1).</summary>
-    private protected virtual @this Holding(Held held) => Grows ? this : new @this(held, Type);
+    /// list (<c>list&lt;T&gt;</c>) answers its own. A program's structure (<see cref="structure{T}"/>) is itself: it is
+    /// shared, never copied, and a change to it is made in it (Change). O(1).</summary>
+    private protected virtual @this Holding(Held held) => new @this(held, Type);
+
+    /// <summary><paramref name="into"/> with this list joined at row <paramref name="at"/>: a value never grows, so its
+    /// rows are laid out there as the other's own (its rows, not its elements: nothing is read). A structure joins as one
+    /// chunk. O(its rows).</summary>
+    private protected virtual Held Join(Held into, int at) => into.Lay(at, System.Threading.Volatile.Read(ref _held));
 
     // The one change door: the edit makes new rows from the rows held. A value answers a new list of its own kind
     // holding them (Holding), this one untouched; a program's structure (Holding answers itself) swaps them in as its

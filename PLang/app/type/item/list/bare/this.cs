@@ -5,7 +5,7 @@ namespace app.type.item.list.bare;
 /// steps, a step's actions, a goal's tags and sub-goals, a frame's errors, a variable's hops, a node's warnings). A
 /// program's own typed lists (<c>list&lt;path&gt;</c>) are not bare: each element is written with what it is.
 /// </summary>
-public class @this<T> : global::app.type.item.list.@this<T>
+public class @this<T> : global::app.type.item.list.structure<T>
     where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
 {
     /// <summary>An empty list, born holding <paramref name="type"/>.</summary>

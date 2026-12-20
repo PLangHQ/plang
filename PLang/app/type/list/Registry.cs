@@ -18,7 +18,7 @@ namespace app.type.list;
 ///      claims no name of its own.
 ///   Every word, namespace and alias names one class.
 /// </summary>
-public sealed partial class @this : global::app.type.item.list.@this<global::app.type.@this>
+public sealed partial class @this : global::app.type.item.list.structure<global::app.type.@this>
 {
     private readonly object _lock = new();
 

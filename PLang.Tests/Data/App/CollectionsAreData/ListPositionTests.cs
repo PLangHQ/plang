@@ -7,7 +7,7 @@ namespace PLang.Tests.App.CollectionsAreData;
 public class ListPositionTests
 {
     // a program's structure: a list's subclass, changed where it stands
-    private sealed class Structure : global::app.type.item.list.@this
+    private sealed class Structure : global::app.type.item.list.structure<global::app.type.item.@this>
     {
         public Structure(global::app.type.@this type) : base(new List<object?>(), type) { }
     }

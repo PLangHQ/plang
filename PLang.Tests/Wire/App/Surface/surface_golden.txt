@@ -1929,7 +1929,7 @@ class app.type.item.kind.reflection.this : app.type.kind.this<app.type.item.this
   override Set(System.Object host, System.String key, System.Boolean isIndex, System.Object value, app.actor.context.this ctx) : System.Threading.Tasks.ValueTask<app.type.item.this>
   protected override OwnInternal : System.Nullable<System.Boolean> { get; }
 
-class app.type.item.list.bare.this<T> : app.type.item.list.this<T>
+class app.type.item.list.bare.this<T> : app.type.item.list.structure<T>
   ctor(System.Collections.Generic.IEnumerable<app.type.item.this> values, app.type.this type)
   ctor(System.Collections.Generic.List<System.Object> backing, app.type.this type)
   ctor(app.type.item.list.this source, app.type.this type)
@@ -1954,6 +1954,13 @@ class app.type.item.list.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
   Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
   ctor()
+
+abstract class app.type.item.list.structure<T> : app.type.item.list.this<T>
+  ctor(System.Collections.Generic.IEnumerable<app.data.this> items, app.type.this type)
+  ctor(System.Collections.Generic.IEnumerable<app.type.item.this> values, app.type.this type)
+  ctor(System.Collections.Generic.List<System.Object> backing, app.type.this type)
+  ctor(app.type.item.list.this source, app.type.this type)
+  ctor(app.type.this type)
 
 class app.type.item.list.this : app.type.item.this, app.type.item.ICreate<app.type.item.list.this> [Kinds, PlangType]
   Add(app.data.this item) : app.type.item.list.this
@@ -3097,7 +3104,7 @@ class app.type.kind.empty.this : app.type.kind.this
 class app.type.kind.format.this<T> : app.type.kind.this<T>
   ctor(app.Attributes.FormatAttribute format, app.type.this owner, app.type.kind.this+Encoder encode = …, app.type.kind.this+Decoder decode = …)
 
-class app.type.kind.list.this : app.type.item.list.this<app.type.this>
+class app.type.kind.list.this : app.type.item.list.structure<app.type.this>
   ctor(System.Collections.Generic.IEnumerable<app.type.this> types, app.type.this type)
 
 class app.type.kind.subclass.this<T> : app.type.kind.this<T>
@@ -3168,7 +3175,7 @@ abstract class app.type.kind.this<T> : app.type.kind.this
   ctor(System.String name, app.type.this owner)
   ctor(app.Attributes.FormatAttribute format, app.type.this owner, app.type.kind.this+Encoder encode, app.type.kind.this+Decoder decode)
 
-class app.type.list.this : app.type.item.list.this<app.type.this>
+class app.type.list.this : app.type.item.list.structure<app.type.this>
   Add(System.Reflection.Assembly assembly, app.actor.context.this context) : app.data.this
   Add(System.Type clr, app.actor.context.this context, System.String name = …) : app.data.this
   Contains(System.String name) : System.Boolean

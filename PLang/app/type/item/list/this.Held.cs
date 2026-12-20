@@ -88,18 +88,22 @@ public partial class @this
         /// <summary>The rows with <paramref name="row"/> at the end. O(log n); a value's rows laid out, O(its rows).</summary>
         public Held Add(object? row) => Insert(Items.Count, row);
 
-        /// <summary>The rows with <paramref name="row"/> at row <paramref name="at"/>. A chunk over a structure joins as
-        /// one row; one over a value is its rows laid out here, its own chunks with them; any other row is one element.
-        /// O(log n) plus the chunks after it moved, O(live chunks); a value's rows laid out, O(its rows).</summary>
+        /// <summary>The rows with <paramref name="row"/> at row <paramref name="at"/>. A list joining answers how it joins
+        /// (<see cref="Join"/>); any other row is one element. O(log n) plus the chunks after it moved, O(live chunks).</summary>
         public Held Insert(int at, object? row)
+            => row is Chunk { List: var list } ? list.Join(this, at) : new(Items.Insert(at, row), Moved(at, 1), added: row);
+
+        /// <summary>The rows with one chunk over <paramref name="list"/>, a structure, at row <paramref name="at"/>: read in
+        /// place as it grows. O(log n) plus the chunks after it moved, O(live chunks).</summary>
+        public Held Hold(int at, @this list)
+            => new(Items.Insert(at, new Chunk(list)), Moved(at, 1).Add((at, list)).Sort((a, b) => a.Row.CompareTo(b.Row)));
+
+        /// <summary>The rows with <paramref name="rows"/>, a value's, laid out at row <paramref name="at"/>, their chunks
+        /// with them. O(its rows) plus the chunks moved.</summary>
+        public Held Lay(int at, Held rows)
         {
-            if (row is not Chunk { List: var list })
-                return new(Items.Insert(at, row), Moved(at, 1), added: row);
-            if (list.Grows)
-                return new(Items.Insert(at, row), Moved(at, 1).Add((at, list)).Sort((a, b) => a.Row.CompareTo(b.Row)));
-            var joined = System.Threading.Volatile.Read(ref list._held);
-            var live = Moved(at, joined.Items.Count).AddRange(joined._live.Select(chunk => (chunk.Row + at, chunk.List)));
-            return new(Items.InsertRange(at, joined.Items), live.Sort((a, b) => a.Row.CompareTo(b.Row)), laid: true);
+            var live = Moved(at, rows.Items.Count).AddRange(rows._live.Select(chunk => (chunk.Row + at, chunk.List)));
+            return new(Items.InsertRange(at, rows.Items), live.Sort((a, b) => a.Row.CompareTo(b.Row)), laid: true);
         }
 
         /// <summary>The rows without the one-element row at <paramref name="at"/> (a chunk is laid out before an edit
