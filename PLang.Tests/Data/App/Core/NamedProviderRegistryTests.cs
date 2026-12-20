@@ -431,7 +431,7 @@ public class NamedProviderRegistryTests
 
         public (KeyPair? keys, global::app.error.@this? error) GenerateKeyPair() => (new KeyPair("mockPub", "mockPriv"), null);
         public global::app.type.item.binary.@this Sign(global::app.type.item.binary.@this bytes, global::app.type.item.text.@this secret) => bytes;
-        public Task<global::app.data.@this<global::app.type.item.@bool.@this>> Verify(verify action) => Task.FromResult(action.Context.Ok<global::app.type.item.@bool.@this>(true));
+        public bool Verify(global::app.type.item.binary.@this bytes, global::app.type.item.binary.@this signature, global::app.type.item.text.@this identity) => true;
     }
 
     private class MockKeyProvider(string name) : IKey

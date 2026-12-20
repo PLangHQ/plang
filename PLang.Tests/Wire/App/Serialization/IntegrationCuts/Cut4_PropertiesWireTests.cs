@@ -79,7 +79,7 @@ public class Cut4_PropertiesWireTests
         }
     }
 
-    // Properties ride inside the signed value: real signing refuses a tampered Properties value on read.
+    // Properties ride inside the signed value: real signing refuses a tampered Properties value at its first open.
     [Test] public async Task Cut4_TamperingPropertyValue_FailsOuterSignatureVerify()
     {
         await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
@@ -93,6 +93,7 @@ public class Cut4_PropertiesWireTests
         await Assert.That(tampered).IsNotEqualTo(wire);
 
         var back = plang.Deserialize(tampered, ctx);
+        await back.Value();
 
         await back.IsFailure();
         await Assert.That(back.Error!.Key).IsEqualTo("DataHashMismatch");
@@ -111,8 +112,11 @@ public class Cut4_PropertiesWireTests
         var wire = (await plang.Serialize(d, ctx).Value())!.Clr<string>()!;
 
         var tampered = plang.Deserialize(wire.Replace("\"cost\":100", "\"cost\":999"), ctx);
+        await tampered.Value();
         await Assert.That(tampered.Error?.Key).IsEqualTo("DataHashMismatch");
 
-        await plang.Deserialize(wire, ctx).IsSuccess();
+        var genuine = plang.Deserialize(wire, ctx);
+        await genuine.Value();
+        await genuine.IsSuccess();
     }
 }

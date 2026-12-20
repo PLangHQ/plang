@@ -12,6 +12,8 @@ public class SignatureExpiryTests
         var plang = ctx.Format("application/plang");
         var wire = (await plang.Serialize(new global::app.data.@this("x", value, context: ctx), ctx).Value())!.Clr<string>()!;
         var back = plang.Deserialize(wire, ctx);
+        // opened, as a use does: the open checks the arrival, which reads the window
+        await back.Value();
         await back.IsSuccess();
         return back.Signature!;
     }
@@ -23,7 +25,6 @@ public class SignatureExpiryTests
         var ctx = app.actor.list.User.Context;
 
         var layer = await ReadBack(app, "first");
-        await Assert.That(layer.Origin.Value).IsEqualTo(global::app.type.item.signature.Origin.Live);
         await Assert.That(layer.Expires!.Value).IsEqualTo(layer.Created.Value + TimeSpan.FromMinutes(5));
 
         ctx.Setting.Set("app.module.signing.setting.expiry", ctx.Ok(ctx.Duration(TimeSpan.FromMinutes(1))));

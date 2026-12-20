@@ -192,9 +192,10 @@ public class SignActionTests
         await result.IsSuccess();
 
         await Assert.That(Layer(result)).IsNotNull();
-        var provider = new Ed25519();
-        var ctx = _app.actor.list.System.Context;
-        await (await provider.Verify(new verify(ctx) { Data = result })).IsSuccess();
+        var layer = Layer(result)!;
+        var text = _app.type.list[typeof(global::app.type.item.text.@this)];
+        await Assert.That(new Ed25519().Verify(new global::app.type.item.binary.@this(layer.ToSigningBytes(), layer.Signature.Type),
+            layer.Signature, new global::app.type.item.text.@this(layer.Identity.PublicKey, text))).IsTrue();
     }
 
     #endregion
@@ -287,7 +288,7 @@ public class SignActionTests
 
         public (KeyPair? keys, global::app.error.@this? error) GenerateKeyPair() => _inner.GenerateKeyPair();
         public global::app.type.item.binary.@this Sign(global::app.type.item.binary.@this bytes, global::app.type.item.text.@this secret) { SignCalled = true; return _inner.Sign(bytes, secret); }
-        public Task<global::app.data.@this<global::app.type.item.@bool.@this>> Verify(verify action) => _inner.Verify(action);
+        public bool Verify(global::app.type.item.binary.@this bytes, global::app.type.item.binary.@this signature, global::app.type.item.text.@this identity) => _inner.Verify(bytes, signature, identity);
     }
 
     private class ThrowingSigningProvider : ISigning
@@ -299,7 +300,7 @@ public class SignActionTests
         public string? Source { get; set; }
         public (KeyPair? keys, global::app.error.@this? error) GenerateKeyPair() => (null, new ActionError("Key generation failed", "KeyGenerationError", 500));
         public global::app.type.item.binary.@this Sign(global::app.type.item.binary.@this bytes, global::app.type.item.text.@this secret) => throw new System.InvalidOperationException("Sign failed");
-        public Task<global::app.data.@this<global::app.type.item.@bool.@this>> Verify(verify action) => Task.FromResult(global::app.data.@this<global::app.type.item.@bool.@this>.FromError(new ActionError("Verify failed", "SignatureInvalid", 400), action.Context));
+        public bool Verify(global::app.type.item.binary.@this bytes, global::app.type.item.binary.@this signature, global::app.type.item.text.@this identity) => false;
     }
 
     private class ThrowingKeyProvider : IKey

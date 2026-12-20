@@ -363,11 +363,19 @@ public partial class @this
     /// keeps nothing: the value stays what it was, and the failure stays on <see cref="Error"/>.
     /// A Data that has failed gives nothing: its empty value (its app's null), nothing loaded —
     /// what it holds is never used, and is never handed to a caller that does not ask
-    /// <see cref="Success"/>.
+    /// <see cref="Success"/>. One holding a signature that arrived is checked here, at its first
+    /// open: one that doesn't hold fails, its error carrying what arrived.
     /// <para><b>Await once</b> per call site — no store-and-await-twice.</para>
     /// </summary>
     public virtual async ValueTask<global::app.type.item.@this> Value()
     {
+        // A signature that arrived is checked at the first open, on the Data as it arrived: refused, what arrived goes onto
+        // the error as its evidence, and this Data holds nothing from then on
+        if (Signature is { } signature && await signature.Check(this) is { } refused)
+        {
+            Fail(refused);
+            _item = Empty;
+        }
         if (!Success) return Empty;
         // No catch here — a load/parse/render failure propagates LOUD (stack
         // intact, exception never lost). The seams that own a consumed error
@@ -705,7 +713,9 @@ public partial class @this
 
     private protected virtual @this Copy(string name, actor.context.@this? context)
     {
-        var copy = new @this(name, _item, context: context) { Attachment = Carried?.Copy() };
+        // a signed value is its holder's alone: the copy holds its own (the same bytes, so the signature still holds), so
+        // a change through one holder never reaches the value another holder's signature covers
+        var copy = new @this(name, _signature is null ? _item : _item.Copy(), context: context) { Attachment = Carried?.Copy() };
         copy.Take(this);
         return copy;
     }

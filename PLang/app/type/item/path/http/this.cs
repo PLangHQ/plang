@@ -306,7 +306,10 @@ public sealed partial class @this : global::app.type.item.path.@this
     public override async Task<data.@this<global::app.type.item.path.@this>> Save(data.@this? value, actor.context.@this context)
     {
         if (value == null) return await WriteText("", context);
-        if ((await value.Settle()).Peek()?.Plain is { } plain) return await WriteBytes(plain, context);
+        // the save sends the value, so it opens it: a value its own open refuses is the answer, and nothing is sent
+        var item = await value.Value();
+        if (!value.Success) return data.@this<global::app.type.item.path.@this>.From(value);
+        if (item.Plain is { } plain) return await WriteBytes(plain, context);
         using var text = new System.IO.MemoryStream();
         var written = await context.App.type.list.Mime("text/plain").Encode(text, value, context);
         if (!written.Success) return data.@this<global::app.type.item.path.@this>.From(written);

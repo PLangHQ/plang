@@ -374,7 +374,7 @@ class app.data.Wire
   ReadBuffered(System.Byte[] bytes) : app.data.this
   Sign : System.Boolean { get; }
   View : app.View { get; }
-  ctor(app.View view, app.actor.context.this context, System.Boolean sign = …, app.type.item.duration.this window = …)
+  ctor(app.View view, app.actor.context.this context, System.Boolean sign = …)
 
 class app.data.code.Default : app.data.code.IGrep, app.module.code.ICode
   Grep(app.data.this data, System.String pattern, System.Int32 contextLines = …) : app.data.this
@@ -2546,11 +2546,6 @@ class app.type.item.setting.this : app.type.item.this, app.type.item.ICreate<app
   protected virtual Next(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   static Create(System.Object raw, app.type.this type, app.data.this data) : app.type.item.setting.this
 
-enum app.type.item.signature.Origin [Choice, PlangType]
-  static const Live : app.type.item.signature.Origin
-  static const Signed : app.type.item.signature.Origin
-  static const Stored : app.type.item.signature.Origin
-
 class app.type.item.signature.this : app.type.item.this, app.type.item.ICreate<app.type.item.signature.this> [PlangType]
   Algorithm : app.type.item.text.this { get; }
   ContractStrings() : System.Collections.Generic.IEnumerable<System.String>
@@ -2562,9 +2557,8 @@ class app.type.item.signature.this : app.type.item.this, app.type.item.ICreate<a
   Hash : app.module.crypto.type.hash.this { get; }
   Identity : app.module.identity.Identity { get; } [LlmBuilder]
   Nonce : app.type.item.text.this { get; }
-  Origin : app.type.item.choice.this<app.type.item.signature.Origin> { get; }
   Signature : app.type.item.binary.this { get; }
-  ctor(app.type.this type, app.data.this value, app.type.item.text.this algorithm, app.type.item.text.this nonce, app.type.item.datetime.this created, app.module.identity.Identity identity, app.module.crypto.type.hash.this hash, app.type.item.binary.this signature, app.type.item.datetime.this expires = …, app.type.item.list.this contracts = …, app.type.item.signature.Origin origin = …, app.type.item.duration.this window = …)
+  ctor(app.type.this type, app.data.this value, app.type.item.text.this algorithm, app.type.item.text.this nonce, app.type.item.datetime.this created, app.module.identity.Identity identity, app.module.crypto.type.hash.this hash, app.type.item.binary.this signature, app.type.item.datetime.this expires = …, app.type.item.list.this contracts = …)
   override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   override IsLeaf : System.Boolean { get; }
   override IsTruthy() : System.Boolean
@@ -3272,7 +3266,6 @@ class app.type.reader.ReadContext : System.IEquatable<app.type.reader.ReadContex
   Template : app.type.item.template.kind.this { get; init; }
   Variable : System.Collections.Generic.IReadOnlyList<app.type.item.variable.this> { get; init; }
   View : app.View { get; init; }
-  Window : app.type.item.duration.this { get; init; }
   ctor(app.actor.context.this Context, app.type.item.template.kind.this Template = …, System.Collections.Generic.IReadOnlyList<app.type.item.variable.this> Variable = …, app.type.item.path.this Origin = …, System.Boolean IsBuilt = …)
 
 abstract class app.type.reader.this

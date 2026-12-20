@@ -17,86 +17,6 @@ public class Ed25519 : ISigning
     public bool IsBuiltIn { get; set; }
     public string? Source { get; set; }
 
-    public virtual async Task<data.@this<global::app.type.item.@bool.@this>> Verify(verify action)
-    {
-        // what the step gives, as it is now: a %variable% is the signed Data it holds, holding its layer
-        var bearer = action.Data == null ? null : await action.Data.Follow(action.Context);
-        if (bearer?.Signature is not { } signature)
-            return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError("Data has no signature", "NoSignature", 400));
-
-        var app = action.Context.App;
-
-        // 1. Expiry — the signature answers it: what its signer signed, or, read live, its window after it was made.
-        if ((await signature.Expired(action.Context)).Value)
-            return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError(
-                $"Signature has expired (at {signature.Expires!.Value:O})", "Expired", 400));
-
-        // 2. Contract matching — Contracts may be an unset/absent slot (the
-        // boundary-verify path never sets it), so guard the resolved value too.
-        var contractsList = action.Contracts == null ? null : await action.Contracts.Value();
-        var expectedContracts = contractsList == null ? null
-            : System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(
-                contractsList.Items(action.Context), d => d.Peek().ToString() ?? ""));
-        if (!ContractsMatch(System.Linq.Enumerable.ToList(signature.ContractStrings()), expectedContracts))
-            return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError("Contract mismatch", "ContractMismatch", 400));
-
-        // 3. Data hash verification — rehash the Data that holds the signature, as it is now, compare to the
-        // signed digest (which carries its own algorithm).
-        var storedHash = signature.Hash;
-        if (storedHash.Bytes.Length == 0)
-            return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError("Missing data hash", "DataHashMismatch", 400));
-        if (storedHash.Algorithm is not { } kind)
-            return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError(
-                "The signed hash names no kind — it can't be checked", "DataHashMismatch", 400));
-
-        // Re-hash in the view the data was signed in, by the kind it was signed with: the one its user names, else its own
-        // type's (a snapshot's), else the one its origin says (a store read is a property-bag carrying every [Store] field;
-        // hashing it in Out, a subset, would diverge).
-        var over = signature.Over(bearer);
-        if (!(await over.Data.Digest(action.View ?? over.Hashed, kind, action.Context)).DigestEquals(storedHash))
-            return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError("Data hash does not match signed hash", "DataHashMismatch", 400));
-
-        // 4. Signature verification — over the signature's canonical signing bytes.
-        if (signature.Signature.Value.Length == 0)
-            return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError("Missing signature", "SignatureInvalid", 400));
-
-        try
-        {
-            if (!Verify(signature).Value)
-                return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError("Signature verification failed", "SignatureInvalid", 400));
-        }
-        catch (Exception ex) when (ex is FormatException or ArgumentException
-            or System.Security.Cryptography.CryptographicException or InvalidOperationException)
-        {
-            return action.Context.Error<global::app.type.item.@bool.@this>(ActionError.FromException(ex, "SignatureInvalid", 400));
-        }
-
-        // 5. Nonce replay — a replay is a wire arriving twice. A signature read live presents its nonce once, for the
-        // arrival its read birthed: the first verify that passes the hash and signature records it until the
-        // signature expires — atomically, so of two reads of one wire only the first arrives — and every copy of that
-        // arrival shares the answer. One read from plang's own store re-presents the same nonce on every read, which
-        // isn't replay. After it expires, the expiry refuses it.
-        if (signature.Origin.Value == global::app.type.item.signature.Origin.Live
-            && !await signature.Present(async () =>
-            {
-                var now = await (await action.Context.Variable.Get("NowUtc")).Clr<DateTimeOffset>(DateTimeOffset.UtcNow);
-                var remembered = (long)Math.Max(1, (signature.Expires!.Value - now).TotalMilliseconds);
-                return await app.Cache.TryAddAsync($"nonce:{signature.Nonce}", action.Context.Ok(true), new CacheSettings { DurationMs = remembered });
-            }))
-            return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError("Nonce has already been used", "NonceReplay", 400));
-        return action.Context.Ok<global::app.type.item.@bool.@this>(true);
-    }
-
-    private static bool ContractsMatch(List<string>? signed, List<string>? required)
-    {
-        var hasRequired = required != null && required.Count > 0;
-        var hasSigned = signed != null && signed.Count > 0;
-        if (hasRequired != hasSigned) return false;
-        if (!hasRequired) return true;
-        return new HashSet<string>(required!, StringComparer.OrdinalIgnoreCase)
-            .SetEquals(new HashSet<string>(signed!, StringComparer.OrdinalIgnoreCase));
-    }
-
     // --- Low-level crypto ---
 
     public (KeyPair? keys, global::app.error.@this? error) GenerateKeyPair()
@@ -137,16 +57,25 @@ public class Ed25519 : ISigning
         return new global::app.type.item.binary.@this(algorithm.Sign(key, bytes.Value), bytes.Type);
     }
 
-    private global::app.type.item.@bool.@this Verify(global::app.type.item.signature.@this signature)
+    public bool Verify(global::app.type.item.binary.@this bytes, global::app.type.item.binary.@this signature,
+        global::app.type.item.text.@this identity)
     {
         var algorithm = SignatureAlgorithm.Ed25519;
         // the signer's key as it signed it, in an identity's one form (URL-safe, unpadded, from its birth): a key that
         // isn't that form exactly — the form its bytes write back to — is no signer's, and the signature doesn't verify
-        var identity = signature.Identity.PublicKey;
-        if (!System.Buffers.Text.Base64Url.IsValid(identity)) return false;
-        var publicKeyBytes = System.Buffers.Text.Base64Url.DecodeFromChars(identity);
-        if (System.Buffers.Text.Base64Url.EncodeToString(publicKeyBytes) != identity) return false;
-        var nsecPublicKey = NSec.Cryptography.PublicKey.Import(algorithm, publicKeyBytes, KeyBlobFormat.RawPublicKey);
-        return algorithm.Verify(nsecPublicKey, signature.ToSigningBytes(), signature.Signature.Value);
+        var key = identity.ToString();
+        if (signature.Value.Length == 0 || !System.Buffers.Text.Base64Url.IsValid(key)) return false;
+        var publicKeyBytes = System.Buffers.Text.Base64Url.DecodeFromChars(key);
+        if (System.Buffers.Text.Base64Url.EncodeToString(publicKeyBytes) != key) return false;
+        // NSec refuses a key that isn't one of its algorithm's by throwing; to the math that is no signature
+        try
+        {
+            var nsecPublicKey = NSec.Cryptography.PublicKey.Import(algorithm, publicKeyBytes, KeyBlobFormat.RawPublicKey);
+            return algorithm.Verify(nsecPublicKey, bytes.Value, signature.Value);
+        }
+        catch (Exception ex) when (ex is FormatException or ArgumentException or CryptographicException or InvalidOperationException)
+        {
+            return false;
+        }
     }
 }

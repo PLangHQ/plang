@@ -32,6 +32,6 @@ public class PlangSignFailureTests : System.IAsyncDisposable
         public string? Source { get; set; }
         public (KeyPair? keys, global::app.error.@this? error) GenerateKeyPair() => (null, new global::app.error.ActionError("no keys", "KeyGenerationError", 500));
         public global::app.type.item.binary.@this Sign(global::app.type.item.binary.@this bytes, global::app.type.item.text.@this secret) => throw new System.InvalidOperationException("Sign failed");
-        public Task<global::app.data.@this<global::app.type.item.@bool.@this>> Verify(verify action) => Task.FromResult(global::app.data.@this<global::app.type.item.@bool.@this>.FromError(new global::app.error.ActionError("Verify failed", "SignatureInvalid", 400), action.Context));
+        public bool Verify(global::app.type.item.binary.@this bytes, global::app.type.item.binary.@this signature, global::app.type.item.text.@this identity) => false;
     }
 }

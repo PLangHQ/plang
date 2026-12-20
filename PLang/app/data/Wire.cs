@@ -40,17 +40,12 @@ public class Wire
     // View, set at the per-actor serializer's construction site.
     private readonly actor.context.@this _context;
 
-    public Wire(global::app.View view, actor.context.@this context, bool sign = true,
-        global::app.type.item.duration.@this? window = null)
+    public Wire(global::app.View view, actor.context.@this context, bool sign = true)
     {
         View = view;
         Sign = sign;
         _context = context ?? throw new System.ArgumentNullException(nameof(context));
-        _window = window;
     }
-
-    // How long a signature read live is good for — handed in by the async maker of the read.
-    private readonly global::app.type.item.duration.@this? _window;
 
     // Hard ceiling on nested Data depth. The schema reader recurses into a nested
     // Data through this reader, so the budget must apply cumulatively across the
@@ -101,7 +96,7 @@ public class Wire
             var jr = new global::app.type.item.kind.json.Reader(reader, buffer);
             // _context is non-null (born-in-ctor); the Store read routes through the typed wire
             // reader that binds nested typed entries.
-            var ctx = new global::app.type.reader.ReadContext(_context) { View = View, Window = _window };
+            var ctx = new global::app.type.reader.ReadContext(_context) { View = View };
             var bodyData = global::app.data.schema.@this.Instance.Reader(schema).Read(ref jr, ctx);
             reader = jr.Inner;
             return bodyData;

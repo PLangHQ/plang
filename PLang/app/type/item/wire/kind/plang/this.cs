@@ -68,8 +68,8 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         }
     }
 
-    /// <summary>The whole Data the bytes are — reconstructed, its signature verified; between actors (Out) a Data
-    /// without a signature is refused. A Data carries its own facts, so a <paramref name="template"/> and an
+    /// <summary>The whole Data the bytes are — reconstructed, holding the signature it arrived in, which it checks at its
+    /// first open; between actors (Out) a Data without a signature is refused. A Data carries its own facts, so a <paramref name="template"/> and an
     /// <paramref name="origin"/> ask nothing of it.</summary>
     public override async System.Threading.Tasks.Task<global::app.data.@this> Decode(byte[] raw,
         global::app.actor.context.@this context, global::app.View view, string name = "",
@@ -78,28 +78,14 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         try
         {
             if (raw.Length == 0) return context.Ok();
-            // The container IS a Data — the reconstruction itself, never an Ok around it.
-            // a signature read live is good for the signing setting's window: read here, where the read can wait for it
-            var window = view == global::app.View.Store ? null
-                : (await context.Setting.Get<global::app.module.signing.setting.@this>()).Expiry;
-            var read = new global::app.data.Wire(view, context: context, window: window).ReadBuffered(raw);
+            // The container IS a Data — the reconstruction itself, never an Ok around it. It holds the signature it
+            // arrived in, which it checks at its first open.
+            var read = new global::app.data.Wire(view, context: context).ReadBuffered(raw);
             if (read == null) return context.Ok();
 
-            // What arrives between actors (Out) is trusted here, at the boundary: the read answered the Data holding the
-            // signature it arrived in, unverified, and it is verified now; a failed verify answers a fresh error. What
-            // plang's own store or a snapshot holds is verified by whoever trusts it (a setting's row, a permission,
-            // a resume), in the view it uses.
-            if (view == global::app.View.Out && read.Signature != null)
-            {
-                var verified = await new global::app.goal.step.action.composed.@this(
-                    new global::app.module.signing.verify(context) { Data = read }, context).Start(context);
-                if (!verified.Success)
-                    return context.Error(verified.Error ?? new global::app.error.ServiceError(
-                        "Signature verification failed", "SignatureInvalid", 400));
-            }
             // Between actors (the Out view) a Data rides signed — this format signs every one it writes — so
             // content that arrives without a signature is refused. plang's own store (Store) keeps what it wrote.
-            else if (view == global::app.View.Out)
+            if (view == global::app.View.Out && read.Signature == null)
                 return context.Error(new global::app.error.ServiceError(
                     "plang content arrived unsigned — between actors a Data rides signed", "UnsignedPlang", 403));
             // between actors a Data's name is no part of what crosses (not written, not signed): it is named by its

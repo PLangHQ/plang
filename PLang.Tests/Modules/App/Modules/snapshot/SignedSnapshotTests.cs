@@ -137,8 +137,10 @@ public class SignedSnapshotTests
     }
 
     // A file kept at rest is read as often as wanted: its nonce is no replay, and no window ends it.
+    // A snapshot read from a file arrives, as any signed value from outside does: it goes on once, the same file again is
+    // replay, and signed again by a step it goes on as a new arrival.
     [Test]
-    public async Task OnePlang_GoesOnTwice_PastTheWindow()
+    public async Task APlangFile_GoesOnOnce_AndAgainOnlyResigned()
     {
         await using var first = App();
         var file = await Plang(await Saved(first), first.actor.list.User.Context);
@@ -146,11 +148,17 @@ public class SignedSnapshotTests
         await using var fresh = App();
         await Holds(fresh);
         var context = fresh.actor.list.User.Context;
-        await Short(context);
-        await Task.Delay(50);
 
-        await (await Resume(await Read(file, context), context)).IsSuccess();
-        await (await Resume(await Read(file, context), context)).IsSuccess();
+        var arrived = await Read(file, context);
+        await (await Resume(arrived, context)).IsSuccess();
+        var again = await Resume(await Read(file, context), context);
+        await again.IsFailure();
+        await Assert.That(again.Error!.Key).IsEqualTo("NonceReplay");
+
+        await context.Variable.Set("kept", arrived);
+        var resigned = await (await context.Action("signing.sign(Data=%kept%)")).Start(context);
+        await resigned.IsSuccess();
+        await (await Resume(await Read(await Plang(resigned, context), context), context)).IsSuccess();
     }
 
     [Test]
@@ -175,9 +183,13 @@ public class SignedSnapshotTests
         await Assert.That(file).Contains("original");
 
         var read = await Read(System.Text.Encoding.UTF8.GetBytes(file.Replace("original", "changed!")), context);
+        await read.IsSuccess();
 
-        await read.IsFailure();
-        await Assert.That(read.Error!.Key).IsEqualTo("DataHashMismatch");
+        // the read holds it as it arrived; its first open refuses it, and the step's required slot answers that refusal,
+        // never that the slot holds nothing
+        var result = await Resume(read, context);
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("DataHashMismatch");
     }
 
     // A program that edits its snapshot vouches for the edit by signing it again, by its own step: the step's sign hashes
@@ -435,9 +447,9 @@ public class SignedSnapshotTests
         await Assert.That(taken.Signature).IsNotNull();
     }
 
-    // A value signed in the store's view, written to a .plang file and read back, is checked in the view it is read in
-    // (Out: its type names none). Its signature covers its Store bytes; where its Out bytes differ (a sensitive leaf the
-    // store keeps and Out masks) the hash doesn't match: refused.
+    // A value signed in the store's view, written to a .plang file and read back, is checked at its first open in the
+    // view it is read in (Out: its type names none). Its signature covers its Store bytes; where its Out bytes differ (a
+    // sensitive leaf the store keeps and Out masks) the hash doesn't match: refused.
     [Test]
     public async Task AValueSignedInStore_ReadInOut_IsRefused_WhereItsOutBytesDiffer()
     {
@@ -448,6 +460,7 @@ public class SignedSnapshotTests
         var file = await Plang(await (await context.App.Identity()).Sign(login, global::app.View.Store, null, null, context), context);
 
         var read = await Read(file, context);
+        await read.Value();
 
         await read.IsFailure();
         await Assert.That(read.Error!.Key).IsEqualTo("DataHashMismatch");
@@ -492,14 +505,6 @@ public class SignedSnapshotTests
     private static async Task<global::app.data.@this> Signed(global::app.actor.context.@this context, bool store)
         => await (await context.App.Identity()).Sign(context.Ok("hello"),
             store ? global::app.View.Store : global::app.View.Out, null, null, context);
-
-    // The signing setting's window made a millisecond, so a signature read live is past it at once.
-    private static async Task Short(global::app.actor.context.@this context)
-    {
-        var store = context.App.actor.list.System.Setting;
-        store.Set(store.Address(typeof(global::app.module.signing.setting.@this), "expiry"), global::System.TimeSpan.FromMilliseconds(1));
-        await Task.CompletedTask;
-    }
 
     // An identity provider holding one keypair of its own, its default and only listed identity. Archived, the keypair
     // is held no more as the app's: the app signs as a new default, and the provider lists only that one (archived

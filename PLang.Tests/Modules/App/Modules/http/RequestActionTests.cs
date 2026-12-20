@@ -279,6 +279,48 @@ public class RequestActionTests
         await Assert.That(result.Signature!.Identity.ToString()).IsEqualTo(remoteKey);
     }
 
+    // A signed answer changed on the way is refused where it arrives: the request answers the refusal, and its status
+    // read answers the refusal too, never a 200 for forged content.
+    [Test]
+    public async Task ATamperedSignedResponse_AnswersTheRefusal_AndSoDoesItsStatus()
+    {
+        await RemoteAnswers(ctx => ctx.Ok("hello"));
+        var sent = _handler.Handler;
+        _handler.Handler = async request =>
+        {
+            var genuine = await (await sent(request)).Content.ReadAsStringAsync();
+            var content = new StringContent(genuine.Replace("hello", "HELLO"));
+            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/plang");
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+        };
+
+        var action = new request(Ctx) { Url = (global::app.type.item.text.@this)"https://api.example.com/hello" };
+        var result = await new global::app.goal.step.action.composed.@this(action, Ctx).Start(Ctx);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("DataHashMismatch");
+        await Ctx.Variable.Set("response", result);
+        var status = await new global::app.type.item.variable.@this("response!status", _app.type.list).Start(Ctx);
+        await status.IsFailure();
+        await Assert.That(status.Error!.Key).IsEqualTo("DataHashMismatch");
+    }
+
+    // A remote failure carries the response's facts, as it did before the check moved to where it arrives: its status
+    // and headers.
+    [Test]
+    public async Task ACarriedFailure_KeepsTheResponsesFacts()
+    {
+        await RemoteAnswers(ctx => ctx.Error(new global::app.error.@this("the disk is full", "DiskFull", 507)));
+
+        var action = new request(Ctx) { Url = (global::app.type.item.text.@this)"https://api.example.com/disk" };
+        var result = await new global::app.goal.step.action.composed.@this(action, Ctx).Start(Ctx);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("DiskFull");
+        await Assert.That(result.Properties.ContainsKey("Status")).IsTrue();
+        await Assert.That(result.Properties.ContainsKey("Headers")).IsTrue();
+    }
+
     // A streamed line carrying a failure is that chunk's answer: the callback is handed it, failed.
     [Test]
     public async Task AStreamedFailure_ReachesTheCallback_AsThatFailure()

@@ -89,17 +89,18 @@ public class VerifyActionTests
         TimeSpan? window = null)
     {
         var l = Layer(signed);
+        // arrived as a read does: from plang's own store, or — given a window — from another actor, good for the signing
+        // setting's window
+        if (window is { } w) signed.Context.Setting.Set("app.module.signing.setting.expiry", signed.Context.Ok(signed.Context.Duration(w)));
         var rebuilt = new global::app.type.item.signature.@this(
             l.Type, l.Data, algorithm ?? l.Algorithm, l.Nonce, created ?? l.Created,
             l.Identity, hash ?? l.Hash, signature ?? l.Signature, l.Expires,
             contractsNull ? null : l.Contracts,
-            window is null ? global::app.type.item.signature.Origin.Signed : global::app.type.item.signature.Origin.Live,
-            window is { } w ? signed.Context.Duration(w) : null);
+            new global::app.type.item.signature.@this.Arrival(window is null ? global::app.View.Store : global::app.View.Out));
         return global::PLang.Tests.Shared.SignatureExtensions.Holding(signed, rebuilt);
     }
 
-    // The signature as a live read off the wire has it: born with a window (the wire reader gives the signing
-    // setting's expiry).
+    // The signature as it arrives from another actor: good for the signing setting's window.
     private static Data Live(Data signed, TimeSpan? window = null, global::app.type.item.datetime.@this? created = null)
         => Tampered(signed, created: created, window: window ?? TimeSpan.FromMinutes(5));
 
@@ -505,30 +506,19 @@ public class VerifyActionTests
         await (await VerifyHelper(signed, contracts: new List<string> { "C0" })).IsSuccess();
     }
 
-    // A signature read live is born with its window: one without is refused at construction.
+    // Expires is what the signer signed, never capped; for one that arrived from another actor whose signer named none,
+    // the signing setting's window after Created, once the arrival is checked.
     [Test]
-    public async Task ALiveSignatureWithNoWindow_IsRefused()
-    {
-        var l = Layer(await SignHelper("test"));
-
-        var refused = Assert.Throws<global::app.error.AppException>(() => new global::app.type.item.signature.@this(
-            l.Type, l.Data, l.Algorithm, l.Nonce, l.Created, l.Identity, l.Hash, l.Signature, null, l.Contracts,
-            global::app.type.item.signature.Origin.Live, window: null));
-
-        await Assert.That(refused!.Error.Key).IsEqualTo("LiveSignatureNeedsWindow");
-    }
-
-    // Expires is the earlier of what the signer signed and, read live, the window after Created.
-    [Test]
-    public async Task Expires_IsTheEarlierOfSignedAndTheLiveWindow()
+    public async Task Expires_IsTheSignersOwn_ElseTheWindowOnceArrived()
     {
         var signedLong = await SignHelper("test", expires: TimeSpan.FromHours(1));
-        var live = Layer(Live(signedLong, window: TimeSpan.FromMinutes(5)));
-        await Assert.That(live.Expires!.Value).IsEqualTo(live.Created.Value + TimeSpan.FromMinutes(5));
+        var liveLong = Live(signedLong, window: TimeSpan.FromMinutes(5));
+        await (await VerifyHelper(liveLong)).IsSuccess();
+        await Assert.That(Layer(liveLong).Expires!.Value).IsEqualTo(Layer(signedLong).Expires!.Value);
 
-        var signedShort = await SignHelper("test", expires: TimeSpan.FromMinutes(1));
-        var liveShort = Layer(Live(signedShort, window: TimeSpan.FromMinutes(5)));
-        await Assert.That(liveShort.Expires!.Value).IsEqualTo(Layer(signedShort).Expires!.Value);
+        var unbounded = Live(await SignHelper("test"), window: TimeSpan.FromMinutes(5));
+        await (await VerifyHelper(unbounded)).IsSuccess();
+        await Assert.That(Layer(unbounded).Expires!.Value).IsEqualTo(Layer(unbounded).Created.Value + TimeSpan.FromMinutes(5));
 
         await Assert.That(Layer(await SignHelper("test")).Expires).IsNull();
     }
@@ -556,8 +546,8 @@ public class VerifyActionTests
         await Assert.That(result.Error!.Key).IsEqualTo("ContractMismatch");
     }
 
-    // The digest covers the Data's properties: the held Data with one property changed (same value, same signature
-    // bytes) no longer matches its hash.
+    // The digest covers the Data's properties: arrived with one property changed (same value, same signature bytes), it
+    // no longer matches its hash.
     [Test]
     public async Task Verify_HeldDataPropertyChanged_DataHashMismatch()
     {
@@ -568,8 +558,8 @@ public class VerifyActionTests
         var l = Layer(signed);
         var changed = new Data("", l.Data.Peek(), context: Ctx);
         changed.Properties.Set("note", "changed");
-        var tampered = changed.Copy();
-        tampered.Signature = l;
+        changed.Signature = l;
+        var tampered = Tampered(changed);
 
         var result = await VerifyHelper(tampered);
         await result.IsFailure();
@@ -715,6 +705,8 @@ public class VerifyActionTests
 
     #region Tampered Contracts on Signature
 
+    // the contracts are in the bytes the signer signed: removed in transit, the signature no longer holds, before any
+    // contract is asked of it
     [Test]
     public async Task Verify_SignedDataContractsNull_RequiredNotNull_ReturnsError()
     {
@@ -723,7 +715,7 @@ public class VerifyActionTests
 
         var result = await VerifyHelper(tampered, contracts: new List<string> { "C0" });
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("ContractMismatch");
+        await Assert.That(result.Error!.Key).IsEqualTo("SignatureInvalid");
     }
 
     #endregion

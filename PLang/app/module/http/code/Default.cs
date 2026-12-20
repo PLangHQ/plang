@@ -460,9 +460,8 @@ public sealed class Default : IHttp
     }
 
     /// <summary>
-    /// An application/plang response is a whole Data, read by plang's own format: it verifies the
-    /// signature it arrived in, so the answer is the Data sent — or the failure it carries, or why it
-    /// couldn't be trusted. Same door serves <c>StreamPlangAsync</c>'s per-line NDJSON read.
+    /// An application/plang response is a whole Data, read by plang's own format and checked here, where it
+    /// arrives, so the answer is the Data sent — or the failure it carries, or why it couldn't be trusted. Same door serves <c>StreamPlangAsync</c>'s per-line NDJSON read.
     /// </summary>
     private async Task<data.@this> ParsePlangResponseAsync(
         HttpResponseMessage response,
@@ -482,6 +481,9 @@ public sealed class Default : IHttp
         // Read in the transport's own view — the sender signed what it sent in Out. A parse failure is a
         // keyed Error (PlangDeserializeError), not a throw.
         var read = await context.App.type.list.Plang.Decode(Encoding.UTF8.GetBytes(body), context);
+        // the response arrives here, so it is checked here, before this read's own facts are written onto it: one its
+        // signature refuses holds nothing, and a read of it answers the refusal
+        await read.Value();
         BuildProperties(read, request, response);
         return read;
     }
@@ -740,10 +742,11 @@ public sealed class Default : IHttp
             if (line == null) break;
             if (string.IsNullOrEmpty(line)) continue;
 
-            // Each NDJSON line is a whole Data in plang's own format, its signature verified. What the read
+            // Each NDJSON line is a whole Data in plang's own format, checked here, where it arrives. What the read
             // answers is that chunk's answer — the Data sent, the failure it carries, or why it couldn't be
             // read or trusted — so the callback's on error sees every one.
             var data = await context.App.type.list.Plang.Decode(Encoding.UTF8.GetBytes(line), context, ct: ct);
+            await data.Value();
             await RunCallbackAsync(onStream, data, null, "chunk", app, context, ct);
         }
     }

@@ -20,6 +20,7 @@ public class NoCtorSigningProvider : ISigning
     public global::app.type.item.binary.@this Sign(global::app.type.item.binary.@this bytes, global::app.type.item.text.@this secret)
         => bytes;
 
-    public Task<app.data.@this<global::app.type.item.@bool.@this>> Verify(verify action)
-        => Task.FromResult(action.Context.Ok<global::app.type.item.@bool.@this>(true));
+    public bool Verify(global::app.type.item.binary.@this bytes, global::app.type.item.binary.@this signature,
+        global::app.type.item.text.@this identity)
+        => true;
 }

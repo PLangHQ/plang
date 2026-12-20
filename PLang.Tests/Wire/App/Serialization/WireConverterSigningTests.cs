@@ -55,8 +55,9 @@ public class WireConverterSigningTests
         await Assert.That(tampered).IsNotEqualTo(json);
 
         var result = Plang(app).Deserialize(tampered, app.actor.list.User.Context);
+        await result.Value();
         await Assert.That(result.Success).IsFalse()
-            .Because("Auto-verify on read must reject a payload whose inner value was tampered.");
+            .Because("The first open must reject a payload whose inner value was tampered.");
     }
 
     [Test] public async Task Serialize_ByteArrayValue_InnerEmitsBase64_NotNestedData()

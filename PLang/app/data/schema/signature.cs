@@ -5,9 +5,8 @@ using Data = global::app.data.@this;
 /// <summary>
 /// The <c>@schema:signature</c> reader — an attestation layer wrapping inner data. STREAMS the
 /// layer's fields off the reader and reads the inner <c>value</c> through the data reader, and
-/// answers that inner Data holding the layer. It verifies nothing: trust is its truster's, which
-/// verifies before it acts on the signer (the Out decode, a setting's own row, a resume, the
-/// permission check, a signature member plang reads).
+/// answers that inner Data holding the layer. It verifies nothing: the Data checks the signature it
+/// arrived in at its first open.
 /// </summary>
 public sealed class signature : ISchemaReader
 {
@@ -89,11 +88,9 @@ public sealed class signature : ISchemaReader
             throw new global::app.error.DeclinedException(new global::app.error.@this(
                 $"a signature's hash is of a kind there is none of: '{hashAlgo}'", "SignatureInvalid", 400));
 
-        // A signature read live off the wire is good for the signing setting's window after it was made; one read
-        // from plang's own store keeps only what its signer signed, and covers the value's stored form. A value whose
-        // own type is written in a view of its own (a snapshot, its type inside the signed hash) is at rest wherever it
-        // is carried; any other is judged by where it is read.
-        var stored = ctx.View == global::app.View.Store || inner.Type?.View != null;
+        // The signature arrives by this read, in the view it is read in: from another actor (Out), a callback included, it
+        // arrives once and is good for the signing setting's window when its signer named no expiry; from plang's own
+        // store it keeps what its signer signed and covers the value's stored form.
         var datetime = context.App.type.list[typeof(global::app.type.item.datetime.@this)];
         var layer = new global::app.type.item.signature.@this(
             context.App.type.list["signature"].Kinded(algorithm.ToString()),
@@ -101,11 +98,10 @@ public sealed class signature : ISchemaReader
             new global::app.module.crypto.type.hash.@this(hashValue, hashKind,
                 context.App.type.list["hash"].Kinded(hashKind.Name)), sig,
             expires is { } ex ? new global::app.type.item.datetime.@this(ex, datetime) : null, contracts,
-            stored ? global::app.type.item.signature.Origin.Stored : global::app.type.item.signature.Origin.Live,
-            stored ? null : ctx.Window);
+            new global::app.type.item.signature.@this.Arrival(ctx.View));
 
-        // The read doesn't decide trust: the Data born in this read is handed on holding the layer it arrived in, its
-        // signature unverified. Whoever trusts it (its signer, its time) verifies it first.
+        // The read doesn't decide trust, and stays sync: the Data born in this read is handed on holding the layer it
+        // arrived in, and checks it at its first open.
         inner.Signature = layer;
         return inner;
     }

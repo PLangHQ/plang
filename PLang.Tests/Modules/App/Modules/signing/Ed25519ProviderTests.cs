@@ -108,10 +108,11 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
     private async Task<global::app.data.@this> Signed(KeyPair kp, string payload = "payload")
         => await Identity(kp).Sign(new global::app.data.@this("x", Ctx.Text(payload), context: Ctx), null, null, null, Ctx);
 
-    private async Task<global::app.data.@this<global::app.type.item.@bool.@this>> Verified(global::app.data.@this signed)
-        => await _provider.Verify(new verify(Ctx) { Data = signed });
+    private async Task<global::app.data.@this> Verified(global::app.data.@this signed)
+        => await new global::app.goal.step.action.composed.@this(new verify(Ctx) { Data = signed }, Ctx).Start(Ctx);
 
-    // A copy of a signed Data whose signature has one field swapped — for the mismatch tests.
+    // A copy of a signed Data as it arrives from plang's own store, its signature with one field swapped (or none) — checked
+    // at its open, as an arrival is.
     private global::app.data.@this Rebuilt(global::app.data.@this signed,
         string? nonce = null, string? identity = null, global::app.type.item.binary.@this? signature = null)
     {
@@ -120,7 +121,7 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
         copy.Signature = new global::app.type.item.signature.@this(s.Type, s.Data, s.Algorithm,
             nonce == null ? s.Nonce : Ctx.Text(nonce), s.Created,
             identity == null ? s.Identity : global::app.module.identity.Identity.Create(identity, app.type.list[typeof(global::app.module.identity.Identity)])!,
-            s.Hash, signature ?? s.Signature, s.Expires, s.Contracts);
+            s.Hash, signature ?? s.Signature, s.Expires, s.Contracts, new global::app.type.item.signature.@this.Arrival(global::app.View.Store));
         return copy;
     }
 
@@ -168,7 +169,7 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
     public async Task Verify_RoundTrip_ReturnsTrue()
     {
         var kp = _provider.GenerateKeyPair().keys!;
-        await (await Verified(await Signed(kp))).IsSuccess();
+        await (await Verified(Rebuilt(await Signed(kp)))).IsSuccess();
     }
 
     [Test]

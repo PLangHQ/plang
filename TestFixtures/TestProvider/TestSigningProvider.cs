@@ -21,6 +21,7 @@ public class TestSigningProvider : ISigning
     public global::app.type.item.binary.@this Sign(global::app.type.item.binary.@this bytes, global::app.type.item.text.@this secret)
         => new Ed25519().Sign(bytes, secret);
 
-    public Task<app.data.@this<global::app.type.item.@bool.@this>> Verify(verify action)
-        => new Ed25519().Verify(action);
+    public bool Verify(global::app.type.item.binary.@this bytes, global::app.type.item.binary.@this signature,
+        global::app.type.item.text.@this identity)
+        => new Ed25519().Verify(bytes, signature, identity);
 }

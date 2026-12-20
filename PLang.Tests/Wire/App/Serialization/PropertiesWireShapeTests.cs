@@ -235,7 +235,7 @@ public class PropertiesWireShapeTests
         await Assert.That((await back.Opened("k"))).IsTypeOf<long>();
     }
 
-    // Properties ride inside the signed value: real signing refuses a tampered Properties value on read.
+    // Properties ride inside the signed value: real signing refuses a tampered Properties value at its first open.
     [Test] public async Task OuterSignature_AfterPropertiesValueTamper_FailsVerify()
     {
         await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
@@ -248,9 +248,12 @@ public class PropertiesWireShapeTests
         var tampered = wire.Replace("\"cost\":100", "\"cost\":999");
         await Assert.That(tampered).IsNotEqualTo(wire);
         // the same Data signed again (its own nonce) reads back untampered
-        await plang.Deserialize((await plang.Serialize(d, ctx).Value())!.Clr<string>()!, ctx).IsSuccess();
+        var again = plang.Deserialize((await plang.Serialize(d, ctx).Value())!.Clr<string>()!, ctx);
+        await again.Value();
+        await again.IsSuccess();
 
         var back = plang.Deserialize(tampered, ctx);
+        await back.Value();
 
         await back.IsFailure();
         await Assert.That(back.Error!.Key).IsEqualTo("DataHashMismatch");

@@ -194,8 +194,8 @@ public class PermissionCheckTests
         await Assert.That((await Row(app, place, Verb.read)).Peek() is { IsNull: false }).IsFalse();
     }
 
-    // A held permission counts by its own signature, as a stored one does: one changed after it was kept fails its
-    // verify, and one signed by an app the place isn't in counts for nothing.
+    // A held permission counts by its own signature, as a stored one does: one a program changes after it was kept holds
+    // no signature, and one signed by an app the place isn't in counts for nothing.
     [Test]
     [Arguments("tampered")]
     [Arguments("another signer")]
@@ -215,8 +215,13 @@ public class PermissionCheckTests
         if (how == "tampered")
         {
             await (await Checked(app, place, Verb.read, run)).IsSuccess();
-            given.Properties["permission"] = new Permission(await IdentityOf(app), new HashSet<Verb> { Verb.read, Verb.write }, true,
-                app.type.list[typeof(Permission)]);
+            // changed as a program changes it: through the variable that holds it
+            await run.Variable.Set("given", given);
+            var widened = new Permission(await IdentityOf(app), new HashSet<Verb> { Verb.read, Verb.write }, true, app.type.list[typeof(Permission)]);
+            await (await global::PLang.Tests.Shared.Make.Action(run, "variable", "set",
+                global::PLang.Tests.Shared.Make.Param(run, "Name", "%given!permission%", "variable"), ("Value", widened)).Start(run)).IsSuccess();
+            // the variable holds the kept Data itself, so the write lands on the held permission: it is unsigned
+            await Assert.That(given.Signature).IsNull();
         }
         await Assert.That((await Checked(app, place, Verb.read, run)).Error?.Key).IsEqualTo("PermissionDenied");
         await Assert.That((await Checked(app, place, Verb.write, run)).Error?.Key).IsEqualTo("PermissionDenied");
@@ -398,8 +403,7 @@ public class PermissionCheckTests
         await using var third = global::PLang.Tests.Root.App(folder);
         var context = third.actor.list.System.Context;
         var row = await Row(third, Place(third, outside), Verb.read);
-        await Assert.That(row.Signature!.Origin.Value).IsEqualTo(global::app.type.item.signature.Origin.Stored);
-        await Assert.That(row.Signature.Expires).IsNull();
+        await Assert.That(row.Signature!.Expires).IsNull();
         await Assert.That(await (await IdentityOf(third)).Compare(row.Signature.Identity, context)).IsEqualTo(global::app.data.Comparison.Equal);
         // %x!permission% read back is the permission itself, not a dict of its fields
         var permission = await row.Opened("permission");
@@ -522,6 +526,30 @@ public class PermissionCheckTests
         var verified = await new global::app.goal.step.action.composed.@this(
             new global::app.module.signing.verify(context) { Data = given }, context).Start(context);
         await Assert.That(verified.Error?.Key).IsEqualTo("Expired");
+        await Assert.That((await Checked(app, Place(app, outside), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
+    }
+
+    // Time is asked at every open: a held permission past its expiry stops counting at the next check, with no verify
+    // ever called on it.
+    [Test]
+    public async Task AnExpiredPermission_StopsCounting_WithNoVerify()
+    {
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        var context = app.actor.list.System.Context;
+        var give = new global::app.module.permission.give(context)
+        {
+            Identity = context.Ok(await IdentityOf(app)),
+            Path = context.Ok(Place(app, outside)),
+            Expires = context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)TimeSpan.FromSeconds(1)),
+        };
+        var given = await new global::app.goal.step.action.composed.@this(give, context).Start(context);
+        await given.IsSuccess();
+        await Hold(app, given);
+        await (await Checked(app, Place(app, outside), Verb.read)).IsSuccess();
+
+        while (DateTimeOffset.UtcNow <= given.Signature!.Expires!.Value) await Task.Delay(100);
+
         await Assert.That((await Checked(app, Place(app, outside), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
     }
 

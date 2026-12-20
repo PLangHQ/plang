@@ -52,26 +52,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     // bytes cover, unchanged by any reader.
     private readonly datetime? _expires;
 
-    // How long after Created a signature read live off the wire is good, given at birth by its reader with its
-    // origin; it counts only for a live one.
-    private readonly global::app.type.item.duration.@this? _window;
-
-    /// <summary>Where the signature came from — <c>%x!signature.origin%</c>: just signed, read live off the wire, or
-    /// read from plang's own store. Born with it; it decides the window, the nonce check and the hash's view.</summary>
-    public global::app.type.item.choice.@this<global::app.type.item.signature.Origin> Origin { get; }
-
-    /// <summary>When the signature stops being good — <c>%x!signature.expires%</c>: the expiry the signer signed,
-    /// or, for a signature read live, its window after <see cref="Created"/> if that comes first. Null when
-    /// neither ends it.</summary>
+    /// <summary>When the signature stops being good — <c>%x!signature.expires%</c>: the expiry the signer signed; for
+    /// one that arrived from another actor whose signer named none, the signing setting's window after
+    /// <see cref="Created"/>. Null when neither ends it.</summary>
     public datetime? Expires
-    {
-        get
-        {
-            if (Origin.Value != global::app.type.item.signature.Origin.Live || _window is not { } window) return _expires;
-            var live = Created.Value + (System.TimeSpan)window;
-            return _expires is { } signed && signed.Value <= live ? signed : new datetime(live, Created.Type);
-        }
-    }
+        => _expires ?? (_arrival?.Window is { } window ? new datetime(Created.Value + (System.TimeSpan)window, Created.Type) : null);
 
     /// <summary>Whether the signature is past its <see cref="Expires"/> by the clock <paramref name="context"/>
     /// reads — <c>%x!signature.expired%</c>, read as its asker's.</summary>
@@ -84,37 +69,92 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         return new(now > expires.Value, type);
     }
 
-    /// <summary>One step down: a signature says something only of a Data it verifies — the Data it is read off (its
-    /// bearer) is verified first, and a verify that fails is the answer, never the member. Its signer, its times, its
+    /// <summary>One step down: a signature says something only of a Data it holds for — the Data it is read off (its
+    /// bearer) is checked first, and a check that refuses is the answer, never the member. Its signer, its times, its
     /// contracts and its hash are claims until then. Its time (<c>expires</c>, <c>expired</c>) is said of a late one too:
-    /// a verify that answers Expired is checked first, before the bytes, so the time says the signature is no good, never
-    /// that it is.</summary>
+    /// the check answers Expired first, before the bytes, so the time says the signature is no good, never that it
+    /// is.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
     {
-        var verified = await Verified(parent, key);
-        var late = verified.Error?.Key == "Expired"
+        var refused = await Refusal(parent, key);
+        var late = refused?.Key == "Expired"
             && (string.Equals(key, nameof(Expires), System.StringComparison.OrdinalIgnoreCase)
                 || string.Equals(key, nameof(Expired), System.StringComparison.OrdinalIgnoreCase));
-        if (!verified.Success && !late) return verified;
+        if (refused != null && !late) return parent.Context.Error(refused);
         return await base.Get(parent, key);
     }
 
     /// <summary>The signature read whole (<c>%x!signature%</c>) says what its members say, so it opens through the same
-    /// door: the Data it is read off verifies first, and a verify that fails is the answer.</summary>
+    /// door: the Data it is read off is checked first, and a check that refuses is the answer.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Value(global::app.data.@this data)
     {
-        if (await Verified(data, "signature") is { Success: false } refused) data.Fail(refused.Error!);
+        if (await Refusal(data, "signature") is { } refused) data.Fail(refused);
         return this;
     }
 
-    // The verify of the Data this signature is read off (its bearer), as the one reading it asks
-    private static async System.Threading.Tasks.ValueTask<global::app.data.@this> Verified(global::app.data.@this parent, string key)
+    // The check of the Data this signature is read off (its bearer), as the one reading it asks
+    private async System.Threading.Tasks.ValueTask<global::app.error.@this?> Refusal(global::app.data.@this parent, string key)
+        => parent.Parent is { } bearer
+            ? await Check(bearer)
+            : new global::app.error.@this($"a signature's {key} is read off the Data it signs (%x!signature.{key}%)", "SignatureInvalid", 400);
+
+    /// <summary>Why this signature does not hold for <paramref name="bearer"/>, the Data that holds it — null when it holds.
+    /// What it covers is a fact: one signed here was born with its bytes, and one that arrived is checked once, on the Data
+    /// as it arrived, every copy of that arrival sharing the one answer. Time changes: a past expiry is refused at every
+    /// ask, born here or arrived.</summary>
+    internal async System.Threading.Tasks.Task<global::app.error.@this?> Check(global::app.data.@this bearer)
     {
-        if (parent.Parent is not { } bearer)
-            return parent.Context.Error(new global::app.error.@this(
-                $"a signature's {key} is read off the Data it signs (%x!signature.{key}%)", "SignatureInvalid", 400));
-        return await new global::app.goal.step.action.composed.@this(
-            new global::app.module.signing.verify(parent.Context) { Data = bearer }, parent.Context).Start(parent.Context);
+        if (_arrival is { } arrival && await arrival.Answer(() => Verify(bearer, arrival)) is { } refused) return refused;
+        return (await Expired(bearer.Context)).Value ? Late(bearer) : null;
+    }
+
+    // The refusal of a signature past its expiry
+    private global::app.error.@this Late(global::app.data.@this bearer)
+        => Refused(bearer, $"Signature has expired (at {Expires!.Value:O})", "Expired");
+
+    // Whether this signature, as it arrived, holds for bearer: its time, the hash of the Data in the view it is read back
+    // in, its signer's math over its signing bytes, and — arrived from another actor — its nonce, once.
+    private async System.Threading.Tasks.Task<global::app.error.@this?> Verify(global::app.data.@this bearer, Arrival arrival)
+    {
+        var context = bearer.Context;
+        // arrived from another actor, it is good for the signing setting's window when its signer named no expiry
+        if (arrival.View == global::app.View.Out)
+            arrival.Window = (await context.Setting.Get<global::app.module.signing.setting.@this>()).Expiry;
+        // late, it is refused before its nonce is presented, so a late arrival never takes a nonce from one in time
+        if ((await Expired(context)).Value) return Late(bearer);
+        if (Hash.Bytes.Length == 0) return Refused(bearer, "Missing data hash", "DataHashMismatch");
+        if (Hash.Algorithm is not { } kind) return Refused(bearer, "The signed hash names no kind — it can't be checked", "DataHashMismatch");
+        // re-hashed in the view it is read back in: its own type's (a snapshot's), else the one it was read in
+        if (!(await bearer.Digest(bearer.Type?.View ?? arrival.View, kind, context)).DigestEquals(Hash))
+            return Refused(bearer, "Data hash does not match signed hash", "DataHashMismatch");
+        var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
+        if (signer == null) return missing;
+        if (!signer.Verify(new binary(ToSigningBytes(), Signature.Type), Signature,
+                new text(Identity.PublicKey, context.App.type.list[typeof(text)])))
+            return Refused(bearer, "Signature verification failed", "SignatureInvalid");
+        if (arrival.View != global::app.View.Out) return null;
+        // A replay is a wire arriving twice: an arrival presents its nonce once, remembered until the signature expires —
+        // atomically, so of two reads of one wire only the first arrives. One read from plang's own store presents the same
+        // nonce on every read, which isn't replay.
+        if (Expires is not { } expires)
+            return Refused(bearer, "a signature that arrived needs the window it is good for (the signing setting's expiry)", "LiveSignatureNeedsWindow");
+        var now = await (await context.Variable.Get("NowUtc")).Clr<System.DateTimeOffset>(System.DateTimeOffset.UtcNow);
+        var remembered = (long)System.Math.Max(1, (expires.Value - now).TotalMilliseconds);
+        return await context.App.Cache.TryAddAsync($"nonce:{Nonce}", context.Ok(true), new global::app.goal.step.CacheSettings { DurationMs = remembered })
+            ? null : Refused(bearer, "Nonce has already been used", "NonceReplay");
+    }
+
+    // The refusal of bearer, carrying what arrived as its evidence: a plain value, holding no signature, so no claimed
+    // signer is on it
+    private static global::app.error.@this Refused(global::app.data.@this bearer, string message, string key)
+    {
+        var arrived = bearer.Copy();
+        arrived.Signature = null;
+        var list = new global::app.type.item.list.@this([arrived], bearer.Context.App.type.list["list"]);
+        return new global::app.error.@this(message, key, 400)
+        {
+            Data = new global::app.data.@this<global::app.type.item.list.@this>("", list, context: bearer.Context)
+        };
     }
 
     /// <summary>Who signed: <c>%x!signature.identity%</c>, read only after the Data it signs verifies (as every member
@@ -124,13 +164,19 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     [global::app.LlmBuilder]
     public global::app.module.identity.Identity Identity { get; }
 
-    /// <summary>The view the value is re-hashed in to verify it: the one its own type is written in (a snapshot's), else
-    /// the one its origin says — plang's own store's, else the wire's.</summary>
-    internal global::app.View Hashed
-        => Data.Type?.View ?? (Origin.Value == global::app.type.item.signature.Origin.Stored ? global::app.View.Store : global::app.View.Out);
-
     /// <summary>Contracts asserted by this signature (e.g. <c>["C0"]</c>).</summary>
     public global::app.type.item.list.@this? Contracts { get; }
+
+    /// <summary>Whether this signature asserts exactly <paramref name="required"/>, case aside: none required, it asserts
+    /// none.</summary>
+    internal bool Asserts(global::app.type.item.list.@this? required, global::app.actor.context.@this context)
+    {
+        var asked = required == null
+            ? new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase)
+            : new System.Collections.Generic.HashSet<string>(
+                System.Linq.Enumerable.Select(required.Items(context), d => d.Peek().ToString() ?? ""), System.StringComparer.OrdinalIgnoreCase);
+        return asked.SetEquals(ContractStrings());
+    }
 
     /// <summary>The digest the signature covers — the typed crypto hash (it owns
     /// its algorithm and bytes, so the module reads them off without a cast).</summary>
@@ -151,10 +197,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         hash hash,
         binary signature,
         datetime? expires = null,
-        global::app.type.item.list.@this? contracts = null,
-        global::app.type.item.signature.Origin origin = global::app.type.item.signature.Origin.Signed,
-        global::app.type.item.duration.@this? window = null)
-        : this(type, value, algorithm, nonce, created, identity, hash, signature, expires, contracts, origin, window, new Arrival())
+        global::app.type.item.list.@this? contracts = null)
+        : this(type, value, algorithm, nonce, created, identity, hash, signature, expires, contracts, null)
     {
     }
 
@@ -172,12 +216,12 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         System.Func<@this, binary> sign,
         datetime? expires,
         global::app.type.item.list.@this? contracts)
-        : this(type, value, algorithm, nonce, created, identity, hash, null!, expires, contracts,
-            global::app.type.item.signature.Origin.Signed, null, new Arrival())
+        : this(type, value, algorithm, nonce, created, identity, hash, null!, expires, contracts, null)
         => Signature = sign(this);
 
-    // Born holding the arrival it is a copy of — every Copy shares the one its first layer was born with.
-    private @this(
+    /// <summary>A signature as it arrived by a read: <paramref name="arrival"/> is that read, which the Data holding it checks
+    /// at its first open. Every layer over another bearer (<see cref="Over"/>) shares it.</summary>
+    internal @this(
         global::app.type.@this type,
         global::app.data.@this value,
         text algorithm,
@@ -188,19 +232,10 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         binary signature,
         datetime? expires,
         global::app.type.item.list.@this? contracts,
-        global::app.type.item.signature.Origin origin,
-        global::app.type.item.duration.@this? window,
-        Arrival arrival)
+        Arrival? arrival)
         : base(type)
     {
         _arrival = arrival;
-        // a signature read live is good only for its window: without one it would never end, and verify could not
-        // say how long its nonce is remembered
-        if (origin == global::app.type.item.signature.Origin.Live && window == null)
-            throw new global::app.error.AppException(new global::app.error.@this(
-                "a signature read live needs the window it is good for (the signing setting's expiry)",
-                "LiveSignatureNeedsWindow", 500));
-        Origin = origin;
         Data = value;
         Algorithm = algorithm;
         Nonce = nonce;
@@ -210,33 +245,40 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         Signature = signature;
         _expires = expires;
         Contracts = contracts;
-        _window = window;
     }
 
     /// <summary>This layer over <paramref name="bearer"/> — the Data that holds it, as it is now. What verify re-hashes and
     /// what a write sends, so a bearer changed after signing is one the signature doesn't cover.</summary>
     internal @this Over(global::app.data.@this bearer)
-        => new(Type, bearer, Algorithm, Nonce, Created, Identity, Hash, Signature, _expires, Contracts, Origin.Value, _window, _arrival);
+        => new(Type, bearer, Algorithm, Nonce, Created, Identity, Hash, Signature, _expires, Contracts, _arrival);
 
-    // The read this layer arrived by, shared by every copy of it: whether its nonce was presented, and the answer.
-    private readonly Arrival _arrival;
+    // The read this signature arrived by, shared by every layer over it; none for one signed here
+    private readonly Arrival? _arrival;
 
-    /// <summary>This arrival's nonce, presented once: the first caller runs <paramref name="add"/> (the atomic add of the
-    /// nonce, true when it was not there); every later or concurrent caller — on this layer or any copy of it — awaits
-    /// that same answer. A replayed arrival is a replay on every verify; one presented first, never one.</summary>
-    internal System.Threading.Tasks.Task<bool> Present(System.Func<System.Threading.Tasks.Task<bool>> add) => _arrival.Present(add);
-
-    // One read off the wire: its nonce's answer, settled once.
-    private sealed class Arrival
+    /// <summary>The read a signature arrived by: the view it was read in, and the one answer to whether the signature
+    /// holds — settled once, on the Data as it arrived, for every copy of it.</summary>
+    internal sealed class Arrival
     {
-        private System.Threading.Tasks.Task<bool>? _presented;
+        private System.Threading.Tasks.Task<global::app.error.@this?>? _answer;
 
-        internal async System.Threading.Tasks.Task<bool> Present(System.Func<System.Threading.Tasks.Task<bool>> add)
+        /// <summary>An arrival read in <paramref name="view"/>.</summary>
+        internal Arrival(global::app.View view) => View = view;
+
+        /// <summary>The view the signature was read in: plang's own store's, or another actor's (Out).</summary>
+        internal global::app.View View { get; }
+
+        /// <summary>How long after it was made a signature that arrived from another actor is good when its signer named no
+        /// expiry: the signing setting's window, read with the answer.</summary>
+        internal global::app.type.item.duration.@this? Window { get; set; }
+
+        /// <summary>The answer, settled once: the first asker runs <paramref name="check"/>; every later or concurrent
+        /// asker awaits that same answer.</summary>
+        internal async System.Threading.Tasks.Task<global::app.error.@this?> Answer(System.Func<System.Threading.Tasks.Task<global::app.error.@this?>> check)
         {
-            var mine = new System.Threading.Tasks.TaskCompletionSource<bool>(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
-            if (System.Threading.Interlocked.CompareExchange(ref _presented, mine.Task, null) is { } first) return await first;
-            // an add that throws is every caller's answer, so none waits on it forever
-            try { mine.SetResult(await add()); }
+            var mine = new System.Threading.Tasks.TaskCompletionSource<global::app.error.@this?>(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
+            if (System.Threading.Interlocked.CompareExchange(ref _answer, mine.Task, null) is { } first) return await first;
+            // a check that throws is every asker's answer, so none waits on it forever
+            try { mine.SetResult(await check()); }
             catch (System.Exception ex) { mine.SetException(ex); }
             return await mine.Task;
         }

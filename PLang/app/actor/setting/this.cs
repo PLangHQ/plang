@@ -319,30 +319,30 @@ public sealed class @this : IDisposable
             // A row whose setting is not the class its address names (a row moved from another setting's place) is read
             // as no setting of this address: a reader never answers another type
             var error = setting.Success ? Mismatch(address, value) : setting.Error;
-            if (error != null)
-            {
-                await (_context.App.debug?.Write($"settings: '{address}' could not be read — {error?.Message}", _context) ?? Task.CompletedTask);
-                items[address] = _context.Error(new global::app.error.@this(
-                    $"setting '{address}' could not be read — delete it and set it again", "SettingsUnreadable", 400)
-                    { list = error is { } why ? [why] : [] });
-            }
             // An actor's own setting is its owner's code's, saved signed: one without its signature was written below
             // plang, and is refused — held with why, so a read of that setting is loud, never a grant nobody asked for
-            else if (Own(address) && setting.Signature == null)
+            if (Own(address) && setting.Signature == null)
             {
                 await (_context.App.debug?.Write($"settings: '{address}' is the actor's own and arrived unsigned — refused", _context) ?? Task.CompletedTask);
                 items[address] = _context.Error(new global::app.error.@this(
                     $"setting '{address}' is the actor's own and its stored row is not signed — it was written outside plang, and is not read",
                     "SettingUnsigned", 403));
             }
-            // An own setting is verified as it arrives, in the view the store keeps it in, before its signer is trusted:
-            // one changed after it was signed is refused, held with why
-            else if (Own(address) && await Verified(setting) is { Success: false } broken)
+            // An own setting's open checked the signature it was read with, in the store's view: one changed after it was
+            // signed is refused, held with why
+            else if (Own(address) && await setting.Signature!.Check(setting) is { } refused)
             {
                 await (_context.App.debug?.Write($"settings: '{address}' is the actor's own and doesn't verify — refused", _context) ?? Task.CompletedTask);
                 items[address] = _context.Error(new global::app.error.@this(
                     $"setting '{address}' is the actor's own and its stored row doesn't verify — it was changed after it was signed, and is not read",
-                    "SettingSignatureInvalid", 403) { list = broken.Error is { } why ? [why] : [] });
+                    "SettingSignatureInvalid", 403) { list = [refused] });
+            }
+            else if (error != null)
+            {
+                await (_context.App.debug?.Write($"settings: '{address}' could not be read — {error?.Message}", _context) ?? Task.CompletedTask);
+                items[address] = _context.Error(new global::app.error.@this(
+                    $"setting '{address}' could not be read — delete it and set it again", "SettingsUnreadable", 400)
+                    { list = error is { } why ? [why] : [] });
             }
             // an own setting is kept as it was read, holding its signature: whose key signed it is asked when the setting
             // is built
@@ -363,14 +363,6 @@ public sealed class @this : IDisposable
                 "TypeMismatch", 400)
             : null;
 
-    // The saved setting's signature verified by the signer itself, in the store's view — never through a started action,
-    // which would ask its own settings from inside this read
-    private async ValueTask<data.@this> Verified(data.@this setting)
-    {
-        var (signer, missing) = _context.App.Code.Get<global::app.module.signing.code.ISigning>();
-        if (signer == null) return _context.Error(missing!);
-        return await signer.Verify(new global::app.module.signing.verify(_context) { Data = setting, View = global::app.View.Store });
-    }
 
     /// <summary>
     /// The setting class <typeparamref name="T"/> as this scope sees it — its defaults, the actor's saved row on them

@@ -34,6 +34,14 @@ public class ArrivedSignatureTests
     private global::app.actor.context.@this Ctx => _app.actor.list.System.Context;
     private global::app.type.kind.@this Plang => _app.type.list.Mime("application/plang");
 
+    // the wire read and opened: the Data checks the signature it arrived in at its first open
+    private async Task<Data> Opened(byte[] wire)
+    {
+        var read = await Plang.Decode(wire, Ctx, global::app.View.Out);
+        if (read.Success) await read.Value();
+        return read;
+    }
+
     private async Task Clock(DateTimeOffset at)
         => await Ctx.Variable.Set("NowUtc", new global::app.type.item.datetime.@this(at, _app.type.list[typeof(global::app.type.item.datetime.@this)]));
 
@@ -57,7 +65,7 @@ public class ArrivedSignatureTests
 
     private async Task<Data> Arrived(byte[] wire)
     {
-        var arrived = await Plang.Decode(wire, Ctx, global::app.View.Out);
+        var arrived = await Opened(wire);
         await arrived.IsSuccess();
         await Ctx.Variable.Set("arrived", arrived);
         return arrived;
@@ -100,17 +108,17 @@ public class ArrivedSignatureTests
     public async Task TheSameWire_DecodedTwice_IsReplayTheSecondTime()
     {
         var wire = await Sent();
-        await (await Plang.Decode(wire, Ctx, global::app.View.Out)).IsSuccess();
+        await (await Opened(wire)).IsSuccess();
 
-        var again = await Plang.Decode(wire, Ctx, global::app.View.Out);
+        var again = await Opened(wire);
 
         await Assert.That(again.Error?.Key).IsEqualTo("NonceReplay");
     }
 
-    // a callback off the wire, read as a snapshot at rest: the same wire decoded twice is accepted twice, and both go on
-    // through the resume door (an empty one holds no frame to go on from)
+    // a callback off the wire arrives once, as any signed value from another actor does: the first goes on through the
+    // resume door (an empty one holds no frame to go on from), the same wire again is replay
     [Test]
-    public async Task ACallbackWire_DecodedTwice_IsAcceptedTwice()
+    public async Task ACallbackWire_DecodedTwice_IsReplayTheSecondTime()
     {
         var context = _app.actor.list.User.Context;
         var signed = await (await context.App.Identity()).Sign(
@@ -118,13 +126,12 @@ public class ArrivedSignatureTests
         using var sent = new System.IO.MemoryStream();
         await (await Plang.Encode(sent, signed, context, global::app.View.Out)).IsSuccess();
 
-        foreach (var _ in Enumerable.Range(0, 2))
-        {
-            var arrived = await Plang.Decode(sent.ToArray(), context, global::app.View.Out);
-            await arrived.IsSuccess();
-            var started = await new global::app.module.callback.start(context) { Callback = arrived }.Start();
-            await Assert.That(started.Error?.Key).IsEqualTo("NoFrameToResume");
-        }
+        var first = await new global::app.module.callback.start(context) { Callback = await Plang.Decode(sent.ToArray(), context, global::app.View.Out) }.Start();
+        await Assert.That(first.Error?.Key).IsEqualTo("NoFrameToResume");
+
+        var again = await new global::app.module.callback.start(context) { Callback = await Plang.Decode(sent.ToArray(), context, global::app.View.Out) }.Start();
+        await Assert.That(again.Error?.Key).IsEqualTo("SnapshotSignatureInvalid");
+        await Assert.That(again.Error!.list.Select(e => e.Key)).Contains("NonceReplay");
     }
 
     [Test]
@@ -132,7 +139,7 @@ public class ArrivedSignatureTests
     {
         var wire = await Sent();
 
-        var reads = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => Plang.Decode(wire, Ctx, global::app.View.Out))));
+        var reads = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => Opened(wire))));
 
         await Assert.That(reads.Count(r => r.Success)).IsEqualTo(1);
         await Assert.That(reads.Where(r => !r.Success).All(r => r.Error!.Key == "NonceReplay")).IsTrue();
@@ -146,10 +153,10 @@ public class ArrivedSignatureTests
         await Arrived(wire);
 
         await Clock(Now.AddMinutes(4));
-        await Assert.That((await Plang.Decode(wire, Ctx, global::app.View.Out)).Error?.Key).IsEqualTo("NonceReplay");
+        await Assert.That((await Opened(wire)).Error?.Key).IsEqualTo("NonceReplay");
 
         await Clock(Now.AddMinutes(6));
-        await Assert.That((await Plang.Decode(wire, Ctx, global::app.View.Out)).Error?.Key).IsEqualTo("Expired");
+        await Assert.That((await Opened(wire)).Error?.Key).IsEqualTo("Expired");
     }
 
     // a signature layer planted inside a signed value, claiming another signer: refused with the outer, or the inner
@@ -186,7 +193,7 @@ public class ArrivedSignatureTests
     [Test]
     public async Task ATamperedWire_DecodedBetweenActors_IsRefused()
     {
-        var arrived = await Plang.Decode(await Tampered(), Ctx, global::app.View.Out);
+        var arrived = await Opened(await Tampered());
 
         await arrived.IsFailure();
         await Assert.That(arrived.Error!.Key).IsEqualTo("DataHashMismatch");
@@ -226,6 +233,27 @@ public class ArrivedSignatureTests
         await signed.IsSuccess();
         await Ctx.Variable.Set("signed", signed);
         return signed;
+    }
+
+    // time is asked at every open, of a signature born here too: past the expiry its signer named, the Data is refused
+    // where it is opened, no verify called, and stays refused
+    [Test]
+    public async Task AValueSignedHere_PastItsExpiry_IsRefusedAtItsOpen()
+    {
+        await Ctx.Variable.Set("order", new Dictionary<string, object?> { ["total"] = 5L });
+        var signed = await Program("signing", "sign", ("Data", "%order%"), ("Expires", Ctx.Duration(TimeSpan.FromSeconds(1))));
+        await signed.IsSuccess();
+        var inTime = signed.Copy();
+        await inTime.Value();
+        await inTime.IsSuccess();
+
+        await Clock(Now.AddSeconds(2));
+        await signed.Value();
+
+        await signed.IsFailure();
+        await Assert.That(signed.Error!.Key).IsEqualTo("Expired");
+        await Assert.That((await signed.Value()).IsNull).IsTrue();
+        await signed.IsFailure();
     }
 
     [Test]
@@ -297,6 +325,54 @@ public class ArrivedSignatureTests
         await (await Step("variable.set(Name=%copy%, Value=%signed%)")).IsSuccess();
 
         await Assert.That((await Ctx.Variable.Get("copy")).Signature).IsNotNull();
+        await (await Program("signing", "verify", ("Data", "%copy%"))).IsSuccess();
+    }
+
+    // a signed value added to a list is held twice: a change through the list's row leaves the variable's value as it
+    // was signed, and still signed
+    [Test]
+    public async Task AChangeThroughAListRow_LeavesTheSignedValueItCameFrom()
+    {
+        await SignedOrder();
+        await Ctx.Variable.Set("outer", new List<object?>());
+        await (await Step("list.add(ListName=%outer%, Value=%signed%)")).IsSuccess();
+
+        await (await Step("variable.set(Name=%outer[0].a.b%, Value=9)")).IsSuccess();
+
+        await Assert.That((await (await Read("signed.a.b")).Value())?.ToString()).IsEqualTo("1");
+        await (await Program("signing", "verify", ("Data", "%signed%"))).IsSuccess();
+        await Assert.That((await Read("outer[0]")).Signature).IsNull();
+    }
+
+    // ... and the other way: a change through the variable leaves the list's row as it was signed, and still signed
+    [Test]
+    public async Task AChangeThroughTheVariable_LeavesTheSignedRowInTheList()
+    {
+        await SignedOrder();
+        await Ctx.Variable.Set("outer", new List<object?>());
+        await (await Step("list.add(ListName=%outer%, Value=%signed%)")).IsSuccess();
+
+        await (await Step("variable.set(Name=%signed.a.b%, Value=9)")).IsSuccess();
+
+        await Assert.That((await (await Read("outer[0].a.b")).Value())?.ToString()).IsEqualTo("1");
+        await (await Program("signing", "verify", ("Data", "%outer[0]%"))).IsSuccess();
+        await Assert.That((await Ctx.Variable.Get("signed")).Signature).IsNull();
+    }
+
+    // a signed value handed to a goal call and changed inside leaves the caller's value as it was signed, and still signed
+    [Test]
+    public async Task ASignedArgument_ChangedInTheCalledGoal_LeavesTheCallersSigned()
+    {
+        await SignedOrder();
+        _app.goal.list.Add(global::PLang.Tests.Shared.Make.Goal(Ctx, "Change",
+            global::PLang.Tests.Shared.Make.Step("set %order.a.b% = 9",
+                global::PLang.Tests.Shared.Make.Action(Ctx, "variable", "set",
+                    global::PLang.Tests.Shared.Make.Param(Ctx, "Name", "%order.a.b%", "variable"), ("Value", 9L)))));
+
+        await (await global::PLang.Tests.Shared.Make.Call(Ctx, "Change", ("order", "%signed%")).Start(Ctx)).IsSuccess();
+
+        await Assert.That((await (await Read("signed.a.b")).Value())?.ToString()).IsEqualTo("1");
+        await (await Program("signing", "verify", ("Data", "%signed%"))).IsSuccess();
     }
 
     [Test]
@@ -320,14 +396,13 @@ public class ArrivedSignatureTests
             => throw new System.InvalidOperationException("a failed Data's value was read");
     }
 
-    // a failed Data is signed as its failure, and what it holds is never read: signing it answers the signed failure
+    // a failed Data is signed as its failure: signing it answers the signed failure, its value its app's null
     [Test]
-    public async Task AFailedDataWhoseValueThrows_IsSignedAsItsFailure_AndNothingIsRead()
+    public async Task AFailedData_IsSignedAsItsFailure()
     {
-        var failed = new global::app.data.@this("order", new Unreadable(Ctx.App.type.list["item"]), context: Ctx);
+        var failed = new global::app.data.@this("order", new Dictionary<string, object?> { ["total"] = 5L }, context: Ctx);
         failed.Fail(new global::app.error.@this("the order could not be read", "OrderUnread", 400));
         await Ctx.Variable.Set("order", failed);
-        var got = await Ctx.Variable.Get("order");
 
         var signed = await Program("signing", "sign", ("Data", "%order%"));
 
@@ -423,7 +498,7 @@ public class ArrivedSignatureTests
     }
 
     [Test]
-    public async Task ANestedLayer_PlantedInASignedValue_IsRefusedOrReadsAsUnsigned()
+    public async Task ANestedLayer_PlantedInASignedValue_IsRefusedWithTheOuter()
     {
         var planted = System.Text.Json.Nodes.JsonNode.Parse(await Sent())!;
         planted["identity"] = "someone-else";
@@ -435,10 +510,9 @@ public class ArrivedSignatureTests
         var node = System.Text.Json.Nodes.JsonNode.Parse(stream.ToArray())!;
         node["value"]!["value"]!["inner"] = planted;
 
-        var arrived = await Plang.Decode(System.Text.Encoding.UTF8.GetBytes(node.ToJsonString()), Ctx, global::app.View.Out);
+        var arrived = await Opened(System.Text.Encoding.UTF8.GetBytes(node.ToJsonString()));
 
-        if (!arrived.Success) return;
-        await Ctx.Variable.Set("arrived", arrived);
-        await Assert.That((await Program("signing", "verify", ("Data", "%arrived.inner%"))).Error?.Key).IsEqualTo("NoSignature");
+        await arrived.IsFailure();
+        await Assert.That(arrived.Error!.Key).IsEqualTo("DataHashMismatch");
     }
 }

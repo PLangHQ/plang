@@ -49,17 +49,15 @@ public sealed class Default : IPermission
                 if (await Counts(path, held: false)) return context.Ok();
             return context.Error(new global::app.error.PermissionDenied(place, asked.Value));
 
-            // whether the given path lets this app do what it asks here. It counts by its own signature, verified (its
-            // expiry with it) before its signer is trusted: one carried inside another's signed value (a snapshot's) has
-            // none of its own. It is re-hashed in plang's store's view, the one give signs it in, held or stored alike. A
-            // permission for a run alone counts only where it is held, in that run's memory: one that reached the store
+            // whether the given path lets this app do what it asks here. It counts by its own signature, checked (its
+            // expiry with it) at its open, before its signer is trusted: one carried inside another's signed value (a
+            // snapshot's) has none of its own. A permission for a run alone counts only where it is held, in that run's memory: one that reached the store
             // by any route never outlives its run.
             async Task<bool> Counts(global::app.data.@this path, bool held)
             {
-                if (path.Signature is not { } signature) return false;
-                var verified = await action.Signer.Verify(
-                    new global::app.module.signing.verify(context) { Data = path, View = global::app.View.Store });
-                if (!verified.Success || await path.Value() is not global::app.type.item.path.@this given) return false;
+                // opened before its signer is trusted: the open checks the signature it holds, and one that doesn't hold
+                // gives no path
+                if (path.Signature is not { } signature || await path.Value() is not global::app.type.item.path.@this given) return false;
                 if (await new global::app.data.@this("permission", path.Properties["permission"], parent: path).Value<Permission>()
                     is not { } permission || permission.Run != held) return false;
                 return given.Covers(place) && await permission.Allows(identity, asked.Value, context)

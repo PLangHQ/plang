@@ -1,9 +1,7 @@
-using app.module.signing.code;
-
 namespace app.module.signing;
 
 /// <summary>
-/// Verifies a signed Data.
+/// Verifies a signed Data: whether the signature it holds holds for it, and asserts the contracts asked for.
 /// </summary>
 [Action("verify", Cacheable = false)]
 public partial class verify : IContext
@@ -15,11 +13,15 @@ public partial class verify : IContext
     /// <summary>Required contracts for verification.</summary>
     public partial data.@this<global::app.type.item.list.@this>? Contracts { get; init; }
 
-    /// <summary>The view the data is re-hashed in, named by whoever uses it; none: the one its signature reads it in.</summary>
-    internal global::app.View? View { get; init; }
-
-    [Code]
-    public partial ISigning Signer { get; }
-
-    public async Task<data.@this<global::app.type.item.@bool.@this>> Start() => await Signer.Verify(this);
+    public async Task<data.@this<global::app.type.item.@bool.@this>> Start()
+    {
+        // what the step gives, as it is now: a %variable% is the signed Data it holds, holding its layer
+        var bearer = Data == null ? null : await Data.Follow(Context);
+        if (bearer?.Signature is not { } signature)
+            return Context.Error<global::app.type.item.@bool.@this>(new global::app.error.ActionError("Data has no signature", "NoSignature", 400));
+        if (await signature.Check(bearer) is { } refused) return Context.Error<global::app.type.item.@bool.@this>(refused);
+        if (!signature.Asserts(Contracts == null ? null : await Contracts.Value(), Context))
+            return Context.Error<global::app.type.item.@bool.@this>(new global::app.error.ActionError("Contract mismatch", "ContractMismatch", 400));
+        return Context.Ok<global::app.type.item.@bool.@this>(true);
+    }
 }
