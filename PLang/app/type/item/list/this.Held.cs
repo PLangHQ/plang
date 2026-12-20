@@ -20,23 +20,14 @@ public partial class @this
         private readonly object? _row;
         private readonly ImmutableList<object?>? _rows;
 
-        /// <summary><paramref name="row"/> put in at row <paramref name="at"/>, in place of the <paramref name="out"/> rows
-        /// there (none, or the one it replaces).</summary>
-        public Edit(int at, object? row, int @out = 0)
+        /// <summary>At row <paramref name="at"/>, the <paramref name="out"/> rows there taken out and in their place
+        /// <paramref name="rows"/> put in, or, given none, the one <paramref name="row"/> (held as itself, so a one-row
+        /// edit makes no list).</summary>
+        public Edit(int at, int @out, object? row = null, ImmutableList<object?>? rows = null)
         {
             At = at;
             Out = @out;
             _row = row;
-            _rows = null;
-        }
-
-        /// <summary><paramref name="rows"/> put in at row <paramref name="at"/>, in place of the <paramref name="out"/>
-        /// rows there.</summary>
-        public Edit(int at, int @out, ImmutableList<object?> rows)
-        {
-            At = at;
-            Out = @out;
-            _row = null;
             _rows = rows;
         }
 
@@ -129,16 +120,16 @@ public partial class @this
         /// count).</summary>
         public Edit Inserted(int index, ImmutableList<object?> rows)
         {
-            if (!Locate(System.Math.Max(index, 0), out int at, out int offset, out @this? inner)) return new(Items.Count, 0, rows);
-            return inner == null ? new(at, 0, rows) : new(at, 1, inner.Laid.InsertRange(offset, rows));
+            if (!Locate(System.Math.Max(index, 0), out int at, out int offset, out @this? inner)) return new(Items.Count, 0, rows: rows);
+            return inner == null ? new(at, 0, rows: rows) : new(at, 1, rows: inner.Laid.InsertRange(offset, rows));
         }
 
         /// <summary>The edit putting one <paramref name="row"/> in at the element <paramref name="index"/>, as
         /// <see cref="Inserted(int, ImmutableList{object?})"/> does rows, held as itself.</summary>
         public Edit Inserted(int index, object? row)
         {
-            if (!Locate(System.Math.Max(index, 0), out int at, out int offset, out @this? inner)) return new(Items.Count, row);
-            return inner == null ? new(at, row) : new(at, 1, inner.Laid.Insert(offset, row));
+            if (!Locate(System.Math.Max(index, 0), out int at, out int offset, out @this? inner)) return new(Items.Count, 0, row);
+            return inner == null ? new(at, 0, row) : new(at, 1, rows: inner.Laid.Insert(offset, row));
         }
 
         /// <summary>The rows <paramref name="edit"/> makes of these: the chunks it took out gone, those after it moved, a

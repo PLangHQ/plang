@@ -163,6 +163,25 @@ public class SettingReadTests
         await Assert.That((await (await Read("%!app.goal.list.setting.os%", app.actor.list.System.Context)).Value())?.ToString()).IsEqualTo("true");
     }
 
+    // A sub app's write through a setting's path is its writer's own: the sub's user reads it, and neither the sub's system
+    // nor its maker (user or system) does.
+    [Test] public async Task OwnerOption_WrittenThroughItsPath_InASubApp_IsTheSubsUsersOwn()
+    {
+        await using var maker = global::PLang.Tests.Parent.App("/test").Testing();
+        await using var sub = maker.actor.list.User.Sub(maker.filesystem.root.Absolute);
+        var ctx = sub.actor.list.User.Context;
+        var written = await new global::app.type.item.variable.parser.@this("%!app.goal.list.setting.os%", ctx.App.type.list).Variable.Single()
+            .Set(new global::app.data.@this("os", false, context: ctx), ctx);
+        await written.IsSuccess();
+
+        async Task<string?> Os(global::app.actor.context.@this reader)
+            => (await (await Read("%!app.goal.list.setting.os%", reader)).Value())?.ToString();
+        await Assert.That(await Os(ctx)).IsEqualTo("false");
+        await Assert.That(await Os(sub.actor.list.System.Context)).IsEqualTo("true");
+        await Assert.That(await Os(maker.actor.list.User.Context)).IsEqualTo("true");
+        await Assert.That(await Os(maker.actor.list.System.Context)).IsEqualTo("true");
+    }
+
     [Test] public async Task UnknownPath_IsNotFound()
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();

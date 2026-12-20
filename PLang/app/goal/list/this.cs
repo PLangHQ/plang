@@ -422,6 +422,6 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
     /// it is added (a read, a build, a step's <c>list.add</c>). Its row is found in one look. O(log n).</summary>
     private protected override Edit Fit(Edit edit, Keys? index)
         => edit is { Out: 0, Count: 1 } && Key(edit[0]) is { } pr && index?.At(pr) is int at
-            ? new Edit(at, edit[0], 1)
+            ? new Edit(at, 1, edit[0])
             : edit;
 }

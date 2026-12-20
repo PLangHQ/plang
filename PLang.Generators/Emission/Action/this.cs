@@ -409,7 +409,8 @@ public static class @this
         // action's), through the variable's own door, which never writes a failure on the binding; the slot is left as it
         // is. One that holds nothing is refused, naming it; a read that fails (a signature that doesn't hold) holds nothing
         // for that reason, so the refusal is the answer. A variable that isn't there, or holds a failure, is the action's
-        // to answer as it reads.
+        // to answer as it reads. The read is not the slot's own: a typed slot converts at its open and keeps the failure, so
+        // the guard would answer a decline, a miss or a refusal in the slot's words before the action answers in its own.
         // A literal is judged as written (Resolve); a name slot names, it is not read. Only a variable whose read only
         // looks up is read: one that calls a method is left to the action, so what the method does happens once.
         foreach (var prop in info.Properties.OfType<DataProperty>()

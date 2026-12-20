@@ -144,9 +144,11 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
 
     /// <summary>Writes an option for this run: the value lands in the writer's settings under this class's
     /// path (<c>set %!app.goal.list.setting.os% = true</c> → <c>app.goal.list.setting.os</c>), where the next read
-    /// builds it from. A setting is an address, not a value: the answer is this setting, which a write through a path
-    /// ends its rebuild at (the setting it was read from holds it still); the option is checked on a copy first, so a
-    /// value it can't take is refused before this run holds it. An actor's own setting is denied (<see cref="Refusal"/>).</summary>
+    /// builds it from. A setting is an address, not a value: its answer is where the rebuild stops, not the value
+    /// written — this setting, the same instance its parent's slot holds, so the parent's Data takes no new value
+    /// (<c>data.Set</c> rebinds only to another instance) and a write through a path ends there (the setting it was read
+    /// from holds it still). The option is checked on a copy first, so a value it can't take is refused before this run
+    /// holds it. An actor's own setting is denied (<see cref="Refusal"/>).</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex,
         object? value, global::app.actor.context.@this context)
     {

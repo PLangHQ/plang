@@ -233,7 +233,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     internal @this AddRaw(object? raw)
     {
         Admit(raw);
-        return Change(held => new Edit(held.Items.Count, raw));
+        return Change(held => new Edit(held.Items.Count, 0, raw));
     }
 
     // The raw slots in element order — a chunk contributes its list's slots. No Data is made: the
@@ -362,7 +362,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     public @this Add(global::app.type.item.@this value)
     {
         Admit(value);
-        return Change(held => new Edit(held.Items.Count, value));
+        return Change(held => new Edit(held.Items.Count, 0, value));
     }
 
     /// <summary>The list extended with every element of <paramref name="other"/> (the <c>Add(list)</c> form — no separate
@@ -372,7 +372,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     public @this Add(@this other)
     {
         Admit(other);
-        return Change(held => new Edit(held.Items.Count, 0, other.Joined));
+        return Change(held => new Edit(held.Items.Count, 0, rows: other.Joined));
     }
 
     /// <summary>The list extended with every element of <paramref name="other"/> at the element
@@ -390,7 +390,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     public @this Add(Data item)
     {
         Admit(item);
-        return Change(held => new Edit(held.Items.Count, item));
+        return Change(held => new Edit(held.Items.Count, 0, item));
     }
 
     /// <summary>The list with <paramref name="item"/> at the flattened <paramref name="index"/>
@@ -417,8 +417,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// O(log n); inside a chunk, the chunk laid out as rows first, O(its count).</summary>
     internal @this RemoveAt(int index)
         => Change(held => !held.Locate(index, out int row, out int offset, out @this? inner) ? null
-            : inner == null ? new Edit(row, 1, System.Collections.Immutable.ImmutableList<object?>.Empty)
-            : new Edit(row, 1, inner.Laid.RemoveAt(offset)));
+            : inner == null ? new Edit(row, 1, rows: System.Collections.Immutable.ImmutableList<object?>.Empty)
+            : new Edit(row, 1, rows: inner.Laid.RemoveAt(offset)));
 
     /// <summary>The flattened slots in reverse — one flat list (a new order is a new flat list, per the row model). The
     /// walk reads rows that never change, so the list it makes holds what it walked. O(n): one pass, then the order
@@ -428,7 +428,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         {
             var slots = Slots(held.Items).ToArray();
             System.Array.Reverse(slots);
-            return new Edit(0, held.Items.Count, System.Collections.Immutable.ImmutableList.Create(slots));
+            return new Edit(0, held.Items.Count, rows: System.Collections.Immutable.ImmutableList.Create(slots));
         });
 
     // The sort boundary: Comparison → sign. Nulls sort LAST (sort owns its null
@@ -496,9 +496,9 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     {
         Admit(slot);
         return Change(held => !held.Locate(index, out int row, out int offset, out @this? inner)
-            ? index == held.Count ? new Edit(held.Items.Count, slot) : null
-            : inner == null ? new Edit(row, slot, 1)
-            : new Edit(row, 1, inner.Laid.SetItem(offset, slot)));
+            ? index == held.Count ? new Edit(held.Items.Count, 0, slot) : null
+            : inner == null ? new Edit(row, 1, slot)
+            : new Edit(row, 1, rows: inner.Laid.SetItem(offset, slot)));
     }
 
     /// <summary>A list owns its child write — the list with the element at the index replaced. The key is already
