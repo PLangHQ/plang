@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "bfe5ecd87: Use closes the success-without-identity path; wire guard pinned by mutation; no test pins ValueRequired for sign/give/snapshot; the System.Sign door still missing (5 sites)" }
