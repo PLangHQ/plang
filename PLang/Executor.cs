@@ -23,7 +23,7 @@ namespace PLang
 			var folder = new global::app.type.item.path.file.@this(startupDirectory, type);
 
 			// the line, read first: the run it says (a build, a test run, else a run) is the root's from its birth. A line it
-			// can't read is the run's answer, the argument named, answered by a root that only runs
+			// can't read is the run's answer, the argument named, answered by a root born from no words, that only runs
 			global::app.module.line.@this? line = null;
 			global::app.error.AppException? refused = null;
 			try { line = new global::app.module.line.@this(args); }
@@ -32,7 +32,7 @@ namespace PLang
 			// the root is the one terminal owner: made with no wiring, it binds the console, and the app it starts reads and
 			// writes through it
 			await using var app = new global::app.@this(root, new global::app.origin.code(global::app.Wiring.none, store,
-				line?.Mode ?? global::app.Mode.Run));
+				line ?? new global::app.module.line.@this([])));
 			var context = app.actor.list.User.Context;
 			if (line is null) return context.Error(refused!.Error);
 

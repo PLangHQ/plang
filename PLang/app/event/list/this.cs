@@ -314,9 +314,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
         {
             var goal = await context.App.goal.list.Load(global::app.type.item.path.@this.Resolve(address + ".goal", context));
             // a file not built yet binds what its .pr will say, so nobody knows what it enforces: a run fails on it, and a
-            // build, the one thing that makes it, passes over it, warned on the debug channel. A build is what the app was
-            // born in (its origin), never what a run wrote on it since
-            if (goal.Error is { Key: "GoalNotBuilt" } && context.App.origin.Mode == global::app.Mode.Build)
+            // build, the one thing that makes it, passes over it, warned on the debug channel. A build is what the process's
+            // line said, for every app under its root, never what a run wrote on an app since
+            if (goal.Error is { Key: "GoalNotBuilt" } && context.App.origin.Line.Mode == global::app.Mode.Build)
             {
                 await (context.App.debug?.Write($"{address}.goal isn't built: the build makes it, and binds nothing of it until it runs", context)
                     ?? Task.CompletedTask);

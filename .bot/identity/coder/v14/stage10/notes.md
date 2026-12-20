@@ -35,4 +35,3 @@ The architect ruled the name stays in Store's hash: in the store a row's name is
 
 - `Default.Counts(row, held)`: the `held` flag is a fork on where the row came from. Once give/check are in Out and the row's origin says where it lives, see whether the held/stored rule can be the row's own answer.
 - `app.Start` asks `build is { Enabled.Value: true }` while `app.Mode` asks the same question. One question, one answer: `Start` should ask `Mode` (or `Mode` the build), not both read `build.Enabled`.
-- A sub app's origin (its maker's actor) answers its maker's live `Mode`, so the build load in a sub app made by a run that turned its own build on would pass over an unbuilt event. The root and the app that turns it on fail closed (pinned). Decide whether an actor origin answers its maker's birth mode.

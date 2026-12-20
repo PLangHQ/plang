@@ -31,6 +31,10 @@ internal interface @this
     /// serves the build.</summary>
     global::app.Mode Mode { get; }
 
+    /// <summary>The command line the process's root was born from, the same for every app under it: the code, its own
+    /// (an empty line, a run, for a root a host or a test makes); an actor, its own app's.</summary>
+    global::app.module.line.@this Line { get; }
+
     /// <summary>How deep the app is nested: the code's app is the first (0); an actor's, one under its own app.</summary>
     int Depth { get; }
 

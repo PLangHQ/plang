@@ -61,7 +61,10 @@ When the gate refuses a path, the runtime should ask the app the path is in for 
   - Its json-or-text reading is the one `Typed` uses (`Unquoted` + `Token`, one `Utf8JsonReader`).
   - Pinned: 18 more line ↔ app cases, plus 7 refusals checked on both sides.
   - Found on the way: `--test.enabled=null` crashed `app.Mode` (a null `Enabled`). `Mode` now asks by pattern.
-- **The build load keys on the birth fact**, `context.App.origin.Mode`. A run that turns its own build on still fails `GoalNotBuilt` (pinned). The build pin uses a root born in Build (`Root.App(…, mode)`).
+- **The build load keys on the process's line**, `context.App.origin.Line.Mode`.
+  - `origin.Line` (internal): the code origin holds the line it was born from (`origin.code(wiring, store, line)`, `Mode => Line.Mode`); an actor origin answers its app's `origin.Line`, walking up as `Depth` does.
+  - A root with no words has an empty line (a run). The Executor's refused line makes the root from `new line([])`.
+  - A run that turns its own build on, and a sub app it makes, still fail `GoalNotBuilt` (both pinned; the sub app pin was red with `origin.Mode`). The build pin's root is made from `"--build"` (`Root.App(folder, wiring, words)`).
 - **63, one birth method:** `IClause.Event(clause, item, name, when)` answers the clause's event at a moment (null where it doesn't run). `Bind` adds what `Event` answers. The clause action's override asks `Event` (no throwaway `on`).
 - Stage 10 notes: `Counts`' `held` flag, `app.Start` vs `Mode` both asking `build.Enabled`, and a sub app's origin answering its maker's live mode.
 

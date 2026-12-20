@@ -9,10 +9,10 @@ namespace app.origin;
 internal sealed class code : @this
 {
     /// <summary>The code, its types scanned from its facts on first ask, path's schemes among them; the app it is made
-    /// for born wired as <paramref name="wiring"/> says, its stores in <paramref name="store"/>, its run what
-    /// <paramref name="mode"/> says.</summary>
-    internal code(Wiring wiring, global::app.type.item.path.file.@this store, global::app.Mode mode)
-        => (_wiring, _store, Mode) = (wiring, store, mode);
+    /// for born wired as <paramref name="wiring"/> says, its stores in <paramref name="store"/>, born from
+    /// <paramref name="line"/>: its run what the line says.</summary>
+    internal code(Wiring wiring, global::app.type.item.path.file.@this store, global::app.module.line.@this line)
+        => (_wiring, _store, Line) = (wiring, store, line);
 
     // where the app made from this code keeps its stores: its maker says
     private readonly global::app.type.item.path.file.@this _store;
@@ -42,7 +42,9 @@ internal sealed class code : @this
 
     public global::app.channel.list.@this? Channel => null;
 
-    public global::app.Mode Mode { get; }
+    public global::app.Mode Mode => Line.Mode;
+
+    public global::app.module.line.@this Line { get; }
 
     public global::app.type.list.@this type
     {

@@ -7,18 +7,18 @@ namespace PLang.Tests;
 /// </summary>
 public static class Root
 {
-    /// <summary>A root app at <paramref name="folder"/>, its actors wired as <paramref name="wiring"/> says, born in the
-    /// run <paramref name="mode"/> (as a command line says it).</summary>
-    public static global::app.@this App(string folder, global::app.Wiring wiring = global::app.Wiring.console, global::app.Mode mode = global::app.Mode.Run)
+    /// <summary>A root app at <paramref name="folder"/>, its actors wired as <paramref name="wiring"/> says, born from
+    /// the command line <paramref name="words"/> (none: a run).</summary>
+    public static global::app.@this App(string folder, global::app.Wiring wiring = global::app.Wiring.console, params string[] words)
     {
         var path = Folder(folder);
-        return new(path, Code(wiring, folder, mode));
+        return new(path, Code(wiring, folder, words));
     }
 
     /// <summary>The code a root at <paramref name="folder"/> is made from, its stores in the folder's <c>.data</c> — for a
     /// test of the code's own facts (its types), with no app made.</summary>
-    internal static global::app.origin.code Code(global::app.Wiring wiring = global::app.Wiring.none, string folder = "/", global::app.Mode mode = global::app.Mode.Run)
-        => new(wiring, Folder(folder).Combine(global::app.store.@this.Folder), mode);
+    internal static global::app.origin.code Code(global::app.Wiring wiring = global::app.Wiring.none, string folder = "/", params string[] words)
+        => new(wiring, Folder(folder).Combine(global::app.store.@this.Folder), new global::app.module.line.@this(words));
 
     // the folder a root is at, a path once here
     private static global::app.type.item.path.file.@this Folder(string folder)

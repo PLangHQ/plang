@@ -304,7 +304,7 @@ public class SystemEventsTests
     [Test] public async Task AnUnbuiltSystemEventFile_WhileBuilding_IsPassedOver_WarnedOnDebug()
     {
         var root = Root();
-        await using var app = global::PLang.Tests.Root.App(root, global::app.Wiring.none, global::app.Mode.Build).Testing().Building();
+        await using var app = global::PLang.Tests.Root.App(root, global::app.Wiring.none, "--build").Testing().Building();
         app.debug =new global::app.module.debug.@this(app.type.list[typeof(global::app.module.debug.@this)]);
         var system = app.actor.list.System;
         system.Channel.Register(global::app.channel.type.stream.@this.Memory(system.Channel, global::app.channel.list.@this.Error));
@@ -332,6 +332,25 @@ public class SystemEventsTests
         await using var app = global::PLang.Tests.Parent.App(root).Testing().Building();
         await Hello(app, root, "hello");
         await Unbuilt(root, "Mark");
+        var user = app.actor.list.User;
+        await Assert.That(app.Mode.Value).IsEqualTo(global::app.Mode.Build);
+
+        var started = await Work().Start(user.Context);
+
+        await Assert.That(started.Error?.Key).IsEqualTo("GoalNotBuilt");
+    }
+
+    // a build is what the process's line said, for every app under its root: a sub app made by a run that turned its own
+    // build on is still in a run, and an unbuilt system event file of its own fails its load
+    [Test] public async Task AnUnbuiltSystemEventFile_InASubAppOfARunThatWritesItsBuildOn_FailsTheLoad()
+    {
+        var root = Root();
+        await using var maker = global::PLang.Tests.Parent.App(root).Testing().Building();
+        var folder = System.IO.Path.Combine(root, "sub");
+        System.IO.Directory.CreateDirectory(folder);
+        await using var app = maker.actor.list.User.Sub(folder);
+        await Hello(app, folder, "hello");
+        await Unbuilt(folder, "Mark");
         var user = app.actor.list.User;
         await Assert.That(app.Mode.Value).IsEqualTo(global::app.Mode.Build);
 

@@ -174,6 +174,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     global::app.Mode global::app.origin.@this.Mode => App.Mode.Value;
 
+    global::app.module.line.@this global::app.origin.@this.Line => App.origin.Line;
+
     global::app.type.list.@this global::app.origin.@this.type => App.type.list;
 
     global::app.module.@this global::app.origin.@this.Module(global::app.@this app) => App.module;
