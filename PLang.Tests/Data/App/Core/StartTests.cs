@@ -6,6 +6,28 @@ public class StartTests
 {
     private static global::app.actor.context.@this Context => global::PLang.Tests.Line.Context;
 
+    // The folder a line's app starts in: the test's own. A line's app is a run, so its settings are a file in the
+    // folder's .data — no other test's app reaches it.
+    private string _folder = null!;
+
+    [Before(Test)]
+    public void Folder()
+    {
+        _folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-start-" + System.Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(_folder);
+    }
+
+    [After(Test)]
+    public void Gone()
+    {
+        if (System.IO.Directory.Exists(_folder)) System.IO.Directory.Delete(_folder, true);
+    }
+
+    // Why a line's app was refused: its error, and the cause it holds (a settings read that failed names its own).
+    private static string Why(global::app.data.@this? refused)
+        => refused?.Error is not { } error ? ""
+            : $"{error.Key}: {error.Message}" + (error.list.Count > 0 ? $" — cause {error.list[0].Key}: {error.list[0].Message}" : "");
+
     private static global::app.module.start Line(params string[] args)
         => new(Context.App.filesystem.root, new global::app.module.line.@this(args), Context);
 
@@ -108,10 +130,10 @@ public class StartTests
     [Test]
     public async Task ABareFlag_OnAnObject_IsItsEnabled()
     {
-        var (app, error) = await global::PLang.Tests.Line.App("/app", ["--debug", "--call.setting.timing=false"]);
+        var (app, error) = await global::PLang.Tests.Line.App(_folder, ["--debug", "--call.setting.timing=false"]);
         await using var _ = app;
 
-        await Assert.That(error).IsNull();
+        await Assert.That(error).IsNull().Because(Why(error));
         await Assert.That(app!.debug).IsNotNull();
         await Assert.That(app.debug!.Enabled.Value).IsTrue();
     }
@@ -120,10 +142,10 @@ public class StartTests
     [Test]
     public async Task ASettingOfDebug_MakesTheDebugger_On()
     {
-        var (app, error) = await global::PLang.Tests.Line.App("/app", ["--debug.setting.goal=Start"]);
+        var (app, error) = await global::PLang.Tests.Line.App(_folder, ["--debug.setting.goal=Start"]);
         await using var _ = app;
 
-        await Assert.That(error).IsNull();
+        await Assert.That(error).IsNull().Because(Why(error));
         await Assert.That(app!.debug?.Enabled.Value).IsTrue();
         await Assert.That((await app.actor.list.System.Context.Setting.Get<global::app.module.debug.setting.@this>()).Goal?.ToString()).IsEqualTo("Start");
     }
@@ -132,10 +154,10 @@ public class StartTests
     [Test]
     public async Task DebugEnabledFalse_LeavesItOff()
     {
-        var (app, error) = await global::PLang.Tests.Line.App("/app", ["--debug.setting.goal=Start", "--debug.enabled=false"]);
+        var (app, error) = await global::PLang.Tests.Line.App(_folder, ["--debug.setting.goal=Start", "--debug.enabled=false"]);
         await using var _ = app;
 
-        await Assert.That(error).IsNull();
+        await Assert.That(error).IsNull().Because(Why(error));
         await Assert.That(app!.debug?.Enabled.Value).IsFalse();
     }
 
@@ -143,10 +165,10 @@ public class StartTests
     [Test]
     public async Task APlainRun_MakesNoDebuggerBuildOrTesting()
     {
-        var (app, error) = await global::PLang.Tests.Line.App("/app", ["Start"]);
+        var (app, error) = await global::PLang.Tests.Line.App(_folder, ["Start"]);
         await using var _ = app;
 
-        await Assert.That(error).IsNull();
+        await Assert.That(error).IsNull().Because(Why(error));
         await Assert.That(app!.debug).IsNull();
         await Assert.That(app.build).IsNull();
         await Assert.That(app.test).IsNull();
@@ -159,10 +181,10 @@ public class StartTests
     [Arguments("--test.setting.format=junit")]
     public async Task ATestWrite_TurnsTestingOn(string flag)
     {
-        var (app, error) = await global::PLang.Tests.Line.App("/app", [flag]);
+        var (app, error) = await global::PLang.Tests.Line.App(_folder, [flag]);
         await using var _ = app;
 
-        await Assert.That(error).IsNull();
+        await Assert.That(error).IsNull().Because(Why(error));
         await Assert.That(app!.test?.Enabled.Value).IsTrue();
         await Assert.That(app.Mode.Value).IsEqualTo(global::app.Mode.Test);
     }
@@ -201,8 +223,9 @@ public class StartTests
     {
         var line = new global::app.module.line.@this(words);
         await Assert.That(line.Mode.ToString()).IsEqualTo(expected);
-        var (app, _) = await global::PLang.Tests.Line.App("/app", words);
+        var (app, refused) = await global::PLang.Tests.Line.App(_folder, words);
         await using var _app = app;
+        await Assert.That(app).IsNotNull().Because(Why(refused));
         await Assert.That(app!.Mode.Value.ToString()).IsEqualTo(expected);
     }
 
@@ -267,20 +290,20 @@ public class StartTests
     [Arguments("--module.llm.setting.cache=skip")]
     public async Task EverySettingAddress_IsAPathTheLineWrites(string flag)
     {
-        var (app, error) = await global::PLang.Tests.Line.App("/app", [flag]);
+        var (app, error) = await global::PLang.Tests.Line.App(_folder, [flag]);
         await using var _ = app;
 
-        await Assert.That(error).IsNull();
+        await Assert.That(error).IsNull().Because(Why(error));
     }
 
     // a module's setting is read where the registry has it, the one row: --module.llm.setting.cache=skip is what llm reads
     [Test]
     public async Task AModulesSetting_IsReadThroughTheRegistry()
     {
-        var (app, error) = await global::PLang.Tests.Line.App("/app", ["--module.llm.setting.cache=skip"]);
+        var (app, error) = await global::PLang.Tests.Line.App(_folder, ["--module.llm.setting.cache=skip"]);
         await using var _ = app;
 
-        await Assert.That(error).IsNull();
+        await Assert.That(error).IsNull().Because(Why(error));
         await Assert.That((await app!.actor.list.System.Context.Setting.Get<global::app.module.llm.setting.@this>()).Cache.Value)
             .IsEqualTo(global::app.module.cache.type.cache.skip);
     }
@@ -289,7 +312,7 @@ public class StartTests
     [Test]
     public async Task ARefusedPath_LetsTheAppGo()
     {
-        var (app, error) = await global::PLang.Tests.Line.App("/app", ["--module.math.setting.equal.digits=3", "--nothing.here=1"]);
+        var (app, error) = await global::PLang.Tests.Line.App(_folder, ["--module.math.setting.equal.digits=3", "--nothing.here=1"]);
 
         await Assert.That(app).IsNull();
         await Assert.That(error).IsNotNull();
@@ -303,7 +326,7 @@ public class StartTests
         var variable = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]).Set("name", "x");
         var step = new global::app.module.start(context)
         {
-            Path = context.Ok<global::app.type.item.path.@this>(global::app.type.item.path.@this.Resolve("/app", context)),
+            Path = context.Ok<global::app.type.item.path.@this>(global::app.type.item.path.@this.Resolve(_folder, context)),
             Goal = context.Ok(new global::app.type.item.text.@this("Start", context.App.type.list[typeof(global::app.type.item.text.@this)])),
             Variable = context.Ok(variable),
         };
@@ -311,11 +334,11 @@ public class StartTests
         var made = await step.App();
         var refused = made.Success ? null : made;
         await using var byStep = made.Success ? (global::app.@this)(await made.Value())! : null;
-        var (byLine, error) = await global::PLang.Tests.Line.App("/app", ["Start", "name=x"]);
+        var (byLine, error) = await global::PLang.Tests.Line.App(_folder, ["Start", "name=x"]);
         await using var __ = byLine;
 
-        await Assert.That(refused).IsNull();
-        await Assert.That(error).IsNull();
+        await Assert.That(refused).IsNull().Because(Why(refused));
+        await Assert.That(error).IsNull().Because(Why(error));
         await Assert.That((string?)await byStep!.actor.list.User.Context.Variable.GetValue("name")).IsEqualTo("x");
         await Assert.That((string?)await byLine!.actor.list.User.Context.Variable.GetValue("name")).IsEqualTo("x");
     }
@@ -341,10 +364,10 @@ public class StartTests
     [Test]
     public async Task TheAppItStarts_IsASubAppOfTheActorThatRunsIt()
     {
-        var (app, error) = await global::PLang.Tests.Line.App("/app", ["Start"]);
+        var (app, error) = await global::PLang.Tests.Line.App(_folder, ["Start"]);
         await using var _ = app;
 
-        await Assert.That(error).IsNull();
+        await Assert.That(error).IsNull().Because(Why(error));
         await Assert.That(app!.Depth).IsEqualTo(Context.App.Depth + 1);
         await Assert.That(app.module.Named("app")!["start"]).IsNotNull().Because("app.start is the app module's action");
     }
