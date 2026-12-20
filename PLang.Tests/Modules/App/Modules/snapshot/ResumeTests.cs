@@ -13,10 +13,9 @@ public class ResumeTests
     // %snap% holds value, signed by the app as a snapshot is: past the signature, what the resume reads is the value.
     private static async Task<global::app.goal.step.action.@this> Holding(global::app.actor.context.@this context, object value)
     {
-        var (signer, _) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
         // signed as a program signs it: in its own type's view, the one a verify re-hashes it in
-        var signed = await signer!.Sign(new global::app.module.signing.sign(context)
-            { Data = new global::app.data.@this("snap", value, context: context), Identity = await context.App.Identity() });
+        var signed = await (await context.App.Identity()).Sign(
+            new global::app.data.@this("snap", value, context: context), null, null, null, context);
         await context.Variable.Set("snap", signed);
         return await context.Action("snapshot.resume(Snapshot=%snap%)");
     }

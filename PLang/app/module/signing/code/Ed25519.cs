@@ -17,73 +17,6 @@ public class Ed25519 : ISigning
     public bool IsBuiltIn { get; set; }
     public string? Source { get; set; }
 
-    // --- High-level pipeline ---
-
-    public virtual async Task<data.@this> Sign(sign action)
-    {
-        // who signs: the one the action names, else the app's, its System's identity asked once
-        var identity = action.Identity;
-        if (identity == null)
-        {
-            var asked = await action.Context.App.actor.list.System.Identity(action.Context);
-            if (asked.Peek() is not Identity found) return asked;
-            identity = found;
-        }
-
-        // the identity's own private key: one with none (another's, read from a signature) can't sign
-        if (identity.Secret is not { } key)
-            return action.Context.Error(new global::app.error.@this(
-                $"The identity '{identity.Name}' ({identity.PublicKey}) has no private key in this app: it is not one of the app's identities.",
-                "NoPrivateKey", 404));
-
-        // The data as the view it is signed in takes it, settled once — plang's own store as written, anything that
-        // crosses a copy of what it names — and the signature hashes and holds that one Data: the variable changing
-        // afterwards changes nothing it holds.
-        global::app.data.@this data;
-        try { data = await action.Data!.Settle(action.View ?? global::app.View.Out); }
-        catch (global::app.error.AppException exception) { return action.Context.Error(exception.Error); }
-        // hashed in the view its signature re-hashes it in (signature.Hashed): the one given, else its own type's
-        var view = action.View ?? data.Type?.View ?? global::app.View.Out;
-        // The digest of the inner data as it crosses the wire, in that view — what binds the value into the signed
-        // bytes — by the kind of hash the signing setting names.
-        var hash = await data.Digest(view, (await action.Context.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value, action.Context);
-
-        var now = await (await action.Context.Variable.Get("NowUtc")).Clr<DateTimeOffset>(default);
-        var nonce = (await (await action.Context.Variable.Get("GUID")).Clr<Guid>(default)).ToString();
-        DateTimeOffset? expires = (action.Expires == null ? null : await action.Expires.Value()) is { } expiry
-            ? now.Add(expiry.Value) : null;
-        var contracts = action.Contracts == null ? null : await action.Contracts.Value();
-
-        // Build the unsigned signature wrapping the data, compute its signing bytes,
-        // sign with the identity's private key, stamp the signature in.
-        var datetime = action.Context.App.type.list[typeof(global::app.type.item.datetime.@this)];
-        var text = action.Context.App.type.list[typeof(global::app.type.item.text.@this)];
-        var unsigned = new global::app.type.item.signature.@this(
-            type: action.Context.App.type.list["signature"].Kinded(Name),
-            value: data,
-            algorithm: new global::app.type.item.text.@this(Name, text),
-            nonce: new global::app.type.item.text.@this(nonce, text),
-            created: new global::app.type.item.datetime.@this(now, datetime),
-            identity: identity,
-            hash: hash,
-            signature: new global::app.type.item.binary.@this(Array.Empty<byte>(), action.Context.App.type.list[typeof(global::app.type.item.binary.@this)]),
-            expires: expires is { } e ? new global::app.type.item.datetime.@this(e, datetime) : null,
-            contracts: contracts);
-
-        try
-        {
-            // the Data it hashed, holding its layer — what a read off the wire answers too. Signing makes a new signed
-            // value, its own copy: what it signs may be the program's (a literal settles to the step's own Data, shared
-            // by every run), and a run never writes an object its app shares
-            var signed = unsigned.Signed(Sign(unsigned, key));
-            return data.Copy(signed);
-        }
-        catch (Exception ex)
-        {
-            return action.Context.Error(ActionError.FromException(ex, "SigningError", 500));
-        }
-    }
-
     public virtual async Task<data.@this<global::app.type.item.@bool.@this>> Verify(verify action)
     {
         // what the step gives, as it is now: a %variable% is the signed Data it holds, holding its layer
@@ -193,17 +126,15 @@ public class Ed25519 : ISigning
     }
 
     // Low-level crypto primitives: no context (a shared provider serves every actor), so they
-    // return the VALUE and THROW on failure. The context-ful pipeline (Sign / Verify, which hold
-    // action.Context) borns the data.error. Same shape as number ops.
-    // They speak plang types; CLR appears only at the NSec call (the 3rd-party perimeter), where
-    // the signature is decomposed into its signing bytes / identity / signature bytes.
-    private global::app.type.item.binary.@this Sign(global::app.type.item.signature.@this unsigned, global::app.type.item.text.@this privateKey)
+    // return the VALUE and THROW on failure; whoever holds a context answers the error. Same shape as number ops.
+    // They speak plang types; CLR appears only at the NSec call (the 3rd-party perimeter).
+    public global::app.type.item.binary.@this Sign(global::app.type.item.binary.@this bytes, global::app.type.item.text.@this secret)
     {
         var algorithm = SignatureAlgorithm.Ed25519;
-        var privateKeyBytes = Convert.FromBase64String(privateKey.ToString());
+        var privateKeyBytes = Convert.FromBase64String(secret.ToString());
         using var key = Key.Import(algorithm, privateKeyBytes, KeyBlobFormat.RawPrivateKey,
             new KeyCreationParameters { ExportPolicy = KeyExportPolicies.AllowPlaintextExport });
-        return new global::app.type.item.binary.@this(algorithm.Sign(key, unsigned.ToSigningBytes()), unsigned.Signature.Type);
+        return new global::app.type.item.binary.@this(algorithm.Sign(key, bytes.Value), bytes.Type);
     }
 
     private global::app.type.item.@bool.@this Verify(global::app.type.item.signature.@this signature)

@@ -12,7 +12,14 @@ namespace PLang.Tests.App.Modules.signing;
 /// </summary>
 public class Ed25519ProviderTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
+    // an identity signs with its app's default math: here the real ed25519, the one these tests are of
+    private readonly global::app.@this app = Ed25519Default(global::PLang.Tests.Parent.App("/app").Testing());
+
+    private static global::app.@this Ed25519Default(global::app.@this app)
+    {
+        app.Code.SetDefault<ISigning>("ed25519");
+        return app;
+    }
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private readonly Ed25519 _provider = new();
@@ -99,7 +106,7 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
         => new("k", Ctx.Text(privateKey ?? kp.PrivateKey), app.type.list[typeof(global::app.module.identity.Identity)]) { PublicKey = kp.PublicKey };
 
     private async Task<global::app.data.@this> Signed(KeyPair kp, string payload = "payload")
-        => await _provider.Sign(new sign(Ctx) { Data = new global::app.data.@this("x", Ctx.Text(payload), context: Ctx), Identity = Identity(kp) });
+        => await Identity(kp).Sign(new global::app.data.@this("x", Ctx.Text(payload), context: Ctx), null, null, null, Ctx);
 
     private async Task<global::app.data.@this<global::app.type.item.@bool.@this>> Verified(global::app.data.@this signed)
         => await _provider.Verify(new verify(Ctx) { Data = signed });
@@ -109,10 +116,12 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
         string? nonce = null, string? identity = null, global::app.type.item.binary.@this? signature = null)
     {
         var s = signed.Signature!;
-        return signed.Copy(new global::app.type.item.signature.@this(s.Type, s.Data, s.Algorithm,
+        var copy = signed.Copy();
+        copy.Signature = new global::app.type.item.signature.@this(s.Type, s.Data, s.Algorithm,
             nonce == null ? s.Nonce : Ctx.Text(nonce), s.Created,
             identity == null ? s.Identity : global::app.module.identity.Identity.Create(identity, app.type.list[typeof(global::app.module.identity.Identity)])!,
-            s.Hash, signature ?? s.Signature, s.Expires, s.Contracts));
+            s.Hash, signature ?? s.Signature, s.Expires, s.Contracts);
+        return copy;
     }
 
     #region Sign
@@ -144,8 +153,8 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
     public async Task Sign_InvalidBase64PrivateKey_IsASigningError()
     {
         var kp = _provider.GenerateKeyPair().keys!;
-        var signed = await _provider.Sign(new sign(Ctx)
-            { Data = new global::app.data.@this("x", Ctx.Text("payload"), context: Ctx), Identity = Identity(kp, "not-valid-base64!!!") });
+        var signed = await Identity(kp, "not-valid-base64!!!").Sign(
+            new global::app.data.@this("x", Ctx.Text("payload"), context: Ctx), null, null, null, Ctx);
 
         await signed.IsFailure();
         await Assert.That(signed.Error!.Key).IsEqualTo("SigningError");

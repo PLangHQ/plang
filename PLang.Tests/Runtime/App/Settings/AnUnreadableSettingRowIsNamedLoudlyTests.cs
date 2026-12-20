@@ -47,4 +47,30 @@ public class AnUnreadableSettingRowIsNamedLoudlyTests
         await Assert.That(err.Message).Contains("delete it and set it again");
         await Assert.That(err.list.Count).IsEqualTo(1);
     }
+
+    // with debug on, the read says so on the debug channel as it goes: nothing it does asks a setting, so the read ends
+    // (an ask from inside it would wait on the read it is part of)
+    [Test] public async Task AnUnreadableSettingRow_WithDebugOn_IsNamedLoudly_AndTheReadEnds()
+    {
+        await using var app = global::PLang.Tests.Root.App(_dir);
+        app.debug = new global::app.module.debug.@this(app.type.list[typeof(global::app.module.debug.@this)]);
+        var load = app.actor.list.User.Setting.Load();
+        await Assert.That(await Task.WhenAny(load, Task.Delay(System.TimeSpan.FromSeconds(30)))).IsSameReferenceAs(load);
+
+        var read = await app.actor.list.User.Setting.Get("app.module.llm.setting");
+        await Assert.That(read.Error!.Key).IsEqualTo("SettingsUnreadable");
+    }
+
+    // a settings store that can't open (its folder is a file), with debug on: the read answers why and ends
+    [Test] public async Task ASettingsStoreThatCantOpen_WithDebugOn_IsTheLoadsAnswer_AndTheReadEnds()
+    {
+        System.IO.Directory.Delete(System.IO.Path.Combine(_dir, ".data", "setting"), true);
+        await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(_dir, ".data", "setting"), "not a folder");
+        await using var app = global::PLang.Tests.Root.App(_dir);
+        app.debug = new global::app.module.debug.@this(app.type.list[typeof(global::app.module.debug.@this)]);
+        var load = app.actor.list.User.Setting.Load();
+        await Assert.That(await Task.WhenAny(load, Task.Delay(System.TimeSpan.FromSeconds(30)))).IsSameReferenceAs(load);
+
+        await (await load).IsFailure();
+    }
 }

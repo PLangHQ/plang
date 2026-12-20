@@ -115,9 +115,8 @@ public class PermissionCheckTests
         if (form == "text") row.Properties["permission"] = "read";
         if (form == "number") row.Properties["permission"] = 7;
         // signed as give signs: by the app the place is in, in plang's store's view
-        var (signing, missing) = holder.App.Code.Get<global::app.module.signing.code.ISigning>();
-        await Assert.That(missing).IsNull();
-        var signed = await signing!.Sign(new global::app.module.signing.sign(holder) { Data = row, View = global::app.View.Store });
+        var asked = await holder.App.actor.list.System.Identity(holder);
+        var signed = await ((global::app.module.identity.Identity)(await asked.Value())!).Sign(row, global::app.View.Store, null, null, holder);
         await signed.IsSuccess();
 
         var (provider, _) = app.Code.Get<global::app.module.permission.code.IPermission>();
@@ -290,7 +289,7 @@ public class PermissionCheckTests
             var context = app.actor.list.System.Context;
             var changed = context.Ok(Place(app, other));
             changed.Properties["permission"] = await given.Opened("permission");
-            await Hold(app, changed.Copy(given.Signature!));
+            await Hold(app, global::PLang.Tests.Shared.SignatureExtensions.Holding(changed, given.Signature!));
             await Assert.That((await Checked(app, Place(app, other), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
 
             await Hold(app, await Given(app, me, Place(app, System.IO.Path.Combine(_dir, "outside", "*")), "read"));
@@ -316,7 +315,7 @@ public class PermissionCheckTests
         var by = honest.Signature!;
         var claimed = new global::app.type.item.signature.@this(by.Type, by.Data, by.Algorithm, by.Nonce, by.Created, me,
             by.Hash, by.Signature, contracts: by.Contracts);
-        var forged = honest.Copy(claimed);
+        var forged = global::PLang.Tests.Shared.SignatureExtensions.Holding(honest, claimed);
 
         await Hold(app, honest);
         await Assert.That((await Checked(app, Place(app, outside), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");

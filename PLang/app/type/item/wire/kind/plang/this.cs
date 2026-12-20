@@ -37,13 +37,11 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             // signing goes out with the layer it holds and is refused where it arrives, never re-signed here.
             if (context.Actor != null && data.Signature == null)
             {
-                // signed through the signer itself, so the view it names — the one being written, handed whole — is the
-                // one it hashes in: the verifier, re-hashing the wire-reconstructed bag in the same view, gets matching
-                // bytes (a step's run carries only what a step can give, and no step gives a view)
-                var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
-                if (signer == null) return context.Error(missing!);
-                // as the identity the app signs as now, which the signer works out
-                var signed = await signer.Sign(new global::app.module.signing.sign(context) { Data = data, View = view });
+                // signed by the identity the app signs as now, in the view being written: the verifier, re-hashing the
+                // wire-reconstructed bag in the same view, gets matching bytes
+                var asked = await context.App.actor.list.System.Identity(context);
+                if (await asked.Value() is not global::app.module.identity.Identity identity) return asked;
+                var signed = await identity.Sign(data, view, null, null, context);
                 // A Data that should cross signed and couldn't be is the write's failure — never sent unsigned. A failed
                 // result signs as itself, so what tells is the signature it holds.
                 if (signed.Signature == null) return signed;

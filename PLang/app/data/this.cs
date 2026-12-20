@@ -693,14 +693,9 @@ public partial class @this
     /// Data over the caller's argument, so the callee binds it in its own scope and never writes the original.</summary>
     public @this Copy(actor.context.@this context) => Copy(Name, context);
 
-    /// <summary>The copy born holding the signature it arrived in — the read that peeled
-    /// <paramref name="signature"/> answers this Data, its signer known.</summary>
-    public @this Copy(global::app.type.item.signature.@this signature) => Copy(Name, _context, signature);
-
-    private protected virtual @this Copy(string name, actor.context.@this? context,
-        global::app.type.item.signature.@this? signature = null)
+    private protected virtual @this Copy(string name, actor.context.@this? context)
     {
-        var copy = new @this(name, _item, context: context) { Attachment = Carried?.Copy(), Signature = signature };
+        var copy = new @this(name, _item, context: context) { Attachment = Carried?.Copy() };
         copy.Take(this);
         return copy;
     }
@@ -953,13 +948,10 @@ public class DynamicData : @this
 
     /// <summary>A copy captures the current answer — `set %start% = %Now%` holds the moment of the
     /// set, not a live cell. Computed with the copy's context (the asker's).</summary>
-    private protected override @this Copy(string name, actor.context.@this? context,
-        global::app.type.item.signature.@this? signature = null)
+    private protected override @this Copy(string name, actor.context.@this? context)
     {
         var ctx = context ?? Context;
-        var copy = new @this(name, _cell.Compute(ctx), context: ctx) { Attachment = Carried?.Copy() };
-        // a signed copy holds its layer, as the base's does
-        return signature == null ? copy : copy.Copy(signature);
+        return new @this(name, _cell.Compute(ctx), context: ctx) { Attachment = Carried?.Copy() };
     }
 }
 

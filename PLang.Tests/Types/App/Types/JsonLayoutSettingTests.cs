@@ -21,6 +21,10 @@ public class JsonLayoutSettingTests
         return System.Text.Encoding.UTF8.GetString(stream.ToArray());
     }
 
+    // a signed wire without what each sign stamps anew (its nonce, when it was made), its bytes otherwise as written
+    private static string Unstamped(string wire) =>
+        System.Text.RegularExpressions.Regex.Replace(wire, "\"(nonce|created)\":\"[^\"]*\"", "\"$1\":\"\"");
+
     private static void Compact(global::app.@this app) =>
         app.actor.list.User.Context.Setting.Set(Address, new global::app.type.item.text.@this("compact",
             app.type.list[typeof(global::app.type.item.text.@this)]));
@@ -89,7 +93,8 @@ public class JsonLayoutSettingTests
         var formatted = await Written(app, "application/plang", Dict(app));
         Compact(app);
 
-        await Assert.That(await Written(app, "application/plang", Dict(app))).IsEqualTo(formatted);
+        // each write signs anew: its nonce and when it was made are its own, the rest is the wire's layout
+        await Assert.That(Unstamped(await Written(app, "application/plang", Dict(app)))).IsEqualTo(Unstamped(formatted));
         await Assert.That(formatted).DoesNotContain("\n");
     }
 

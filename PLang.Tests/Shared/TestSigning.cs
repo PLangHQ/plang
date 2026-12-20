@@ -5,9 +5,8 @@ namespace PLang.Tests.Shared;
 /// suites — skips the real ed25519 keygen and signing entirely (those dominate test
 /// wall-clock now that born-with-context lets the sign path run).
 ///
-/// It produces the real signature-LAYER shape (so wire-shape / round-trip tests pass), and it
-/// binds the value as the real signer does: the digest of the Data in the view its signature
-/// re-hashes it in, re-hashed at verify. So a tamper or an edit is refused here as with the real
+/// The identity signs as it always does (the layer, the digest of the Data in the view it is
+/// signed in); only the key math is faked, and verify re-hashes as the real verifier does. So a tamper or an edit is refused here as with the real
 /// signer (<c>DataHashMismatch</c>). The keys and signature bytes stay faked: a test of those
 /// (<c>SignatureInvalid</c>, another identity) constructs a plain <c>app.@this</c> (real Ed25519).
 /// Registered as the default <c>ISigning</c> by <see cref="global::PLang.Tests.AppTesting.Testing"/>.
@@ -24,37 +23,9 @@ public sealed class TestSigning : global::app.module.signing.code.ISigning
             System.Buffers.Text.Base64Url.EncodeToString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
             "test-private-key"), null);
 
-    // the kind the mock hashes by: sha256, cheaper than the real setting's default
-    private static global::app.module.crypto.type.hash.kind.@this Sha256(global::app.actor.context.@this context)
-        => (global::app.module.crypto.type.hash.kind.@this)context.App.type.list[typeof(global::app.module.crypto.type.hash.@this)].kind["sha256"]!;
-
-    public async Task<global::app.data.@this> Sign(global::app.module.signing.sign action)
-    {
-        // who signs, as the real signer works it out: the one the action names, else the app's System's identity
-        var identity = action.Identity;
-        if (identity == null)
-        {
-            var asked = await action.Context.App.actor.list.System.Identity(action.Context);
-            if (asked.Peek() is not global::app.module.identity.Identity found) return asked;
-            identity = found;
-        }
-        // the data as the view it is signed in takes it, and its digest in the view its signature re-hashes it in — as
-        // the real signer settles and hashes it
-        var data = await action.Data!.Settle(action.View ?? global::app.View.Out);
-        var view = action.View ?? data.Type?.View ?? global::app.View.Out;
-        var unsigned = new global::app.type.item.signature.@this(
-            type: action.Context.App.type.list[new global::app.type.@this("signature", Name), action.Context],
-            value: data,
-            algorithm: action.Context.Text(Name),
-            nonce: action.Context.Text("test-nonce"),
-            created: new global::app.type.item.datetime.@this(System.DateTimeOffset.FromUnixTimeSeconds(0),
-                action.Context.App.type.list[typeof(global::app.type.item.datetime.@this)]),
-            identity: identity,
-            hash: await data.Digest(view, Sha256(action.Context), action.Context),
-            signature: new global::app.type.item.binary.@this(System.Array.Empty<byte>(), action.Context.App.type.list[typeof(global::app.type.item.binary.@this)]));
-        // the Data it settled, holding its layer — as the real signer answers
-        return data.Copy(unsigned);
-    }
+    // the key math faked: no signature bytes, so nothing a test signs pays for ed25519
+    public global::app.type.item.binary.@this Sign(global::app.type.item.binary.@this bytes, global::app.type.item.text.@this secret)
+        => new(System.Array.Empty<byte>(), bytes.Type);
 
     // The crypto is faked, but the Data is read as the real verifier reads it: one that holds no signature is refused, and
     // one whose value is no longer what was signed — re-hashed in the view it was signed in — is refused.

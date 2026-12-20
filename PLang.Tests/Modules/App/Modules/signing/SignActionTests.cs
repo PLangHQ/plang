@@ -286,7 +286,7 @@ public class SignActionTests
         public MockSigningProvider(string name) { Name = name; }
 
         public (KeyPair? keys, global::app.error.@this? error) GenerateKeyPair() => _inner.GenerateKeyPair();
-        public async Task<global::app.data.@this> Sign(sign action) { SignCalled = true; return await _inner.Sign(action); }
+        public global::app.type.item.binary.@this Sign(global::app.type.item.binary.@this bytes, global::app.type.item.text.@this secret) { SignCalled = true; return _inner.Sign(bytes, secret); }
         public Task<global::app.data.@this<global::app.type.item.@bool.@this>> Verify(verify action) => _inner.Verify(action);
     }
 
@@ -298,7 +298,7 @@ public class SignActionTests
 
         public string? Source { get; set; }
         public (KeyPair? keys, global::app.error.@this? error) GenerateKeyPair() => (null, new ActionError("Key generation failed", "KeyGenerationError", 500));
-        public Task<global::app.data.@this> Sign(sign action) => Task.FromResult(global::app.data.@this.FromError(new ActionError("Sign failed", "SigningError", 500), action.Context));
+        public global::app.type.item.binary.@this Sign(global::app.type.item.binary.@this bytes, global::app.type.item.text.@this secret) => throw new System.InvalidOperationException("Sign failed");
         public Task<global::app.data.@this<global::app.type.item.@bool.@this>> Verify(verify action) => Task.FromResult(global::app.data.@this<global::app.type.item.@bool.@this>.FromError(new ActionError("Verify failed", "SignatureInvalid", 400), action.Context));
     }
 

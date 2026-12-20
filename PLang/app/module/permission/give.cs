@@ -28,9 +28,6 @@ public partial class give : IContext
     [Default(false)]
     public partial data.@this<global::app.type.item.@bool.@this> Run { get; init; }
 
-    [Code]
-    public partial global::app.module.signing.code.ISigning Signing { get; }
-
     /// <summary>The path, its permission on it, signed: the Data's signature holds who gave it and until when.</summary>
     public async Task<data.@this> Start()
         // the identity and the path are opened where the permission is born; Expires rides on whole to the signer
@@ -52,8 +49,10 @@ public partial class give : IContext
             var given = Context.Ok<global::app.type.item.path.@this>(path);
             given.Properties["permission"] = new global::app.module.permission.type.permission.@this(identity, verbs,
                 await Run.ToBooleanAsync(), Context.App.type.list[typeof(global::app.module.permission.type.permission.@this)]);
-            // signed through the signer itself, in plang's store's view (which no step gives), where it is kept, sent and
-            // read: its signature covers the same bytes there
-            return await Signing.Sign(new global::app.module.signing.sign(Context) { Data = given, Expires = Expires, View = global::app.View.Store });
+            // signed by this app's identity, in plang's store's view, where it is kept and read back: its signature
+            // covers the same bytes there
+            var mine = await Context.App.actor.list.System.Identity(Context);
+            if (await mine.Value() is not global::app.module.identity.Identity me) return mine;
+            return await me.Sign(given, global::app.View.Store, Expires, null, Context);
         }));
 }

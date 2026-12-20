@@ -46,13 +46,8 @@ public class SnapshotResumeTests
     {
         var app = NewApp();
         var context = app.actor.list.User.Context;
-        var (signer, _) = app.Code.Get<global::app.module.signing.code.ISigning>();
-        var signed = await signer!.Sign(new global::app.module.signing.sign(context)
-        {
-            Data = new global::app.data.@this("callback", context.EmptySnapshot(), context: context),
-            View = global::app.View.Snapshot,
-            Identity = await context.App.Identity(),
-        });
+        var signed = await (await context.App.Identity()).Sign(
+            new global::app.data.@this("callback", context.EmptySnapshot(), context: context), global::app.View.Snapshot, null, null, context);
         var handler = new start(context) { Callback = signed };
         var result = await handler.Start();
         await Assert.That(result.Error!.Key).IsEqualTo("NoFrameToResume");

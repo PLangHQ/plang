@@ -50,6 +50,56 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     /// kept. Null for an identity that isn't the app's (one read from a signature, a text).</summary>
     [Store, Sensitive] public global::app.type.item.text.@this? Secret { get; init; }
 
+    /// <summary><paramref name="data"/> signed by this identity: settled in <paramref name="view"/> (none: what crosses to
+    /// others), hashed in the view it is read back in — the one given, else its own type's (a snapshot's), else what
+    /// crosses to others — and the signature, born with its bytes by this identity's key, set on that Data: the Data
+    /// it signs, never a copy. <paramref name="expires"/> and <paramref name="contracts"/> are opened here, where they are
+    /// used. One with no private key here (another's, read off a signature) can't sign.</summary>
+    internal async System.Threading.Tasks.Task<global::app.data.@this> Sign(global::app.data.@this data, global::app.View? view,
+        global::app.data.@this<global::app.type.item.duration.@this>? expires, global::app.data.@this<global::app.type.item.list.@this>? contracts,
+        global::app.actor.context.@this context)
+    {
+        if (Secret is not { } secret)
+            return context.Error(new global::app.error.@this(
+                $"The identity '{Name}' ({PublicKey}) has no private key in this app: it is not one of the app's identities.",
+                "NoPrivateKey", 404));
+        var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
+        if (signer == null) return context.Error(missing!);
+
+        // the data as the view it is signed in takes it, settled once — plang's own store as written, anything that
+        // crosses a copy of what it names: the variable changing afterwards changes nothing it holds
+        global::app.data.@this settled;
+        try { settled = await data.Settle(view ?? global::app.View.Out); }
+        catch (global::app.error.AppException exception) { return context.Error(exception.Error); }
+        var hash = await settled.Digest(view ?? settled.Type?.View ?? global::app.View.Out,
+            (await context.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value, context);
+
+        var now = await (await context.Variable.Get("NowUtc")).Clr<System.DateTimeOffset>(default);
+        var nonce = (await (await context.Variable.Get("GUID")).Clr<System.Guid>(default)).ToString();
+        var lasts = expires == null ? null : await expires.Value();
+        var datetime = context.App.type.list[typeof(global::app.type.item.datetime.@this)];
+        var text = context.App.type.list[typeof(global::app.type.item.text.@this)];
+        var binary = context.App.type.list[typeof(global::app.type.item.binary.@this)];
+        try
+        {
+            settled.Signature = new global::app.type.item.signature.@this(
+                context.App.type.list["signature"].Kinded(signer.Name), settled,
+                new global::app.type.item.text.@this(signer.Name, text),
+                new global::app.type.item.text.@this(nonce, text),
+                new global::app.type.item.datetime.@this(now, datetime),
+                this, hash,
+                unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary), secret),
+                lasts is { } duration ? new global::app.type.item.datetime.@this(now.Add(duration.Value), datetime) : null,
+                contracts == null ? null : await contracts.Value());
+            return settled;
+        }
+        // the key's math refuses a key that isn't one (NSec's own throw, which carries no Error)
+        catch (System.Exception ex)
+        {
+            return context.Error(global::app.error.ActionError.FromException(ex, "SigningError", 500));
+        }
+    }
+
     /// <summary>What finds an identity: its public key, as text.</summary>
     internal override System.Threading.Tasks.ValueTask<global::app.type.item.@this?> Key(global::app.actor.context.@this context)
         => new(new global::app.type.item.text.@this(PublicKey, context.App.type.list[typeof(global::app.type.item.text.@this)]));

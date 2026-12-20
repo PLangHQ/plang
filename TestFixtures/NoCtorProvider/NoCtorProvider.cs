@@ -17,8 +17,8 @@ public class NoCtorSigningProvider : ISigning
     public (KeyPair? keys, app.error.@this? error) GenerateKeyPair()
         => (new KeyPair("pub", "priv"), null);
 
-    public Task<app.data.@this> Sign(sign action)
-        => Task.FromResult(action.Context.Ok());
+    public global::app.type.item.binary.@this Sign(global::app.type.item.binary.@this bytes, global::app.type.item.text.@this secret)
+        => bytes;
 
     public Task<app.data.@this<global::app.type.item.@bool.@this>> Verify(verify action)
         => Task.FromResult(action.Context.Ok<global::app.type.item.@bool.@this>(true));

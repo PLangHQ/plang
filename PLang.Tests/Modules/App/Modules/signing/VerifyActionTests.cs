@@ -95,7 +95,7 @@ public class VerifyActionTests
             contractsNull ? null : l.Contracts,
             window is null ? global::app.type.item.signature.Origin.Signed : global::app.type.item.signature.Origin.Live,
             window is { } w ? signed.Context.Duration(w) : null);
-        return signed.Copy(rebuilt);
+        return global::PLang.Tests.Shared.SignatureExtensions.Holding(signed, rebuilt);
     }
 
     // The signature as a live read off the wire has it: born with a window (the wire reader gives the signing
@@ -569,7 +569,8 @@ public class VerifyActionTests
         var l = Layer(signed);
         var changed = new Data("", l.Data.Peek(), context: Ctx);
         changed.Properties.Set("note", "changed");
-        var tampered = changed.Copy(l);
+        var tampered = changed.Copy();
+        tampered.Signature = l;
 
         var result = await VerifyHelper(tampered);
         await result.IsFailure();

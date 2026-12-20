@@ -1,9 +1,7 @@
-using app.module.signing.code;
-
 namespace app.module.signing;
 
 /// <summary>
-/// Signs data using the configured signing provider.
+/// Signs data as the app's identity, its System's: the identity signs, with its own key.
 /// </summary>
 [Action("sign", Cacheable = false)]
 public partial class sign : IContext
@@ -19,19 +17,12 @@ public partial class sign : IContext
     /// Wire form is ISO 8601 (e.g. <c>"PT5M"</c>) via the global TimeSpan converter.</summary>
     public partial data.@this<global::app.type.item.duration.@this>? Expires { get; init; }
 
-    /// <summary>The view the data is hashed in, so it matches the bytes the verifier re-hashes — handed whole by C# that
-    /// knows it (the serializer's sign-if-missing, the view it writes in; a snapshot, its own); no step gives it. None:
-    /// the view the data's own type is written in (a snapshot's), as its signature re-hashes it, else what crosses to
-    /// others (Out).</summary>
-    internal global::app.View? View { get; init; }
-
-    /// <summary>Who signs — handed by C# that knows it (a setting with a signer of its own: the identities' row); no step
-    /// gives it. None: the app's identity, its System's.</summary>
-    internal global::app.module.identity.Identity? Identity { get; init; }
-
-    [Code]
-    public partial ISigning Signer { get; }
-
-    /// <summary>Signs as the identity the app signs as now.</summary>
-    public async Task<data.@this> Start() => await Signer.Sign(this);
+    /// <summary>Signs as the identity the app signs as now, in the view the data's own type is written in (a snapshot's),
+    /// else what crosses to others.</summary>
+    public async Task<data.@this> Start()
+    {
+        var asked = await Context.App.actor.list.System.Identity(Context);
+        if (await asked.Value() is not global::app.module.identity.Identity identity) return asked;
+        return await identity.Sign(Data!, null, Expires, Contracts, Context);
+    }
 }

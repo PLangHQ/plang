@@ -226,14 +226,19 @@ public sealed class @this : IDisposable
         return signed;
     }
 
-    // The setting signed by its signer, in the view the store writes (the one a read re-hashes it in): the store's
-    // write finds it signed. One that couldn't be signed answers why, never saved unsigned.
+    // The setting signed by its signer (the one it names, else the app's, its System's), in the view the store writes
+    // (the one a read re-hashes it in): the store's write finds it signed. One that couldn't be signed answers why,
+    // never saved unsigned.
     private async ValueTask<data.@this> Signed(global::app.type.item.setting.@this setting, data.@this saved)
     {
-        var (signer, missing) = _context.App.Code.Get<global::app.module.signing.code.ISigning>();
-        if (signer == null) return _context.Error(missing!);
-        return await signer.Sign(new global::app.module.signing.sign(_context)
-            { Data = saved, View = global::app.View.Store, Identity = setting.Signer(_context) });
+        var signer = setting.Signer(_context);
+        if (signer == null)
+        {
+            var asked = await _context.App.actor.list.System.Identity(_context);
+            if (await asked.Value() is not global::app.module.identity.Identity identity) return asked;
+            signer = identity;
+        }
+        return await signer.Sign(saved, global::app.View.Store, null, null, _context);
     }
 
     // Why a save or remove can't reach this scope's saved settings: it holds no actor's
@@ -341,11 +346,10 @@ public sealed class @this : IDisposable
                     $"setting '{address}' is the actor's own and its stored row doesn't verify — it was changed after it was signed, and is not read",
                     "SettingSignatureInvalid", 403) { list = broken.Error is { } why ? [why] : [] });
             }
-            // an own setting keeps the signature it was read in: whose key signed it is asked when the setting is built
+            // an own setting is kept as it was read, holding its signature: whose key signed it is asked when the setting
+            // is built
             else if (value is { IsNull: false })
-                items[address] = Own(address)
-                    ? new data.@this(setting.Name, value, setting.Type, context: _context).Copy(setting.Signature!)
-                    : new data.@this(setting.Name, value, setting.Type, context: _context);
+                items[address] = Own(address) ? setting : new data.@this(setting.Name, value, setting.Type, context: _context);
         }
         // a setting built before they were read was built without them
         Move();

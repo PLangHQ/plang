@@ -158,6 +158,24 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     {
     }
 
+    /// <summary>A signature made now over <paramref name="value"/>, born with its bytes: <paramref name="sign"/> is its
+    /// signer's key math over the signing bytes of the fields it is born with — the identity signs, and its key never
+    /// enters the signature.</summary>
+    internal @this(
+        global::app.type.@this type,
+        global::app.data.@this value,
+        text algorithm,
+        text nonce,
+        datetime created,
+        global::app.module.identity.Identity identity,
+        hash hash,
+        System.Func<@this, binary> sign,
+        datetime? expires,
+        global::app.type.item.list.@this? contracts)
+        : this(type, value, algorithm, nonce, created, identity, hash, null!, expires, contracts,
+            global::app.type.item.signature.Origin.Signed, null, new Arrival())
+        => Signature = sign(this);
+
     // Born holding the arrival it is a copy of — every Copy shares the one its first layer was born with.
     private @this(
         global::app.type.@this type,
@@ -195,18 +213,10 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         _window = window;
     }
 
-    /// <summary>A copy of this layer with the signature bytes filled in — used by
-    /// the signing module after it signs <see cref="ToSigningBytes"/> (the layer is
-    /// immutable; build the unsigned form, sign, then stamp the bytes).</summary>
-    public @this Signed(binary signature) => Copy(signature: signature);
-
     /// <summary>This layer over <paramref name="bearer"/> — the Data that holds it, as it is now. What verify re-hashes and
     /// what a write sends, so a bearer changed after signing is one the signature doesn't cover.</summary>
-    internal @this Over(global::app.data.@this bearer) => Copy(value: bearer);
-
-    // This layer again, with the value it signs or its signature bytes in place of its own — every other member as it is.
-    private @this Copy(global::app.data.@this? value = null, binary? signature = null)
-        => new(Type, value ?? Data, Algorithm, Nonce, Created, Identity, Hash, signature ?? Signature, _expires, Contracts, Origin.Value, _window, _arrival);
+    internal @this Over(global::app.data.@this bearer)
+        => new(Type, bearer, Algorithm, Nonce, Created, Identity, Hash, Signature, _expires, Contracts, Origin.Value, _window, _arrival);
 
     // The read this layer arrived by, shared by every copy of it: whether its nonce was presented, and the answer.
     private readonly Arrival _arrival;

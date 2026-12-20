@@ -113,13 +113,8 @@ public class ArrivedSignatureTests
     public async Task ACallbackWire_DecodedTwice_IsAcceptedTwice()
     {
         var context = _app.actor.list.User.Context;
-        var (signer, _) = _app.Code.Get<global::app.module.signing.code.ISigning>();
-        var signed = await signer!.Sign(new global::app.module.signing.sign(context)
-        {
-            Data = new Data("callback", context.EmptySnapshot(), context: context),
-            View = global::app.View.Snapshot,
-            Identity = await context.App.Identity(),
-        });
+        var signed = await (await context.App.Identity()).Sign(
+            new Data("callback", context.EmptySnapshot(), context: context), global::app.View.Snapshot, null, null, context);
         using var sent = new System.IO.MemoryStream();
         await (await Plang.Encode(sent, signed, context, global::app.View.Out)).IsSuccess();
 
@@ -204,6 +199,17 @@ public class ArrivedSignatureTests
         var arrived = await Arrived(await Sent());
 
         await Assert.That(ReferenceEquals(arrived.Signature!.Data, arrived)).IsTrue();
+    }
+
+    // signing puts the signature on the Data it signs: the signed Data is the one its layer holds, as after a read
+    [Test]
+    public async Task ASignedValue_IsTheDataItsLayerHolds()
+    {
+        await Ctx.Variable.Set("order", new Dictionary<string, object?> { ["total"] = 5 });
+        var signed = await Program("signing", "sign", ("Data", "%order%"));
+
+        await signed.IsSuccess();
+        await Assert.That(ReferenceEquals(signed.Signature!.Data, signed)).IsTrue();
     }
 
     // signing makes a new signed value: a literal is the program's, shared by every run, and a run never writes it — two
