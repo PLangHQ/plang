@@ -30,12 +30,25 @@ public class @this : global::app.type.item.setting.@this
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex,
         object? value, global::app.actor.context.@this context)
     {
+        if (Refusal is { } refused) return context.Error(refused);
         if (Property(key) != null) return await base.Set(key, isIndex, value, context);
-        var module = await context.App.module.Get(Module, context);
-        if (!module.Success || await module.Value() is not { } catalog
-            || !catalog.ActionNames.Any(name => catalog[name]?.Property[key] != null))
-            return context.Error(new global::app.error.@this($"module '{Module}' has no option '{key}'", "UnknownSetting", 400));
+        if (!IsOption(key, context)) return context.Error(Unknown(key, context));
         await Write(key, value, context);
         return context.Ok(this);
     }
+
+    /// <summary>Its class's options, then each one an action of the module takes.</summary>
+    internal override IEnumerable<string> Names(global::app.actor.context.@this context)
+        => base.Names(context).Concat(Actions(context).SelectMany(action => action.Property.Select(option => option.Name)))
+            .Distinct(System.StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether <paramref name="key"/> is an option one of the module's actions takes.</summary>
+    internal override bool IsOption(string key, global::app.actor.context.@this context)
+        => Actions(context).Any(action => action.Property[key] != null);
+
+    // The module's actions, as the asker's app has them; none when it has no such module.
+    private IEnumerable<global::app.goal.step.action.@this> Actions(global::app.actor.context.@this context)
+        => context.App.module.Named(Module) is { } catalog
+            ? catalog.ActionNames.Select(name => catalog[name]).OfType<global::app.goal.step.action.@this>()
+            : [];
 }

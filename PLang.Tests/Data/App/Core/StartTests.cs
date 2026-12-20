@@ -277,7 +277,7 @@ public class StartTests
         var set = await new global::app.type.item.variable.parser.@this("%!app.test.setting%", app.type.list).Whole!.Set(given, context);
 
         await set.IsFailure();
-        await Assert.That(set.Error!.Key).IsEqualTo("UnknownSetting");
+        await Assert.That(set.Error!.Key).IsEqualTo("SettingUnknown");
         await Assert.That((await context.Setting.Get<global::app.test.setting.@this>()).Format.ToString()).IsNotEqualTo("junit");
     }
 

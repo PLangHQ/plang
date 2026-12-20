@@ -122,9 +122,30 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
             : null;
 
     /// <summary>What a key that isn't one of this class's options names — an action's settings answer its
-    /// options (<c>%!llm.query.setting.cache%</c>); a class has nothing past its options.</summary>
+    /// options (<c>%!llm.query.setting.cache%</c>); a class has nothing past its options but what it takes beside
+    /// them (<see cref="IsOption"/>), so any other key is refused (<see cref="Unknown"/>).</summary>
     protected virtual System.Threading.Tasks.ValueTask<global::app.data.@this> Next(global::app.data.@this parent, string key)
-        => System.Threading.Tasks.ValueTask.FromResult(parent.Context.NotFound(key));
+        => System.Threading.Tasks.ValueTask.FromResult(IsOption(key, parent.Context)
+            ? parent.Context.NotFound(key)
+            : parent.Context.Error(Unknown(key, parent.Context)));
+
+    /// <summary>Whether <paramref name="key"/> is an option this setting takes beside its class's: none. A module's
+    /// settings take each one an action of the module takes.</summary>
+    internal virtual bool IsOption(string key, global::app.actor.context.@this context) => false;
+
+    /// <summary>The names of the options this setting takes: its class's. An action's settings take the action's; a
+    /// module's, its class's and any its actions take — in the asker's app.</summary>
+    internal virtual IEnumerable<string> Names(global::app.actor.context.@this context) => Options.Select(option => option.Name);
+
+    /// <summary>What a read or write of a key that is no option of this setting answers: <c>SettingUnknown</c>, naming
+    /// the options it takes (<see cref="Names"/>) as a <c>%!path%</c> writes them (<c>model</c>) — a misspelled option
+    /// is never a value of its own.</summary>
+    internal global::app.error.@this Unknown(string key, global::app.actor.context.@this context)
+    {
+        var names = Names(context).Select(name => char.ToLowerInvariant(name[0]) + name[1..]).Distinct().ToList();
+        return new($"setting '{Path}' has no option '{key}' — " + (names.Count == 0 ? "it takes none" : "its options: " + string.Join(", ", names)),
+            "SettingUnknown", 400);
+    }
 
     /// <summary>What a step's write, save or remove of this setting is denied with, when its class is an actor's own
     /// (<see cref="OwnAttribute"/>): only its owner's code writes its row — an access is given through `give access`, an
@@ -164,8 +185,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         object? value, global::app.actor.context.@this context)
     {
         if (Refusal is { } refused) return context.Error(refused);
-        if (Property(key) == null && Switch(key)?.SetMethod == null)
-            return context.Error(new global::app.error.@this($"setting '{Path}' has no option '{key}'", "UnknownSetting", 400));
+        if (Property(key) == null && Switch(key)?.SetMethod == null) return context.Error(Unknown(key, context));
         // onto a copy through the one convert walk (a choice from its text) — a value the option can't take is
         // refused before this run holds it
         var raw = value is global::app.data.@this given ? await given.Value() : value;
@@ -236,9 +256,8 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
             var prop = node.GetType().GetProperty(kvp.Key,
                 System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.IgnoreCase);
             if (prop?.SetMethod?.IsPublic != true)
-                return context.Error(new global::app.error.@this(
-                    $"Unknown setting '{kvp.Key}' on {(node is @this setting ? setting.Path : context.App.type.list[node.GetType()].Name)} — no public-settable property.",
-                    "UnknownSetting", 400));
+                return context.Error(node is @this setting ? setting.Unknown(kvp.Key, context) : new global::app.error.@this(
+                    $"setting '{context.App.type.list[node.GetType()].Name}' has no option '{kvp.Key}'", "SettingUnknown", 400));
 
             if (kvp.Value is IDictionary<string, object?> sub && IsComposite(prop.PropertyType))
             {

@@ -159,7 +159,7 @@ public class TestingClassTests
     }
 
     // Unknown config keys are rejected — the setting walk is strict (same as --app/--build/
-    // --callstack): a key with no public-settable property surfaces an UnknownSetting error.
+    // --callstack): a key with no public-settable property surfaces a SettingUnknown error.
     [Test]
     public async Task Configure_FromJson_UnknownKey_Rejected()
     {
