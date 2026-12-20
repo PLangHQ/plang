@@ -435,11 +435,11 @@ public class SignedSnapshotTests
         await Assert.That(taken.Signature).IsNotNull();
     }
 
-    // A Data signed for plang's own store, read from a .plang file, is never judged at rest: its type states no view of
-    // its own, so it is re-hashed in Out, and its Out bytes are not the Store bytes it was signed over (a sensitive leaf
-    // the store keeps and Out masks): refused.
+    // A value signed in the store's view, written to a .plang file and read back, is checked in the view it is read in
+    // (Out: its type names none). Its signature covers its Store bytes; where its Out bytes differ (a sensitive leaf the
+    // store keeps and Out masks) the hash doesn't match: refused.
     [Test]
-    public async Task AStoreSignedData_FromAFile_IsNeverAtRest()
+    public async Task AValueSignedInStore_ReadInOut_IsRefused_WhereItsOutBytesDiffer()
     {
         await using var app = App();
         var context = app.actor.list.User.Context;
@@ -451,6 +451,21 @@ public class SignedSnapshotTests
 
         await read.IsFailure();
         await Assert.That(read.Error!.Key).IsEqualTo("DataHashMismatch");
+    }
+
+    // ... and where its bytes are the same in both views (a plain value: no name is hashed), it is accepted
+    [Test]
+    public async Task AValueSignedInStore_ReadInOut_IsAccepted_WhereItsBytesAreTheSame()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        var file = await Plang(await Signed(context, store: true), context);
+
+        var read = await Read(file, context);
+
+        await read.IsSuccess();
+        await Assert.That(read.Signature).IsNotNull();
+        await Assert.That((await read.Value())?.ToString()).IsEqualTo("hello");
     }
 
     [Test]

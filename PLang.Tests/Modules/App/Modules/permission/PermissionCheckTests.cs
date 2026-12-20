@@ -121,8 +121,8 @@ public class PermissionCheckTests
 
         var (provider, _) = app.Code.Get<global::app.module.permission.code.IPermission>();
         var kept = await provider!.Keep(signed.As<Path>(), app.actor.list.System.Context);
-        // the permission type's own refusal, answered whole
-        await Assert.That(kept.Error?.Key).IsEqualTo("CreateItemDeclined");
+        // none is no permission: the keeper says so; one of another type is the permission type's own refusal, answered whole
+        await Assert.That(kept.Error?.Key).IsEqualTo(form == "absent" ? "PermissionInvalid" : "CreateItemDeclined");
 
         await (await app.store.Set(Default.Exact, Key(app, place, Verb.read), signed)).IsSuccess();
         await Assert.That((await Checked(app, place, Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");

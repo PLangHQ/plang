@@ -106,4 +106,57 @@ public class OwnRowSignatureTests
         await read.IsFailure();
         await Assert.That(read.Error!.Key).IsEqualTo("SettingSignatureInvalid");
     }
+
+    private const string Llm = "app.module.llm.setting";
+
+    // a row put below plang at another setting's key: the row at `from` copied over (or into) the one at `to`
+    private void Moved(string from, string to)
+    {
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Store}"))
+        {
+            connection.Open();
+            var copy = connection.CreateCommand();
+            copy.CommandText = "INSERT INTO \"setting.system\" (key, data) SELECT @to, data FROM \"setting.system\" WHERE key = @from "
+                + "ON CONFLICT(key) DO UPDATE SET data = excluded.data";
+            copy.Parameters.AddWithValue("@from", from);
+            copy.Parameters.AddWithValue("@to", to);
+            if (copy.ExecuteNonQuery() != 1) throw new System.Exception($"no row at {from}");
+        }
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+    }
+
+    // the app's identity and an llm setting, each saved by its owner's door, in a first run
+    private async Task MadeWithLlm()
+    {
+        await using var first = global::PLang.Tests.Root.App(root);
+        await first.Identity();
+        var settings = first.actor.list.System.Setting;
+        await (await settings.Save(settings.Default(Llm)!)).IsSuccess();
+    }
+
+    private static async Task IsUnreadable(global::app.data.@this read, string address)
+    {
+        await read.IsFailure();
+        await Assert.That(read.Error!.Key).IsEqualTo("SettingsUnreadable");
+        await Assert.That(read.Error.Message).Contains(address);
+        await Assert.That(read.Error.list.Single().Key).IsEqualTo("TypeMismatch");
+    }
+
+    // a reader never answers another type: the identity's signed row at the llm setting's key is no llm setting
+    [Test] public async Task TheIdentityRow_AtTheLlmKey_IsUnreadableThere()
+    {
+        await MadeWithLlm();
+        Moved(Address, Llm);
+        await using var next = global::PLang.Tests.Root.App(root);
+        await IsUnreadable(await next.actor.list.System.Setting.Get(Llm), Llm);
+    }
+
+    // and the llm setting's row at the identity's key is no identity setting: refused before its signature is asked
+    [Test] public async Task TheLlmRow_AtTheIdentityKey_IsUnreadableThere()
+    {
+        await MadeWithLlm();
+        Moved(Llm, Address);
+        await using var next = global::PLang.Tests.Root.App(root);
+        await IsUnreadable(await next.actor.list.System.Setting.Get(Address), Address);
+    }
 }

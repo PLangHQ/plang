@@ -316,12 +316,15 @@ public sealed class @this : IDisposable
             // kept WITH why, never silently skipped: held as an error naming it and how to fix it (delete it and set it
             // again), its read's own error whole as the cause. It is said on the debug channel now, and a read of that
             // setting answers it (loud), not a silent default. One that read to nothing (a null value) is simply absent.
-            if (!setting.Success)
+            // A row whose setting is not the class its address names (a row moved from another setting's place) is read
+            // as no setting of this address: a reader never answers another type
+            var error = setting.Success ? Mismatch(address, value) : setting.Error;
+            if (!setting.Success || error != null)
             {
-                await (_context.App.debug?.Write($"settings: '{address}' could not be read — {setting.Error?.Message}", _context) ?? Task.CompletedTask);
+                await (_context.App.debug?.Write($"settings: '{address}' could not be read — {error?.Message}", _context) ?? Task.CompletedTask);
                 items[address] = _context.Error(new global::app.error.@this(
                     $"setting '{address}' could not be read — delete it and set it again", "SettingsUnreadable", 400)
-                    { list = setting.Error is { } why ? [why] : [] });
+                    { list = error is { } why ? [why] : [] });
             }
             // An actor's own setting is its owner's code's, saved signed: one without its signature was written below
             // plang, and is refused — held with why, so a read of that setting is loud, never a grant nobody asked for
@@ -350,6 +353,14 @@ public sealed class @this : IDisposable
         Move();
         return items;
     }
+
+    // Why a row read at address is not that address's setting: it holds a setting of another class. Null when it is
+    // its own (or holds no setting: an address no class keeps holds what it was given)
+    private global::app.error.@this? Mismatch(string address, global::app.type.item.@this? value)
+        => value is global::app.type.item.setting.@this setting && Class(address) is { } @class && setting.GetType() != @class
+            ? new global::app.error.@this($"it holds the '{setting.Path}' setting, not the '{address}' setting its place names",
+                "TypeMismatch", 400)
+            : null;
 
     // The saved setting's signature verified by the signer itself, in the store's view — never through a started action,
     // which would ask its own settings from inside this read

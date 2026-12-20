@@ -569,9 +569,13 @@ public partial class @this
         // deep-renders, and the resolved value's own type then converts to T.
         if (T.IsName && Peek() is T name)
             return T.Create(name, null, this);
+        // a Data that holds plang's null (set, holding nothing) is no T: nothing is made from it, nothing declined —
+        // whoever needs a value says so (Use: ValueRequired). An unset one, or one that reads to null, is asked as before
+        var held = IsInitialized && Peek().IsNull;
         var value = await Value();
         // a read that failed has said why — nothing is made from it
         if (!Success) return null;
+        if (held && value.IsNull && value is not T) return null;
         // a type selected by key answers the one the value names (a goal by its name), as this Data's asker sees it;
         // one it names but can't hand (a goal not built) says why; a key naming none goes on to the type's birth
         if (T.IsSelected && value is not T && Context != null && await T.Select(value, Context) is { IsInitialized: true } chosen)
@@ -830,9 +834,6 @@ public class @this<T> : @this
     /// already failed is not asked again (a second ask would replace its first error).</summary>
     public async System.Threading.Tasks.Task<@this> Use(System.Func<T, System.Threading.Tasks.Task<@this>> then)
     {
-        // a slot holding plang's null resolved to nothing: there is no T to make from it
-        if (Success && !Exits && IsInitialized && Peek() is { IsNull: true })
-            return Context.Error(new global::app.error.@this($"'{Name}' has no value", "ValueRequired", 400));
         var value = Success ? await Value() : default;
         if (!Success || Exits) return this;
         if (value is null)
