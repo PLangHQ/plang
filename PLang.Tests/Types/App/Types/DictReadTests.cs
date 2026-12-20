@@ -15,7 +15,7 @@ public class DictReadTests : System.IAsyncDisposable
     [Test] public async Task ADictLoweredToCSharp_IsADictOfItsOwn()
     {
         var dict = Dict();
-        dict.Set("name", "Ada");
+        dict = dict.Set("name", "Ada");
 
         var lowered = dict.Clr<Dictionary<string, object?>>()!;
         lowered["age"] = 36L;
@@ -27,8 +27,8 @@ public class DictReadTests : System.IAsyncDisposable
     [Test] public async Task ADictLoweredToObject_IsADictOfItsOwn_WhateverItHolds()
     {
         var dict = Dict();
-        dict.Set("name", "Ada");
-        dict.Set(new global::app.data.@this("age", 36L, context: Context));
+        dict = dict.Set("name", "Ada");
+        dict = dict.Set(new global::app.data.@this("age", 36L, context: Context));
 
         var lowered = dict.Clr<object>() as Dictionary<string, object?>;
 
@@ -41,7 +41,7 @@ public class DictReadTests : System.IAsyncDisposable
     {
         var dict = Dict();
         var given = new global::app.data.@this("x", "v", context: Context);
-        dict.Set("a", given);
+        dict = dict.Set("a", given);
 
         var read = dict.Get("a", Context)!;
 

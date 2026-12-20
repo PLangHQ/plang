@@ -18,10 +18,10 @@ public class ContainerCloneTests : System.IAsyncDisposable
     public async Task ADictsClone_HoldsItsDataInTheirContext_AndIsACopy()
     {
         var nested = Dict();
-        nested.Set(new global::app.data.@this("deep", "before", context: Context));
+        nested = nested.Set(new global::app.data.@this("deep", "before", context: Context));
         var dict = Dict();
-        dict.Set(new global::app.data.@this("inner", "x", context: Context));
-        dict.Set(new global::app.data.@this("nested", nested, context: Context));
+        dict = dict.Set(new global::app.data.@this("inner", "x", context: Context));
+        dict = dict.Set(new global::app.data.@this("nested", nested, context: Context));
 
         var clone = (global::app.type.item.dict.@this)dict.Clone();
 
@@ -36,7 +36,7 @@ public class ContainerCloneTests : System.IAsyncDisposable
     public async Task AListsClone_HoldsItsDataInTheirContext_AndIsACopy()
     {
         var nested = Dict();
-        nested.Set(new global::app.data.@this("deep", "before", context: Context));
+        nested = nested.Set(new global::app.data.@this("deep", "before", context: Context));
         var list = new global::app.type.item.list.@this(new global::app.data.@this[]
         {
             new("", "x", context: Context),
@@ -56,7 +56,7 @@ public class ContainerCloneTests : System.IAsyncDisposable
     public async Task ASnapshotInsideAList_ClonesInItsContext()
     {
         var written = new global::app.type.item.dict.@this(app.type.list[typeof(global::app.type.item.dict.@this)]);
-        written.Set(new global::app.data.@this("id", "c1", context: Context));
+        written = written.Set(new global::app.data.@this("id", "c1", context: Context));
         var snapshot = new global::app.snapshot.@this(written, Context);
         var list = new global::app.type.item.list.@this(new global::app.type.item.@this[] { snapshot },
             app.type.list[typeof(global::app.type.item.list.@this)]);

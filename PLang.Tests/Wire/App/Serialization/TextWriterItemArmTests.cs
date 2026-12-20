@@ -35,7 +35,7 @@ public class TextWriterItemArmTests : System.IAsyncDisposable
     public async Task TopLevelDictItem_RendersJson()
     {
         var d = C.Dict();
-        d.Set("a", 1);
+        d = d.Set("a", 1);
         await Assert.That(await Render(d)).IsEqualTo("{\"a\":1}");
     }
 }

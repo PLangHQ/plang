@@ -87,7 +87,7 @@ public static class TemplateStamp
                 if (!any) return null;
                 var stampedDict = new global::app.type.item.dict.@this(context.App.type.list[
                     new global::app.type.@this("dict", null, false, new global::app.type.item.template.kind.plang.@this()), context]);
-                foreach (var entry in entries) stampedDict.Set(entry);
+                foreach (var entry in entries) stampedDict = stampedDict.Set(entry);
                 return stampedDict;
             }
 
@@ -129,7 +129,7 @@ public static class TemplateStamp
             {
                 var dict = new global::app.type.item.dict.@this(new global::app.type.@this("dict", typeof(global::app.type.item.dict.@this), null, false, new global::app.type.item.template.kind.plang.@this()));
                 foreach (var kv in d)
-                    dict.Set(new global::app.data.@this(kv.Key, Build(kv.Value, context), context: context));
+                    dict = dict.Set(new global::app.data.@this(kv.Key, Build(kv.Value, context), context: context));
                 return dict;
             }
 

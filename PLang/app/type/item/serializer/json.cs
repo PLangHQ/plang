@@ -172,16 +172,16 @@ public partial class json
         // on read (dict.@this.Value → Resolve); a runtime-ingest read (ctx null) stays literal.
         var d = new dict.@this(_context.App.type.list[typeof(dict.@this)].Kinded(null, ctx?.Template));
         foreach (var prop in element.EnumerateObject())
-            d.Set(prop.Name, Slot(prop.Value, ctx, depth + 1));
+            d = d.Set(prop.Name, Slot(prop.Value, ctx, depth + 1));
         return d;
     }
 
     private list.@this ArrayLeaf(System.Text.Json.JsonElement element, global::app.type.reader.ReadContext? ctx, int depth)
     {
-        var l = new list.@this(_context.App.type.list[typeof(list.@this)].Kinded(null, ctx?.Template));
+        var rows = new List<object?>(element.GetArrayLength());
         foreach (var item in element.EnumerateArray())
-            l.AddRaw(Slot(item, ctx, depth + 1));
-        return l;
+            rows.Add(Slot(item, ctx, depth + 1));
+        return new list.@this(rows, _context.App.type.list[typeof(list.@this)].Kinded(null, ctx?.Template));
     }
 
     // One container slot from a json token — raw scalar, native sub-container

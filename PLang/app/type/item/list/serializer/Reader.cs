@@ -20,7 +20,8 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         var parser = ctx.Context.Json;
         // An authored list (ctx carries "plang") is born a template and re-resolves its `%ref%` string
         // leaves on read — list.@this.Value → Resolve. A runtime-ingest read (ctx.Template null) stays literal.
-        var list = new global::app.type.item.list.@this(ctx.Context.App.type.list[typeof(global::app.type.item.list.@this)].Kinded(null, ctx.Template));
+        var type = ctx.Context.App.type.list[typeof(global::app.type.item.list.@this)].Kinded(null, ctx.Template);
+        var rows = new System.Collections.Generic.List<object?>();
         // The element type rides as this list's kind (list<action> = {list, kind:action}). A bare element
         // reads ITSELF through the element type's reader — its own (a .pr's action → its params), else as
         // a record its Create makes (a list of messages holds messages). An element the list wrote as its
@@ -33,19 +34,19 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         // a list given one value (a prompt written as text for a list of messages) holds that one element
         if (reader.Peek() != global::app.type.format.TokenKind.Array)
         {
-            list.AddRaw(elementReader is null ? parser.Entry(ref reader, ctx) : elementReader.Read(ref reader, null, ctx));
-            return list;
+            rows.Add(elementReader is null ? parser.Entry(ref reader, ctx) : elementReader.Read(ref reader, null, ctx));
+            return new global::app.type.item.list.@this(rows, type);
         }
         reader.BeginArray();
         while (reader.NextElement())
         {
-            if (elementReader is null) list.AddRaw(parser.Entry(ref reader, ctx));
+            if (elementReader is null) rows.Add(parser.Entry(ref reader, ctx));
             // a typed entry is an object; any other token is a bare element
-            else if (reader.Peek() != global::app.type.format.TokenKind.Object) list.AddRaw(elementReader.Read(ref reader, null, ctx));
-            else list.AddRaw(Element(reader.RawValue(), elementReader, parser, ctx));
+            else if (reader.Peek() != global::app.type.format.TokenKind.Object) rows.Add(elementReader.Read(ref reader, null, ctx));
+            else rows.Add(Element(reader.RawValue(), elementReader, parser, ctx));
         }
         reader.EndArray();
-        return list;
+        return new global::app.type.item.list.@this(rows, type);
     }
 
     // An object element: the Data row the list wrote, else a bare element its type reads over its bytes.

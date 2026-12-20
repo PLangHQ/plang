@@ -64,7 +64,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     {
         Name = "";
         _app = app;
-        _modules = new global::app.type.item.list.@this<@this>(app.type.list[typeof(global::app.type.item.list.@this<@this>)]);
+        _modules = new layer.@this(this, app.type.list[typeof(global::app.type.item.list.@this<@this>)]);
         _registering = new object();
         property = new(app.type.list[typeof(global::app.type.item.property.list.@this)]);
         Discover(typeof(@this).Assembly);

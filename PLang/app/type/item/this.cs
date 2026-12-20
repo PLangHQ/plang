@@ -624,22 +624,19 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// refuses — answering on <paramref name="data"/> itself. A value refuses nothing: the birth goes on.</summary>
     public virtual bool Refuses(global::app.type.@this asked, global::app.data.@this data) => false;
 
-    /// <summary>This value, given by <paramref name="carrier"/>, goes into <paramref name="into"/> at
+    /// <summary><paramref name="into"/> with this value, given by <paramref name="carrier"/>, at
     /// <paramref name="at"/> (a position in it, else the end) — as one element, a copy of the carrier pointing at the
     /// value's current instance and keeping what the value can't hold (its signature, its properties, the members kept
     /// beside it). A list goes in as its elements instead.</summary>
-    internal virtual void Enroll(global::app.type.item.list.@this into, global::app.data.@this carrier,
+    internal virtual global::app.type.item.list.@this Enroll(global::app.type.item.list.@this into, global::app.data.@this carrier,
         global::app.type.item.number.@this at, global::app.actor.context.@this context)
         => into.Place(carrier.Copy(context), at);
 
-    /// <summary>This value, given by <paramref name="carrier"/>, spread into <paramref name="into"/> — itself, as
+    /// <summary><paramref name="into"/> with this value, given by <paramref name="carrier"/>, spread in — itself, as
     /// one element. A list spreads its elements, however deep.</summary>
-    internal virtual System.Threading.Tasks.ValueTask Spread(global::app.type.item.list.@this into,
+    internal virtual System.Threading.Tasks.ValueTask<global::app.type.item.list.@this> Spread(global::app.type.item.list.@this into,
         global::app.data.@this carrier, global::app.actor.context.@this context)
-    {
-        into.Add(carrier);
-        return System.Threading.Tasks.ValueTask.CompletedTask;
-    }
+        => new(into.Add(carrier));
 
     /// <summary>
     /// Synchronous truthiness — each type's own answer, and emptiness is its negation (<c>isempty</c> is

@@ -262,14 +262,14 @@ public class GoalsTests : System.IAsyncDisposable
             var context = engine.actor.list.User.Context;
 
             var appOnly = context.Dict();
-            appOnly.Set("os", false);
+            appOnly = appOnly.Set("os", false);
             var every = await engine.goal.list.All(context, appOnly);
             await Assert.That(((global::app.type.item.list.@this<Goal>)every).Items().Select(g => g.Name).ToList())
                 .IsEquivalentTo(new[] { "Start" });
 
             var both = context.Dict();
-            both.Set("os", false);
-            both.Set("visibility", new global::app.type.item.list.@this(new global::app.type.item.@this[]
+            both = both.Set("os", false);
+            both = both.Set("visibility", new global::app.type.item.list.@this(new global::app.type.item.@this[]
                 { context.Text("public"), context.Text("private") }, engine.type.list["list"]));
             var all = await engine.goal.list.All(context, both);
             await Assert.That(((global::app.type.item.list.@this<Goal>)all).Items().Select(g => g.Name).ToList())

@@ -391,14 +391,12 @@ public partial class @this
             var names = (_context.call.Current?.Names ?? []).Concat(_variables.Keys).Concat(_system.Name)
                 .Where(n => !IsSystem(n))
                 .Distinct(StringComparer.OrdinalIgnoreCase);
-            var variables = new global::app.type.item.list.@this<global::app.type.item.variable.@this>(
+            // a name the parser doesn't read back whole (stored by C#, not written in plang) isn't
+            // one a program can name
+            var variables = names.Select(name => new parser.@this(name, _context.App.type.list).Whole)
+                .OfType<global::app.type.item.@this>();
+            return new global::app.type.item.list.@this<global::app.type.item.variable.@this>(variables,
                 _context.App.type.list[typeof(global::app.type.item.list.@this<global::app.type.item.variable.@this>)]);
-            foreach (var name in names)
-                // a name the parser doesn't read back whole (stored by C#, not written in plang) isn't
-                // one a program can name
-                if (new parser.@this(name, _context.App.type.list).Whole is { } variable)
-                    variables.Add(variable);
-            return variables;
         }
     }
 
@@ -432,7 +430,7 @@ public partial class @this
         foreach (var kvp in _variables)
         {
             if (IsSystem(kvp.Key)) continue;
-            vars.Set(kvp.Key, kvp.Value);
+            vars = vars.Set(kvp.Key, kvp.Value);
         }
         return vars;
     }

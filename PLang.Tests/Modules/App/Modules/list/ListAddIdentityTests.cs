@@ -35,8 +35,8 @@ public class ListAddIdentityTests
     {
         var (context, vars) = Ctx();
         var existing = new global::app.type.item.list.@this(_app.type.list["list"]);
-        existing.Add(new Data("", "a", context: context));
-        existing.Add(new Data("", "b", context: context));
+        existing = existing.Add(new Data("", "a", context: context));
+        existing = existing.Add(new Data("", "b", context: context));
         await vars.Set("products", existing);
 
         var action = new Add(context) { ListName = new app.type.item.variable.@this("products", context.App.type.list),
@@ -61,8 +61,8 @@ public class ListAddIdentityTests
     {
         var (context, vars) = Ctx();
         var live = new global::app.type.item.list.@this(_app.type.list["list"]);
-        live.Add(new Data("", 1, context: context));
-        live.Add(new Data("", 2, context: context));
+        live = live.Add(new Data("", 1, context: context));
+        live = live.Add(new Data("", 2, context: context));
         await vars.Set("products", live);
 
         var action = new Add(context) { ListName = new app.type.item.variable.@this("products", context.App.type.list),
@@ -109,12 +109,12 @@ public class ListAddIdentityTests
     {
         var (context, vars) = Ctx();
         var orphan = new global::app.type.item.list.@this(_app.type.list["list"]);
-        orphan.Add(new Data("", "x", context: context));
+        orphan = orphan.Add(new Data("", "x", context: context));
         await vars.Set("products", orphan);
 
         // Replace under the same name — variable.set's Variables.Set replaces the binding.
         var fresh = new global::app.type.item.list.@this(_app.type.list["list"]);
-        fresh.Add(new Data("", "y", context: context));
+        fresh = fresh.Add(new Data("", "y", context: context));
         await vars.Set("products", fresh);
 
         var action = new Add(context) { ListName = new app.type.item.variable.@this("products", context.App.type.list),

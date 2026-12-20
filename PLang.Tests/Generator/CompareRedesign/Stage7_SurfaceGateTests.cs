@@ -126,8 +126,8 @@ public class Stage7_SurfaceGateTests
         await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         var d = ctx.Dict();
-        d.Set(new Data("name", "a", context: ctx));
-        d.Set(new Data("age", 30L, context: ctx));
+        d = d.Set(new Data("name", "a", context: ctx));
+        d = d.Set(new Data("age", 30L, context: ctx));
         object keys = d.Key(ctx).list(ctx);
         await Assert.That(keys).IsTypeOf<global::app.type.item.list.@this<global::app.type.item.text.@this>>();
         var names = ((global::app.type.item.list.@this<global::app.type.item.text.@this>)keys)
@@ -141,8 +141,8 @@ public class Stage7_SurfaceGateTests
         await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         var l = new global::app.type.item.list.@this(app.type.list["list"]);
-        l.Add(new Data("", 1, context: ctx));
-        l.Add(new Data("", 2, context: ctx));
+        l = l.Add(new Data("", 1, context: ctx));
+        l = l.Add(new Data("", 2, context: ctx));
         object count = l.Count;
         await Assert.That(count).IsTypeOf<global::app.type.item.number.@this>();
         await Assert.That(count.ToString()).IsEqualTo("2");

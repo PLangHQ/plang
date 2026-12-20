@@ -31,36 +31,20 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     // Store raw, type on read. A slot holds EITHER a raw CLR value (a scalar
     // literal off the wire, or a native sub-container) OR a Data (dropped in by
     // `add`/`set` carrying its own type/signature). A row is made a FRESH Data on
-    // read — never written back, so the rows stay as they came (enumeration-safe).
-    private readonly List<object?> _items;
+    // read — never written back. The rows never change: a change makes new rows, which a value holds as a new list and
+    // a program's structure swaps in as its own (Change), so a reader walks the rows it took, whoever changes them.
+    private System.Collections.Immutable.ImmutableList<object?> _items;
 
-    // The rows' one guard, private to the list: every mutation holds it and drops the rows' snapshot,
-    // so an enumeration never sees the list mid-change, whoever else is adding. A chunk's list guards
-    // its own rows.
-    private readonly object _gate = new();
+    // What is made from one set of rows (their chunk lists, their index), kept with the rows it was made from: a
+    // change makes new rows, so what was made from the old is never read for the new.
+    private sealed record Made<T>(System.Collections.Immutable.ImmutableList<object?> Of, T Value);
 
-    // The rows as they were at the last change — copied once, the first time a reader needs them after
-    // a change, and shared by every read until the next one: a read takes no lock and copies nothing.
-    private object?[]? _rows;
+    // The chunk rows' lists — as the one list type its subclass admits as a chunk (a TList[]).
+    private Made<System.Array>? _chunks;
 
-    // The rows as they are now, for a reader to walk.
-    private object?[] Now
-    {
-        get
-        {
-            if (System.Threading.Volatile.Read(ref _rows) is { } rows) return rows;
-            lock (_gate) return _rows ??= _items.ToArray();
-        }
-    }
-
-    // The chunk rows' lists as they were at the last change, made from the rows' snapshot and dropped with it — as the
-    // one list type its subclass admits as a chunk (a TList[]).
-    private System.Array? _chunks;
-
-    // The rows by the key a subclass names for a row (goal.list: a goal by its .pr): made at the first look after an edit,
-    // kept by an append, dropped by any other edit — so no edit, whichever door it came in by, leaves it behind the rows.
-    // A list that names no key keeps none.
-    private System.Collections.Concurrent.ConcurrentDictionary<object, object?>? _index;
+    // The rows by the key a subclass names for a row (goal.list: a goal by its .pr): made at the first look at a set of
+    // rows, carried on by an append. A list that names no key keeps none.
+    private Made<System.Collections.Immutable.ImmutableDictionary<object, object?>>? _index;
 
     /// <summary>The key a row is found by in <see cref="Row"/>; none (null) for a list that keeps no index, the last
     /// row with a key answering for it. A key is a fact of its row while the list holds it.</summary>
@@ -69,22 +53,19 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// <summary>The row <paramref name="key"/> names, found in one look; null when no row has it.</summary>
     private protected object? Row(object key) => Keyed.GetValueOrDefault(key);
 
-    // The rows by their keys, made at the first look after an edit.
-    private System.Collections.Concurrent.ConcurrentDictionary<object, object?> Keyed
+    // The rows by their keys, made at the first look at the rows the list holds.
+    private System.Collections.Immutable.ImmutableDictionary<object, object?> Keyed
     {
         get
         {
-            var index = System.Threading.Volatile.Read(ref _index);
-            if (index != null) return index;
-            lock (_gate)
-            {
-                if (_index != null) return _index;
-                index = new();
-                foreach (var row in Now)
-                    if (Key(row) is { } key) index[key] = row;
-                System.Threading.Volatile.Write(ref _index, index);
-                return index;
-            }
+            var rows = _items;
+            if (System.Threading.Volatile.Read(ref _index) is { } index && ReferenceEquals(index.Of, rows)) return index.Value;
+            var keyed = System.Collections.Immutable.ImmutableDictionary.CreateBuilder<object, object?>();
+            foreach (var row in rows)
+                if (Key(row) is { } key) keyed[key] = row;
+            var made = keyed.ToImmutable();
+            System.Threading.Volatile.Write(ref _index, new(rows, made));
+            return made;
         }
     }
 
@@ -93,20 +74,18 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// other list was appended to.</summary>
     private protected TList[] Chunks<TList>() where TList : @this
     {
-        if (System.Threading.Volatile.Read(ref _chunks) is TList[] chunks) return chunks;
-        lock (_gate)
-        {
-            if (_chunks is not TList[] lists)
-                _chunks = lists = System.Array.ConvertAll(System.Array.FindAll(Now, row => row is Chunk), row => (TList)((Chunk)row!).List);
-            return lists;
-        }
+        var rows = _items;
+        if (System.Threading.Volatile.Read(ref _chunks) is { Value: TList[] chunks } made && ReferenceEquals(made.Of, rows)) return chunks;
+        var lists = rows.OfType<Chunk>().Select(chunk => (TList)chunk.List).ToArray();
+        System.Threading.Volatile.Write(ref _chunks, new(rows, lists));
+        return lists;
     }
 
     // A list stores no context: an element is handed out with the context of whoever asks for it
     // (Items, At). A stored Data keeps its own. Every list holds the app's type its maker hands it:
     // its element kind and its template ride on that type.
-    public @this(global::app.type.@this type) : this(new List<object?>(), type) { }
-    public @this(IEnumerable<Data> items, global::app.type.@this type) : this(new List<object?>(items), type) { }
+    public @this(global::app.type.@this type) : this(System.Collections.Immutable.ImmutableList<object?>.Empty, type) { }
+    public @this(IEnumerable<Data> items, global::app.type.@this type) : this(System.Collections.Immutable.ImmutableList.CreateRange<object?>(items), type) { }
 
     /// <summary>THE PURE CORE — a container coerces INTO nothing (highest rank), so the core only
     /// passes a <c>list</c> through; any other value declines (<c>null</c>). Real construction
@@ -145,42 +124,70 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// JSON round-trip). The list owns how a sequence of values becomes its rows; callers just
     /// hand over the values.</summary>
     public @this(IEnumerable<global::app.type.item.@this> values, global::app.type.@this type)
-        : this(new List<object?>(values), type) { }
+        : this(System.Collections.Immutable.ImmutableList.CreateRange<object?>(values), type) { }
 
-    /// <summary>Aliases a foreign CLR list as this list's backing — O(1), no walk,
-    /// no copy. The handoff contract: the source becomes the backing, its slots raw CLR
-    /// values or plang values, each made an element when it is read. A read writes nothing
-    /// back, so the source stays as it was handed over until the list itself is written.
-    /// The program nodes (action.list / step.list) are born here too.</summary>
-    protected internal @this(List<object?> backing, global::app.type.@this type) : base(type) => _items = backing;
+    /// <summary>A list over <paramref name="backing"/>'s slots, in order — raw CLR values or plang values, each made an
+    /// element when it is read. The list takes the slots as they are when handed over; a later change to the source is
+    /// not the list's. The program nodes (action.list / step.list) are born here too.</summary>
+    protected internal @this(List<object?> backing, global::app.type.@this type)
+        : this(System.Collections.Immutable.ImmutableList.CreateRange(backing), type) { }
+
+    // A list over rows already made, `chunked` of them chunks.
+    private protected @this(System.Collections.Immutable.ImmutableList<object?> rows, global::app.type.@this type, int chunked = 0) : base(type)
+    {
+        _items = rows;
+        _chunked = chunked;
+    }
+
+    // How many of the rows are chunks — a fact of the rows from the list's birth, each change answering its own, so the
+    // element count of a list holding none is its row count, never a walk.
+    private int _chunked;
 
     /// <summary>A list born without a type — the type list alone, the maker of types, which answers its own type
     /// from itself (one of item's two bootstraps).</summary>
-    private protected @this(List<object?> backing) => _items = backing;
+    private protected @this(List<object?> backing) => _items = System.Collections.Immutable.ImmutableList.CreateRange(backing);
 
     /// <summary>A list no other holder's change reaches: its rows copied, in order (a nested container or a joined
     /// list copied, every other value shared), as a list of its own kind (<see cref="Holding"/>).</summary>
     public override global::app.type.item.@this Copy()
-    {
-        List<object?> rows;
-        lock (_gate) rows = _items.Select(slot => slot is Chunk chunk ? new Chunk((@this)chunk.List.Copy()) : Copied(slot)).ToList();
-        return Holding(rows);
-    }
+        => Holding(System.Collections.Immutable.ImmutableList.CreateRange(
+            _items.Select(slot => slot is Chunk chunk ? new Chunk((@this)chunk.List.Copy()) : Copied(slot))), _chunked);
 
     /// <summary>A clone of each row, each through its own Clone: a Data stays in its own context, never a copy of it (the
     /// base's structural copy would copy the context, and with it the app), as a list of its own kind.</summary>
     protected internal override global::app.type.item.@this Clone()
-    {
-        List<object?> rows;
-        lock (_gate) rows = _items.Select(slot => slot is Chunk chunk ? new Chunk((@this)chunk.List.Clone()) : Cloned(slot)).ToList();
-        return Holding(rows);
-    }
+        => Holding(System.Collections.Immutable.ImmutableList.CreateRange(
+            _items.Select(slot => slot is Chunk chunk ? new Chunk((@this)chunk.List.Clone()) : Cloned(slot))), _chunked);
 
-    /// <summary>A list of this one's kind holding <paramref name="rows"/> — a plain list keeps its element kind; a typed
-    /// list (<c>list&lt;T&gt;</c>) answers its own. A list that is a program's node (its steps, its actions) is itself:
-    /// a program is shared, never copied.</summary>
-    private protected virtual @this Holding(List<object?> rows)
-        => GetType() == typeof(@this) ? new @this(rows, Type) : this;
+    /// <summary>A list of this one's kind holding <paramref name="rows"/>, <paramref name="chunked"/> of them chunks — a
+    /// plain list keeps its element kind; a typed list (<c>list&lt;T&gt;</c>) answers its own. A list that is a program's
+    /// structure (its steps, its actions, an app's goals) is itself: a program is shared, never copied, and a change to it
+    /// is made in it (Change).</summary>
+    private protected virtual @this Holding(System.Collections.Immutable.ImmutableList<object?> rows, int chunked)
+        => GetType() == typeof(@this) ? new @this(rows, Type, chunked) : this;
+
+    // The one change door: the edit makes new rows from the rows held, and says how many chunk rows it added (less how
+    // many it laid out). A value answers a new list of its own kind holding them (Holding), this one untouched; a
+    // program's structure (Holding answers itself) swaps them in as its own, again from the rows it then holds if another
+    // change landed first. An appended row joins the index the rows carry, so an add to a keyed structure costs the same
+    // however many rows it holds.
+    private @this Change(System.Func<System.Collections.Immutable.ImmutableList<object?>, (System.Collections.Immutable.ImmutableList<object?> Rows, int Chunks)> edit,
+        object? appended = null)
+    {
+        while (true)
+        {
+            var rows = _items;
+            var (next, chunks) = edit(rows);
+            var held = Holding(next, _chunked + chunks);
+            if (!ReferenceEquals(held, this)) return held;
+            if (!ReferenceEquals(System.Threading.Interlocked.CompareExchange(ref _items, next, rows), rows)) continue;
+            if (chunks != 0) System.Threading.Interlocked.Add(ref _chunked, chunks);
+            if (appended != null && Key(appended) is { } key && System.Threading.Volatile.Read(ref _index) is { } index
+                && ReferenceEquals(index.Of, rows))
+                System.Threading.Interlocked.CompareExchange(ref _index, new(next, index.Value.SetItem(key, appended)), index);
+            return this;
+        }
+    }
 
     /// <summary>Adopt another list's rows into a fresh instance of THIS (sub)type — the value→slot
     /// materialization when a typed node slot (<c>list&lt;action&gt;</c>) is set from a value the
@@ -189,7 +196,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// Context-free (a program node adopts nothing run-scoped). Its maker hands it the type, carrying the
     /// source's template: a program list of `%x%` rows re-tagged into a typed slot (list&lt;LlmMessage&gt;) still
     /// renders them.</summary>
-    protected @this(@this source, global::app.type.@this type) : this(new List<object?>(source.Now), type) { }
+    protected @this(@this source, global::app.type.@this type) : this(source._items, type, source._chunked) { }
 
     /// <summary>The element a slot is, handed out with the asker's context: a stored Data as it is (its own context); any
     /// other slot made its element type's value at this read — a plain list's the value the raw is, a typed list's
@@ -199,59 +206,24 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         => slot is Data d ? d
            : new Data("", global::app.type.item.@this.Create(slot, context), context: context);
 
-    /// <summary>Appends a raw value (store raw, type on read) — the wire reader /
+    /// <summary>A raw value (store raw, type on read) at the end — the wire reader /
     /// literal-parse seam. A scalar rides verbatim; a native container holds its
     /// own raw slots; a Data carries its own type.</summary>
     internal @this AddRaw(object? raw)
     {
         Admit(raw);
-        Append(raw);
-        return this;
-    }
-
-    // The one mutation door: the edit runs under the list's lock, and the rows' snapshot is dropped with it —
-    // so no write can leave a reader walking stale rows. The edit's state rides in, so the edits capture nothing.
-    private void Change<TState>(TState state, System.Action<@this, TState> edit)
-        => Change((state, edit), static (list, s) => { s.edit(list, s.state); return true; });
-
-    // The same door, for an edit that answers what it did.
-    private TAnswer Change<TState, TAnswer>(TState state, System.Func<@this, TState, TAnswer> edit)
-    {
-        lock (_gate)
-        {
-            var answer = edit(this, state);
-            Drop();
-            _index = null;
-            return answer;
-        }
-    }
-
-    // The door for a row added at the end: as Change, but the index kept over the rows takes the row instead of being
-    // dropped, so an add costs the same however many rows the list holds.
-    private void Append(object? row)
-    {
-        lock (_gate)
-        {
-            _items.Add(row);
-            Drop();
-            if (_index != null && Key(row) is { } key) _index[key] = row;
-        }
-    }
-
-    // What is made from the rows as they were — their snapshot and the chunk lists — given up at an edit, under the
-    // gate; the index each door keeps or drops itself.
-    private void Drop()
-    {
-        _rows = null;
-        _chunks = null;
+        return Change(rows => (rows.Add(raw), 0), raw);
     }
 
     // The raw slots in element order — a chunk contributes its list's slots. No Data is made: the
     // reorders (reverse, the chunk split) and the context-free faces (ToString, the CLR exit) read
     // the slots themselves.
-    protected internal IEnumerable<object?> Slots()
+    protected internal IEnumerable<object?> Slots() => Slots(_items);
+
+    // The slots of these rows, in element order.
+    private IEnumerable<object?> Slots(System.Collections.Immutable.ImmutableList<object?> rows)
     {
-        foreach (var row in Now)
+        foreach (var row in rows)
         {
             if (row is Chunk chunk)
                 foreach (var s in chunk.List.Slots()) yield return s;
@@ -259,15 +231,21 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         }
     }
 
+    // The rows with the chunk at `row` laid out as its elements, a row each — so an edit inside a chunk lands among
+    // them, and the list the chunk read is left as it is. One chunk row fewer.
+    private (System.Collections.Immutable.ImmutableList<object?> Rows, int Chunks) Unfolded(
+        System.Collections.Immutable.ImmutableList<object?> rows, int row, @this inner)
+        => (rows.RemoveAt(row).InsertRange(row, inner.Slots()), -1);
+
     // The slot as stored at a flattened index — a Data, or the raw value — or null when out of
     // range. The program nodes store their elements directly, so their typed / Data-row positional
     // faces read them without a context.
     private protected object? Stored(int index)
     {
-        lock (_gate)
-            return Locate(index, out int row, out int offset, out @this? inner)
-                ? (inner != null ? inner.Stored(offset) : _items[row])
-                : null;
+        var rows = _items;
+        return Locate(rows, index, out int row, out int offset, out @this? inner)
+            ? (inner != null ? inner.Stored(offset) : rows[row])
+            : null;
     }
 
     // The stored value at a flattened index — a stored Data's value, or the raw slot itself.
@@ -281,21 +259,13 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     // observable — an extend appends a chunk without reading the existing rows.
 
     /// <summary>Number of elements as the PLang <c>number</c> (a chunk contributes its list's
-    /// count; any other row contributes 1). Walked on demand: a chunk aliases a list that may be
-    /// mutated elsewhere, so a stored counter would stale. Of the app's number type, found through the list's own.</summary>
+    /// count; any other row contributes 1). A list holding no chunk counts its rows; one holding chunks asks each its
+    /// count at the read, since a program's structure read as a chunk grows where it stands. Of the app's number type,
+    /// found through the list's own.</summary>
     [LlmBuilder] public global::app.type.item.number.@this Count => new(Type.Types?[typeof(global::app.type.item.number.@this)], CountRaw);
 
     /// <summary>The interior raw count — index math and loop bounds.</summary>
-    internal int CountRaw
-    {
-        get
-        {
-            int n = 0;
-            lock (_gate)
-                foreach (var row in _items) n += LeafCount(row);
-            return n;
-        }
-    }
+    internal int CountRaw => CountOf(_items);
 
     // A row's element count — a chunk contributes its list's elements; any other row is one.
     private static int LeafCount(object? row) => row is Chunk chunk ? chunk.List.CountRaw : 1;
@@ -306,12 +276,11 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// value. A list that answers a row by another's name (an app's types, its modules) hands out that answer.</summary>
     public virtual IEnumerable<Data> Items(actor.context.@this context)
     {
-        var rows = Now;
-        for (int r = 0; r < rows.Length; r++)
+        foreach (var row in _items)
         {
-            if (rows[r] is Chunk chunk)
+            if (row is Chunk chunk)
                 foreach (var e in chunk.List.Items(context)) yield return e;
-            else yield return Element(rows[r], context);
+            else yield return Element(row, context);
         }
     }
 
@@ -354,10 +323,10 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// <see cref="Items(actor.context.@this)"/> shows.</summary>
     internal virtual Data? At(int index, actor.context.@this context)
     {
-        lock (_gate)
-            return Locate(index, out int row, out int offset, out @this? inner)
-                ? (inner != null ? inner.At(offset, context) : Element(_items[row], context))
-                : null;
+        var rows = _items;
+        return Locate(rows, index, out int row, out int offset, out @this? inner)
+            ? (inner != null ? inner.At(offset, context) : Element(rows[row], context))
+            : null;
     }
 
     /// <summary>The row at <paramref name="index"/> as <see cref="Items(actor.context.@this)"/> shows it: a list whose rows
@@ -377,15 +346,23 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     // Resolve an element index to the owning row + the offset within it. `inner` is the
     // chunk's list when the row is a chunk (offset indexes into it); null for a one-element
-    // row (offset 0). Returns false when the index is out of range. Called under the gate — the
-    // row index it answers is used before the gate is let go.
-    private bool Locate(int flatIndex, out int rowIndex, out int offset, out @this? inner)
+    // row (offset 0). Returns false when the index is out of range. The row index is one of the
+    // rows it was handed.
+    private bool Locate(System.Collections.Immutable.ImmutableList<object?> rows, int flatIndex, out int rowIndex, out int offset, out @this? inner)
     {
         rowIndex = 0; offset = 0; inner = null;
         if (flatIndex < 0) return false;
-        for (int r = 0; r < _items.Count; r++)
+        // no row is a chunk: the element index is the row index
+        if (System.Threading.Volatile.Read(ref _chunked) == 0)
         {
-            if (_items[r] is Chunk { List: var list })
+            rowIndex = flatIndex;
+            return flatIndex < rows.Count;
+        }
+        int r = -1;
+        foreach (var slot in rows)
+        {
+            r++;
+            if (slot is Chunk { List: var list })
             {
                 int w = list.CountRaw;
                 if (flatIndex < w) { rowIndex = r; offset = flatIndex; inner = list; return true; }
@@ -400,78 +377,59 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         return false;
     }
 
-    /// <summary>Appends a single native value as ONE element — the list owns the row-wrapping,
+    /// <summary>The list with a single native value added as ONE element at the end — the list owns the row-wrapping,
     /// callers hand over the bare value (a <c>text</c>, a <c>timing</c>, …), never a hand-built
-    /// <c>Data</c>. A list value is one element that is a list.</summary>
+    /// <c>Data</c>. A list value is one element that is a list. A value answers the new list; a program's structure is
+    /// itself, changed.</summary>
     public @this Add(global::app.type.item.@this value)
     {
         Admit(value);
-        Append(value);
-        return this;
+        return Change(rows => (rows.Add(value), 0), value);
     }
 
-    /// <summary>Extends this list with every element of <paramref name="other"/> — O(1): appends a
-    /// chunk that reads <paramref name="other"/>'s elements in place, never copying them (the
-    /// <c>Add(list)</c> form — no separate AddRange). Resolves ahead of
-    /// <see cref="Add(global::app.type.item.@this)"/> for a list argument.</summary>
+    /// <summary>The list extended with every element of <paramref name="other"/> — O(1): a chunk that reads
+    /// <paramref name="other"/>'s elements in place, never copying them (the <c>Add(list)</c> form — no separate
+    /// AddRange). Resolves ahead of <see cref="Add(global::app.type.item.@this)"/> for a list argument.</summary>
     public @this Add(@this other)
     {
         Admit(other);
-        Change(other, static (list, o) => list._items.Add(new Chunk(o)));
-        return this;
+        return Change(rows => (rows.Add(new Chunk(other)), 1));
     }
 
-    /// <summary>Extends this list with every element of <paramref name="other"/> at the element
+    /// <summary>The list extended with every element of <paramref name="other"/> at the element
     /// <paramref name="index"/> (clamped to [0, Count]) — one chunk, never a copy.</summary>
     internal @this Insert(int index, @this other)
     {
         Admit(other);
-        Change((index, other), static (list, s) =>
-        {
-            var (index, other) = s;
-            if (index < 0) index = 0;
-            if (list.Locate(index, out int row, out int offset, out @this? inner) && inner == null)
-                list._items.Insert(row, new Chunk(other));
-            else if (inner != null)
-            {
-                // inside a chunk: split it at the offset so the extend lands between its halves
-                var head = new @this(inner.Slots().Take(offset).ToList(), inner.Type);
-                var tail = new @this(inner.Slots().Skip(offset).ToList(), inner.Type);
-                list._items[row] = new Chunk(tail);
-                list._items.Insert(row, new Chunk(other));
-                list._items.Insert(row, new Chunk(head));
-            }
-            else list._items.Add(new Chunk(other));   // index >= Count → append
-        });
-        return this;
+        return Change(rows => Inserted(rows, index, new Chunk(other)));
     }
 
     internal @this Insert(global::app.type.item.number.@this index, @this other) => Insert(index.ToInt32(), other);
 
+    /// <summary>The list with <paramref name="item"/> added at the end.</summary>
     public @this Add(Data item)
     {
         Admit(item);
-        Append(item);
-        return this;
+        return Change(rows => (rows.Add(item), 0), item);
     }
 
-    /// <summary>Inserts <paramref name="item"/> at the flattened <paramref name="index"/>
+    /// <summary>The list with <paramref name="item"/> at the flattened <paramref name="index"/>
     /// (clamped to [0, Count]).</summary>
     internal @this Insert(int index, Data item)
     {
         Admit(item);
-        Change((index, item), static (list, s) =>
-        {
-            var (index, item) = s;
-            if (index < 0) index = 0;
-            if (list.Locate(index, out int row, out int offset, out @this? inner))
-            {
-                if (inner != null) inner.Insert(offset, item);
-                else list._items.Insert(row, item);
-            }
-            else list._items.Add(item);   // index >= Count → append
-        });
-        return this;
+        return Change(rows => Inserted(rows, index, item));
+    }
+
+    // The rows with `row` at the flattened index (clamped to [0, Count]): inside a chunk, among its elements laid out.
+    private (System.Collections.Immutable.ImmutableList<object?> Rows, int Chunks) Inserted(
+        System.Collections.Immutable.ImmutableList<object?> rows, int index, object? row)
+    {
+        var chunk = row is Chunk ? 1 : 0;
+        if (!Locate(rows, System.Math.Max(index, 0), out int at, out int offset, out @this? inner)) return (rows.Add(row), chunk);
+        if (inner == null) return (rows.Insert(at, row), chunk);
+        var (unfolded, laid) = Unfolded(rows, at, inner);
+        return (unfolded.Insert(at + offset, row), chunk + laid);
     }
 
     // --- The list's own positional steps under its public faces (Add/SetAt/Remove taking values). The index
@@ -480,48 +438,34 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     //     loops. ---
 
     internal @this Insert(global::app.type.item.number.@this index, Data item) => Insert(index.ToInt32(), item);
-    internal void RemoveAt(global::app.type.item.number.@this index) => RemoveAt(index.ToInt32());
-    internal void SetAt(global::app.type.item.number.@this index, Data value) => SetAt(index.ToInt32(), value);
+    internal @this RemoveAt(global::app.type.item.number.@this index) => RemoveAt(index.ToInt32());
+    internal @this SetAt(global::app.type.item.number.@this index, Data value) => SetAt(index.ToInt32(), value);
 
-    /// <summary>Removes the leaf at the flattened <paramref name="index"/> (no-op when out of range).</summary>
-    internal void RemoveAt(int index)
-        => Change(index, static (list, index) =>
+    /// <summary>The list without the leaf at the flattened <paramref name="index"/> (the same rows when out of range).</summary>
+    internal @this RemoveAt(int index)
+        => Change(rows =>
         {
-            if (!list.Locate(index, out int row, out int offset, out @this? inner)) return;
-            if (inner != null)
-            {
-                inner.RemoveAt(offset);
-                if (inner.Count == 0) list._items.RemoveAt(row);   // drop an emptied chunk
-            }
-            else list._items.RemoveAt(row);
+            if (!Locate(rows, index, out int row, out int offset, out @this? inner)) return (rows, 0);
+            if (inner == null) return (rows.RemoveAt(row), 0);
+            var (unfolded, laid) = Unfolded(rows, row, inner);
+            return (unfolded.RemoveAt(row + offset), laid);
         });
 
     /// <summary>Removes the first leaf whose value equals <paramref name="value"/> through
-    /// the one compare path (structural for dict/list, case-insensitive text).</summary>
+    /// the one compare path (structural for dict/list, case-insensitive text) — from a program's structure, which
+    /// changes in place. A value never changes: its list without the leaf is
+    /// <see cref="Remove(Data, global::app.type.item.number.@this, actor.context.@this)"/>'s answer.</summary>
     public virtual async System.Threading.Tasks.ValueTask<bool> Remove(object? value, actor.context.@this context)
     {
-        // Scan the elements once to find the leaf, then a single RemoveAt — avoid the O(n²) of
-        // At(i) per iteration. Membership matches only on Equal; each element compares through its
-        // own door (lazy).
-        var target = value as Data ?? new Data("", value, context: context);
-        int i = 0;
-        foreach (var element in Items(context))
-        {
-            if (await element.Compare(target) is global::app.data.Comparison.Equal) { RemoveAt(i); return true; }
-            i++;
-        }
-        return false;
+        var at = await Index(value as Data ?? new Data("", value, context: context));
+        if (at < 0) return false;
+        RemoveAt(at);
+        return true;
     }
 
-    /// <summary>Reverses the flattened slots — collapses the rows into one flat list
-    /// (a new order is a new flat list, per the row model). Answers this list.</summary>
+    /// <summary>The flattened slots in reverse — one flat list (a new order is a new flat list, per the row model).</summary>
     public @this Reverse()
-    {
-        var flat = Slots().ToList();
-        flat.Reverse();
-        ResetTo(flat);
-        return this;
-    }
+        => Change(rows => (System.Collections.Immutable.ImmutableList.CreateRange(Slots(rows).Reverse()), -_chunked));
 
     // The sort boundary: Comparison → sign. Nulls sort LAST (sort owns its null
     // placement — the value-model null policy answers Equal/NotEqual, which carries no
@@ -573,48 +517,40 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// one. The base admits everything, so a chunk stays O(1).</summary>
     protected virtual void Admit(@this other) { }
 
-    // Replace the rows with a flat sequence of slots (post sort/reverse). The result is all
-    // weight-1 rows — a new order is a new flat list.
-    private void ResetTo(IEnumerable<object?> flat)
-    {
-        Change(flat.ToList(), static (list, slots) =>
-        {
-            list._items.Clear();
-            list._items.AddRange(slots);
-        });
-    }
-
-
-    /// <summary>Replaces (or appends at Count) the leaf at the flattened <paramref name="index"/>.</summary>
-    internal void SetAt(int index, Data value) => Put(index, value);
+    /// <summary>The list with the leaf at the flattened <paramref name="index"/> replaced (or appended at Count).</summary>
+    internal @this SetAt(int index, Data value) => Put(index, value);
 
     // The one positional write seam — a Data, or a raw value that types itself on read with the
     // context of whoever reads it.
-    private void Put(int index, object? slot)
+    private @this Put(int index, object? slot)
     {
         Admit(slot);
-        Change((index, slot), static (list, s) =>
+        return Change(rows =>
         {
-            var (index, slot) = s;
-            if (list.Locate(index, out int row, out int offset, out @this? inner))
-            {
-                if (inner != null) inner.Put(offset, slot);
-                else list._items[row] = slot;
-            }
-            else if (index == list.Count) list._items.Add(slot);
+            if (!Locate(rows, index, out int row, out int offset, out @this? inner))
+                return (index == CountOf(rows) ? rows.Add(slot) : rows, 0);
+            if (inner == null) return (rows.SetItem(row, slot), 0);
+            var (unfolded, laid) = Unfolded(rows, row, inner);
+            return (unfolded.SetItem(row + offset, slot), laid);
         });
     }
 
-    /// <summary>A list owns its child write — replace the element at the index. The key is already
+    // The element count of this list's rows: their count when none is a chunk, else each row's.
+    private int CountOf(System.Collections.Immutable.ImmutableList<object?> rows)
+    {
+        if (System.Threading.Volatile.Read(ref _chunked) == 0) return rows.Count;
+        int n = 0;
+        foreach (var row in rows) n += LeafCount(row);
+        return n;
+    }
+
+    /// <summary>A list owns its child write — the list with the element at the index replaced. The key is already
     /// the resolved literal (data.Set resolved any <c>[%i%]</c> to its value); an out-of-range or
     /// non-numeric key is an authoring error on a list, answered as one (never silently reshaped to a dict).</summary>
     public override System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex, object? value, actor.context.@this context)
     {
         if (int.TryParse(key, out var idx) && idx >= 0 && idx < CountRaw)
-        {
-            Put(idx, value);
-            return new(context.Ok(this));
-        }
+            return new(context.Ok(Put(idx, value)));
         return new(context.Error(new global::app.error.@this(
             $"cannot set '[{key}]' on a list of {CountRaw} — index out of range or not numeric", "CannotSetChild", 400)));
     }
@@ -651,26 +587,14 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         return await First(context)!.Get(key);
     }
 
-    /// <summary>The row at a position a write goes into: kept in its slot, so the write lands in the list. Any other
-    /// key is what a read answers.</summary>
+    /// <summary>The row at a position a write goes into: a Data of its own (a stored Data's copy), so the write makes a
+    /// new value there and leaves this list as it is; the write then sets it at the position. Any other key is what a
+    /// read answers.</summary>
     public override async System.Threading.Tasks.ValueTask<Data> Child(Data parent, string key, bool isIndex)
-        => int.TryParse(key, out var index)
-            ? Row(index, parent.Context) ?? parent.Context.NotFound(key)
-            : await Get(parent, key, isIndex);
-
-    // The row at a flattened index, kept: a stored Data as it is; any other slot made its element and stored in its
-    // place, in one step under the list's lock, so two writes keep the same row. Null when out of range.
-    private Data? Row(int index, actor.context.@this context)
-        => Change((index, context), static (list, s) =>
-        {
-            if (!list.Locate(s.index, out int row, out int offset, out @this? inner)) return null;
-            if (inner != null) return inner.Row(offset, s.context);
-            if (list._items[row] is Data data) return data;
-            var element = list.Element(list._items[row], s.context);
-            list.Admit(element);
-            list._items[row] = element;
-            return element;
-        });
+    {
+        if (!int.TryParse(key, out var index)) return await Get(parent, key, isIndex);
+        return Stored(index) is Data stored ? stored.Copy(stored.Name) : At(index, parent.Context) ?? parent.Context.NotFound(key);
+    }
 
     /// <summary>
     /// The CLR exit door: a C# list of its own, never this list's rows. A collection target
@@ -760,15 +684,15 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     public override async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Value(global::app.data.@this data)
     {
         if (Type.Template == null) return this;
-        var result = new @this(data.Context.App.type.list["list"]);
+        var rows = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();
         foreach (var row in Items(data.Context))
         {
             var value = await row.Value();
             // an element that can't be read (a %variable% not set) fails the list, as reading it anywhere fails
             if (!row.Success) { data.Fail(row.Error!); return data.Empty; }
-            result.AddRaw(value);
+            rows.Add(value);
         }
-        return result;
+        return new @this(rows.ToImmutable(), data.Context.App.type.list["list"]);
     }
 
     private static object? Unwrap(object? value) => value switch
@@ -855,60 +779,48 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         return context.Ok<global::app.type.item.@bool.@this>(await list.Value() is @this { CountRaw: > 0 });
     }
 
-    /// <summary>Adds <paramref name="value"/> at <paramref name="at"/> when that is a position in this list,
+    /// <summary>The list with <paramref name="value"/> added at <paramref name="at"/> when that is a position in it,
     /// else at the end — the value enrolls itself (a list's elements join this one, nothing copied; anything
-    /// else is one element). Answers this list.</summary>
+    /// else is one element).</summary>
     public async System.Threading.Tasks.Task<Data> Add(Data value, global::app.type.item.number.@this at, actor.context.@this context)
-    {
-        if (await value.Value() is { } item) item.Enroll(this, value, at, context);
-        else Place(value.Copy(context), at);
-        return context.Ok(this);
-    }
+        => context.Ok(await value.Value() is { } item ? item.Enroll(this, value, at, context) : Place(value.Copy(context), at));
 
-    /// <summary>A list enrolls in another as one chunk that reads its elements in place — later changes to
-    /// it show there.</summary>
-    internal override void Enroll(@this into, Data carrier, global::app.type.item.number.@this at, actor.context.@this context)
+    /// <summary>A list enrolls in another as one chunk that reads its elements in place.</summary>
+    internal override @this Enroll(@this into, Data carrier, global::app.type.item.number.@this at, actor.context.@this context)
         => into.Place(this, at);
 
     /// <summary>A list spreads its elements, each spreading itself — a nested list's elements are lifted in
     /// its place, however deep.</summary>
-    internal override async System.Threading.Tasks.ValueTask Spread(@this into, Data carrier, actor.context.@this context)
+    internal override async System.Threading.Tasks.ValueTask<@this> Spread(@this into, Data carrier, actor.context.@this context)
     {
         foreach (var element in Items(context))
-            if (await element.Value() is { } item) await item.Spread(into, element, context);
-            else into.Add(element);
+            into = await element.Value() is { } item ? await item.Spread(into, element, context) : into.Add(element);
+        return into;
     }
 
-    // An element, or another list as one chunk, at a position in this list — else at the end.
-    internal void Place(Data element, global::app.type.item.number.@this at)
-    {
-        if (at >= 0 && at <= Count) Insert(at, element); else Add(element);
-    }
+    // The list with an element, or another list as one chunk, at a position in it — else at the end.
+    internal @this Place(Data element, global::app.type.item.number.@this at)
+        => at >= 0 && at <= Count ? Insert(at, element) : Add(element);
 
-    internal void Place(@this chunk, global::app.type.item.number.@this at)
-    {
-        if (at >= 0 && at <= Count) Insert(at, chunk); else Add(chunk);
-    }
+    internal @this Place(@this chunk, global::app.type.item.number.@this at)
+        => at >= 0 && at <= Count ? Insert(at, chunk) : Add(chunk);
 
-    /// <summary>The element at <paramref name="index"/> becomes <paramref name="value"/> (pointing at its
-    /// current instance) — an index outside the list is IndexOutOfRange. Answers this list.</summary>
+    /// <summary>The list with the element at <paramref name="index"/> become <paramref name="value"/> (pointing at its
+    /// current instance) — an index outside the list is IndexOutOfRange.</summary>
     public async System.Threading.Tasks.Task<Data> SetAt(global::app.type.item.number.@this index, Data value,
         actor.context.@this context)
     {
         if (index < 0 || index >= Count) return OutOfRange(index, context);
-        SetAt(index, new Data(value.Name, await value.Value(), value.Type, context: context));
-        return context.Ok(this);
+        return context.Ok(SetAt(index, new Data(value.Name, await value.Value(), value.Type, context: context)));
     }
 
-    /// <summary>Removes the element at <paramref name="at"/> when one is given (-1 is none) — outside the
-    /// list is IndexOutOfRange — else the first element equal to <paramref name="value"/>. Answers this list.</summary>
+    /// <summary>The list without the element at <paramref name="at"/> when one is given (-1 is none) — outside the
+    /// list is IndexOutOfRange — else without the first element equal to <paramref name="value"/>.</summary>
     public async System.Threading.Tasks.Task<Data> Remove(Data value, global::app.type.item.number.@this at,
         actor.context.@this context)
     {
         if (at >= Count) return OutOfRange(at, context);
-        if (at >= 0) RemoveAt(at);
-        else await Remove((object?)value, context);
-        return context.Ok(this);
+        return context.Ok(RemoveAt(at >= 0 ? at : await Index(value)));
     }
 
     /// <summary>
@@ -980,8 +892,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// element kept as it is. A new list, born through its type.</summary>
     public async System.Threading.Tasks.Task<Data> Flatten(actor.context.@this context)
     {
-        var flat = new @this(context.App.type.list["list"]);
-        await Spread(flat, context.Ok(this), context);
+        var flat = await Spread(new @this(context.App.type.list["list"]), context.Ok(this), context);
         return await context.App.type.list["list"].Create(flat, context);
     }
 
@@ -992,7 +903,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     public async System.Threading.Tasks.Task<Data> Group(global::app.type.item.text.@this key,
         System.Func<@this, System.Threading.Tasks.Task<Data>> each, actor.context.@this context)
     {
-        var buckets = new Dictionary<string, @this>();
+        var buckets = new Dictionary<string, System.Collections.Immutable.ImmutableList<object?>.Builder>();
         var order = new List<string>();
         foreach (var element in Items(context))
         {
@@ -1000,7 +911,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
             var name = field.IsInitialized ? (await field.Value())?.ToString() ?? "" : "";
             if (!buckets.TryGetValue(name, out var bucket))
             {
-                buckets[name] = bucket = new @this(context.App.type.list["list"]);
+                buckets[name] = bucket = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();
                 order.Add(name);
             }
             bucket.Add(element);
@@ -1008,7 +919,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         var groups = new List<Dictionary<string, object?>>();
         foreach (var name in order)
         {
-            var items = await each(buckets[name]);
+            var items = await each(new @this(buckets[name].ToImmutable(), context.App.type.list["list"]));
             if (!items.Success) return items;
             groups.Add(new Dictionary<string, object?> { ["key"] = name, ["items"] = items });
         }
@@ -1035,14 +946,14 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         if (rows.Count > 0 && rows.All(h => h.field == null))
             return NoField(name, rows.SelectMany(h => h.item?.Fields ?? []), context);
 
-        var list = new @this(context.App.type.list["list"]);
+        var kept = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();
         foreach (var (element, _, at) in rows)
         {
             var holds = await op.Evaluate(at ?? Data.NotFound(name, context), value, context);
             if (!holds.Success) return holds;
-            if (holds.ToBoolean()) list.Add(element);
+            if (holds.ToBoolean()) kept.Add(element);
         }
-        return await context.App.type.list["list"].Create(list, context);
+        return await context.App.type.list["list"].Create(new @this(kept.ToImmutable(), context.App.type.list["list"]), context);
     }
 
     // ---- Comparison (the unified hook — see app.type.compare) ----

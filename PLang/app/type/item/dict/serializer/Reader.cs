@@ -23,7 +23,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         // leaves on read — dict.@this.Value → Resolve. A runtime-ingest read (ctx.Template null) stays literal.
         var dict = new global::app.type.item.dict.@this(ctx.Context.App.type.list[typeof(global::app.type.item.dict.@this)].Kinded(null, ctx.Template));
         while (reader.NextName(out var name))
-            dict.Set(name, parser.Entry(ref reader, ctx));
+            dict = dict.Set(name, parser.Entry(ref reader, ctx));
         reader.EndObject();
         return dict;
     }

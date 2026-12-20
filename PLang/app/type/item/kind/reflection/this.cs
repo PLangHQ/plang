@@ -288,7 +288,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
         {
             var node = (global::app.type.item.list.@this)global::System.Activator.CreateInstance(listType)!;
             reader.BeginArray();
-            while (reader.NextElement()) node.AddRaw(dataReader.Read(reader.RawValue(), ctx));
+            while (reader.NextElement()) node = node.AddRaw(dataReader.Read(reader.RawValue(), ctx));
             reader.EndArray();
             return node;
         }

@@ -165,8 +165,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         if (members is null) await Write(key, value, context);
         else
         {
-            var leaves = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]);
-            Leaves($"{Path}.{key}", members, leaves);
+            var leaves = Leaves($"{Path}.{key}", members, new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]));
             foreach (var leaf in leaves.Entries(context)) context.Setting.Set(leaf.Name, leaf);
         }
         return context.Ok(set);
@@ -339,12 +338,12 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         }
     }
 
-    // Each leaf of options, at its address under address (diff.deep → app.call.setting.diff.deep), into values.
-    private void Leaves(string address, IDictionary<string, object?> options, global::app.type.item.dict.@this values)
+    // values with each leaf of options, at its address under address (diff.deep → app.call.setting.diff.deep).
+    private global::app.type.item.dict.@this Leaves(string address, IDictionary<string, object?> options, global::app.type.item.dict.@this values)
     {
         foreach (var (key, value) in options)
-            if (value is IDictionary<string, object?> nested) Leaves($"{address}.{key}", nested, values);
-            else values.Set($"{address}.{key}", value);
+            values = value is IDictionary<string, object?> nested ? Leaves($"{address}.{key}", nested, values) : values.Set($"{address}.{key}", value);
+        return values;
     }
 
     /// <summary>A copy of this setting, its own to change: every option as it is, an owned setting (a composite —

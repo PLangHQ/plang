@@ -15,8 +15,8 @@ public class DictKeyTests : System.IAsyncDisposable
     private async Task<global::app.type.item.dict.@this> Person()
     {
         var person = new global::app.type.item.dict.@this(Context.App.type.list["dict"]);
-        person.Set(new global::app.data.@this("name", "Ada", context: Context));
-        person.Set(new global::app.data.@this("age", 36L, context: Context));
+        person = person.Set(new global::app.data.@this("name", "Ada", context: Context));
+        person = person.Set(new global::app.data.@this("age", 36L, context: Context));
         await Context.Variable.Set(new global::app.data.@this("person", person, context: Context));
         return person;
     }
@@ -50,7 +50,7 @@ public class DictKeyTests : System.IAsyncDisposable
     {
         var person = await Person();
         var key = person.Key(Context);
-        person.Set(new global::app.data.@this("city", "London", context: Context));
+        person = person.Set(new global::app.data.@this("city", "London", context: Context));
         await Assert.That(key.list(Context).Items(Context).Select(k => k.Peek().ToString()).ToList())
             .IsEquivalentTo(new[] { "name", "age", "city" });
     }

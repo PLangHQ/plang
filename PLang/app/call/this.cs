@@ -368,7 +368,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     {
         lock (_tagging)
             foreach (var entry in tags.Entries(context))
-                Tags.Set(entry);
+                Tags = Tags.Set(entry);
     }
 
     /// <summary>

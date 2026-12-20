@@ -4,13 +4,11 @@ namespace PLang.Tests.App.Types;
 // current answers the one in play, type the concept's own type, and its class names "node".
 public class CollectedTypeTests
 {
-    // A concept for the test: named by its namespace tail ("probe"), answering for its own Name.
+    // A concept for the test: named by its namespace tail ("probe"), answering for its own Name; its list holds "a" and "b".
     [Test] public async Task Get_AnswersTheMatchingElement_Or404()
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var probes = new global::app.type.node.@this<Probe.@this, global::app.type.item.list.@this<Probe.@this>>(app);
-        probes.list.Add(new Probe.@this("a"));
-        probes.list.Add(new Probe.@this("b"));
 
         var found = await probes.Get("b", app.actor.list.User.Context);
         await Assert.That(found.Success).IsTrue();

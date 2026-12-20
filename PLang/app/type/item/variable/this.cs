@@ -150,30 +150,39 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         System.Func<TAs, System.Threading.Tasks.Task<global::app.data.@this>> then)
         => await (await Content(context)).Use(then);
 
-    /// <summary>What the variable holds, as a <typeparamref name="TAs"/>, changed in place by
-    /// <paramref name="then"/>, then written back (<see cref="Replace"/>) — for a bare name holding that very
-    /// instance there is nothing to write and nothing fires; a deeper variable (or a value that became a
-    /// new instance when touched) is written, so what is bound on the set runs AFTER the change is made: a
-    /// refusal there is the answer, but the change is already in the value. A failure, an ask, or a value
-    /// that isn't a TAs is the answer, nothing changed.</summary>
+    /// <summary>What the variable holds, as a <typeparamref name="TAs"/>, handed to <paramref name="then"/>, which
+    /// answers it changed — a new value, or a program's structure changed in place — then written back
+    /// (<see cref="Replace"/>), so what is bound on the set runs AFTER the change is made: a refusal there is the
+    /// answer. A newer value written in between is changed in its turn, so no change is lost. A failure, an ask, or a
+    /// value that isn't a TAs is the answer, nothing changed.</summary>
     public async System.Threading.Tasks.Task<global::app.data.@this> Change<TAs>(actor.context.@this context,
         System.Func<TAs, System.Threading.Tasks.Task<global::app.data.@this>> then) where TAs : global::app.type.item.@this
     {
-        // changed in place, so what the root holds must be this context's own (a task's copy of its caller's), and the
-        // stack is handed what it holds before the change, which a history keeps as it was
+        // what the root holds must be this context's own (a task's copy of its caller's), and the stack is handed what
+        // it holds before the change, which a history keeps as it was
         var root = Code.Root.Name;
         if (!root.StartsWith('!') && await context.Variable.Own(root) is { Success: true, IsInitialized: true } stored)
             context.call.Record(context.Variable, root, await stored.Value());
-        var data = await Content(context);
-        return await data.Use<TAs>(async value =>
+        while (true)
         {
-            var changed = await then(value);
-            if (!changed.Success || changed.Exits) return changed;
-            // changed in place: the Data holding it changed, a write or none to follow
-            data.Changed();
-            var answer = await Replace(data, value, context);
-            return answer.Success && !answer.Handled ? changed : answer;
-        });
+            var data = await Content(context);
+            var newer = false;
+            var answer = await data.Use<TAs>(async value =>
+            {
+                var changed = await then(value);
+                if (!changed.Success || changed.Exits) return changed;
+                // the change answers the new value (a program's structure answers itself, changed in place: the Data
+                // holding it changed), and the variable is written to hold it
+                data.Changed();
+                var next = await changed.Value();
+                var written = await Replace(data, next, context);
+                // the variable held a newer value than the one changed, and holds it still: that one is changed next
+                newer = written.Success && !written.Handled && !ReferenceEquals(written.Peek(), next)
+                    && ReferenceEquals(await Start(context), written);
+                return written.Success && !written.Handled ? changed : written;
+            });
+            if (!newer) return answer;
+        }
     }
 
     /// <summary>Writes <paramref name="value"/> only if the variable still holds <paramref name="expected"/>

@@ -58,11 +58,11 @@ public class ListNestingTests : System.IAsyncDisposable
         var target = Parsed("[10,20,30]");
         var more = Parsed("[40,50]");
 
-        target.Add(more);
+        target = target.Add(more);
         await Assert.That(target.CountRaw).IsEqualTo(5);
 
         // The extend reads the added list's elements in place — a later change to it shows through.
-        more.Add(new Data("", 60L, context: app.actor.list.User.Context));
+        more = more.Add(new Data("", 60L, context: app.actor.list.User.Context));
         await Assert.That(target.CountRaw).IsEqualTo(6);
     }
 

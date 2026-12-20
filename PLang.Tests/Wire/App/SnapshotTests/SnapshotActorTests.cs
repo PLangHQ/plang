@@ -46,7 +46,7 @@ public class SnapshotActorTests
         var text = await Saved(async (src, context) =>
         {
             var dict = new global::app.type.item.dict.@this(src.type.list[typeof(global::app.type.item.dict.@this)]);
-            dict.Set(new global::app.data.@this("inner", "held", context: context));
+            dict = dict.Set(new global::app.data.@this("inner", "held", context: context));
             await context.Variable.Set("t", new global::app.data.@this("t", dict, context: context));
         });
 

@@ -236,7 +236,7 @@ public class SetTypeInferenceTests
         var src = new List<object?> { "a", "b", "c" };
         var lst = new global::app.type.item.list.@this(src, context.App.type.list["list"]);
 
-        lst.SetAt(2, new Data("", 9L, context: context));
+        lst = lst.SetAt(2, new Data("", 9L, context: context));
 
         await Assert.That(ReferenceEquals(lst.Clr<List<object?>>(), src)).IsFalse();
         await Assert.That((await lst.At(2, _app.actor.list.User.Context)!.Value())).IsTypeOf<global::app.type.item.number.@this>();
@@ -314,7 +314,7 @@ public class SetTypeInferenceTests
     {
         var context = _app.actor.list.User.Context;
         var x = new global::app.type.item.list.@this(context.App.type.list["list"]);
-        x.Add(new Data("", 1L, context: context)); x.Add(new Data("", 2L, context: context));
+        x = x.Add(new Data("", 1L, context: context)); x = x.Add(new Data("", 2L, context: context));
         await context.Variable.Set("x", x);
 
         var alias = global::PLang.Tests.Shared.Make.Action(context, "variable", "set", global::PLang.Tests.Shared.Make.Param(context, "Name", "%y%", "variable"), ("value", "%x%"));

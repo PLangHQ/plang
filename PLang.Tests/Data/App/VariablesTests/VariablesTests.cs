@@ -135,8 +135,8 @@ public class VariablesTests : System.IAsyncDisposable
         var stack = app.actor.list.User.Context.Variable;
 
         var person = stack.Context.Dict();
-        person.Set("Name", "John");
-        person.Set("Age", 30L);
+        person = person.Set("Name", "John");
+        person = person.Set("Age", 30L);
         await stack.Set("person", person);
 
         await new global::app.type.item.variable.@this("person.Name", _app.type.list).Set("Jane", stack.Context);
@@ -168,11 +168,11 @@ public class VariablesTests : System.IAsyncDisposable
     {
         var stack = _app.actor.list.User.Context.Variable;
         var address = stack.Context.Dict();
-        address.Set("Street", "Main St");
-        address.Set("City", "Springfield");
+        address = address.Set("Street", "Main St");
+        address = address.Set("City", "Springfield");
         var person = stack.Context.Dict();
-        person.Set("Name", "John");
-        person.Set("Address", address);
+        person = person.Set("Name", "John");
+        person = person.Set("Address", address);
         await stack.Set("person", person);
 
         await new global::app.type.item.variable.@this("person.Address.City", _app.type.list).Set("Shelbyville", stack.Context);
@@ -186,7 +186,7 @@ public class VariablesTests : System.IAsyncDisposable
     {
         var stack = _app.actor.list.User.Context.Variable;
         var person = stack.Context.Dict();
-        person.Set("Name", "John");
+        person = person.Set("Name", "John");
         await stack.Set("person", person);
 
         await new global::app.type.item.variable.@this("person.name", _app.type.list).Set("Jane", stack.Context);
@@ -201,8 +201,8 @@ public class VariablesTests : System.IAsyncDisposable
     {
         var stack = _app.actor.list.User.Context.Variable;
         var user = stack.Context.Dict();
-        user.Set("name", "John");
-        user.Set("age", 30L);
+        user = user.Set("name", "John");
+        user = user.Set("age", 30L);
         await stack.Set("user", user);
 
         await new global::app.type.item.variable.@this("user.name", _app.type.list).Set("Jane", stack.Context);
@@ -232,7 +232,7 @@ public class VariablesTests : System.IAsyncDisposable
     {
         var stack = _app.actor.list.User.Context.Variable;
         var person = stack.Context.Dict();
-        person.Set("Name", "John");
+        person = person.Set("Name", "John");
         await stack.Set("person", person);
 
         // Street doesn't exist yet — the dict adds it.
@@ -250,7 +250,7 @@ public class VariablesTests : System.IAsyncDisposable
     {
         var stack = _app.actor.list.User.Context.Variable;
         var person = stack.Context.Dict();
-        person.Set("Name", "John");
+        person = person.Set("Name", "John");
         await stack.Set("person", person);
 
         // Add via lowercase, read via mixed case.
@@ -264,11 +264,11 @@ public class VariablesTests : System.IAsyncDisposable
     public async Task Set_DotPath_WithBracketIndex()
     {
         var stack = _app.actor.list.User.Context.Variable;
-        var alice = stack.Context.Dict(); alice.Set("Name", "Alice");
-        var bob = stack.Context.Dict(); bob.Set("Name", "Bob");
+        var alice = stack.Context.Dict(); alice = alice.Set("Name", "Alice");
+        var bob = stack.Context.Dict(); bob = bob.Set("Name", "Bob");
         var people = new global::app.type.item.list.@this(_app.type.list["list"]);
-        people.Add(_app.Data("", alice));
-        people.Add(_app.Data("", bob));
+        people = people.Add(_app.Data("", alice));
+        people = people.Add(_app.Data("", bob));
         await stack.Set("people", people);
 
         await new global::app.type.item.variable.@this("people[1].Name", _app.type.list).Set("Robert", stack.Context);
@@ -284,11 +284,11 @@ public class VariablesTests : System.IAsyncDisposable
         // lives in — its context.Variable. Use the real store (not a detached `new Variables`,
         // whose context.Variable points elsewhere) so idx and people share one scope, as in production.
         var stack = _app.actor.list.User.Context.Variable;
-        var alice = stack.Context.Dict(); alice.Set("Name", "Alice");
-        var bob = stack.Context.Dict(); bob.Set("Name", "Bob");
+        var alice = stack.Context.Dict(); alice = alice.Set("Name", "Alice");
+        var bob = stack.Context.Dict(); bob = bob.Set("Name", "Bob");
         var people = new global::app.type.item.list.@this(_app.type.list["list"]);
-        people.Add(_app.Data("", alice));
-        people.Add(_app.Data("", bob));
+        people = people.Add(_app.Data("", alice));
+        people = people.Add(_app.Data("", bob));
         await stack.Set("people", people);
         await stack.Set("idx", 0L);
 

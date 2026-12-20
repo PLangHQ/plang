@@ -226,11 +226,11 @@ public class TestingClassTests
         var context = _app.actor.list.User.Context;
         var setting = new global::app.test.setting.@this(_app.type.list[typeof(global::app.test.setting.@this)]);
         setting.Apply(new Dictionary<string, object?>(), context);
-        setting.Include.Add(context.Text("fast"));
-        var slow = new global::app.test.@this(_app.type.list) { Goal = TaggedGoal("slow") };
-        slow.Tags.Add(new global::app.type.item.tag.@this("slow", _app.type.list[typeof(global::app.type.item.tag.@this)]));
-        var fast = new global::app.test.@this(_app.type.list) { Goal = TaggedGoal("fast") };
-        fast.Tags.Add(new global::app.type.item.tag.@this("fast", _app.type.list[typeof(global::app.type.item.tag.@this)]));
+        setting.Include = new global::app.type.item.list.@this<global::app.type.item.text.@this>(
+            new global::app.type.item.@this[] { context.Text("fast") }, setting.Include.Type);
+        // each test carries its goal's tag, as a test made from its goal does
+        var slow = await global::app.test.@this.From(TaggedGoal("slow"), context);
+        var fast = await global::app.test.@this.From(TaggedGoal("fast"), context);
 
         await Assert.That(setting.Exclusion(slow, context)?.ToString()).IsEqualTo("no include match");
         await Assert.That(setting.Exclusion(fast, context)).IsNull();

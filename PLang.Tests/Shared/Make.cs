@@ -289,11 +289,11 @@ public static class Make
         var list = new global::app.type.item.list.@this(context.App.type.list["list"]);
         foreach (var item in seq)
         {
-            if (item is global::app.data.@this existing) { list.Add(existing); continue; }
+            if (item is global::app.data.@this existing) { list = list.Add(existing); continue; }
             object? element = item is System.Collections.IEnumerable and not string
                 ? List((System.Collections.IEnumerable)item, context)
                 : item;
-            list.Add(new global::app.data.@this("", element, context: context));
+            list = list.Add(new global::app.data.@this("", element, context: context));
         }
         return list;
     }
@@ -305,7 +305,7 @@ public static class Make
     {
         var d = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]);
         foreach (System.Collections.DictionaryEntry e in raw)
-            d.Set(e.Key.ToString()!, e.Value);
+            d = d.Set(e.Key.ToString()!, e.Value);
         return d;
     }
 }
