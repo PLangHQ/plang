@@ -12,10 +12,9 @@ public sealed class signature : ISchemaReader
 {
     public string Schema => global::app.type.item.signature.@this.WireSchemaSignature;
 
-    public Data Read(ref global::app.type.item.kind.json.Reader reader,
-        global::app.type.reader.ReadContext ctx)
+    public Data Read(ref global::app.type.item.kind.json.Reader reader)
     {
-        var context = ctx.Context;
+        var context = reader.Context;
 
         // Stream the layer's fields off the reader (no FromWire/DOM). The inner `value` IS a
         // Data — it reads through the data reader (recurse), so the verify re-hashes the same
@@ -71,7 +70,7 @@ public sealed class signature : ISchemaReader
                     break;
                 }
                 case "signature": sig = new(global::app.type.item.signature.@this.SafeBase64(reader.String()), binary); break;
-                case "value": inner = new global::app.data.reader.@this().Read(ref reader, ctx); break;
+                case "value": inner = new global::app.data.reader.@this().Read(ref reader); break;
                 default: reader.Skip(); break;
             }
         }
@@ -98,7 +97,7 @@ public sealed class signature : ISchemaReader
             new global::app.module.crypto.type.hash.@this(hashValue, hashKind,
                 context.App.type.list["hash"].Kinded(hashKind.Name)), sig,
             expires is { } ex ? new global::app.type.item.datetime.@this(ex, datetime) : null, contracts,
-            new global::app.type.item.signature.@this.Arrival(ctx.View));
+            new global::app.type.item.signature.@this.Arrival(reader.View));
 
         // The read doesn't decide trust, and stays sync: the Data born in this read is handed on holding the layer it
         // arrived in, and checks it at its first open.

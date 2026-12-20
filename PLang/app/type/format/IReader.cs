@@ -41,6 +41,18 @@ public enum TokenKind
 /// </summary>
 public interface IReader
 {
+    /// <summary>What the bytes were written for: what crosses to others (Out), plang's own store, a snapshot. A reader
+    /// is made per read with its view, as a writer is.</summary>
+    global::app.View View { get; }
+
+    /// <summary>The asker: whose types, whose kinds, whose schemes the read is made in.</summary>
+    global::app.actor.context.@this Context { get; }
+
+    /// <summary>What is read, when it is a value as written: its type (its template mark), its written variables, where
+    /// its bytes came from and whether they are the build's own. Null for a read of nothing known (a channel, an http
+    /// body, a C# value).</summary>
+    global::app.type.item.source? Source { get; }
+
     /// <summary>The kind of the value token the reader is currently positioned at — branch on it.</summary>
     TokenKind Peek();
 

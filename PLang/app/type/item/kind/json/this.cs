@@ -94,12 +94,11 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
             throw new JsonException($"json content is one value; '{whole.TokenType}' follows it at byte {whole.TokenStartIndex}.");
         var utf8 = new Utf8JsonReader(bytes);
         utf8.Read();
-        var reader = new global::app.type.item.kind.json.Reader(utf8);
-        var read = new global::app.type.reader.ReadContext(ctx);
+        var reader = new global::app.type.item.kind.json.Reader(utf8, global::app.View.Out, ctx);
         switch (reader.Peek())
         {
-            case global::app.type.format.TokenKind.Object: return new global::app.type.item.dict.serializer.Reader().Read(ref reader, null, read);
-            case global::app.type.format.TokenKind.Array:  return new global::app.type.item.list.serializer.Reader().Read(ref reader, null, read);
+            case global::app.type.format.TokenKind.Object: return new global::app.type.item.dict.serializer.Reader().Read(ref reader, null);
+            case global::app.type.format.TokenKind.Array:  return new global::app.type.item.list.serializer.Reader().Read(ref reader, null);
             case global::app.type.format.TokenKind.String: return global::app.type.item.@this.Create(reader.String(), ctx);
             case global::app.type.format.TokenKind.Number: return global::app.type.item.@this.Create(reader.Number(), ctx);
             case global::app.type.format.TokenKind.Bool:   return global::app.type.item.@this.Create(reader.Bool(), ctx);
@@ -119,14 +118,14 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
     // type's OWN reader (the same reader a .pr uses — so a nested goal.call param rides @schema:data
     // and dispatches), handing it the element kind.
     public override object? Read(object obj, global::app.type.reader.ITypeReader reader, string? kind,
-                                 global::app.type.reader.ReadContext ctx)
+                                 global::app.View view, global::app.actor.context.@this context)
     {
         try
         {
             var utf8 = new Utf8JsonReader(System.Text.Encoding.UTF8.GetBytes(((JsonElement)obj).GetRawText()));
             utf8.Read();
-            var stream = new global::app.type.item.kind.json.Reader(utf8);
-            return reader.Read(ref stream, kind, ctx);
+            var stream = new global::app.type.item.kind.json.Reader(utf8, view, context);
+            return reader.Read(ref stream, kind);
         }
         catch (JsonException shape) { throw Unread(shape, kind ?? reader.GetType().Name); }
     }

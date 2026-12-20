@@ -6,7 +6,7 @@ namespace app.data.schema;
 /// writer emits <c>@schema</c> first; the Wire reads it and dispatches here:
 /// <see cref="Reader"/> returns the <see cref="ISchemaReader"/> for that schema (<c>data</c>
 /// reads the envelope, <c>signature</c> verifies + peels). The readers are stateless (per-read
-/// state rides <c>ReadContext</c>), so one shared instance serves every read.
+/// state rides the reader), so one shared instance serves every read.
 /// </summary>
 public sealed class @this
 {

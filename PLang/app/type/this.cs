@@ -357,9 +357,8 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
             } is { } name)
         {
             // a value made here is the running program's: read in Out, the view a run's values live in
-            var reader = new global::app.type.format.value.Reader(name);
-            var read = new global::app.type.reader.ReadContext(context);
-            return read.View.Reader(this, null, context).Read(ref reader, null, read);
+            var reader = new global::app.type.format.value.Reader(name, global::app.View.Out, context);
+            return reader.View.Reader(this, null, context).Read(ref reader, null);
         }
 
         // A raw this bare type owns (text ← string, binary ← byte[]) has nothing to read: no kind to
@@ -454,20 +453,22 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// build), never because of what it holds. A type whose values are STRUCTURE (a snapshot, a variable name, an
     /// error) is read eagerly through its own reader when the value stands in a form that reader reads; anything else
     /// (a snapshot slot holding <c>%snap%</c>) takes the content door like any other slot — a template its row's
-    /// variables, every other slot a lazy wire over its verbatim bytes.</summary>
-    public item.@this Read(ref global::app.type.item.kind.json.Reader reader,
-        global::app.type.reader.ReadContext ctx)
+    /// variables, every other slot a lazy wire over its verbatim bytes. The row's variables and whose bytes these are
+    /// are the reader's source's.</summary>
+    public item.@this Read(ref global::app.type.item.kind.json.Reader reader)
     {
         // Which types are structure is the TYPE's declaration (ITypeReader.IsEager), never a list of names; which
         // forms it reads is the reader's own (ITypeReader.Reads). The reader is the one the read's view reads it by.
-        if (ctx.View.Reader(this, null, ctx.Context) is { IsEager: true } eager && eager.Reads(reader.Peek()))
-            return eager.Read(ref reader, null, ctx);
+        if (reader.View.Reader(this, null, reader.Context) is { IsEager: true } eager && eager.Reads(reader.Peek()))
+            return eager.Read(ref reader, null);
 
         // The slot is captured in plang's own format — the wire type's plang kind, which reads it on first touch.
-        var transport = ctx.Context.App.type.list.Plang;
+        var transport = reader.Context.App.type.list.Plang;
+        var variable = reader.Source?.Variable;
+        var built = reader.Source?.IsBuilt ?? false;
 
         // A null slot is a typed absence now, as a birth's null is — under `item`, the null type's own.
-        if (reader.Null()) return Make(null, ctx.Context);
+        if (reader.Null()) return Make(null, reader.Context);
 
         if (reader.Peek() == global::app.type.format.TokenKind.String)
         {
@@ -477,13 +478,13 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
             // the content source. A literal string under any other type rides the wire as one written text (strict,
             // byte-identical). A name was read above, by its own eager reader.
             return Template != null
-                ? kind.Make(JsonSerializer.Deserialize<string>(slice)!, this, null, ctx.Variable, ctx.IsBuilt)
-                : new item.wire.text(slice, this, transport, ctx.View, ctx.IsBuilt);
+                ? kind.Make(JsonSerializer.Deserialize<string>(slice)!, this, null, variable, built)
+                : new item.wire.text(slice, this, transport, reader.View, built);
         }
         // EVERY other slot is a wire: a VERBATIM Slice with the capturing transport named at the
         // mint site, holding the view it was read in. Face validation is free — the type's own pull IS the validator
         // on first touch. A container is a template only by its own row's marker, holding its row's variables.
-        return Make(System.Text.Encoding.UTF8.GetString(reader.Slice()), transport, ctx.View, ctx.Variable, ctx.IsBuilt);
+        return Make(System.Text.Encoding.UTF8.GetString(reader.Slice()), transport, reader.View, variable, built);
     }
 
     // The birth build — THIS type makes itself from a value, as it declares (its kind, its template), for the

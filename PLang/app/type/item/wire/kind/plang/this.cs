@@ -108,15 +108,16 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
     /// A value slot a <c>.pr</c> captured still encoded, read into its plang type: the bytes are this format's
     /// json, so the type pulls itself off a json reader over them — the door a lazy wire materializes through.
     /// </summary>
-    public global::app.type.item.@this Read(global::app.type.item.source source, global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read(global::app.type.item.source source, global::app.View view,
+        global::app.actor.context.@this context)
     {
         var type = source.Type;
         var kind = type.kind.IsEmpty ? null : type.kind.Name;
-        var typeReader = ctx.View.Reader(type, kind, ctx.Context);
+        var typeReader = view.Reader(type, kind, context);
         byte[] bytes = source.Raw as byte[] ?? System.Text.Encoding.UTF8.GetBytes(source.Raw.ToString() ?? "");
         var utf8 = new Utf8JsonReader(bytes);
         utf8.Read();
-        var reader = new global::app.type.item.kind.json.Reader(utf8);
-        return typeReader.Read(ref reader, kind, ctx);
+        var reader = new global::app.type.item.kind.json.Reader(utf8, view, context, source);
+        return typeReader.Read(ref reader, kind);
     }
 }

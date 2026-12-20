@@ -33,10 +33,10 @@ public class TypeReadTests
     {
         await using var app = global::PLang.Tests.Parent.App("/kinded").Testing();
         var readers = app.type.list.Reader;
-        readers.Of("text", "md");
+        readers.Typed("text", "md", null);
 
         var from = System.GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 200; i++) readers.Of("text", "md");
+        for (var i = 0; i < 200; i++) readers.Typed("text", "md", null);
         var born = (System.GC.GetAllocatedBytesForCurrentThread() - from) / 200;
 
         // 0 bytes on this machine; 264 with a closure and a function made to build the keys

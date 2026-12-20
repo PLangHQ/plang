@@ -6,11 +6,10 @@ public sealed class Reader : global::app.type.reader.ITypeReader
 {
     public string Kind => global::app.type.reader.@this.AnyKind;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind,
-        global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
-        if (reader.Null()) return new global::app.type.item.@null.@this(ctx.Context.App.type.list[new global::app.type.@this("clipboard", kind), ctx.Context]);
+        if (reader.Null()) return new global::app.type.item.@null.@this(reader.Context.App.type.list[new global::app.type.@this("clipboard", kind), reader.Context]);
         reader.BeginObject();
         global::app.type.item.@this? content = null;
         while (reader.NextName(out var member))
@@ -18,7 +17,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
             if (member != "clipboard") { reader.Skip(); continue; }
             content = reader.Peek() == global::app.type.format.TokenKind.String
                 ? (global::app.type.item.text.@this)reader.String()
-                : global::app.type.item.@this.Create(ctx.Context.Json.Read(ref reader, ctx), ctx.Context);
+                : global::app.type.item.@this.Create(reader.Context.Json.Read(ref reader), reader.Context);
         }
         reader.EndObject();
         return new global::app.type.item.clipboard.@this(content ?? throw new FormatException("a clipboard line holds what was copied: {\"clipboard\": …}"));

@@ -19,8 +19,8 @@ public class TypedReaderRoundTripTests : System.IAsyncDisposable
         var bytes = System.Text.Encoding.UTF8.GetBytes(json);
         var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
         utf8.Read();   // position on the value token
-        var jr = new global::app.type.item.kind.json.Reader(utf8);
-        return typeReader.Read(ref jr, kind, new global::app.type.reader.ReadContext(app.actor.list.User.Context));
+        var jr = new global::app.type.item.kind.json.Reader(utf8, global::app.View.Out, app.actor.list.User.Context);
+        return typeReader.Read(ref jr, kind);
     }
 
     [Test] public async Task Bool_True_Isolated()

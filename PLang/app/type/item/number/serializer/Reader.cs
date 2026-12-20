@@ -13,12 +13,11 @@ public sealed class Reader : global::app.type.reader.ITypeReader
 {
     public string Kind => global::app.type.reader.@this.AnyKind;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind,
-        global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
-        var types = ctx.Context.App.type.list;
-        if (reader.Null()) return new global::app.type.item.@null.@this(types[new global::app.type.@this("number", kind), ctx.Context]);
+        var types = reader.Context.App.type.list;
+        if (reader.Null()) return new global::app.type.item.@null.@this(types[new global::app.type.@this("number", kind), reader.Context]);
         // A declared kind reads through the kind; a bare token with no declared kind (a literal a .pr row
         // holds as `number`) reads at its natural precision — the format reads its token by number's one rule
         // (an integer long, or biginteger past it; any other a double); a string parses through the family.
@@ -28,6 +27,6 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                 : num.Create(reader.Number());
         return read is num number
             ? new num(types[typeof(num)].Kinded(number.Kind.Name), number)
-            : read ?? new global::app.type.item.@null.@this(types[new global::app.type.@this("number", kind), ctx.Context]);
+            : read ?? new global::app.type.item.@null.@this(types[new global::app.type.@this("number", kind), reader.Context]);
     }
 }

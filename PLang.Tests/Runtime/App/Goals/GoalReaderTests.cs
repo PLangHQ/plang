@@ -9,8 +9,8 @@ public class GoalReaderTests
         var raw = System.Text.Encoding.UTF8.GetBytes(json);
         var utf8 = new System.Text.Json.Utf8JsonReader(raw);
         utf8.Read();
-        var reader = new global::app.type.item.kind.json.Reader(utf8, raw);
-        return new global::app.goal.serializer.Reader().Read(ref reader, null, new global::app.type.reader.ReadContext(ctx));
+        var reader = new global::app.type.item.kind.json.Reader(utf8, raw, global::app.View.Out, ctx);
+        return new global::app.goal.serializer.Reader().Read(ref reader, null);
     }
 
     [Test]

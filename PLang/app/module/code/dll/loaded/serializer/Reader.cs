@@ -8,18 +8,18 @@ public sealed class Reader : global::app.type.reader.ITypeReader
 {
     public string Kind => global::app.type.reader.@this.AnyKind;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind,
-        global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
-        var types = ctx.Context.App.type.list;
-        if (reader.Null()) return new global::app.type.item.@null.@this(types[new global::app.type.@this(typeof(loaded.@this), kind), ctx.Context]);
+        var context = reader.Context;
+        var types = context.App.type.list;
+        if (reader.Null()) return new global::app.type.item.@null.@this(types[new global::app.type.@this(typeof(loaded.@this), kind), context]);
 
         global::app.type.item.path.@this? source = null;
         reader.BeginObject();
         while (reader.NextName(out var name))
         {
-            if (name == "source") source = new global::app.type.item.path.serializer.Reader().Read(ref reader, null, ctx) as global::app.type.item.path.@this;
+            if (name == "source") source = new global::app.type.item.path.serializer.Reader().Read(ref reader, null) as global::app.type.item.path.@this;
             else reader.Skip();
         }
         reader.EndObject();

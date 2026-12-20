@@ -24,8 +24,7 @@ public sealed class Entry
         writer.EndArray();
     }
 
-    public IReadOnlyList<variable.@this> Read(ref global::app.type.item.kind.json.Reader reader,
-        global::app.type.reader.ReadContext ctx)
+    public IReadOnlyList<variable.@this> Read(ref global::app.type.item.kind.json.Reader reader)
     {
         var read = new List<variable.@this>();
         reader.BeginArray();
@@ -39,14 +38,14 @@ public sealed class Entry
                 switch (key)
                 {
                     case "text": text = reader.String(); break;
-                    case "code": root = Code(ref reader, ctx); break;
-                    default: throw new global::app.error.PrFormatOutdatedException($"variable key '{key}' isn't in this .pr format", ctx.Origin);
+                    case "code": root = Code(ref reader); break;
+                    default: throw new global::app.error.PrFormatOutdatedException($"variable key '{key}' isn't in this .pr format", reader.Source?.Origin);
                 }
             }
             reader.EndObject();
             if (text == null || root is not code.Variable)
-                throw new global::app.error.PrFormatOutdatedException("a variable in the .pr is its text and its code, the root first", ctx.Origin);
-            var types = ctx.Context!.App.type.list;
+                throw new global::app.error.PrFormatOutdatedException("a variable in the .pr is its text and its code, the root first", reader.Source?.Origin);
+            var types = reader.Context.App.type.list;
             read.Add(new variable.@this(text, new code.@this(root, types[typeof(code.@this)]), types[typeof(variable.@this)]));
         }
         reader.EndArray();
@@ -54,30 +53,30 @@ public sealed class Entry
     }
 
     // The code's hops, the first of them holding the rest; null when the array is empty.
-    private code.Hop? Code(ref global::app.type.item.kind.json.Reader reader, global::app.type.reader.ReadContext ctx)
+    private code.Hop? Code(ref global::app.type.item.kind.json.Reader reader)
     {
         reader.BeginArray();
-        var first = Steps(ref reader, ctx);
+        var first = Steps(ref reader);
         reader.EndArray();
         return first;
     }
 
     // The hops from the reader's place on, each read before the ones after it and made holding the next.
-    private code.Hop? Steps(ref global::app.type.item.kind.json.Reader reader, global::app.type.reader.ReadContext ctx)
+    private code.Hop? Steps(ref global::app.type.item.kind.json.Reader reader)
     {
         if (!reader.NextElement()) return null;
-        var step = Step(ref reader, ctx);
-        return step(Steps(ref reader, ctx));
+        var step = Step(ref reader);
+        return step(Steps(ref reader));
     }
 
     // One hop as the .pr writes it, made once its next is.
-    private System.Func<code.Hop?, code.Hop> Step(ref global::app.type.item.kind.json.Reader reader, global::app.type.reader.ReadContext ctx)
+    private System.Func<code.Hop?, code.Hop> Step(ref global::app.type.item.kind.json.Reader reader)
     {
         reader.BeginObject();
         if (!reader.NextName(out var kind))
-            throw new global::app.error.PrFormatOutdatedException("a hop in the .pr names its kind", ctx.Origin);
+            throw new global::app.error.PrFormatOutdatedException("a hop in the .pr names its kind", reader.Source?.Origin);
         System.Func<code.Hop?, code.Hop> hop;
-        var types = ctx.Context!.App.type.list;
+        var types = reader.Context.App.type.list;
         switch (kind)
         {
             case "variable":
@@ -94,7 +93,7 @@ public sealed class Entry
             }
             case "index":
             {
-                var key = Key(ref reader, ctx);
+                var key = Key(ref reader);
                 hop = next => new code.Index($"[{(key is variable.@this v ? v.Text : key.ToString())}]", key, next, types[typeof(code.Index)]);
                 break;
             }
@@ -103,39 +102,39 @@ public sealed class Entry
                 var name = reader.String();
                 var values = new List<global::app.type.item.@this>();
                 if (!reader.NextName(out var parameter) || parameter != "parameter")
-                    throw new global::app.error.PrFormatOutdatedException("a method in the .pr lists its parameter", ctx.Origin);
+                    throw new global::app.error.PrFormatOutdatedException("a method in the .pr lists its parameter", reader.Source?.Origin);
                 reader.BeginArray();
                 var rows = new global::app.data.reader.@this();
-                while (reader.NextElement()) values.Add(rows.Read(ref reader, ctx).Peek());
+                while (reader.NextElement()) values.Add(rows.Read(ref reader).Peek());
                 reader.EndArray();
                 var list = new global::app.type.item.list.@this(values, types["list"]);
                 hop = next => new code.Method($".{name}(…)", name, list, next, types[typeof(code.Method)]);
                 break;
             }
             default:
-                throw new global::app.error.PrFormatOutdatedException($"hop kind '{kind}' isn't in this .pr format", ctx.Origin);
+                throw new global::app.error.PrFormatOutdatedException($"hop kind '{kind}' isn't in this .pr format", reader.Source?.Origin);
         }
         if (reader.NextName(out var extra))
-            throw new global::app.error.PrFormatOutdatedException($"hop key '{extra}' isn't in this .pr format", ctx.Origin);
+            throw new global::app.error.PrFormatOutdatedException($"hop key '{extra}' isn't in this .pr format", reader.Source?.Origin);
         reader.EndObject();
         return hop;
     }
 
     // An index key: {"number": 0}, {"text": "k"}, or {"variable": [<the key variable>]}.
-    private global::app.type.item.@this Key(ref global::app.type.item.kind.json.Reader reader, global::app.type.reader.ReadContext ctx)
+    private global::app.type.item.@this Key(ref global::app.type.item.kind.json.Reader reader)
     {
         reader.BeginObject();
         if (!reader.NextName(out var kind))
-            throw new global::app.error.PrFormatOutdatedException("an index in the .pr names its key", ctx.Origin);
+            throw new global::app.error.PrFormatOutdatedException("an index in the .pr names its key", reader.Source?.Origin);
         global::app.type.item.@this key = kind switch
         {
             "number" => global::app.type.item.number.@this.Create(reader.Number())!,
-            "text" => new global::app.type.item.text.@this(reader.String(), ctx.Context.App.type.list[typeof(global::app.type.item.text.@this)]),
-            "variable" => Read(ref reader, ctx).Single(),
-            _ => throw new global::app.error.PrFormatOutdatedException($"index key '{kind}' isn't in this .pr format", ctx.Origin),
+            "text" => new global::app.type.item.text.@this(reader.String(), reader.Context.App.type.list[typeof(global::app.type.item.text.@this)]),
+            "variable" => Read(ref reader).Single(),
+            _ => throw new global::app.error.PrFormatOutdatedException($"index key '{kind}' isn't in this .pr format", reader.Source?.Origin),
         };
         if (reader.NextName(out var extra))
-            throw new global::app.error.PrFormatOutdatedException($"index key '{extra}' isn't in this .pr format", ctx.Origin);
+            throw new global::app.error.PrFormatOutdatedException($"index key '{extra}' isn't in this .pr format", reader.Source?.Origin);
         reader.EndObject();
         return key;
     }

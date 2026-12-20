@@ -12,15 +12,15 @@ public sealed class Reader : global::app.type.reader.ITypeReader
 {
     public string Kind => global::app.type.reader.@this.AnyKind;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind,
-        global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
-        if (reader.Null()) return new global::app.type.item.@null.@this(ctx.Context.App.type.list[new global::app.type.@this("list", kind), ctx.Context]);
-        var parser = ctx.Context.Json;
-        // An authored list (ctx carries "plang") is born a template and re-resolves its `%ref%` string
-        // leaves on read — list.@this.Value → Resolve. A runtime-ingest read (ctx.Template null) stays literal.
-        var type = ctx.Context.App.type.list[typeof(global::app.type.item.list.@this)].Kinded(null, ctx.Template);
+        var context = reader.Context;
+        if (reader.Null()) return new global::app.type.item.@null.@this(context.App.type.list[new global::app.type.@this("list", kind), context]);
+        var parser = context.Json;
+        // An authored list (the reader's source carries "plang") is born a template and re-resolves its `%ref%` string
+        // leaves on read — list.@this.Value → Resolve. A runtime-ingest read (no source template) stays literal.
+        var type = context.App.type.list[typeof(global::app.type.item.list.@this)].Kinded(null, reader.Source?.Type.Template);
         // the rows filled once, in place: the list takes them as they stand, no second copy
         var rows = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();
         // The element type rides as this list's kind (list<action> = {list, kind:action}). A bare element
@@ -30,34 +30,37 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         // typed entry is: its own type says what it is. A list of no kind streams each element as a raw
         // slot. Generic — the list is about type X, never a specific element.
         var elementReader = kind is { } elementType
-            ? ctx.View.Reader(ctx.Context.App.type.list[elementType], null, ctx.Context)
+            ? reader.View.Reader(context.App.type.list[elementType], null, context)
             : null;
         // a list given one value (a prompt written as text for a list of messages) holds that one element
         if (reader.Peek() != global::app.type.format.TokenKind.Array)
         {
-            rows.Add(elementReader is null ? parser.Entry(ref reader, ctx) : elementReader.Read(ref reader, null, ctx));
+            rows.Add(elementReader is null ? parser.Entry(ref reader) : elementReader.Read(ref reader, null));
             return new global::app.type.item.list.@this(rows.ToImmutable(), type);
         }
         reader.BeginArray();
         while (reader.NextElement())
         {
-            if (elementReader is null) rows.Add(parser.Entry(ref reader, ctx));
+            if (elementReader is null) rows.Add(parser.Entry(ref reader));
             // a typed entry is an object; any other token is a bare element
-            else if (reader.Peek() != global::app.type.format.TokenKind.Object) rows.Add(elementReader.Read(ref reader, null, ctx));
-            else rows.Add(Element(reader.RawValue(), elementReader, parser, ctx));
+            else if (reader.Peek() != global::app.type.format.TokenKind.Object) rows.Add(elementReader.Read(ref reader, null));
+            else rows.Add(Element(elementReader, parser, ref reader));
         }
         reader.EndArray();
         return new global::app.type.item.list.@this(rows.ToImmutable(), type);
     }
 
-    // An object element: the Data row the list wrote, else a bare element its type reads over its bytes.
-    private object? Element(byte[] raw, global::app.type.reader.ITypeReader element,
-        global::app.type.item.serializer.json parser, global::app.type.reader.ReadContext ctx)
+    // An object element: the Data row the list wrote, else a bare element its type reads over its bytes, in the read's
+    // view, of its source.
+    private object? Element<TReader>(global::app.type.reader.ITypeReader element,
+        global::app.type.item.serializer.json parser, ref TReader reader)
+        where TReader : global::app.type.format.IReader, allows ref struct
     {
-        if (parser.Typed(raw, ctx) is { } row) return row;
+        var raw = reader.RawValue();
+        if (parser.Typed(raw, reader.View, reader.Source) is { } row) return row;
         var utf8 = new System.Text.Json.Utf8JsonReader(raw);
         utf8.Read();
-        var bare = new global::app.type.item.kind.json.Reader(utf8, raw);
-        return element.Read(ref bare, null, ctx);
+        var bare = new global::app.type.item.kind.json.Reader(utf8, raw, reader.View, reader.Context, reader.Source);
+        return element.Read(ref bare, null);
     }
 }

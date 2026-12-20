@@ -93,11 +93,10 @@ public class Wire
         _readDepth.Value++;
         try
         {
-            var jr = new global::app.type.item.kind.json.Reader(reader, buffer);
             // _context is non-null (born-in-ctor); the Store read routes through the typed wire
             // reader that binds nested typed entries.
-            var ctx = new global::app.type.reader.ReadContext(_context) { View = View };
-            var bodyData = global::app.data.schema.@this.Instance.Reader(schema).Read(ref jr, ctx);
+            var jr = new global::app.type.item.kind.json.Reader(reader, buffer, View, _context);
+            var bodyData = global::app.data.schema.@this.Instance.Reader(schema).Read(ref jr);
             reader = jr.Inner;
             return bodyData;
         }

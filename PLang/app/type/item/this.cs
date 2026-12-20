@@ -681,8 +681,8 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     internal virtual object? Read(global::app.type.reader.ITypeReader reader, string? kind,
                                   global::app.actor.context.@this context, global::app.View view)
     {
-        var tokens = new global::app.type.format.item.Reader(this, context);
-        return reader.Read(ref tokens, kind, new global::app.type.reader.ReadContext(context) { View = view });
+        var tokens = new global::app.type.format.item.Reader(this, view, context);
+        return reader.Read(ref tokens, kind);
     }
 
     /// <summary>

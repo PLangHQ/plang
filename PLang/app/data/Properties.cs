@@ -57,7 +57,7 @@ public sealed class Properties : IEnumerable<KeyValuePair<string, object?>>
     /// read as they come: a scalar as it is; a value written as its own layer (<c>@schema</c> first, its type
     /// named) as its item, opened by its asker; any other object or array as a dict or a list. A signed layer
     /// refuses the whole read.</summary>
-    public static Properties Read(ref global::app.type.item.kind.json.Reader reader, global::app.type.reader.ReadContext ctx)
+    public static Properties Read(ref global::app.type.item.kind.json.Reader reader)
     {
         var props = new Properties();
         if (reader.Null()) return props;
@@ -80,7 +80,7 @@ public sealed class Properties : IEnumerable<KeyValuePair<string, object?>>
                             $"property '{key}' is a {layer.Schema} layer: a property holds a value, never a {layer.Schema}",
                             "PropertyInvalid", 400));
                     // held as the item it was written as, opened by its asker through the Data it is a property of
-                    props._items[key] = layer.Read(ref reader, ctx).Peek();
+                    props._items[key] = layer.Read(ref reader).Peek();
                     continue;
                 }
             }
@@ -92,8 +92,8 @@ public sealed class Properties : IEnumerable<KeyValuePair<string, object?>>
                 // double), held as the raw CLR scalar the bag holds, as it holds a bool or a string
                 global::app.type.format.TokenKind.Number => ((global::app.type.item.number.@this)reader.Number()).BoxedValue,
                 global::app.type.format.TokenKind.String => reader.String(),
-                global::app.type.format.TokenKind.Object => ctx.View.Reader(ctx.Context.App.type.list["dict"], null, ctx.Context).Read(ref reader, null, ctx),
-                _ => ctx.View.Reader(ctx.Context.App.type.list["list"], null, ctx.Context).Read(ref reader, null, ctx),
+                global::app.type.format.TokenKind.Object => reader.View.Reader(reader.Context.App.type.list["dict"], null, reader.Context).Read(ref reader, null),
+                _ => reader.View.Reader(reader.Context.App.type.list["list"], null, reader.Context).Read(ref reader, null),
             };
         }
         reader.EndObject();

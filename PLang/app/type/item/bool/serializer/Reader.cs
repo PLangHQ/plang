@@ -14,12 +14,11 @@ public sealed class Reader : global::app.type.reader.ITypeReader
 {
     public string Kind => global::app.type.reader.@this.AnyKind;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind,
-        global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
         // the app's bool type by reference, with the kind the reader is handed (none: the type itself)
-        var type = ctx.Context.App.type.list[typeof(global::app.type.item.@bool.@this)].Kinded(kind);
+        var type = reader.Context.App.type.list[typeof(global::app.type.item.@bool.@this)].Kinded(kind);
         if (reader.Null()) return new global::app.type.item.@null.@this(type);
         return reader.Peek() switch
         {

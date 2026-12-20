@@ -14,15 +14,14 @@ public sealed class Reader : global::app.type.reader.ITypeReader
 {
     public string Kind => global::app.type.reader.@this.AnyKind;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind,
-        global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
-        var type = ctx.Context.App.type.list[typeof(global::app.type.item.image.@this)].Kinded(kind);
+        var type = reader.Context.App.type.list[typeof(global::app.type.item.image.@this)].Kinded(kind);
         if (reader.Null()) return new global::app.type.item.@null.@this(type);
         byte[] bytes = reader.Bytes();
         // bytes the wire names no kind for are the kind their magic bytes name
-        return (kind == null ? global::app.type.item.image.@this.FromBytes(bytes, ctx.Context) : null)
+        return (kind == null ? global::app.type.item.image.@this.FromBytes(bytes, reader.Context) : null)
                ?? new global::app.type.item.image.@this(bytes, type);
     }
 }

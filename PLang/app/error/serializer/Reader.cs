@@ -16,11 +16,11 @@ public sealed class Reader : global::app.type.reader.ITypeReader
     public bool Reads(global::app.type.format.TokenKind token)
         => token is global::app.type.format.TokenKind.Object or global::app.type.format.TokenKind.Null;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind,
-        global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
-        if (reader.Null()) return new global::app.type.item.@null.@this(ctx.Context.App.type.list[new global::app.type.@this("error", kind), ctx.Context]);
+        var context = reader.Context;
+        if (reader.Null()) return new global::app.type.item.@null.@this(context.App.type.list[new global::app.type.@this("error", kind), context]);
         reader.BeginObject();
         string id = "", message = "", key = "Error";
         global::app.type.item.status.@this status = 400;
@@ -35,7 +35,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                 case "message":       message = reader.String(); break;
                 case "key":           key = reader.String(); break;
                 case "status":
-                    if (ctx.View.Reader(ctx.Context.App.type.list["status"], null, ctx.Context).Read(ref reader, null, ctx) is global::app.type.item.status.@this read)
+                    if (reader.View.Reader(context.App.type.list["status"], null, context).Read(ref reader, null) is global::app.type.item.status.@this read)
                         status = read;
                     break;
                 case "createdutc":    createdUtc = reader.DateTime(); break;
@@ -44,7 +44,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                 case "list":
                     reader.BeginArray();
                     while (reader.NextElement())
-                        if (Read(ref reader, kind, ctx) is global::app.error.@this cause) causes.Add(cause);
+                        if (Read(ref reader, kind) is global::app.error.@this cause) causes.Add(cause);
                     reader.EndArray();
                     break;
                 default: reader.Skip(); break;

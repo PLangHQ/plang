@@ -170,9 +170,10 @@ public static class Make
         var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(text);
         var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
         utf8.Read();
-        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes);
-        var held = type.Read(ref reader, new global::app.type.reader.ReadContext(context, type.Template,
-            Variable: new global::app.type.item.variable.parser.@this(text, context.App.type.list).Variable, IsBuilt: true));
+        var written = new global::app.type.item.source(bytes, type,
+            new global::app.type.item.variable.parser.@this(text, context.App.type.list).Variable, built: true);
+        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Out, context, written);
+        var held = type.Read(ref reader);
         return new global::app.data.@this(name, held, context: context);
     }
 

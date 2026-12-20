@@ -16,10 +16,10 @@ public sealed class Snapshot : global::app.type.reader.ITypeReader
     /// <summary>A goal's key is an object.</summary>
     public bool Reads(global::app.type.format.TokenKind token) => token == global::app.type.format.TokenKind.Object;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind, global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
-        var context = ctx.Context;
+        var context = reader.Context;
         var name = "";
         global::app.type.item.path.@this? path = null;
         // each member read as the key wrote it: the name as text, the .goal by path's own reader
@@ -30,7 +30,7 @@ public sealed class Snapshot : global::app.type.reader.ITypeReader
                 case "name": name = reader.String(); break;
                 case "path":
                     var type = context.App.type.list[typeof(global::app.type.item.path.@this)];
-                    path = ctx.View.Reader(type, null, context).Read(ref reader, null, ctx) as global::app.type.item.path.@this;
+                    path = reader.View.Reader(type, null, context).Read(ref reader, null) as global::app.type.item.path.@this;
                     break;
                 default: throw new global::app.error.DeclinedException(new global::app.error.@this(
                     $"key '{member}' isn't in this snapshot's format for a goal", "SnapshotFormatOutdated", 400));

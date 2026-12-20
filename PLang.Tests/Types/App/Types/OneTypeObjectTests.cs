@@ -50,8 +50,8 @@ public class OneTypeObjectTests : System.IAsyncDisposable
         var bytes = System.Text.Encoding.UTF8.GetBytes("null");
         var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
         utf8.Read();
-        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes);
-        var read = app.type.list.Reader.Reader("guid", null, context).Read(ref reader, null, new global::app.type.reader.ReadContext(context));
+        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Out, context);
+        var read = app.type.list.Reader.Reader("guid", null, context).Read(ref reader, null);
         await Assert.That(read.IsNull).IsTrue();
         await Assert.That(ReferenceEquals(read.Type, app.type.list["guid"])).IsTrue();
     }

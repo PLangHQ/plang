@@ -15,11 +15,11 @@ public sealed class Snapshot : global::app.type.reader.ITypeReader
     /// <summary>An event's key is an object.</summary>
     public bool Reads(global::app.type.format.TokenKind token) => token == global::app.type.format.TokenKind.Object;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind, global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
-        var context = ctx.Context;
-        var record = (global::app.type.item.dict.@this)new global::app.type.item.dict.serializer.Reader().Read(ref reader, null, ctx);
+        var context = reader.Context;
+        var record = (global::app.type.item.dict.@this)new global::app.type.item.dict.serializer.Reader().Read(ref reader, null);
         if (record.Get("action", context) is not { } row
             || global::app.View.Snapshot.Make(context.App.type.list[typeof(global::app.goal.step.action.@this)], row.Peek(), context)
                 is not global::app.goal.step.action.@this action
