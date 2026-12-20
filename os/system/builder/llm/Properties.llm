@@ -32,7 +32,7 @@ A value is written as the step writes it:
   %x!type.name% a fact of the variable itself, not its content (its type, its path, …) — still one variable: copy it whole, every character up to its closing %
   %!…%          a value read from the app itself: %!app.module.file% is the file module as a value, %!llm.setting.cache% the llm setting's cache option. The words inside %…% are its name, never what the step does
   [a, b]        a list
-  {k: v}        a dict
+  {name: "Ann", age: 5}   a dict: each key written as the step writes it, then its value (`{"total": 5}` → `{total: 5}`)
   "%a%/.run"    a value that is TEXT around a %variable% is a quoted text — in a dict or list too: `{X: "%a%/.run"}`, `{Auth: "Bearer %key%"}`, never unquoted `{X: %a%/.run}` (the parser needs the quotes). A bare `%a%` alone stays unquoted: `{X: %a%}`
   "=="          a choice: one of the options listed for it, quoted
   goal.call(Name="X")   an action, where a property holds one
