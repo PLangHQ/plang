@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "a38cdfbe6 (D): path writes compare at the root and the pins hold, but the copy in Hop.Landed has no pin and no case I could build; a write through an in-place path is run twice; before-hook fires twice on a lost race; Set/Ensure keep a CountRaw fork" }
