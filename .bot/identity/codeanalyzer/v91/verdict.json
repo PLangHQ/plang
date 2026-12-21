@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "1b1ea5d73 (D2) and a9c664818 (os slice) are sound by probe and code, but two lines have no pin: held.Changed() in Rebind and the os slice in IsStore (deleting each leaves every test green)" }

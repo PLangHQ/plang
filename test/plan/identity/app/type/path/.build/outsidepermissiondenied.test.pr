@@ -1,6 +1,6 @@
 {
   "name": "Start",
-  "comment": "A read outside the app's folder, with no access held, fails with PermissionDenied naming the path and the verb, and\nasks nobody.",
+  "comment": "A read outside the app's folder, with no access held, fails with PermissionDenied naming the path and the verb: it is\nasked of the run's root, which has no one to answer under --test, so the refusal stands at once.",
   "step": [
     {
       "index": 0,
@@ -351,5 +351,5 @@
   ],
   "visibility": "Public",
   "file": "OutsidePermissionDenied.test.goal",
-  "hash": "f68b0ea66974c15383da22a8ef1851f99371109de81fae1d4ee6354f2f3c4351"
+  "hash": "2f83ffd0fc5cba94e99df421b1784d179a1b6e24fb94ed3740df5601da02cc9f"
 }
