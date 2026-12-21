@@ -5,7 +5,8 @@
       "index": 0,
       "text": "set %x% = \"modified\"",
       "line": {
-        "number": 2
+        "number": 2,
+        "indent": 0
       },
       "code": [
         {
@@ -50,9 +51,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/variable/scoping/InnerGoal.goal",
-  "prPath": "/module/variable/scoping/.build/innergoal.pr",
+  "file": "InnerGoal.goal",
   "hash": "b899bd4a484097be10618f18406007e94cfda3689337974581f5a3e8c4c4602c"
 }

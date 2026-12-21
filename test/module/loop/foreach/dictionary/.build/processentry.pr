@@ -5,7 +5,8 @@
       "index": 0,
       "text": "set %count% = %count% + 1",
       "line": {
-        "number": 2
+        "number": 2,
+        "indent": 0
       },
       "code": [
         {
@@ -107,18 +108,10 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 0 uses math.add, which the decider was not sure of (0.98)"
-        }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/loop/foreach/dictionary/ProcessEntry.goal",
-  "prPath": "/module/loop/foreach/dictionary/.build/processentry.pr",
+  "file": "ProcessEntry.goal",
   "hash": "cd738d001c0e01a13b350721b70eff2e9c75c9b703c85b82255e66bb68071c54"
 }
