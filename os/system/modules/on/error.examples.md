@@ -9,6 +9,9 @@ Formal: `signing.verify(Data=%data%, Contracts=["C1"]); on.error(Recovery=[goal.
 Step text: `write 'hi' to dbg, on error set %failed% = true`
 Formal: `output.write(Data="hi", channel="dbg"); on.error(Recovery=[variable.set(Name=%failed%, Value=true)])` — the recovery is a `set`; it goes inside `Recovery`, never a top-level variable.set after the clause (that would run every time, not only on error).
 
+Step text: `read 'x.txt', write to %text%, on error write to %error%`
+Formal: `file.read(Path="x.txt"); on.error(Recovery=[variable.set(Name=%error%, Value=%!error%)]); variable.set(Name=%text%, Value=%!data%)` — inside a recovery `%!data%` is the value so far, never the error: the error is `%!error%`. The `write to %text%` after the clause is the step's own result write-back.
+
 Step text: `if %a% == %b% then, on error call Caught` (with `call Handle` indented below it)
 Formal: `condition.if(Left=%a%, Operator="==", Right=%b%); on.error(Recovery=[goal.call(Name="Caught")])` — the comparison is the step's action (condition.if), its body the indented step; comparing values that can't be compared fails, and the on.error after the if catches it. The on.error is never dropped because the action it guards is an if.
 

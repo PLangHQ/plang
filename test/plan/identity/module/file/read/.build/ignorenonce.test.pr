@@ -502,13 +502,13 @@
                         "name": "item",
                         "template": "plang"
                       },
-                      "value": "%!data%",
+                      "value": "%!error%",
                       "variable": [
                         {
-                          "text": "%!data%",
+                          "text": "%!error%",
                           "code": [
                             {
-                              "variable": "!data"
+                              "variable": "!error"
                             }
                           ]
                         }
@@ -592,7 +592,7 @@
     },
     {
       "index": 8,
-      "text": "assert %error.list[0].key% equals \"NonceReplay\"",
+      "text": "assert %error.key% equals \"NonceReplay\"",
       "line": {
         "number": 12,
         "indent": 0
@@ -615,21 +615,13 @@
                 "name": "item",
                 "template": "plang"
               },
-              "value": "%error.list[0].key%",
+              "value": "%error.key%",
               "variable": [
                 {
-                  "text": "%error.list[0].key%",
+                  "text": "%error.key%",
                   "code": [
                     {
                       "variable": "error"
-                    },
-                    {
-                      "property": "list"
-                    },
-                    {
-                      "index": {
-                        "number": 0
-                      }
                     },
                     {
                       "property": "key"
@@ -677,5 +669,5 @@
   ],
   "visibility": "Public",
   "file": "IgnoreNonce.test.goal",
-  "hash": "15d7f6f1ee9310c973352720dceb0b27b66c9667f3da5fc8764e1aabdd133387"
+  "hash": "793bb1fbfc69706c2bbeb701ac27f476e3392a924d5fc3e306562540cea06f6f"
 }
