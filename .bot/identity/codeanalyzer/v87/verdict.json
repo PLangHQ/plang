@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "b5a6c7999 (175, stores never given): the os folder's own .data is still readable by any actor (Standing's os clause skips IsStore); an app under a .data ancestor is locked out of its own files; the case-blind check has no pin" }
