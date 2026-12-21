@@ -69,16 +69,15 @@ public class ListTests : System.IAsyncDisposable
     }
 
     [Test]
-    public async Task Add_List_SharesSourceInstance_ReferenceSemantics()
+    public async Task Add_List_JoinsTheSourcesElements_EachKeepsItsOwn()
     {
-        // Collections are reference semantics: `add %b% to %a%` stores %b%'s
-        // list INSTANCE (the entry mints its own Data pointing at it, nothing
-        // copied) — in-place mutation of either side shows through both names.
+        // `add %b% to %a%` points %a% at a list holding b's elements after its own; a list never changes, so a later
+        // change to either is that variable's alone.
         var (context, memory) = CreateContext();
         var aList = new global::app.type.item.list.@this(context.App.type.list["list"]);
-        aList.Add(new global::app.data.@this("", 10L, context: context)); aList.Add(new global::app.data.@this("", 20L, context: context));
+        aList = aList.Add(new global::app.data.@this("", 10L, context: context)); aList = aList.Add(new global::app.data.@this("", 20L, context: context));
         var bList = new global::app.type.item.list.@this(context.App.type.list["list"]);
-        bList.Add(new global::app.data.@this("", 50L, context: context)); bList.Add(new global::app.data.@this("", 60L, context: context));
+        bList = bList.Add(new global::app.data.@this("", 50L, context: context)); bList = bList.Add(new global::app.data.@this("", 60L, context: context));
         await memory.Set("a", aList);
         await memory.Set("b", bList);
 
@@ -88,15 +87,14 @@ public class ListTests : System.IAsyncDisposable
         var a = (await memory.GetValue("a")) as global::app.type.item.list.@this;
         var b = (await memory.GetValue("b")) as global::app.type.item.list.@this;
         await Assert.That(a!.Count).IsEqualTo(4);   // flat [10,20,50,60]
+        await Assert.That(aList.Count).IsEqualTo(2);
 
-        // write-through: mutate the leaf in %a% that came from %b% → visible via %b%.
-        a.SetAt(2, new global::app.data.@this("", 99L, context: context));
+        a = a.SetAt(2, new global::app.data.@this("", 99L, context: context));
         await Assert.That((await a.At(2, app.actor.list.User.Context)!.Value())?.ToString()).IsEqualTo("99");
-        await Assert.That((await b!.At(0, app.actor.list.User.Context)!.Value())?.ToString()).IsEqualTo("99");
+        await Assert.That((await b!.At(0, app.actor.list.User.Context)!.Value())?.ToString()).IsEqualTo("50");
 
-        // read-view: mutate %b% → %a% flattens through the shared row and tracks it.
-        b.Add(new global::app.data.@this("", 70L, context: context));
-        await Assert.That(a.Count).IsEqualTo(5);
+        b = b.Add(new global::app.data.@this("", 70L, context: context));
+        await Assert.That(a.Count).IsEqualTo(4);
     }
 
     // --- Remove ---

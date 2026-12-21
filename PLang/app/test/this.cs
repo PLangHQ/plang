@@ -36,7 +36,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     {
         Tags = new global::app.type.item.list.@this<global::app.type.item.tag.@this>(
             types[typeof(global::app.type.item.list.@this<global::app.type.item.tag.@this>)]);
-        Timings = new global::app.type.item.list.@this<global::app.test.timing.@this>(
+        _timings = new global::app.type.item.list.@this<global::app.test.timing.@this>(
             types[typeof(global::app.type.item.list.@this<global::app.test.timing.@this>)]);
     }
 
@@ -52,13 +52,14 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         reach.AddRange(await goal.Callee(context));
         var test = new @this(context.App.type.list) { Goal = goal, Reach = reach };
 
-        test.Tags.Add(goal.Tag);
         var tag = context.App.type.list[typeof(global::app.type.item.tag.@this)];
+        var tags = new List<global::app.type.item.@this>(goal.Tag.Items());
         foreach (var reached in reach)
             foreach (var step in reached.Step.Items())
                 foreach (var action in step.Code.Items())
                     foreach (var required in action.Requirement)
-                        if (global::app.type.item.tag.@this.Create(required, tag) is { } capability) test.Tags.Add(capability);
+                        if (global::app.type.item.tag.@this.Create(required, tag) is { } capability) tags.Add(capability);
+        test.Tags = new global::app.type.item.list.@this<global::app.type.item.tag.@this>(tags, test.Tags.Type);
 
         if (goal.Tag.Has(new global::app.type.item.tag.@this("skip", tag)))
         {
@@ -104,7 +105,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>The test's tags: the goal's own (test.tag) ∪ the capabilities its reached
     /// actions require. Set by <see cref="app.test.list.@this.Create"/>.</summary>
-    [Out, LlmBuilder] public global::app.type.item.list.@this<global::app.type.item.tag.@this> Tags { get; }
+    [Out, LlmBuilder] public global::app.type.item.list.@this<global::app.type.item.tag.@this> Tags { get; private set; }
 
     // --- Execution (empty until the test runs) ---
 
@@ -119,7 +120,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     [Out] public global::app.type.item.text.@this? Stdout { get; internal set; }
 
     /// <summary>Per-step wall-clock for the entry goal's top-level steps, in source order.</summary>
-    [Out] public global::app.type.item.list.@this<global::app.test.timing.@this> Timings { get; }
+    [Out] public global::app.type.item.list.@this<global::app.test.timing.@this> Timings => _timings;
+
+    // The step times so far; a step's time joins them as a new list, from the list then held.
+    private global::app.type.item.list.@this<global::app.test.timing.@this> _timings;
 
     /// <summary>
     /// Runs this test's goal in <paramref name="app"/>, its own App (testing it), under the timeout test's
@@ -197,7 +201,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             await actor.@event.Add(new global::app.@event.code.@this(context.App.type.list["step"], "start", global::app.@event.When.after, (item, _, ctx) =>
             {
                 if (item is global::app.goal.step.@this step && Tested(step) && ctx.call.Current?.Duration is { } elapsed)
-                    Timings.Add(new global::app.test.timing.@this { Step = step, Elapsed = elapsed });
+                    System.Collections.Immutable.ImmutableInterlocked.Update(ref _timings, timings =>
+                        (global::app.type.item.list.@this<global::app.test.timing.@this>)timings.Add(
+                            new global::app.test.timing.@this { Step = step, Elapsed = elapsed }));
                 return System.Threading.Tasks.Task.FromResult(ctx.Ok());
             }, actor, global::app.@event.code.@this.Always)),
         ];

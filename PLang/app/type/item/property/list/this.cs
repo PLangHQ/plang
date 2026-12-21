@@ -117,13 +117,13 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>Reads the list off the reader — its own <c>"property": {…}</c> object, each property the whole Data it
     /// was written as, born with the read's context.</summary>
-    public static @this Read(ref global::app.type.item.kind.json.Reader json, global::app.type.reader.ReadContext ctx)
+    public static @this Read(ref global::app.type.item.kind.json.Reader json)
     {
-        var list = new @this(ctx.Context.App.type.list[typeof(@this)]);
+        var list = new @this(json.Context.App.type.list[typeof(@this)]);
         if (json.Null()) return list;
         var reader = new global::app.data.reader.@this();
         json.BeginObject();
-        while (json.NextName(out var name)) list._property[name] = reader.Read(ref json, ctx);
+        while (json.NextName(out var name)) list._property[name] = reader.Read(ref json);
         json.EndObject();
         return list;
     }

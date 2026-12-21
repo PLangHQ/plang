@@ -363,7 +363,7 @@ class app.data.Properties : System.Collections.Generic.IEnumerable<System.Collec
   Remove(System.String key) : System.Boolean
   Set(System.String name, System.Object value) : System.Void
   ctor()
-  static Read(app.type.item.kind.json.Reader& reader, app.type.reader.ReadContext ctx) : app.data.Properties
+  static Read(app.type.item.kind.json.Reader& reader) : app.data.Properties
 
 class app.data.StrictKindMismatchException : System.Exception
   ActualKind : System.String { get; }
@@ -392,17 +392,17 @@ class app.data.reader.UntypedValueException : System.Text.Json.JsonException
   ctor(System.String name, System.Byte[] raw)
 
 class app.data.reader.this : app.data.schema.ISchemaReader
-  Read(System.Byte[] raw, app.type.reader.ReadContext ctx) : app.data.this
-  Read(app.type.item.kind.json.Reader& reader, app.type.reader.ReadContext ctx) : app.data.this
+  Read(System.Byte[] raw, app.View view, app.actor.context.this context, app.type.item.source source = …) : app.data.this
+  Read(app.type.item.kind.json.Reader& reader) : app.data.this
   Schema : System.String { get; }
   ctor()
 
 interface app.data.schema.ISchemaReader
-  abstract Read(app.type.item.kind.json.Reader& reader, app.type.reader.ReadContext ctx) : app.data.this
+  abstract Read(app.type.item.kind.json.Reader& reader) : app.data.this
   abstract Schema : System.String { get; }
 
 class app.data.schema.signature : app.data.schema.ISchemaReader
-  Read(app.type.item.kind.json.Reader& reader, app.type.reader.ReadContext ctx) : app.data.this
+  Read(app.type.item.kind.json.Reader& reader) : app.data.this
   Schema : System.String { get; }
   ctor()
 
@@ -521,12 +521,12 @@ class app.event.on.empty : app.event.on.this
 
 class app.event.on.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.event.on.serializer.Snapshot : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   Reads(app.type.format.TokenKind token) : System.Boolean
   View : app.View { get; }
   ctor()
@@ -558,7 +558,7 @@ class app.event.on.this : app.type.item.this, app.type.item.ICreate<app.event.on
 
 class app.event.serializer.Snapshot : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   Reads(app.type.format.TokenKind token) : System.Boolean
   View : app.View { get; }
   ctor()
@@ -1054,12 +1054,9 @@ class app.type.clr.this<T> : app.type.clr.this, app.type.item.ICreate<app.type.c
   ctor(T value, app.actor.context.this context, app.type.kind.this kind = …)
   static Create(System.Object value, app.type.this type, app.data.this data) : app.type.clr.this<T>
 
-static class app.type.code.serializer.Default
-  static Read(System.Object raw, System.String kind, app.type.reader.ReadContext ctx) : System.Object
-
 class app.type.code.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.code.this : app.type.item.this, app.type.item.IEncode<app.type.code.this> [Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, PlangType]
@@ -1085,6 +1082,7 @@ interface app.type.format.IReader
   abstract BeginObject() : System.Void
   abstract Bool() : System.Boolean
   abstract Bytes() : System.Byte[]
+  abstract Context : app.actor.context.this { get; }
   abstract DateTime() : System.DateTime
   abstract DateTimeOffset() : System.DateTimeOffset
   abstract Decimal() : System.Decimal
@@ -1102,8 +1100,10 @@ interface app.type.format.IReader
   abstract Peek() : app.type.format.TokenKind
   abstract RawValue() : System.Byte[]
   abstract Skip() : System.Void
+  abstract Source : app.type.item.source { get; }
   abstract String() : System.String
   abstract TimeSpan() : System.TimeSpan
+  abstract View : app.View { get; }
 
 interface app.type.format.IWriter
   abstract BeginArray(System.Int32 count) : System.Void
@@ -1148,6 +1148,7 @@ struct app.type.format.item.Reader : app.type.format.IReader
   BeginObject() : System.Void
   Bool() : System.Boolean
   Bytes() : System.Byte[]
+  Context : app.actor.context.this { get; }
   DateTime() : System.DateTime
   DateTimeOffset() : System.DateTimeOffset
   Decimal() : System.Decimal
@@ -1165,15 +1166,18 @@ struct app.type.format.item.Reader : app.type.format.IReader
   Peek() : app.type.format.TokenKind
   RawValue() : System.Byte[]
   Skip() : System.Void
+  Source : app.type.item.source { get; }
   String() : System.String
   TimeSpan() : System.TimeSpan
-  ctor(app.type.item.this value, app.actor.context.this context)
+  View : app.View { get; }
+  ctor(app.type.item.this value, app.View view, app.actor.context.this context)
 
 struct app.type.format.value.Reader : app.type.format.IReader
   BeginArray() : System.Void
   BeginObject() : System.Void
   Bool() : System.Boolean
   Bytes() : System.Byte[]
+  Context : app.actor.context.this { get; }
   DateTime() : System.DateTime
   DateTimeOffset() : System.DateTimeOffset
   Decimal() : System.Decimal
@@ -1191,9 +1195,11 @@ struct app.type.format.value.Reader : app.type.format.IReader
   Peek() : app.type.format.TokenKind
   RawValue() : System.Byte[]
   Skip() : System.Void
+  Source : app.type.item.source { get; }
   String() : System.String
   TimeSpan() : System.TimeSpan
-  ctor(System.Object value)
+  View : app.View { get; }
+  ctor(System.Object value, app.View view, app.actor.context.this context, app.type.item.source source = …)
 
 interface app.type.item.ICreate<TSelf>
   static virtual Create(System.Object raw) : TSelf
@@ -1227,7 +1233,7 @@ interface app.type.item.IMatch<TSelf>
 
 class app.type.item.base64.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.base64.this : app.type.item.this, app.type.item.ICreate<app.type.item.base64.this> [PlangType]
@@ -1247,7 +1253,7 @@ class app.type.item.base64.this : app.type.item.this, app.type.item.ICreate<app.
 
 class app.type.item.binary.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.binary.this : app.type.item.this, app.type.item.ICreate<app.type.item.binary.this>, app.type.item.IEncode<app.type.item.binary.this> [Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, PlangType]
@@ -1277,12 +1283,9 @@ class app.type.item.bool.kind.this : app.type.kind.this<app.type.item.bool.this>
   override IsClosed : System.Boolean { get; }
   override Offers(app.goal.step.this step) : System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<app.type.item.this>>
 
-static class app.type.item.bool.serializer.Default
-  static Read(System.Object raw, System.String kind, app.type.reader.ReadContext ctx) : System.Object
-
 class app.type.item.bool.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.bool.this : app.type.item.this, System.IEquatable<app.type.item.bool.this>, app.type.item.ICreate<app.type.item.bool.this> [PlangType]
@@ -1311,7 +1314,7 @@ interface app.type.item.choice.IChoice
 
 class app.type.item.choice.serializer.Reader<T> : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor(System.String kind)
 
 class app.type.item.choice.set.family.this : app.type.item.choice.set.this
@@ -1359,7 +1362,7 @@ interface app.type.item.clipboard.IHolder
 
 class app.type.item.clipboard.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.clipboard.this : app.type.item.this, app.type.item.ICreate<app.type.item.clipboard.this> [PlangType]
@@ -1411,7 +1414,7 @@ class app.type.item.culture.this : app.type.item.this, app.type.item.ICreate<app
 
 class app.type.item.date.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.date.this : app.type.item.this, System.IEquatable<app.type.item.date.this>, app.type.item.ICreate<app.type.item.date.this> [PlangType]
@@ -1436,7 +1439,7 @@ class app.type.item.date.this : app.type.item.this, System.IEquatable<app.type.i
 
 class app.type.item.datetime.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.datetime.this : app.type.item.this, System.IEquatable<app.type.item.datetime.this>, app.type.item.ICreate<app.type.item.datetime.this> [PlangType]
@@ -1478,12 +1481,9 @@ class app.type.item.dict.key.this : app.type.item.this [PlangType]
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   static Internal : System.Boolean { get; }
 
-static class app.type.item.dict.serializer.Default
-  static Read(System.Object raw, System.String kind, app.type.reader.ReadContext ctx) : System.Object
-
 class app.type.item.dict.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.dict.this : app.type.item.this, app.type.item.ICreate<app.type.item.dict.this> [PlangType]
@@ -1547,12 +1547,9 @@ class app.type.item.duration.iso.this : app.type.item.duration.this, app.type.it
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   static Create(System.Object raw, app.type.this type, app.data.this data) : app.type.item.duration.iso.this
 
-static class app.type.item.duration.serializer.Default
-  static Read(System.Object raw, System.String kind, app.type.reader.ReadContext ctx) : System.Object
-
 class app.type.item.duration.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.duration.setting.this : app.type.item.setting.this
@@ -1606,12 +1603,9 @@ class app.type.item.file.this : app.type.item.content.this, app.type.item.ICreat
   static Shape : System.String { get; }
   static Takes(app.type.this other) : System.Boolean
 
-static class app.type.item.guid.serializer.Default
-  static Read(System.Object raw, System.String kind, app.type.reader.ReadContext ctx) : System.Object
-
 class app.type.item.guid.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.guid.this : app.type.item.this, System.IEquatable<app.type.item.guid.this>, app.type.item.ICreate<app.type.item.guid.this> [PlangType]
@@ -1640,12 +1634,9 @@ class app.type.item.history.this
   list : System.Collections.Generic.IReadOnlyList<app.type.item.this> { get; }
   virtual Add(app.type.item.this prior) : System.Void
 
-static class app.type.item.image.serializer.Default
-  static Read(System.Object raw, System.String kind, app.type.reader.ReadContext ctx) : System.Object
-
 class app.type.item.image.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.image.this : app.type.item.this, app.data.IKindValidatable, app.data.IStrictKindEnforcer, app.type.item.ICreate<app.type.item.image.this>, app.type.item.IEncode<app.type.item.image.this> [Format, Format, Format, Format, Format, Format, Format, Format, PlangType]
@@ -1743,7 +1734,7 @@ class app.type.item.input.navigate.this : app.type.item.input.this
 
 class app.type.item.input.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.input.text.this : app.type.item.input.this
@@ -1778,6 +1769,7 @@ struct app.type.item.kind.json.Reader : app.type.format.IReader
   BeginObject() : System.Void
   Bool() : System.Boolean
   Bytes() : System.Byte[]
+  Context : app.actor.context.this { get; }
   DateTime() : System.DateTime
   DateTimeOffset() : System.DateTimeOffset
   Decimal() : System.Decimal
@@ -1796,10 +1788,12 @@ struct app.type.item.kind.json.Reader : app.type.format.IReader
   RawValue() : System.Byte[]
   Skip() : System.Void
   Slice() : System.Byte[]
+  Source : app.type.item.source { get; }
   String() : System.String
   TimeSpan() : System.TimeSpan
-  ctor(System.Text.Json.Utf8JsonReader r)
-  ctor(System.Text.Json.Utf8JsonReader r, System.Byte[] buffer)
+  View : app.View { get; }
+  ctor(System.Text.Json.Utf8JsonReader r, System.Byte[] buffer, app.View view, app.actor.context.this context, app.type.item.source source = …)
+  ctor(System.Text.Json.Utf8JsonReader r, app.View view, app.actor.context.this context, app.type.item.source source = …)
 
 class app.type.item.kind.json.Writer : app.type.format.IWriter
   BeginArray(System.Int32 count) : System.Void
@@ -1858,7 +1852,7 @@ class app.type.item.kind.json.this : app.type.kind.this<app.type.item.this>, app
   override Mime : System.Collections.Generic.IReadOnlyList<System.String> { get; }
   override Open(System.String characters, app.actor.context.this context) : app.data.this
   override Parse(System.Object raw, app.actor.context.this ctx) : app.type.item.this
-  override Read(System.Object obj, app.type.reader.ITypeReader reader, System.String kind, app.type.reader.ReadContext ctx) : System.Object
+  override Read(System.Object obj, app.type.reader.ITypeReader reader, System.String kind, app.View view, app.actor.context.this context) : System.Object
   override Report : System.String { get; }
 
 class app.type.item.kind.jsonl.Writer : System.IAsyncDisposable, app.type.format.IWriter
@@ -1922,14 +1916,14 @@ struct app.type.item.kind.reflection.Tagged+Entry : System.IEquatable<app.type.i
 class app.type.item.kind.reflection.this : app.type.kind.this<app.type.item.this>
   Read(app.type.item.dict.this slots, System.Object host, app.actor.context.this context) : System.Object
   Read(app.type.item.dict.this slots, System.Type target) : System.Object
-  Read<TReader>(TReader& reader, System.Type target, app.type.reader.ReadContext ctx) : System.Object
+  Read<TReader>(TReader& reader, System.Type target) : System.Object
   ctor(app.type.this owner)
   override Descend(System.Object obj, System.String key, System.Boolean isIndex, app.actor.context.this ctx) : System.ValueTuple<System.Boolean, System.Object>
   override Enumerate(System.Object obj, app.actor.context.this ctx) : System.Collections.Generic.IEnumerable<app.data.this>
   override Set(System.Object host, System.String key, System.Boolean isIndex, System.Object value, app.actor.context.this ctx) : System.Threading.Tasks.ValueTask<app.type.item.this>
   protected override OwnInternal : System.Nullable<System.Boolean> { get; }
 
-class app.type.item.list.bare.this<T> : app.type.item.list.this<T>
+class app.type.item.list.bare.this<T> : app.type.item.list.structure<T>
   ctor(System.Collections.Generic.IEnumerable<app.type.item.this> values, app.type.this type)
   ctor(System.Collections.Generic.List<System.Object> backing, app.type.this type)
   ctor(app.type.item.list.this source, app.type.this type)
@@ -1947,13 +1941,17 @@ class app.type.item.list.kind.this : app.type.kind.this<app.type.item.list.this>
   ctor(app.type.this owner, app.type.list.this types)
   override Coin(System.String name) : app.type.kind.this
 
-static class app.type.item.list.serializer.Default
-  static Read(System.Object raw, System.String kind, app.type.reader.ReadContext ctx) : System.Object
-
 class app.type.item.list.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
+
+abstract class app.type.item.list.structure<T> : app.type.item.list.this<T>
+  ctor(System.Collections.Generic.IEnumerable<app.data.this> items, app.type.this type)
+  ctor(System.Collections.Generic.IEnumerable<app.type.item.this> values, app.type.this type)
+  ctor(System.Collections.Generic.List<System.Object> backing, app.type.this type)
+  ctor(app.type.item.list.this source, app.type.this type)
+  ctor(app.type.this type)
 
 class app.type.item.list.this : app.type.item.this, app.type.item.ICreate<app.type.item.list.this> [Kinds, PlangType]
   Add(app.data.this item) : app.type.item.list.this
@@ -2008,7 +2006,6 @@ class app.type.item.list.this : app.type.item.this, app.type.item.ICreate<app.ty
   static Create(System.Object value, app.type.this type, app.data.this data) : app.type.item.list.this
   virtual All(app.actor.context.this context, app.type.item.dict.this setting = …) : System.Threading.Tasks.ValueTask<app.type.item.list.this> [LlmBuilder]
   virtual Items(app.actor.context.this context) : System.Collections.Generic.IEnumerable<app.data.this>
-  virtual Remove(System.Object value, app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
 
 class app.type.item.list.this<T> : app.type.item.list.this, app.type.item.ICreate<app.type.item.list.this<T>>
   Contains(T value, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.type.item.bool.this>
@@ -2162,7 +2159,7 @@ class app.type.item.number.kind.ushort.this : app.type.item.number.kind.this
 
 class app.type.item.number.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.number.this : app.type.item.this, System.IComparable, System.IComparable<app.type.item.number.this>, System.IConvertible, System.IEquatable<app.type.item.number.this>, app.type.item.ICreate<app.type.item.number.this> [PlangType]
@@ -2239,7 +2236,7 @@ enum app.type.item.number.this+Precision [Choice, PlangType]
 
 class app.type.item.parallel.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.parallel.this : app.type.item.this, app.type.item.ICreate<app.type.item.parallel.this> [PlangType]
@@ -2374,12 +2371,9 @@ class app.type.item.path.scheme.this : app.type.kind.this<app.type.item.path.thi
   ctor(System.String scheme, app.type.this owner, System.Func<System.String, app.actor.context.this, app.type.item.path.this> factory)
   static ParseScheme(System.String raw) : System.String
 
-static class app.type.item.path.serializer.Default
-  static Read(System.Object raw, System.String kind, app.type.reader.ReadContext ctx) : System.Object
-
 class app.type.item.path.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 enum app.type.item.path.subfolder [Choice, PlangType]
@@ -2466,7 +2460,7 @@ class app.type.item.property.list.this : app.type.item.this, app.type.item.ICrea
   static Create(System.Object raw) : app.type.item.property.list.this
   static Create(System.Object raw, app.type.this type, app.data.this data) : app.type.item.property.list.this
   static Internal : System.Boolean { get; }
-  static Read(app.type.item.kind.json.Reader& json, app.type.reader.ReadContext ctx) : app.type.item.property.list.this
+  static Read(app.type.item.kind.json.Reader& json) : app.type.item.property.list.this
 
 class app.type.item.prose.this : app.type.item.this
   Or(app.type.item.prose.this other) : app.type.item.prose.this
@@ -2480,7 +2474,7 @@ class app.type.item.prose.this : app.type.item.this
 
 class app.type.item.sensitive.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.sensitive.this : app.type.item.this, app.type.item.ICreate<app.type.item.sensitive.this> [PlangType]
@@ -2494,7 +2488,7 @@ class app.type.item.sensitive.this : app.type.item.this, app.type.item.ICreate<a
 
 class app.type.item.separator.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.separator.this : app.type.item.text.this, app.type.item.ICreate<app.type.item.separator.this>
@@ -2506,7 +2500,7 @@ class app.type.item.separator.this : app.type.item.text.this, app.type.item.ICre
 
 class app.type.item.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.serializer.json
@@ -2559,10 +2553,8 @@ class app.type.item.signature.this : app.type.item.this, app.type.item.ICreate<a
   Nonce : app.type.item.text.this { get; }
   Signature : app.type.item.binary.this { get; }
   ctor(app.type.this type, app.data.this value, app.type.item.text.this algorithm, app.type.item.text.this nonce, app.type.item.datetime.this created, app.module.identity.Identity identity, app.module.crypto.type.hash.this hash, app.type.item.binary.this signature, app.type.item.datetime.this expires = …, app.type.item.list.this contracts = …)
-  override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   override IsLeaf : System.Boolean { get; }
   override IsTruthy() : System.Boolean
-  override Value(app.data.this data) : System.Threading.Tasks.ValueTask<app.type.item.this>
   protected override Write(app.type.format.IWriter w) : System.Threading.Tasks.ValueTask
   static Shape : System.String { get; }
   static const WireSchemaSignature : System.String
@@ -2579,12 +2571,9 @@ class app.type.item.size.iec.this : app.type.item.size.this, app.type.item.ICrea
   override ToString() : System.String
   static Create(System.Object raw, app.type.this type, app.data.this data) : app.type.item.size.iec.this
 
-static class app.type.item.size.serializer.Default
-  static Read(System.Object raw, System.String kind, app.type.reader.ReadContext ctx) : System.Object
-
 class app.type.item.size.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.size.setting.this : app.type.item.setting.this
@@ -2655,12 +2644,9 @@ class app.type.item.status.this : app.type.item.this, app.type.item.ICreate<app.
   static Create(System.Object raw, app.type.this type, app.data.this data) : app.type.item.status.this
   static Shape : System.String { get; }
 
-static class app.type.item.tag.serializer.Default
-  static Read(System.Object raw, System.String kind, app.type.reader.ReadContext ctx) : System.Object
-
 class app.type.item.tag.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.tag.this : app.type.item.this, System.IEquatable<app.type.item.tag.this>, app.type.item.ICreate<app.type.item.tag.this> [PlangType]
@@ -2717,12 +2703,9 @@ enum app.type.item.text.empty [Choice, PlangType]
   static const drop : app.type.item.text.empty
   static const keep : app.type.item.text.empty
 
-static class app.type.item.text.serializer.Default
-  static Read(System.Object raw, System.String kind, app.type.reader.ReadContext ctx) : System.Object
-
 class app.type.item.text.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.text.this : app.type.item.this, System.IEquatable<app.type.item.text.this>, app.type.item.ICreate<app.type.item.text.this>, app.type.item.IEncode<app.type.item.text.this> [Format, Format, Format, Format, Format, Format, Format, Format, Format, Kinds, PlangType]
@@ -2830,7 +2813,7 @@ abstract class app.type.item.this : app.data.IBooleanResolvable, app.type.item.I
 
 class app.type.item.time.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.time.this : app.type.item.this, System.IEquatable<app.type.item.time.this>, app.type.item.ICreate<app.type.item.time.this> [PlangType]
@@ -2960,7 +2943,6 @@ class app.type.item.variable.list.this
   Ensure(System.String name, System.Func<System.Threading.Tasks.ValueTask<app.data.this>> value) : System.Threading.Tasks.ValueTask<app.data.this>
   Get(System.String name) : System.Threading.Tasks.ValueTask<app.data.this>
   Get<T>(System.String name) : System.Threading.Tasks.ValueTask<app.data.this<T>>
-  Own(System.String name) : System.Threading.Tasks.ValueTask<app.data.this>
   Peek(System.String name) : app.data.this
   Remove(System.String name) : System.Threading.Tasks.ValueTask<app.data.this>
   Replace(System.String name, app.data.this expected, app.type.item.this value) : System.Threading.Tasks.ValueTask<app.data.this>
@@ -2982,14 +2964,14 @@ class app.type.item.variable.parser.this
   ctor(System.String text, app.type.list.this types)
 
 class app.type.item.variable.serializer.Entry
-  Read(app.type.item.kind.json.Reader& reader, app.type.reader.ReadContext ctx) : System.Collections.Generic.IReadOnlyList<app.type.item.variable.this>
+  Read(app.type.item.kind.json.Reader& reader) : System.Collections.Generic.IReadOnlyList<app.type.item.variable.this>
   Write(app.type.format.IWriter writer, System.Collections.Generic.IReadOnlyList<app.type.item.variable.this> variables) : System.Threading.Tasks.ValueTask
   ctor()
 
 class app.type.item.variable.serializer.Reader : app.type.reader.ITypeReader
   IsEager : System.Boolean { get; }
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.item.variable.this : app.type.item.this, app.type.item.ICreate<app.type.item.variable.this>, app.type.item.IList<app.type.item.variable.this, app.type.item.list.this<app.type.item.variable.this>>, app.type.item.ILoad<app.type.item.variable.this>, app.type.item.IMatch<app.type.item.variable.this>, app.type.item.variable.IName [PlangType]
@@ -3053,7 +3035,7 @@ class app.type.item.wire.kind.plang.Writer : app.type.format.IWriter
   ctor(System.Text.Json.Utf8JsonWriter writer, app.View view, app.actor.context.this context)
 
 class app.type.item.wire.kind.plang.this : app.type.kind.this<app.type.item.wire.this>
-  Read(app.type.item.source source, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read(app.type.item.source source, app.View view, app.actor.context.this context) : app.type.item.this
   ctor(app.type.this owner)
   override Compressible : System.Boolean { get; }
   override Decode(System.Byte[] raw, app.actor.context.this context, app.View view, System.String name = …, System.Threading.CancellationToken ct = …, app.type.item.template.kind.this template = …, app.type.item.path.this origin = …) : System.Threading.Tasks.Task<app.data.this>
@@ -3098,7 +3080,7 @@ class app.type.kind.empty.this : app.type.kind.this
 class app.type.kind.format.this<T> : app.type.kind.this<T>
   ctor(app.Attributes.FormatAttribute format, app.type.this owner, app.type.kind.this+Encoder encode = …, app.type.kind.this+Decoder decode = …)
 
-class app.type.kind.list.this : app.type.item.list.this<app.type.this>
+class app.type.kind.list.this : app.type.item.list.structure<app.type.this>
   ctor(System.Collections.Generic.IEnumerable<app.type.this> types, app.type.this type)
 
 class app.type.kind.subclass.this<T> : app.type.kind.this<T>
@@ -3147,7 +3129,7 @@ class app.type.kind.this : app.type.this
   virtual Of(System.Type type) : System.Type
   virtual Open(System.String characters, app.actor.context.this context) : app.data.this
   virtual Parse(System.Object raw, app.actor.context.this ctx) : app.type.item.this
-  virtual Read(System.Object obj, app.type.reader.ITypeReader reader, System.String kind, app.type.reader.ReadContext ctx) : System.Object
+  virtual Read(System.Object obj, app.type.reader.ITypeReader reader, System.String kind, app.View view, app.actor.context.this context) : System.Object
   virtual Report : System.String { get; }
   virtual Set(System.Object host, System.String key, System.Boolean isIndex, System.Object value, app.actor.context.this ctx) : System.Threading.Tasks.ValueTask<app.type.item.this>
   virtual View : app.View { get; }
@@ -3169,7 +3151,7 @@ abstract class app.type.kind.this<T> : app.type.kind.this
   ctor(System.String name, app.type.this owner)
   ctor(app.Attributes.FormatAttribute format, app.type.this owner, app.type.kind.this+Encoder encode, app.type.kind.this+Decoder decode)
 
-class app.type.list.this : app.type.item.list.this<app.type.this>
+class app.type.list.this : app.type.item.list.structure<app.type.this>
   Add(System.Reflection.Assembly assembly, app.actor.context.this context) : app.data.this
   Add(System.Type clr, app.actor.context.this context, System.String name = …) : app.data.this
   Contains(System.String name) : System.Boolean
@@ -3254,46 +3236,29 @@ class app.type.property.this : app.type.item.note.IAbout
 
 interface app.type.reader.ITypeReader
   abstract Kind : System.String { get; }
-  abstract Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  abstract Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   virtual IsEager : System.Boolean { get; }
   virtual Reads(app.type.format.TokenKind token) : System.Boolean
   virtual View : app.View { get; }
 
-class app.type.reader.ReadContext : System.IEquatable<app.type.reader.ReadContext>
-  Context : app.actor.context.this { get; init; }
-  IsBuilt : System.Boolean { get; init; }
-  Origin : app.type.item.path.this { get; init; }
-  Template : app.type.item.template.kind.this { get; init; }
-  Variable : System.Collections.Generic.IReadOnlyList<app.type.item.variable.this> { get; init; }
-  View : app.View { get; init; }
-  ctor(app.actor.context.this Context, app.type.item.template.kind.this Template = …, System.Collections.Generic.IReadOnlyList<app.type.item.variable.this> Variable = …, app.type.item.path.this Origin = …, System.Boolean IsBuilt = …)
-
 abstract class app.type.reader.this
-  Of(System.String typeName, System.String kind) : app.type.reader.this+Read
   Reader(System.String typeName, System.String kind, app.actor.context.this context) : app.type.reader.ITypeReader
   Register(System.String typeName, System.String kind, app.type.reader.ITypeReader reader) : System.Void
-  Register(System.String typeName, System.String kind, app.type.reader.this+Read read) : System.Void
   TypeOf(System.String kind) : System.String
   static const AnyKind : System.String
 
-class app.type.reader.this+Read : System.MulticastDelegate
-  ctor(System.Object object, System.IntPtr method)
-  virtual BeginInvoke(System.Object raw, System.String kind, app.type.reader.ReadContext ctx, System.AsyncCallback callback, System.Object object) : System.IAsyncResult
-  virtual EndInvoke(System.IAsyncResult result) : System.Object
-  virtual Invoke(System.Object raw, System.String kind, app.type.reader.ReadContext ctx) : System.Object
-
 class app.type.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 class app.type.table.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
-  Read<TReader>(TReader& reader, System.String kind, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
 static class app.type.table.serializer.csv
-  static Read(System.Object raw, System.String kind, app.type.reader.ReadContext ctx) : System.Object
+  static Read(System.Object raw, System.String kind, app.actor.context.this context) : System.Object
 
 class app.type.table.this : app.type.item.this, app.type.item.IEncode<app.type.table.this> [Format, PlangType]
   Headers : System.Collections.Generic.IReadOnlyList<System.String> { get; }
@@ -3325,7 +3290,7 @@ class app.type.this : app.type.item.this, app.type.item.ICreate<app.type.this>, 
   Notes(app.actor.context.this context) : app.type.item.file.this [LlmBuilder]
   Polymorphic : System.Boolean { get; }
   Property : app.type.property.list.this { get; init; }
-  Read(app.type.item.kind.json.Reader& reader, app.type.reader.ReadContext ctx) : app.type.item.this
+  Read(app.type.item.kind.json.Reader& reader) : app.type.item.this
   Shape : System.String { get; init; }
   Strict : System.Boolean { get; init; }
   Template : app.type.item.template.kind.this { get; init; }

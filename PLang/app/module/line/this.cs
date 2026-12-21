@@ -166,7 +166,7 @@ internal sealed class @this
         foreach (var (name, raw) in entries)
         {
             var value = Unquoted(raw);
-            dict.Set(name, value is null ? new global::app.type.item.@bool.@this(true, types[typeof(global::app.type.item.@bool.@this)])
+            dict = dict.Set(name, value is null ? new global::app.type.item.@bool.@this(true, types[typeof(global::app.type.item.@bool.@this)])
                 : Token(value) is null ? new global::app.type.item.text.@this(value, text)
                 : json.Parse(value, context));
         }

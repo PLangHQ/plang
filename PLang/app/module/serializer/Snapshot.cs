@@ -14,7 +14,7 @@ public sealed class Snapshot : global::app.type.reader.ITypeReader
     /// <summary>A module's key is an object.</summary>
     public bool Reads(global::app.type.format.TokenKind token) => token == global::app.type.format.TokenKind.Object;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind, global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
         string? name = null;
@@ -30,7 +30,7 @@ public sealed class Snapshot : global::app.type.reader.ITypeReader
 
         if (name == null) throw new global::app.error.DeclinedException(new global::app.error.@this(
             "a saved module's key names no module", "ModuleKeyIncomplete", 400));
-        return ctx.Context.App.module.Named(name) ?? throw new global::app.error.DeclinedException(new global::app.error.@this(
+        return reader.Context.App.module.Named(name) ?? throw new global::app.error.DeclinedException(new global::app.error.@this(
             $"the saved module '{name}' is not one of the app's", "ModuleNotFound", 404));
     }
 }

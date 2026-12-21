@@ -330,8 +330,7 @@ public abstract class View
         // The Data row a saved object is (the json serializer's own read, its value left unread); null for one that isn't.
         private global::app.data.@this? Row(System.Text.Json.JsonElement element, global::app.actor.context.@this context)
             => element.ValueKind != System.Text.Json.JsonValueKind.Object ? null
-                : context.Json.Typed(System.Text.Encoding.UTF8.GetBytes(element.GetRawText()),
-                    new global::app.type.reader.ReadContext(context) { View = this });
+                : context.Json.Typed(System.Text.Encoding.UTF8.GetBytes(element.GetRawText()), this);
 
         // Whether a type chooses what this view shows of it (any [Snapshot] member): read once per type.
         private readonly System.Collections.Concurrent.ConcurrentDictionary<System.Type, bool> _chooses = new();

@@ -19,24 +19,24 @@ public class ListCopyOnWriteTests : System.IAsyncDisposable
     [Test] public async Task AReadAfterAWrite_SeesIt()
     {
         var list = new global::app.type.item.list.@this(app.type.list["list"]);
-        list.Add((global::app.type.item.text.@this)"a");
+        list = list.Add((global::app.type.item.text.@this)"a");
         await Assert.That(await Texts(list)).IsEquivalentTo(new[] { "a" });
-        list.Add((global::app.type.item.text.@this)"b");
+        list = list.Add((global::app.type.item.text.@this)"b");
         await Assert.That(await Texts(list)).IsEquivalentTo(new[] { "a", "b" });
-        list.RemoveAt(0);
+        list = list.RemoveAt(0);
         await Assert.That(await Texts(list)).IsEquivalentTo(new[] { "b" });
     }
 
     [Test] public async Task AWalkUnderWay_KeepsTheRowsItStartedWith()
     {
         var list = new global::app.type.item.list.@this(app.type.list["list"]);
-        list.Add((global::app.type.item.text.@this)"a");
-        list.Add((global::app.type.item.text.@this)"b");
+        list = list.Add((global::app.type.item.text.@this)"a");
+        list = list.Add((global::app.type.item.text.@this)"b");
         var seen = new List<string>();
         foreach (var element in list.Items(Ctx))
         {
             seen.Add((await element.Value())?.ToString() ?? "");
-            list.Add((global::app.type.item.text.@this)"added while walking");
+            list = list.Add((global::app.type.item.text.@this)"added while walking");
         }
         await Assert.That(seen).IsEquivalentTo(new[] { "a", "b" });
         await Assert.That(list.CountRaw).IsEqualTo(4);

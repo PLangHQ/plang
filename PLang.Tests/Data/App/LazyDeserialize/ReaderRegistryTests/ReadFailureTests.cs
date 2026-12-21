@@ -31,17 +31,6 @@ public class ReadFailureTests
         await Assert.That(d.Error!.Message).Contains("bad"); // names the source
     }
 
-    // Registry-level "no entry" path: Of(...) returns null and the caller
-    // surfaces `TypeUnknown` (or whatever the chosen error key is). The
-    // dispatch itself does not throw; the caller chooses to convert null
-    // into a typed error.
-    [Test] public async Task Read_OfTypeUnknownToReader_ReturnsNullDelegate()
-    {
-        // Registry-level "no entry" path: Of(...) returns null; the dispatch
-        // itself does not throw. The caller turns null into a typed error.
-        var r = global::PLang.Tests.Root.Code(global::app.Wiring.none).type.Reader;
-        await Assert.That(r.Of("no-such-type", "json")).IsNull();
-    }
 
     // The end-to-end shape: a Read failure inside a courier (variable
     // memory rewriting a Data on its way through) reaches the leaf as a

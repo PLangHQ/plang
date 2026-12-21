@@ -17,7 +17,7 @@ public class Stage1_DictValueTypeTests : System.IAsyncDisposable
     {
         // dict.Get("name") on a dict holding {name:Data("a")} returns that element Data.
         var d = app.actor.list.User.Context.Dict();
-        d.Set(app.Data("name", "a"));
+        d = d.Set(app.Data("name", "a"));
         var entry = d.Get("name", app.actor.list.User.Context);
         await Assert.That(entry).IsNotNull();
         await Assert.That((await entry!.Value())?.ToString()).IsEqualTo("a");
@@ -28,7 +28,7 @@ public class Stage1_DictValueTypeTests : System.IAsyncDisposable
     {
         // dict.Get on an unknown key returns null (not throws) — caller decides what missing means.
         var d = app.actor.list.User.Context.Dict();
-        d.Set(app.Data("name", "a"));
+        d = d.Set(app.Data("name", "a"));
         await Assert.That(d.Get("nope", app.actor.list.User.Context)).IsNull();
         await Task.CompletedTask;
     }
@@ -38,9 +38,9 @@ public class Stage1_DictValueTypeTests : System.IAsyncDisposable
     {
         // Keys enumerates in insertion order — round-trip stability for round-tripped json objects.
         var d = app.actor.list.User.Context.Dict();
-        d.Set(app.Data("name", "a"));
-        d.Set(app.Data("age", 30L));
-        d.Set(app.Data("city", "Reyk"));
+        d = d.Set(app.Data("name", "a"));
+        d = d.Set(app.Data("age", 30L));
+        d = d.Set(app.Data("city", "Reyk"));
         // Keys is the typed list<text> surface; assert over the text values.
         await Assert.That(d.Key(app.actor.list.User.Context).list(app.actor.list.User.Context).Items(app.actor.list.User.Context).Select(k => k.Peek()?.ToString()).ToList())
             .IsEquivalentTo(new[] { "name", "age", "city" });
@@ -51,7 +51,7 @@ public class Stage1_DictValueTypeTests : System.IAsyncDisposable
     {
         // Has(name) is true for a present key.
         var d = app.actor.list.User.Context.Dict();
-        d.Set(app.Data("name", "a"));
+        d = d.Set(app.Data("name", "a"));
         await Assert.That(d.Has("name")).IsTrue();
         await Task.CompletedTask;
     }
@@ -78,7 +78,7 @@ public class Stage1_DictValueTypeTests : System.IAsyncDisposable
     {
         // IBooleanResolvable: a dict with any entry is truthy.
         var d = app.actor.list.User.Context.Dict();
-        d.Set(app.Data("name", "a"));
+        d = d.Set(app.Data("name", "a"));
         await Assert.That(await d.AsBooleanAsync(app.actor.list.User.Context)).IsTrue();
     }
 

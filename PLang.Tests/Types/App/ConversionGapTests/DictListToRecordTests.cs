@@ -20,14 +20,14 @@ public class DictListToRecordTests : System.IAsyncDisposable
     private Dict D(params (string Key, object? Value)[] entries)
     {
         var d = Ctx.Dict();
-        foreach (var (k, v) in entries) d.Set(k, v);
+        foreach (var (k, v) in entries) d = d.Set(k, v);
         return d;
     }
 
     private PlangList L(params global::app.type.item.@this[] items)
     {
         var l = new PlangList(app.type.list["list"]);
-        foreach (var i in items) l.Add(i);
+        foreach (var i in items) l = l.Add(i);
         return l;
     }
 

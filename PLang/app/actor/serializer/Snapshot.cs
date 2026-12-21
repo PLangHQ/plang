@@ -13,12 +13,12 @@ public sealed class Snapshot : global::app.type.reader.ITypeReader
     /// <summary>An actor's key is its name.</summary>
     public bool Reads(global::app.type.format.TokenKind token) => token == global::app.type.format.TokenKind.String;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind, global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
         var name = reader.String();
         return System.Enum.TryParse<Name>(name, ignoreCase: true, out var named)
-            ? ctx.Context.App.actor.list[named]
+            ? reader.Context.App.actor.list[named]
             : throw new global::app.error.DeclinedException(new global::app.error.@this(
                 $"the saved actor '{name}' is no actor of this app", "ActorNotFound", 404));
     }

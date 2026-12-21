@@ -80,11 +80,11 @@ public class NumberParseTests
         {
             var utf8 = new System.Text.Json.Utf8JsonReader(System.Text.Encoding.UTF8.GetBytes(written));
             utf8.Read();
-            return new global::app.type.item.kind.json.Reader(utf8).Number();
+            return new global::app.type.item.kind.json.Reader(utf8, global::app.View.Out, global::PLang.Tests.Parent.Actor.Context).Number();
         }
         var json = Token(written);
-        var value = new global::app.type.format.value.Reader(written);
         var context = global::PLang.Tests.Parent.Actor.Context;
+        var value = new global::app.type.format.value.Reader(written, global::app.View.Out, context);
         var start = new global::app.module.start(context.App.filesystem.root, new global::app.module.line.@this(new[] { "Start.goal", "n=" + written }), context);
         var cli = (await start.Variable!.Value())!.Clr("n", typeof(object));
 

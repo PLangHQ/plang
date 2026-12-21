@@ -19,6 +19,8 @@ public partial class Add : IContext
             if (!value.Success) return value;
             var answer = await name.Ensure(() => Context.App.type.list["list"].Create(System.Array.Empty<object?>(), Context), Context);
             if (!answer.Success || answer.Handled) return answer;
+            // the change is the list's alone (a new list, nothing else touched): Change makes it again on a newer list
+            // written in between
             return await name.Change<app.type.item.list.@this>(Context, list => At.Use(at => list.Add(value, at, Context)));
         })));
 }

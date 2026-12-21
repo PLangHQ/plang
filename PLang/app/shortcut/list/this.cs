@@ -8,7 +8,7 @@ namespace app.shortcut.list;
 /// refused: the read answers why (and how to override it), and so does every ask after it. A shortcut goal built after the read is not one
 /// until the app starts again.
 /// </summary>
-public sealed class @this : global::app.type.item.list.@this<global::app.shortcut.@this>
+public sealed class @this : global::app.type.item.list.structure<global::app.shortcut.@this>
 {
     private readonly global::app.@this _app;
     private readonly System.Lazy<System.Threading.Tasks.Task<global::app.data.@this>> _read;

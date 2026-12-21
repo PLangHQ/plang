@@ -23,16 +23,15 @@ public partial class json
     /// entries). A scalar streams directly off the pass — no DOM. Cursor lands on the value's
     /// last token, per the reader contract.
     /// </summary>
-    internal object? Read<TReader>(ref TReader reader,
-        global::app.type.reader.ReadContext ctx)
+    internal object? Read<TReader>(ref TReader reader)
         where TReader : global::app.type.format.IReader, allows ref struct
         => reader.Peek() switch
         {
             global::app.type.format.TokenKind.Null => null,
             global::app.type.format.TokenKind.Bool => reader.Bool(),
             global::app.type.format.TokenKind.Number => reader.Number(),
-            global::app.type.format.TokenKind.String => Stamped(reader.String(), ctx),
-            _ => Parse(reader.RawValue(), ctx),
+            global::app.type.format.TokenKind.String => Stamped(reader.String(), reader.Source),
+            _ => Parse(reader.RawValue(), reader.View, reader.Source),
         };
 
     /// <summary>
@@ -42,32 +41,31 @@ public partial class json
     /// any other object/array is a native container. A scalar streams directly off the pass — no
     /// DOM. Cursor lands on the value's last token, per the reader contract.
     /// </summary>
-    internal object? Entry<TReader>(ref TReader reader,
-        global::app.type.reader.ReadContext ctx)
+    internal object? Entry<TReader>(ref TReader reader)
         where TReader : global::app.type.format.IReader, allows ref struct
         => reader.Peek() switch
         {
             global::app.type.format.TokenKind.Null => null,
             global::app.type.format.TokenKind.Bool => reader.Bool(),
             global::app.type.format.TokenKind.Number => reader.Number(),
-            global::app.type.format.TokenKind.String => Stamped(reader.String(), ctx),
-            _ => Entry(reader.RawValue(), ctx),
+            global::app.type.format.TokenKind.String => Stamped(reader.String(), reader.Source),
+            _ => Entry(reader.RawValue(), reader.View, reader.Source),
         };
 
-    private object? Entry(byte[] utf8, global::app.type.reader.ReadContext? ctx)
+    private object? Entry(byte[] utf8, global::app.View view, global::app.type.item.source? source)
     {
         using var doc = System.Text.Json.JsonDocument.Parse(utf8);
-        return Slot(doc.RootElement, ctx, 0);
+        return Slot(doc.RootElement, view, source, 0);
     }
 
     // A %ref% string slot in an authored container rides as a stamped text item (so the
     // template survives the container's fresh-per-read); a literal slot stays a raw scalar
     // (flagging it would change its canonicalization/signing). A runtime-ingest slot is
-    // never a template (injection-safe). The text takes the row's variables it holds.
-    private object? Stamped(string s, global::app.type.reader.ReadContext? ctx)
+    // never a template (injection-safe). The text takes the variables its source holds.
+    private object? Stamped(string s, global::app.type.item.source? source)
     {
-        if (ctx?.Template is not { } template) return s;
-        return new text.@this(s, _context.App.type.list[typeof(text.@this)].Kinded(null, template), ctx.Variable) is { HasVariable: true } value
+        if (source?.Type.Template is not { } template) return s;
+        return new text.@this(s, _context.App.type.list[typeof(text.@this)].Kinded(null, template), source.Variable) is { HasVariable: true } value
             ? value
             : s;
     }
@@ -95,26 +93,24 @@ public partial class json
     /// <summary>The container entry <paramref name="utf8"/> is, when it is a typed value (a Data row a
     /// list or dict wrote: <c>{type:{name,…}, value:…}</c>, or <c>@schema:data</c>) — read as that Data, as
     /// every nested entry reads; null for any other value, which the container's element type reads. A row
-    /// nested in the build's own bytes (<paramref name="ctx"/>) is the build's too.</summary>
-    internal global::app.data.@this? Typed(byte[] utf8, global::app.type.reader.ReadContext ctx)
+    /// nested in the build's own bytes (<paramref name="source"/>) is the build's too.</summary>
+    internal global::app.data.@this? Typed(byte[] utf8, global::app.View view, global::app.type.item.source? source = null)
     {
         using var doc = System.Text.Json.JsonDocument.Parse(utf8);
-        return Row(doc.RootElement, ctx);
+        return Row(doc.RootElement, view, source);
     }
 
     // The Data an object element is when it is a typed value or a marked Data — read as every nested entry reads (in
-    // the view of the read that holds it, whose bytes are the build's when its are); null for any other element.
-    private global::app.data.@this? Row(System.Text.Json.JsonElement element, global::app.type.reader.ReadContext? ctx)
+    // the view of the read that holds it, of its source); null for any other element.
+    private global::app.data.@this? Row(System.Text.Json.JsonElement element, global::app.View view, global::app.type.item.source? source)
         => element.ValueKind == System.Text.Json.JsonValueKind.Object && (IsDataMarked(element) || IsTypedEntry(element))
-            ? new global::app.data.reader.@this().Read(System.Text.Encoding.UTF8.GetBytes(element.GetRawText()),
-                new global::app.type.reader.ReadContext(_context, IsBuilt: ctx?.IsBuilt ?? false)
-                { View = ctx?.View ?? global::app.View.Out })
+            ? new global::app.data.reader.@this().Read(System.Text.Encoding.UTF8.GetBytes(element.GetRawText()), view, _context, source)
             : null;
 
-    private object? Parse(byte[] utf8, global::app.type.reader.ReadContext? ctx)
+    private object? Parse(byte[] utf8, global::app.View view, global::app.type.item.source? source)
     {
         using var doc = System.Text.Json.JsonDocument.Parse(utf8);
-        return Parse(doc.RootElement, ctx);
+        return Parse(doc.RootElement, view, source, 0);
     }
 
     /// <summary>
@@ -123,9 +119,12 @@ public partial class json
     /// %ref%, number→number with the exact tower, true/false→bool, null→the null VALUE singleton);
     /// an object is a native dict, an array a native list. A value is never a Data — a typed /
     /// <c>@schema:data</c> element reconstructs as a Data only as a container's entry. This lives
-    /// with the json reader — the parse belongs to the format, not to Data.
+    /// with the json reader — the parse belongs to the format, not to Data. A value parsed here is read for
+    /// no source: a runtime ingest, its texts literal.
     /// </summary>
-    internal object? Parse(object? value, global::app.type.reader.ReadContext? ctx = null, int depth = 0)
+    internal object? Parse(object? value) => Parse(value, global::app.View.Out, null, 0);
+
+    private object? Parse(object? value, global::app.View view, global::app.type.item.source? source, int depth)
     {
         if (depth > Deepest)
             throw new System.InvalidOperationException($"JSON nesting exceeds maximum depth ({Deepest})");
@@ -134,7 +133,7 @@ public partial class json
         {
             return element.ValueKind switch
             {
-                System.Text.Json.JsonValueKind.String => TextLeaf(element.GetString() ?? "", ctx),
+                System.Text.Json.JsonValueKind.String => TextLeaf(element.GetString() ?? "", source),
                 System.Text.Json.JsonValueKind.Number => number.@this.Parse(element.GetRawText())!,
                 System.Text.Json.JsonValueKind.True => new @bool.@this(true, _context.App.type.list[typeof(@bool.@this)]),
                 System.Text.Json.JsonValueKind.False => new @bool.@this(false, _context.App.type.list[typeof(@bool.@this)]),
@@ -142,8 +141,8 @@ public partial class json
                 System.Text.Json.JsonValueKind.Undefined => _context.App.type.list["null"].Empty(_context),
                 // A value object is a dict, whatever its shape — a Data rides only as a
                 // container's entry (Slot, reached through the leaves for the children).
-                System.Text.Json.JsonValueKind.Object => ObjectLeaf(element, ctx, depth),
-                System.Text.Json.JsonValueKind.Array => ArrayLeaf(element, ctx, depth),
+                System.Text.Json.JsonValueKind.Object => ObjectLeaf(element, view, source, depth),
+                System.Text.Json.JsonValueKind.Array => ArrayLeaf(element, view, source, depth),
                 _ => element,
             };
         }
@@ -155,7 +154,7 @@ public partial class json
         if (value is System.Text.Json.Nodes.JsonNode jsonNode)
         {
             using var doc = System.Text.Json.JsonDocument.Parse(jsonNode.ToJsonString());
-            return Parse(doc.RootElement, ctx, depth);
+            return Parse(doc.RootElement, view, source, depth);
         }
 
         return value;
@@ -166,57 +165,57 @@ public partial class json
     // types itself when something reads it (the container's normalize-on-read).
     // A `@schema:data`-marked element is the one place a Data rides — it carries
     // its own type/signature, so it reconstructs as a Data straight into the slot.
-    private dict.@this ObjectLeaf(System.Text.Json.JsonElement element, global::app.type.reader.ReadContext? ctx, int depth)
+    private dict.@this ObjectLeaf(System.Text.Json.JsonElement element, global::app.View view, global::app.type.item.source? source, int depth)
     {
         // An authored container is born with its template mode so its `%ref%` leaves re-resolve
-        // on read (dict.@this.Value → Resolve); a runtime-ingest read (ctx null) stays literal.
-        var d = new dict.@this(_context.App.type.list[typeof(dict.@this)].Kinded(null, ctx?.Template));
+        // on read (dict.@this.Value → Resolve); a runtime-ingest read (no source) stays literal.
+        var d = new dict.@this(_context.App.type.list[typeof(dict.@this)].Kinded(null, source?.Type.Template));
         foreach (var prop in element.EnumerateObject())
-            d.Set(prop.Name, Slot(prop.Value, ctx, depth + 1));
+            d = d.Set(prop.Name, Slot(prop.Value, view, source, depth + 1));
         return d;
     }
 
-    private list.@this ArrayLeaf(System.Text.Json.JsonElement element, global::app.type.reader.ReadContext? ctx, int depth)
+    private list.@this ArrayLeaf(System.Text.Json.JsonElement element, global::app.View view, global::app.type.item.source? source, int depth)
     {
-        var l = new list.@this(_context.App.type.list[typeof(list.@this)].Kinded(null, ctx?.Template));
+        var rows = new List<object?>(element.GetArrayLength());
         foreach (var item in element.EnumerateArray())
-            l.AddRaw(Slot(item, ctx, depth + 1));
-        return l;
+            rows.Add(Slot(item, view, source, depth + 1));
+        return new list.@this(rows, _context.App.type.list[typeof(list.@this)].Kinded(null, source?.Type.Template));
     }
 
     // One container slot from a json token — raw scalar, native sub-container
     // (itself lazy), or a reconstructed Data for a marked element.
-    private object? Slot(System.Text.Json.JsonElement element, global::app.type.reader.ReadContext? ctx, int depth)
+    private object? Slot(System.Text.Json.JsonElement element, global::app.View view, global::app.type.item.source? source, int depth)
     {
         if (depth > Deepest)
             throw new System.InvalidOperationException($"JSON nesting exceeds maximum depth ({Deepest})");
         return element.ValueKind switch
         {
-            System.Text.Json.JsonValueKind.String => Stamped(element.GetString() ?? "", ctx),
+            System.Text.Json.JsonValueKind.String => Stamped(element.GetString() ?? "", source),
             // a number: its raw text, read by number's one rule
             System.Text.Json.JsonValueKind.Number => number.@this.Parse(element.GetRawText()),
             System.Text.Json.JsonValueKind.True => true,
             System.Text.Json.JsonValueKind.False => false,
             System.Text.Json.JsonValueKind.Null => null,
             System.Text.Json.JsonValueKind.Undefined => null,
-            System.Text.Json.JsonValueKind.Object => (object?)Row(element, ctx) ?? ObjectLeaf(element, ctx, depth),
-            System.Text.Json.JsonValueKind.Array => ArrayLeaf(element, ctx, depth),
+            System.Text.Json.JsonValueKind.Object => (object?)Row(element, view, source) ?? ObjectLeaf(element, view, source, depth),
+            System.Text.Json.JsonValueKind.Array => ArrayLeaf(element, view, source, depth),
             _ => element.GetRawText(),
         };
     }
 
     // A %var% reference is an UNRESOLVED reference, not yet a typed value. In an authored
-    // container (ctx.Template set) it rides as a STAMPED text template so it re-resolves on
-    // read; a runtime-ingest slot (ctx null) stays a raw string (injection-safe, and a bare
+    // container (its source a template) it rides as a STAMPED text template so it re-resolves on
+    // read; a runtime-ingest slot (no source) stays a raw string (injection-safe, and a bare
     // literal keeps its canonicalization). Only a plain literal with no %ref% is born native text.
-    private object TextLeaf(string s, global::app.type.reader.ReadContext? ctx)
+    private object TextLeaf(string s, global::app.type.item.source? source)
     {
         // if/return, NOT a ternary: the common type of (string, text.@this)
         // would silently convert the wrapper back via text's implicit operator.
-        if (ctx?.Template != null)
+        if (source?.Type.Template != null)
         {
             // a template's text is the one a template slot makes
-            if (Stamped(s, ctx) is text.@this value) return value;
+            if (Stamped(s, source) is text.@this value) return value;
         }
         else if (s.Contains('%') && new global::app.type.item.variable.parser.@this(s, _context.App.type.list).Variable.Count > 0)
             return s;

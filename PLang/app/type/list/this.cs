@@ -92,10 +92,9 @@ public sealed partial class @this
     }
 
     /// <summary>
-    /// Per-(type, kind) reader dispatch — the read side; a value writes itself. Discovers
-    /// <c>app/type/&lt;name&gt;/serializer/&lt;kind&gt;.cs</c>
-    /// classes exposing a static <c>Read(object, string?, ReadContext)</c> and
-    /// exposes the same runtime-registration seam. The single json
+    /// Per-(type, kind) reader dispatch — the read side; a value writes itself. Discovers the token readers
+    /// (<see cref="global::app.type.reader.ITypeReader"/>) each type ships under its serializer folder and
+    /// exposes the runtime-registration seam. The single json
     /// <c>Converter</c> routes mid-graph typed fields through here.
     /// </summary>
     public reader.@this Reader { get; }

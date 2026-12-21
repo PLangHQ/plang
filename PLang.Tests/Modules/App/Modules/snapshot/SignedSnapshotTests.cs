@@ -116,6 +116,28 @@ public class SignedSnapshotTests
         await Assert.That(await context.Variable.GetValue("s1")).IsEqualTo("not yet");
     }
 
+    // A .plang read through a file and used twice is one arrival: the first use's read is the variable's, so the second
+    // neither decodes it again nor presents its signature again (no NonceReplay)
+    [Test]
+    public async Task APlangReadThroughAFile_UsedTwice_IsOneArrival()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("run", await Saved(app));
+        await (await (await context.Action("file.save(Path=\"run.plang\", Value=%run%)")).Start(context)).IsSuccess();
+        var read = await (await context.Action("file.read(Path=\"run.plang\")")).Start(context);
+        await read.IsSuccess();
+        await context.Variable.Set("snap", read);
+        global::app.data.@this Use() => new("snap", new global::app.type.item.variable.@this("snap", app.type.list), context: context);
+
+        var first = Use();
+        await first.Value();
+        await first.IsSuccess();
+        var second = Use();
+        await second.Value();
+        await second.IsSuccess();
+    }
+
     // What a .plang holds beside the value comes back through a file read too: its properties (`!`) and what a program
     // added to the value (`.`).
     [Test]
@@ -151,7 +173,8 @@ public class SignedSnapshotTests
 
         var arrived = await Read(file, context);
         await (await Resume(arrived, context)).IsSuccess();
-        var again = await Resume(await Read(file, context), context);
+        // the same file read again never arrives: its read is the replay
+        var again = await Read(file, context);
         await again.IsFailure();
         await Assert.That(again.Error!.Key).IsEqualTo("NonceReplay");
 
@@ -182,14 +205,10 @@ public class SignedSnapshotTests
         var file = System.Text.Encoding.UTF8.GetString(await Plang(await Saved(app), context));
         await Assert.That(file).Contains("original");
 
+        // the read checks the signature it set: an edit is the read's failure, and nothing reaches resume
         var read = await Read(System.Text.Encoding.UTF8.GetBytes(file.Replace("original", "changed!")), context);
-        await read.IsSuccess();
-
-        // the read holds it as it arrived; its first open refuses it, and the step's required slot answers that refusal,
-        // never that the slot holds nothing
-        var result = await Resume(read, context);
-        await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("DataHashMismatch");
+        await read.IsFailure();
+        await Assert.That(read.Error!.Key).IsEqualTo("DataHashMismatch");
     }
 
     // A program that edits its snapshot vouches for the edit by signing it again, by its own step: the step's sign hashes

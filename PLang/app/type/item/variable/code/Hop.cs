@@ -79,12 +79,16 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
     {
         if (parent is null) return Next is null ? await Set(parent, value, context, binding) : context.NotFound(Text);
         var written = await Landed(parent, value, context, binding);
-        // a write landed in parent, at this step or deeper: parent changed
+        // a write that landed in parent, at this step or deeper, changed what parent covers — whether a level repointed
+        // or the rebuild stopped in place below (a structure, a domain object, a bag)
         if (written.Success) parent.Changed();
         return written;
     }
 
-    // The write at this step (the last) or through it to the next
+    // The write at this step (the last) or through it to the next. A value never changes: the write further in makes a
+    // new one in the slot, which this step then writes into the parent, so each step up holds a new value too. A node
+    // changed where it stands (a program's structure, a domain object, a binding's Properties) is the same instance
+    // after the write, and the rebuild ends there.
     private async System.Threading.Tasks.ValueTask<global::app.data.@this> Landed(
         global::app.data.@this parent, object? value, global::app.actor.context.@this context, bool binding)
     {
@@ -95,7 +99,11 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
             return context.Error(new global::app.error.@this(
                 $"%{parent.Path}{Text}% holds nothing, so %{parent.Path}{string.Concat(Chain.Select(hop => hop.Text))}% has nowhere to be written",
                 "VariableNotFound", 404));
-        return await Next.Write(slot, value, context);
+        var held = slot.Peek();
+        var written = await Next.Write(slot, value, context);
+        if (!written.Success || ReferenceEquals(slot.Peek(), held)) return written;
+        var rebuilt = await Set(parent, slot, context, binding);
+        return rebuilt.Success ? written : rebuilt;
     }
 
     /// <summary>Its <c>.pr</c> form, in every view: one object under its kind — <c>{"property": "address"}</c>.</summary>

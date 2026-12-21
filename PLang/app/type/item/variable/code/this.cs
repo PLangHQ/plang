@@ -47,10 +47,6 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
         if (value is global::app.data.@this carrier)
             value = await carrier.Replace(async () => (await Start(context)).Peek());
 
-        // the write lands inside what the root holds, so the root must be this context's own (a task's copy of its
-        // caller's)
-        if (!Root.Name.StartsWith('!')) await context.Variable.Own(Root.Name);
-
         return await Root.Write(null, value, context);
     }
 

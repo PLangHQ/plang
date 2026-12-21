@@ -41,9 +41,9 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             {
                 // signed by the identity the app signs as now, in the view being written: the verifier, re-hashing the
                 // wire-reconstructed bag in the same view, gets matching bytes
-                var write = data.Copy();
+                var copy = data.Copy();
                 var signed = await (await context.App.actor.list.System.Identity(context))
-                    .Use(identity => identity.Sign(write, view, null, null, context));
+                    .Use(identity => identity.Sign(copy, view, null, null, context));
                 // A Data that should cross signed and couldn't be is the write's failure — never sent unsigned. A failed
                 // result signs as itself, so what tells is the signature it holds.
                 if (signed.Signature == null) return signed;
@@ -68,8 +68,8 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         }
     }
 
-    /// <summary>The whole Data the bytes are — reconstructed, holding the signature it arrived in, which it checks at its
-    /// first open; between actors (Out) a Data without a signature is refused. A Data carries its own facts, so a <paramref name="template"/> and an
+    /// <summary>The whole Data the bytes are — reconstructed, holding the signature it arrived in, checked before it is
+    /// answered; between actors (Out) a Data without a signature is refused. A Data carries its own facts, so a <paramref name="template"/> and an
     /// <paramref name="origin"/> ask nothing of it.</summary>
     public override async System.Threading.Tasks.Task<global::app.data.@this> Decode(byte[] raw,
         global::app.actor.context.@this context, global::app.View view, string name = "",
@@ -78,10 +78,13 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         try
         {
             if (raw.Length == 0) return context.Ok();
-            // The container IS a Data — the reconstruction itself, never an Ok around it. It holds the signature it
-            // arrived in, which it checks at its first open.
+            // The container IS a Data — the reconstruction itself, never an Ok around it, holding the signature it
+            // arrived in.
             var read = new global::app.data.Wire(view, context: context).ReadBuffered(raw);
             if (read == null) return context.Ok();
+            // The signature the read set is checked here, before the read answers: its hash, its signer, its time and,
+            // arrived from another actor, its nonce. One that doesn't hold is the read's failure, and nothing is bound.
+            if (read.Signature is { } signature && await signature.Check(read) is { } refused) return context.Error(refused);
 
             // Between actors (the Out view) a Data rides signed — this format signs every one it writes — so
             // content that arrives without a signature is refused. plang's own store (Store) keeps what it wrote.
@@ -108,15 +111,16 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
     /// A value slot a <c>.pr</c> captured still encoded, read into its plang type: the bytes are this format's
     /// json, so the type pulls itself off a json reader over them — the door a lazy wire materializes through.
     /// </summary>
-    public global::app.type.item.@this Read(global::app.type.item.source source, global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read(global::app.type.item.source source, global::app.View view,
+        global::app.actor.context.@this context)
     {
         var type = source.Type;
         var kind = type.kind.IsEmpty ? null : type.kind.Name;
-        var typeReader = ctx.View.Reader(type, kind, ctx.Context);
+        var typeReader = view.Reader(type, kind, context);
         byte[] bytes = source.Raw as byte[] ?? System.Text.Encoding.UTF8.GetBytes(source.Raw.ToString() ?? "");
         var utf8 = new Utf8JsonReader(bytes);
         utf8.Read();
-        var reader = new global::app.type.item.kind.json.Reader(utf8);
-        return typeReader.Read(ref reader, kind, ctx);
+        var reader = new global::app.type.item.kind.json.Reader(utf8, view, context, source);
+        return typeReader.Read(ref reader, kind);
     }
 }

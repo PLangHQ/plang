@@ -136,9 +136,6 @@ public sealed partial class @this
         /// <summary>The token readers it ships under a serializer folder: the type they read, the kind each names.</summary>
         internal IReadOnlyList<Token> Tokens { get; }
 
-        /// <summary>The whole-payload readers it ships under a serializer folder, by the type and kind they read.</summary>
-        internal IReadOnlyList<Payload> Payloads { get; }
-
         internal Library(Assembly assembly)
         {
             Classes = assembly.GetTypes();
@@ -168,7 +165,7 @@ public sealed partial class @this
                 .Select(t => Owner(t) is { } owner ? new KindClass(t, owner) : null).OfType<KindClass>().ToList();
             // a Mark is asked of every class (a value: nothing made for one with none), kept for one that has one
             Marks = Classes.Select(t => new Mark(t)).Where(mark => mark.Codec != null || mark.List || mark.Choice).ToList();
-            (Tokens, Payloads) = Readers(assembly);
+            Tokens = Readers(assembly);
 
             // the type a kind class is a kind of: the T of the kind<T> it derives from, by its name; none for a class
             // that is no kind<T>
@@ -193,11 +190,10 @@ public sealed partial class @this
         // name its type goes by (its word, else its namespace): a module's serializer folder reads the one type the
         // module declares by its word ([PlangType("ask")] in app.module.output); a folder with no such type registers
         // under its last segment.
-        private (List<Token>, List<Payload>) Readers(Assembly assembly)
+        private List<Token> Readers(Assembly assembly)
         {
             var classes = Classes;
             var typed = new List<Token>();
-            var read = new List<Payload>();
             // the word each namespace declares its one item type by ([PlangType]); none when it declares none, or more
             var words = classes.Where(t => t.Namespace != null && typeof(global::app.type.item.@this).IsAssignableFrom(t))
                 .GroupBy(t => t.Namespace!)
@@ -215,30 +211,12 @@ public sealed partial class @this
                     ?? head[(lastDot + 1)..].TrimStart('@');
 
                 // The typed (ITypeReader) pull reader — an instance class whose own Kind names the (type, kind) variant.
-                // A type may ship both (its wire read and its content decode).
                 if (!type.IsAbstract && !type.IsGenericTypeDefinition
                     && typeof(global::app.type.reader.ITypeReader).IsAssignableFrom(type)
                     && type.GetConstructor(System.Type.EmptyTypes) is { } ctor)
-                {
                     typed.Add(new Token(typeName, ctor));
-                    continue;
-                }
-
-                if (!type.IsAbstract || !type.IsSealed) continue; // static class
-
-                // file/class name maps to kind/format token; "Default" → wildcard.
-                var kind = type.Name.Equals("Default", StringComparison.Ordinal)
-                    ? global::app.type.reader.@this.AnyKind
-                    : type.Name.ToLowerInvariant();
-
-                // READ — static Read(object raw, string? kind, ReadContext).
-                var method = type.GetMethod("Read", BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy);
-                if (method is not null
-                    && method.GetParameters() is { Length: 3 } parameters
-                    && parameters[2].ParameterType == typeof(global::app.type.reader.ReadContext))
-                    read.Add(new Payload(typeName, kind, method));
             }
-            return (typed, read);
+            return typed;
         }
     }
 
@@ -262,33 +240,6 @@ public sealed partial class @this
         public void Deconstruct(out string name, out global::app.type.reader.ITypeReader reader) => (name, reader) = (Name, Reader);
     }
 
-    /// <summary>A whole-payload reader a serializer folder ships — its static Read, by the type and kind it reads, as a
-    /// delegate. Reflection wraps a thrown exception in TargetInvocationException; it is unwrapped so callers
-    /// (source.Value's parse-failure catch) see the real JsonException/FormatException and author their own error.</summary>
-    internal sealed class Payload
-    {
-        internal string Name { get; }
-        internal string Kind { get; }
-        internal global::app.type.reader.@this.Read Read { get; }
-
-        internal Payload(string name, string kind, MethodInfo method)
-        {
-            Name = name;
-            Kind = kind;
-            Read = (raw, k, ctx) =>
-            {
-                try { return method.Invoke(null, new object?[] { raw, k, ctx }); }
-                catch (TargetInvocationException tie) when (tie.InnerException != null)
-                {
-                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(tie.InnerException).Throw();
-                    throw; // unreachable — Throw() always rethrows
-                }
-            };
-        }
-
-        public void Deconstruct(out string name, out string kind, out global::app.type.reader.@this.Read read)
-            => (name, kind, read) = (Name, Kind, Read);
-    }
 
     /// <summary>A class the second pass marks: each format it declares (written by its own encode, read by its own
     /// decode when it has one), whether it is the list (whose element kinds are made as a list names its element),

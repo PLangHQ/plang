@@ -47,10 +47,20 @@ public class KindedTypeTests
     {
         await using var app = global::PLang.Tests.Parent.App("/kinded").Testing();
         var context = app.actor.list.User.Context;
-        app.type.list.Reader.Register("ghosttype", "ghostkind", (raw, kind, ctx) => raw);
+        app.type.list.Reader.Register("ghosttype", "ghostkind", new Ghost());
 
         var type = new global::app.type.kind.@this("ghostkind").type(context);
 
         await Assert.That(type.Name).IsEqualTo("ghosttype");
+    }
+
+    // a reader of a kind no type owns
+    private sealed class Ghost : global::app.type.reader.ITypeReader
+    {
+        public string Kind => "ghostkind";
+
+        public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
+            where TReader : global::app.type.format.IReader, allows ref struct
+            => throw new System.NotSupportedException();
     }
 }

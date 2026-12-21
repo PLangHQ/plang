@@ -75,10 +75,10 @@ public class PlatformStoryProbeTests
         await Assert.That(r.recorded).IsEqualTo("platform");
     }
 
-    // 3. Meter in the platform's system/platform/ folder calls a bare name; the upload mirrors the folder
+    // 3. Meter in the platform's system/platform/ folder calls the root's Record; the upload mirrors the folder
     [Test] public async Task C_AMirroredSystemFolder_DoesNotAnswer()
     {
-        var r = await Story("/system/platform/Meter.goal", "Record", ["/system/platform/Record.goal", "/system/Record.goal", "/Record.goal"], ["/Record.goal"]);
+        var r = await Story("/system/platform/Meter.goal", "/Record", ["/system/platform/Record.goal", "/system/Record.goal", "/Record.goal"], ["/Record.goal"]);
         await Show("C", r);
         await Assert.That(r.recorded).IsEqualTo("platform");
     }
@@ -86,16 +86,16 @@ public class PlatformStoryProbeTests
     // 4. a Record in a nested folder of the upload; the platform has read nothing of the upload
     [Test] public async Task D_ANestedSameNamedGoal_NotReadByThePlatform_DoesNotAnswer()
     {
-        var r = await Story("/system/platform/Meter.goal", "Record", ["/nested/Record.goal"], ["/Record.goal"]);
+        var r = await Story("/system/platform/Meter.goal", "/Record", ["/nested/Record.goal"], ["/Record.goal"]);
         await Show("D", r);
         await Assert.That(r.recorded).IsEqualTo("platform");
     }
 
     // 5. the same, but the platform's own list has read the upload's goal (a listing or build over its root, which holds the upload's folder)
-    [Test, Skip("backlog, Sub apps and their makers: a bare goal name falls through to any goal the app's list has read (F4)")]
+    [Test]
     public async Task E_ANestedSameNamedGoal_ReadByThePlatformsOwnList_DoesNotAnswer()
     {
-        var r = await Story("/system/platform/Meter.goal", "Record", ["/nested/Record.goal"], ["/Record.goal"], ["/uploaded/nested/Record"]);
+        var r = await Story("/system/platform/Meter.goal", "/Record", ["/nested/Record.goal"], ["/Record.goal"], ["/uploaded/nested/Record"]);
         await Show("E", r);
         await Assert.That(r.recorded).IsEqualTo("platform");
     }

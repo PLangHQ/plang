@@ -101,15 +101,10 @@ public partial class @this
         {
             var bound = await reference.Settle();
             if (!bound.IsInitialized) value = _context.NotFound(name);
-            else
-            {
-                // the name binds its own copy of the value (item.Copy: a container copies what it holds, a text or a
-                // number is itself), carrying what the Data carries (its properties, its signature): a write into it
-                // changes only it, and a write into the variable it was set from never reaches it
-                var copy = bound.Copy(name);
-                if (copy.Peek() is { } held && held.Copy() is var own && !ReferenceEquals(own, held)) copy.SetValueDirect(own);
-                value = copy;
-            }
+            // the name binds the value under its own name, carrying what the Data carries (its properties, its
+            // signature): a value never changes, so a write through either name makes a new value there and never
+            // reaches the other
+            else value = bound.Copy(name);
         }
         // what the value becomes where the name's value was (a task keeps the task written before it)
         if (value is data.@this carrier)
@@ -129,70 +124,28 @@ public partial class @this
     // and what it held before (null when it was new).
     private (data.@this Stored, bool Changed, object? Before) Bind(string name, object? value)
     {
-        // Inside a call, the write lands in the frame that keeps the name (a loop's %item%, a call's parameter, a frame
-        // with memory of its own), or — none does — in this context's memory, as it would without the call. Reads
-        // cascade frame → caller chain → memory, so later gets see the new value.
+        // what the name read before, for the history: what the landing place holds, else what its frame reads beyond it
+        var (frame, held) = Landing(name);
+        var before = held ?? (frame != null && frame.TryGet(name, out var inherited) ? inherited : null);
+        if (value is data.@this same && ReferenceEquals(before, same)) return (same, false, null);
+
+        // A Data is stored as it is (it keeps the context it was born with, and its properties are its own); any other
+        // value is a new Data. Never the binding changed in place: a Data a name held may be held elsewhere too (a step's
+        // result under its name and %!data%, a row a list holds), and a write there would reach them.
+        var stored = value as data.@this ?? new data.@this(name, value, context: _context);
+        if (frame != null) frame.Set(name, stored);
+        else Rows[name] = stored;
+        return (stored, true, before?.Peek());
+    }
+
+    // Where a write to `name` lands, and what it holds there of its own: inside a call, the frame that keeps the name (a
+    // loop's %item%, a call's parameter, a frame with memory of its own), else this context's memory (frame null); the
+    // Data held there, null when it holds none — a name it reads from beyond is not its own.
+    private (global::app.call.@this? Frame, data.@this? Held) Landing(string name)
+    {
         var frame = _context.call.Current?.Keeper(name);
-
-        // Data value: replace under `name`. In-place mutation of prev
-        // is wrong: a Data may be aliased under multiple keys (e.g. Action stores the step result
-        // both under its own name AND under "!data"), so mutating prev would bleed across keys.
-        // Properties stay attached to the Data instance — they're result metadata (e.g.
-        // condition.if's branchIndex), not binding metadata. A stored Data keeps the context it
-        // was born with.
-        if (value is data.@this dv)
-        {
-            if (frame != null)
-            {
-                var hadPrev = frame.TryGet(name, out var prevFrame);
-                var prevValue = hadPrev ? prevFrame.Peek() : null;
-                frame.Set(name, dv);
-                return hadPrev && ReferenceEquals(prevFrame, dv) ? (dv, false, null) : (dv, true, prevValue);
-            }
-
-            var had = _variables.TryGetValue(name, out var prev);
-            var before = had ? prev!.Peek() : null;
-            Rows[name] = dv;
-            return had && ReferenceEquals(prev, dv) ? (dv, false, null) : (dv, true, before);
-        }
-
-        if (frame != null)
-        {
-            // The binding exists in the keeping frame: rebind it — mint a new Data, never mutate in
-            // place, so a value a caller already captured stays independent.
-            if (frame.Holds(name) && frame.TryGet(name, out var existingFrame))
-            {
-                var rebound = new data.@this(name, value, context: _context);
-                var prevValue = existingFrame.Peek();
-                frame.Set(name, rebound);
-                return (rebound, true, prevValue);
-            }
-
-            // Either nothing visible, or only visible via Caller chain — mint a
-            // fresh local entry that shadows. Mutating an inherited Data would
-            // bleed the write up to the caller's scope.
-            var data = new data.@this(name, value, context: _context);
-            var inheritedValue = frame.TryGet(name, out var inherited) ? inherited.Peek() : null;
-            frame.Set(name, data);
-            return (data, true, inheritedValue);
-        }
-
-        if (_variables.TryGetValue(name, out var existing))
-        {
-            // Rebind, don't mutate: mint a new Data (mirrors the Data-value branch above).
-            // In-place mutation of `existing` is the alias bug — a Data the variable shared
-            // elsewhere (e.g. stored in a list by `add`) gets rewritten underfoot when the
-            // variable is re-set. Reassignment rebinds the binding; it does not reach back
-            // into a value already captured elsewhere.
-            var rebound = new data.@this(name, value, context: _context);
-            var prevValue = existing.Peek();
-            Rows[name] = rebound;
-            return (rebound, true, prevValue);
-        }
-
-        var binding = new data.@this(name, value, context: _context);
-        Rows[name] = binding;
-        return (binding, true, null);
+        if (frame != null) return (frame, frame.Holds(name) && frame.TryGet(name, out var framed) ? framed : null);
+        return (null, _variables.TryGetValue(name, out var row) ? row : null);
     }
 
     // The variable type — once the app has it: the actors' stores are born before the app's types.
@@ -234,16 +187,27 @@ public partial class @this
     /// <summary>What <paramref name="name"/> holds — or, when it holds nothing, the value
     /// <paramref name="value"/> gives birth to, stored under it in one step: runs asking at once all answer
     /// the same Data, never each a value of their own. A birth that is refused or answered otherwise is the
-    /// answer, nothing stored. A name a call's frame keeps follows <see cref="Set(string, object?)"/>'s rules.</summary>
+    /// answer, nothing stored. A name a call's frame keeps follows <see cref="Set(string, object?)"/>'s rules. What it
+    /// answers is held where a write to the name lands (the frame that keeps it, else this memory): a name read from
+    /// beyond that — a frame with memory of its own (a task's run) reading what its caller holds — is bound there first,
+    /// in a Data of its own over the same value, so a write on it never reaches the caller.</summary>
     public async System.Threading.Tasks.ValueTask<data.@this> Ensure(string name,
         System.Func<System.Threading.Tasks.ValueTask<data.@this>> value)
     {
+        var (frame, held) = Landing(name);
         var existing = await Get(name);
-        if (existing.IsInitialized) return existing;
+        if (existing.IsInitialized)
+        {
+            if (held != null) return existing;
+            var landed = existing.Copy(_context);
+            if (frame == null) return Rows.GetOrAdd(name, landed);
+            frame.Set(name, landed);
+            return landed;
+        }
         var born = await value();
         if (!born.Success || born.Handled) return born;
         var item = born.Peek();
-        if (_context.call.Current?.Keeper(name) != null)
+        if (frame != null)
             return await Set(name, item);
 
         var variable = Named(name);
@@ -251,26 +215,6 @@ public partial class @this
         data.@this? stored = null;
         var binding = Rows.GetOrAdd(name, _ => stored = new data.@this(name, item, context: _context));
         return ReferenceEquals(binding, stored) ? await After(variable, name, null, binding) : binding;
-    }
-
-    /// <summary>What <paramref name="name"/> holds, as this run's own to change in place: held where a write to it lands
-    /// (the frame that keeps it, else this memory), as it is; read from beyond that — a frame with memory of its own (a
-    /// task's run, a tool's goal) reading what its caller holds — a copy of it
-    /// (<see cref="global::app.type.item.@this.Copy"/>) bound where the write lands first, so a change never reaches the
-    /// caller. Its content is touched first (lazy content is copied as what it is). Answers what the name holds now.</summary>
-    public async System.Threading.Tasks.ValueTask<data.@this> Own(string name)
-    {
-        var keeper = _context.call.Current?.Keeper(name);
-        if (keeper != null ? keeper.Holds(name) : _variables.ContainsKey(name)) return await Get(name);
-        var read = await Get(name);
-        if (read.Success && read.IsInitialized) await read.Value();
-        if (!read.Success || !read.IsInitialized || read.Peek() is not { } value) return read;
-        var copy = value.Copy();
-        if (ReferenceEquals(copy, value)) return read;
-        var binding = new data.@this(name, copy, context: _context);
-        if (keeper == null) return Rows.GetOrAdd(name, binding);
-        keeper.Set(name, binding);
-        return binding;
     }
 
     /// <summary>Stores <paramref name="value"/> under <paramref name="name"/> only if the name still
@@ -286,15 +230,15 @@ public partial class @this
 
         // the frame a write lands in reads what it holds outward — a frame with memory of its own (a task's run) reading
         // its caller's — and the write lands in it: the caller's stays as it was
-        var frame = _context.call.Current?.Keeper(name);
-        if (frame != null ? !(frame.TryGet(name, out var binding) && ReferenceEquals(binding, expected))
-                          : !_variables.TryGetValue(name, out binding) || !ReferenceEquals(binding, expected))
-            return binding ?? expected;
+        // (what it holds there, else what it reads beyond, is what the read must still be)
+        var (frame, held) = Landing(name);
+        var read = held ?? Find(name);
+        if (!ReferenceEquals(read, expected)) return read ?? expected;
 
         // Rebind — the same rebind Set does.
         var rebound = new data.@this(name, value, context: _context);
         if (frame != null) frame.Set(name, rebound);
-        else if (!Rows.TryUpdate(name, rebound, expected)) return await Get(name);
+        else if (held != null ? !Rows.TryUpdate(name, rebound, expected) : !Rows.TryAdd(name, rebound)) return await Get(name);
         return await After(variable, name, expected.Peek(), rebound);
     }
 
@@ -391,14 +335,12 @@ public partial class @this
             var names = (_context.call.Current?.Names ?? []).Concat(_variables.Keys).Concat(_system.Name)
                 .Where(n => !IsSystem(n))
                 .Distinct(StringComparer.OrdinalIgnoreCase);
-            var variables = new global::app.type.item.list.@this<global::app.type.item.variable.@this>(
+            // a name the parser doesn't read back whole (stored by C#, not written in plang) isn't
+            // one a program can name
+            var variables = names.Select(name => new parser.@this(name, _context.App.type.list).Whole)
+                .OfType<global::app.type.item.@this>();
+            return new global::app.type.item.list.@this<global::app.type.item.variable.@this>(variables,
                 _context.App.type.list[typeof(global::app.type.item.list.@this<global::app.type.item.variable.@this>)]);
-            foreach (var name in names)
-                // a name the parser doesn't read back whole (stored by C#, not written in plang) isn't
-                // one a program can name
-                if (new parser.@this(name, _context.App.type.list).Whole is { } variable)
-                    variables.Add(variable);
-            return variables;
         }
     }
 
@@ -432,7 +374,7 @@ public partial class @this
         foreach (var kvp in _variables)
         {
             if (IsSystem(kvp.Key)) continue;
-            vars.Set(kvp.Key, kvp.Value);
+            vars = vars.Set(kvp.Key, kvp.Value);
         }
         return vars;
     }

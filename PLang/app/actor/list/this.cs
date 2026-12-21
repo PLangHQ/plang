@@ -6,7 +6,7 @@ namespace app.actor.list;
 /// the same instances, not a second store. Owns their lifecycle: System is the cancellation root, User
 /// links to its token, both dispose here. In a snapshot it is where the two live, so it writes each whole.
 /// </summary>
-public sealed class @this : global::app.type.item.list.@this<actor.@this>, IAsyncDisposable
+public sealed class @this : global::app.type.item.list.structure<actor.@this>, IAsyncDisposable
 {
     public @this(global::app.@this app) : base(new List<object?>(), app.type.list[typeof(@this)])
     {

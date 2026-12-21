@@ -11,11 +11,10 @@ public sealed class Reader : global::app.type.reader.ITypeReader
 {
     public string Kind => global::app.type.reader.@this.AnyKind;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind,
-        global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
-        var type = ctx.Context.App.type.list["binary"].Kinded(kind);
+        var type = reader.Context.App.type.list["binary"].Kinded(kind);
         if (reader.Null()) return new global::app.type.item.@null.@this(type);
         return new global::app.type.item.binary.@this(reader.Bytes(), type);
     }

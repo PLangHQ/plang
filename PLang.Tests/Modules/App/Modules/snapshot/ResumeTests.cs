@@ -41,7 +41,7 @@ public class ResumeTests
         await using var app = App();
         var context = app.actor.list.User.Context;
         var dict = new global::app.type.item.dict.@this(app.type.list[typeof(global::app.type.item.dict.@this)]);
-        dict.Set(new global::app.data.@this("actor", "not a snapshot", context: context));
+        dict = dict.Set(new global::app.data.@this("actor", "not a snapshot", context: context));
 
         var result = await (await Holding(context, dict)).Start(context);
 

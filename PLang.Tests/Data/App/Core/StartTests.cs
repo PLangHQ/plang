@@ -271,8 +271,8 @@ public class StartTests
         await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var context = app.actor.list.System.Context;
         var given = new global::app.type.item.dict.@this(app.type.list[typeof(global::app.type.item.dict.@this)]);
-        given.Set("format", "junit");
-        given.Set("bad", 1L);
+        given = given.Set("format", "junit");
+        given = given.Set("bad", 1L);
 
         var set = await new global::app.type.item.variable.parser.@this("%!app.test.setting%", app.type.list).Whole!.Set(given, context);
 

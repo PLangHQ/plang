@@ -15,26 +15,26 @@ internal sealed class Record : global::app.type.reader.ITypeReader
 
     public string Kind => global::app.type.reader.@this.AnyKind;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind,
-        global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
-        if (reader.Null()) return new global::app.type.item.@null.@this(ctx.Context.App.type.list[new global::app.type.@this(_type, kind), ctx.Context]);
+        var context = reader.Context;
+        if (reader.Null()) return new global::app.type.item.@null.@this(context.App.type.list[new global::app.type.@this(_type, kind), context]);
         global::app.type.item.@this record = reader.Peek() switch
         {
-            global::app.type.format.TokenKind.Object => new global::app.type.item.dict.serializer.Reader().Read(ref reader, null, ctx),
-            global::app.type.format.TokenKind.Array => new global::app.type.item.list.serializer.Reader().Read(ref reader, null, ctx),
-            global::app.type.format.TokenKind.String => global::app.type.item.@this.Create(reader.String(), ctx.Context),
-            global::app.type.format.TokenKind.Number => global::app.type.item.@this.Create(reader.Number(), ctx.Context),
-            global::app.type.format.TokenKind.Bool => global::app.type.item.@this.Create(reader.Bool(), ctx.Context),
-            _ => global::app.type.item.@this.Create(null, ctx.Context),
+            global::app.type.format.TokenKind.Object => new global::app.type.item.dict.serializer.Reader().Read(ref reader, null),
+            global::app.type.format.TokenKind.Array => new global::app.type.item.list.serializer.Reader().Read(ref reader, null),
+            global::app.type.format.TokenKind.String => global::app.type.item.@this.Create(reader.String(), context),
+            global::app.type.format.TokenKind.Number => global::app.type.item.@this.Create(reader.Number(), context),
+            global::app.type.format.TokenKind.Bool => global::app.type.item.@this.Create(reader.Bool(), context),
+            _ => global::app.type.item.@this.Create(null, context),
         };
-        var data = new global::app.data.@this("", context: ctx.Context);
+        var data = new global::app.data.@this("", context: context);
         // The type carries its kind to the item's Create, but keeps _type's OWN class — never resolving the kind
         // to a subclass. A {setting, kind:<path>} older-shape row (the path riding as the kind) thus reaches
         // setting.Create as the base setting WITH that kind, so it declines loudly instead of reading as a
         // bare node: a row with its kind dropped would look like a node and read as nothing — silent.
-        var owner = ctx.Context.App.type.list[_type];
+        var owner = context.App.type.list[_type];
         var type = string.IsNullOrEmpty(kind) ? owner : new global::app.type.@this(_type, owner.ClrType, kind);
         // Construct, not Make: a settings class is an ICreate<setting> subtype whose own Make declines — its
         // base's Create makes it by its declared.ClrType.
@@ -46,7 +46,7 @@ internal sealed class Record : global::app.type.reader.ITypeReader
         if (value is null)
             return data.Error is { } err
                 ? throw new global::app.error.DeclinedException(err)
-                : new global::app.type.item.@null.@this(ctx.Context.App.type.list[new global::app.type.@this(_type, kind), ctx.Context]);
+                : new global::app.type.item.@null.@this(context.App.type.list[new global::app.type.@this(_type, kind), context]);
         return value;
     }
 }

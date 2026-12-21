@@ -28,9 +28,9 @@ public class ResidualTryConvertTests : System.IAsyncDisposable
     [Test] public async Task List_LowersEachElement_ToTypedList()
     {
         var lst = new global::app.type.item.list.@this(app.type.list["list"]);
-        lst.Add(Ctx.Text("1"));
-        lst.Add(Ctx.Text("2"));
-        lst.Add(Ctx.Text("3"));
+        lst = lst.Add(Ctx.Text("1"));
+        lst = lst.Add(Ctx.Text("2"));
+        lst = lst.Add(Ctx.Text("3"));
 
         var list = lst.Clr<System.Collections.Generic.List<int>>();
         await Assert.That(list).IsNotNull();

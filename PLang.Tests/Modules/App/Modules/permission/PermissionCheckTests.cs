@@ -155,7 +155,7 @@ public class PermissionCheckTests
     }
 
     // `give permission … for this run only`, signed by the giver's System
-    private static async Task<global::app.data.@this> GivenForTheRun(global::app.@this giver, Identity to, Path path)
+    private static async Task<global::app.data.@this> GivenForTheRun(global::app.@this giver, Identity to, Path path, TimeSpan? expires = null)
     {
         var context = giver.actor.list.System.Context;
         var given = new global::app.module.permission.give(context)
@@ -163,6 +163,7 @@ public class PermissionCheckTests
             Identity = context.Ok(to),
             Path = context.Ok(path),
             Run = context.Ok(new global::app.type.item.@bool.@this(true, giver.type.list[typeof(global::app.type.item.@bool.@this)])),
+            Expires = expires is { } e ? context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)e) : null,
         };
         return await new global::app.goal.step.action.composed.@this(given, context).Start(context);
     }
@@ -528,10 +529,33 @@ public class PermissionCheckTests
         await Assert.That((await Checked(app, Place(app, outside), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
     }
 
-    // Time is asked at every open: a held permission past its expiry stops counting at the next check, with no verify
-    // ever called on it.
+    // the asker's clock (%NowUtc%) set past a signature's end
+    private static async Task PastTheEnd(global::app.data.@this given, global::app.actor.context.@this context)
+        => await context.Variable.Set("NowUtc", new global::app.type.item.datetime.@this(given.Signature!.Expires!.Value.AddSeconds(1),
+            context.App.type.list[typeof(global::app.type.item.datetime.@this)]));
+
+    // A permission held for the run sits in the run's memory past its read: its window is asked at each use, so one whose
+    // signature ends mid-run stops counting at the next check.
     [Test]
-    public async Task AnExpiredPermission_StopsCounting_WithNoVerify()
+    public async Task AHeldPermission_WhoseSignatureEndsMidRun_StopsCounting()
+    {
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        var place = Place(app, outside);
+        using var run = new global::app.actor.context.@this(app, app.actor.list.System);
+        var given = await GivenForTheRun(app, await IdentityOf(app), place, TimeSpan.FromHours(1));
+        var (provider, _) = app.Code.Get<global::app.module.permission.code.IPermission>();
+        await (await provider!.Keep(given.As<Path>(), run)).IsSuccess();
+        await (await Checked(app, place, Verb.read, run)).IsSuccess();
+
+        await PastTheEnd(given, run);
+
+        await Assert.That((await Checked(app, place, Verb.read, run)).Error?.Key).IsEqualTo("PermissionDenied");
+    }
+
+    // A stored permission past its end is refused: its window is asked at each check, whatever the store holds.
+    [Test]
+    public async Task AStoredPermission_PastItsEnd_IsRefused()
     {
         var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
         await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
@@ -540,14 +564,14 @@ public class PermissionCheckTests
         {
             Identity = context.Ok(await IdentityOf(app)),
             Path = context.Ok(Place(app, outside)),
-            Expires = context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)TimeSpan.FromSeconds(1)),
+            Expires = context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)TimeSpan.FromHours(1)),
         };
         var given = await new global::app.goal.step.action.composed.@this(give, context).Start(context);
         await given.IsSuccess();
         await Hold(app, given);
         await (await Checked(app, Place(app, outside), Verb.read)).IsSuccess();
 
-        while (DateTimeOffset.UtcNow <= given.Signature!.Expires!.Value) await Task.Delay(100);
+        await PastTheEnd(given, context);
 
         await Assert.That((await Checked(app, Place(app, outside), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
     }

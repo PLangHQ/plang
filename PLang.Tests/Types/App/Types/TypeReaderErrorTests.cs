@@ -16,8 +16,8 @@ public class TypeReaderErrorTests : System.IAsyncDisposable
         var bytes = System.Text.Encoding.UTF8.GetBytes(json);
         var tokens = new System.Text.Json.Utf8JsonReader(bytes);
         tokens.Read();
-        var reader = new global::app.type.item.kind.json.Reader(tokens, bytes);
-        try { return (type.Read(ref reader, null, new global::app.type.reader.ReadContext(_app.actor.list.User.Context)), null); }
+        var reader = new global::app.type.item.kind.json.Reader(tokens, bytes, global::app.View.Out, _app.actor.list.User.Context);
+        try { return (type.Read(ref reader, null), null); }
         catch (System.Exception ex) { return (null, ex); }
     }
 

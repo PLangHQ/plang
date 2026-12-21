@@ -47,9 +47,14 @@ public class @this<T> : @this, global::app.type.item.ICreate<@this<T>>
     /// <summary>Adopt another list's rows — the value→slot materialization (see the base overload).</summary>
     protected @this(global::app.type.item.list.@this source, global::app.type.@this type) : base(source, type) { }
 
-    /// <summary>A copy is a <c>list&lt;T&gt;</c> too; a program's node list (a subtype) is itself.</summary>
-    private protected override global::app.type.item.list.@this Holding(System.Collections.Generic.List<object?> rows)
-        => GetType() == typeof(@this<T>) ? new @this<T>(rows, Type) : this;
+    // A list<T> over rows already made.
+    private protected @this(System.Collections.Immutable.ImmutableList<object?> rows, global::app.type.@this type) : base(rows, type) { }
+
+    // A list<T> over rows already made, with what is known of them.
+    private protected @this(Held held, global::app.type.@this type) : base(held, type) { }
+
+    /// <summary>A <c>list&lt;T&gt;</c> holding other rows is a <c>list&lt;T&gt;</c> too. O(1).</summary>
+    private protected override global::app.type.item.list.@this Holding(Held held) => new @this<T>(held, Type);
 
     /// <summary>Value-membership typed to the element — because the parameter is
     /// <typeparamref name="T"/>, a caller can pass what converts to T (e.g. a bare
@@ -139,8 +144,8 @@ public class @this<T> : @this, global::app.type.item.ICreate<@this<T>>
         bool unfiltered = setting is null && GetType() == typeof(@this<T>);
         if (unfiltered) return this;
 
-        var every = new @this<T>(context.App.type.list[typeof(@this<T>)]);
+        var every = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();
         await foreach (var item in Walk(setting, context)) every.Add(item);
-        return every;
+        return new @this<T>(every.ToImmutable(), context.App.type.list[typeof(@this<T>)]);
     }
 }

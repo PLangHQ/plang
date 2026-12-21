@@ -150,30 +150,43 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         System.Func<TAs, System.Threading.Tasks.Task<global::app.data.@this>> then)
         => await (await Content(context)).Use(then);
 
-    /// <summary>What the variable holds, as a <typeparamref name="TAs"/>, changed in place by
-    /// <paramref name="then"/>, then written back (<see cref="Replace"/>) — for a bare name holding that very
-    /// instance there is nothing to write and nothing fires; a deeper variable (or a value that became a
-    /// new instance when touched) is written, so what is bound on the set runs AFTER the change is made: a
-    /// refusal there is the answer, but the change is already in the value. A failure, an ask, or a value
-    /// that isn't a TAs is the answer, nothing changed.</summary>
+    /// <summary>What the variable holds, as a <typeparamref name="TAs"/>, handed to <paramref name="then"/>, which
+    /// answers it changed — a new value, written back (<see cref="Replace"/>), so what is bound on the set runs AFTER
+    /// the change is made: a refusal there is the answer; or a program's structure changed in place, which the holder
+    /// holds already, so nothing is written back. A newer value written in between is changed in its turn, so no change is lost. A failure, an ask, or a
+    /// value that isn't a TAs is the answer, nothing changed.</summary>
     public async System.Threading.Tasks.Task<global::app.data.@this> Change<TAs>(actor.context.@this context,
         System.Func<TAs, System.Threading.Tasks.Task<global::app.data.@this>> then) where TAs : global::app.type.item.@this
     {
-        // changed in place, so what the root holds must be this context's own (a task's copy of its caller's), and the
-        // stack is handed what it holds before the change, which a history keeps as it was
+        // the stack is handed what the root holds before the change, which a history keeps as it was (a value never
+        // changes: the change makes a new one, written where the write lands)
         var root = Code.Root.Name;
-        if (!root.StartsWith('!') && await context.Variable.Own(root) is { Success: true, IsInitialized: true } stored)
+        if (!root.StartsWith('!') && await context.Variable.Get(root) is { Success: true, IsInitialized: true } stored)
             context.call.Record(context.Variable, root, await stored.Value());
-        var data = await Content(context);
-        return await data.Use<TAs>(async value =>
+        while (true)
         {
-            var changed = await then(value);
-            if (!changed.Success || changed.Exits) return changed;
-            // changed in place: the Data holding it changed, a write or none to follow
-            data.Changed();
-            var answer = await Replace(data, value, context);
-            return answer.Success && !answer.Handled ? changed : answer;
-        });
+            var data = await Content(context);
+            var newer = false;
+            var answer = await data.Use<TAs>(async value =>
+            {
+                // a change the value refuses where it has no answer to carry it (a second row under a key) is the answer
+                global::app.data.@this changed;
+                try { changed = await then(value); }
+                catch (global::app.error.AppException refused) { return context.Error(refused.Error); }
+                if (!changed.Success || changed.Exits) return changed;
+                // the change answers the new value (a program's structure answers itself, changed in place), and the
+                // variable is written to hold it in a binding of its own: the Data read still holds what it held
+                var next = await changed.Value();
+                // a program's structure changed in place is the one the holder holds already: nothing to write back
+                if (ReferenceEquals(next, value)) return changed;
+                var written = await Replace(data, next, context);
+                // the variable held a newer value than the one changed, so this change didn't land: the change is made
+                // again on what it holds then, however many landed in between
+                newer = written.Success && !written.Handled && !ReferenceEquals(written.Peek(), next);
+                return written.Success && !written.Handled ? changed : written;
+            });
+            if (!newer) return answer;
+        }
     }
 
     /// <summary>Writes <paramref name="value"/> only if the variable still holds <paramref name="expected"/>
@@ -203,7 +216,20 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         try
         {
             var resolved = await Start(data.Context);
-            if (resolved.IsInitialized && resolved.Success) return await resolved.Value();
+            // a use never writes a failure on the holder: the binding is read through a Data of its own, so a read that
+            // fails (a file gone) fails this use and the variable reads again at its next; a read that succeeds is the
+            // binding's, what it came with and the value it narrowed to (data.Carry)
+            if (resolved.IsInitialized && resolved.Success)
+            {
+                var use = resolved.Copy(data.Context);
+                var value = await use.Value();
+                if (use.Success)
+                {
+                    resolved.Carry(use);
+                    return value;
+                }
+                resolved = use;
+            }
             data.Fail(resolved.IsInitialized ? resolved.Error! : new global::app.error.@this(
                 $"Variable %{Name}% is not set, or is not reachable in the current context. Check that it was assigned before this point.",
                 "VariableNotFound", 404));

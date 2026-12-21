@@ -31,7 +31,7 @@ public sealed partial class @this
                 var names = providers.Where(named => !named.Value.IsBuiltIn && named.Value.Source == null)
                     .Select(named => (global::app.type.item.@this)new global::app.type.item.text.@this(named.Key, types[typeof(global::app.type.item.text.@this)]))
                     .ToList();
-                if (names.Count > 0) kinds.Set(new kind.@this(type).Value, new global::app.type.item.list.@this(names, types[typeof(global::app.type.item.list.@this)]));
+                if (names.Count > 0) kinds = kinds.Set(new kind.@this(type).Value, new global::app.type.item.list.@this(names, types[typeof(global::app.type.item.list.@this)]));
             }
             return kinds;
         }
@@ -53,7 +53,7 @@ public sealed partial class @this
             {
                 table.BuiltIn.TryGetValue(type, out var builtIn);
                 if (builtIn == null || !string.Equals(name, builtIn, StringComparison.OrdinalIgnoreCase))
-                    chosen.Set(new kind.@this(type).Value, name);
+                    chosen = chosen.Set(new kind.@this(type).Value, name);
             }
             return chosen;
         }

@@ -39,7 +39,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     private readonly @this? _root;
     // Held by the app's module only: the app, the modules, and the lock a registration takes.
     private readonly global::app.@this? _app;
-    private readonly global::app.type.item.list.@this<@this>? _modules;
+    private readonly layer.@this? _modules;
     private readonly object? _registering;
 
     /// <summary>The module name — "file", "variable", "list"; empty for the app's module.</summary>
@@ -64,7 +64,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     {
         Name = "";
         _app = app;
-        _modules = new global::app.type.item.list.@this<@this>(app.type.list[typeof(global::app.type.item.list.@this<@this>)]);
+        _modules = new layer.@this(this, app.type.list[typeof(global::app.type.item.list.@this<@this>)]);
         _registering = new object();
         property = new(app.type.list[typeof(global::app.type.item.property.list.@this)]);
         Discover(typeof(@this).Assembly);
@@ -203,7 +203,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             if (root._named.GetValueOrDefault(name) is { } own) return own;
             var born = new @this(name, root, isRow: root._under?.Named(name) is null);
             root._named = root._named.SetItem(name, born);
-            if (born._isRow) list.Add(born);
+            if (born._isRow) root._modules!.Add(born);
             System.Threading.Interlocked.Increment(ref root._own);
             return born;
         }
@@ -231,7 +231,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             if (!ReferenceEquals(_named.GetValueOrDefault(module.Name), module)) return context.Ok<global::app.type.item.@bool.@this>(false);
             _named = _named.Remove(module.Name);
         }
-        if (module._isRow) await list.Remove(module, context);
+        // the module's row, found by value (no position: -1); the layer is a structure, changed where it stands
+        if (module._isRow) await Root._modules!.Remove(new global::app.data.@this("", module, context: context), -1, context);
         System.Threading.Interlocked.Decrement(ref _own);
         module.Clear();
         return context.Ok<global::app.type.item.@bool.@this>(true);

@@ -23,7 +23,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     // A CHUNK row: another list's elements appended in O(1) by an extend (`Add(list)`), read in
     // place as this list's elements. The meaning is recorded at ADD time — a row whose value is a
     // list but that is NOT a chunk is ONE element (a nested array, a list-valued parameter).
-    private sealed record Chunk(@this List);
+    private protected sealed record Chunk(@this List);
 
     /// <summary>Catalog example — read via reflection by the schema builder.</summary>
     public static IReadOnlyList<string> Alias { get; } = ["array"];
@@ -31,82 +31,78 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     // Store raw, type on read. A slot holds EITHER a raw CLR value (a scalar
     // literal off the wire, or a native sub-container) OR a Data (dropped in by
     // `add`/`set` carrying its own type/signature). A row is made a FRESH Data on
-    // read — never written back, so the rows stay as they came (enumeration-safe).
-    private readonly List<object?> _items;
+    // read — never written back. The rows never change: a change makes new rows, which a value holds as a new list and
+    // a program's structure swaps in as its own (Change), so a reader walks the rows it took, whoever changes them.
+    private Held _held;
 
-    // The rows' one guard, private to the list: every mutation holds it and drops the rows' snapshot,
-    // so an enumeration never sees the list mid-change, whoever else is adding. A chunk's list guards
-    // its own rows.
-    private readonly object _gate = new();
+    // What is made from one set of rows (their chunk lists, their index), kept with the rows it was made from: a
+    // change makes new rows, so what was made from the old is never read for the new.
+    private sealed record Made<T>(System.Collections.Immutable.ImmutableList<object?> Of, T Value);
 
-    // The rows as they were at the last change — copied once, the first time a reader needs them after
-    // a change, and shared by every read until the next one: a read takes no lock and copies nothing.
-    private object?[]? _rows;
+    // The chunk rows' lists — as the one list type its subclass admits as a chunk (a TList[]).
+    private Made<System.Array>? _chunks;
 
-    // The rows as they are now, for a reader to walk.
-    private object?[] Now
-    {
-        get
-        {
-            if (System.Threading.Volatile.Read(ref _rows) is { } rows) return rows;
-            lock (_gate) return _rows ??= _items.ToArray();
-        }
-    }
+    // The rows by the key a subclass names for a row (goal.list: a goal by its .pr): made at the first look at a set of
+    // rows, followed by every change after. A list that names no key keeps none.
+    private Keys? _keys;
 
-    // The chunk rows' lists as they were at the last change, made from the rows' snapshot and dropped with it — as the
-    // one list type its subclass admits as a chunk (a TList[]).
-    private System.Array? _chunks;
-
-    // The rows by the key a subclass names for a row (goal.list: a goal by its .pr): made at the first look after an edit,
-    // kept by an append, dropped by any other edit — so no edit, whichever door it came in by, leaves it behind the rows.
-    // A list that names no key keeps none.
-    private System.Collections.Concurrent.ConcurrentDictionary<object, object?>? _index;
-
-    /// <summary>The key a row is found by in <see cref="Row"/>; none (null) for a list that keeps no index, the last
-    /// row with a key answering for it. A key is a fact of its row while the list holds it.</summary>
+    /// <summary>The key a row is found by in <see cref="Row"/>; none (null) for a list that keeps no index. A key names
+    /// one row: the index refuses a second under it (a list that takes a row in place of the one its key names says so
+    /// in <see cref="Fit"/>). A key is a fact of its row while the list holds it.</summary>
     private protected virtual object? Key(object? row) => null;
 
-    /// <summary>The row <paramref name="key"/> names, found in one look; null when no row has it.</summary>
-    private protected object? Row(object key) => Keyed.GetValueOrDefault(key);
-
-    // The rows by their keys, made at the first look after an edit.
-    private System.Collections.Concurrent.ConcurrentDictionary<object, object?> Keyed
+    /// <summary>The row <paramref name="key"/> names, found in one look; null when no row has it. O(log n); the first
+    /// look at a set of rows makes their index once, O(n), and every change after follows it.</summary>
+    private protected object? Row(object key)
     {
-        get
-        {
-            var index = System.Threading.Volatile.Read(ref _index);
-            if (index != null) return index;
-            lock (_gate)
-            {
-                if (_index != null) return _index;
-                index = new();
-                foreach (var row in Now)
-                    if (Key(row) is { } key) index[key] = row;
-                System.Threading.Volatile.Write(ref _index, index);
-                return index;
-            }
-        }
+        var held = System.Threading.Volatile.Read(ref _held);
+        return Keyed(held).At(key) is int at ? held.Items[at] : null;
     }
+
+    // The index of `held`'s rows: the one kept for them, else made from them, once.
+    private Keys Keyed(Held held)
+    {
+        if (System.Threading.Volatile.Read(ref _keys) is { } index && ReferenceEquals(index.Of, held.Items)) return index;
+        var made = new Keys(this, held.Items);
+        System.Threading.Volatile.Write(ref _keys, made);
+        return made;
+    }
+
+    // The index `edit` touches on `held`, which it then follows: the one kept for its rows, else made when the edit takes
+    // out or puts in a row with a key; null when the list keeps none and the edit touches no key. O(rows it touches); a
+    // first make, O(n).
+    private Keys? Touched(Held held, Edit edit)
+    {
+        if (System.Threading.Volatile.Read(ref _keys) is { } index && ReferenceEquals(index.Of, held.Items)) return index;
+        for (var i = edit.At; i < edit.At + edit.Out; i++)
+            if (Key(held.Items[i]) != null) return Keyed(held);
+        for (var i = 0; i < edit.Count; i++)
+            if (Key(edit[i]) != null) return Keyed(held);
+        return null;
+    }
+
+    /// <summary><paramref name="edit"/> as this list makes it, its rows' <paramref name="index"/> in hand (null when it
+    /// keeps none): as asked. A list that takes a row in place of the one its key names (goal.list: a goal read again
+    /// from its .pr) answers the replace. O(1).</summary>
+    private protected virtual Edit Fit(Edit edit, Keys? index) => edit;
 
     /// <summary>The lists this one's chunk rows read through, in row order, as the <typeparamref name="TList"/> its
     /// subclass admits as a chunk — what a list that is a layer over another reads its misses from. None for a list no
-    /// other list was appended to.</summary>
+    /// structure was appended to. O(1) once made; made once per set of rows, O(live chunks).</summary>
     private protected TList[] Chunks<TList>() where TList : @this
     {
-        if (System.Threading.Volatile.Read(ref _chunks) is TList[] chunks) return chunks;
-        lock (_gate)
-        {
-            if (_chunks is not TList[] lists)
-                _chunks = lists = System.Array.ConvertAll(System.Array.FindAll(Now, row => row is Chunk), row => (TList)((Chunk)row!).List);
-            return lists;
-        }
+        var held = System.Threading.Volatile.Read(ref _held);
+        if (System.Threading.Volatile.Read(ref _chunks) is { Value: TList[] chunks } made && ReferenceEquals(made.Of, held.Items)) return chunks;
+        var lists = held.Lists.Cast<TList>().ToArray();
+        System.Threading.Volatile.Write(ref _chunks, new(held.Items, lists));
+        return lists;
     }
 
     // A list stores no context: an element is handed out with the context of whoever asks for it
     // (Items, At). A stored Data keeps its own. Every list holds the app's type its maker hands it:
-    // its element kind and its template ride on that type.
-    public @this(global::app.type.@this type) : this(new List<object?>(), type) { }
-    public @this(IEnumerable<Data> items, global::app.type.@this type) : this(new List<object?>(items), type) { }
+    // its element kind and its template ride on that type. Empty: O(1); from a sequence: O(n), one pass, born once.
+    public @this(global::app.type.@this type) : this(System.Collections.Immutable.ImmutableList<object?>.Empty, type) { }
+    public @this(IEnumerable<Data> items, global::app.type.@this type) : this(System.Collections.Immutable.ImmutableList.CreateRange<object?>(items), type) { }
 
     /// <summary>THE PURE CORE — a container coerces INTO nothing (highest rank), so the core only
     /// passes a <c>list</c> through; any other value declines (<c>null</c>). Real construction
@@ -143,44 +139,76 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// <summary>Builds from a sequence of native plang VALUES — each stored as itself, preserving
     /// the strong value (a list&lt;type&gt; keeps real type instances, never degraded to dicts on a
     /// JSON round-trip). The list owns how a sequence of values becomes its rows; callers just
-    /// hand over the values.</summary>
+    /// hand over the values. O(n), one pass, born once.</summary>
     public @this(IEnumerable<global::app.type.item.@this> values, global::app.type.@this type)
-        : this(new List<object?>(values), type) { }
+        : this(System.Collections.Immutable.ImmutableList.CreateRange<object?>(values), type) { }
 
-    /// <summary>Aliases a foreign CLR list as this list's backing — O(1), no walk,
-    /// no copy. The handoff contract: the source becomes the backing, its slots raw CLR
-    /// values or plang values, each made an element when it is read. A read writes nothing
-    /// back, so the source stays as it was handed over until the list itself is written.
-    /// The program nodes (action.list / step.list) are born here too.</summary>
-    protected internal @this(List<object?> backing, global::app.type.@this type) : base(type) => _items = backing;
+    /// <summary>A list over <paramref name="backing"/>'s slots, in order — raw CLR values or plang values, each made an
+    /// element when it is read. The list takes the slots as they are when handed over; a later change to the source is
+    /// not the list's. The program nodes (action.list / step.list) are born here too. O(n), one pass, born once.</summary>
+    protected internal @this(List<object?> backing, global::app.type.@this type)
+        : this(System.Collections.Immutable.ImmutableList.CreateRange(backing), type) { }
+
+    // A list over rows already made, holding no chunk (a reader's, filled once). O(1).
+    internal @this(System.Collections.Immutable.ImmutableList<object?> rows, global::app.type.@this type)
+        : this(new Held(rows), type) { }
+
+    // A list over rows already made, with what is known of them.
+    private protected @this(Held held, global::app.type.@this type) : base(type) => _held = held;
 
     /// <summary>A list born without a type — the type list alone, the maker of types, which answers its own type
     /// from itself (one of item's two bootstraps).</summary>
-    private protected @this(List<object?> backing) => _items = backing;
+    private protected @this(List<object?> backing) => _held = new Held(System.Collections.Immutable.ImmutableList.CreateRange(backing));
 
     /// <summary>A list no other holder's change reaches: its rows copied, in order (a nested container or a joined
-    /// list copied, every other value shared), as a list of its own kind (<see cref="Holding"/>).</summary>
+    /// list copied, every other value shared), as a list of its own kind (<see cref="Holding"/>). O(n), one pass.</summary>
     public override global::app.type.item.@this Copy()
     {
-        List<object?> rows;
-        lock (_gate) rows = _items.Select(slot => slot is Chunk chunk ? new Chunk((@this)chunk.List.Copy()) : Copied(slot)).ToList();
-        return Holding(rows);
+        var held = System.Threading.Volatile.Read(ref _held);
+        return Holding(new Held(System.Collections.Immutable.ImmutableList.CreateRange(
+            held.Items.Select(slot => slot is Chunk chunk ? new Chunk((@this)chunk.List.Copy()) : Copied(slot))), held));
     }
 
     /// <summary>A clone of each row, each through its own Clone: a Data stays in its own context, never a copy of it (the
-    /// base's structural copy would copy the context, and with it the app), as a list of its own kind.</summary>
+    /// base's structural copy would copy the context, and with it the app), as a list of its own kind. O(n), one pass.</summary>
     protected internal override global::app.type.item.@this Clone()
     {
-        List<object?> rows;
-        lock (_gate) rows = _items.Select(slot => slot is Chunk chunk ? new Chunk((@this)chunk.List.Clone()) : Cloned(slot)).ToList();
-        return Holding(rows);
+        var held = System.Threading.Volatile.Read(ref _held);
+        return Holding(new Held(System.Collections.Immutable.ImmutableList.CreateRange(
+            held.Items.Select(slot => slot is Chunk chunk ? new Chunk((@this)chunk.List.Clone()) : Cloned(slot))), held));
     }
 
-    /// <summary>A list of this one's kind holding <paramref name="rows"/> — a plain list keeps its element kind; a typed
-    /// list (<c>list&lt;T&gt;</c>) answers its own. A list that is a program's node (its steps, its actions) is itself:
-    /// a program is shared, never copied.</summary>
-    private protected virtual @this Holding(List<object?> rows)
-        => GetType() == typeof(@this) ? new @this(rows, Type) : this;
+    /// <summary>A list of this one's kind holding <paramref name="held"/> — a plain list keeps its element kind; a typed
+    /// list (<c>list&lt;T&gt;</c>) answers its own. A program's structure (<see cref="structure{T}"/>) is itself: it is
+    /// shared, never copied, and a change to it is made in it (Change). O(1).</summary>
+    private protected virtual @this Holding(Held held) => new @this(held, Type);
+
+    /// <summary>The rows this list is when it joins another: a value never grows, so its rows, laid out there as the
+    /// other's own (its rows, not its elements: nothing is read). A structure is one chunk. O(1).</summary>
+    private protected virtual System.Collections.Immutable.ImmutableList<object?> Joined => System.Threading.Volatile.Read(ref _held).Items;
+
+    // The one change door: the edit is worked out from the rows held (null: it changes nothing, and this list answers).
+    // A value answers a new list of its own kind holding the rows it makes (Holding), this one untouched; a program's
+    // structure (Holding answers itself) swaps them in as its own, in one swap, again from the rows it then holds if
+    // another change landed first. A keyed list's index follows the edit, refusing a second row under a key. Costs what
+    // the edit costs; a keyed list's first change makes its index, O(n), once.
+    private @this Change(System.Func<Held, Edit?> edit)
+    {
+        while (true)
+        {
+            var held = System.Threading.Volatile.Read(ref _held);
+            if (edit(held) is not { } asked) return this;
+            var index = Touched(held, asked);
+            var change = Fit(asked, index);
+            var next = held.Apply(change);
+            index = index?.Follow(change, next.Items);
+            var answer = Holding(next);
+            if (!ReferenceEquals(answer, this)) return answer;
+            if (!ReferenceEquals(System.Threading.Interlocked.CompareExchange(ref _held, next, held), held)) continue;
+            if (index != null) System.Threading.Volatile.Write(ref _keys, index);
+            return this;
+        }
+    }
 
     /// <summary>Adopt another list's rows into a fresh instance of THIS (sub)type — the value→slot
     /// materialization when a typed node slot (<c>list&lt;action&gt;</c>) is set from a value the
@@ -189,7 +217,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// Context-free (a program node adopts nothing run-scoped). Its maker hands it the type, carrying the
     /// source's template: a program list of `%x%` rows re-tagged into a typed slot (list&lt;LlmMessage&gt;) still
     /// renders them.</summary>
-    protected @this(@this source, global::app.type.@this type) : this(new List<object?>(source.Now), type) { }
+    protected @this(@this source, global::app.type.@this type) : this(System.Threading.Volatile.Read(ref source._held), type) { }
 
     /// <summary>The element a slot is, handed out with the asker's context: a stored Data as it is (its own context); any
     /// other slot made its element type's value at this read — a plain list's the value the raw is, a typed list's
@@ -199,59 +227,24 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         => slot is Data d ? d
            : new Data("", global::app.type.item.@this.Create(slot, context), context: context);
 
-    /// <summary>Appends a raw value (store raw, type on read) — the wire reader /
+    /// <summary>A raw value (store raw, type on read) at the end — the wire reader /
     /// literal-parse seam. A scalar rides verbatim; a native container holds its
-    /// own raw slots; a Data carries its own type.</summary>
+    /// own raw slots; a Data carries its own type. O(log n).</summary>
     internal @this AddRaw(object? raw)
     {
         Admit(raw);
-        Append(raw);
-        return this;
-    }
-
-    // The one mutation door: the edit runs under the list's lock, and the rows' snapshot is dropped with it —
-    // so no write can leave a reader walking stale rows. The edit's state rides in, so the edits capture nothing.
-    private void Change<TState>(TState state, System.Action<@this, TState> edit)
-        => Change((state, edit), static (list, s) => { s.edit(list, s.state); return true; });
-
-    // The same door, for an edit that answers what it did.
-    private TAnswer Change<TState, TAnswer>(TState state, System.Func<@this, TState, TAnswer> edit)
-    {
-        lock (_gate)
-        {
-            var answer = edit(this, state);
-            Drop();
-            _index = null;
-            return answer;
-        }
-    }
-
-    // The door for a row added at the end: as Change, but the index kept over the rows takes the row instead of being
-    // dropped, so an add costs the same however many rows the list holds.
-    private void Append(object? row)
-    {
-        lock (_gate)
-        {
-            _items.Add(row);
-            Drop();
-            if (_index != null && Key(row) is { } key) _index[key] = row;
-        }
-    }
-
-    // What is made from the rows as they were — their snapshot and the chunk lists — given up at an edit, under the
-    // gate; the index each door keeps or drops itself.
-    private void Drop()
-    {
-        _rows = null;
-        _chunks = null;
+        return Change(held => new Edit(held.Items.Count, 0, raw));
     }
 
     // The raw slots in element order — a chunk contributes its list's slots. No Data is made: the
     // reorders (reverse, the chunk split) and the context-free faces (ToString, the CLR exit) read
-    // the slots themselves.
-    protected internal IEnumerable<object?> Slots()
+    // the slots themselves. O(n) once, as the caller walks them.
+    protected internal IEnumerable<object?> Slots() => Slots(System.Threading.Volatile.Read(ref _held).Items);
+
+    // The slots of these rows, in element order.
+    private IEnumerable<object?> Slots(System.Collections.Immutable.ImmutableList<object?> rows)
     {
-        foreach (var row in Now)
+        foreach (var row in rows)
         {
             if (row is Chunk chunk)
                 foreach (var s in chunk.List.Slots()) yield return s;
@@ -261,19 +254,19 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     // The slot as stored at a flattened index — a Data, or the raw value — or null when out of
     // range. The program nodes store their elements directly, so their typed / Data-row positional
-    // faces read them without a context.
+    // faces read them without a context. O(log n), as At.
     private protected object? Stored(int index)
     {
-        lock (_gate)
-            return Locate(index, out int row, out int offset, out @this? inner)
-                ? (inner != null ? inner.Stored(offset) : _items[row])
-                : null;
+        var held = System.Threading.Volatile.Read(ref _held);
+        return held.Locate(index, out int row, out int offset, out @this? inner)
+            ? (inner != null ? inner.Stored(offset) : held.Items[row])
+            : null;
     }
 
-    // The stored value at a flattened index — a stored Data's value, or the raw slot itself.
-    private protected object? Slot(int index) => Stored(index) is Data d ? d.Peek() : Stored(index);
+    // The stored value at a flattened index — a stored Data's value, or the raw slot itself. One look, as Stored.
+    private protected object? Slot(int index) => Stored(index) is var stored && stored is Data d ? d.Peek() : stored;
 
-    // A list is a list of ROWS (`_items`). Each row holds its raw value (or the
+    // A list is a list of ROWS (`_held`). Each row holds its raw value (or the
     // Data it was added with) and types itself on read.
     // The PUBLIC surface (Count/Items/At/enumeration/...) is the ELEMENT view: a chunk row
     // contributes its list's elements, every other row is one element (whatever its value —
@@ -281,43 +274,33 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     // observable — an extend appends a chunk without reading the existing rows.
 
     /// <summary>Number of elements as the PLang <c>number</c> (a chunk contributes its list's
-    /// count; any other row contributes 1). Walked on demand: a chunk aliases a list that may be
-    /// mutated elsewhere, so a stored counter would stale. Of the app's number type, found through the list's own.</summary>
+    /// count; any other row contributes 1). Known from the rows' birth; a chunk over a program's structure, which grows
+    /// where it stands, is asked its own at the read. Of the app's number type, found through the list's own. O(1); with
+    /// chunks over a structure, O(live chunks).</summary>
     [LlmBuilder] public global::app.type.item.number.@this Count => new(Type.Types?[typeof(global::app.type.item.number.@this)], CountRaw);
 
-    /// <summary>The interior raw count — index math and loop bounds.</summary>
-    internal int CountRaw
-    {
-        get
-        {
-            int n = 0;
-            lock (_gate)
-                foreach (var row in _items) n += LeafCount(row);
-            return n;
-        }
-    }
-
-    // A row's element count — a chunk contributes its list's elements; any other row is one.
-    private static int LeafCount(object? row) => row is Chunk chunk ? chunk.List.CountRaw : 1;
+    /// <summary>The interior raw count — index math and loop bounds. O(1); with chunks over a structure, each asked its
+    /// own, O(live chunks), bounded by layer depth.</summary>
+    internal int CountRaw => System.Threading.Volatile.Read(ref _held).Count;
 
     /// <summary>The items in order, one pass, each handed out as the caller reaches it — a raw
     /// slot as a new Data born with <paramref name="context"/>, a stored Data by reference. Nothing
     /// is built up front. A chunk yields its list's items; any other row is one item, whatever its
-    /// value. A list that answers a row by another's name (an app's types, its modules) hands out that answer.</summary>
+    /// value. A list that answers a row by another's name (an app's types, its modules) hands out that answer. O(n) once,
+    /// as the caller walks it.</summary>
     public virtual IEnumerable<Data> Items(actor.context.@this context)
     {
-        var rows = Now;
-        for (int r = 0; r < rows.Length; r++)
+        foreach (var row in System.Threading.Volatile.Read(ref _held).Items)
         {
-            if (rows[r] is Chunk chunk)
+            if (row is Chunk chunk)
                 foreach (var e in chunk.List.Items(context)) yield return e;
-            else yield return Element(rows[r], context);
+            else yield return Element(row, context);
         }
     }
 
     /// <summary>Writes itself to the wire as a JSON array — each element self-describes
     /// (rides its own Data envelope, so a signed/typed element keeps it), resolved lazily. A kind that writes a list
-    /// its own way (formal: a list of arguments) says so with its pair.</summary>
+    /// its own way (formal: a list of arguments) says so with its pair. O(n) once.</summary>
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
     {
         // an array whose elements each self-describe (@schema).
@@ -351,128 +334,75 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     /// <summary>The flattened element Data at <paramref name="index"/>, handed out with the
     /// asker's context, or C# null when out of range. A list that answers a row by another's name hands out the row its
-    /// <see cref="Items(actor.context.@this)"/> shows.</summary>
+    /// <see cref="Items(actor.context.@this)"/> shows. O(log n); a list holding chunks over a structure asks each its count,
+    /// O(live chunks), never walking its rows.</summary>
     internal virtual Data? At(int index, actor.context.@this context)
     {
-        lock (_gate)
-            return Locate(index, out int row, out int offset, out @this? inner)
-                ? (inner != null ? inner.At(offset, context) : Element(_items[row], context))
-                : null;
+        var held = System.Threading.Volatile.Read(ref _held);
+        return held.Locate(index, out int row, out int offset, out @this? inner)
+            ? (inner != null ? inner.At(offset, context) : Element(held.Items[row], context))
+            : null;
     }
 
-    /// <summary>The row at <paramref name="index"/> as <see cref="Items(actor.context.@this)"/> shows it: a list whose rows
-    /// are another's, resolved (each through the name it goes by), answers <see cref="At(int, actor.context.@this)"/> so.</summary>
-    private protected Data? Shown(int index, actor.context.@this context)
-        => index < 0 ? null : Items(context).ElementAtOrDefault(index);
-
-    /// <summary>First flattened element, or null when empty.</summary>
+    /// <summary>First flattened element, or null when empty. O(log n).</summary>
     [LlmBuilder] public Data? First(actor.context.@this context) => At(0, context);
 
-    /// <summary>Last flattened element, or null when empty.</summary>
+    /// <summary>Last flattened element, or null when empty. O(log n): the count is known; with chunks over a structure,
+    /// O(live chunks) more.</summary>
     [LlmBuilder] public Data? Last(actor.context.@this context) => At(CountRaw - 1, context);
 
-    /// <summary>One element picked at random, or null when empty.</summary>
+    /// <summary>One element picked at random, or null when empty. O(log n); with chunks over a structure, as At.</summary>
     [LlmBuilder] public Data? Random(actor.context.@this context)
         => CountRaw is var count and > 0 ? At(System.Random.Shared.Next(count), context) : null;
 
-    // Resolve an element index to the owning row + the offset within it. `inner` is the
-    // chunk's list when the row is a chunk (offset indexes into it); null for a one-element
-    // row (offset 0). Returns false when the index is out of range. Called under the gate — the
-    // row index it answers is used before the gate is let go.
-    private bool Locate(int flatIndex, out int rowIndex, out int offset, out @this? inner)
-    {
-        rowIndex = 0; offset = 0; inner = null;
-        if (flatIndex < 0) return false;
-        for (int r = 0; r < _items.Count; r++)
-        {
-            if (_items[r] is Chunk { List: var list })
-            {
-                int w = list.CountRaw;
-                if (flatIndex < w) { rowIndex = r; offset = flatIndex; inner = list; return true; }
-                flatIndex -= w;
-            }
-            else
-            {
-                if (flatIndex == 0) { rowIndex = r; return true; }
-                flatIndex -= 1;
-            }
-        }
-        return false;
-    }
-
-    /// <summary>Appends a single native value as ONE element — the list owns the row-wrapping,
+    /// <summary>The list with a single native value added as ONE element at the end — the list owns the row-wrapping,
     /// callers hand over the bare value (a <c>text</c>, a <c>timing</c>, …), never a hand-built
-    /// <c>Data</c>. A list value is one element that is a list.</summary>
+    /// <c>Data</c>. A list value is one element that is a list. A value answers the new list; a program's structure is
+    /// itself, changed. O(log n).</summary>
     public @this Add(global::app.type.item.@this value)
     {
         Admit(value);
-        Append(value);
-        return this;
+        return Change(held => new Edit(held.Items.Count, 0, value));
     }
 
-    /// <summary>Extends this list with every element of <paramref name="other"/> — O(1): appends a
-    /// chunk that reads <paramref name="other"/>'s elements in place, never copying them (the
-    /// <c>Add(list)</c> form — no separate AddRange). Resolves ahead of
-    /// <see cref="Add(global::app.type.item.@this)"/> for a list argument.</summary>
+    /// <summary>The list extended with every element of <paramref name="other"/> (the <c>Add(list)</c> form — no separate
+    /// AddRange). A value never grows, so its rows join as this list's own, nothing read (each still typed when read):
+    /// O(its rows). A program's structure grows where it stands, so it joins as one chunk read in place: O(log n).
+    /// Resolves ahead of <see cref="Add(global::app.type.item.@this)"/> for a list argument.</summary>
     public @this Add(@this other)
     {
         Admit(other);
-        Change(other, static (list, o) => list._items.Add(new Chunk(o)));
-        return this;
+        return Change(held => new Edit(held.Items.Count, 0, rows: other.Joined));
     }
 
-    /// <summary>Extends this list with every element of <paramref name="other"/> at the element
-    /// <paramref name="index"/> (clamped to [0, Count]) — one chunk, never a copy.</summary>
+    /// <summary>The list extended with every element of <paramref name="other"/> at the element
+    /// <paramref name="index"/> (clamped to [0, Count]): a value's rows laid out there, O(its rows); a structure one chunk,
+    /// O(log n). Inside a chunk, the chunk laid out as rows first, O(its count).</summary>
     internal @this Insert(int index, @this other)
     {
         Admit(other);
-        Change((index, other), static (list, s) =>
-        {
-            var (index, other) = s;
-            if (index < 0) index = 0;
-            if (list.Locate(index, out int row, out int offset, out @this? inner) && inner == null)
-                list._items.Insert(row, new Chunk(other));
-            else if (inner != null)
-            {
-                // inside a chunk: split it at the offset so the extend lands between its halves
-                var head = new @this(inner.Slots().Take(offset).ToList(), inner.Type);
-                var tail = new @this(inner.Slots().Skip(offset).ToList(), inner.Type);
-                list._items[row] = new Chunk(tail);
-                list._items.Insert(row, new Chunk(other));
-                list._items.Insert(row, new Chunk(head));
-            }
-            else list._items.Add(new Chunk(other));   // index >= Count → append
-        });
-        return this;
+        return Change(held => held.Inserted(index, other.Joined));
     }
 
     internal @this Insert(global::app.type.item.number.@this index, @this other) => Insert(index.ToInt32(), other);
 
+    /// <summary>The list with <paramref name="item"/> added at the end. O(log n).</summary>
     public @this Add(Data item)
     {
         Admit(item);
-        Append(item);
-        return this;
+        return Change(held => new Edit(held.Items.Count, 0, item));
     }
 
-    /// <summary>Inserts <paramref name="item"/> at the flattened <paramref name="index"/>
-    /// (clamped to [0, Count]).</summary>
+    /// <summary>The list with <paramref name="item"/> at the flattened <paramref name="index"/>
+    /// (clamped to [0, Count]). O(log n); inside a chunk, the chunk laid out as rows first, O(its count).</summary>
     internal @this Insert(int index, Data item)
     {
         Admit(item);
-        Change((index, item), static (list, s) =>
-        {
-            var (index, item) = s;
-            if (index < 0) index = 0;
-            if (list.Locate(index, out int row, out int offset, out @this? inner))
-            {
-                if (inner != null) inner.Insert(offset, item);
-                else list._items.Insert(row, item);
-            }
-            else list._items.Add(item);   // index >= Count → append
-        });
-        return this;
+        return Change(held => held.Inserted(index, item));
     }
+
+    // This list's elements, a row each, as a chunk over it is laid out when an edit reaches inside it. O(its count).
+    private System.Collections.Immutable.ImmutableList<object?> Laid => System.Collections.Immutable.ImmutableList.CreateRange(Slots());
 
     // --- The list's own positional steps under its public faces (Add/SetAt/Remove taking values). The index
     //     args are FLATTENED — Locate maps each to its (row, offset) before editing. A `number` lowers to
@@ -480,48 +410,26 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     //     loops. ---
 
     internal @this Insert(global::app.type.item.number.@this index, Data item) => Insert(index.ToInt32(), item);
-    internal void RemoveAt(global::app.type.item.number.@this index) => RemoveAt(index.ToInt32());
-    internal void SetAt(global::app.type.item.number.@this index, Data value) => SetAt(index.ToInt32(), value);
+    internal @this RemoveAt(global::app.type.item.number.@this index) => RemoveAt(index.ToInt32());
+    internal @this SetAt(global::app.type.item.number.@this index, Data value) => SetAt(index.ToInt32(), value);
 
-    /// <summary>Removes the leaf at the flattened <paramref name="index"/> (no-op when out of range).</summary>
-    internal void RemoveAt(int index)
-        => Change(index, static (list, index) =>
-        {
-            if (!list.Locate(index, out int row, out int offset, out @this? inner)) return;
-            if (inner != null)
-            {
-                inner.RemoveAt(offset);
-                if (inner.Count == 0) list._items.RemoveAt(row);   // drop an emptied chunk
-            }
-            else list._items.RemoveAt(row);
-        });
+    /// <summary>The list without the leaf at the flattened <paramref name="index"/> (the same rows when out of range).
+    /// O(log n); inside a chunk, the chunk laid out as rows first, O(its count).</summary>
+    internal @this RemoveAt(int index)
+        => Change(held => !held.Locate(index, out int row, out int offset, out @this? inner) ? null
+            : inner == null ? new Edit(row, 1)
+            : new Edit(row, 1, rows: inner.Laid.RemoveAt(offset)));
 
-    /// <summary>Removes the first leaf whose value equals <paramref name="value"/> through
-    /// the one compare path (structural for dict/list, case-insensitive text).</summary>
-    public virtual async System.Threading.Tasks.ValueTask<bool> Remove(object? value, actor.context.@this context)
-    {
-        // Scan the elements once to find the leaf, then a single RemoveAt — avoid the O(n²) of
-        // At(i) per iteration. Membership matches only on Equal; each element compares through its
-        // own door (lazy).
-        var target = value as Data ?? new Data("", value, context: context);
-        int i = 0;
-        foreach (var element in Items(context))
-        {
-            if (await element.Compare(target) is global::app.data.Comparison.Equal) { RemoveAt(i); return true; }
-            i++;
-        }
-        return false;
-    }
-
-    /// <summary>Reverses the flattened slots — collapses the rows into one flat list
-    /// (a new order is a new flat list, per the row model). Answers this list.</summary>
+    /// <summary>The flattened slots in reverse — one flat list (a new order is a new flat list, per the row model). The
+    /// walk reads rows that never change, so the list it makes holds what it walked. O(n): one pass, then the order
+    /// turned in place.</summary>
     public @this Reverse()
-    {
-        var flat = Slots().ToList();
-        flat.Reverse();
-        ResetTo(flat);
-        return this;
-    }
+        => Change(held =>
+        {
+            var slots = Slots(held.Items).ToArray();
+            System.Array.Reverse(slots);
+            return new Edit(0, held.Items.Count, rows: System.Collections.Immutable.ImmutableList.Create(slots));
+        });
 
     // The sort boundary: Comparison → sign. Nulls sort LAST (sort owns its null
     // placement — the value-model null policy answers Equal/NotEqual, which carries no
@@ -547,21 +455,26 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     // Stable async merge sort — the compare is async (element doors), so List.Sort's
     // sync comparator won't do; the typed IncomparableException propagates straight up
-    // (no sync-comparator exception unwrap needed).
+    // (no sync-comparator exception unwrap needed). Bottom-up over one array and one buffer of the same length: runs of
+    // 1, 2, 4… merged pairwise, the two swapping roles each pass. O(n log n) compares, O(n) memory once.
     private static async System.Threading.Tasks.ValueTask<List<Data>> SortAsync(
         List<Data> items, System.Func<Data, Data, System.Threading.Tasks.ValueTask<int>> cmp)
     {
-        if (items.Count <= 1) return items;
-        int mid = items.Count / 2;
-        var left = await SortAsync(items.GetRange(0, mid), cmp);
-        var right = await SortAsync(items.GetRange(mid, items.Count - mid), cmp);
-        var merged = new List<Data>(items.Count);
-        int i = 0, j = 0;
-        while (i < left.Count && j < right.Count)
-            merged.Add(await cmp(left[i], right[j]) <= 0 ? left[i++] : right[j++]);
-        while (i < left.Count) merged.Add(left[i++]);
-        while (j < right.Count) merged.Add(right[j++]);
-        return merged;
+        var from = items.ToArray();
+        var into = new Data[from.Length];
+        for (int width = 1; width < from.Length; width *= 2)
+        {
+            for (int start = 0; start < from.Length; start += 2 * width)
+            {
+                int mid = System.Math.Min(start + width, from.Length), end = System.Math.Min(start + 2 * width, from.Length);
+                int i = start, j = mid, k = start;
+                while (i < mid && j < end) into[k++] = await cmp(from[i], from[j]) <= 0 ? from[i++] : from[j++];
+                while (i < mid) into[k++] = from[i++];
+                while (j < end) into[k++] = from[j++];
+            }
+            (from, into) = (into, from);
+        }
+        return new List<Data>(from);
     }
 
     /// <summary>The one guard every new slot passes before it is stored — a row, a raw value or a
@@ -573,48 +486,28 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// one. The base admits everything, so a chunk stays O(1).</summary>
     protected virtual void Admit(@this other) { }
 
-    // Replace the rows with a flat sequence of slots (post sort/reverse). The result is all
-    // weight-1 rows — a new order is a new flat list.
-    private void ResetTo(IEnumerable<object?> flat)
-    {
-        Change(flat.ToList(), static (list, slots) =>
-        {
-            list._items.Clear();
-            list._items.AddRange(slots);
-        });
-    }
-
-
-    /// <summary>Replaces (or appends at Count) the leaf at the flattened <paramref name="index"/>.</summary>
-    internal void SetAt(int index, Data value) => Put(index, value);
+    /// <summary>The list with the leaf at the flattened <paramref name="index"/> replaced (or appended at Count).
+    /// O(log n); inside a chunk, the chunk laid out as rows first, O(its count).</summary>
+    internal @this SetAt(int index, Data value) => Put(index, value);
 
     // The one positional write seam — a Data, or a raw value that types itself on read with the
     // context of whoever reads it.
-    private void Put(int index, object? slot)
+    private @this Put(int index, object? slot)
     {
         Admit(slot);
-        Change((index, slot), static (list, s) =>
-        {
-            var (index, slot) = s;
-            if (list.Locate(index, out int row, out int offset, out @this? inner))
-            {
-                if (inner != null) inner.Put(offset, slot);
-                else list._items[row] = slot;
-            }
-            else if (index == list.Count) list._items.Add(slot);
-        });
+        return Change(held => !held.Locate(index, out int row, out int offset, out @this? inner)
+            ? index == held.Count ? new Edit(held.Items.Count, 0, slot) : null
+            : inner == null ? new Edit(row, 1, slot)
+            : new Edit(row, 1, rows: inner.Laid.SetItem(offset, slot)));
     }
 
-    /// <summary>A list owns its child write — replace the element at the index. The key is already
+    /// <summary>A list owns its child write — the list with the element at the index replaced. The key is already
     /// the resolved literal (data.Set resolved any <c>[%i%]</c> to its value); an out-of-range or
     /// non-numeric key is an authoring error on a list, answered as one (never silently reshaped to a dict).</summary>
     public override System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex, object? value, actor.context.@this context)
     {
         if (int.TryParse(key, out var idx) && idx >= 0 && idx < CountRaw)
-        {
-            Put(idx, value);
-            return new(context.Ok(this));
-        }
+            return new(context.Ok(Put(idx, value)));
         return new(context.Error(new global::app.error.@this(
             $"cannot set '[{key}]' on a list of {CountRaw} — index out of range or not numeric", "CannotSetChild", 400)));
     }
@@ -651,26 +544,14 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         return await First(context)!.Get(key);
     }
 
-    /// <summary>The row at a position a write goes into: kept in its slot, so the write lands in the list. Any other
-    /// key is what a read answers.</summary>
+    /// <summary>The row at a position a write goes into: a Data of its own (a stored Data's copy), so the write makes a
+    /// new value there and leaves this list as it is; the write then sets it at the position. Any other key is what a
+    /// read answers.</summary>
     public override async System.Threading.Tasks.ValueTask<Data> Child(Data parent, string key, bool isIndex)
-        => int.TryParse(key, out var index)
-            ? Row(index, parent.Context) ?? parent.Context.NotFound(key)
-            : await Get(parent, key, isIndex);
-
-    // The row at a flattened index, kept: a stored Data as it is; any other slot made its element and stored in its
-    // place, in one step under the list's lock, so two writes keep the same row. Null when out of range.
-    private Data? Row(int index, actor.context.@this context)
-        => Change((index, context), static (list, s) =>
-        {
-            if (!list.Locate(s.index, out int row, out int offset, out @this? inner)) return null;
-            if (inner != null) return inner.Row(offset, s.context);
-            if (list._items[row] is Data data) return data;
-            var element = list.Element(list._items[row], s.context);
-            list.Admit(element);
-            list._items[row] = element;
-            return element;
-        });
+    {
+        if (!int.TryParse(key, out var index)) return await Get(parent, key, isIndex);
+        return Stored(index) is Data stored ? stored.Copy(stored.Name) : At(index, parent.Context) ?? parent.Context.NotFound(key);
+    }
 
     /// <summary>
     /// The CLR exit door: a C# list of its own, never this list's rows. A collection target
@@ -702,15 +583,24 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
                  : ReadOnlyElement(target);
         if (element != null)
         {
-            var type = typeof(List<>).MakeGenericType(element);
-            var list = (System.Collections.IList)System.Activator.CreateInstance(
-                target.IsArray || target.IsInterface || !typeof(System.Collections.IList).IsAssignableFrom(target)
-                    ? type : target)!;
-            foreach (var slot in Slots()) list.Add(Lower(slot, element));
+            // an array: filled from the slots, one copy. The rows never change; a chunk over a structure, which grows
+            // where it stands, is read up to the count taken.
             if (target.IsArray)
             {
-                var array = System.Array.CreateInstance(element, list.Count); list.CopyTo(array, 0); return array;
+                var held = System.Threading.Volatile.Read(ref _held);
+                var array = System.Array.CreateInstance(element, held.Count);
+                var at = 0;
+                foreach (var slot in Slots(held.Items))
+                {
+                    if (at == array.Length) break;
+                    array.SetValue(Lower(slot, element), at++);
+                }
+                return array;
             }
+            var type = typeof(List<>).MakeGenericType(element);
+            var list = (System.Collections.IList)System.Activator.CreateInstance(
+                target.IsInterface || !typeof(System.Collections.IList).IsAssignableFrom(target) ? type : target)!;
+            foreach (var slot in Slots()) list.Add(Lower(slot, element));
             if (target.IsInstanceOfType(list)) return list;   // List<T>/IList<T>/IReadOnlyList<T> target — the list IS it
             // read-only domain wrapper — hand the sequence to its ctor
             var constructor = target.GetConstructor(new[] { typeof(IReadOnlyList<>).MakeGenericType(element) })
@@ -756,19 +646,19 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     // A template=plang list is a USE boundary when materialized (`.Value()`): each element answers
     // through its OWN value door ONE level (a `%ref%` text leaf resolves itself, a nested container
-    // recurses, a scalar answers itself). See dict.@this.Value — same rule, mirrored for a list.
+    // recurses, a scalar answers itself). See dict.@this.Value — same rule, mirrored for a list. O(n) once, born once.
     public override async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Value(global::app.data.@this data)
     {
         if (Type.Template == null) return this;
-        var result = new @this(data.Context.App.type.list["list"]);
+        var rows = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();
         foreach (var row in Items(data.Context))
         {
             var value = await row.Value();
             // an element that can't be read (a %variable% not set) fails the list, as reading it anywhere fails
             if (!row.Success) { data.Fail(row.Error!); return data.Empty; }
-            result.AddRaw(value);
+            rows.Add(value);
         }
-        return result;
+        return new @this(rows.ToImmutable(), data.Context.App.type.list["list"]);
     }
 
     private static object? Unwrap(object? value) => value switch
@@ -784,12 +674,12 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// item truthiness: an empty list is falsy, a non-empty list is truthy —
     /// matches the falsiness of an empty dict / string / null.
     /// </summary>
-    public override bool IsTruthy() => Count > 0;
+    public override bool IsTruthy() => CountRaw > 0;
 
     /// <summary>A stamped container's render depends on outside state — never kept.</summary>
     public override bool Cacheable => Type.Template == null;
 
-    /// <summary>A stamped container holds the variables its elements hold.</summary>
+    /// <summary>A stamped container holds the variables its elements hold. O(n) once.</summary>
     public override IReadOnlyList<global::app.type.item.variable.@this> Variable
         => Type.Template == null ? [] : Slots()
             .SelectMany(slot => slot switch
@@ -809,7 +699,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     /// <summary>The item membership hook — element equality through THE
     /// comparison entry; NotEqual/Incomparable mean "not this one", so a
-    /// mixed list never errors a membership ask.</summary>
+    /// mixed list never errors a membership ask. O(n) once, up to the first equal element.</summary>
     public override async System.Threading.Tasks.ValueTask<bool> Contains(Data needle)
     {
         foreach (var element in Items(needle.Context))
@@ -818,7 +708,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     }
 
     /// <summary>The position of the first element equal to <paramref name="needle"/> (through the same
-    /// comparison as <see cref="Contains(Data)"/>), or -1 when none is.</summary>
+    /// comparison as <see cref="Contains(Data)"/>), or -1 when none is. O(n) once, up to the first equal element.</summary>
     public async System.Threading.Tasks.ValueTask<global::app.type.item.number.@this> Index(Data needle)
     {
         var position = 0;
@@ -830,7 +720,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         return -1;
     }
 
-    /// <summary>The element at <paramref name="index"/> — or, out of range, an error naming the range.</summary>
+    /// <summary>The element at <paramref name="index"/> — or, out of range, an error naming the range. O(log n).</summary>
     public Data At(global::app.type.item.number.@this index, actor.context.@this context)
         => At(index.ToInt32(), context) ?? OutOfRange(index, context);
 
@@ -838,77 +728,99 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     private Data OutOfRange(global::app.type.item.number.@this index, actor.context.@this context)
         => context.Error(new global::app.error.ValidationError($"Index {index} out of range (0..{CountRaw - 1})", "IndexOutOfRange"));
 
-    /// <summary>The elements' text, one after another with <paramref name="separator"/> between them.</summary>
+    /// <summary>The elements' text, one after another with <paramref name="separator"/> between them. O(n) once.</summary>
     public async System.Threading.Tasks.Task<Data> Join(global::app.type.item.separator.@this separator, actor.context.@this context)
     {
-        var parts = new List<string>();
-        foreach (var element in Items(context)) parts.Add((await element.Value())?.ToString() ?? "");
-        return context.Ok<global::app.type.item.text.@this>(string.Join(separator.Characters, parts));
+        var text = new System.Text.StringBuilder();
+        var first = true;
+        foreach (var element in Items(context))
+        {
+            if (!first) text.Append(separator.Characters);
+            first = false;
+            text.Append((await element.Value())?.ToString() ?? "");
+        }
+        return context.Ok<global::app.type.item.text.@this>(text.ToString());
     }
 
-    /// <summary>Whether any element's field holds — whether <see cref="Where"/> keeps any; an error is the answer.</summary>
+    /// <summary>Whether any element's field holds — whether <see cref="Where"/> would keep any; an error is the answer.
+    /// The elements are judged one at a time and the first that holds answers: O(n) at most, stopping there. A field no
+    /// element judged has is a misspelling, an error naming it.</summary>
     public async System.Threading.Tasks.Task<Data> Any(global::app.type.item.text.@this field, global::app.data.Operator op,
         Data value, actor.context.@this context)
     {
-        var list = await Where(field, op, value, context);
-        if (!list.Success) return list;
-        return context.Ok<global::app.type.item.@bool.@this>(await list.Value() is @this { CountRaw: > 0 });
+        var name = field.ToString();
+        // the field names seen, kept only while no element has the field (they name a misspelling's neighbours)
+        HashSet<string>? known = new(StringComparer.OrdinalIgnoreCase);
+        var judged = false;
+        await foreach (var (_, item, has, holds) in Judged(name, op, value, context))
+        {
+            judged = true;
+            if (has) known = null;
+            else known?.UnionWith(item?.Fields ?? []);
+            if (!holds.Success) return holds;
+            if (holds.ToBoolean()) return context.Ok<global::app.type.item.@bool.@this>(true);
+        }
+        if (judged && known != null) return NoField(name, known, context);
+        return context.Ok<global::app.type.item.@bool.@this>(false);
     }
 
-    /// <summary>Adds <paramref name="value"/> at <paramref name="at"/> when that is a position in this list,
-    /// else at the end — the value enrolls itself (a list's elements join this one, nothing copied; anything
-    /// else is one element). Answers this list.</summary>
-    public async System.Threading.Tasks.Task<Data> Add(Data value, global::app.type.item.number.@this at, actor.context.@this context)
+    // Each element judged as it is reached: the element, its value, whether that has the field, and what the operator
+    // answers for the field (NotFound when it hasn't; a failure is the operator's answer). Lazy: an asker that has its
+    // answer stops the walk.
+    private async IAsyncEnumerable<(Data Element, global::app.type.item.@this? Item, bool Has, Data Holds)> Judged(
+        string name, global::app.data.Operator op, Data value, actor.context.@this context)
     {
-        if (await value.Value() is { } item) item.Enroll(this, value, at, context);
-        else Place(value.Copy(context), at);
-        return context.Ok(this);
+        foreach (var element in Items(context))
+        {
+            var item = await element.Value();
+            var at = item == null ? null : await item.Field(name, context);
+            yield return (element, item, at != null, await op.Evaluate(at ?? Data.NotFound(name, context), value, context));
+        }
     }
 
-    /// <summary>A list enrolls in another as one chunk that reads its elements in place — later changes to
-    /// it show there.</summary>
-    internal override void Enroll(@this into, Data carrier, global::app.type.item.number.@this at, actor.context.@this context)
+    /// <summary>The list with <paramref name="value"/> added at <paramref name="at"/> when that is a position in it,
+    /// else at the end — the value enrolls itself (a list's elements join this one, nothing copied; anything
+    /// else is one element). O(log n).</summary>
+    public async System.Threading.Tasks.Task<Data> Add(Data value, global::app.type.item.number.@this at, actor.context.@this context)
+        => context.Ok(await value.Value() is { } item ? item.Enroll(this, value, at, context) : Place(value.Copy(context), at));
+
+    /// <summary>A list enrolls in another as one chunk that reads its elements in place. O(log n).</summary>
+    internal override @this Enroll(@this into, Data carrier, global::app.type.item.number.@this at, actor.context.@this context)
         => into.Place(this, at);
 
     /// <summary>A list spreads its elements, each spreading itself — a nested list's elements are lifted in
-    /// its place, however deep.</summary>
-    internal override async System.Threading.Tasks.ValueTask Spread(@this into, Data carrier, actor.context.@this context)
+    /// its place, however deep. O(n log n) once: a pass over every element, however deep, an add each.</summary>
+    internal override async System.Threading.Tasks.ValueTask<@this> Spread(@this into, Data carrier, actor.context.@this context)
     {
         foreach (var element in Items(context))
-            if (await element.Value() is { } item) await item.Spread(into, element, context);
-            else into.Add(element);
+            into = await element.Value() is { } item ? await item.Spread(into, element, context) : into.Add(element);
+        return into;
     }
 
-    // An element, or another list as one chunk, at a position in this list — else at the end.
-    internal void Place(Data element, global::app.type.item.number.@this at)
-    {
-        if (at >= 0 && at <= Count) Insert(at, element); else Add(element);
-    }
+    // The list with an element, or another list as one chunk, at a position in it — else at the end. O(log n).
+    internal @this Place(Data element, global::app.type.item.number.@this at)
+        => at >= 0 && at <= Count ? Insert(at, element) : Add(element);
 
-    internal void Place(@this chunk, global::app.type.item.number.@this at)
-    {
-        if (at >= 0 && at <= Count) Insert(at, chunk); else Add(chunk);
-    }
+    internal @this Place(@this chunk, global::app.type.item.number.@this at)
+        => at >= 0 && at <= Count ? Insert(at, chunk) : Add(chunk);
 
-    /// <summary>The element at <paramref name="index"/> becomes <paramref name="value"/> (pointing at its
-    /// current instance) — an index outside the list is IndexOutOfRange. Answers this list.</summary>
+    /// <summary>The list with the element at <paramref name="index"/> become <paramref name="value"/> (pointing at its
+    /// current instance) — an index outside the list is IndexOutOfRange. O(log n).</summary>
     public async System.Threading.Tasks.Task<Data> SetAt(global::app.type.item.number.@this index, Data value,
         actor.context.@this context)
     {
         if (index < 0 || index >= Count) return OutOfRange(index, context);
-        SetAt(index, new Data(value.Name, await value.Value(), value.Type, context: context));
-        return context.Ok(this);
+        return context.Ok(SetAt(index, new Data(value.Name, await value.Value(), value.Type, context: context)));
     }
 
-    /// <summary>Removes the element at <paramref name="at"/> when one is given (-1 is none) — outside the
-    /// list is IndexOutOfRange — else the first element equal to <paramref name="value"/>. Answers this list.</summary>
+    /// <summary>The list without the element at <paramref name="at"/> when one is given (-1 is none) — outside the
+    /// list is IndexOutOfRange — else without the first element equal to <paramref name="value"/>. At a position:
+    /// O(log n); by value: O(n) once, up to the element found.</summary>
     public async System.Threading.Tasks.Task<Data> Remove(Data value, global::app.type.item.number.@this at,
         actor.context.@this context)
     {
         if (at >= Count) return OutOfRange(at, context);
-        if (at >= 0) RemoveAt(at);
-        else await Remove((object?)value, context);
-        return context.Ok(this);
+        return context.Ok(RemoveAt(at >= 0 ? at : await Index(value)));
     }
 
     /// <summary>
@@ -916,33 +828,34 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// last. Each element is its own key, or its <paramref name="by"/> field (`sort %people% by "age"`); equal
     /// keys keep their order. Two-phase: every key is resolved through the door first (async — all I/O lands
     /// there), then the keys in hand are ordered. Elements that have no order between them are an error. A new
-    /// list, born through its type; this one is unchanged.
+    /// list, born through its type; this one is unchanged. One pass reads every element's key (O(n)), then the keys
+    /// are ordered (O(n log n)).
     /// </summary>
     public async System.Threading.Tasks.Task<Data> Sort(global::app.type.item.text.@this? by,
         global::app.type.item.@bool.@this descending, actor.context.@this context)
     {
-        var flat = new List<Data>(Items(context));
-        // a field no element has is a misspelling, an error naming it — as Where answers — never the list back
-        // unchanged
-        if (by != null && flat.Count > 0)
+        var name = by?.ToString();
+        var flat = new List<Data>();
+        var keys = new Dictionary<Data, (Data key, object? value)>(ReferenceEqualityComparer.Instance);
+        // the field names seen, kept only while no element has the field (they name a misspelling's neighbours)
+        HashSet<string>? known = name == null ? null : new(StringComparer.OrdinalIgnoreCase);
+        foreach (var d in Items(context))
         {
-            var name = by.ToString();
-            var items = new List<global::app.type.item.@this?>();
-            var any = false;
-            foreach (var d in flat)
+            flat.Add(d);
+            var key = d;
+            if (name != null)
             {
                 var item = await d.Value();
-                items.Add(item);
-                if (item != null && await item.Field(name, context) != null) any = true;
+                var field = item == null ? null : await item.Field(name, context);
+                if (field != null) known = null;
+                else known?.UnionWith(item?.Fields ?? []);
+                key = field ?? await d.Get(name);
             }
-            if (!any) return NoField(name, items.SelectMany(i => i?.Fields ?? []), context);
-        }
-        var keys = new Dictionary<Data, (Data key, object? value)>(ReferenceEqualityComparer.Instance);
-        foreach (var d in flat)
-        {
-            var key = by == null ? d : await d.Get(by.ToString());
             keys[d] = (key, await key.Value());
         }
+        // a field no element has is a misspelling, an error naming it — as Where answers — never the list back
+        // unchanged
+        if (known != null && flat.Count > 0) return NoField(name!, known, context);
         List<Data> sorted;
         try
         {
@@ -962,7 +875,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     }
 
     /// <summary>The elements with their duplicates dropped (the first of each kept) — equal through the one
-    /// compare path, so equivalent dicts collapse to one. A new list, born through its type.</summary>
+    /// compare path, so equivalent dicts collapse to one. A new list, born through its type. One pass, each element
+    /// compared with those kept: O(n·k) compares, k the distinct elements — the compare path has no hash.</summary>
     public async System.Threading.Tasks.Task<Data> Unique(actor.context.@this context)
     {
         var elements = new List<Data>();
@@ -977,22 +891,21 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     }
 
     /// <summary>The elements with every nested list's elements lifted in its place, however deep; any other
-    /// element kept as it is. A new list, born through its type.</summary>
+    /// element kept as it is. A new list, born through its type. O(n log n) once (Spread).</summary>
     public async System.Threading.Tasks.Task<Data> Flatten(actor.context.@this context)
     {
-        var flat = new @this(context.App.type.list["list"]);
-        await Spread(flat, context.Ok(this), context);
+        var flat = await Spread(new @this(context.App.type.list["list"]), context.Ok(this), context);
         return await context.App.type.list["list"].Create(flat, context);
     }
 
     /// <summary>The elements grouped by their <paramref name="key"/> field, in first-seen order: a list of
     /// <c>{key, items}</c>, each <c>items</c> what <paramref name="each"/> answers for the group's elements (they
     /// as they are, or a query's parts after the group). A key that didn't resolve is its own answer; so is a
-    /// group's failure. A new list, born through its type.</summary>
+    /// group's failure. A new list, born through its type. O(n) once over the elements, then once over the groups.</summary>
     public async System.Threading.Tasks.Task<Data> Group(global::app.type.item.text.@this key,
         System.Func<@this, System.Threading.Tasks.Task<Data>> each, actor.context.@this context)
     {
-        var buckets = new Dictionary<string, @this>();
+        var buckets = new Dictionary<string, System.Collections.Immutable.ImmutableList<object?>.Builder>();
         var order = new List<string>();
         foreach (var element in Items(context))
         {
@@ -1000,7 +913,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
             var name = field.IsInitialized ? (await field.Value())?.ToString() ?? "" : "";
             if (!buckets.TryGetValue(name, out var bucket))
             {
-                buckets[name] = bucket = new @this(context.App.type.list["list"]);
+                buckets[name] = bucket = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();
                 order.Add(name);
             }
             bucket.Add(element);
@@ -1008,7 +921,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         var groups = new List<Dictionary<string, object?>>();
         foreach (var name in order)
         {
-            var items = await each(buckets[name]);
+            var items = await each(new @this(buckets[name].ToImmutable(), context.App.type.list["list"]));
             if (!items.Success) return items;
             groups.Add(new Dictionary<string, object?> { ["key"] = name, ["items"] = items });
         }
@@ -1021,28 +934,30 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     /// <summary>The elements whose field holds under the operator — an element without the field is handed over
     /// as NotFound, and what that means is the operator's. A field no element has is a misspelling, an error
-    /// naming it; an empty list keeps nothing. An error is the answer. A new list, born through its type.</summary>
+    /// naming it; an empty list keeps nothing. An error is the answer. A new list, born through its type. O(n) once: each
+    /// element read and judged as it is reached.</summary>
     public override async System.Threading.Tasks.Task<Data> Where(global::app.type.item.text.@this field,
         global::app.data.Operator op, Data value, actor.context.@this context)
     {
         var name = field.ToString();
-        var rows = new List<(Data element, global::app.type.item.@this? item, Data? field)>();
-        foreach (var element in Items(context))
+        // the field names seen, kept only while no element has the field (they name a misspelling's neighbours)
+        HashSet<string>? known = new(StringComparer.OrdinalIgnoreCase);
+        var judged = false;
+        Data? failed = null;
+        var kept = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();
+        await foreach (var (element, item, has, holds) in Judged(name, op, value, context))
         {
-            var item = await element.Value();
-            rows.Add((element, item, item == null ? null : await item.Field(name, context)));
+            judged = true;
+            if (has) known = null;
+            else known?.UnionWith(item?.Fields ?? []);
+            // the first failure is the answer, unless no element has the field at all
+            if (failed != null) continue;
+            if (!holds.Success) failed = holds;
+            else if (holds.ToBoolean()) kept.Add(element);
         }
-        if (rows.Count > 0 && rows.All(h => h.field == null))
-            return NoField(name, rows.SelectMany(h => h.item?.Fields ?? []), context);
-
-        var list = new @this(context.App.type.list["list"]);
-        foreach (var (element, _, at) in rows)
-        {
-            var holds = await op.Evaluate(at ?? Data.NotFound(name, context), value, context);
-            if (!holds.Success) return holds;
-            if (holds.ToBoolean()) list.Add(element);
-        }
-        return await context.App.type.list["list"].Create(list, context);
+        if (judged && known != null) return NoField(name, known, context);
+        if (failed != null) return failed;
+        return await context.App.type.list["list"].Create(new @this(kept.ToImmutable(), context.App.type.list["list"]), context);
     }
 
     // ---- Comparison (the unified hook — see app.type.compare) ----

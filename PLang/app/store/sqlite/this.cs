@@ -219,7 +219,7 @@ public sealed class @this : global::app.store.@this
                 var tables = Store.Empty;
                 using var reader = cmd.ExecuteReader();
                 while (reader.Read())
-                    tables.Add(new data.@this("", reader.GetString(0), context: Store.Context));
+                    tables = tables.Add(new data.@this("", reader.GetString(0), context: Store.Context));
 
                 return Store.Context.Ok<global::app.type.item.list.@this>(tables);
             }
@@ -296,7 +296,7 @@ public sealed class @this : global::app.store.@this
                 foreach (var (key, raw) in raws)
                 {
                     var loaded = await _store.Hydrate<T>(raw);
-                    if (!loaded.Success || !loaded.Peek().IsNull) list.Add(loaded.Copy(key));
+                    if (!loaded.Success || !loaded.Peek().IsNull) list = list.Add(loaded.Copy(key));
                 }
                 return _store.Context.Ok<global::app.type.item.list.@this>(list);
             });

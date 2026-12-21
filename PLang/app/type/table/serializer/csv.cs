@@ -2,9 +2,8 @@ namespace app.type.table.serializer;
 
 /// <summary>
 /// Reader for the <c>table</c> shape encoded as <c>csv</c>. Turns the type's own
-/// raw form (a csv string) into a <see cref="app.type.table.@this"/> grid — the
-/// read-side half keyed at <c>(table, csv)</c> in the reader registry, the sibling
-/// of the json kind's own <c>Load</c> for the tree shape.
+/// raw form (a csv string) into a <see cref="app.type.table.@this"/> grid, for the table's token reader
+/// (<see cref="Reader"/>, keyed at <c>(table, csv)</c>).
 ///
 /// <para>The first record is the header row; each following record becomes a row
 /// keyed by header. RFC-4180 quoting is honoured — a quoted field may contain
@@ -12,13 +11,13 @@ namespace app.type.table.serializer;
 /// </summary>
 public static class csv
 {
-    public static object? Read(object raw, string? kind, global::app.type.reader.ReadContext ctx)
+    public static object? Read(object raw, string? kind, global::app.actor.context.@this context)
     {
         // Content off I/O rides as binary bytes; the csv is text — decode through
         // the text type (it owns bytes→string), then parse.
         if (raw is not (string or byte[])) return raw;
-        string text = new global::app.type.item.text.@this(raw, ctx.Context.App.type.list[typeof(global::app.type.item.text.@this)]).ToString();
-        var type = ctx.Context.App.type.list["table"].Kinded(kind);
+        string text = new global::app.type.item.text.@this(raw, context.App.type.list[typeof(global::app.type.item.text.@this)]).ToString();
+        var type = context.App.type.list["table"].Kinded(kind);
         if (string.IsNullOrEmpty(text)) return new global::app.type.table.@this(System.Array.Empty<string>(),
             System.Array.Empty<IReadOnlyDictionary<string, object?>>(), type);
 

@@ -110,7 +110,7 @@ public class PrPipelineTests
         await loadResult.IsSuccess();
 
         var context = engine.actor.list.User.Context;
-        var result = await Make.Call(context, "FilePathsFromSub").Start(context);
+        var result = await Make.Call(context, "sub/FilePathsFromSub").Start(context);
 
         // Step 0 (/testdata.txt) succeeds — absolute paths work from any goal location
         // Step 1 (subdata.txt) fails — relative paths resolve against engine root, not goal folder

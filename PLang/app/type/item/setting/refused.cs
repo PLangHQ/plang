@@ -46,18 +46,21 @@ internal sealed class refused : @this
 
     /// <summary>Writes an option as the defaults' own set does (this run's value, its checks, an actor's own denied),
     /// then saves the defaults with that option — nothing of this run's other values — as the writer's new row in the
-    /// refused one's place, signed by its signer, and says so on the debug channel.</summary>
+    /// refused one's place, signed by its signer, and says so on the debug channel. Its answer is itself: where the
+    /// rebuild of the path it was written through stops.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex,
         object? value, global::app.actor.context.@this context)
     {
         var written = await Defaults.Set(key, isIndex, value, context);
         if (!written.Success) return written;
-        if (await written.Value() is not @this setting) return written;
+        // an option that isn't the class's own (one a module's actions take) is no part of the row: it stays as it is
+        if (await (await Defaults.With(key, value, context)).Value() is not @this setting) return context.Ok(this);
         var saved = await context.Setting.Save(setting);
         if (!saved.Success) return saved;
         await (context.App.debug?.Write(
             $"settings: '{Defaults.Path}' had a saved row that was refused ({Why.Message}) — replaced by a new row from its defaults and '{key}'",
             context) ?? System.Threading.Tasks.Task.CompletedTask);
-        return written;
+        // an address, as any setting: the answer is where the rebuild stops — the next read builds from the new row
+        return context.Ok(this);
     }
 }

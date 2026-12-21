@@ -118,7 +118,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// reader); the type reads its own structure, with the reader's context, in the read's view.</summary>
     internal override object? Read(global::app.type.reader.ITypeReader reader, string? kind,
                                    global::app.actor.context.@this context, global::app.View view)
-        => Kind.Read(Value, reader, kind, new global::app.type.reader.ReadContext(context) { View = view });
+        => Kind.Read(Value, reader, kind, view, context);
 
     /// <summary>The child-write door — the carrier routes to its <see cref="Kind"/> (the * kind
     /// reflects a settable property, the list kind writes an index). The kind returns the value

@@ -142,8 +142,8 @@ public class RuntimeDoubleWrapTests
         var app = global::PLang.Tests.Parent.App("/app").Testing();
         var context = app.actor.list.User.Context;
         var users = new global::app.type.item.list.@this(app.type.list["list"]);
-        var u1 = context.Dict(); u1.Set(new global::app.data.@this("age", 25L, context: context)); users.Add(new global::app.data.@this("", u1, context: context));
-        var u2 = context.Dict(); u2.Set(new global::app.data.@this("age", 15L, context: context)); users.Add(new global::app.data.@this("", u2, context: context));
+        var u1 = context.Dict(); u1 = u1.Set(new global::app.data.@this("age", 25L, context: context)); users = users.Add(new global::app.data.@this("", u1, context: context));
+        var u2 = context.Dict(); u2 = u2.Set(new global::app.data.@this("age", 15L, context: context)); users = users.Add(new global::app.data.@this("", u2, context: context));
 
         var written = new Dictionary<string, object?> { ["where"] = new Dictionary<string, object?> { ["field"] = "age", ["op"] = ">", ["value"] = 20L } };
         var made = global::app.module.list.type.query.@this.Create(global::app.type.item.@this.Create(written, context), null, new global::app.data.@this("q", null, context: context));

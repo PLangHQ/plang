@@ -28,7 +28,7 @@ public class HttpPathSaveTests
     }
 
     [Test]
-    public async Task ASignedValueThatArrivedChanged_IsRefused_AndNothingIsSent()
+    public async Task ASignedValueChangedOnTheWire_IsRefusedAtItsRead_AndNothingIsSent()
     {
         using var server = new HttpTestServer();
         var (_, context) = MakeApp();
@@ -38,12 +38,9 @@ public class HttpPathSaveTests
         node["value"]!["value"] = System.Convert.ToBase64String(new byte[] { 9, 9, 9, 9 });
         var arrived = await context.App.type.list.Mime("application/plang").Decode(
             System.Text.Encoding.UTF8.GetBytes(node.ToJsonString()), context, global::app.View.Out);
-        await arrived.IsSuccess();
 
-        var saved = await context.Url(url).Save(arrived, context);
-
-        await saved.IsFailure();
-        await Assert.That(saved.Error!.Key).IsEqualTo("DataHashMismatch");
+        await arrived.IsFailure();
+        await Assert.That(arrived.Error!.Key).IsEqualTo("DataHashMismatch");
         await Assert.That(server.Requests.Count(r => r.Method == "POST")).IsEqualTo(0);
     }
 

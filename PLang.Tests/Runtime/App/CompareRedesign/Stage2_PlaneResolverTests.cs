@@ -82,7 +82,7 @@ public class Stage2_PlaneResolverTests : System.IAsyncDisposable
         await Assert.That(() => d.Set(new Data("@schema", "data", context: app.actor.list.User.Context))).Throws<global::app.error.AppException>();
         // ordinary keys unaffected; envelope recognition reads the marker off
         // the JsonElement (IsDataMarked), never through a dict key
-        d.Set("schema", "fine");
+        d = d.Set("schema", "fine");
         await Assert.That(d.Has("schema")).IsTrue();
     }
 

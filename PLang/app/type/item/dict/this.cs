@@ -26,26 +26,37 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>Catalog example — read via reflection by the schema builder.</summary>
     public static IReadOnlyList<string> Alias { get; } = ["dictionary", "map"];
 
-    // The single backing — key → raw-or-wrapped slot, mirroring list's _items. A
+    // The entries — key → raw-or-wrapped slot, mirroring list's _items. A
     // slot holds EITHER a raw CLR value (a scalar off the wire, a native
     // sub-container) OR a wrapped value (a Data / item dropped in by `set`/`add`
     // carrying its own type/signature). Store raw, type on read: an entry is made a
-    // FRESH Data on read, never written back, so a read leaves the backing as it was.
+    // FRESH Data on read, never written back, so a read leaves the entries as they were. The entries never change: a
+    // change is a new dict holding new entries.
     //
-    // The Dictionary IS the order (insertion order) and the casing (the key string).
-    // PLang builds its own dicts case-insensitive (OrdinalIgnoreCase); an aliased
-    // foreign dict keeps whatever comparer it came with — the dict object does not
-    // police casing, the construction site picks the comparer.
-    private readonly Dictionary<string, object?> _value;
-    // what the one mutation door writes under: an entry kept for a write is made and stored in one step
-    private readonly object _gate = new();
+    // The entries in the order their keys were first set, each key in the casing it was first set with: a walk in
+    // order is one pass over them.
+    private readonly System.Collections.Immutable.ImmutableList<KeyValuePair<string, object?>> _entries;
+
+    // Where each key's entry stands, by the dict's comparer: PLang builds its own dicts case-insensitive
+    // (OrdinalIgnoreCase); a dict made over a foreign dictionary keeps whatever comparer it came with — the dict object
+    // does not police casing, the construction site picks the comparer. A dict never drops a key, so a position stays.
+    private readonly System.Collections.Immutable.ImmutableDictionary<string, int> _index;
 
     // A dict stores no context: an entry is handed out with the context of whoever asks for it
     // (Slot, Entries, Get). A stored Data keeps its own.
     /// <summary>An empty dict born holding <paramref name="type"/> — the app's dict, or the row's (its template mode),
-    /// handed in by its maker; the dict itself never checks its content.</summary>
+    /// handed in by its maker; the dict itself never checks its content. O(1).</summary>
     public @this(global::app.type.@this type)
-        : this(new Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase), type) { }
+        : this(System.Collections.Immutable.ImmutableList<KeyValuePair<string, object?>>.Empty,
+            System.Collections.Immutable.ImmutableDictionary.Create<string, int>(System.StringComparer.OrdinalIgnoreCase), type) { }
+
+    // A dict over entries already made and where each stands.
+    private @this(System.Collections.Immutable.ImmutableList<KeyValuePair<string, object?>> entries,
+        System.Collections.Immutable.ImmutableDictionary<string, int> index, global::app.type.@this type) : base(type)
+    {
+        _entries = entries;
+        _index = index;
+    }
 
     /// <summary>A dict's own type entity — the type owns its name (no namespace reflection). Carries
     /// the template flag so a template=plang dict resolves its %var% leaves at .Value().</summary>
@@ -81,55 +92,54 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         return (value as global::app.type.item.@this)?.Clr(typeof(@this)) as @this;
     }
 
-    /// <summary>Aliases a foreign CLR dictionary as the backing — true O(1), no walk,
-    /// no copy. The handoff contract: the source becomes the backing (its slots are
-    /// raw values, type-on-read). A read writes nothing back, so the source stays as it was
-    /// handed over until the dict itself is written.
+    /// <summary>A dict over a foreign CLR dictionary's entries, in its order (its slots are raw values, type-on-read).
+    /// The dict takes the entries as they are when handed over; a later change to the source is not the dict's.
     /// The comparer is the source's own — PLang's own dicts are built case-insensitive
-    /// via the default ctor.</summary>
-    internal @this(Dictionary<string, object?> backing, global::app.type.@this type)
-        : base(type) => _value = backing;
+    /// via the default ctor. O(n), one pass over the source.</summary>
+    internal @this(Dictionary<string, object?> backing, global::app.type.@this type) : base(type)
+    {
+        var entries = System.Collections.Immutable.ImmutableList.CreateBuilder<KeyValuePair<string, object?>>();
+        var index = System.Collections.Immutable.ImmutableDictionary.CreateBuilder<string, int>(backing.Comparer);
+        foreach (var entry in backing)
+        {
+            index.Add(entry.Key, entries.Count);
+            entries.Add(entry);
+        }
+        _entries = entries.ToImmutable();
+        _index = index.ToImmutable();
+    }
 
     /// <summary>A dict no other holder's change reaches: its entries copied (a nested container copied, every other
-    /// value shared), in their order, with its keys' casing.</summary>
+    /// value shared), in their order, with its keys' casing. O(n), one pass; the positions are shared.</summary>
     public override global::app.type.item.@this Copy()
-    {
-        var entries = new Dictionary<string, object?>(_value.Comparer);
-        foreach (var (key, slot) in _value) entries[key] = Copied(slot);
-        return new @this(entries, Type);
-    }
+        => new @this(System.Collections.Immutable.ImmutableList.CreateRange(
+            _entries.Select(entry => new KeyValuePair<string, object?>(entry.Key, Copied(entry.Value)))), _index, Type);
 
     /// <summary>A clone of each entry, each through its own Clone: a Data stays in its own context, never a copy of it
-    /// (the base's structural copy would copy the context, and with it the app).</summary>
+    /// (the base's structural copy would copy the context, and with it the app). O(n), one pass.</summary>
     protected internal override global::app.type.item.@this Clone()
-    {
-        var entries = new Dictionary<string, object?>(_value.Comparer);
-        foreach (var (key, slot) in _value) entries[key] = Cloned(slot);
-        return new @this(entries, Type);
-    }
+        => new @this(System.Collections.Immutable.ImmutableList.CreateRange(
+            _entries.Select(entry => new KeyValuePair<string, object?>(entry.Key, Cloned(entry.Value)))), _index, Type);
 
-    // Type-on-read: hand back the entry under `key` as a FRESH Data born with the asker's
-    // context, wrapping the raw slot into its natural type on each read — never cached back, so
-    // the backing stays pristine (an aliased source keeps the same instance for the CLR exit
-    // door). A stored Data goes by reference, with its own context.
-    private Data Slot(string key, actor.context.@this context)
+    // Type-on-read: hand back the slot `raw` under `key` as a FRESH Data born with the asker's
+    // context, wrapping the raw slot into its natural type on each read — never cached back.
+    // A stored Data goes by reference, with its own context. O(1).
+    private Data Slot(string key, object? raw, actor.context.@this context)
     {
-        var raw = _value[key];
         // The dict key is authoritative: an entry is read under its key. A stored Data is held under its key already
         // (Put); one in a handed-in backing named otherwise (a C# dictionary's value) is answered as a copy under the
         // key — the slot, and whoever else holds that Data, unchanged.
         if (raw is Data d) return d.Name == key ? d : d.Copy(key);
-        // Born a FRESH Data each read — never cached back. Leaving the slot raw keeps
-        // the aliased backing pristine, so the CLR exit door stays same-ref.
+        // Born a FRESH Data each read — never cached back.
         return new Data(key, global::app.type.item.@this.Create(raw, context), context: context);
     }
 
     /// <summary>Entry count as the PLang <c>number</c> (the public surface
-    /// answers in PLang values).</summary>
-    [LlmBuilder] public global::app.type.item.number.@this Count => _value.Count;
+    /// answers in PLang values). O(1).</summary>
+    [LlmBuilder] public global::app.type.item.number.@this Count => _entries.Count;
 
-    /// <summary>The interior raw count — loop bounds and emptiness checks.</summary>
-    internal int CountRaw => _value.Count;
+    /// <summary>The interior raw count — loop bounds and emptiness checks. O(1).</summary>
+    internal int CountRaw => _entries.Count;
 
     /// <summary>The dict's key (<c>%dict!key%</c>): read alone its first key, <c>.list</c> every key.</summary>
     public new key.@this Key(global::app.actor.context.@this context) => new(this, context.App.type.list[typeof(key.@this)]);
@@ -140,25 +150,25 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             ? new(new Data(key, Key(context), parent: parent))
             : default;
 
-    /// <summary>Keys in insertion order — the interior raw view.</summary>
-    internal IEnumerable<string> KeyNames => _value.Keys;
+    /// <summary>Keys in insertion order — the interior raw view. O(n) once, as the caller walks it.</summary>
+    internal IEnumerable<string> KeyNames => _entries.Select(entry => entry.Key);
 
     /// <summary>The slot under <paramref name="key"/> as stored — a Data, or the raw value — for the
-    /// context-free faces (a writer's tokens) that read the slot itself.</summary>
-    internal object? Stored(string key) => _value[key];
+    /// context-free faces (a writer's tokens) that read the slot itself. O(log n).</summary>
+    internal object? Stored(string key) => _entries[_index[key]].Value;
 
     /// <summary>A dict's named rows are its entries, each under its key.</summary>
     public override IEnumerable<Data> Rows(actor.context.@this context) => Entries(context);
 
     /// <summary>The entries in insertion order, one pass, each handed out as the caller reaches it —
-    /// a raw slot as a new Data born with <paramref name="context"/>, a stored Data by reference.</summary>
+    /// a raw slot as a new Data born with <paramref name="context"/>, a stored Data by reference. O(n) once.</summary>
     public IEnumerable<Data> Entries(actor.context.@this context)
     {
-        foreach (var k in _value.Keys) yield return Slot(k, context);
+        foreach (var entry in _entries) yield return Slot(entry.Key, entry.Value, context);
     }
 
     /// <summary>Writes itself as an object whose entries each write themselves, resolved lazily as they're
-    /// reached; the writer decides how an object looks (json on a json channel, json text on a text one).</summary>
+    /// reached; the writer decides how an object looks (json on a json channel, json text on a text one). O(n) once.</summary>
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
     {
         writer.BeginObject();
@@ -179,15 +189,15 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     }
 
     /// <summary>True when <paramref name="key"/> is present (distinct from a present key whose value is null).</summary>
-    public bool Has(string key) => _value.ContainsKey(key);
+    public bool Has(string key) => _index.ContainsKey(key);
 
     /// <summary>
     /// The entry Data for <paramref name="key"/>, or C# <c>null</c> when the key
     /// is absent. A present key whose value is null still returns a (null-wrapping)
-    /// Data — the caller decides what missing means. Handed out with the asker's context.
+    /// Data — the caller decides what missing means. Handed out with the asker's context. O(log n), one look.
     /// </summary>
     public Data? Get(string key, actor.context.@this context)
-        => _value.ContainsKey(key) ? Slot(key, context) : null;
+        => _index.TryGetValue(key, out var at) ? Slot(key, _entries[at].Value, context) : null;
 
     /// <summary>
     /// Typed path navigation over the materialized structure: dotted keys +
@@ -241,35 +251,23 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     }
 
     /// <summary>
-    /// Adds or replaces the entry for <paramref name="value"/>'s name. Build-at-edge
-    /// surface — the parse seam and NormalizeObject call this to assemble a dict.
+    /// The dict with the entry for <paramref name="value"/>'s name added or replaced; this one is unchanged.
     /// Last-wins on a duplicate key (json object semantics), order preserved at the
-    /// position of the first occurrence.
+    /// position of the first occurrence. O(log n).
     /// </summary>
-    public @this Set(Data value)
-    {
-        Put(value.Name, value);
-        return this;
-    }
+    public @this Set(Data value) => Put(value.Name, value);
 
     /// <summary>
-    /// Sets <paramref name="key"/> to a raw value — stored as-is (store raw,
+    /// The dict with <paramref name="key"/> set to a raw value — stored as-is (store raw,
     /// type on read). A scalar / native container rides verbatim; a Data carries
-    /// its own type. The entry types itself when something reads it.
+    /// its own type. The entry types itself when something reads it. O(log n).
     /// </summary>
-    public @this Set(string key, object? value)
-    {
-        Put(key, value);
-        return this;
-    }
+    public @this Set(string key, object? value) => Put(key, value);
 
-    /// <summary>A dict owns its child write — set the key (create or overwrite). A dict keys by
+    /// <summary>A dict owns its child write — the dict with the key set (created or overwritten). A dict keys by
     /// name whether the leaf was <c>[k]</c> or <c>.k</c>, so <paramref name="isIndex"/> is moot.</summary>
     public override System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex, object? value, actor.context.@this context)
-    {
-        Set(key, value);
-        return new(context.Ok(this));
-    }
+        => new(context.Ok(Set(key, value)));
 
     /// <summary>
     /// A dict owns its child read — case-insensitive key lookup. A real key wins; its own surface
@@ -280,10 +278,10 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     public override async System.Threading.Tasks.ValueTask<Data> Get(Data parent, string key)
         => Get(key, parent.Context) ?? await Member(parent, key) ?? parent.Context.NotFound(key);
 
-    // The one mutation seam — last-wins on a duplicate key (json object
-    // semantics), order preserved at the position of the first occurrence (the
-    // Dictionary keeps a key's slot on overwrite).
-    private void Put(string key, object? slot)
+    // The one change seam: a new dict, last-wins on a duplicate key (json object
+    // semantics), order and casing kept from the first occurrence. O(log n): a key held is one entry replaced, a new
+    // key one entry and one position added.
+    private @this Put(string key, object? slot)
     {
         // `@schema` is the wire marker that tags a serialized envelope — a dict
         // carrying it as a data key would be indistinguishable from an envelope
@@ -294,27 +292,18 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         // A Data is held under its key: one named otherwise (a variable's binding handed in) is held as a copy under
         // the key, so the one who handed it keeps its own name.
         if (slot is Data d && d.Name != key) slot = d.Copy(key);
-        lock (_gate) _value[key] = slot;
+        return _index.TryGetValue(key, out var at)
+            ? new @this(_entries.SetItem(at, new KeyValuePair<string, object?>(_entries[at].Key, slot)), _index, Type)
+            : new @this(_entries.Add(new KeyValuePair<string, object?>(key, slot)), _index.Add(key, _entries.Count), Type);
     }
 
-    /// <summary>The entry at <paramref name="key"/> a write goes into: kept under its key, so the write lands in the
-    /// dict. A key it doesn't hold is what a read answers (its own surface, else NotFound).</summary>
+    /// <summary>The entry at <paramref name="key"/> a write goes into: a Data of its own (a held Data's copy), so the
+    /// write makes a new value there and leaves this dict as it is; the write then sets it under the key. A key it
+    /// doesn't hold is what a read answers (its own surface, else NotFound). O(log n).</summary>
     public override async System.Threading.Tasks.ValueTask<Data> Child(Data parent, string key, bool isIndex)
-        => Entry(key, parent.Context) ?? await Get(parent, key, isIndex);
-
-    // The entry under a key, kept: a Data held under its key as it is; any other slot made its value (a Data named
-    // otherwise, its copy under the key) and stored there, in one step under the dict's lock. Null when the key is
-    // not held.
-    private Data? Entry(string key, actor.context.@this context)
-    {
-        lock (_gate)
-        {
-            if (!_value.ContainsKey(key)) return null;
-            var entry = Slot(key, context);
-            if (!ReferenceEquals(entry, _value[key])) Put(key, entry);
-            return entry;
-        }
-    }
+        => _index.TryGetValue(key, out var at)
+            ? _entries[at].Value is Data held ? held.Copy(key) : Slot(key, _entries[at].Value, parent.Context)
+            : await Get(parent, key, isIndex);
 
     /// <summary>
     /// The CLR exit door: a C# dictionary of its own, never this dict's backing. A map target (<c>object</c>,
@@ -328,24 +317,25 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     // Dictionary<string, T>; a map class is itself (with the comparer when it takes one). Null for any other target.
     private System.Collections.IDictionary? Map(System.Type target)
     {
-        if (target == typeof(object)) return new Dictionary<string, object?>(_value.Comparer);
+        if (target == typeof(object)) return new Dictionary<string, object?>(_index.KeyComparer);
         if (target.IsInterface && target.IsGenericType && target.GetGenericArguments() is [var k, var v] && k == typeof(string)
             && target.IsAssignableFrom(typeof(Dictionary<,>).MakeGenericType(k, v)))
-            return (System.Collections.IDictionary)System.Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(k, v), _value.Comparer)!;
+            return (System.Collections.IDictionary)System.Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(k, v), _index.KeyComparer)!;
         if (!typeof(System.Collections.IDictionary).IsAssignableFrom(target) || target.IsAbstract) return null;
         return (System.Collections.IDictionary?)(target.GetConstructor([typeof(IEqualityComparer<string>)]) is { } compared
-            ? compared.Invoke([_value.Comparer])
+            ? compared.Invoke([_index.KeyComparer])
             : System.Activator.CreateInstance(target));
     }
 
+    // O(n) once for a map target, each entry lowered as it is reached.
     internal override object? Clr(System.Type target)
     {
         // A map target — each entry lowers ITSELF via Clr to the element type, recursive, no json round-trip.
         if (Map(target) is { } map)
         {
             var elementType = target.IsGenericType ? target.GetGenericArguments()[^1] : typeof(object);
-            foreach (var key in _value.Keys)
-                map[key] = _value[key] switch
+            foreach (var entry in _entries)
+                map[entry.Key] = entry.Value switch
                 {
                     Data d => d.Clr(elementType),
                     global::app.type.item.@this iv => iv.Clr(elementType),
@@ -371,8 +361,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     /// <summary>The entry under <paramref name="key"/> lowered to <paramref name="target"/> at the
     /// CLR exit door. A raw slot is already a CLR value, so no context is needed; a stored Data or
-    /// an item lowers itself.</summary>
-    internal object? Clr(string key, System.Type target) => _value[key] switch
+    /// an item lowers itself. O(log n).</summary>
+    internal object? Clr(string key, System.Type target) => Stored(key) switch
     {
         Data d => d.Clr(target),
         global::app.type.item.@this item => item.Clr(target),
@@ -385,21 +375,21 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     // recurses via its own Value, a plain scalar answers itself. The referenced value's own
     // `%vars%` stay literal (the resolved value is not re-scanned). Not cached (Cacheable=false),
     // so it re-resolves against live variables every read — the resolution lives on the value, not
-    // on the consumer or a sync Clr.
+    // on the consumer or a sync Clr. O(n) once; the positions are shared.
     public override async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Value(global::app.data.@this data)
     {
         if (Type.Template == null) return this;
         // what its entries read is plain: the app's dict, no template
-        var result = new @this(data.Context.App.type.list[typeof(@this)]);
-        foreach (var key in _value.Keys)
+        var entries = System.Collections.Immutable.ImmutableList.CreateBuilder<KeyValuePair<string, object?>>();
+        foreach (var held in _entries)
         {
-            var entry = Slot(key, data.Context);
+            var entry = Slot(held.Key, held.Value, data.Context);
             var value = await entry.Value();
             // an entry that can't be read (a %variable% not set) fails the dict, as reading it anywhere fails
             if (!entry.Success) { data.Fail(entry.Error!); return data.Empty; }
-            result.Set(key, value);
+            entries.Add(new KeyValuePair<string, object?>(held.Key, value));
         }
-        return result;
+        return new @this(entries.ToImmutable(), _index, data.Context.App.type.list[typeof(@this)]);
     }
 
 
@@ -407,15 +397,15 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// item truthiness: an empty dict is falsy, a dict with any entry is truthy —
     /// matches the falsiness of an empty list / string / null.
     /// </summary>
-    public override bool IsTruthy() => _value.Count > 0;
+    public override bool IsTruthy() => _entries.Count > 0;
 
     /// <summary>A stamped container's render depends on outside state — never kept.</summary>
     public override bool Cacheable => Type.Template == null;
 
-    /// <summary>A stamped container holds the variables its entries hold.</summary>
+    /// <summary>A stamped container holds the variables its entries hold. O(n) once.</summary>
     public override IReadOnlyList<global::app.type.item.variable.@this> Variable
-        => Type.Template == null ? [] : _value.Values
-            .SelectMany(slot => slot switch
+        => Type.Template == null ? [] : _entries
+            .SelectMany(entry => entry.Value switch
             {
                 global::app.data.@this data => data.Peek().Variable,
                 global::app.type.item.@this item => item.Variable,
@@ -441,8 +431,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     public override System.Threading.Tasks.Task<Data?> Field(string name, actor.context.@this context)
         => System.Threading.Tasks.Task.FromResult(Get(name, context));
 
-    /// <summary>A dict's fields are its keys.</summary>
-    protected internal override IEnumerable<string> Fields => _value.Keys;
+    /// <summary>A dict's fields are its keys. O(n) once, as the caller walks them.</summary>
+    protected internal override IEnumerable<string> Fields => KeyNames;
 
     /// <summary>This dict is the subject, its own only item: kept when its field holds under the operator,
     /// else nothing is. A field it doesn't have is a misspelling, an error naming it. A field, an operator or
@@ -476,15 +466,16 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// Structural, key-based equality — two dicts are equal when they have the same
     /// keys mapping to equal values (order-insensitive). Each child routes through
     /// its own comparison (the recursion contract, lazy), so a nested number widens and
-    /// nested text compares case-insensitive. Dict is equality-only — no order.
+    /// nested text compares case-insensitive. Dict is equality-only — no order. O(n log n) once: a pass over this
+    /// dict's entries, each looked up in the other.
     /// </summary>
     public async System.Threading.Tasks.ValueTask<bool> AreEqual(object? other, actor.context.@this context)
     {
-        if (other is not @this od || _value.Count != od.CountRaw) return false;
-        foreach (var key in _value.Keys)
+        if (other is not @this od || _entries.Count != od.CountRaw) return false;
+        foreach (var held in _entries)
         {
-            var entry = Slot(key, context);
-            var match = od.Get(key, context);
+            var entry = Slot(held.Key, held.Value, context);
+            var match = od.Get(held.Key, context);
             if (match == null || await entry.Compare(match) is not global::app.data.Comparison.Equal)
                 return false;
         }
@@ -494,5 +485,5 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     // Debug view — peeks the raw slot without materializing (a Data slot shows
     // its peeked value; a raw scalar / native container shows itself).
     public override string ToString()
-        => $"{{{string.Join(", ", _value.Select(kv => $"{kv.Key}: {(kv.Value is Data d ? d.Peek() : kv.Value)}"))}}}";
+        => $"{{{string.Join(", ", _entries.Select(entry => $"{entry.Key}: {(entry.Value is Data d ? d.Peek() : entry.Value)}"))}}}";
 }

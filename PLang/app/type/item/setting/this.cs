@@ -125,9 +125,14 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// options (<c>%!llm.query.setting.cache%</c>); a class has nothing past its options but what it takes beside
     /// them (<see cref="IsOption"/>), so any other key is refused (<see cref="Unknown"/>).</summary>
     protected virtual System.Threading.Tasks.ValueTask<global::app.data.@this> Next(global::app.data.@this parent, string key)
-        => System.Threading.Tasks.ValueTask.FromResult(IsOption(key, parent.Context)
-            ? parent.Context.NotFound(key)
-            : parent.Context.Error(Unknown(key, parent.Context)));
+        => IsOption(key, parent.Context)
+            ? Option(parent, key)
+            : System.Threading.Tasks.ValueTask.FromResult(parent.Context.Error(Unknown(key, parent.Context)));
+
+    /// <summary>An option this setting takes beside its class's, as the asker's settings hold it: not set. A module's
+    /// settings read one an action of the module takes at the module's path.</summary>
+    internal virtual System.Threading.Tasks.ValueTask<global::app.data.@this> Option(global::app.data.@this parent, string key)
+        => System.Threading.Tasks.ValueTask.FromResult(parent.Context.NotFound(key));
 
     /// <summary>Whether <paramref name="key"/> is an option this setting takes (<see cref="Names"/>).</summary>
     internal bool IsOption(string key, global::app.actor.context.@this context)
@@ -179,32 +184,48 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
 
     /// <summary>Writes an option for this run: the value lands in the writer's settings under this class's
     /// path (<c>set %!app.goal.list.setting.os% = true</c> → <c>app.goal.list.setting.os</c>), where the next read
-    /// builds it from. The answer is a copy with the option set; this instance — the one the settings handed out,
-    /// read-only — is unchanged. An actor's own setting is denied (<see cref="Refusal"/>).</summary>
+    /// builds it from. A setting is an address, not a value: its answer is where the rebuild stops, not the value
+    /// written — this setting, the same instance its parent's slot holds, so the parent's Data takes no new value
+    /// (<c>data.Set</c> rebinds only to another instance) and a write through a path ends there (the setting it was read
+    /// from holds it still). The option is checked on a copy first (<see cref="With"/>), so a value it can't take is
+    /// refused before this run holds it. An actor's own setting is denied (<see cref="Refusal"/>).</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex,
         object? value, global::app.actor.context.@this context)
     {
         if (Refusal is { } refused) return context.Error(refused);
-        if (Property(key) == null && Switch(key)?.SetMethod == null) return context.Error(Unknown(key, context));
-        // onto a copy through the one convert walk (a choice from its text) — a value the option can't take is
-        // refused before this run holds it
+        var with = await With(key, value, context);
+        if (!with.Success) return with;
         var raw = value is global::app.data.@this given ? await given.Value() : value;
-        // an option that holds members (debug's length, a setting of its own) takes a dict as them: the convert walk reads
-        // them as the CLR shape it descends, and each is kept at its own address; a dict option (an environment) is a value
-        var holds = Property(key)?.PropertyType is { } type && (IsComposite(type) || typeof(@this).IsAssignableFrom(type));
-        var members = holds && raw is global::app.type.item.dict.@this nested ? nested.Clr(typeof(object), context) as IDictionary<string, object?> : null;
-        var set = Copy();
-        var applied = set.Apply(new Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase) { [key] = members ?? raw }, context);
-        if (!applied.Success) return context.Error(applied.Error!);
-        if (members is null) await Write(key, value, context);
+        if (Nested(key, raw, context) is not { } members) await Write(key, value, context);
         else
         {
-            var leaves = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]);
-            Leaves($"{Path}.{key}", members, leaves);
+            var leaves = Leaves($"{Path}.{key}", members, new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]));
             foreach (var leaf in leaves.Entries(context)) context.Setting.Set(leaf.Name, leaf);
         }
-        return context.Ok(set);
+        return context.Ok(this);
     }
+
+    /// <summary>This setting with <paramref name="key"/> set to <paramref name="value"/>: a copy, through the one convert
+    /// walk (a choice from its text) — nothing of this run is written. A key that is no option, or a value the option
+    /// can't take, is the error.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.data.@this> With(string key, object? value,
+        global::app.actor.context.@this context)
+    {
+        if (Property(key) == null && Switch(key)?.SetMethod == null) return context.Error(Unknown(key, context));
+        var raw = value is global::app.data.@this given ? await given.Value() : value;
+        var setting = Copy();
+        var applied = setting.Apply(new Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase) { [key] = Nested(key, raw, context) ?? raw }, context);
+        return applied.Success ? context.Ok(setting) : context.Error(applied.Error!);
+    }
+
+    // An option that holds members (debug's length, a setting of its own) takes a dict as them: the convert walk reads
+    // them as the CLR shape it descends, and each is kept at its own address; a dict option (an environment) is a value,
+    // and so is any other — null.
+    private IDictionary<string, object?>? Nested(string key, object? raw, global::app.actor.context.@this context)
+        => Property(key)?.PropertyType is { } type && (IsComposite(type) || typeof(@this).IsAssignableFrom(type))
+           && raw is global::app.type.item.dict.@this nested
+            ? nested.Clr(typeof(object), context) as IDictionary<string, object?>
+            : null;
 
     /// <summary>Writes this setting whole for this run (<c>set %!app.test.setting% = {"format": "junit"}</c>): each entry of
     /// <paramref name="value"/> is one of its options, written through <see cref="Set(string, bool, object?, global::app.actor.context.@this)"/>,
@@ -372,12 +393,12 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         }
     }
 
-    // Each leaf of options, at its address under address (diff.deep → app.call.setting.diff.deep), into values.
-    private void Leaves(string address, IDictionary<string, object?> options, global::app.type.item.dict.@this values)
+    // values with each leaf of options, at its address under address (diff.deep → app.call.setting.diff.deep).
+    private global::app.type.item.dict.@this Leaves(string address, IDictionary<string, object?> options, global::app.type.item.dict.@this values)
     {
         foreach (var (key, value) in options)
-            if (value is IDictionary<string, object?> nested) Leaves($"{address}.{key}", nested, values);
-            else values.Set($"{address}.{key}", value);
+            values = value is IDictionary<string, object?> nested ? Leaves($"{address}.{key}", nested, values) : values.Set($"{address}.{key}", value);
+        return values;
     }
 
     /// <summary>A copy of this setting, its own to change: every option as it is, an owned setting (a composite —

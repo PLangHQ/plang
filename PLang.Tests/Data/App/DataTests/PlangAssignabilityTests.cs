@@ -65,8 +65,8 @@ public class PlangAssignabilityTests
     {
         var ctx = _app.actor.list.User.Context;
         var list = new global::app.type.item.list.@this(_app.type.list["list"]);
-        list.Add((global::app.type.item.text.@this)"a");
-        list.Add((global::app.type.item.text.@this)"b");
+        list = list.Add((global::app.type.item.text.@this)"a");
+        list = list.Add((global::app.type.item.text.@this)"b");
         await ctx.Variable.Set("items", list);
         var source = new global::app.data.@this<global::app.type.item.variable.@this>("", new global::app.type.item.variable.@this("items", _app.type.list), context: ctx);
 
@@ -85,7 +85,7 @@ public class PlangAssignabilityTests
     {
         var ctx = _app.actor.list.User.Context;
         var list = new global::app.type.item.list.@this(_app.type.list["list"]);
-        list.Add((global::app.type.item.text.@this)"a");
+        list = list.Add((global::app.type.item.text.@this)"a");
         await ctx.Variable.Set("items", list);
         var source = new global::app.data.@this<global::app.type.item.variable.@this>("", new global::app.type.item.variable.@this("items", _app.type.list), context: ctx);
 

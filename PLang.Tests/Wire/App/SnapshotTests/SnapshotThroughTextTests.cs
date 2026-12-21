@@ -71,7 +71,7 @@ public class SnapshotThroughTextTests
         var context = src.actor.list.User.Context;
         await context.Variable.Set("x", "from-the-run");
         var dict = new global::app.type.item.dict.@this(src.type.list[typeof(global::app.type.item.dict.@this)]);
-        dict.Set(new global::app.data.@this("greeting", new global::app.type.item.text.@this("%x%!", src.type.list[new global::app.type.@this("text",
+        dict = dict.Set(new global::app.data.@this("greeting", new global::app.type.item.text.@this("%x%!", src.type.list[new global::app.type.@this("text",
             template: new global::app.type.item.template.kind.plang.@this()), context]), context: context));
         await context.Variable.Set("t", new global::app.data.@this("t", dict, context: context));
         var text = await src.Snapshot(context).Saved().Text(context);

@@ -126,6 +126,23 @@ public sealed class @this : IDisposable
         return answer;
     }
 
+    /// <summary>
+    /// A module's option that its actions take, read at the module's own path (<c>%!http.setting.timeout%</c>): this
+    /// run's value there, the closest scope first, else the module's saved row; not set when neither — a module holds no
+    /// default of its own, each action has its own, read at the action's path. An actor's own module (identity) takes no
+    /// run value (<see cref="Under"/>): its options are not set here.
+    /// </summary>
+    internal async ValueTask<data.@this> Get(global::app.type.item.setting.module.@this module, string option)
+    {
+        if (Own(module.Path)) return _context.NotFound($"{module.Path}.{option}");
+        var setting = await Saved(module.Path);
+        if (setting is { Success: false }) return setting;
+        var run = Run([$"{module.Path}.{option}"]);
+        if (run.IsInitialized) return run;
+        if (setting != null && Option(setting, option) is { } entry) return entry;
+        return _context.NotFound($"{module.Path}.{option}");
+    }
+
     // The option as the scopes and the saved rows hold it: read at the action's address, then its module's.
     private async ValueTask<data.@this> Answer(global::app.goal.step.action.@this action, string option)
     {
@@ -337,21 +354,21 @@ public sealed class @this : IDisposable
             var error = setting.Success ? Mismatch(address, value) : setting.Error;
             // An actor's own setting is its owner's code's, saved signed: one without its signature was written below
             // plang, and is refused — held with why, so a read of that setting is loud, never a grant nobody asked for
-            if (Own(address) && setting.Signature == null)
+            if (Own(address) && setting.Success && setting.Signature == null)
             {
                 await (_context.App.debug?.Write($"settings: '{address}' is the actor's own and arrived unsigned — refused", _context) ?? Task.CompletedTask);
                 items[address] = _context.Error(new global::app.error.@this(
                     $"setting '{address}' is the actor's own and its stored row is not signed — it was written outside plang, and is not read. {Recovery(address)}",
                     "SettingUnsigned", 403));
             }
-            // An own setting's open checked the signature it was read with, in the store's view: one changed after it was
-            // signed is refused, held with why
-            else if (Own(address) && await setting.Signature!.Check(setting) is { } refused)
+            // An own setting's read checked the signature it set, in the store's view: one changed after it was signed
+            // failed its read, and is refused, held with why — the read's own error
+            else if (Own(address) && !setting.Success)
             {
                 await (_context.App.debug?.Write($"settings: '{address}' is the actor's own and doesn't verify — refused", _context) ?? Task.CompletedTask);
                 items[address] = _context.Error(new global::app.error.@this(
                     $"setting '{address}' is the actor's own and its stored row doesn't verify — it was changed after it was signed, and is not read. {Recovery(address)}",
-                    "SettingSignatureInvalid", 403) { list = [refused] });
+                    "SettingSignatureInvalid", 403) { list = [setting.Error!] });
             }
             else if (error != null)
             {

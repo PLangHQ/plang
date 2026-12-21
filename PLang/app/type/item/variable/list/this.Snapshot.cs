@@ -23,7 +23,7 @@ public partial class @this
                 // the rows a program set: not the system's, not a value made again where it is read — the lazy lives on
                 // the computed instance, so check the instance, not the Data subtype (a store re-wrap loses the subtype)
                 if (IsSystem(name) || variable is data.DynamicData || variable.Item is global::app.type.item.computed) continue;
-                dict.Set(name, variable);
+                dict = dict.Set(name, variable);
             }
             return dict;
         }

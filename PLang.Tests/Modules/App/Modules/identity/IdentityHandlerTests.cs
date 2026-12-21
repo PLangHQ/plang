@@ -33,6 +33,26 @@ public class IdentityHandlerTests
 
     private global::app.actor.context.@this Ctx => _app.actor.list.System.Context;
 
+    // The answer failed with `key`; any other answer names the exception it holds whole and the sqlite library this run
+    // loaded, as Succeeded does.
+    private static async Task Refused(global::app.data.@this data, string key)
+    {
+        var exception = data.Error?.Exception is { } ex ? "\n" + ex : "";
+        var sqlite = typeof(Microsoft.Data.Sqlite.SqliteConnection).Assembly.Location;
+        await Assert.That(data.Error?.Key).IsEqualTo(key)
+            .Because($"answered [{data.Error?.Key}] {data.Error?.Message}{exception}\nsqlite: {sqlite}");
+    }
+
+    // The answer succeeded; a failure names the exception it holds whole (its type, message, inner exceptions, stack)
+    // and the sqlite library this run loaded, so a red from the store says what was running.
+    private static async Task Succeeded(global::app.data.@this data)
+    {
+        var exception = data.Error?.Exception is { } ex ? "\n" + ex : "";
+        var sqlite = typeof(Microsoft.Data.Sqlite.SqliteConnection).Assembly.Location;
+        await Assert.That(data.Success).IsTrue()
+            .Because($"Data failed: [{data.Error?.Key}] {data.Error?.Message}{exception}\nsqlite: {sqlite}");
+    }
+
     // the app's identity setting: its identities in use, the first the default, and the archived ones
     private async Task<global::app.module.identity.setting.@this> Identities(PLangEngine? app = null)
         => await (app ?? _app).actor.list.System.Setting.Get<global::app.module.identity.setting.@this>();
@@ -47,7 +67,7 @@ public class IdentityHandlerTests
     {
         var create = new Create(Ctx) { Name = (global::app.type.item.text.@this)"main" };
         await create.Attach(null, Ctx);
-        await (await create.Start()).IsSuccess();
+        await Succeeded((await create.Start()));
     }
 
     // whether the identity named is among the archived ones
@@ -69,7 +89,7 @@ public class IdentityHandlerTests
             var create = new Create(ctx) { Name = (global::app.type.item.text.@this)"keeper", Default = (global::app.type.item.@bool.@this)true };
             await create.Attach(null, ctx);
             var made = await create.Start();
-            await made.IsSuccess();
+            await Succeeded(made);
             key = ((Identity)(await made.Value())!).PublicKey;
         }
 
@@ -78,7 +98,7 @@ public class IdentityHandlerTests
         var get = new Get(user);
         await get.Attach(null, user);
         var got = await get.Start();
-        await got.IsSuccess();
+        await Succeeded(got);
         var read = (Identity)(await got.Value())!;
         await Assert.That(read.PublicKey).IsEqualTo(key);
         // every member is init-only, and each reads back from the row
@@ -103,7 +123,7 @@ public class IdentityHandlerTests
         var handler = new Create(realCtx) { Name = (global::app.type.item.text.@this)"test", Default = (global::app.type.item.@bool.@this)true };
         await handler.Attach(null, realCtx);
         var result = await handler.Start();
-        await result.IsSuccess();
+        await Succeeded(result);
         // the identity writes no key; the key pair is the one the key row holds
         Identity? identity = null;
         foreach (var row in (await realApp.actor.list.System.Setting.Get<global::app.module.identity.setting.@this>()).Identity.Items(realCtx))
@@ -127,7 +147,7 @@ public class IdentityHandlerTests
         var handler = new Create(Ctx) { Name = (global::app.type.item.text.@this)"test", Default = (global::app.type.item.@bool.@this)false };
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
-        await result.IsSuccess();
+        await Succeeded(result);
 
         await Assert.That(await FirstName()).IsNotEqualTo("test");
     }
@@ -138,7 +158,7 @@ public class IdentityHandlerTests
         var handler = new Create(Ctx) { Name = (global::app.type.item.text.@this)"test", Default = (global::app.type.item.@bool.@this)true };
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
-        await result.IsSuccess();
+        await Succeeded(result);
 
         await Assert.That(await FirstName()).IsEqualTo("test");
     }
@@ -158,7 +178,7 @@ public class IdentityHandlerTests
         await Assert.That(await FirstName()).IsEqualTo("second");
         var __ia0 = new Get(Ctx) { Name = (global::app.type.item.text.@this)"first" };
         await __ia0.Attach(null, Ctx);
-        await (await __ia0.Start()).IsSuccess();
+        await Succeeded((await __ia0.Start()));
         await Assert.That(await IsArchived("first")).IsFalse();
     }
 
@@ -172,7 +192,7 @@ public class IdentityHandlerTests
         var __ia2 = new Get(Ctx) { Name = (global::app.type.item.text.@this)"stored" };
         await __ia2.Attach(null, Ctx);
         var loadResult = await __ia2.Start();
-        await loadResult.IsSuccess();
+        await Succeeded(loadResult);
         var loaded = (await loadResult.Value()) as Identity;
         await Assert.That(loaded!.Name).IsEqualTo("stored");
     }
@@ -182,33 +202,37 @@ public class IdentityHandlerTests
     {
         var h1 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"dup", Default = (global::app.type.item.@bool.@this)false };
         await h1.Attach(null, Ctx);
-        await h1.Start();
+        await Succeeded(await h1.Start());
 
         var h2 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"dup", Default = (global::app.type.item.@bool.@this)false };
         await h2.Attach(null, Ctx);
         var result = await h2.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("DuplicateName");
+        await Refused(result, "DuplicateName");
     }
 
     [Test]
     public async Task Create_DuplicateArchivedName_ReturnsError()
     {
-        // Create and archive
+        // Create and archive — after another, since an app's first identity is its default, which can't be archived
+        var first = new Create(Ctx) { Name = (global::app.type.item.text.@this)"main", Default = (global::app.type.item.@bool.@this)false };
+        await first.Attach(null, Ctx);
+        await Succeeded(await first.Start());
+
         var h1 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"archived", Default = (global::app.type.item.@bool.@this)false };
         await h1.Attach(null, Ctx);
-        await h1.Start();
+        await Succeeded(await h1.Start());
 
         var archiveH = new Archive(Ctx) { Name = (global::app.type.item.text.@this)"archived" };
         await archiveH.Attach(null, Ctx);
-        await archiveH.Start();
+        await Succeeded(await archiveH.Start());
 
         // Try to create with same name — should fail
         var h2 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"archived", Default = (global::app.type.item.@bool.@this)false };
         await h2.Attach(null, Ctx);
         var result = await h2.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("DuplicateName");
+        await Refused(result, "DuplicateName");
     }
 
     [Test]
@@ -218,13 +242,13 @@ public class IdentityHandlerTests
         await h1.Attach(null, Ctx);
         var result1 = await h1.Start();
         await result1.IsFailure();
-        await Assert.That(result1.Error!.Key).IsEqualTo("ValidationError");
+        await Refused(result1, "ValidationError");
 
         var h2 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"   ", Default = (global::app.type.item.@bool.@this)false };
         await h2.Attach(null, Ctx);
         var result2 = await h2.Start();
         await result2.IsFailure();
-        await Assert.That(result2.Error!.Key).IsEqualTo("ValidationError");
+        await Refused(result2, "ValidationError");
     }
 
     // --- get ---
@@ -236,7 +260,7 @@ public class IdentityHandlerTests
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("NotFound");
+        await Refused(result, "NotFound");
     }
 
     [Test]
@@ -245,7 +269,7 @@ public class IdentityHandlerTests
         // Create two non-default identities on a fresh app: the first identity is the default, whatever the step said
         var h1 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"a", Default = (global::app.type.item.@bool.@this)false };
         await h1.Attach(null, Ctx);
-        await (await h1.Start()).IsSuccess();
+        await Succeeded((await h1.Start()));
         var h2 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"b", Default = (global::app.type.item.@bool.@this)false };
         await h2.Attach(null, Ctx);
         await h2.Start();
@@ -254,7 +278,7 @@ public class IdentityHandlerTests
         var handler = new Get(Ctx) { Name = null };
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
-        await result.IsSuccess();
+        await Succeeded(result);
 
         var identity = (await result.Value()) as Identity;
         await Assert.That(identity!.Name).IsEqualTo("a");
@@ -272,7 +296,7 @@ public class IdentityHandlerTests
         var handler = new Get(Ctx) { Name = (global::app.type.item.text.@this)"alice" };
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
-        await result.IsSuccess();
+        await Succeeded(result);
 
         var identity = (await result.Value()) as Identity;
         await Assert.That(identity!.Name).IsEqualTo("alice");
@@ -288,7 +312,7 @@ public class IdentityHandlerTests
         var handler = new Get(Ctx) { Name = null };
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
-        await result.IsSuccess();
+        await Succeeded(result);
 
         var identity = (await result.Value()) as Identity;
         await Assert.That(identity!.Name).IsEqualTo("mydefault");
@@ -301,7 +325,7 @@ public class IdentityHandlerTests
         var handler = new Get(Ctx) { Name = null };
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
-        await result.IsSuccess();
+        await Succeeded(result);
 
         var identity = (await result.Value()) as Identity;
         await Assert.That(identity!.Name).IsEqualTo("default");
@@ -351,7 +375,7 @@ public class IdentityHandlerTests
         var handler = new list(Ctx);
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
-        await result.IsSuccess();
+        await Succeeded(result);
 
         // the two in use, the first of them the default
         var list = result.GetValue<List<Identity>>();
@@ -374,7 +398,7 @@ public class IdentityHandlerTests
         var handler = new list(Ctx);
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
-        await result.IsSuccess();
+        await Succeeded(result);
 
         // only the default, which is never archived but by force
         var list = result.GetValue<List<Identity>>();
@@ -394,7 +418,7 @@ public class IdentityHandlerTests
         var handler = new Archive(Ctx) { Name = (global::app.type.item.text.@this)"toarchive" };
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
-        await result.IsSuccess();
+        await Succeeded(result);
 
         await Assert.That(await IsArchived("toarchive")).IsTrue();
     }
@@ -410,7 +434,7 @@ public class IdentityHandlerTests
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("CannotArchiveDefault");
+        await Refused(result, "CannotArchiveDefault");
     }
 
     [Test]
@@ -420,7 +444,7 @@ public class IdentityHandlerTests
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("NotFound");
+        await Refused(result, "NotFound");
     }
 
     [Test]
@@ -438,7 +462,7 @@ public class IdentityHandlerTests
         var h2 = new Archive(Ctx) { Name = (global::app.type.item.text.@this)"twice" };
         await h2.Attach(null, Ctx);
         var result = await h2.Start();
-        await result.IsSuccess();
+        await Succeeded(result);
     }
 
     // --- setDefault ---
@@ -456,7 +480,7 @@ public class IdentityHandlerTests
         var handler = new SetDefault(Ctx) { Name = (global::app.type.item.text.@this)"new" };
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
-        await result.IsSuccess();
+        await Succeeded(result);
 
         await Assert.That(await FirstName()).IsEqualTo("new");
         await Assert.That(await IsArchived("old")).IsFalse();
@@ -470,7 +494,7 @@ public class IdentityHandlerTests
         await h1.Attach(null, Ctx);
         var r1 = await h1.Start();
         await r1.IsFailure();
-        await Assert.That(r1.Error!.Key).IsEqualTo("NotFound");
+        await Refused(r1, "NotFound");
 
         // Archived
         await Main();
@@ -485,7 +509,7 @@ public class IdentityHandlerTests
         await h2.Attach(null, Ctx);
         var r2 = await h2.Start();
         await r2.IsFailure();
-        await Assert.That(r2.Error!.Key).IsEqualTo("ArchivedIdentity");
+        await Refused(r2, "ArchivedIdentity");
     }
 
     [Test]
@@ -498,7 +522,7 @@ public class IdentityHandlerTests
         var handler = new SetDefault(Ctx) { Name = (global::app.type.item.text.@this)"already" };
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
-        await result.IsSuccess();
+        await Succeeded(result);
 
         await Assert.That(await FirstName()).IsEqualTo("already");
     }
@@ -519,12 +543,12 @@ public class IdentityHandlerTests
         var handler = new Unarchive(Ctx) { Name = (global::app.type.item.text.@this)"restore" };
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
-        await result.IsSuccess();
+        await Succeeded(result);
 
         var __ia6 = new Get(Ctx) { Name = (global::app.type.item.text.@this)"restore" };
         await __ia6.Attach(null, Ctx);
         var loadResult = await __ia6.Start();
-        await loadResult.IsSuccess();
+        await Succeeded(loadResult);
         await Assert.That(await IsArchived("restore")).IsFalse();
     }
 
@@ -535,7 +559,7 @@ public class IdentityHandlerTests
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("NotFound");
+        await Refused(result, "NotFound");
     }
 
     [Test]
@@ -548,7 +572,7 @@ public class IdentityHandlerTests
         var handler = new Unarchive(Ctx) { Name = (global::app.type.item.text.@this)"active" };
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
-        await result.IsSuccess();
+        await Succeeded(result);
 
         var identity = (await result.Value()) as Identity;
         await Assert.That(identity!.Name).IsEqualTo("active");
@@ -567,7 +591,7 @@ public class IdentityHandlerTests
         var handler = new Rename(Ctx) { Name = (global::app.type.item.text.@this)"oldname", NewName = (global::app.type.item.text.@this)"newname" };
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
-        await result.IsSuccess();
+        await Succeeded(result);
 
         var renamed = (await result.Value()) as Identity;
         await Assert.That(renamed!.Name).IsEqualTo("newname");
@@ -585,16 +609,16 @@ public class IdentityHandlerTests
     {
         var h1 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"a", Default = (global::app.type.item.@bool.@this)false };
         await h1.Attach(null, Ctx);
-        await h1.Start();
+        await Succeeded(await h1.Start());
         var h2 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"b", Default = (global::app.type.item.@bool.@this)false };
         await h2.Attach(null, Ctx);
-        await h2.Start();
+        await Succeeded(await h2.Start());
 
         var handler = new Rename(Ctx) { Name = (global::app.type.item.text.@this)"a", NewName = (global::app.type.item.text.@this)"b" };
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("DuplicateName");
+        await Refused(result, "DuplicateName");
     }
 
     [Test]
@@ -604,7 +628,7 @@ public class IdentityHandlerTests
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("NotFound");
+        await Refused(result, "NotFound");
     }
 
     [Test]
@@ -634,7 +658,7 @@ public class IdentityHandlerTests
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("ValidationError");
+        await Refused(result, "ValidationError");
     }
 
     // The private key the app keeps for the identity named — the identity's own, in the identity row; empty when the app
@@ -680,7 +704,7 @@ public class IdentityHandlerTests
         await handler.Attach(null, Ctx);
         var result = await handler.Start();
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("ExportWaitsForCriticalActions");
+        await Refused(result, "ExportWaitsForCriticalActions");
         await Assert.That(await StoredKey("default")).IsEqualTo("");
     }
 }

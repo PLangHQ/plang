@@ -77,22 +77,24 @@ public partial class @this
     /// <summary>
     /// The signature this Data arrived in — who signed it, read as <c>%x!signature.identity%</c>. Null for a
     /// Data born here. Never written by <see cref="Output"/>: a forwarded Data does not carry its old signer,
-    /// and a re-sign does not hash it. A read hands it on unverified (the Data born in the read takes it); whoever
-    /// trusts the signer verifies it first.
+    /// and a re-sign does not hash it. The read that brought it checked it before it answered; a change to the Data
+    /// drops it.
     /// </summary>
     [JsonIgnore]
     [LlmIgnore]
     public global::app.type.item.signature.@this? Signature { get => _signature; internal set => _signature = value; }
     private global::app.type.item.signature.@this? _signature;
 
-    /// <summary>This binding takes what its content's read came with, as its value is taken: the read's result (a read
-    /// that succeeds clears the last read's failure), the layer it was verified in, its properties and what a program
-    /// added to it. Asked only by content opening (the read and its layer arrive together).</summary>
+    /// <summary>This binding takes what a read of its value came with: the read's result (a read that succeeds clears the
+    /// last read's failure), the layer it was verified in, its properties, what a program added to it, and the value it
+    /// narrowed to, by the rule its own open keeps one (<see cref="Value()"/>). Asked by content opening (the read and its
+    /// layer arrive together) and by a variable's use, which reads its binding through a Data of its own.</summary>
     internal void Carry(@this read)
     {
         Error = read.Error;
         if (read.Signature is { } signature) _signature = signature;
         if (read.Carried is { } carried) Attachment = carried;
+        Keep(read._item);
     }
 
     /// <summary>Where this Data sits under its parents (<c>config.items[0]</c>) — its navigation's own bookkeeping,
@@ -142,13 +144,11 @@ public partial class @this
     /// the one place a value door is opened, since a template renders by opening the values it names. A name it
     /// can't read fails the render, and that failure is the answer.</item>
     /// <item>A signed Data answers itself: it holds what was signed, as its view took it, and reading it again would make
-    /// it something the signature doesn't cover. One whose signature arrived is checked first, loading nothing: refused,
-    /// it answers its failure and holds nothing.</item>
+    /// it something the signature doesn't cover.</item>
     /// <item>A failure, and any other Data, answers itself.</item>
     /// </list></summary>
     public virtual async System.Threading.Tasks.ValueTask<@this> Settle()
     {
-        await Check();
         if (!HasVariable || Error != null || Signature != null) return this;
         @this answer;
         if (!IsVariable) answer = await Rendered();
@@ -156,16 +156,6 @@ public partial class @this
         else answer = await Missed();
         answer.Take(this);
         return answer;
-    }
-
-    // A signature this Data holds is checked before its value is taken out, opened or handed on: one that arrived is
-    // checked on the Data as it arrived, once, and its time at every ask. Refused, what arrived goes onto the error as its
-    // evidence, and this Data holds nothing from then on. Nothing is loaded: the check reads only what the hash covers.
-    private async ValueTask Check()
-    {
-        if (Signature is not { } signature || await signature.Check(this) is not { } refused) return;
-        Fail(refused);
-        _item = Empty;
     }
 
     // This value rendered: what its door answers, held under this name. A render that fails answers null, failed with
@@ -375,22 +365,26 @@ public partial class @this
     /// keeps nothing: the value stays what it was, and the failure stays on <see cref="Error"/>.
     /// A Data that has failed gives nothing: its empty value (its app's null), nothing loaded —
     /// what it holds is never used, and is never handed to a caller that does not ask
-    /// <see cref="Success"/>. One holding a signature that arrived is checked here, at its first
-    /// open: one that doesn't hold fails, its error carrying what arrived.
+    /// <see cref="Success"/>.
     /// <para><b>Await once</b> per call site — no store-and-await-twice.</para>
     /// </summary>
     public virtual async ValueTask<global::app.type.item.@this> Value()
     {
-        await Check();
         if (!Success) return Empty;
         // No catch here — a load/parse/render failure propagates LOUD (stack
         // intact, exception never lost). The seams that own a consumed error
         // channel catch narrowly: the typed ask (slot error surfaced by the
         // pre-Run guard) and navigation (MaterializeFailed to the developer).
         var answer = await _item.Value(this);
-        if (Success && !ReferenceEquals(answer, _item) && _item.Cacheable)
-            _item = answer;
+        Keep(answer);
         return answer;
+    }
+
+    // What a read answered, kept as this binding's value when the read succeeded and the item allows (a parse kept, a
+    // render never) — one rule, whether the read was this binding's own or a use's over it
+    private void Keep(global::app.type.item.@this? answer)
+    {
+        if (Success && answer != null && !ReferenceEquals(answer, _item) && _item.Cacheable) _item = answer;
     }
 
     /// <summary>
@@ -411,10 +405,12 @@ public partial class @this
 
     /// <summary>
     /// Replaces the value — the write side of the door. The new value lifts to
-    /// its typed instance at this seam.
+    /// its typed instance at this seam. A signature it held covers the value it no longer holds, so it goes, and the
+    /// Data names no signer for what it never signed.
     /// </summary>
     public virtual void SetValue(object? value)
     {
+        Changed();
         _item = global::app.type.item.@this.Create(_context.Json.Parse(value), _context);
         Updated = System.DateTime.UtcNow;
         IsInitialized = true;
@@ -588,9 +584,7 @@ public partial class @this
             return T.Create(name, null, this);
         // a Data that holds plang's null (set, holding nothing) is no T: nothing is made from it, nothing declined —
         // whoever needs a value says so (Use: ValueRequired). An unset one, or one that reads to null, is asked as before.
-        // Read before the open, which rebinds this Data to what it opened to. A Peek answering null for a Data not yet
-        // opened (one that fails closed until its check) makes it true spuriously, which is harmless: the open still runs,
-        // and nothing is answered unless what it opened to is null too
+        // Read before the open, which rebinds this Data to what it opened to
         var held = IsInitialized && Peek().IsNull;
         var value = await Value();
         // a read that failed has said why — nothing is made from it
@@ -719,9 +713,9 @@ public partial class @this
 
     private protected virtual @this Copy(string name, actor.context.@this? context)
     {
-        // a signed value is its holder's alone: the copy holds its own (the same bytes, so the signature still holds), so
-        // a change through one holder never reaches the value another holder's signature covers
-        var copy = new @this(name, _signature is null ? _item : _item.Copy(), context: context) { Attachment = Carried?.Copy() };
+        // the copy holds the same value: a value never changes, so a change through one holder makes a new value there and
+        // never reaches the value another holder's signature covers
+        var copy = new @this(name, _item, context: context) { Attachment = Carried?.Copy() };
         copy.Take(this);
         return copy;
     }

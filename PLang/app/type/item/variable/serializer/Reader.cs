@@ -14,8 +14,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
     /// <summary>A name is read where it stands — never captured as content to parse later.</summary>
     public bool IsEager => true;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind,
-        global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
-        => global::app.type.item.variable.@this.Resolve(reader.String(), ctx.Context, ctx.Variable);
+        => global::app.type.item.variable.@this.Resolve(reader.String(), reader.Context, reader.Source?.Variable);
 }

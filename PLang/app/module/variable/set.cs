@@ -32,18 +32,12 @@ public partial class Set : IContext, IScope, IKeep
         if (await Value.Value() is { IsNull: false }) await name.Set(Binding(name, Value), Context);
     }
 
-    // What the variable binds: a root is bound to a copy of the value under its own name (the value is named for this
-    // action's parameter, or for what a reference named, never what the variable is called); a write deeper in hands
-    // the value to its container, which holds it under its own key. A value another variable holds (the step named it,
-    // %x%, %x.a%) is bound as its own copy (item.Copy: a container copies what it holds, a text or a number is itself),
-    // carrying what that Data carries: a write through either never reaches the other.
+    // What the variable binds: a Data of its own over the value, carrying what the given Data carries — a root's under
+    // the root's name, a write deeper in under the value's own (the container holds it under its key). Never the given
+    // Data itself, which may be another variable's binding (%x%, %x.a%); the value is shared, since a value never
+    // changes: a write through either makes a new value there and never reaches the other.
     private data.@this Binding(global::app.type.item.variable.@this name, data.@this value)
-    {
-        if (!Value.IsVariable) return name.Code.Count == 1 ? value.Copy(name.Code.Root.Name) : value;
-        var copy = value.Copy(name.Code.Count == 1 ? name.Code.Root.Name : value.Name);
-        if (copy.Peek() is { } held && held.Copy() is var own && !ReferenceEquals(own, held)) copy.SetValueDirect(own);
-        return copy;
-    }
+        => value.Copy(name.Code.Count == 1 ? name.Code.Root.Name : value.Name);
 
     /// <summary>Build-time judgement of my own properties, read as authored — Peek, never the
     /// value door: a %var% is unknown at build and defers to Run.</summary>

@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace PLang.Tests.App.Serialization;
 
 // plang-types — Stage 2 (path as first mover)
-// app/type/path/serializer/Default.cs ships the new dispatch entry for path.
+// A path writes its own wire form.
 // The wire shape (portable Relative / Raw / Absolute fallback) is preserved
 // exactly — byte-for-byte parity against the legacy JsonConverter.
 //

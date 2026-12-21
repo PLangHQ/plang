@@ -33,8 +33,12 @@ public class source : @this
     /// <inheritdoc/>
     public override IReadOnlyList<global::app.type.item.variable.@this> Variable => _variable;
 
-    // Where the raw came from — the file it was read off; null for raw with no location. Its read hands it down.
+    // Where the raw came from — the file it was read off; null for raw with no location.
     private readonly global::app.type.item.path.@this? _origin;
+
+    /// <summary>Where its bytes came from — the file they were read off; null for bytes with no location. Asked by a
+    /// read of it (a refusal names the file, a goal is born holding its <c>.pr</c>).</summary>
+    internal global::app.type.item.path.@this? Origin => _origin;
 
     // A full-match %ref% (`%!data%`, `%messages%`) is a REFERENCE, not content — decided ONCE
     // at birth: the raw form and the authored-template flag are immutable, so reading it back is
@@ -46,8 +50,7 @@ public class source : @this
         => IsVariable ? await _variable[0].Start(ctx) : null;
 
     /// <summary>Whether its bytes are the build's own — a goal's <c>.pr</c>, or the build reading its own
-    /// answer: only those reads grant it (<see cref="global::app.type.reader.ReadContext.IsBuilt"/>). A birth
-    /// fact; a re-declared source keeps it.</summary>
+    /// answer: only those reads grant it. A birth fact; a re-declared source keeps it.</summary>
     internal bool IsBuilt { get; }
 
     /// <summary>Born from a declared type entity + a raw form — the source-maker the entity's
@@ -299,9 +302,8 @@ public class source : @this
     internal virtual global::app.type.item.@this Read(actor.context.@this context)
     {
         var kind = Type.kind.IsEmpty ? null : Type.kind.Name;
-        var ctx = new global::app.type.reader.ReadContext(context, Type.Template, Variable: _variable, Origin: _origin, IsBuilt: IsBuilt);
-        var reader = new global::app.type.format.value.Reader(_value);
-        return ctx.View.Reader(Type, kind, context).Read(ref reader, kind, ctx);
+        var reader = new global::app.type.format.value.Reader(_value, global::app.View.Out, context, this);
+        return reader.View.Reader(Type, kind, context).Read(ref reader, kind);
     }
 
     /// <summary>What the raw needs loaded before it is read, in the view it was written for; a plain source's content
