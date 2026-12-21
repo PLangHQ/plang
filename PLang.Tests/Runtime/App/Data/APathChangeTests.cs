@@ -241,6 +241,22 @@ public class APathChangeTests : System.IAsyncDisposable
         await Assert.That((await User.Variable.Get("x")).Signature).IsNull();
     }
 
+    // a binding's property is written where it stands, on the binding the signature is on: the signature goes with it
+    [Test]
+    public async Task APropertyWrittenOnASignedBinding_DropsItsSignature()
+    {
+        await (await Run("variable.set(Name=%x%, Value={\"items\": []})")).IsSuccess();
+        var signed = await (await User.Action("signing.sign(Data=%x%)")).Start(User);
+        await signed.IsSuccess();
+        await User.Variable.Set("x", signed);
+        await Assert.That((await User.Variable.Get("x")).Signature).IsNotNull();
+
+        await (await Run("variable.set(Name=%x!lang%, Value=\"is\")")).IsSuccess();
+
+        await Assert.That((await User.Variable.Get("x")).Signature).IsNull();
+        await Assert.That((await (await Path("%x!lang%")).Value())?.ToString()).IsEqualTo("is");
+    }
+
     [Test]
     [Arguments("%l%")]
     [Arguments("%trace.subGoals%")]
