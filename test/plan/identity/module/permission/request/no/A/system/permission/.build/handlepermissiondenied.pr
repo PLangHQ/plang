@@ -1,0 +1,65 @@
+{
+  "name": "HandlePermissionDenied",
+  "comment": "A's own answer to a refusal of a place in its folder: it refuses, without asking anyone.",
+  "step": [
+    {
+      "index": 0,
+      "text": "throw error key 'PermissionDenied', status 403, \"%verb% %path% was refused\"",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "error",
+          "name": "throw",
+          "property": [
+            {
+              "name": "Key",
+              "type": {
+                "name": "text"
+              },
+              "value": "PermissionDenied"
+            },
+            {
+              "name": "Status",
+              "type": {
+                "name": "status"
+              },
+              "value": {"code":403,"text":"Forbidden"}
+            },
+            {
+              "name": "Message",
+              "type": {
+                "name": "text",
+                "template": "plang"
+              },
+              "value": "%verb% %path% was refused",
+              "variable": [
+                {
+                  "text": "%verb%",
+                  "code": [
+                    {
+                      "variable": "verb"
+                    }
+                  ]
+                },
+                {
+                  "text": "%path%",
+                  "code": [
+                    {
+                      "variable": "path"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "HandlePermissionDenied.goal",
+  "hash": "202399ae21562a1b61919319a9b5eecfaa8fee4336f78d5e4f9ed4a3d447e354"
+}

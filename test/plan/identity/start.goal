@@ -84,11 +84,12 @@ Stage6
 Stage4
 / a step writes and reads its own folder, as the System and as the User, and nothing asks — plang test
 - call /plan/identity/app/type/path/OwnFolderNeedsNoAccess
-/ a step reading its own .data/system.sqlite by a file verb, as the System or the User, gets noaccess; the app's
-/ stores still open their files there — C# test (after stage 4 without 71, the read is a yes)
-/ a read outside the app's folder, with no access held and no noaccess event, fails with noaccess and asks nobody
-- call /plan/identity/app/type/path/OutsideThrowsNoAccess
-/ `check permission to /x for write` answers noaccess, and ok once a permission is given — plang test
+/ a step reading its own .data/system.sqlite by a file verb, as the System or the User, gets PermissionDenied; the
+/ app's stores still open their files there — C# test (after stage 4 without 71, the read is a yes)
+/ a read outside the app's folder, with no permission held and no PermissionDenied event, fails with
+/ PermissionDenied and asks nobody
+- call /plan/identity/app/type/path/OutsidePermissionDenied
+/ `check permission to /x for write` answers PermissionDenied, and ok once a permission is given — plang test
 - call /plan/identity/module/permission/CheckPermission
 / a permission signed by the app the path is in, for this app, covers the read until it expires — C# test
 / a permission on /data/** covers /data/x; a permission on /data/x covers only it — C# test
@@ -100,18 +101,19 @@ Stage4
 / an expired permission is refused — C# test
 
 Stage5
-/ B (a sub app) reads a file in A's folder: noaccess goes up to A, A's HandleNoAccess gives access, and the read runs
-/ again by itself; B's step names no retry — C# test with a handler that answers yes
+/ the gate's refusal reads its path and verb in a recovery (%!error.path%, %!error.verb%) — C# test
+/ `request permission for %!error%` takes the error whole: the gate's refusal asks the app its path is in; a refusal
+/ that names no path (a consent said no to), and an error of another kind with the same key, stand — C# test
 / B reads /etc/passwd: the request passes A (not its holder) and reaches the root, whose handler decides — C# test
-/ an error with another key passes the runtime's noaccess event untouched, and the app's own error events see it
-/ — C# test
-/ HandleNoAccess missing: the read fails with noaccess, the 404 in its list — C# test
-/ an app's own system/event/NoAccess.goal replaces the runtime's; its own system/access/HandleNoAccess.goal answers
-/ for its folder — C# test
-/ HandleNoAccess answered "a" keeps the access past the session (a new run reads it from the app's settings); "y"
-/ keeps it for the session only; an answer in words gives it for the days the LLM reads — plang test with the ask
-/ answered
-- call /plan/identity/HandleNoAccessKeepsWhatItWasTold
+/ HandlePermissionDenied missing: the read fails with PermissionDenied, the 404 in its list — C# test
+/ B (a sub app A made) reads a file in A's folder: the os event requests permission, A's own
+/ system/permission/HandlePermissionDenied.goal gives for this run, and the read runs again by itself; B's step names
+/ no retry. "y" counts this run and not after a new app: B run again is asked again
+- call /plan/identity/module/permission/request/Yes
+/ the same, A's handler giving with no end: "a" survives a new app, so B run again reads it asking nobody
+- call /plan/identity/module/permission/request/Always
+/ the same, A's handler refusing: the refusal it throws is B's read's error, and nothing is retried
+- call /plan/identity/module/permission/request/No
 
 Stage10
 / a value is a value: a variable set from another holds its own copy, so a write through one never changes the other;

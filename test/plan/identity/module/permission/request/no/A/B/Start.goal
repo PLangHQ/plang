@@ -1,0 +1,4 @@
+/ B reads A's file, outside its own folder: the gate refuses, the os event asks A, A refuses, and the refusal is B's error.
+Start
+- read file '/plan/identity/module/permission/request/no/A/secret.txt', write to %content%
+- return %content%

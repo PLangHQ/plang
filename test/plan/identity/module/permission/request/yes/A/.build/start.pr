@@ -1,47 +1,30 @@
 {
   "name": "Start",
-  "comment": "A read outside the app's folder, with no access held, fails with PermissionDenied naming the path and the verb, and\nasks nobody.",
+  "comment": "The holder: B, a sub app in its folder, reads A's file and A gives for that run; B run again, a new app, is asked\nagain, and A's second answer is a refusal.",
   "step": [
     {
       "index": 0,
-      "text": "set %refused% = false",
+      "text": "delete file '/workspace/answered.txt'",
       "line": {
         "number": 4,
         "indent": 0
       },
       "code": [
         {
-          "module": "variable",
-          "name": "set",
+          "module": "file",
+          "name": "delete",
           "property": [
             {
-              "name": "Name",
+              "name": "Path",
               "type": {
-                "name": "variable"
+                "name": "path"
               },
-              "value": "%refused%",
-              "variable": [
-                {
-                  "text": "%refused%",
-                  "code": [
-                    {
-                      "variable": "refused"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
+              "value": "/workspace/answered.txt"
             }
           ],
           "default": [
             {
-              "name": "default",
+              "name": "recursive",
               "type": {
                 "name": "bool"
               },
@@ -53,59 +36,29 @@
     },
     {
       "index": 1,
-      "text": "read file '//etc/hostname', write to %content%, on error call Refused",
+      "text": "run app '/plan/identity/module/permission/request/yes/A/B', goal=Start, write to %content%",
       "line": {
         "number": 5,
         "indent": 0
       },
       "code": [
         {
-          "module": "file",
-          "name": "read",
+          "module": "app",
+          "name": "start",
           "property": [
             {
               "name": "Path",
               "type": {
                 "name": "path"
               },
-              "value": "//etc/hostname"
-            }
-          ]
-        },
-        {
-          "module": "on",
-          "name": "error",
-          "property": [
+              "value": "/plan/identity/module/permission/request/yes/A/B"
+            },
             {
-              "name": "Recovery",
+              "name": "Goal",
               "type": {
-                "name": "list",
-                "kind": "action"
+                "name": "text"
               },
-              "value": [
-                {
-                  "module": "goal",
-                  "name": "call",
-                  "property": [
-                    {
-                      "name": "Name",
-                      "type": {
-                        "name": "goal"
-                      },
-                      "value": "Refused"
-                    }
-                  ]
-                }
-              ]
-            }
-          ],
-          "default": [
-            {
-              "name": "ignore",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
+              "value": "Start"
             }
           ]
         },
@@ -159,13 +112,239 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 1 uses app.start, which the decider was not sure of (0.95)"
+        }
       ]
     },
     {
       "index": 2,
-      "text": "assert %refused% is true, \"a read outside the app's folder with no access is refused\"",
+      "text": "assert %content% equals \"what A holds\", \"B read A's file once A gave for this run\"",
       "line": {
         "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "what A holds"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%content%",
+              "variable": [
+                {
+                  "text": "%content%",
+                  "code": [
+                    {
+                      "variable": "content"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Message",
+              "type": {
+                "name": "text"
+              },
+              "value": "B read A's file once A gave for this run"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "set %refused% = false",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%refused%",
+              "variable": [
+                {
+                  "text": "%refused%",
+                  "code": [
+                    {
+                      "variable": "refused"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "run app '/plan/identity/module/permission/request/yes/A/B', goal=Start, write to %again%, on error call Refused",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/identity/module/permission/request/yes/A/B"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "goal",
+                  "name": "call",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "goal"
+                      },
+                      "value": "Refused"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%again%",
+              "variable": [
+                {
+                  "text": "%again%",
+                  "code": [
+                    {
+                      "variable": "again"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 4 uses app.start, which the decider was not sure of (0.97)"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "assert %refused% is true, \"a permission given for one run does not count after a new app\"",
+      "line": {
+        "number": 9,
         "indent": 0
       },
       "code": [
@@ -196,7 +375,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "a read outside the app's folder with no access is refused"
+              "value": "a permission given for one run does not count after a new app"
             }
           ]
         }
@@ -209,43 +388,43 @@
       "step": [
         {
           "index": 0,
-          "text": "assert %!error.Key% equals \"PermissionDenied\"",
+          "text": "assert %!error.Message% contains \"was asked again\"",
           "line": {
-            "number": 9,
+            "number": 12,
             "indent": 0
           },
           "code": [
             {
               "module": "assert",
-              "name": "equals",
+              "name": "contains",
               "property": [
                 {
-                  "name": "Expected",
-                  "type": {
-                    "name": "text"
-                  },
-                  "value": "PermissionDenied"
-                },
-                {
-                  "name": "Actual",
+                  "name": "Container",
                   "type": {
                     "name": "item",
                     "template": "plang"
                   },
-                  "value": "%!error.Key%",
+                  "value": "%!error.Message%",
                   "variable": [
                     {
-                      "text": "%!error.Key%",
+                      "text": "%!error.Message%",
                       "code": [
                         {
                           "variable": "!error"
                         },
                         {
-                          "property": "Key"
+                          "property": "Message"
                         }
                       ]
                     }
                   ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "was asked again"
                 }
               ]
             }
@@ -253,53 +432,9 @@
         },
         {
           "index": 1,
-          "text": "assert %!error.verb% equals \"read\"",
-          "line": {
-            "number": 10,
-            "indent": 0
-          },
-          "code": [
-            {
-              "module": "assert",
-              "name": "equals",
-              "property": [
-                {
-                  "name": "Expected",
-                  "type": {
-                    "name": "text"
-                  },
-                  "value": "read"
-                },
-                {
-                  "name": "Actual",
-                  "type": {
-                    "name": "item",
-                    "template": "plang"
-                  },
-                  "value": "%!error.verb%",
-                  "variable": [
-                    {
-                      "text": "%!error.verb%",
-                      "code": [
-                        {
-                          "variable": "!error"
-                        },
-                        {
-                          "property": "verb"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "index": 2,
           "text": "set %refused% = true",
           "line": {
-            "number": 11,
+            "number": 13,
             "indent": 0
           },
           "code": [
@@ -346,10 +481,10 @@
         }
       ],
       "visibility": "Private",
-      "hash": "808abd5f9113c4649c01c9b23620002bff01bfde73761c1599e2f87cf646d33c"
+      "hash": "32fc1ba680bd811574a013c0200c57d2b115efea3fbbf164070ada4450e8b59a"
     }
   ],
   "visibility": "Public",
-  "file": "OutsideThrowsNoAccess.test.goal",
-  "hash": "f68b0ea66974c15383da22a8ef1851f99371109de81fae1d4ee6354f2f3c4351"
+  "file": "Start.goal",
+  "hash": "d070985f5862837f8204a44c82cd86201338859e2ece0e54fa1ff200ffe7fc4d"
 }

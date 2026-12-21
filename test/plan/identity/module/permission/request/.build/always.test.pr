@@ -1,0 +1,32 @@
+{
+  "name": "Start",
+  "comment": "a: a sub app refused a file of the app that made it gets it when that app's own HandlePermissionDenied gives with no\nend; the same sub app run again, a new app, reads it without asking (A's checks are in A's Start).",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/identity/module/permission/request/always/A', goal=Start",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/identity/module/permission/request/always/A"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Always.test.goal",
+  "hash": "fc19b1d14dc6116211e441ce0d3010b966f86d4e2465910f8eb699a803acff26"
+}
