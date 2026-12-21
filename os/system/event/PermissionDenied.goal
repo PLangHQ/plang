@@ -1,0 +1,5 @@
+/ When an action fails because this app was refused, permission is requested for the refusal, handed whole: a refused
+/ path asks the app the path is in, and the action runs again. An error with any other key passes by untouched; a
+/ refusal the holder refuses, or one that names no path, stays the action's error.
+PermissionDenied
+- on error key 'PermissionDenied' in any action, request permission for %!error%, then retry
