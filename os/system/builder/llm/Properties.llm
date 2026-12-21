@@ -21,7 +21,9 @@ brackets, and a step's actions are separated by ; — for a goal of two steps:
 
 An action is  module.name(Name=value, Name=value)  with only the properties the step gives a value. A step's `=> formal:` line is your starting point: it names the certain
 actions and only their required properties. Write each name standing alone as Name=value, and add every other property the
-step gives a value (a condition's Left, an optional setting the step names).
+step gives a value (a condition's Left, an optional setting the step names). A step's words can give an optional property its value
+without naming it (`… , in verbose mode` sets an optional flag whose notes say so): read each listed action's properties, their
+types and its notes, and give every one the step's words set. A property no word of the step sets stays out.
 
 A value is written as the step writes it:
   "text"        a quoted text; %variables% inside it stay as written

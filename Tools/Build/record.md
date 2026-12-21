@@ -1,0 +1,47 @@
+# Build record
+
+Is what the builder builds what the step says? One row per build checked, appended and never edited. Every build the
+builder bot makes is checked against its goal, its `.pr` read step by step — no special runs, only the builds already made.
+
+| Column | Meaning |
+|---|---|
+| date | the day of the build |
+| branch | the branch the tree was on |
+| commit | the commit the tree stood on (`+` means uncommitted edits to `os/system/`, named in `what`) |
+| goal | the goal built, with a short name for a probe goal |
+| steps | the steps judged (a build may judge only the steps it was made to measure; `what` says which) |
+| wrong | steps whose `.pr` does not do what the step says: an action missing, extra or wrong; a property missing, extra or with the wrong value |
+| caught | the wrong ones the build itself refused and rebuilt |
+| silent | the wrong ones that built cleanly and are still wrong (`wrong − caught`) |
+| what | per silent step, what is wrong, briefly (`[4] Signature left out`) |
+
+A step I am unsure of is marked `?` with a word on why, never a guess, and is not counted in `wrong`. A measure's 5 builds
+of one goal are 5 rows.
+
+| date | branch | commit | goal | steps | wrong | caught | silent | what |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-21 | identity | 97eb67a9f+ | m2 (2 steps: ignore-nonce read, plain read) | 2 | 0 | 0 | 0 | measure 3 run 1; ? [0],[1] `variable.set` carries `Type={file, plang}` the step did not say (the build's result typing) |
+| 2026-12-21 | identity | 97eb67a9f+ | m2 | 2 | 0 | 0 | 0 | measure 3 run 2; same ? |
+| 2026-12-21 | identity | 97eb67a9f+ | m2 | 2 | 0 | 0 | 0 | measure 3 run 3; same ? |
+| 2026-12-21 | identity | 97eb67a9f+ | m2 | 2 | 0 | 0 | 0 | measure 3 run 4; same ? |
+| 2026-12-21 | identity | 97eb67a9f+ | m2 | 2 | 0 | 0 | 0 | measure 3 run 5; same ? |
+| 2026-12-21 | identity | 97eb67a9f+ | m4 (4 steps: save, 2 ignore-nonce reads, plain read) | 4 | 2 | 0 | 2 | measure 3 run 1; [1] and [2] Signature left out; same ? Type on the reads |
+| 2026-12-21 | identity | 97eb67a9f+ | m4 | 4 | 2 | 0 | 2 | measure 3 run 2; [1],[2] Signature left out |
+| 2026-12-21 | identity | 97eb67a9f+ | m4 | 4 | 2 | 0 | 2 | measure 3 run 3; [1],[2] Signature left out |
+| 2026-12-21 | identity | 97eb67a9f+ | m4 | 4 | 2 | 0 | 2 | measure 3 run 4; [1],[2] Signature left out |
+| 2026-12-21 | identity | 97eb67a9f+ | m4 | 4 | 2 | 0 | 2 | measure 3 run 5; [1],[2] Signature left out |
+| 2026-12-21 | identity | 97eb67a9f+ | m10 (the IgnoreNonce test goal, 10 steps) | 10 | 2 | 0 | 2 | measure 3 run 1; [2],[4] Signature left out; steps [0],[1],[3],[5],[6],[8],[9] read right on run 5's `.pr`, the other runs not read beyond the Signature steps |
+| 2026-12-21 | identity | 97eb67a9f+ | m10 | 10 | 2 | 0 | 2 | measure 3 run 2; [2],[4] Signature left out |
+| 2026-12-21 | identity | 97eb67a9f+ | m10 | 10 | 2 | 0 | 2 | measure 3 run 3; [2],[4] Signature left out |
+| 2026-12-21 | identity | 97eb67a9f+ | m10 | 10 | 2 | 0 | 2 | measure 3 run 4; [2],[4] Signature left out |
+| 2026-12-21 | identity | 97eb67a9f+ | m10 | 10 | 2 | 0 | 2 | measure 3 run 5; [2],[4] Signature left out |
+| 2026-12-21 | identity | 97eb67a9f+ | WeeklyReport (8-goal regression set, step [6] `if %files% is a list` only) | 1 | 1 | 0 | 1 | with the 184 rule, run 1: Operator and Right left out |
+| 2026-12-21 | identity | 97eb67a9f+ | WeeklyReport | 1 | 1 | 0 | 1 | with the 184 rule, run 2: Operator and Right left out |
+| 2026-12-21 | identity | 97eb67a9f+ | WeeklyReport | 1 | 0 | 0 | 0 | with the 184 rule, run 3: `Operator=is, Right=list` |
+| 2026-12-21 | identity | 97eb67a9f+ | WeeklyReport | 1 | 1 | 0 | 1 | with the 184 rule, run 4: `Operator=isnotempty` (wrong operator, Right left out) |
+| 2026-12-21 | identity | 97eb67a9f+ | WeeklyReport | 1 | 1 | 0 | 1 | with the 184 rule, run 5: Operator and Right left out |
+| 2026-12-21 | identity | 97eb67a9f | WeeklyReport | 1 | 1 | 0 | 1 | without the 184 rule, run 1: Operator and Right left out |
+| 2026-12-21 | identity | 97eb67a9f | WeeklyReport | 1 | 1 | 0 | 1 | without the rule, run 2: Operator and Right left out |
+| 2026-12-21 | identity | 97eb67a9f | WeeklyReport | 1 | 0 | 0 | 0 | without the rule, run 3: right |
+| 2026-12-21 | identity | 97eb67a9f | WeeklyReport | 1 | 0 | 0 | 0 | without the rule, run 4: right |
+| 2026-12-21 | identity | 97eb67a9f | WeeklyReport | 1 | 0 | 0 | 0 | without the rule, run 5: right |
