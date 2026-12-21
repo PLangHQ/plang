@@ -66,3 +66,23 @@ of one goal are 5 rows.
 | 2026-12-21 | identity | b1350e288+ | WeeklyReport, arm B | 1 | 0 | 0 | 0 | 4B run 5; right |
 | 2026-12-21 | identity | b1350e288+ | WeeklyReport, arm B | 1 | 0 | 0 | 0 | 4B run 2: build wrote no `.pr` (refused; cause not read). Not counted |
 | 2026-12-21 | identity | b1350e288+ | WeeklyReport (whole goal), arm B, 3 more builds | 1 | 1 | 1 | 0 | each of 3 builds: the writer's first answer for [3] `if %errors% is empty` held a `{ }` body, the build refused it and retried ("Properties rejected"); final [6] right. Arm A baseline: 0 refusals in the one whole-goal build |
+| 2026-12-21 | identity | 8ab767e52+ | m2, arm A (starting line with optionals) | 2 | 0 | 0 | 0 | 4A run 1; Signature right |
+| 2026-12-21 | identity | 8ab767e52+ | m2, arm A (starting line with optionals) | 2 | 0 | 0 | 0 | 4A run 2; Signature right |
+| 2026-12-21 | identity | 8ab767e52+ | m2, arm A (starting line with optionals) | 2 | 0 | 0 | 0 | 4A run 3; Signature right |
+| 2026-12-21 | identity | 8ab767e52+ | m2, arm A (starting line with optionals) | 2 | 0 | 0 | 0 | 4A run 4; Signature right |
+| 2026-12-21 | identity | 8ab767e52+ | m2, arm A (starting line with optionals) | 2 | 0 | 0 | 0 | 4A run 5; Signature right |
+| 2026-12-21 | identity | 8ab767e52+ | m4, arm A | 4 | 2 | 0 | 2 | 4A run 1; [1],[2] Signature left out although the starting line shows `Signature?` |
+| 2026-12-21 | identity | 8ab767e52+ | m4, arm A | 4 | 2 | 0 | 2 | 4A run 2; [1],[2] Signature left out although the starting line shows `Signature?` |
+| 2026-12-21 | identity | 8ab767e52+ | m4, arm A | 4 | 2 | 0 | 2 | 4A run 3; [1],[2] Signature left out although the starting line shows `Signature?` |
+| 2026-12-21 | identity | 8ab767e52+ | m4, arm A | 4 | 2 | 0 | 2 | 4A run 4; [1],[2] Signature left out although the starting line shows `Signature?` |
+| 2026-12-21 | identity | 8ab767e52+ | m4, arm A | 4 | 2 | 0 | 2 | 4A run 5; [1],[2] Signature left out although the starting line shows `Signature?` |
+| 2026-12-21 | identity | 8ab767e52+ | m10, arm A | 10 | 2 | 0 | 2 | 4A run 1; [2],[4] Signature left out (starting line shows `Signature?`) |
+| 2026-12-21 | identity | 8ab767e52+ | m10, arm A | 10 | 2 | 0 | 2 | 4A run 2; [2],[4] Signature left out (starting line shows `Signature?`) |
+| 2026-12-21 | identity | 8ab767e52+ | m10, arm A | 10 | 2 | 0 | 2 | 4A run 3; [2],[4] Signature left out (starting line shows `Signature?`) |
+| 2026-12-21 | identity | 8ab767e52+ | m10, arm A | 10 | 2 | 0 | 2 | 4A run 4; [2],[4] Signature left out (starting line shows `Signature?`) |
+| 2026-12-21 | identity | 8ab767e52+ | m10, arm A | 10 | 2 | 0 | 2 | 4A run 5; [2],[4] Signature left out (starting line shows `Signature?`) |
+| 2026-12-21 | identity | 8ab767e52+ | WeeklyReport step [6], arm A | 1 | 0 | 0 | 0 | 4A run 1; Operator=is, Right=list |
+| 2026-12-21 | identity | 8ab767e52+ | WeeklyReport step [6], arm A | 1 | 0 | 0 | 0 | 4A run 2; Operator=is, Right=list |
+| 2026-12-21 | identity | 8ab767e52+ | WeeklyReport step [6], arm A | 1 | 0 | 0 | 0 | 4A run 3; Operator=is, Right=list |
+| 2026-12-21 | identity | 8ab767e52+ | WeeklyReport step [6], arm A | 1 | 0 | 0 | 0 | 4A run 4; Operator=is, Right=list |
+| 2026-12-21 | identity | 8ab767e52+ | WeeklyReport step [6], arm A | 1 | 1 | 0 | 1 | 4A run 5; Operator and Right left out |
