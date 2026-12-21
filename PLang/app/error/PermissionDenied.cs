@@ -5,7 +5,7 @@ namespace app.error;
 /// (<c>%!error.path%</c>, <c>%!error.verb%</c>), or the actor saying no to a consent it was asked
 /// (<c>%!error.question%</c>).
 /// </summary>
-public sealed class PermissionDenied : Error
+public class PermissionDenied : Error
 {
     /// <summary>The path the gate refused; null for a consent said no to.</summary>
     [global::app.LlmBuilder]
@@ -21,7 +21,13 @@ public sealed class PermissionDenied : Error
 
     /// <summary>The gate's refusal: this app was given no access to <paramref name="verb"/> <paramref name="path"/>.</summary>
     public PermissionDenied(global::app.type.item.path.@this path, global::app.type.item.path.verb verb)
-        : base($"Permission denied: {verb} {path.Absolute}", "PermissionDenied", 403)
+        : this(path, verb, $"Permission denied: {verb} {path.Absolute}")
+    {
+    }
+
+    /// <summary>The gate's refusal of <paramref name="verb"/> <paramref name="path"/>, saying why in <paramref name="message"/>.</summary>
+    protected PermissionDenied(global::app.type.item.path.@this path, global::app.type.item.path.verb verb, string message)
+        : base(message, "PermissionDenied", 403)
     {
         Path = path;
         Verb = verb;
@@ -36,7 +42,7 @@ public sealed class PermissionDenied : Error
 
     /// <summary>Asks <paramref name="permission"/> for what was refused: the gate's refusal asks for its path and verb;
     /// a consent said no to asks for nothing, and answers itself.</summary>
-    internal async System.Threading.Tasks.Task<global::app.data.@this> Request(
+    internal virtual async System.Threading.Tasks.Task<global::app.data.@this> Request(
         global::app.module.permission.code.IPermission permission, global::app.actor.context.@this context)
     {
         if (Path is not { } path || Verb is not { } verb) return context.Error(this);

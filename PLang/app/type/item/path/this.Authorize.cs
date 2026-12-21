@@ -34,6 +34,10 @@ public partial class @this
     {
         if (place.Standing(verb, context.Filesystem)) return context.Ok();
 
+        // An app's stores — any app's, where its identities' keys are kept — are plang's alone: refused before any trust
+        // or permission, and never asked for
+        if (place.IsStore) return context.Error(new global::app.error.StoreDenied(place, verb));
+
         // What ships with plang is trusted for what it names itself
         if (named && AskedByOs(context)) return context.Ok();
 
@@ -47,16 +51,16 @@ public partial class @this
     }
 
     /// <summary>Whether the app may <paramref name="verb"/> this place with no permission asked, whatever the actor: in its
-    /// own folder but not its stores', every verb, the os folder too when it lies inside (a dev checkout, the builder
+    /// own folder but in no app's stores, every verb, the os folder too when it lies inside (a dev checkout, the builder
     /// writing os .pr files); the os folder anywhere else, read and run. Asked of a place — a path's
     /// <see cref="Location"/>.</summary>
     internal virtual bool Standing(Verb verb, file.filesystem.@this filesystem)
-        => IsUnder(filesystem.root).Value && !IsStore(filesystem)
+        => IsUnder(filesystem.root).Value && !IsStore
            || IsUnder(filesystem.os).Value && verb is Verb.read or Verb.execute;
 
-    /// <summary>In the stores' folder, where the app's stores and its identities' keys are kept — in any case, as a
-    /// case-blind disk opens it (.DATA is .data there).</summary>
-    internal bool IsStore(file.filesystem.@this filesystem) => IsUnder(filesystem.store, StringComparison.OrdinalIgnoreCase);
+    /// <summary>In an app's stores, where its stores and its identities' keys are kept — any app's, the asker's, its
+    /// maker's, a sub app's or a sibling's. A path of a scheme that holds no app's folder (a URL) is in none.</summary>
+    internal virtual bool IsStore => false;
 
     // The running app's anchors: the only variables a goal that ships with plang may hold in what it names itself and
     // still be trusted — each a fact no caller can set (pinned). Every other variable, any other %!…% included

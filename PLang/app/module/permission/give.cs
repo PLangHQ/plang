@@ -44,6 +44,8 @@ public partial class give : IContext
                 verbs.Add(verb);
             }
             if (verbs.Count == 0) verbs.Add(Verb.read);
+            // an app's stores are given by no permission: none is born for a place there
+            if (path.IsStore) return Context.Error(new global::app.error.StoreDenied(path, verbs.First()));
             // the path as it was handed, born in the view of the app it is for (the place its gate refused), its value its
             // text: the permission rides beside it, and the two are signed as they are, never re-formed in this app's view
             var given = Context.Ok<global::app.type.item.path.@this>(path);

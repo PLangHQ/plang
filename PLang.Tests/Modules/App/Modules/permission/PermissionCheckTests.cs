@@ -436,7 +436,7 @@ public class PermissionCheckTests
     [Test]
     [Arguments("//etc/hostname", "//etc/hostname")]
     [Arguments("//usr/bin/*", "//usr/bin/dash")]
-    [Arguments("/.data/data.sqlite", "/.data/data.sqlite")]
+    [Arguments("/own/data.txt", "/own/data.txt")]
     [Arguments("/own/*", "/own/x.txt")]
     public async Task APermissionGivenKeptAndReloaded_IsTheSamePlace(string given, string covered)
     {
@@ -452,20 +452,20 @@ public class PermissionCheckTests
         await (await Checked(again, Resolved(again, covered), Verb.read)).IsSuccess();
     }
 
-    // An app moved to another folder keeps its permission on its own stores' folder: the permission's path names /.data,
+    // An app moved to another folder keeps its permission on a place in its folder: the permission's path names /own,
     // never the folder the app was in.
     [Test]
-    public async Task AMovedApp_KeepsItsPermissionOnItsOwnData()
+    public async Task AMovedApp_KeepsItsPermissionOnAPlaceInItsFolder()
     {
         var folder = System.IO.Path.Combine(_dir, "app");
         await using (var app = global::PLang.Tests.Root.App(folder))
-            await Hold(app, await Given(app, await IdentityOf(app), Resolved(app, "/.data/data.sqlite"), "read"));
+            await Hold(app, await Given(app, await IdentityOf(app), Resolved(app, "/own/data.txt"), "read"));
 
         var moved = System.IO.Path.Combine(_dir, "moved");
         System.IO.Directory.Move(folder, moved);
         await using var again = global::PLang.Tests.Root.App(moved);
-        await (await Checked(again, Resolved(again, "/.data/data.sqlite"), Verb.read)).IsSuccess();
-        await Assert.That((await Checked(again, Resolved(again, "/.data/other.sqlite"), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
+        await (await Checked(again, Resolved(again, "/own/data.txt"), Verb.read)).IsSuccess();
+        await Assert.That((await Checked(again, Resolved(again, "/own/other.txt"), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
     }
 
     // The tests' root app sits at "/", so /usr/bin is under its root; its sub app reads /usr/bin as its own folder. The

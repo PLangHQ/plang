@@ -75,6 +75,12 @@ public partial class @this : global::app.type.item.path.@this
     internal override global::app.type.item.path.@this? Spot(global::app.type.item.path.file.filesystem.@this filesystem)
         => filesystem.Land(this, last: false);
 
+    // Every app keeps its stores in the folder of plang's reserved name under its own folder, so a part of that name
+    // marks one, whichever app's: in any case, as a case-blind disk opens it (.DATA is .data there)
+    internal override bool IsStore
+        => Absolute.Split(PathHelper.DirectorySeparatorChar, PathHelper.AltDirectorySeparatorChar)
+            .Contains(global::app.store.@this.Folder, StringComparer.OrdinalIgnoreCase);
+
     /// <summary>How big the file at this path is, as its asker may read it — through the gate; a size, written in the
     /// asker's standard; 0 when nothing is there.</summary>
     [LlmBuilder] public async Task<data.@this<global::app.type.item.size.@this>> Size(actor.context.@this context)

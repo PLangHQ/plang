@@ -144,13 +144,13 @@ public partial class @this
             return context.Error<global::app.type.item.list.@this<global::app.type.item.path.@this>>(new global::app.error.ServiceError($"Directory not found: {Raw}", "NotFound", 404));
         try
         {
-            // Each entry is this folder combined with its place under it — typed text included. The stores' folder, and
-            // all under it, is left out (plang's, never a step's); any other entry is listed, as named.
+            // Each entry is this folder combined with its place under it — typed text included. Any app's stores' folder,
+            // and all under it, is left out (plang's, never a step's); any other entry is listed, as named.
             var files = new List<data.@this>();
             foreach (var f in context.Filesystem.List(this, pattern.ToString(), recursive.Value)
                          .Where(entry == Entry.folder ? context.Filesystem.IsFolder : context.Filesystem.IsFile).ToList())
             {
-                if (f.Location(context.Filesystem) is not { } place || place.IsStore(context.Filesystem)) continue;
+                if (f.Location(context.Filesystem) is not { } place || place.IsStore) continue;
                 files.Add(new data.@this("", Combine(f.Absolute[Absolute.Length..].TrimStart(PathHelper.DirectorySeparatorChar, PathHelper.AltDirectorySeparatorChar)),
                     context: context));
             }
@@ -532,9 +532,9 @@ public partial class @this
         }
         return null;
 
-        // under the top's place, and not in the stores' folder
+        // under the top's place, and in no app's stores
         bool Covered(global::app.type.item.path.@this at, global::app.type.item.path.@this? top)
-            => top != null && at.IsUnder(top).Value && !at.IsStore(context.Filesystem);
+            => top != null && at.IsUnder(top).Value && !at.IsStore;
     }
 
     /// <summary>
