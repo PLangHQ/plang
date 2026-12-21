@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "1bd9fbeb6 (G2): v87 findings 1-3 fixed and pinned (3 mutations red), but the shared-prefix exemption also applies to places outside the asker's root: an app placed inside another app's .data is asked for that app's real store, its own handler answering" }
