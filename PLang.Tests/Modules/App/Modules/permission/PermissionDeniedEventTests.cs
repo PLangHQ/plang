@@ -1,0 +1,77 @@
+using Make = global::PLang.Tests.Shared.Make;
+
+namespace PLang.Tests.App.Modules.permission;
+
+/// <summary>
+/// The error a refusal fails with is the gate's own PermissionDenied: its path and verb read as <c>%!error.path%</c> and
+/// <c>%!error.verb%</c> in a recovery, which is what the os's <c>system/event/PermissionDenied</c> asks with. A refusal
+/// with the same key and no path (a consent said no to, a step's own throw) has nothing to ask for: the request is
+/// refused, and the action's error stands as it was.
+/// </summary>
+public class PermissionDeniedEventTests
+{
+    private string _dir = null!;
+    private global::app.@this _app = null!;
+
+    [Before(Test)]
+    public void Setup()
+    {
+        _dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_denied_" + System.Guid.NewGuid().ToString("N")[..8]);
+        System.IO.Directory.CreateDirectory(_dir);
+        _app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+    }
+
+    [After(Test)]
+    public async Task Cleanup()
+    {
+        await _app.DisposeAsync();
+        try { System.IO.Directory.Delete(_dir, true); } catch { /* best effort */ }
+    }
+
+    private global::app.actor.context.@this Ctx => _app.actor.list.User.Context;
+
+    private async Task<global::app.goal.@this> Load(string name, params Make.StepDef[] steps)
+    {
+        var goal = await global::PLang.Tests.Shared.RealGoalLoad.ViaChannel(_app, Make.Goal(Ctx, name, "/" + name + ".goal", steps));
+        _app.goal.list.Add(goal);
+        return goal;
+    }
+
+    private global::app.goal.step.action.@this Set(string name, object? value)
+        => Make.Action(Ctx, "variable", "set", Make.Param(Ctx, "Name", name, "variable"), ("Value", value));
+
+    // the gate's refusal, asked as a step asks it: a place outside the app, for read
+    private global::app.goal.step.action.@this Check(string absolute)
+        => Make.Action(Ctx, "permission", "check",
+            ("Path", new global::app.type.item.path.file.@this(absolute, _app.type.list["path"].Kinded("file")).Relative(Ctx)),
+            ("Verb", "read"));
+
+    [Test]
+    public async Task TheGatesRefusal_ReadsItsPathAndVerb_InARecovery()
+    {
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        var caller = await Load("Caller",
+            Make.Step("check permission, on error keep its path and verb",
+                Check(outside),
+                Make.Action(Ctx, "on", "error", Make.Recovery(Ctx, Set("path", "%!error.path%"), Set("verb", "%!error.verb%")))));
+
+        await caller.Start(Ctx);
+
+        await Assert.That((await (await Ctx.Variable.Get("path")).Value())?.ToString()).IsNotNull().And.IsNotEmpty();
+        await Assert.That((await (await Ctx.Variable.Get("verb")).Value())?.ToString()).IsEqualTo("read");
+    }
+
+    [Test]
+    public async Task ARefusalWithNoPath_KeepsItsOwnError()
+    {
+        var caller = await Load("Caller",
+            Make.Step("throw error key 'PermissionDenied'",
+                Make.Action(Ctx, "error", "throw", ("Key", "PermissionDenied"), ("Message", "said no"), ("Status", 403))));
+
+        var result = await caller.Start(Ctx);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(result.Error.Message).Contains("said no");
+    }
+}

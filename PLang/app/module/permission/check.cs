@@ -20,10 +20,6 @@ public partial class check : IContext
     [Code]
     public partial IPermission Permission { get; }
 
-    /// <summary>What verifies each permission's signature.</summary>
-    [Code]
-    public partial global::app.module.signing.code.ISigning Signer { get; }
-
     /// <summary>The provider's answer, whole.</summary>
     public async Task<data.@this> Start() => await Permission.Check(this);
 }
