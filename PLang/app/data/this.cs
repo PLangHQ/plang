@@ -715,7 +715,7 @@ public partial class @this
     {
         // the copy holds the same value: a value never changes, so a change through one holder makes a new value there and
         // never reaches the value another holder's signature covers
-        var copy = new @this(name, _item, context: context) { Attachment = Carried?.Copy() };
+        var copy = new @this(name, _item, Parent, context) { Attachment = Carried?.Copy() };
         copy.Take(this);
         return copy;
     }

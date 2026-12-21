@@ -221,22 +221,28 @@ public partial class @this
     /// holds <paramref name="expected"/> — the Data the caller read — in one step; a newer value set
     /// in between is left alone, and is the answer. When <paramref name="expected"/> already holds the
     /// value there is nothing to write. What is bound before the set refusing or cancelling it is the answer;
-    /// so is what is bound after it.</summary>
+    /// so is what is bound after it. The new binding carries what <paramref name="expected"/> carried (its
+    /// properties), never its signature, which covered the value it no longer holds.</summary>
     public async System.Threading.Tasks.ValueTask<data.@this> Replace(string name, data.@this expected, global::app.type.item.@this value)
     {
         if (ReferenceEquals(expected.Peek(), value)) return expected;
-        var variable = Named(name);
-        if (await Before("set", variable, name, value) is { } refused) return refused;
 
         // the frame a write lands in reads what it holds outward — a frame with memory of its own (a task's run) reading
         // its caller's — and the write lands in it: the caller's stays as it was
-        // (what it holds there, else what it reads beyond, is what the read must still be)
+        // (what it holds there, else what it reads beyond, is what the read must still be). A newer value is the answer
+        // before anything bound on the set runs for a write that can't land.
         var (frame, held) = Landing(name);
         var read = held ?? Find(name);
         if (!ReferenceEquals(read, expected)) return read ?? expected;
+        var variable = Named(name);
+        if (await Before("set", variable, name, value) is { } refused) return refused;
+        (frame, held) = Landing(name);
+        read = held ?? Find(name);
+        if (!ReferenceEquals(read, expected)) return read ?? expected;
 
-        // Rebind — the same rebind Set does.
-        var rebound = new data.@this(name, value, context: _context);
+        // Rebind over what it held: its properties kept, the value new.
+        var rebound = expected.Copy(name);
+        rebound.SetValue(value);
         if (frame != null) frame.Set(name, rebound);
         else if (held != null ? !Rows.TryUpdate(name, rebound, expected) : !Rows.TryAdd(name, rebound)) return await Get(name);
         return await After(variable, name, expected.Peek(), rebound);

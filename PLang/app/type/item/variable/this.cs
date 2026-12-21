@@ -137,9 +137,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     // What the variable holds, its value touched (lazy content — a json list, a file's content — becomes what
     // it is), so a variable used as a list is its content; a failure or an ask is left as it is.
-    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Content(actor.context.@this context)
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Content(global::app.data.@this data)
     {
-        var data = await Start(context);
         if (data.Success && !data.Exits) await data.Value();
         return data;
     }
@@ -148,7 +147,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// its content, touched. A failure, an ask, or a value that isn't a TAs is the answer.</summary>
     public async System.Threading.Tasks.Task<global::app.data.@this> Use<TAs>(actor.context.@this context,
         System.Func<TAs, System.Threading.Tasks.Task<global::app.data.@this>> then)
-        => await (await Content(context)).Use(then);
+        => await (await Content(await Start(context))).Use(then);
 
     /// <summary>What the variable holds, as a <typeparamref name="TAs"/>, handed to <paramref name="then"/>, which
     /// answers it changed — a new value, written back (<see cref="Replace"/>), so what is bound on the set runs AFTER
@@ -158,14 +157,12 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public async System.Threading.Tasks.Task<global::app.data.@this> Change<TAs>(actor.context.@this context,
         System.Func<TAs, System.Threading.Tasks.Task<global::app.data.@this>> then) where TAs : global::app.type.item.@this
     {
-        // the stack is handed what the root holds before the change, which a history keeps as it was (a value never
-        // changes: the change makes a new one, written where the write lands)
-        var root = Code.Root.Name;
-        if (!root.StartsWith('!') && await context.Variable.Get(root) is { Success: true, IsInitialized: true } stored)
-            context.call.Record(context.Variable, root, await stored.Value());
         while (true)
         {
-            var data = await Content(context);
+            // the root's binding read once and the variable read from it, so what is changed and what the change is
+            // written over are of one moment
+            var held = await Code.Root.Start(null, context);
+            var data = await Content(await Code.Root.Read(held, context));
             var newer = false;
             var answer = await data.Use<TAs>(async value =>
             {
@@ -179,7 +176,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 var next = await changed.Value();
                 // a program's structure changed in place is the one the holder holds already: nothing to write back
                 if (ReferenceEquals(next, value)) return changed;
-                var written = await Replace(data, next, context);
+                var written = await Replace(held, next, context);
                 // the variable held a newer value than the one changed, so this change didn't land: the change is made
                 // again on what it holds then, however many landed in between
                 newer = written.Success && !written.Handled && !ReferenceEquals(written.Peek(), next);
@@ -189,10 +186,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         }
     }
 
-    /// <summary>Writes <paramref name="value"/> only if the variable still holds <paramref name="expected"/>
-    /// — the Data the caller read — so a newer value written in between is left alone and is the answer;
-    /// what is bound on the set answers too. A deeper variable's Data is born per read, so there it just
-    /// writes.</summary>
+    /// <summary>Writes <paramref name="value"/> only if the variable's root still holds <paramref name="expected"/> —
+    /// the binding the caller read the variable from — and answers what the variable holds then: the value written,
+    /// else the newer one, left alone; what is bound on the root's set answers too.</summary>
     public System.Threading.Tasks.ValueTask<global::app.data.@this> Replace(global::app.data.@this expected,
         global::app.type.item.@this value, actor.context.@this context)
         => Code.Replace(expected, value, context);
