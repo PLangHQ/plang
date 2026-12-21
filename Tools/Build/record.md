@@ -123,3 +123,4 @@ of one goal are 5 rows.
 | 2026-12-21 | identity | ad6cdce4d+ | on-error probe (read, on error write to %error%; then write out), arm C Luna | 2 | 0 | 0 | 0 | run 4; recovery `variable.set(Name=%error%, Value=%!error%)`, the write-back after it `%!data%`; with the new on/error example |
 | 2026-12-21 | identity | ad6cdce4d+ | on-error probe (read, on error write to %error%; then write out), arm C Luna | 2 | 0 | 0 | 0 | run 5; recovery `variable.set(Name=%error%, Value=%!error%)`, the write-back after it `%!data%`; with the new on/error example |
 | 2026-12-21 | identity | ad6cdce4d+ | m10 = IgnoreNonce.test, arm C Luna, rebuilt | 10 | 0 | 0 | 0 | Signature on both ignore reads, none on the plain reads; [7] recovery now writes %!error% |
+| 2026-12-21 | identity | b39725270+ | m10 = IgnoreNonce.test, arm C Luna, [8] `%error.key%` | 10 | 0 | 0 | 0 | Signature on both ignore reads, none on the plain; [7] recovery `%!error%`; the test runs and passes |

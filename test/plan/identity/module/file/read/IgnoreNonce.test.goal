@@ -9,5 +9,5 @@ Start
 - assert %again.mode% equals "fast"
 - read file 'workspace/config.plang', write to %plain%
 - read file 'workspace/config.plang', write to %replayed%, on error write to %error%
-- assert %error.list[0].key% equals "NonceReplay"
+- assert %error.key% equals "NonceReplay"
 - delete file 'workspace/config.plang'
