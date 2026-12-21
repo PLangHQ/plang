@@ -1,6 +1,6 @@
 # identity
 
-Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–175 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp." This file says only what holds; the replaced decisions are the table at the top of the log.
+Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–176 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp." This file says only what holds; the replaced decisions are the table at the top of the log.
 
 ## Why
 
@@ -28,19 +28,19 @@ An actor's identity is asked, `actor.Identity(context)`, and its role answers it
 
 **Permission.** A permission follows the app, never the actor (19).
 - In its own folder an app needs no permission, whatever the actor (9). It reads and runs what ships with plang, the os folder (32).
-- `.data` is plang's stores'. The app reaches it through them, whatever the actor; a step's file verbs treat it as outside the app, so a read is asked through `PermissionDenied` (71). The stores open their files there through a kind of path only they hold. A direct GET of `/.data/…` is also the webserver's dot-folder rule (20).
+- `.data` is plang's stores'. The app reaches it through them, whatever the actor; a step's file verbs are refused there, any app's stores, with `StoreDenied`, never given and never asked (71, 175). The stores open their files there through a kind of path only they hold. A direct GET of `/.data/…` is also the webserver's dot-folder rule (20).
 - Anywhere else, the gate (the path's `Authorize`) asks the permission module (`permission.check`, through the composed door) and returns its answer whole: ok, or `PermissionDenied` carrying the path and the verb (10, 55, 114). The runtime asks nobody.
 - A path owns its permission (126): `permission` is `{identity, verbs}`, a property on the path's Data (`%x!permission%`), signed with it by the giver; the path's value stays its text. Its signature says who gave it and until when (11).
 - Only the app a place is in gives a permission for it (129): a step gives its own app's places, asking no consent; one it signs for a place outside its app counts for nothing. Each app answers "is this path in my folder?" for itself, the nearest first, up to the root, which answers for whatever no app holds (16, 18; `App(path)`): a path on another drive and a URL are the root's.
 - An app's permissions are its stored rows, one per verb, keyed `<verb>!<path>` in its own store (118, 119, 122–124), and the ones held for this execution on its context, in memory, never stored (134, 135). The check asks both and counts a permission only when its own signature verifies and its signer is the app the place is in.
 
-**`PermissionDenied`.** The runtime ships an app-wide error event, `os/system/event/PermissionDenied.goal` (22, 62, 65, 114):
+**`PermissionDenied`.** The runtime ships an app-wide error event, `os/system/event/PermissionDenied.goal` (22, 62, 65, 114, 173, 176), bound on the gate's own action, where every refusal is born, so a refusal is asked once:
 
 ```
-- on error key 'PermissionDenied' in any action, request permission to %!error.path%, %!error.verb%, then retry
+- on error key 'PermissionDenied' in action permission.check, request permission for %!error%, then retry
 ```
 
-`request permission` is a door to the permission provider's `Request` (61). The provider finds the app the path is in and runs that app's `/system/permission/HandlePermissionDenied` as that app's own System, so what it gives is signed with that app's key (60). The handler asks the person (Ingi's sketch as plang, 64): `y` gives it for this execution (held on the context, 135), `a` for always (stored), an answer in words for that long (stored with an expiry), `n` throws `PermissionDenied`. The path it gives is the one the asker's gate refused, handed whole and signed unchanged (124). The permission joins the asking app's permissions, and the failed action runs again by itself: the user's step names no retry (62). An error with any other key passes by untouched.
+`request permission` is a door to the permission provider's `Request` (61); it takes the error whole, and the error answers what it asks for (173). The provider finds the app the path is in and runs that app's `/system/permission/HandlePermissionDenied` as that app's own System, so what it gives is signed with that app's key (60). The handler asks the person (Ingi's sketch as plang, 64): `y` gives it for this execution (held on the context, 135), `a` for always (stored), an answer in words for that long (stored with an expiry), `n` throws `PermissionDenied`. The path it gives is the one the asker's gate refused, handed whole and signed unchanged (124). The permission joins the asking app's permissions, and the failed action runs again by itself: the user's step names no retry (62). An error with any other key passes by untouched.
 
 An app replaces either file with its own: `system/event/PermissionDenied.goal` changes what it does when it is refused, `system/permission/HandlePermissionDenied.goal` how it answers for its own folder (65). A missing handler is a 404, which the retry's `PermissionDenied` carries in its list (60). Whether a user can change the root's handler, the one asked for paths outside every app, is parked in the backlog.
 
