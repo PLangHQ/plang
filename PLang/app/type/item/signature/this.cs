@@ -110,6 +110,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         // nonce on every read, which isn't replay.
         if (await End(context) is not { } end)
             return Refused(bearer, "a signature that arrived needs the window it is good for (the signing setting's expiry)", "LiveSignatureNeedsWindow");
+        // a read whose step ignores the nonce presents none: everything above still held
+        if ((await context.Setting.Get<global::app.module.signing.setting.@this>()).Nonce.Value == global::app.module.signing.type.nonce.ignore)
+            return null;
         var now = await (await context.Variable.Get("NowUtc")).Clr<System.DateTimeOffset>(System.DateTimeOffset.UtcNow);
         var remembered = (long)System.Math.Max(1, (end.Value - now).TotalMilliseconds);
         return await context.App.Cache.TryAddAsync($"nonce:{Nonce}", context.Ok(true), new global::app.goal.step.CacheSettings { DurationMs = remembered })

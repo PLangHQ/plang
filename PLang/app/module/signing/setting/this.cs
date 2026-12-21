@@ -3,10 +3,15 @@ namespace app.module.signing.setting;
 /// <summary>
 /// The signing module's own settings — <c>%!signing.setting.expiry%</c>: how a signature read live is judged.
 /// </summary>
-public sealed class @this : global::app.type.item.setting.module.@this
+public sealed class @this : global::app.type.item.setting.module.@this, global::app.type.item.ICreate<@this>
 {
     /// <summary>Born holding its type — the app's list hands it its own class.</summary>
     public @this(global::app.type.@this type) : base(type) { }
+
+    /// <summary>A step's own signing options (a file read's <c>Signature</c>, <c>{"nonce": "ignore"}</c>): born as a
+    /// setting is, from its record, as this class — remembering which options it was named with.</summary>
+    static @this? global::app.type.item.ICreate<@this>.Create(object? raw, global::app.type.@this? type, global::app.data.@this data)
+        => global::app.type.item.setting.@this.Create(raw, data.Context.App.type.list[typeof(@this)], data) as @this;
 
     /// <summary>A settings class is a type but never LLM vocabulary — kept out of the catalog.</summary>
     public static bool Internal => true;
@@ -14,6 +19,12 @@ public sealed class @this : global::app.type.item.setting.module.@this
     /// <summary>How long a signature read live off the wire is good after it was made — its expiry, unless what
     /// the signer signed ends it sooner. A signature read from plang's own store gets no such window.</summary>
     [Out, Store] public global::app.type.item.duration.@this Expiry { get; set; } = System.TimeSpan.FromMinutes(5);
+
+    /// <summary>What a read does with an arrived signature's nonce — <c>%!signing.setting.nonce%</c>: <c>count</c>, so
+    /// the same signed thing arriving twice is a replay; <c>ignore</c>, named by a file read's step for that read alone
+    /// (<c>read file 'config.plang', ignore nonce</c>). Its time, hash and signer are checked either way.</summary>
+    [Out, Store, global::app.module.Default("count")]
+    public global::app.type.item.choice.@this<global::app.module.signing.type.nonce> Nonce { get; set; } = null!;
 
     /// <summary>The kind of hash a signature binds its value with — <c>%!signing.setting.hash%</c>; keccak256. A
     /// signature carries its own, so one is checked with the kind it was made with, whatever this says now.</summary>

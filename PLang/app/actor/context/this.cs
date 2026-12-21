@@ -120,17 +120,32 @@ public sealed class @this : IDisposable
     public Setup? Setup { get; set; }
 
     /// <summary>
-    /// The in-memory settings that belong to this context (the <c>%!%</c> door). Born on first
-    /// access. Keys are the full tree path (e.g., "http.request.timeout"). A read walks
-    /// this → Parent → … → root; a goal-local setting shadows an app-level one.
+    /// The settings this context reads now (the <c>%!%</c> door): the layer the step running here named for its own run
+    /// (<see cref="global::app.call.@this.Layer"/>), found from the current frame outward up to the nearest goal frame,
+    /// so a goal an event starts inside that step reads without it; else this context's own (<see cref="Scope"/>).
+    /// Keys are the full tree path (e.g., "http.request.timeout"); a goal-local setting shadows an app-level one.
     /// </summary>
-    private global::app.actor.setting.@this? _setting;
-    // Scoped door: chains to the parent context's door, or (at a root context) to its actor's — so an
-    // in-memory read walks this → parents → the actor's → the system's → [Default]. The actor's own context's door is
-    // the actor's: what it writes (the command line, written as the system) every actor over it reads.
     public global::app.actor.setting.@this Setting
+    {
+        get
+        {
+            for (var frame = call.Current; frame != null; frame = frame.Caller)
+            {
+                if (frame.Layer is { } layer) return layer;
+                if (frame.IsGoal) break;
+            }
+            return Scope;
+        }
+    }
+
+    private global::app.actor.setting.@this? _setting;
+    // This context's own settings, made at the first ask: chained to the parent context's own, or (at a root context) to
+    // its actor's — so an in-memory read walks this → parents → the actor's → the system's → [Default]; never to a step's
+    // layer, which is its frame's run's alone. The actor's own context's are the actor's: what it writes (the command
+    // line, written as the system) every actor over it reads.
+    private global::app.actor.setting.@this Scope
         => _setting ?? System.Threading.LazyInitializer.EnsureInitialized(ref _setting,
-            () => Parent?.Setting is { } parent ? new(this, parent) : ReferenceEquals(this, Actor.Context) ? Actor.Setting : new(this, Actor.Setting));
+            () => Parent?.Scope is { } parent ? new(this, parent) : ReferenceEquals(this, Actor.Context) ? Actor.Setting : new(this, Actor.Setting));
 
     /// <summary>The permissions given to this execution for its run alone (a <c>y</c>): in memory, gone with it, never
     /// stored. A child reads through its parent's; a parent never sees a child's. Made at its first ask.</summary>
@@ -165,8 +180,8 @@ public sealed class @this : IDisposable
         var linkTo = parentToken ?? parent?.CancellationToken ?? app.ShutdownToken;
         _cts = CancellationTokenSource.CreateLinkedTokenSource(linkTo);
 
-        // a frame's values are the app's types
-        call = new(app.type.list, () => Setting);
+        // a frame's values are the app's types; what a push captures is this context's own settings, never a step's
+        call = new(app.type.list, () => Scope);
     }
 
     // --- Value births ---

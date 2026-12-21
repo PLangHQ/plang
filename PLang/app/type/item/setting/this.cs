@@ -268,7 +268,15 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// absent. A key that is no option, or a value its option can't take, is the error.
     /// </summary>
     public global::app.data.@this Apply(IDictionary<string, object?> values, global::app.actor.context.@this context)
-        => Apply(this, values, context);
+    {
+        foreach (var key in values.Keys) (_named ??= new(System.StringComparer.OrdinalIgnoreCase)).Add(key);
+        return Apply(this, values, context);
+    }
+
+    /// <summary>The options this setting was given by name — what its record or its apply named, never one it holds only
+    /// as its default: what a step's own layer lays over the settings under it.</summary>
+    internal IReadOnlyCollection<string> Named => _named ?? (IReadOnlyCollection<string>)System.Array.Empty<string>();
+    private HashSet<string>? _named;
 
     private global::app.data.@this Apply(object node, IDictionary<string, object?> values, global::app.actor.context.@this context)
     {
@@ -407,6 +415,8 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     internal @this Copy()
     {
         var copy = (@this)MemberwiseClone();
+        // what the copy is named with is its own from here on
+        copy._named = _named is null ? null : new(_named, System.StringComparer.OrdinalIgnoreCase);
         foreach (var option in Options)
             if (option.GetValue(this) is @this owned) option.SetValue(copy, owned.Copy());
         return copy;

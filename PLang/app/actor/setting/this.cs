@@ -68,6 +68,17 @@ public sealed class @this : IDisposable
         });
     }
 
+    /// <summary>A step's own layer over <paramref name="parent"/>: the options <paramref name="step"/> was named with, at
+    /// its path, and only those — an option the step left out reads through to the settings under it. Nothing built
+    /// before it is stale (a new layer has built nothing, and the layers under it hold what they held), so it moves no
+    /// version.</summary>
+    internal @this(actor.context.@this context, @this parent, global::app.type.item.setting.@this step) : this(context, parent)
+    {
+        foreach (var name in step.Named)
+            if (step.Property(name) is { } option)
+                _values[$"{step.Path}.{name}"] = new data.@this(name, option.GetValue(step), context: context);
+    }
+
     /// <summary>The store the root made lets its database go; one never made holds nothing.</summary>
     public void Dispose()
     {
