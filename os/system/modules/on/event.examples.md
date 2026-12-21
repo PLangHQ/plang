@@ -43,5 +43,8 @@ Formal: `on.event(Event=%!channel.audit.on.write%, When="before", Action=goal.ca
 Step text: `on ask on "input" channel call CaptchaGoal, write to %event%`
 Formal: `on.event(Event=%!channel.input.on.ask%, When="before", Action=goal.call(Name="CaptchaGoal"))` — the trailing `write to %event%` is its own action.
 
+Step text: `on error key 'PermissionDenied' in any action, request permission for %!error%, then retry`
+Formal: `on.event(Event=%!app.type.action.on.error%, When="before", Action=on.error(Key="PermissionDenied", RetryCount=1, Order="GoalFirst", Recovery=[permission.request(Error=%!error%)]))` — an `on error …` that leads the step and says where it holds ("in any action") binds the clause on every action's error: an event, not a clause of an action in the step (the step has no action of its own).
+
 Step text: `on click on #window.bot, call ShowClaude`
 Formal: `on.event(Event=%!screen.element["#window.bot"].on.click%, When="after", Action=goal.call(Name="ShowClaude"))` — `#…` in a step is an element of the screen in play, `%!screen.element["#…"]%`: a window's own part (`#window.bot` is its ☰, `#window.save` its save tool) or a page's id. The call reads `%!event!item%` (the element) and `%!event!data%` (the click: its window, where).
