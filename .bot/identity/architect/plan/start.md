@@ -1,6 +1,6 @@
 # identity
 
-Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–171 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp." This file says only what holds; the replaced decisions are the table at the top of the log.
+Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–173 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp." This file says only what holds; the replaced decisions are the table at the top of the log.
 
 ## Why
 
@@ -66,6 +66,7 @@ The expected code for each stage is in `expected.md`. That file is Ingi's, never
     - **The hash** (131, 144). A signature never covers the Data's name, in any view. The signer is told the view its value is read back in (what is kept, the store's; what is sent, Out; a snapshot, its own), and the Data verifies in the view it is read in. `signature.Hashed` and `signature.Origin` go. An own setting's address is bound inside what its signature covers, so a signed setting copied into another setting's slot fails (security).
     - **An arrival is once** (138). A value read in Out arrived: its nonce counts once, kept in `app.Cache` until the signature expires, and a second arrival is `NonceReplay`, a callback included. Its expiry is the signer's when the signer gives one; the signing setting's window covers a signer that says nothing. A value read from plang's own store is not an arrival.
     - **Names** (143). In settings, a saved setting is `setting` and the saved settings are `Items()` (`_items`); in the permission check, `path`.
+    - **Who says yes is the holder's** (172, 173). The holder's own `system/permission/HandlePermissionDenied.goal` replaces the os's; the refused app's own error handler never grants. The os event hands the error whole (`request permission for %!error%`). The plang tests each build a holder app whose `system/event` goal answers the ask with its letter.
     - **Stage 5's request flow ends here** (136, 144). With the name out of the hash, a handler's renamed answer verifies: the request pin turns green, and `PermissionDenied.goal` and `HandlePermissionDenied.goal` ship and are built here, with their plang tests. The plan index's stale `HandleNoAccessKeepsWhatItWasTold` line (`test/plan/identity/start.goal:114`, from the y/n/a question stage 4 removed) is replaced by those tests.
     - The traces: `reviews/readcontext-trace-architect.md`, codeanalyzer v40 `trace.md`; the trusters: codeanalyzer's list (2026-12-20, in its v51 notes) and the coder's stage 10 shape.
 11. **A value never changes** (150, 157, 158, 159, 160, 161, 162). A plang value is never changed after it is made: a change makes a new value, and only the variable (or the container slot) changed points to it. `set %y% = %x%` shares and copies nothing; `set %x.total% = 9` leaves `%y.total%` as it was; `add %item% to %list%` points `%list%` at a new list.
