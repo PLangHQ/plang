@@ -108,8 +108,9 @@ public abstract class @this : global::app.type.item.@this
 
     /// <summary>The sample, read whole, decoded by its format once and kept, its value not opened: what a read asks
     /// to check the content (a signature proves every byte) and where the value door starts, so a first use neither
-    /// decodes again nor counts a nonce twice. Askers at once share the one decode in flight. A read or decode failure
-    /// is the answer, never kept: the next ask reads again.</summary>
+    /// decodes again nor counts a nonce twice. Askers at once share the first asker's decode, its context and its
+    /// cancellation, so a cancelled first asker ends the decode for all of them. A read or decode failure is the answer,
+    /// never kept: the next ask reads again.</summary>
     internal async System.Threading.Tasks.Task<global::app.data.@this> Decoded(global::app.actor.context.@this context)
     {
         if (System.Threading.Volatile.Read(ref _decoding) is { } decoding) return await decoding;

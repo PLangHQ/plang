@@ -65,10 +65,15 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
         return answer.Success ? await Start(context) : answer;
     }
 
-    /// <summary>Writes <paramref name="value"/> only if the variable still holds <paramref name="expected"/> — a
-    /// bare root through memory's compare-and-set, so a newer value written in between is left alone and is the
-    /// answer; a path's Data is born per read, so there it just writes.</summary>
-    public System.Threading.Tasks.ValueTask<global::app.data.@this> Replace(global::app.data.@this expected,
+    /// <summary>Writes <paramref name="value"/> only if the variable still holds <paramref name="expected"/>, and
+    /// answers what the variable holds then — a bare root through memory's compare-and-set, so a newer value written in
+    /// between is left alone and is the answer; a path's Data is born per read, so there it just writes, and holds
+    /// what it wrote. A refused write, or one an event answered, is the answer as it is.</summary>
+    public async System.Threading.Tasks.ValueTask<global::app.data.@this> Replace(global::app.data.@this expected,
         global::app.type.item.@this value, global::app.actor.context.@this context)
-        => CountRaw == 1 ? context.Variable.Replace(Root.Name, expected, value) : Set(value, context);
+    {
+        if (CountRaw == 1) return await context.Variable.Replace(Root.Name, expected, value);
+        var written = await Set(value, context);
+        return !written.Success || written.Handled ? written : context.Ok(value);
+    }
 }

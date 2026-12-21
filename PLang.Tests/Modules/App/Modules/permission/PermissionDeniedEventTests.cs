@@ -97,6 +97,40 @@ public class PermissionDeniedEventTests
         await Assert.That((await again.Start(Ctx)).Success).IsTrue().Because($"the request answered {asked.Error?.Key}: {asked.Error?.Message}");
     }
 
+    // The os event as an event binding: on any action's error, before it stands, a clause that takes PermissionDenied,
+    // requests permission for the error whole, then retries once. A step with no clause of its own that the gate refuses
+    // is asked for, given by the holder's handler, and passes on the retry; an error with another key passes by.
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task ThePermissionDeniedBinding_RequestsAndRetries_AnyActionTheGateRefuses(bool refusedByTheGate)
+    {
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        var system = _app.actor.list.System.Context;
+        _app.goal.list.Add(Make.Goal(system, "HandlePermissionDenied", "/system/permission/HandlePermissionDenied.goal",
+            Make.Step("give %identity% permission to %path% for this run",
+                Make.Action(system, "permission", "give", ("Identity", "%identity%"), ("Path", "%path%"), ("Run", true))),
+            Make.Step("return it", Make.Action(system, "goal", "return", ("Data", "%!data%")))));
+        var clause = Make.Action(Ctx, "on", "error", ("Key", "PermissionDenied"), ("RetryCount", 1), ("Order", "GoalFirst"),
+            Make.Recovery(Ctx, Make.Action(Ctx, "permission", "request", ("Error", "%!error%"))));
+        var bound = await Make.Action(Ctx, "on", "event", ("Event", "%!app.type.action.on.error%"), ("When", "before"),
+            ("Action", clause)).Start(Ctx);
+        await bound.IsSuccess();
+        var run = await Load("Run", refusedByTheGate
+            ? Make.Step("check permission", Check(outside))
+            : Make.Step("throw error key 'Other'", Make.Action(Ctx, "error", "throw", ("Key", "Other"), ("Message", "not a refusal"), ("Status", 500))));
+
+        var result = await run.Start(Ctx);
+
+        if (refusedByTheGate)
+        {
+            await result.IsSuccess();
+            return;
+        }
+        await Assert.That(result.Error?.Key).IsEqualTo("Other");
+        await Assert.That(result.Error?.Message).Contains("not a refusal");
+    }
+
     // An error that only carries the key (a step's own throw, no refusal) handed to `request permission for %!error%` in
     // its recovery: the request's slot takes only a refusal and refuses it, and the action's own error stands.
     [Test]
