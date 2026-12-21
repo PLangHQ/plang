@@ -5,7 +5,8 @@
       "index": 0,
       "text": "set %captured% = \"%captured%,%item%\"",
       "line": {
-        "number": 2
+        "number": 2,
+        "indent": 0
       },
       "code": [
         {
@@ -69,9 +70,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/variable/scoping/CaptureItem.goal",
-  "prPath": "/module/variable/scoping/.build/captureitem.pr",
+  "file": "CaptureItem.goal",
   "hash": "fa6c5aceab9a9d37e8cf50709183f6053772fd5d29e331bade2f9246c44ed0fd"
 }

@@ -5,7 +5,8 @@
       "index": 0,
       "text": "set %json% = '{\"name\": \"Alice\", \"age\": \"30\", \"city\": \"Reykjavik\"}'",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "comment": "setup dictionary via json",
       "code": [
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "convert %json% from json, write to %dict%",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -120,7 +122,8 @@
       "index": 2,
       "text": "set %count% = 0",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -168,7 +171,8 @@
       "index": 3,
       "text": "foreach %dict%, call ProcessEntry item=%entry%, key=%key%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -223,7 +227,7 @@
               "type": {
                 "name": "goal"
               },
-              "value": "/module/loop/foreach/dictionary/ProcessEntry"
+              "value": "ProcessEntry"
             },
             {
               "name": "Parameter",
@@ -240,7 +244,8 @@
       "index": 4,
       "text": "assert %count% equals 3",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -250,9 +255,9 @@
             {
               "name": "Expected",
               "type": {
-                "name": "text"
+                "name": "number"
               },
-              "value": "3"
+              "value": 3
             },
             {
               "name": "Actual",
@@ -277,9 +282,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/loop/foreach/dictionary/ForeachDictionary.test.goal",
-  "prPath": "/module/loop/foreach/dictionary/.build/foreachdictionary.test.pr",
+  "file": "ForeachDictionary.test.goal",
   "hash": "e41287488ca04d8bb3351c8decd2a7a6e9ab2de02006958a3970603f92214a45"
 }
