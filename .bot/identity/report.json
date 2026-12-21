@@ -1108,6 +1108,74 @@
         "health": "see gate",
         "notes": "request pin skipped until stage 10"
       }
+    },
+    {
+      "id": "6f1c2e8a-4b7d-4e0a-9c3f-2d5b8a1e7c90",
+      "bot": "coder",
+      "timestamp_start": "2026-12-20T22:00:00Z",
+      "timestamp_end": "2026-12-21T06:30:00Z",
+      "intent": "Close app stores to every other app and to the permission flow, make in-place path writes run once, and answer the architect's traces",
+      "before": {
+        "assumptions": "the gate's standing and the permission module were the only doors to a store place",
+        "risk": "over-refusing a legitimate place under a folder named .data"
+      },
+      "plan": ".bot/identity/coder/v15/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/path/this.Authorize.cs",
+            "PLang/app/type/item/path/file/this.cs",
+            "PLang/app/type/item/path/file/store/this.cs",
+            "PLang/app/type/item/path/file/this.Operations.cs",
+            "PLang/app/error/StoreDenied.cs",
+            "PLang/app/error/PermissionDenied.cs",
+            "PLang/app/module/permission/give.cs",
+            "PLang/app/module/permission/code/Default.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "one door at the top of Authorize; IsStore slices past the asker's root and the os folder"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/permission/StoreDeniedTests.cs",
+            "PLang.Tests/Modules/App/Modules/permission/PermissionCheckTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "11 pins, each red under its mutation"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/variable/code/Hop.cs",
+            "PLang/app/type/item/variable/code/this.cs",
+            "PLang/app/data/this.cs",
+            "PLang.Tests/Runtime/App/Data/APathChangeTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "D2: Landed copy deleted, Rebind carries + Changed, Copy keeps IsInitialized; pins incl. the signature one"
+        },
+        {
+          "paths": [
+            "PLang/Executor.cs",
+            "PLang/app/this.cs",
+            "PLang/app/store/sqlite/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "medium",
+          "context": "traces: --test never reads stdin; test stores are new per app (Always/Yes); sweep flakes not reproduced"
+        }
+      ],
+      "after": {
+        "status": "all items committed and pushed; idle until Ingi answers 1-5",
+        "health": "C# green but the known ATeachingFile red; plang only K5 Always",
+        "notes": "os slice unpinned by ruling"
+      }
     }
   ]
 }
