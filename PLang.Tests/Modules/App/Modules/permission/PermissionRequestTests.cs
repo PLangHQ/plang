@@ -57,16 +57,14 @@ public class PermissionRequestTests
     private static Task<global::app.data.@this> Requested(Path place, global::app.actor.context.@this context)
         => Requested(new global::app.error.PermissionDenied(place, Verb.read), context);
 
-    // `check permission` asked in one execution
+    // what the default provider answers a read of place in one execution: its answer alone, with no action around it, so no
+    // event bound on a refusal (the os's PermissionDenied) requests on it
     private static async Task<global::app.data.@this> Checked(Path place, global::app.actor.context.@this context)
-    {
-        var check = new global::app.module.permission.check(context)
+        => await new global::app.module.permission.code.Default().Check(new global::app.module.permission.check(context)
         {
             Path = context.Ok(place),
             Verb = context.Ok(new global::app.type.item.choice.@this<Verb>(Verb.read, context.App.type.list[typeof(global::app.type.item.choice.@this<Verb>)])),
-        };
-        return await new global::app.goal.step.action.composed.@this(check, context).Start(context);
-    }
+        });
 
     // A sub app refused a place outside it asks the root, the app the place is in: the root's handler gives, signed by the
     // root, and what it gave counts in the sub app's execution, held there.
@@ -89,21 +87,6 @@ public class PermissionRequestTests
             .IsEqualTo(global::app.data.Comparison.Equal);
         await Assert.That(await held.Signature!.Identity.Compare(await IdentityOf(sub), root.actor.list.System.Context))
             .IsNotEqualTo(global::app.data.Comparison.Equal);
-    }
-
-    // A holder with no handler: the miss is the answer as it is, and nothing is kept.
-    [Test]
-    public async Task ARequest_WithNoHandler_IsTheMiss_AsItIs()
-    {
-        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
-        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
-        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
-        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
-
-        var requested = await Requested(place, run);
-
-        await Assert.That(requested.Error?.Status).IsEqualTo(404).Because($"{requested.Error?.Key}: {requested.Error?.Message}");
-        await Assert.That(run.Given.Items).IsEmpty();
     }
 
     // A consent said no to names no place: it asks for nothing, so no holder's handler is asked, and the refusal answers

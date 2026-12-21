@@ -112,9 +112,6 @@ public sealed class Default : IPermission
             var system = holder.actor.list.System;
             var goal = await holder.goal.list.Find(Handler);
             if (!goal.Success) return goal;
-            // an app that deleted its handler asks nobody: the miss is the answer
-            if (!goal.IsInitialized)
-                return context.Error(new global::app.error.@this($"Goal '{Handler}' not found.", "GoalNotFound", 404));
             using var asking = system.Context.Child(system, context.CancellationToken);
             var given = await new global::app.goal.step.action.composed.@this(new global::app.module.goal.Call(asking)
             {

@@ -94,10 +94,10 @@ public class SystemEventsTests
         var mine = await user.@event.Add(new global::app.@event.code.@this(app.type.list["goal"], "start", global::app.@event.When.before,
             (_, result, _) => Task.FromResult(result), user, global::app.@event.code.@this.Always));
 
+        // the system events first (the app's Hello among them; the os's own come down too), the bind last
         var events = (await app.@event(user.Context)).Items().ToList();
-        await Assert.That(events.Count).IsEqualTo(2);
-        await Assert.That(events[0]).IsTypeOf<global::app.@event.call.@this>();
-        await Assert.That(events[1]).IsSameReferenceAs(mine);
+        await Assert.That(events.Take(events.Count - 1).OfType<global::app.@event.call.@this>().Count(e => Address(e) == "/system/event/Hello")).IsEqualTo(1);
+        await Assert.That(events[^1]).IsSameReferenceAs(mine);
     }
 
     [Test] public async Task ASubAppsOwnSystemEvent_ReplacesTheOneItsMakerBoundFromTheFileOfThatName()
@@ -115,7 +115,9 @@ public class SystemEventsTests
 
         var user = sub.actor.list.User;
         await Assert.That(await user.Context.Variable.GetValue("said")).IsEqualTo("sub");
-        await Assert.That((await sub.@event(user.Context)).Items().OfType<global::app.@event.inherited.@this>()).IsEmpty();
+        // nothing the maker bound from its Hello comes down: the sub app's own file of that name replaced it
+        await Assert.That((await sub.@event(user.Context)).Items().OfType<global::app.@event.inherited.@this>()
+            .Select(Address)).DoesNotContain("/system/event/Hello");
     }
 
     // a sub app's own system/event/Start.goal replaces what its maker bound in the goal at /system/event/Start, never what
@@ -174,6 +176,9 @@ public class SystemEventsTests
         await Assert.That(events.OfType<global::app.@event.call.@this>()).IsEmpty();
     }
 
+    // where an event was bound: the address of the goal whose step bound it
+    private static string? Address(global::app.@event.@this @event) => @event.action?.Step?.Goal.Address;
+
     // the system event's call events the actor holds — one per load of the app's Hello
     private static int Loads(global::app.actor.@this actor)
         => actor.@event.Items().OfType<global::app.@event.call.@this>().Count();
@@ -209,7 +214,7 @@ public class SystemEventsTests
         await user.Context.Variable.Set("x", 2);
 
         await Assert.That(Loads(maker.actor.list.User)).IsEqualTo(1);
-        await Assert.That(user.@event.Items().OfType<global::app.@event.inherited.@this>().Count()).IsEqualTo(1);
+        await Assert.That(user.@event.Items().OfType<global::app.@event.inherited.@this>().Count(e => Address(e) == "/system/event/Hello")).IsEqualTo(1);
     }
 
     [Test] public async Task ARestore_IsAFirstAsk_TheEventsLoadOnce()
