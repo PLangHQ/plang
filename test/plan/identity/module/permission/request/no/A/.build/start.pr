@@ -37,13 +37,6 @@
                 "name": "bool"
               },
               "value": false
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "bool"
             }
           ],
           "default": [
@@ -267,7 +260,7 @@
         },
         {
           "index": 1,
-          "text": "assert %!error.Message% contains \"was refused\"",
+          "text": "assert %!error.list[0].message% contains \"was refused\"",
           "line": {
             "number": 9,
             "indent": 0
@@ -283,16 +276,24 @@
                     "name": "item",
                     "template": "plang"
                   },
-                  "value": "%!error.Message%",
+                  "value": "%!error.list[0].message%",
                   "variable": [
                     {
-                      "text": "%!error.Message%",
+                      "text": "%!error.list[0].message%",
                       "code": [
                         {
                           "variable": "!error"
                         },
                         {
-                          "property": "Message"
+                          "property": "list"
+                        },
+                        {
+                          "index": {
+                            "number": 0
+                          }
+                        },
+                        {
+                          "property": "message"
                         }
                       ]
                     }
@@ -360,7 +361,7 @@
         }
       ],
       "visibility": "Private",
-      "hash": "9ce811c9606e485926fada2fc53982083783256a910f91435c5ac7d0163dcb2f"
+      "hash": "055df9c2f611322fa6819cfd7872159bb5485cd816c55c3722d85c09a67ccce8"
     }
   ],
   "visibility": "Public",

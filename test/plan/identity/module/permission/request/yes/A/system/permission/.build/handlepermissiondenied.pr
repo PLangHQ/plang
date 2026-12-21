@@ -188,7 +188,26 @@
         {
           "module": "goal",
           "name": "return",
-          "property": [],
+          "property": [
+            {
+              "name": "Data",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
           "default": [
             {
               "name": "depth",
@@ -203,7 +222,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 2 uses goal.return, which the decider was not sure of (0.54)"
+          "message": "step 2 uses goal.return, which the decider was not sure of (0.83)"
         }
       ]
     }
@@ -256,7 +275,7 @@
                   "type": {
                     "name": "status"
                   },
-                  "value": 403
+                  "value": {"code":403,"text":"Forbidden"}
                 },
                 {
                   "name": "Key",

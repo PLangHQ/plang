@@ -9,5 +9,5 @@ Start
 - assert %refused% is true, "a permission given for one run does not count after a new app"
 
 Refused
-- assert %!error.Message% contains "was asked again"
+- assert %!error.list[0].message% contains "was asked again"
 - set %refused% = true
