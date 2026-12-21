@@ -6,5 +6,5 @@ Start
 
 Refused
 - assert %!error.Key% equals "PermissionDenied"
-- assert %!error.Message% contains "was refused"
+- assert %!error.list[0].message% contains "was refused"
 - set %refused% = true

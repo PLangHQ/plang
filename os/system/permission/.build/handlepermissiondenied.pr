@@ -160,7 +160,7 @@
           "child": [
             {
               "index": 0,
-              "text": "error.throw(Key=\"PermissionDenied\", Status=403, Message=\"%verb% %path% was refused\")",
+              "text": "error.throw(Key=\"PermissionDenied\", Status={code: 403, text: \"Forbidden\"}, Message=\"%verb% %path% was refused\")",
               "line": {
                 "number": 6,
                 "indent": 0
@@ -182,7 +182,7 @@
                       "type": {
                         "name": "status"
                       },
-                      "value": 403
+                      "value": {"code":403,"text":"Forbidden"}
                     },
                     {
                       "name": "Message",
@@ -267,7 +267,7 @@
           "child": [
             {
               "index": 0,
-              "text": "permission.give(Identity=%identity%, Path=%path%, Verbs=[%verb%], Run=true); goal.return()",
+              "text": "permission.give(Identity=%identity%, Path=%path%, Verbs=[%verb%], Run=true); goal.return(Data=%!data%)",
               "line": {
                 "number": 7,
                 "indent": 0
@@ -343,7 +343,26 @@
                 {
                   "module": "goal",
                   "name": "return",
-                  "property": [],
+                  "property": [
+                    {
+                      "name": "Data",
+                      "type": {
+                        "name": "item",
+                        "template": "plang"
+                      },
+                      "value": "%!data%",
+                      "variable": [
+                        {
+                          "text": "%!data%",
+                          "code": [
+                            {
+                              "variable": "!data"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
                   "default": [
                     {
                       "name": "depth",
@@ -409,7 +428,7 @@
           "child": [
             {
               "index": 0,
-              "text": "permission.give(Identity=%identity%, Path=%path%, Verbs=[%verb%]); goal.return()",
+              "text": "permission.give(Identity=%identity%, Path=%path%, Verbs=[%verb%]); goal.return(Data=%!data%)",
               "line": {
                 "number": 8,
                 "indent": 0
@@ -487,7 +506,26 @@
                 {
                   "module": "goal",
                   "name": "return",
-                  "property": [],
+                  "property": [
+                    {
+                      "name": "Data",
+                      "type": {
+                        "name": "item",
+                        "template": "plang"
+                      },
+                      "value": "%!data%",
+                      "variable": [
+                        {
+                          "text": "%!data%",
+                          "code": [
+                            {
+                              "variable": "!data"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
                   "default": [
                     {
                       "name": "depth",
@@ -696,7 +734,7 @@
                 "name": "duration",
                 "template": "plang"
               },
-              "value": "%days% days",
+              "value": "%days%",
               "variable": [
                 {
                   "text": "%days%",
