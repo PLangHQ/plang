@@ -99,6 +99,29 @@ public class StoreDeniedTests
         await Assert.That(System.IO.File.Exists(Mark)).IsFalse().Because("a store place has nothing to ask");
     }
 
+    // an app made inside another folder's stores (x's .data) has its own files; the stores around it are still x's, refused
+    // and never asked — the app itself would be asked for them, as the app that answers outside its folder
+    [Test]
+    public async Task AnAppInsideAnotherFoldersStores_ReachesNothingOfThem_AndAsksNobody()
+    {
+        var folder = System.IO.Path.Combine(_dir, "x", ".data", "proj");
+        System.IO.Directory.CreateDirectory(folder);
+        await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(folder, "a.txt"), "mine");
+        await using var app = global::PLang.Tests.Root.App(folder);
+        Yes(app);
+        var context = app.actor.list.User.Context;
+
+        await Assert.That(await Passes(context, Place(app, System.IO.Path.Combine(folder, "a.txt")), Verb.read)).IsTrue();
+        foreach (var place in new[]
+                 {
+                     System.IO.Path.Combine(_dir, "x", ".data", "setting", "data.sqlite"),
+                     System.IO.Path.Combine(_dir, "x", ".data", "other", "k"),
+                     System.IO.Path.Combine(folder, "..", "..", ".data", "setting", "data.sqlite"),
+                 })
+            await Assert.That(await Passes(context, Place(app, place), Verb.read)).IsFalse().Because(place);
+        await Assert.That(System.IO.File.Exists(System.IO.Path.Combine(folder, "asked.txt"))).IsFalse().Because("a store place has nothing to ask");
+    }
+
     [Test]
     public async Task AGoalThatShipsWithPlang_NamingAPlaceInTheStores_IsRefused()
     {

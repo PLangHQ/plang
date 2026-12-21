@@ -76,19 +76,15 @@ public partial class @this : global::app.type.item.path.@this
         => filesystem.Land(this, last: false);
 
     // Every app keeps its stores in the folder of plang's reserved name under its own folder, so a part of that name
-    // marks one, whichever app's: in any case, as a case-blind disk opens it (.DATA is .data there). The parts this place
-    // shares with the asking app's folder are where that app itself lies, never a store to it (an app made under a
-    // folder of that name still has its own files); a part counts from where the place leaves them.
+    // marks one, whichever app's: in any case, as a case-blind disk opens it (.DATA is .data there). In the asking app's
+    // own folder, the parts of that folder are where the app itself lies, never a store to it (an app made under a folder
+    // of that name still has its own files): a part counts past them. Anywhere else every part counts — a place beside
+    // the app's folder in a folder of that name is in the stores of the app that folder is.
     internal override bool IsStore(global::app.type.item.path.file.filesystem.@this filesystem)
     {
-        char[] separators = [PathHelper.DirectorySeparatorChar, PathHelper.AltDirectorySeparatorChar];
-        var parts = Absolute.Split(separators);
-        var root = filesystem.root.Absolute.Split(separators);
-        var shared = 0;
-        while (shared < parts.Length && shared < root.Length && string.Equals(parts[shared], root[shared], RootComparison)) shared++;
-        for (var i = shared; i < parts.Length; i++)
-            if (string.Equals(parts[i], global::app.store.@this.Folder, StringComparison.OrdinalIgnoreCase)) return true;
-        return false;
+        var counted = IsUnder(filesystem.root).Value ? Absolute[filesystem.root.Absolute.Length..] : Absolute;
+        return counted.Split(PathHelper.DirectorySeparatorChar, PathHelper.AltDirectorySeparatorChar)
+            .Contains(global::app.store.@this.Folder, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>How big the file at this path is, as its asker may read it — through the gate; a size, written in the
