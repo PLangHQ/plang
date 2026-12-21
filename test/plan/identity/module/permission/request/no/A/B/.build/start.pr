@@ -4,7 +4,7 @@
   "step": [
     {
       "index": 0,
-      "text": "read file '/plan/identity/module/permission/request/no/A/secret.txt', write to %content%",
+      "text": "read file '../secret.txt', write to %content%",
       "line": {
         "number": 3,
         "indent": 0
@@ -19,7 +19,7 @@
               "type": {
                 "name": "path"
               },
-              "value": "/plan/identity/module/permission/request/no/A/secret.txt"
+              "value": "../secret.txt"
             }
           ]
         },
@@ -130,5 +130,5 @@
   ],
   "visibility": "Public",
   "file": "Start.goal",
-  "hash": "a7cd3020a5b93c853894d7afaf4ad0652b86b236c86ba24e0b4f39f783f974ae"
+  "hash": "1a7116933958f104de349fc119e761c5330644215328ef41b28e6ad38eef6fa4"
 }

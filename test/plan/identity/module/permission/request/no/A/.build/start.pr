@@ -37,6 +37,13 @@
                 "name": "bool"
               },
               "value": false
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": "bool"
             }
           ],
           "default": [
@@ -53,7 +60,7 @@
     },
     {
       "index": 1,
-      "text": "run app '/plan/identity/module/permission/request/no/A/B', goal=Start, write to %content%, on error call Refused",
+      "text": "run app '/B', goal=Start, write to %content%, on error call Refused",
       "line": {
         "number": 4,
         "indent": 0
@@ -68,7 +75,7 @@
               "type": {
                 "name": "path"
               },
-              "value": "/plan/identity/module/permission/request/no/A/B"
+              "value": "/B"
             },
             {
               "name": "Goal",
@@ -165,12 +172,6 @@
               "value": false
             }
           ]
-        }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 1 uses app.start, which the decider was not sure of (0.90)"
         }
       ]
     },
@@ -364,5 +365,5 @@
   ],
   "visibility": "Public",
   "file": "Start.goal",
-  "hash": "37fa95e19ec11b7f6709eb26a877d7ba0a0312d0697db011a5c4329e3727f1a0"
+  "hash": "080ac1fc18e7cf3561096295cba6b64875bf4335b2c8f50a6090974958b7b1de"
 }

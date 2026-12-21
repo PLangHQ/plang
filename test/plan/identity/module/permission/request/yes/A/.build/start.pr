@@ -4,7 +4,7 @@
   "step": [
     {
       "index": 0,
-      "text": "delete file '/workspace/answered.txt'",
+      "text": "delete file '/workspace/answered.txt', on error 'NotFound' ignore",
       "line": {
         "number": 4,
         "indent": 0
@@ -31,12 +31,32 @@
               "value": false
             }
           ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Key",
+              "type": {
+                "name": "text"
+              },
+              "value": "NotFound"
+            },
+            {
+              "name": "Ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            }
+          ]
         }
       ]
     },
     {
       "index": 1,
-      "text": "run app '/plan/identity/module/permission/request/yes/A/B', goal=Start, write to %content%",
+      "text": "run app '/B', goal=Start, write to %content%",
       "line": {
         "number": 5,
         "indent": 0
@@ -51,7 +71,7 @@
               "type": {
                 "name": "path"
               },
-              "value": "/plan/identity/module/permission/request/yes/A/B"
+              "value": "/B"
             },
             {
               "name": "Goal",
@@ -111,12 +131,6 @@
               "value": false
             }
           ]
-        }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 1 uses app.start, which the decider was not sure of (0.95)"
         }
       ]
     },
@@ -203,6 +217,13 @@
                 "name": "bool"
               },
               "value": false
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": "bool"
             }
           ],
           "default": [
@@ -219,7 +240,7 @@
     },
     {
       "index": 4,
-      "text": "run app '/plan/identity/module/permission/request/yes/A/B', goal=Start, write to %again%, on error call Refused",
+      "text": "run app '/B', goal=Start, write to %again%, on error call Refused",
       "line": {
         "number": 8,
         "indent": 0
@@ -234,7 +255,7 @@
               "type": {
                 "name": "path"
               },
-              "value": "/plan/identity/module/permission/request/yes/A/B"
+              "value": "/B"
             },
             {
               "name": "Goal",
@@ -336,7 +357,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 4 uses app.start, which the decider was not sure of (0.97)"
+          "message": "step 4 uses variable.set, which the decider was not sure of (0.86)"
         }
       ]
     },
@@ -486,5 +507,5 @@
   ],
   "visibility": "Public",
   "file": "Start.goal",
-  "hash": "d070985f5862837f8204a44c82cd86201338859e2ece0e54fa1ff200ffe7fc4d"
+  "hash": "ed924a0319133fecb45048426a10632badf6720cea58e18f71a6e430af0fc7e9"
 }
