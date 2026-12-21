@@ -114,6 +114,28 @@ public sealed partial class @this
         internal string? Word => typeof(global::app.type.item.setting.@this).IsAssignableFrom(_clr)
             && _clr != typeof(global::app.type.item.setting.@this) ? Paths[^1] : null;
 
+        /// <summary>For a class of options, its options: the public settable properties it and its bases above the setting
+        /// declare (the setting's own members are not options), read once per code; none for any other class. An option
+        /// named as what a setting answers before its options (its <c>Path</c>, its <c>Type</c>) could never be read: such
+        /// a class is refused here, the first time its options are read.</summary>
+        internal IReadOnlyList<PropertyInfo> Options => _options ??= Declared();
+        private PropertyInfo[]? _options;
+
+        // The options the class declares, each checked against what a setting answers first
+        private PropertyInfo[] Declared()
+        {
+            if (!typeof(global::app.type.item.setting.@this).IsAssignableFrom(_clr)) return [];
+            var options = new List<PropertyInfo>();
+            for (var declaring = _clr; declaring != null && declaring != typeof(global::app.type.item.setting.@this); declaring = declaring.BaseType)
+                options.AddRange(declaring.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                    .Where(option => option.SetMethod?.IsPublic == true));
+            if (options.FirstOrDefault(option => option.Name.Equals(nameof(global::app.type.item.setting.@this.Path), StringComparison.OrdinalIgnoreCase)
+                    || option.Name.Equals(nameof(global::app.type.item.setting.@this.Type), StringComparison.OrdinalIgnoreCase)) is { } shadowed)
+                throw new InvalidOperationException(
+                    $"{_clr.FullName}.{shadowed.Name}: a setting answers its own {shadowed.Name} before its options, so an option of that name could never be read — name it otherwise");
+            return [.. options];
+        }
+
         private (PropertyInfo Member, global::app.module.DefaultAttribute? Declared, ConstructorInfo? Empty)[]? _defaults;
 
         /// <summary>For a class of options, each public settable plang-valued member with its declared default, and —

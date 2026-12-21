@@ -418,18 +418,9 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         return copy;
     }
 
-    /// <summary>This class's options — the public settable properties it declares (the base's own
-    /// members are not options).</summary>
-    internal IEnumerable<System.Reflection.PropertyInfo> Options
-    {
-        get
-        {
-            for (var t = GetType(); t != null && t != typeof(@this); t = t.BaseType)
-                foreach (var option in t.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance
-                             | System.Reflection.BindingFlags.DeclaredOnly))
-                    if (option.SetMethod?.IsPublic == true) yield return option;
-        }
-    }
+    /// <summary>This class's options — its class's (<see cref="global::app.type.list.@this.Class.Options"/>): the public
+    /// settable properties it declares (the base's own members are not options).</summary>
+    internal IEnumerable<System.Reflection.PropertyInfo> Options => Type.Facts(GetType()).Options;
 
     /// <summary>This class of options as the builder is taught it, what its type's description says: each option by the
     /// name a step writes, what it can be (a closed set's values, else its type's word) and its default, then what the

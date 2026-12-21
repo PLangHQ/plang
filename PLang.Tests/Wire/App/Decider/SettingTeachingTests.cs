@@ -84,4 +84,67 @@ public class SettingTeachingTests
         await Assert.That(System.Text.Encoding.UTF8.GetString(stream.ToArray()))
             .IsEqualTo("{\"expiry\":\"5m\",\"nonce\":\"count\",\"hash\":\"keccak256\",\"enabled\":true}");
     }
+
+    // a type's word is its first asker's: an app's birth reads no class's paths, and a setting type asked for its face
+    // reads them then
+    [Test]
+    public async Task ATypeNobodyAsksForItsFace_ReadsNoPaths()
+    {
+        await using var app = Os();
+        var type = app.type.list[typeof(global::app.module.signing.setting.@this)];
+        var facts = type.Facts(typeof(global::app.module.signing.setting.@this));
+        var paths = typeof(global::app.type.list.@this.Class).GetField("_paths", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+
+        await Assert.That(paths.GetValue(facts)).IsNull().Because("nothing asked the type for its word");
+        await Assert.That(type.Face).IsEqualTo("signing.setting");
+        await Assert.That(paths.GetValue(facts)).IsNotNull();
+    }
+
+    // a class of options with an option named as what a setting answers first (its Type, its Path) is refused the first
+    // time its options are read: that option could never be read
+    [Test]
+    [Arguments(typeof(TypeShadowing))]
+    [Arguments(typeof(PathShadowing))]
+    public async Task AnOptionNamedAsTheSettingsOwnMember_IsRefused(System.Type clr)
+    {
+        var facts = new global::app.type.list.@this.Class(clr);
+
+        await Assert.That(() => facts.Options).Throws<InvalidOperationException>();
+    }
+
+    // a value in prose that can't be written as text fails the prose's read with its error: never read as nothing
+    [Test]
+    public async Task AValueThatCantBeWritten_FailsTheProse_WithItsError()
+    {
+        await using var app = Os();
+        var context = app.actor.list.User.Context;
+        var text = app.type.list[typeof(global::app.type.item.text.@this)];
+        var prose = new global::app.type.item.prose.@this(text, "said: ", new Unwritable(text));
+        var read = new global::app.data.@this("", prose, context: context);
+
+        await read.Value();
+
+        await read.IsFailure();
+        await Assert.That(read.Error!.Key).IsEqualTo("Unwritable");
+    }
+
+    public sealed class TypeShadowing : global::app.type.item.setting.@this
+    {
+        public TypeShadowing(global::app.type.@this type) : base(type) { }
+        public new global::app.type.item.text.@this? Type { get; set; }
+    }
+
+    public sealed class PathShadowing : global::app.type.item.setting.@this
+    {
+        public PathShadowing(global::app.type.@this type) : base(type) { }
+        public new global::app.type.item.text.@this? Path { get; set; }
+    }
+
+    // a value that refuses to be opened to be written out: its encode answers the refusal
+    private sealed class Unwritable(global::app.type.@this type) : global::app.type.item.@this(type)
+    {
+        public override bool IsLeaf => true;
+        public override System.Threading.Tasks.ValueTask<global::app.error.@this?> Open(global::app.actor.context.@this context)
+            => new(new global::app.error.@this("it can't be written", "Unwritable", 500));
+    }
 }
