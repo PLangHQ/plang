@@ -79,7 +79,8 @@ public partial class @this : global::app.type.item.path.@this
     // marks one, whichever app's: in any case, as a case-blind disk opens it (.DATA is .data there). In the asking app's
     // own folder, the parts of that folder are where the app itself lies, never a store to it (an app made under a folder
     // of that name still has its own files): a part counts past them; in the os folder, past the os folder's (plang
-    // installed under one still reads its own goals). Anywhere else every part counts — a place beside the app's folder
+    // installed under one still reads its own goals; unpinned: no test filesystem can name its own os, so none lies under
+    // a .data ancestor; <os>/.data itself stays a store). Anywhere else every part counts — a place beside the app's folder
     // in a folder of that name is in the stores of the app that folder is.
     internal override bool IsStore(global::app.type.item.path.file.filesystem.@this filesystem)
     {
