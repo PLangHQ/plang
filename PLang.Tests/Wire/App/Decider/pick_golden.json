@@ -2371,8 +2371,8 @@
         "type": "choice",
         "instructions": "Step 0 is `set default %path% = \"/\"`. which variable does the step keep its result in?",
         "criteria": {
-          "%path%": null,
-          "none": null
+          "%path%": "the step's answer to «which variable does the step keep its result in?» is `%path%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s0_@option.variable.set.Type": {
@@ -2478,17 +2478,17 @@
         "type": "choice",
         "instructions": "Step 0 is `set default %path% = \"/\"`. does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?",
         "criteria": {
-          "true": null,
-          "false": null,
-          "none": null
+          "true": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `true`",
+          "false": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `false`",
+          "none": "the step says nothing that answers: does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?"
         }
       },
       "s1_@option.variable.set.Name": {
         "type": "choice",
         "instructions": "Step 1 is `set default %!build.cache% = true`. which variable does the step keep its result in?",
         "criteria": {
-          "%!build.cache%": null,
-          "none": null
+          "%!build.cache%": "the step's answer to «which variable does the step keep its result in?» is `%!build.cache%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s1_@option.variable.set.Type": {
@@ -2594,17 +2594,17 @@
         "type": "choice",
         "instructions": "Step 1 is `set default %!build.cache% = true`. does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?",
         "criteria": {
-          "true": null,
-          "false": null,
-          "none": null
+          "true": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `true`",
+          "false": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `false`",
+          "none": "the step says nothing that answers: does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?"
         }
       },
       "s2_@option.variable.set.Name": {
         "type": "choice",
         "instructions": "Step 2 is `set default %!build.summary% = true`. which variable does the step keep its result in?",
         "criteria": {
-          "%!build.summary%": null,
-          "none": null
+          "%!build.summary%": "the step's answer to «which variable does the step keep its result in?» is `%!build.summary%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s2_@option.variable.set.Type": {
@@ -2710,9 +2710,9 @@
         "type": "choice",
         "instructions": "Step 2 is `set default %!build.summary% = true`. does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?",
         "criteria": {
-          "true": null,
-          "false": null,
-          "none": null
+          "true": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `true`",
+          "false": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `false`",
+          "none": "the step says nothing that answers: does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?"
         }
       },
       "s3_channel": {
@@ -2725,11 +2725,19 @@
       },
       "s4_@also.goal": {
         "type": "noul",
-        "instructions": "Step 4 is `call EmitBuildEvent kind=\"build-path\", path=%path%`. %path% is a text. Does step 4 use the plang module `goal`?"
+        "instructions": "Step 4 is `call EmitBuildEvent kind=\"build-path\", path=%path%`. %path% is a text. Does step 4 use the plang module `goal`?",
+        "criteria": {
+          "true": "the step uses the `goal` module: Goals: call another goal (`call X`, on its own or as the body of an if/foreach/on-error clause) and return from the current goal. A step that starts with `call` is this module whatever the goal's path reads like: the folders of `call /a/loop/foreach/X` or `call /a/ui/render/Y` name where the goal is filed, never an action to run",
+          "false": "the step does not use the `goal` module"
+        }
       },
       "s4_@also.output": {
         "type": "noul",
-        "instructions": "Step 4 is `call EmitBuildEvent kind=\"build-path\", path=%path%`. %path% is a text. Does step 4 also use the plang module `output`?"
+        "instructions": "Step 4 is `call EmitBuildEvent kind=\"build-path\", path=%path%`. %path% is a text. Does step 4 also use the plang module `output`?",
+        "criteria": {
+          "true": "the step also uses the `output` module: Send text or data to a channel (console, logger, audit, etc.)",
+          "false": "the step does not use the `output` module"
+        }
       },
       "s4_goal": {
         "type": "choice",
@@ -2751,8 +2759,8 @@
         "type": "choice",
         "instructions": "Step 4 is `call EmitBuildEvent kind=\"build-path\", path=%path%`. which goal does the step call?",
         "criteria": {
-          "%path%": null,
-          "none": null
+          "%path%": "the step's answer to «which goal does the step call?» is `%path%`",
+          "none": "the step says nothing that answers: which goal does the step call?"
         }
       },
       "s5_build": {
@@ -2773,8 +2781,8 @@
         "type": "choice",
         "instructions": "Step 5 is `build.load, write to %app%`. which variable does the step keep its result in?",
         "criteria": {
-          "%app%": null,
-          "none": null
+          "%app%": "the step's answer to «which variable does the step keep its result in?» is `%app%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s6_build": {
@@ -2795,18 +2803,26 @@
         "type": "choice",
         "instructions": "Step 6 is `build.goals path=%path%, write to %goals%`. which variable does the step keep its result in?",
         "criteria": {
-          "%path%": null,
-          "%goals%": null,
-          "none": null
+          "%path%": "the step's answer to «which variable does the step keep its result in?» is `%path%`",
+          "%goals%": "the step's answer to «which variable does the step keep its result in?» is `%goals%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s7_@also.goal": {
         "type": "noul",
-        "instructions": "Step 7 is `call EmitBuildEvent kind=\"goals-found\", goals=%goals%`. Does step 7 use the plang module `goal`?"
+        "instructions": "Step 7 is `call EmitBuildEvent kind=\"goals-found\", goals=%goals%`. Does step 7 use the plang module `goal`?",
+        "criteria": {
+          "true": "the step uses the `goal` module: Goals: call another goal (`call X`, on its own or as the body of an if/foreach/on-error clause) and return from the current goal. A step that starts with `call` is this module whatever the goal's path reads like: the folders of `call /a/loop/foreach/X` or `call /a/ui/render/Y` name where the goal is filed, never an action to run",
+          "false": "the step does not use the `goal` module"
+        }
       },
       "s7_@also.output": {
         "type": "noul",
-        "instructions": "Step 7 is `call EmitBuildEvent kind=\"goals-found\", goals=%goals%`. Does step 7 also use the plang module `output`?"
+        "instructions": "Step 7 is `call EmitBuildEvent kind=\"goals-found\", goals=%goals%`. Does step 7 also use the plang module `output`?",
+        "criteria": {
+          "true": "the step also uses the `output` module: Send text or data to a channel (console, logger, audit, etc.)",
+          "false": "the step does not use the `output` module"
+        }
       },
       "s7_goal": {
         "type": "choice",
@@ -2828,41 +2844,41 @@
         "type": "choice",
         "instructions": "Step 7 is `call EmitBuildEvent kind=\"goals-found\", goals=%goals%`. which goal does the step call?",
         "criteria": {
-          "%goals%": null,
-          "none": null
+          "%goals%": "the step's answer to «which goal does the step call?» is `%goals%`",
+          "none": "the step says nothing that answers: which goal does the step call?"
         }
       },
       "s8_@option.goal.call.Name": {
         "type": "choice",
         "instructions": "Step 8 is `foreach %goals%, call BuildGoal goal=%item%`. which goal does the step call?",
         "criteria": {
-          "%goals%": null,
-          "%item%": null,
-          "none": null
+          "%goals%": "the step's answer to «which goal does the step call?» is `%goals%`",
+          "%item%": "the step's answer to «which goal does the step call?» is `%item%`",
+          "none": "the step says nothing that answers: which goal does the step call?"
         }
       },
       "s8_@option.loop.foreach.Item": {
         "type": "choice",
         "instructions": "Step 8 is `foreach %goals%, call BuildGoal goal=%item%`. does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name",
         "criteria": {
-          "%goals%": null,
-          "none": null
+          "%goals%": "the step's answer to «does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name» is `%goals%`",
+          "none": "the step says nothing that answers: does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name"
         }
       },
       "s8_@option.loop.foreach.Key": {
         "type": "choice",
         "instructions": "Step 8 is `foreach %goals%, call BuildGoal goal=%item%`. does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none",
         "criteria": {
-          "%goals%": null,
-          "none": null
+          "%goals%": "the step's answer to «does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none» is `%goals%`",
+          "none": "the step says nothing that answers: does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none"
         }
       },
       "s8_@option.loop.foreach.Parallel": {
         "type": "choice",
         "instructions": "Step 8 is `foreach %goals%, call BuildGoal goal=%item%`. does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?",
         "criteria": {
-          "%goals%": null,
-          "none": null
+          "%goals%": "the step's answer to «does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?» is `%goals%`",
+          "none": "the step says nothing that answers: does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?"
         }
       },
       "s9_file": {
@@ -2882,8 +2898,8 @@
         "type": "choice",
         "instructions": "Step 9 is `save %traceGoals% to file '/.build/traces/%!trace.id%/manifest.json'`. does the step EXPLICITLY say to fill in the file's %variables% (the words \"load vars\" / \"fill in\" / \"with variables\")? if it does not, the answer is none",
         "criteria": {
-          "plang": null,
-          "none": null
+          "plang": "the step's answer to «does the step EXPLICITLY say to fill in the file's %variables% (the words \"load vars\" / \"fill in\" / \"with variables\")? if it does not, the answer is none» is `plang`",
+          "none": "the step says nothing that answers: does the step EXPLICITLY say to fill in the file's %variables% (the words \"load vars\" / \"fill in\" / \"with variables\")? if it does not, the answer is none"
         }
       },
       "s9_@option.file.read.Type": {
@@ -6380,11 +6396,19 @@
     "question2": {
       "s0_condition.else": {
         "type": "noul",
-        "instructions": "Step 0 is `if %goal.IsCached%, return %goal.Cache%`. It tests a condition. Does step 0 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?"
+        "instructions": "Step 0 is `if %goal.IsCached%, return %goal.Cache%`. It tests a condition. Does step 0 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?",
+        "criteria": {
+          "true": "the step also has `condition.else`: Fallback branch that executes when all preceding if/elseif conditions are false",
+          "false": "the step has no `condition.else`"
+        }
       },
       "s0_condition.elseif": {
         "type": "noul",
-        "instructions": "Step 0 is `if %goal.IsCached%, return %goal.Cache%`. It tests a condition. Does step 0 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?"
+        "instructions": "Step 0 is `if %goal.IsCached%, return %goal.Cache%`. It tests a condition. Does step 0 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?",
+        "criteria": {
+          "true": "the step also has `condition.elseif`: Additional condition branch evaluated when the preceding if condition is false",
+          "false": "the step has no `condition.elseif`"
+        }
       },
       "s1_@popular": {
         "type": "choice",
@@ -6409,11 +6433,19 @@
       },
       "s1_@also.build": {
         "type": "noul",
-        "instructions": "Step 1 is `call /system/builder/EmitBuildEvent kind=\"goalHeader\", goal=%goal%`. Does step 1 use the plang module `build`?"
+        "instructions": "Step 1 is `call /system/builder/EmitBuildEvent kind=\"goalHeader\", goal=%goal%`. Does step 1 use the plang module `build`?",
+        "criteria": {
+          "true": "the step uses the `build` module: Builder internals: load, merge, validate, and save goal and step data during the build pipeline",
+          "false": "the step does not use the `build` module"
+        }
       },
       "s1_@also.goal": {
         "type": "noul",
-        "instructions": "Step 1 is `call /system/builder/EmitBuildEvent kind=\"goalHeader\", goal=%goal%`. Does step 1 also use the plang module `goal`?"
+        "instructions": "Step 1 is `call /system/builder/EmitBuildEvent kind=\"goalHeader\", goal=%goal%`. Does step 1 also use the plang module `goal`?",
+        "criteria": {
+          "true": "the step also uses the `goal` module: Goals: call another goal (`call X`, on its own or as the body of an if/foreach/on-error clause) and return from the current goal. A step that starts with `call` is this module whatever the goal's path reads like: the folders of `call /a/loop/foreach/X` or `call /a/ui/render/Y` name where the goal is filed, never an action to run",
+          "false": "the step does not use the `goal` module"
+        }
       },
       "s1_build": {
         "type": "choice",
@@ -6441,17 +6473,17 @@
         "type": "choice",
         "instructions": "Step 1 is `call /system/builder/EmitBuildEvent kind=\"goalHeader\", goal=%goal%`. which goal does the step call?",
         "criteria": {
-          "%goal%": null,
-          "none": null
+          "%goal%": "the step's answer to «which goal does the step call?» is `%goal%`",
+          "none": "the step says nothing that answers: which goal does the step call?"
         }
       },
       "s2_@option.variable.set.Name": {
         "type": "choice",
         "instructions": "Step 2 is `set %buildStart% = %Now.Ticks%`. which variable does the step keep its result in?",
         "criteria": {
-          "%buildStart%": null,
-          "%Now.Ticks%": null,
-          "none": null
+          "%buildStart%": "the step's answer to «which variable does the step keep its result in?» is `%buildStart%`",
+          "%Now.Ticks%": "the step's answer to «which variable does the step keep its result in?» is `%Now.Ticks%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s2_@option.variable.set.Type": {
@@ -6558,20 +6590,20 @@
         "type": "choice",
         "instructions": "Step 2 is `set %buildStart% = %Now.Ticks%`. does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?",
         "criteria": {
-          "true": null,
-          "false": null,
-          "none": null
+          "true": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `true`",
+          "false": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `false`",
+          "none": "the step says nothing that answers: does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?"
         }
       },
       "s3_@option.variable.set.Name": {
         "type": "choice",
         "instructions": "Step 3 is `set %trace% = {\"id\": \"%!trace.id%\", \"timestamp\": \"%Now%\", \"goal\": \"%goal.Name%\", \"subGoals\": [], \"durationMs\": 0}`. which variable does the step keep its result in?",
         "criteria": {
-          "%trace%": null,
-          "%!trace.id%": null,
-          "%Now%": null,
-          "%goal.Name%": null,
-          "none": null
+          "%trace%": "the step's answer to «which variable does the step keep its result in?» is `%trace%`",
+          "%!trace.id%": "the step's answer to «which variable does the step keep its result in?» is `%!trace.id%`",
+          "%Now%": "the step's answer to «which variable does the step keep its result in?» is `%Now%`",
+          "%goal.Name%": "the step's answer to «which variable does the step keep its result in?» is `%goal.Name%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s3_@option.variable.set.Type": {
@@ -6680,27 +6712,27 @@
         "type": "choice",
         "instructions": "Step 3 is `set %trace% = {\"id\": \"%!trace.id%\", \"timestamp\": \"%Now%\", \"goal\": \"%goal.Name%\", \"subGoals\": [], \"durationMs\": 0}`. does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?",
         "criteria": {
-          "true": null,
-          "false": null,
-          "none": null
+          "true": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `true`",
+          "false": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `false`",
+          "none": "the step says nothing that answers: does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?"
         }
       },
       "s4_@option.on.error.Order": {
         "type": "choice",
         "instructions": "Step 4 is `call Compile, on error call HandleBuildFailure`. does the step name the recovery (the call) BEFORE the retry — \"call X then retry\", \"call X first, then retry\"? then `GoalFirst`; if the retry comes first (\"retry N times, then call X\") or the step says nothing about order, leave Order out (none)",
         "criteria": {
-          "GoalFirst": null,
-          "RetryFirst": null,
-          "none": null
+          "GoalFirst": "the step's answer to «does the step name the recovery (the call) BEFORE the retry — \"call X then retry\", \"call X first, then retry\"? then `GoalFirst`; if the retry comes first (\"retry N times, then call X\") or the step says nothing about order, leave Order out (none)» is `GoalFirst`",
+          "RetryFirst": "the step's answer to «does the step name the recovery (the call) BEFORE the retry — \"call X then retry\", \"call X first, then retry\"? then `GoalFirst`; if the retry comes first (\"retry N times, then call X\") or the step says nothing about order, leave Order out (none)» is `RetryFirst`",
+          "none": "the step says nothing that answers: does the step name the recovery (the call) BEFORE the retry — \"call X then retry\", \"call X first, then retry\"? then `GoalFirst`; if the retry comes first (\"retry N times, then call X\") or the step says nothing about order, leave Order out (none)"
         }
       },
       "s5_@option.variable.set.Name": {
         "type": "choice",
         "instructions": "Step 5 is `set %parentGoal% = %goal%`. which variable does the step keep its result in?",
         "criteria": {
-          "%parentGoal%": null,
-          "%goal%": null,
-          "none": null
+          "%parentGoal%": "the step's answer to «which variable does the step keep its result in?» is `%parentGoal%`",
+          "%goal%": "the step's answer to «which variable does the step keep its result in?» is `%goal%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s5_@option.variable.set.Type": {
@@ -6807,51 +6839,51 @@
         "type": "choice",
         "instructions": "Step 5 is `set %parentGoal% = %goal%`. does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?",
         "criteria": {
-          "true": null,
-          "false": null,
-          "none": null
+          "true": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `true`",
+          "false": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `false`",
+          "none": "the step says nothing that answers: does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?"
         }
       },
       "s6_@option.goal.call.Name": {
         "type": "choice",
         "instructions": "Step 6 is `foreach %parentGoal.Child%, call BuildSubGoal subGoal=%item%`. which goal does the step call?",
         "criteria": {
-          "%parentGoal.Child%": null,
-          "%item%": null,
-          "none": null
+          "%parentGoal.Child%": "the step's answer to «which goal does the step call?» is `%parentGoal.Child%`",
+          "%item%": "the step's answer to «which goal does the step call?» is `%item%`",
+          "none": "the step says nothing that answers: which goal does the step call?"
         }
       },
       "s6_@option.loop.foreach.Item": {
         "type": "choice",
         "instructions": "Step 6 is `foreach %parentGoal.Child%, call BuildSubGoal subGoal=%item%`. does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name",
         "criteria": {
-          "%parentGoal.Child%": null,
-          "none": null
+          "%parentGoal.Child%": "the step's answer to «does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name» is `%parentGoal.Child%`",
+          "none": "the step says nothing that answers: does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name"
         }
       },
       "s6_@option.loop.foreach.Key": {
         "type": "choice",
         "instructions": "Step 6 is `foreach %parentGoal.Child%, call BuildSubGoal subGoal=%item%`. does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none",
         "criteria": {
-          "%parentGoal.Child%": null,
-          "none": null
+          "%parentGoal.Child%": "the step's answer to «does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none» is `%parentGoal.Child%`",
+          "none": "the step says nothing that answers: does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none"
         }
       },
       "s6_@option.loop.foreach.Parallel": {
         "type": "choice",
         "instructions": "Step 6 is `foreach %parentGoal.Child%, call BuildSubGoal subGoal=%item%`. does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?",
         "criteria": {
-          "%parentGoal.Child%": null,
-          "none": null
+          "%parentGoal.Child%": "the step's answer to «does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?» is `%parentGoal.Child%`",
+          "none": "the step says nothing that answers: does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?"
         }
       },
       "s7_@option.variable.set.Name": {
         "type": "choice",
         "instructions": "Step 7 is `set %goal% = %parentGoal%`. which variable does the step keep its result in?",
         "criteria": {
-          "%goal%": null,
-          "%parentGoal%": null,
-          "none": null
+          "%goal%": "the step's answer to «which variable does the step keep its result in?» is `%goal%`",
+          "%parentGoal%": "the step's answer to «which variable does the step keep its result in?» is `%parentGoal%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s7_@option.variable.set.Type": {
@@ -6958,9 +6990,9 @@
         "type": "choice",
         "instructions": "Step 7 is `set %goal% = %parentGoal%`. does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?",
         "criteria": {
-          "true": null,
-          "false": null,
-          "none": null
+          "true": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `true`",
+          "false": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `false`",
+          "none": "the step says nothing that answers: does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?"
         }
       },
       "s8_math": {
@@ -7009,9 +7041,9 @@
         "type": "choice",
         "instructions": "Step 10 is `set %trace.durationMs% = %elapsedMs%`. which variable does the step keep its result in?",
         "criteria": {
-          "%trace.durationMs%": null,
-          "%elapsedMs%": null,
-          "none": null
+          "%trace.durationMs%": "the step's answer to «which variable does the step keep its result in?» is `%trace.durationMs%`",
+          "%elapsedMs%": "the step's answer to «which variable does the step keep its result in?» is `%elapsedMs%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s10_@option.variable.set.Type": {
@@ -7118,9 +7150,9 @@
         "type": "choice",
         "instructions": "Step 10 is `set %trace.durationMs% = %elapsedMs%`. does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?",
         "criteria": {
-          "true": null,
-          "false": null,
-          "none": null
+          "true": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `true`",
+          "false": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `false`",
+          "none": "the step says nothing that answers: does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?"
         }
       },
       "s11_file": {
@@ -7140,8 +7172,8 @@
         "type": "choice",
         "instructions": "Step 11 is `save %trace% to file '/.build/traces/%!trace.id%/%goal.Name%.json'`. does the step EXPLICITLY say to fill in the file's %variables% (the words \"load vars\" / \"fill in\" / \"with variables\")? if it does not, the answer is none",
         "criteria": {
-          "plang": null,
-          "none": null
+          "plang": "the step's answer to «does the step EXPLICITLY say to fill in the file's %variables% (the words \"load vars\" / \"fill in\" / \"with variables\")? if it does not, the answer is none» is `plang`",
+          "none": "the step says nothing that answers: does the step EXPLICITLY say to fill in the file's %variables% (the words \"load vars\" / \"fill in\" / \"with variables\")? if it does not, the answer is none"
         }
       },
       "s11_@option.file.read.Type": {
@@ -7271,28 +7303,28 @@
         "type": "choice",
         "instructions": "Step 12 is `add %goal.Name% to %traceGoals%`. what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?",
         "criteria": {
-          "line": null,
-          "comma": null,
-          "tab": null,
-          "space": null,
-          "semicolon": null,
-          "%goal.Name%": null,
-          "%traceGoals%": null,
-          "none": null
+          "line": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `line`",
+          "comma": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `comma`",
+          "tab": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `tab`",
+          "space": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `space`",
+          "semicolon": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `semicolon`",
+          "%goal.Name%": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `%goal.Name%`",
+          "%traceGoals%": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `%traceGoals%`",
+          "none": "the step says nothing that answers: what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?"
         }
       },
       "s12_@option.list.join.Separator": {
         "type": "choice",
         "instructions": "Step 12 is `add %goal.Name% to %traceGoals%`. what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?",
         "criteria": {
-          "line": null,
-          "comma": null,
-          "tab": null,
-          "space": null,
-          "semicolon": null,
-          "%goal.Name%": null,
-          "%traceGoals%": null,
-          "none": null
+          "line": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `line`",
+          "comma": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `comma`",
+          "tab": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `tab`",
+          "space": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `space`",
+          "semicolon": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `semicolon`",
+          "%goal.Name%": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `%goal.Name%`",
+          "%traceGoals%": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `%traceGoals%`",
+          "none": "the step says nothing that answers: what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?"
         }
       },
       "s13_build": {
@@ -7313,9 +7345,9 @@
         "type": "choice",
         "instructions": "Step 13 is `build.fold Goal=%goal%, on error call HandleBuildFailure`. does the step name the recovery (the call) BEFORE the retry — \"call X then retry\", \"call X first, then retry\"? then `GoalFirst`; if the retry comes first (\"retry N times, then call X\") or the step says nothing about order, leave Order out (none)",
         "criteria": {
-          "GoalFirst": null,
-          "RetryFirst": null,
-          "none": null
+          "GoalFirst": "the step's answer to «does the step name the recovery (the call) BEFORE the retry — \"call X then retry\", \"call X first, then retry\"? then `GoalFirst`; if the retry comes first (\"retry N times, then call X\") or the step says nothing about order, leave Order out (none)» is `GoalFirst`",
+          "RetryFirst": "the step's answer to «does the step name the recovery (the call) BEFORE the retry — \"call X then retry\", \"call X first, then retry\"? then `GoalFirst`; if the retry comes first (\"retry N times, then call X\") or the step says nothing about order, leave Order out (none)» is `RetryFirst`",
+          "none": "the step says nothing that answers: does the step name the recovery (the call) BEFORE the retry — \"call X then retry\", \"call X first, then retry\"? then `GoalFirst`; if the retry comes first (\"retry N times, then call X\") or the step says nothing about order, leave Order out (none)"
         }
       },
       "s14_build": {
@@ -9629,8 +9661,8 @@
         "type": "choice",
         "instructions": "Step 0 is `set %threshold% = 0.5`. which variable does the step keep its result in?",
         "criteria": {
-          "%threshold%": null,
-          "none": null
+          "%threshold%": "the step's answer to «which variable does the step keep its result in?» is `%threshold%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s0_@option.variable.set.Type": {
@@ -9736,18 +9768,18 @@
         "type": "choice",
         "instructions": "Step 0 is `set %threshold% = 0.5`. does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?",
         "criteria": {
-          "true": null,
-          "false": null,
-          "none": null
+          "true": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `true`",
+          "false": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `false`",
+          "none": "the step says nothing that answers: does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?"
         }
       },
       "s1_@option.variable.set.Name": {
         "type": "choice",
         "instructions": "Step 1 is `set %modules% = %!app.module.list%`. which variable does the step keep its result in?",
         "criteria": {
-          "%modules%": null,
-          "%!app.module.list%": null,
-          "none": null
+          "%modules%": "the step's answer to «which variable does the step keep its result in?» is `%modules%`",
+          "%!app.module.list%": "the step's answer to «which variable does the step keep its result in?» is `%!app.module.list%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s1_@option.variable.set.Type": {
@@ -9854,18 +9886,18 @@
         "type": "choice",
         "instructions": "Step 1 is `set %modules% = %!app.module.list%`. does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?",
         "criteria": {
-          "true": null,
-          "false": null,
-          "none": null
+          "true": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `true`",
+          "false": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `false`",
+          "none": "the step says nothing that answers: does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?"
         }
       },
       "s2_@option.variable.set.Name": {
         "type": "choice",
         "instructions": "Step 2 is `set %state.goal% = %goal.Name%`. which variable does the step keep its result in?",
         "criteria": {
-          "%state.goal%": null,
-          "%goal.Name%": null,
-          "none": null
+          "%state.goal%": "the step's answer to «which variable does the step keep its result in?» is `%state.goal%`",
+          "%goal.Name%": "the step's answer to «which variable does the step keep its result in?» is `%goal.Name%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s2_@option.variable.set.Type": {
@@ -9972,83 +10004,83 @@
         "type": "choice",
         "instructions": "Step 2 is `set %state.goal% = %goal.Name%`. does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?",
         "criteria": {
-          "true": null,
-          "false": null,
-          "none": null
+          "true": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `true`",
+          "false": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `false`",
+          "none": "the step says nothing that answers: does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?"
         }
       },
       "s3_@option.goal.call.Name": {
         "type": "choice",
         "instructions": "Step 3 is `foreach %goal.Step%, call AddStepToState step=%item%`. which goal does the step call?",
         "criteria": {
-          "%goal.Step%": null,
-          "%item%": null,
-          "none": null
+          "%goal.Step%": "the step's answer to «which goal does the step call?» is `%goal.Step%`",
+          "%item%": "the step's answer to «which goal does the step call?» is `%item%`",
+          "none": "the step says nothing that answers: which goal does the step call?"
         }
       },
       "s3_@option.loop.foreach.Item": {
         "type": "choice",
         "instructions": "Step 3 is `foreach %goal.Step%, call AddStepToState step=%item%`. does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name",
         "criteria": {
-          "%goal.Step%": null,
-          "none": null
+          "%goal.Step%": "the step's answer to «does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name» is `%goal.Step%`",
+          "none": "the step says nothing that answers: does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name"
         }
       },
       "s3_@option.loop.foreach.Key": {
         "type": "choice",
         "instructions": "Step 3 is `foreach %goal.Step%, call AddStepToState step=%item%`. does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none",
         "criteria": {
-          "%goal.Step%": null,
-          "none": null
+          "%goal.Step%": "the step's answer to «does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none» is `%goal.Step%`",
+          "none": "the step says nothing that answers: does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none"
         }
       },
       "s3_@option.loop.foreach.Parallel": {
         "type": "choice",
         "instructions": "Step 3 is `foreach %goal.Step%, call AddStepToState step=%item%`. does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?",
         "criteria": {
-          "%goal.Step%": null,
-          "none": null
+          "%goal.Step%": "the step's answer to «does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?» is `%goal.Step%`",
+          "none": "the step says nothing that answers: does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?"
         }
       },
       "s4_@option.goal.call.Name": {
         "type": "choice",
         "instructions": "Step 4 is `foreach %modules%, call AddModuleToState module=%item%`. which goal does the step call?",
         "criteria": {
-          "%modules%": null,
-          "%item%": null,
-          "none": null
+          "%modules%": "the step's answer to «which goal does the step call?» is `%modules%`",
+          "%item%": "the step's answer to «which goal does the step call?» is `%item%`",
+          "none": "the step says nothing that answers: which goal does the step call?"
         }
       },
       "s4_@option.loop.foreach.Item": {
         "type": "choice",
         "instructions": "Step 4 is `foreach %modules%, call AddModuleToState module=%item%`. does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name",
         "criteria": {
-          "%modules%": null,
-          "none": null
+          "%modules%": "the step's answer to «does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name» is `%modules%`",
+          "none": "the step says nothing that answers: does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name"
         }
       },
       "s4_@option.loop.foreach.Key": {
         "type": "choice",
         "instructions": "Step 4 is `foreach %modules%, call AddModuleToState module=%item%`. does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none",
         "criteria": {
-          "%modules%": null,
-          "none": null
+          "%modules%": "the step's answer to «does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none» is `%modules%`",
+          "none": "the step says nothing that answers: does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none"
         }
       },
       "s4_@option.loop.foreach.Parallel": {
         "type": "choice",
         "instructions": "Step 4 is `foreach %modules%, call AddModuleToState module=%item%`. does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?",
         "criteria": {
-          "%modules%": null,
-          "none": null
+          "%modules%": "the step's answer to «does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?» is `%modules%`",
+          "none": "the step says nothing that answers: does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?"
         }
       },
       "s5_@option.variable.set.Name": {
         "type": "choice",
         "instructions": "Step 5 is `render template \"/system/builder/llm/templates/deciderModuleQuestions.template\", write to %moduleQuestions%`. which variable does the step keep its result in?",
         "criteria": {
-          "%moduleQuestions%": null,
-          "none": null
+          "%moduleQuestions%": "the step's answer to «which variable does the step keep its result in?» is `%moduleQuestions%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s6_llm": {
@@ -10063,10 +10095,10 @@
         "type": "choice",
         "instructions": "Step 6 is `llm.decider State=%state%, Question=%moduleQuestions%, write to %moduleAnswer%`. does the step say to continue an EARLIER llm answer? if it does, which variable holds that earlier llm response; if it does not, the answer is none — a variable the step merely passes as data to work on (a list to sort, a text to translate) is NOT a conversation to continue",
         "criteria": {
-          "%state%": null,
-          "%moduleQuestions%": null,
-          "%moduleAnswer%": null,
-          "none": null
+          "%state%": "the step's answer to «does the step say to continue an EARLIER llm answer? if it does, which variable holds that earlier llm response; if it does not, the answer is none — a variable the step merely passes as data to work on (a list to sort, a text to translate) is NOT a conversation to continue» is `%state%`",
+          "%moduleQuestions%": "the step's answer to «does the step say to continue an EARLIER llm answer? if it does, which variable holds that earlier llm response; if it does not, the answer is none — a variable the step merely passes as data to work on (a list to sort, a text to translate) is NOT a conversation to continue» is `%moduleQuestions%`",
+          "%moduleAnswer%": "the step's answer to «does the step say to continue an EARLIER llm answer? if it does, which variable holds that earlier llm response; if it does not, the answer is none — a variable the step merely passes as data to work on (a list to sort, a text to translate) is NOT a conversation to continue» is `%moduleAnswer%`",
+          "none": "the step says nothing that answers: does the step say to continue an EARLIER llm answer? if it does, which variable holds that earlier llm response; if it does not, the answer is none — a variable the step merely passes as data to work on (a list to sort, a text to translate) is NOT a conversation to continue"
         }
       },
       "s8_llm": {
@@ -10081,19 +10113,27 @@
         "type": "choice",
         "instructions": "Step 8 is `llm.decider State=%state%, Question=%actionQuestions%, write to %actionAnswer%`. does the step say to continue an EARLIER llm answer? if it does, which variable holds that earlier llm response; if it does not, the answer is none — a variable the step merely passes as data to work on (a list to sort, a text to translate) is NOT a conversation to continue",
         "criteria": {
-          "%state%": null,
-          "%actionQuestions%": null,
-          "%actionAnswer%": null,
-          "none": null
+          "%state%": "the step's answer to «does the step say to continue an EARLIER llm answer? if it does, which variable holds that earlier llm response; if it does not, the answer is none — a variable the step merely passes as data to work on (a list to sort, a text to translate) is NOT a conversation to continue» is `%state%`",
+          "%actionQuestions%": "the step's answer to «does the step say to continue an EARLIER llm answer? if it does, which variable holds that earlier llm response; if it does not, the answer is none — a variable the step merely passes as data to work on (a list to sort, a text to translate) is NOT a conversation to continue» is `%actionQuestions%`",
+          "%actionAnswer%": "the step's answer to «does the step say to continue an EARLIER llm answer? if it does, which variable holds that earlier llm response; if it does not, the answer is none — a variable the step merely passes as data to work on (a list to sort, a text to translate) is NOT a conversation to continue» is `%actionAnswer%`",
+          "none": "the step says nothing that answers: does the step say to continue an EARLIER llm answer? if it does, which variable holds that earlier llm response; if it does not, the answer is none — a variable the step merely passes as data to work on (a list to sort, a text to translate) is NOT a conversation to continue"
         }
       },
       "s9_@also.goal": {
         "type": "noul",
-        "instructions": "Step 9 is `call /system/builder/EmitBuildEvent kind=\"goal-decided\", goal=%goal%`. Does step 9 use the plang module `goal`?"
+        "instructions": "Step 9 is `call /system/builder/EmitBuildEvent kind=\"goal-decided\", goal=%goal%`. Does step 9 use the plang module `goal`?",
+        "criteria": {
+          "true": "the step uses the `goal` module: Goals: call another goal (`call X`, on its own or as the body of an if/foreach/on-error clause) and return from the current goal. A step that starts with `call` is this module whatever the goal's path reads like: the folders of `call /a/loop/foreach/X` or `call /a/ui/render/Y` name where the goal is filed, never an action to run",
+          "false": "the step does not use the `goal` module"
+        }
       },
       "s9_@also.build": {
         "type": "noul",
-        "instructions": "Step 9 is `call /system/builder/EmitBuildEvent kind=\"goal-decided\", goal=%goal%`. Does step 9 also use the plang module `build`?"
+        "instructions": "Step 9 is `call /system/builder/EmitBuildEvent kind=\"goal-decided\", goal=%goal%`. Does step 9 also use the plang module `build`?",
+        "criteria": {
+          "true": "the step also uses the `build` module: Builder internals: load, merge, validate, and save goal and step data during the build pipeline",
+          "false": "the step does not use the `build` module"
+        }
       },
       "s9_goal": {
         "type": "choice",
@@ -10121,8 +10161,8 @@
         "type": "choice",
         "instructions": "Step 9 is `call /system/builder/EmitBuildEvent kind=\"goal-decided\", goal=%goal%`. which goal does the step call?",
         "criteria": {
-          "%goal%": null,
-          "none": null
+          "%goal%": "the step's answer to «which goal does the step call?» is `%goal%`",
+          "none": "the step says nothing that answers: which goal does the step call?"
         }
       }
     },
@@ -12261,103 +12301,151 @@
         "type": "choice",
         "instructions": "Step 1 is `count %order.items%, write to %itemCount%`. which variable does the step keep its result in?",
         "criteria": {
-          "%order.items%": null,
-          "%itemCount%": null,
-          "none": null
+          "%order.items%": "the step's answer to «which variable does the step keep its result in?» is `%order.items%`",
+          "%itemCount%": "the step's answer to «which variable does the step keep its result in?» is `%itemCount%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s1_@option.list.split.Separator": {
         "type": "choice",
         "instructions": "Step 1 is `count %order.items%, write to %itemCount%`. what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?",
         "criteria": {
-          "line": null,
-          "comma": null,
-          "tab": null,
-          "space": null,
-          "semicolon": null,
-          "%order.items%": null,
-          "%itemCount%": null,
-          "none": null
+          "line": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `line`",
+          "comma": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `comma`",
+          "tab": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `tab`",
+          "space": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `space`",
+          "semicolon": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `semicolon`",
+          "%order.items%": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `%order.items%`",
+          "%itemCount%": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `%itemCount%`",
+          "none": "the step says nothing that answers: what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?"
         }
       },
       "s1_@option.list.join.Separator": {
         "type": "choice",
         "instructions": "Step 1 is `count %order.items%, write to %itemCount%`. what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?",
         "criteria": {
-          "line": null,
-          "comma": null,
-          "tab": null,
-          "space": null,
-          "semicolon": null,
-          "%order.items%": null,
-          "%itemCount%": null,
-          "none": null
+          "line": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `line`",
+          "comma": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `comma`",
+          "tab": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `tab`",
+          "space": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `space`",
+          "semicolon": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `semicolon`",
+          "%order.items%": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `%order.items%`",
+          "%itemCount%": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `%itemCount%`",
+          "none": "the step says nothing that answers: what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?"
         }
       },
       "s2_condition.else": {
         "type": "noul",
-        "instructions": "Step 2 is `if %itemCount% is 0, write out \"Your cart is empty\", else if %itemCount% is 1, write out \"One item\", else write out \"%itemCount% items\"`. It tests a condition. Does step 2 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?"
+        "instructions": "Step 2 is `if %itemCount% is 0, write out \"Your cart is empty\", else if %itemCount% is 1, write out \"One item\", else write out \"%itemCount% items\"`. It tests a condition. Does step 2 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?",
+        "criteria": {
+          "true": "the step also has `condition.else`: Fallback branch that executes when all preceding if/elseif conditions are false",
+          "false": "the step has no `condition.else`"
+        }
       },
       "s2_condition.elseif": {
         "type": "noul",
-        "instructions": "Step 2 is `if %itemCount% is 0, write out \"Your cart is empty\", else if %itemCount% is 1, write out \"One item\", else write out \"%itemCount% items\"`. It tests a condition. Does step 2 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?"
+        "instructions": "Step 2 is `if %itemCount% is 0, write out \"Your cart is empty\", else if %itemCount% is 1, write out \"One item\", else write out \"%itemCount% items\"`. It tests a condition. Does step 2 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?",
+        "criteria": {
+          "true": "the step also has `condition.elseif`: Additional condition branch evaluated when the preceding if condition is false",
+          "false": "the step has no `condition.elseif`"
+        }
       },
       "s3_condition.else": {
         "type": "noul",
-        "instructions": "Step 3 is `if %order.email% does not contain \"@\", throw \"Invalid email address\"`. It tests a condition. Does step 3 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?"
+        "instructions": "Step 3 is `if %order.email% does not contain \"@\", throw \"Invalid email address\"`. It tests a condition. Does step 3 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?",
+        "criteria": {
+          "true": "the step also has `condition.else`: Fallback branch that executes when all preceding if/elseif conditions are false",
+          "false": "the step has no `condition.else`"
+        }
       },
       "s3_condition.elseif": {
         "type": "noul",
-        "instructions": "Step 3 is `if %order.email% does not contain \"@\", throw \"Invalid email address\"`. It tests a condition. Does step 3 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?"
+        "instructions": "Step 3 is `if %order.email% does not contain \"@\", throw \"Invalid email address\"`. It tests a condition. Does step 3 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?",
+        "criteria": {
+          "true": "the step also has `condition.elseif`: Additional condition branch evaluated when the preceding if condition is false",
+          "false": "the step has no `condition.elseif`"
+        }
       },
       "s3_@also.error": {
         "type": "noul",
-        "instructions": "Step 3 is `if %order.email% does not contain \"@\", throw \"Invalid email address\"`. Does step 3 use the plang module `error`?"
+        "instructions": "Step 3 is `if %order.email% does not contain \"@\", throw \"Invalid email address\"`. Does step 3 use the plang module `error`?",
+        "criteria": {
+          "true": "the step uses the `error` module: Throw an error from a step (handling one is on.error)",
+          "false": "the step does not use the `error` module"
+        }
       },
       "s4_condition.else": {
         "type": "noul",
-        "instructions": "Step 4 is `if %order.coupon% is not empty, call ApplyCoupon code=%order.coupon%, order=%order%`. It tests a condition. Does step 4 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?"
+        "instructions": "Step 4 is `if %order.coupon% is not empty, call ApplyCoupon code=%order.coupon%, order=%order%`. It tests a condition. Does step 4 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?",
+        "criteria": {
+          "true": "the step also has `condition.else`: Fallback branch that executes when all preceding if/elseif conditions are false",
+          "false": "the step has no `condition.else`"
+        }
       },
       "s4_condition.elseif": {
         "type": "noul",
-        "instructions": "Step 4 is `if %order.coupon% is not empty, call ApplyCoupon code=%order.coupon%, order=%order%`. It tests a condition. Does step 4 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?"
+        "instructions": "Step 4 is `if %order.coupon% is not empty, call ApplyCoupon code=%order.coupon%, order=%order%`. It tests a condition. Does step 4 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?",
+        "criteria": {
+          "true": "the step also has `condition.elseif`: Additional condition branch evaluated when the preceding if condition is false",
+          "false": "the step has no `condition.elseif`"
+        }
       },
       "s4_@option.goal.call.Name": {
         "type": "choice",
         "instructions": "Step 4 is `if %order.coupon% is not empty, call ApplyCoupon code=%order.coupon%, order=%order%`. which goal does the step call?",
         "criteria": {
-          "%order.coupon%": null,
-          "%order%": null,
-          "none": null
+          "%order.coupon%": "the step's answer to «which goal does the step call?» is `%order.coupon%`",
+          "%order%": "the step's answer to «which goal does the step call?» is `%order%`",
+          "none": "the step says nothing that answers: which goal does the step call?"
         }
       },
       "s5_condition.else": {
         "type": "noul",
-        "instructions": "Step 5 is `if %order.total% is not a number, throw \"The total must be a number\"`. It tests a condition. Does step 5 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?"
+        "instructions": "Step 5 is `if %order.total% is not a number, throw \"The total must be a number\"`. It tests a condition. Does step 5 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?",
+        "criteria": {
+          "true": "the step also has `condition.else`: Fallback branch that executes when all preceding if/elseif conditions are false",
+          "false": "the step has no `condition.else`"
+        }
       },
       "s5_condition.elseif": {
         "type": "noul",
-        "instructions": "Step 5 is `if %order.total% is not a number, throw \"The total must be a number\"`. It tests a condition. Does step 5 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?"
+        "instructions": "Step 5 is `if %order.total% is not a number, throw \"The total must be a number\"`. It tests a condition. Does step 5 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?",
+        "criteria": {
+          "true": "the step also has `condition.elseif`: Additional condition branch evaluated when the preceding if condition is false",
+          "false": "the step has no `condition.elseif`"
+        }
       },
       "s5_@also.error": {
         "type": "noul",
-        "instructions": "Step 5 is `if %order.total% is not a number, throw \"The total must be a number\"`. Does step 5 use the plang module `error`?"
+        "instructions": "Step 5 is `if %order.total% is not a number, throw \"The total must be a number\"`. Does step 5 use the plang module `error`?",
+        "criteria": {
+          "true": "the step uses the `error` module: Throw an error from a step (handling one is on.error)",
+          "false": "the step does not use the `error` module"
+        }
       },
       "s6_condition.else": {
         "type": "noul",
-        "instructions": "Step 6 is `if %order.country% is \"IS\", set %vat% = 0.24, else set %vat% = 0.25`. It tests a condition. Does step 6 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?"
+        "instructions": "Step 6 is `if %order.country% is \"IS\", set %vat% = 0.24, else set %vat% = 0.25`. It tests a condition. Does step 6 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?",
+        "criteria": {
+          "true": "the step also has `condition.else`: Fallback branch that executes when all preceding if/elseif conditions are false",
+          "false": "the step has no `condition.else`"
+        }
       },
       "s6_condition.elseif": {
         "type": "noul",
-        "instructions": "Step 6 is `if %order.country% is \"IS\", set %vat% = 0.24, else set %vat% = 0.25`. It tests a condition. Does step 6 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?"
+        "instructions": "Step 6 is `if %order.country% is \"IS\", set %vat% = 0.24, else set %vat% = 0.25`. It tests a condition. Does step 6 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?",
+        "criteria": {
+          "true": "the step also has `condition.elseif`: Additional condition branch evaluated when the preceding if condition is false",
+          "false": "the step has no `condition.elseif`"
+        }
       },
       "s6_@option.variable.set.Name": {
         "type": "choice",
         "instructions": "Step 6 is `if %order.country% is \"IS\", set %vat% = 0.24, else set %vat% = 0.25`. which variable does the step keep its result in?",
         "criteria": {
-          "%order.country%": null,
-          "%vat%": null,
-          "none": null
+          "%order.country%": "the step's answer to «which variable does the step keep its result in?» is `%order.country%`",
+          "%vat%": "the step's answer to «which variable does the step keep its result in?» is `%vat%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s6_@option.variable.set.Type": {
@@ -12464,9 +12552,9 @@
         "type": "choice",
         "instructions": "Step 6 is `if %order.country% is \"IS\", set %vat% = 0.24, else set %vat% = 0.25`. does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?",
         "criteria": {
-          "true": null,
-          "false": null,
-          "none": null
+          "true": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `true`",
+          "false": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `false`",
+          "none": "the step says nothing that answers: does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?"
         }
       },
       "s7_math": {
@@ -12492,11 +12580,19 @@
       },
       "s8_condition.else": {
         "type": "noul",
-        "instructions": "Step 8 is `if %order.note% does not start with \"#\", add %order.note% to %notes%`. It tests a condition. Does step 8 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?"
+        "instructions": "Step 8 is `if %order.note% does not start with \"#\", add %order.note% to %notes%`. It tests a condition. Does step 8 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?",
+        "criteria": {
+          "true": "the step also has `condition.else`: Fallback branch that executes when all preceding if/elseif conditions are false",
+          "false": "the step has no `condition.else`"
+        }
       },
       "s8_condition.elseif": {
         "type": "noul",
-        "instructions": "Step 8 is `if %order.note% does not start with \"#\", add %order.note% to %notes%`. It tests a condition. Does step 8 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?"
+        "instructions": "Step 8 is `if %order.note% does not start with \"#\", add %order.note% to %notes%`. It tests a condition. Does step 8 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?",
+        "criteria": {
+          "true": "the step also has `condition.elseif`: Additional condition branch evaluated when the preceding if condition is false",
+          "false": "the step has no `condition.elseif`"
+        }
       },
       "s8_list": {
         "type": "choice",
@@ -12524,28 +12620,28 @@
         "type": "choice",
         "instructions": "Step 8 is `if %order.note% does not start with \"#\", add %order.note% to %notes%`. what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?",
         "criteria": {
-          "line": null,
-          "comma": null,
-          "tab": null,
-          "space": null,
-          "semicolon": null,
-          "%order.note%": null,
-          "%notes%": null,
-          "none": null
+          "line": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `line`",
+          "comma": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `comma`",
+          "tab": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `tab`",
+          "space": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `space`",
+          "semicolon": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `semicolon`",
+          "%order.note%": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `%order.note%`",
+          "%notes%": "the step's answer to «what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?» is `%notes%`",
+          "none": "the step says nothing that answers: what does the step split on — a named separator (line — also `lines`/`newline` —, comma, tab, space, semicolon) or one of the step's variables?"
         }
       },
       "s8_@option.list.join.Separator": {
         "type": "choice",
         "instructions": "Step 8 is `if %order.note% does not start with \"#\", add %order.note% to %notes%`. what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?",
         "criteria": {
-          "line": null,
-          "comma": null,
-          "tab": null,
-          "space": null,
-          "semicolon": null,
-          "%order.note%": null,
-          "%notes%": null,
-          "none": null
+          "line": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `line`",
+          "comma": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `comma`",
+          "tab": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `tab`",
+          "space": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `space`",
+          "semicolon": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `semicolon`",
+          "%order.note%": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `%order.note%`",
+          "%notes%": "the step's answer to «what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?» is `%notes%`",
+          "none": "the step says nothing that answers: what does the step join with — a named separator (line, comma, tab, space, semicolon) or one of the step's variables?"
         }
       }
     },
@@ -15204,16 +15300,16 @@
         "type": "choice",
         "instructions": "Step 0 is `list files in '/logs', pattern \"*.log\", write to %files%`. which variable does the step keep its result in?",
         "criteria": {
-          "%files%": null,
-          "none": null
+          "%files%": "the step's answer to «which variable does the step keep its result in?» is `%files%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s0_@option.file.read.Template": {
         "type": "choice",
         "instructions": "Step 0 is `list files in '/logs', pattern \"*.log\", write to %files%`. does the step EXPLICITLY say to fill in the file's %variables% (the words \"load vars\" / \"fill in\" / \"with variables\")? if it does not, the answer is none",
         "criteria": {
-          "plang": null,
-          "none": null
+          "plang": "the step's answer to «does the step EXPLICITLY say to fill in the file's %variables% (the words \"load vars\" / \"fill in\" / \"with variables\")? if it does not, the answer is none» is `plang`",
+          "none": "the step says nothing that answers: does the step EXPLICITLY say to fill in the file's %variables% (the words \"load vars\" / \"fill in\" / \"with variables\")? if it does not, the answer is none"
         }
       },
       "s0_@option.file.read.Type": {
@@ -15319,8 +15415,8 @@
         "type": "choice",
         "instructions": "Step 1 is `set %errors% = []`. which variable does the step keep its result in?",
         "criteria": {
-          "%errors%": null,
-          "none": null
+          "%errors%": "the step's answer to «which variable does the step keep its result in?» is `%errors%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s1_@option.variable.set.Type": {
@@ -15426,59 +15522,75 @@
         "type": "choice",
         "instructions": "Step 1 is `set %errors% = []`. does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?",
         "criteria": {
-          "true": null,
-          "false": null,
-          "none": null
+          "true": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `true`",
+          "false": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `false`",
+          "none": "the step says nothing that answers: does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?"
         }
       },
       "s2_@option.goal.call.Name": {
         "type": "choice",
         "instructions": "Step 2 is `foreach %files%, call ScanFile file=%item%`. which goal does the step call?",
         "criteria": {
-          "%files%": null,
-          "%item%": null,
-          "none": null
+          "%files%": "the step's answer to «which goal does the step call?» is `%files%`",
+          "%item%": "the step's answer to «which goal does the step call?» is `%item%`",
+          "none": "the step says nothing that answers: which goal does the step call?"
         }
       },
       "s2_@option.loop.foreach.Item": {
         "type": "choice",
         "instructions": "Step 2 is `foreach %files%, call ScanFile file=%item%`. does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name",
         "criteria": {
-          "%files%": null,
-          "none": null
+          "%files%": "the step's answer to «does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name» is `%files%`",
+          "none": "the step says nothing that answers: does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name"
         }
       },
       "s2_@option.loop.foreach.Key": {
         "type": "choice",
         "instructions": "Step 2 is `foreach %files%, call ScanFile file=%item%`. does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none",
         "criteria": {
-          "%files%": null,
-          "none": null
+          "%files%": "the step's answer to «does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none» is `%files%`",
+          "none": "the step says nothing that answers: does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none"
         }
       },
       "s2_@option.loop.foreach.Parallel": {
         "type": "choice",
         "instructions": "Step 2 is `foreach %files%, call ScanFile file=%item%`. does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?",
         "criteria": {
-          "%files%": null,
-          "none": null
+          "%files%": "the step's answer to «does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?» is `%files%`",
+          "none": "the step says nothing that answers: does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?"
         }
       },
       "s3_condition.else": {
         "type": "noul",
-        "instructions": "Step 3 is `if %errors% is empty`. It tests a condition. Does step 3 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?"
+        "instructions": "Step 3 is `if %errors% is empty`. It tests a condition. Does step 3 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?",
+        "criteria": {
+          "true": "the step also has `condition.else`: Fallback branch that executes when all preceding if/elseif conditions are false",
+          "false": "the step has no `condition.else`"
+        }
       },
       "s3_condition.elseif": {
         "type": "noul",
-        "instructions": "Step 3 is `if %errors% is empty`. It tests a condition. Does step 3 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?"
+        "instructions": "Step 3 is `if %errors% is empty`. It tests a condition. Does step 3 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?",
+        "criteria": {
+          "true": "the step also has `condition.elseif`: Additional condition branch evaluated when the preceding if condition is false",
+          "false": "the step has no `condition.elseif`"
+        }
       },
       "s6_condition.else": {
         "type": "noul",
-        "instructions": "Step 6 is `if %files% is a list`. It tests a condition. Does step 6 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?"
+        "instructions": "Step 6 is `if %files% is a list`. It tests a condition. Does step 6 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?",
+        "criteria": {
+          "true": "the step also has `condition.else`: Fallback branch that executes when all preceding if/elseif conditions are false",
+          "false": "the step has no `condition.else`"
+        }
       },
       "s6_condition.elseif": {
         "type": "noul",
-        "instructions": "Step 6 is `if %files% is a list`. It tests a condition. Does step 6 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?"
+        "instructions": "Step 6 is `if %files% is a list`. It tests a condition. Does step 6 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?",
+        "criteria": {
+          "true": "the step also has `condition.elseif`: Additional condition branch evaluated when the preceding if condition is false",
+          "false": "the step has no `condition.elseif`"
+        }
       },
       "s9_file": {
         "type": "choice",
@@ -15497,8 +15609,8 @@
         "type": "choice",
         "instructions": "Step 9 is `save %html% to file '/reports/week.html'`. does the step EXPLICITLY say to fill in the file's %variables% (the words \"load vars\" / \"fill in\" / \"with variables\")? if it does not, the answer is none",
         "criteria": {
-          "plang": null,
-          "none": null
+          "plang": "the step's answer to «does the step EXPLICITLY say to fill in the file's %variables% (the words \"load vars\" / \"fill in\" / \"with variables\")? if it does not, the answer is none» is `plang`",
+          "none": "the step says nothing that answers: does the step EXPLICITLY say to fill in the file's %variables% (the words \"load vars\" / \"fill in\" / \"with variables\")? if it does not, the answer is none"
         }
       },
       "s9_@option.file.read.Type": {
@@ -15602,7 +15714,11 @@
       },
       "s10_@also.http": {
         "type": "noul",
-        "instructions": "Step 10 is `call SendReport to=\"ops@example.com\", subject=\"Weekly report\", on error call LogFailure`. Does step 10 use the plang module `http`?"
+        "instructions": "Step 10 is `call SendReport to=\"ops@example.com\", subject=\"Weekly report\", on error call LogFailure`. Does step 10 use the plang module `http`?",
+        "criteria": {
+          "true": "the step uses the `http` module: HTTP client: send requests, and upload or download files",
+          "false": "the step does not use the `http` module"
+        }
       },
       "s10_http": {
         "type": "choice",
@@ -15617,9 +15733,9 @@
         "type": "choice",
         "instructions": "Step 10 is `call SendReport to=\"ops@example.com\", subject=\"Weekly report\", on error call LogFailure`. does the step name the recovery (the call) BEFORE the retry — \"call X then retry\", \"call X first, then retry\"? then `GoalFirst`; if the retry comes first (\"retry N times, then call X\") or the step says nothing about order, leave Order out (none)",
         "criteria": {
-          "GoalFirst": null,
-          "RetryFirst": null,
-          "none": null
+          "GoalFirst": "the step's answer to «does the step name the recovery (the call) BEFORE the retry — \"call X then retry\", \"call X first, then retry\"? then `GoalFirst`; if the retry comes first (\"retry N times, then call X\") or the step says nothing about order, leave Order out (none)» is `GoalFirst`",
+          "RetryFirst": "the step's answer to «does the step name the recovery (the call) BEFORE the retry — \"call X then retry\", \"call X first, then retry\"? then `GoalFirst`; if the retry comes first (\"retry N times, then call X\") or the step says nothing about order, leave Order out (none)» is `RetryFirst`",
+          "none": "the step says nothing that answers: does the step name the recovery (the call) BEFORE the retry — \"call X then retry\", \"call X first, then retry\"? then `GoalFirst`; if the retry comes first (\"retry N times, then call X\") or the step says nothing about order, leave Order out (none)"
         }
       }
     },
@@ -16405,9 +16521,9 @@
         "type": "choice",
         "instructions": "Step 0 is `set %template% = \"/system/error/%error.status.code%.txt\"`. which variable does the step keep its result in?",
         "criteria": {
-          "%template%": null,
-          "%error.status.code%": null,
-          "none": null
+          "%template%": "the step's answer to «which variable does the step keep its result in?» is `%template%`",
+          "%error.status.code%": "the step's answer to «which variable does the step keep its result in?» is `%error.status.code%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s0_@option.variable.set.Type": {
@@ -16514,28 +16630,28 @@
         "type": "choice",
         "instructions": "Step 0 is `set %template% = \"/system/error/%error.status.code%.txt\"`. does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?",
         "criteria": {
-          "true": null,
-          "false": null,
-          "none": null
+          "true": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `true`",
+          "false": "the step's answer to «does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?» is `false`",
+          "none": "the step says nothing that answers: does the step set the variable only when it is unset (\"set default\", \"default to\", \"only if unset\")?"
         }
       },
       "s1_@option.variable.set.Name": {
         "type": "choice",
         "instructions": "Step 1 is `render %template%, error=%error%, on error 404 call Fallback then retry once, write to %text%`. which variable does the step keep its result in?",
         "criteria": {
-          "%template%": null,
-          "%error%": null,
-          "%text%": null,
-          "none": null
+          "%template%": "the step's answer to «which variable does the step keep its result in?» is `%template%`",
+          "%error%": "the step's answer to «which variable does the step keep its result in?» is `%error%`",
+          "%text%": "the step's answer to «which variable does the step keep its result in?» is `%text%`",
+          "none": "the step says nothing that answers: which variable does the step keep its result in?"
         }
       },
       "s1_@option.on.error.Order": {
         "type": "choice",
         "instructions": "Step 1 is `render %template%, error=%error%, on error 404 call Fallback then retry once, write to %text%`. does the step name the recovery (the call) BEFORE the retry — \"call X then retry\", \"call X first, then retry\"? then `GoalFirst`; if the retry comes first (\"retry N times, then call X\") or the step says nothing about order, leave Order out (none)",
         "criteria": {
-          "GoalFirst": null,
-          "RetryFirst": null,
-          "none": null
+          "GoalFirst": "the step's answer to «does the step name the recovery (the call) BEFORE the retry — \"call X then retry\", \"call X first, then retry\"? then `GoalFirst`; if the retry comes first (\"retry N times, then call X\") or the step says nothing about order, leave Order out (none)» is `GoalFirst`",
+          "RetryFirst": "the step's answer to «does the step name the recovery (the call) BEFORE the retry — \"call X then retry\", \"call X first, then retry\"? then `GoalFirst`; if the retry comes first (\"retry N times, then call X\") or the step says nothing about order, leave Order out (none)» is `RetryFirst`",
+          "none": "the step says nothing that answers: does the step name the recovery (the call) BEFORE the retry — \"call X then retry\", \"call X first, then retry\"? then `GoalFirst`; if the retry comes first (\"retry N times, then call X\") or the step says nothing about order, leave Order out (none)"
         }
       }
     },
@@ -17221,19 +17337,35 @@
     "question2": {
       "s0_condition.else": {
         "type": "noul",
-        "instructions": "Step 0 is `if %goal.IsCached%, return %goal.Cache%`. It tests a condition. Does step 0 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?"
+        "instructions": "Step 0 is `if %goal.IsCached%, return %goal.Cache%`. It tests a condition. Does step 0 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?",
+        "criteria": {
+          "true": "the step also has `condition.else`: Fallback branch that executes when all preceding if/elseif conditions are false",
+          "false": "the step has no `condition.else`"
+        }
       },
       "s0_condition.elseif": {
         "type": "noul",
-        "instructions": "Step 0 is `if %goal.IsCached%, return %goal.Cache%`. It tests a condition. Does step 0 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?"
+        "instructions": "Step 0 is `if %goal.IsCached%, return %goal.Cache%`. It tests a condition. Does step 0 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?",
+        "criteria": {
+          "true": "the step also has `condition.elseif`: Additional condition branch evaluated when the preceding if condition is false",
+          "false": "the step has no `condition.elseif`"
+        }
       },
       "s1_condition.else": {
         "type": "noul",
-        "instructions": "Step 1 is `if %items%, write out \"There are items\"`. It tests a condition. Does step 1 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?"
+        "instructions": "Step 1 is `if %items%, write out \"There are items\"`. It tests a condition. Does step 1 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?",
+        "criteria": {
+          "true": "the step also has `condition.else`: Fallback branch that executes when all preceding if/elseif conditions are false",
+          "false": "the step has no `condition.else`"
+        }
       },
       "s1_condition.elseif": {
         "type": "noul",
-        "instructions": "Step 1 is `if %items%, write out \"There are items\"`. It tests a condition. Does step 1 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?"
+        "instructions": "Step 1 is `if %items%, write out \"There are items\"`. It tests a condition. Does step 1 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?",
+        "criteria": {
+          "true": "the step also has `condition.elseif`: Additional condition branch evaluated when the preceding if condition is false",
+          "false": "the step has no `condition.elseif`"
+        }
       }
     },
     "picks": {
@@ -17930,27 +18062,51 @@
     "question2": {
       "s0_condition.else": {
         "type": "noul",
-        "instructions": "Step 0 is `if %name% is \"Ingi\", write out \"hi Ingi\"`. It tests a condition. Does step 0 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?"
+        "instructions": "Step 0 is `if %name% is \"Ingi\", write out \"hi Ingi\"`. It tests a condition. Does step 0 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?",
+        "criteria": {
+          "true": "the step also has `condition.else`: Fallback branch that executes when all preceding if/elseif conditions are false",
+          "false": "the step has no `condition.else`"
+        }
       },
       "s0_condition.elseif": {
         "type": "noul",
-        "instructions": "Step 0 is `if %name% is \"Ingi\", write out \"hi Ingi\"`. It tests a condition. Does step 0 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?"
+        "instructions": "Step 0 is `if %name% is \"Ingi\", write out \"hi Ingi\"`. It tests a condition. Does step 0 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?",
+        "criteria": {
+          "true": "the step also has `condition.elseif`: Additional condition branch evaluated when the preceding if condition is false",
+          "false": "the step has no `condition.elseif`"
+        }
       },
       "s1_condition.else": {
         "type": "noul",
-        "instructions": "Step 1 is `if %name% equals \"Ingi\", write out \"equal\"`. It tests a condition. Does step 1 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?"
+        "instructions": "Step 1 is `if %name% equals \"Ingi\", write out \"equal\"`. It tests a condition. Does step 1 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?",
+        "criteria": {
+          "true": "the step also has `condition.else`: Fallback branch that executes when all preceding if/elseif conditions are false",
+          "false": "the step has no `condition.else`"
+        }
       },
       "s1_condition.elseif": {
         "type": "noul",
-        "instructions": "Step 1 is `if %name% equals \"Ingi\", write out \"equal\"`. It tests a condition. Does step 1 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?"
+        "instructions": "Step 1 is `if %name% equals \"Ingi\", write out \"equal\"`. It tests a condition. Does step 1 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?",
+        "criteria": {
+          "true": "the step also has `condition.elseif`: Additional condition branch evaluated when the preceding if condition is false",
+          "false": "the step has no `condition.elseif`"
+        }
       },
       "s2_condition.else": {
         "type": "noul",
-        "instructions": "Step 2 is `if %name% is not \"Ada\", write out \"not Ada\"`. It tests a condition. Does step 2 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?"
+        "instructions": "Step 2 is `if %name% is not \"Ada\", write out \"not Ada\"`. It tests a condition. Does step 2 also have `condition.else` — Fallback branch that executes when all preceding if/elseif conditions are false?",
+        "criteria": {
+          "true": "the step also has `condition.else`: Fallback branch that executes when all preceding if/elseif conditions are false",
+          "false": "the step has no `condition.else`"
+        }
       },
       "s2_condition.elseif": {
         "type": "noul",
-        "instructions": "Step 2 is `if %name% is not \"Ada\", write out \"not Ada\"`. It tests a condition. Does step 2 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?"
+        "instructions": "Step 2 is `if %name% is not \"Ada\", write out \"not Ada\"`. It tests a condition. Does step 2 also have `condition.elseif` — Additional condition branch evaluated when the preceding if condition is false?",
+        "criteria": {
+          "true": "the step also has `condition.elseif`: Additional condition branch evaluated when the preceding if condition is false",
+          "false": "the step has no `condition.elseif`"
+        }
       }
     },
     "picks": {
@@ -18639,71 +18795,75 @@
         "type": "choice",
         "instructions": "Step 0 is `foreach %module.Action%, call goal Unmatched action=%item%`. which goal does the step call?",
         "criteria": {
-          "%module.Action%": null,
-          "%item%": null,
-          "none": null
+          "%module.Action%": "the step's answer to «which goal does the step call?» is `%module.Action%`",
+          "%item%": "the step's answer to «which goal does the step call?» is `%item%`",
+          "none": "the step says nothing that answers: which goal does the step call?"
         }
       },
       "s0_@option.loop.foreach.Item": {
         "type": "choice",
         "instructions": "Step 0 is `foreach %module.Action%, call goal Unmatched action=%item%`. does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name",
         "criteria": {
-          "%module.Action%": null,
-          "none": null
+          "%module.Action%": "the step's answer to «does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name» is `%module.Action%`",
+          "none": "the step says nothing that answers: does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name"
         }
       },
       "s0_@option.loop.foreach.Key": {
         "type": "choice",
         "instructions": "Step 0 is `foreach %module.Action%, call goal Unmatched action=%item%`. does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none",
         "criteria": {
-          "%module.Action%": null,
-          "none": null
+          "%module.Action%": "the step's answer to «does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none» is `%module.Action%`",
+          "none": "the step says nothing that answers: does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none"
         }
       },
       "s0_@option.loop.foreach.Parallel": {
         "type": "choice",
         "instructions": "Step 0 is `foreach %module.Action%, call goal Unmatched action=%item%`. does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?",
         "criteria": {
-          "%module.Action%": null,
-          "none": null
+          "%module.Action%": "the step's answer to «does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?» is `%module.Action%`",
+          "none": "the step says nothing that answers: does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?"
         }
       },
       "s1_@option.goal.call.Name": {
         "type": "choice",
         "instructions": "Step 1 is `foreach %list%, call ShowEntry entry=%item%`. which goal does the step call?",
         "criteria": {
-          "%list%": null,
-          "%item%": null,
-          "none": null
+          "%list%": "the step's answer to «which goal does the step call?» is `%list%`",
+          "%item%": "the step's answer to «which goal does the step call?» is `%item%`",
+          "none": "the step says nothing that answers: which goal does the step call?"
         }
       },
       "s1_@option.loop.foreach.Item": {
         "type": "choice",
         "instructions": "Step 1 is `foreach %list%, call ShowEntry entry=%item%`. does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name",
         "criteria": {
-          "%list%": null,
-          "none": null
+          "%list%": "the step's answer to «does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name» is `%list%`",
+          "none": "the step says nothing that answers: does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name"
         }
       },
       "s1_@option.loop.foreach.Key": {
         "type": "choice",
         "instructions": "Step 1 is `foreach %list%, call ShowEntry entry=%item%`. does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none",
         "criteria": {
-          "%list%": null,
-          "none": null
+          "%list%": "the step's answer to «does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none» is `%list%`",
+          "none": "the step says nothing that answers: does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none"
         }
       },
       "s1_@option.loop.foreach.Parallel": {
         "type": "choice",
         "instructions": "Step 1 is `foreach %list%, call ShowEntry entry=%item%`. does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?",
         "criteria": {
-          "%list%": null,
-          "none": null
+          "%list%": "the step's answer to «does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?» is `%list%`",
+          "none": "the step says nothing that answers: does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?"
         }
       },
       "s2_@also.goal": {
         "type": "noul",
-        "instructions": "Step 2 is `foreach %products% as %product%, call Ship product=%product%`. Does step 2 use the plang module `goal`?"
+        "instructions": "Step 2 is `foreach %products% as %product%, call Ship product=%product%`. Does step 2 use the plang module `goal`?",
+        "criteria": {
+          "true": "the step uses the `goal` module: Goals: call another goal (`call X`, on its own or as the body of an if/foreach/on-error clause) and return from the current goal. A step that starts with `call` is this module whatever the goal's path reads like: the folders of `call /a/loop/foreach/X` or `call /a/ui/render/Y` name where the goal is filed, never an action to run",
+          "false": "the step does not use the `goal` module"
+        }
       },
       "s2_goal": {
         "type": "choice",
@@ -18717,36 +18877,36 @@
         "type": "choice",
         "instructions": "Step 2 is `foreach %products% as %product%, call Ship product=%product%`. does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name",
         "criteria": {
-          "%products%": null,
-          "%product%": null,
-          "none": null
+          "%products%": "the step's answer to «does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name» is `%products%`",
+          "%product%": "the step's answer to «does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name» is `%product%`",
+          "none": "the step says nothing that answers: does the step EXPLICITLY say `as %name%` to bind each element to its own variable? if it does not, the answer is none (the element stays %item%) — a variable the body merely uses (`set %seen% = %item%`) is NOT the item name"
         }
       },
       "s2_@option.loop.foreach.Key": {
         "type": "choice",
         "instructions": "Step 2 is `foreach %products% as %product%, call Ship product=%product%`. does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none",
         "criteria": {
-          "%products%": null,
-          "%product%": null,
-          "none": null
+          "%products%": "the step's answer to «does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none» is `%products%`",
+          "%product%": "the step's answer to «does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none» is `%product%`",
+          "none": "the step says nothing that answers: does the step say `with key %name%`? if it does, the Key is that `%name%` — even when the same variable appears again later as a call argument (`call X field=%field%`), it is still the key; if the step has no `with key`, the answer is none"
         }
       },
       "s2_@option.loop.foreach.Parallel": {
         "type": "choice",
         "instructions": "Step 2 is `foreach %products% as %product%, call Ship product=%product%`. does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?",
         "criteria": {
-          "%products%": null,
-          "%product%": null,
-          "none": null
+          "%products%": "the step's answer to «does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?» is `%products%`",
+          "%product%": "the step's answer to «does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?» is `%product%`",
+          "none": "the step says nothing that answers: does the step say to run the items in parallel (`in parallel`, `in parallel(cpu: N)`)?"
         }
       },
       "s2_@option.goal.call.Name": {
         "type": "choice",
         "instructions": "Step 2 is `foreach %products% as %product%, call Ship product=%product%`. which goal does the step call?",
         "criteria": {
-          "%products%": null,
-          "%product%": null,
-          "none": null
+          "%products%": "the step's answer to «which goal does the step call?» is `%products%`",
+          "%product%": "the step's answer to «which goal does the step call?» is `%product%`",
+          "none": "the step says nothing that answers: which goal does the step call?"
         }
       }
     },
