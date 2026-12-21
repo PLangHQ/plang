@@ -22,18 +22,24 @@ Each case has a holder A with its own `system/permission/HandlePermissionDenied.
 B reads A's `secret.txt`, which is outside B's folder. The test runs A, and A runs B. A has to be B's maker, because
 the holder is found by walking up the makers (`app.App(path)`, `PLang/app/this.cs:204`).
 
-| test | A's handler | expect |
-|---|---|---|
-| `Yes.test.goal` | `give %identity% permission to %verb% %path% for this run only, return it` (`permission.give`, Run=true) | the read is retried, content `what A holds` |
-| `Always.test.goal` | `give %identity% permission to %verb% %path%, return it` (no Run, no Expires) | A runs B twice; the second B reads it |
-| `No.test.goal` | `throw error key 'PermissionDenied', status 403, "%verb% %path% was refused"` | B's read fails with that error; Refused runs |
+Each `*.test.goal` only runs A (`run app …/A, goal=Start`). A's `Start.goal` holds the checks.
 
-Each case also has `A/Start.goal` (`run app …/A/B, goal=Start, write to %content%`, return it), `A/B/Start.goal`
-(`read file …/A/secret.txt`, return it), and `A/secret.txt`.
+| case | A's handler | A's Start |
+|---|---|---|
+| `yes` | if `/workspace/answered.txt` exists → `AskedAgain` (throws `PermissionDenied` "…was asked again"); writes the mark; `give %identity% permission to %verb% %path% for this run only, return it` (`permission.give`, Run=true) | deletes the mark; runs B → `what A holds`; runs B again (a new app) → refused, "was asked again" |
+| `always` | the same mark and second-ask refusal; `give %identity% permission to %verb% %path%, return it` (no Run, no Expires) | deletes the mark; runs B → `what A holds`; runs B again → `what A holds`, asking nobody (a second ask would throw) |
+| `no` | `throw error key 'PermissionDenied', status 403, "%verb% %path% was refused"` | runs B → refused, key `PermissionDenied`, "was refused" |
+
+Every case also has `A/B/Start.goal` (`read file …/A/secret.txt`, return it) and `A/secret.txt`.
+
+- **The mark** is `A/workspace/answered.txt`. `test/**/workspace/` is gitignored, and it lies in A's own folder,
+  outside the stores' folder (`.data/` is refused to file verbs), so A's System writes it with no permission. A's Start
+  deletes it first, so every run starts clean.
+- **"A new app" is B run again, not a separate B2 folder:** a different folder is a different app with its own
+  identity, and a permission given to B would never cover it.
 
 **Open, for the first run:**
-- Always can't yet tell "no end" from "this run": A's handler gives in both cases. A run that tells them apart needs a
-  second B that A's handler does not answer.
+- Does `delete file` of a missing mark fail? On a first run the file isn't there. If it does fail, the step needs `on error ignore` or an `if exists`.
 - Does a B that A made take in the os event as its own (`actor.event`, a sub app inherits at the first ask)? If Yes
   fails with B's plain refusal, that's where to look.
 
@@ -44,4 +50,6 @@ Each case also has `A/Start.goal` (`run app …/A/B, goal=Start, write to %conte
 - Stage5: replaced. The dead `HandleNoAccessKeepsWhatItWasTold` call is gone, and the comments name the C# pins and
   call the three tests.
 
-`OutsideThrowsNoAccess` keeps its name here. A rename moves its `.pr`, which is the builder's job.
+**Rename:** `test/plan/identity/app/type/path/OutsideThrowsNoAccess.test.goal` → `OutsidePermissionDenied.test.goal`,
+rebuilt so the `.pr` moves with it. The draft `start.goal`'s Stage4 call still names the old goal, so change it to
+`/plan/identity/app/type/path/OutsidePermissionDenied` in the same commit.

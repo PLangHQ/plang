@@ -1,5 +1,4 @@
-/ A sub app refused a file of the app that made it gets it when that app's own HandlePermissionDenied gives with no end,
-/ and a second B made by A reads it too.
+/ a: a sub app refused a file of the app that made it gets it when that app's own HandlePermissionDenied gives with no
+/ end; the same sub app run again, a new app, reads it without asking (A's checks are in A's Start).
 Start
-- run app '/plan/identity/module/permission/request/always/A', goal=Start, write to %content%
-- assert %content% equals "what A holds", "a second B read A's file once A gave with no end"
+- run app '/plan/identity/module/permission/request/always/A', goal=Start

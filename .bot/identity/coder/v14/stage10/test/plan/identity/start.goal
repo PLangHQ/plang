@@ -108,9 +108,9 @@ Stage5
 / HandlePermissionDenied missing: the read fails with PermissionDenied, the 404 in its list — C# test
 / B (a sub app A made) reads a file in A's folder: the os event requests permission, A's own
 / system/permission/HandlePermissionDenied.goal gives for this run, and the read runs again by itself; B's step names
-/ no retry
+/ no retry. "y" counts this run and not after a new app: B run again is asked again
 - call /plan/identity/module/permission/request/Yes
-/ the same, A's handler giving with no end: a second B A makes reads it too
+/ the same, A's handler giving with no end: "a" survives a new app, so B run again reads it asking nobody
 - call /plan/identity/module/permission/request/Always
 / the same, A's handler refusing: the refusal it throws is B's read's error, and nothing is retried
 - call /plan/identity/module/permission/request/No

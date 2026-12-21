@@ -1,5 +1,8 @@
-/ The holder: it makes B, a sub app in its folder, twice, and answers what the second B read.
+/ The holder: B, a sub app in its folder, reads A's file and A gives with no end; B run again, a new app, reads it
+/ without asking (a second ask would be refused).
 Start
-- run app '/plan/identity/module/permission/request/always/A/B', goal=Start, write to %first%
+- delete file '/workspace/answered.txt'
 - run app '/plan/identity/module/permission/request/always/A/B', goal=Start, write to %content%
-- return %content%
+- assert %content% equals "what A holds", "B read A's file once A gave with no end"
+- run app '/plan/identity/module/permission/request/always/A/B', goal=Start, write to %again%
+- assert %again% equals "what A holds", "a permission given with no end counts after a new app, asking nobody"
