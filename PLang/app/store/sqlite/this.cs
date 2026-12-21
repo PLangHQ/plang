@@ -55,7 +55,9 @@ public sealed class @this : global::app.store.@this
         _memory = memory;
         Context = context;
         _blank = new blank(this);
-        _test = new(() => memory && file != null ? ((global::app.origin.@this)context.Actor).Test : null);
+        // the store's actor, asked as the origin of the apps it makes: which test, if any, its app runs in
+        global::app.origin.@this origin = context.Actor;
+        _test = new(() => memory && file != null ? origin.Test : null);
     }
 
     public override Task<data.@this<T>> Get<T>(string table, string key) => Database.Get<T>(table, key);
