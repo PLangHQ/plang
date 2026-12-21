@@ -78,11 +78,14 @@ public partial class @this : global::app.type.item.path.@this
     // Every app keeps its stores in the folder of plang's reserved name under its own folder, so a part of that name
     // marks one, whichever app's: in any case, as a case-blind disk opens it (.DATA is .data there). In the asking app's
     // own folder, the parts of that folder are where the app itself lies, never a store to it (an app made under a folder
-    // of that name still has its own files): a part counts past them. Anywhere else every part counts — a place beside
-    // the app's folder in a folder of that name is in the stores of the app that folder is.
+    // of that name still has its own files): a part counts past them; in the os folder, past the os folder's (plang
+    // installed under one still reads its own goals). Anywhere else every part counts — a place beside the app's folder
+    // in a folder of that name is in the stores of the app that folder is.
     internal override bool IsStore(global::app.type.item.path.file.filesystem.@this filesystem)
     {
-        var counted = IsUnder(filesystem.root).Value ? Absolute[filesystem.root.Absolute.Length..] : Absolute;
+        var counted = IsUnder(filesystem.root).Value ? Absolute[filesystem.root.Absolute.Length..]
+            : IsUnder(filesystem.os).Value ? Absolute[filesystem.os.Absolute.Length..]
+            : Absolute;
         return counted.Split(PathHelper.DirectorySeparatorChar, PathHelper.AltDirectorySeparatorChar)
             .Contains(global::app.store.@this.Folder, StringComparer.OrdinalIgnoreCase);
     }
