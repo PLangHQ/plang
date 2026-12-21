@@ -38,6 +38,8 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 
 ### Types, data and the serializer (locked: each addition is Ingi's)
 
+- **A `data<Subclass>` slot of an unregistered subclass (identity 173, 2026-12-21).** `app.type.list[typeof(PermissionDenied)]` answers `clr`, because every error subclass is the one plang type `error` (`error/this.cs:27`), so a `data<PermissionDenied>` slot refuses every error. The general fix: the type list answers an unregistered subclass of a registered type with that type, so the slot narrows by its CLR class. Until then `permission.request` takes `data<Error>` and checks `is PermissionDenied` in its `Start` (a stand-in, commented).
+
 - **A step's check reads formal's output by its shape** (codeanalyzer v39, identity 127): `goal/step/this.Validate.cs:217` asks `quoted.StartsWith('"')` of what a formal writer wrote. The same family as the wire's `RawText` check 127 removed: the value it wrote should answer, not its text's first character.
 
 - **`IReader.Slice()`, so a list hands its element to its type's door** (coder, identity decision 125): a list of paths in a step (`Paths=["a.txt"]`) shown in formal is born in the writer's context (`/a.txt`). The fix is each element a lazy wire, through `type.Read` as a value alone is, but `type.Read` takes the concrete `json.Reader` (it slices the verbatim bytes, `kind/json/reader.cs:168`) and the generic `IReader` has only `RawValue()`, which unquotes a string (`format/IReader.cs:100`). Without `Slice()` on `IReader` (and `type.Read` generic over it), the only way was a helper re-encoding the string through `JsonSerializer`, refused. A locked addition, Ingi's yes. Only formal's display is wrong: a `.pr` write pastes the slice.
