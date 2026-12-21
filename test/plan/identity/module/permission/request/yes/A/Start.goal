@@ -1,11 +1,11 @@
 / The holder: B, a sub app in its folder, reads A's file and A gives for that run; B run again, a new app, is asked
 / again, and A's second answer is a refusal.
 Start
-- delete file '/workspace/answered.txt'
-- run app '/plan/identity/module/permission/request/yes/A/B', goal=Start, write to %content%
+- delete file '/workspace/answered.txt', on error 'NotFound' ignore
+- run app '/B', goal=Start, write to %content%
 - assert %content% equals "what A holds", "B read A's file once A gave for this run"
 - set %refused% = false
-- run app '/plan/identity/module/permission/request/yes/A/B', goal=Start, write to %again%, on error call Refused
+- run app '/B', goal=Start, write to %again%, on error call Refused
 - assert %refused% is true, "a permission given for one run does not count after a new app"
 
 Refused

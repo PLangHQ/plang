@@ -4,7 +4,7 @@
   "step": [
     {
       "index": 0,
-      "text": "delete file '/workspace/answered.txt'",
+      "text": "delete file '/workspace/answered.txt', on error 'NotFound' ignore",
       "line": {
         "number": 4,
         "indent": 0
@@ -31,12 +31,32 @@
               "value": false
             }
           ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Key",
+              "type": {
+                "name": "text"
+              },
+              "value": "NotFound"
+            },
+            {
+              "name": "Ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            }
+          ]
         }
       ]
     },
     {
       "index": 1,
-      "text": "run app '/plan/identity/module/permission/request/always/A/B', goal=Start, write to %content%",
+      "text": "run app '/B', goal=Start, write to %content%",
       "line": {
         "number": 5,
         "indent": 0
@@ -51,7 +71,14 @@
               "type": {
                 "name": "path"
               },
-              "value": "/plan/identity/module/permission/request/always/A/B"
+              "value": "/B"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
             }
           ]
         },
@@ -157,7 +184,7 @@
     },
     {
       "index": 3,
-      "text": "run app '/plan/identity/module/permission/request/always/A/B', goal=Start, write to %again%",
+      "text": "run app '/B', goal=Start, write to %again%",
       "line": {
         "number": 7,
         "indent": 0
@@ -172,7 +199,14 @@
               "type": {
                 "name": "path"
               },
-              "value": "/plan/identity/module/permission/request/always/A/B"
+              "value": "/B"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
             }
           ]
         },
@@ -279,5 +313,5 @@
   ],
   "visibility": "Public",
   "file": "Start.goal",
-  "hash": "e0d2c06630d05c3b594ba9b63471fb4ad0a7a24def8c318da6d8935f1937e8a7"
+  "hash": "ae2faf9fa15c090be076f58512f017eb498f9af0d2a0cbb31645ef041966a989"
 }
