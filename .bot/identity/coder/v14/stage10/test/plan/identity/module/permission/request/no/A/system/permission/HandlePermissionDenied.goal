@@ -1,0 +1,3 @@
+/ A's own answer to a refusal of a place in its folder: it refuses, without asking anyone.
+HandlePermissionDenied
+- throw error key 'PermissionDenied', status 403, "%verb% %path% was refused"

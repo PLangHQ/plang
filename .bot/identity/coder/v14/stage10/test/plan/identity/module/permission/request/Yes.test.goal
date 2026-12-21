@@ -1,0 +1,5 @@
+/ A sub app refused a file of the app that made it gets it when that app's own HandlePermissionDenied gives for this run:
+/ the os event requests permission for the refusal, A answers, and the read is retried.
+Start
+- run app '/plan/identity/module/permission/request/yes/A', goal=Start, write to %content%
+- assert %content% equals "what A holds", "B read A's file once A gave for this run"

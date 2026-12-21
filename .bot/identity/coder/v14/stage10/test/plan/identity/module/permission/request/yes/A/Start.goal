@@ -1,0 +1,4 @@
+/ The holder: it makes B, a sub app in its folder, and answers what B read.
+Start
+- run app '/plan/identity/module/permission/request/yes/A/B', goal=Start, write to %content%
+- return %content%

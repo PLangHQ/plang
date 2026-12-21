@@ -1,0 +1,3 @@
+/ A's own answer to a refusal of a place in its folder: it gives what it was asked for this run, without asking anyone.
+HandlePermissionDenied
+- give %identity% permission to %verb% %path% for this run only, return it

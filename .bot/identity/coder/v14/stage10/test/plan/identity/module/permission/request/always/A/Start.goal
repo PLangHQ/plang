@@ -1,0 +1,5 @@
+/ The holder: it makes B, a sub app in its folder, twice, and answers what the second B read.
+Start
+- run app '/plan/identity/module/permission/request/always/A/B', goal=Start, write to %first%
+- run app '/plan/identity/module/permission/request/always/A/B', goal=Start, write to %content%
+- return %content%

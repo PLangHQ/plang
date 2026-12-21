@@ -1,0 +1,121 @@
+/ identity: each app answers for itself in a tree of apps. Every app has its own key, only the System signs, an actor
+/ holds the identity its start set, and access to a path is signed by the app the path is in. This goal is the plan's
+/ index and its proof: each comment a behaviour, the step under it runs its test. The text is start.md.
+/ The wording is high level; the coder rewrites each test in plang that builds, keeping what it proves.
+/ The stages run in the order 1, 2, 7, 3, 6, 4, 5.
+Start
+- call Stage1
+- call Stage2
+- call Stage7
+- call Stage3
+- call Stage6
+- call Stage4
+- call Stage5
+- call Stage10
+
+Stage1
+/ in a local run %Identity% is none, so `if %Identity% is %MyIdentity%` is false; %MyIdentity% read twice is the
+/ same identity
+- call /plan/identity/app/variable/system/IdentityIsNoneLocally
+/ two identities with the same public key are the same identity, with the private key or without; a key differing only
+/ in case is another identity; an identity and a text holding its key are the same, with the text on either side
+/ of `is`, and a text differing only in case is not — C# test (text's case-blind compare drives today)
+/ a User nobody set an identity on has an empty %Identity%, never the app's: `if %Identity% is %MyIdentity%` is
+/ false — C# test (today's fallback makes it red)
+/ a step holding %MyIdentity% can't read or write out its private key: written in Out, Snapshot and Debug the
+/ identity holds none; only plang's databases (the store view) keep it — C# test
+/ a step's .pr holds a variable's name, never its value: `save %MyIdentity% to me.pr`, a list holding the identity,
+/ and the llm setting each write only the name — C# test (a guard)
+/ nothing is read at the app's start: the first sign asks the identity code, and a first run's identity row is signed
+/ by the identity it holds, so nothing waits on itself — C# test
+/ an identity archived after it signed a settings row: the row is still read; a snapshot it signed does not resume
+/ — C# test
+/ after `set default identity`, the next read of %MyIdentity% is the new one; a variable set from %MyIdentity%
+/ before holds the identity it was, as content; a signature made before keeps the identity that signed it — C# test
+/ a signed %MyIdentity% holds the identity it was at signing: sign it, `set default identity`, verify is true; the
+/ same for a signed %me% set from %MyIdentity%, and a signed %Now% (red at 9e9bfb3f2) — C# test
+/ `create identity alice` on a fresh app makes alice the identity the app signs as, and no other — C# test
+/ each read of %MyIdentity% is a new Data holding the identity itself: nothing holds a stand-in, nothing blocks on
+/ async; a read that fails (a failed first save) is that read's own, and the next read, once it can, answers the
+/ identity — C# test
+/ a variable whose first use fails is read again at its next use: `read late.txt into %doc%`, the file gone, `write
+/ out %doc%` fails; the file made again, `write out %doc%` writes it — C# test (red today)
+
+Stage2
+/ a sub app in its own folder has its own %MyIdentity%, not its parent's, and its key is in its own .data — C# test
+/ a fresh app whose first save fails doesn't hang: the error comes back whole, the rows in memory are as before, and
+/ the next ask makes and saves one identity, the one %MyIdentity% answers — C# test
+/ two parallel first asks on a fresh app make one identity and don't hang — C# test
+/ the identity row is signed by its own first identity; any other settings row by the app's identity — C# test
+/ making an identity is one row: the identity row holds each identity with its key, and a failed save leaves no
+/ identity and no key behind — C# test
+/ a failed create, archive, set default or rename leaves %MyIdentity% and the app's identities as they were — C# test
+
+Stage7
+/ a sub app loads a plugin that adds a kind to text and an action to a built-in module: the sub app uses both, and
+/ the app that made it finds neither — C# test (today's TypesShared and ModuleShared make it red)
+/ a sub app made after another one loaded the plugin finds neither the kind nor the action — C# test
+/ an app loads the plugin, then makes a sub app: the sub app uses the kind and the action, read through its maker's
+/ layer — C# test
+/ a sub app that adds nothing makes no layer of any type or module — C# byte pin, its bound between no layer and a
+/ layer made at birth
+/ held memory after 1,000 sub apps that each load the plugin is no more than after 100 — C# test; the codeanalyzer
+/ runs the bench's request row (Tools/Bench/run.sh) for the stage
+
+Stage3
+/ `plang` started in a folder runs that folder's Start as a sub app of the root app, and its %MyIdentity% is its
+/ own — C# test through the Executor
+/ the root app's key is read from settings, kept by default in the user's app data folder, and only when the root
+/ first signs — C# test (settings in memory)
+/ the command line's flags and variables reach the requested app, not the root — C# test
+/ the app started under the root owns the terminal: its `ask user` reads what the user types — C# test
+/ `- run app '/myapp', goal=Start` runs that app as a sub app, its identity its own — plang test
+- call /plan/identity/module/app/start/RunAppStartsASubApp
+
+Stage6
+/ a value the app signed says who signed it: `if %x!signature.identity% is %MyIdentity%` is true
+- call /plan/identity/app/variable/ValueSaysWhoSignedIt
+/ a tampered value's %x!signature.identity% is the verify's failure, never a name — C# test
+/ the signature writes its signer by public key, never the identity whole; a changed public key breaks the signature
+/ — C# test
+/ a signed settings row, a snapshot and a value sent out hold the signer's public key the same in the Out, Store,
+/ Snapshot and Debug views, and none of them holds a private key — C# test
+
+Stage4
+/ a step writes and reads its own folder, as the System and as the User, and nothing asks — plang test
+- call /plan/identity/app/type/path/OwnFolderNeedsNoAccess
+/ a step reading its own .data/system.sqlite by a file verb, as the System or the User, gets PermissionDenied; the
+/ app's stores still open their files there — C# test (after stage 4 without 71, the read is a yes)
+/ a read outside the app's folder, with no permission held and no PermissionDenied event, fails with
+/ PermissionDenied and asks nobody
+- call /plan/identity/app/type/path/OutsideThrowsNoAccess
+/ `check permission to /x for write` answers PermissionDenied, and ok once a permission is given — plang test
+- call /plan/identity/module/permission/CheckPermission
+/ a permission signed by the app the path is in, for this app, covers the read until it expires — C# test
+/ a permission on /data/** covers /data/x; a permission on /data/x covers only it — C# test
+/ the same permission read by another app is refused: it is for the first app — C# test
+/ a permission a non-holder signed is refused: B signs `give permission /etc/passwd` for itself, and the read still
+/ fails — C# test
+/ a permission another app sends for its own place is kept as data and never counts on ours — C# test
+/ a permission held only under an enclosing (snapshot's) signature counts for nothing — C# test
+/ an expired permission is refused — C# test
+
+Stage5
+/ the gate's refusal reads its path and verb in a recovery (%!error.path%, %!error.verb%) — C# test
+/ `request permission for %!error%` takes the error whole: the gate's refusal asks the app its path is in; a refusal
+/ that names no path (a consent said no to), and an error of another kind with the same key, stand — C# test
+/ B reads /etc/passwd: the request passes A (not its holder) and reaches the root, whose handler decides — C# test
+/ HandlePermissionDenied missing: the read fails with PermissionDenied, the 404 in its list — C# test
+/ B (a sub app A made) reads a file in A's folder: the os event requests permission, A's own
+/ system/permission/HandlePermissionDenied.goal gives for this run, and the read runs again by itself; B's step names
+/ no retry
+- call /plan/identity/module/permission/request/Yes
+/ the same, A's handler giving with no end: a second B A makes reads it too
+- call /plan/identity/module/permission/request/Always
+/ the same, A's handler refusing: the refusal it throws is B's read's error, and nothing is retried
+- call /plan/identity/module/permission/request/No
+
+Stage10
+/ a value is a value: a variable set from another holds its own copy, so a write through one never changes the other;
+/ a signed value keeps the value its signature covers; a step's literal is never changed by a run
+- call /plan/identity/app/variable/AValueIsAValue
