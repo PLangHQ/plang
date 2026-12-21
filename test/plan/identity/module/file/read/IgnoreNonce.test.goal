@@ -1,0 +1,13 @@
+/ A signed file read again is not a replay when the step says `ignore nonce`: it reads twice. Read plainly, the second
+/ read counts the same signed nonce twice and fails with NonceReplay. The hash, the signer and the expiry hold either way.
+Start
+- set %config% = {"mode": "fast"}
+- write %config% to 'workspace/config.plang'
+- read file 'workspace/config.plang', ignore nonce, write to %first%
+- assert %first.mode% equals "fast"
+- read file 'workspace/config.plang', ignore nonce, write to %again%
+- assert %again.mode% equals "fast"
+- read file 'workspace/config.plang', write to %plain%
+- read file 'workspace/config.plang', write to %replayed%, on error write to %error%
+- assert %error.list[0].key% equals "NonceReplay"
+- delete file 'workspace/config.plang'
