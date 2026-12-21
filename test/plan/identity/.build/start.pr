@@ -318,12 +318,12 @@
         },
         {
           "index": 1,
-          "text": "call /plan/identity/app/type/path/OutsideThrowsNoAccess",
+          "text": "call /plan/identity/app/type/path/OutsidePermissionDenied",
           "line": {
-            "number": 90,
+            "number": 91,
             "indent": 0
           },
-          "comment": "a step reading its own .data/system.sqlite by a file verb, as the System or the User, gets noaccess; the app's\nstores still open their files there — C# test (after stage 4 without 71, the read is a yes)\na read outside the app's folder, with no access held and no noaccess event, fails with noaccess and asks nobody",
+          "comment": "a step reading its own .data/system.sqlite by a file verb, as the System or the User, gets PermissionDenied; the\napp's stores still open their files there — C# test (after stage 4 without 71, the read is a yes)\na read outside the app's folder, with no permission held and no PermissionDenied event, fails with\nPermissionDenied and asks nobody",
           "code": [
             {
               "module": "goal",
@@ -334,7 +334,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/identity/app/type/path/OutsideThrowsNoAccess"
+                  "value": "/plan/identity/app/type/path/OutsidePermissionDenied"
                 }
               ]
             }
@@ -344,10 +344,10 @@
           "index": 2,
           "text": "call /plan/identity/module/permission/CheckPermission",
           "line": {
-            "number": 92,
+            "number": 93,
             "indent": 0
           },
-          "comment": "`check permission to /x for write` answers noaccess, and ok once a permission is given — plang test",
+          "comment": "`check permission to /x for write` answers PermissionDenied, and ok once a permission is given — plang test",
           "code": [
             {
               "module": "goal",
@@ -366,19 +366,19 @@
         }
       ],
       "visibility": "Private",
-      "hash": "6f1e9cd513a8bed66fd2380ac45bd78ec4576f357b00fa2845d9310fdbc0f866"
+      "hash": "e833da5b9b0abaf7628346899e01a377bcc100fb47cdf1c0b0b43b4a960c03d9"
     },
     {
       "name": "Stage5",
       "step": [
         {
           "index": 0,
-          "text": "call /plan/identity/HandleNoAccessKeepsWhatItWasTold",
+          "text": "call /plan/identity/module/permission/request/Yes",
           "line": {
-            "number": 114,
+            "number": 112,
             "indent": 0
           },
-          "comment": "B (a sub app) reads a file in A's folder: noaccess goes up to A, A's HandleNoAccess gives access, and the read runs\nagain by itself; B's step names no retry — C# test with a handler that answers yes\nB reads /etc/passwd: the request passes A (not its holder) and reaches the root, whose handler decides — C# test\nan error with another key passes the runtime's noaccess event untouched, and the app's own error events see it\n— C# test\nHandleNoAccess missing: the read fails with noaccess, the 404 in its list — C# test\nan app's own system/event/NoAccess.goal replaces the runtime's; its own system/access/HandleNoAccess.goal answers\nfor its folder — C# test\nHandleNoAccess answered \"a\" keeps the access past the session (a new run reads it from the app's settings); \"y\"\nkeeps it for the session only; an answer in words gives it for the days the LLM reads — plang test with the ask\nanswered",
+          "comment": "the gate's refusal reads its path and verb in a recovery (%!error.path%, %!error.verb%) — C# test\n`request permission for %!error%` takes the error whole: the gate's refusal asks the app its path is in; a refusal\nthat names no path (a consent said no to), and an error of another kind with the same key, stand — C# test\nB reads /etc/passwd: the request passes A (not its holder) and reaches the root, whose handler decides — C# test\nHandlePermissionDenied missing: the read fails with PermissionDenied, the 404 in its list — C# test\nB (a sub app A made) reads a file in A's folder: the os event requests permission, A's own\nsystem/permission/HandlePermissionDenied.goal gives for this run, and the read runs again by itself; B's step names\nno retry. \"y\" counts this run and not after a new app: B run again is asked again",
           "code": [
             {
               "module": "goal",
@@ -389,7 +389,55 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/identity/HandleNoAccessKeepsWhatItWasTold"
+                  "value": "/plan/identity/module/permission/request/Yes"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /plan/identity/module/permission/request/Always",
+          "line": {
+            "number": 114,
+            "indent": 0
+          },
+          "comment": "the same, A's handler giving with no end: \"a\" survives a new app, so B run again reads it asking nobody",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/identity/module/permission/request/Always"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /plan/identity/module/permission/request/No",
+          "line": {
+            "number": 116,
+            "indent": 0
+          },
+          "comment": "the same, A's handler refusing: the refusal it throws is B's read's error, and nothing is retried",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/identity/module/permission/request/No"
                 }
               ]
             }
@@ -397,7 +445,7 @@
         }
       ],
       "visibility": "Private",
-      "hash": "229cdcd5bac6a776ab1d94a8b32a2996f8b48552574869c711aad8a456fbab63"
+      "hash": "bb6738a83f207170cc7807385f57cda990d1f585cfb57ba4323dfe596ca46f87"
     },
     {
       "name": "Stage10",
@@ -406,7 +454,7 @@
           "index": 0,
           "text": "call /plan/identity/app/variable/AValueIsAValue",
           "line": {
-            "number": 119,
+            "number": 121,
             "indent": 0
           },
           "comment": "a value is a value: a variable set from another holds its own copy, so a write through one never changes the other;\na signed value keeps the value its signature covers; a step's literal is never changed by a run",
