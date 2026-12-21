@@ -222,7 +222,9 @@ public partial class @this
     /// in between is left alone, and is the answer. When <paramref name="expected"/> already holds the
     /// value there is nothing to write. What is bound before the set refusing or cancelling it is the answer;
     /// so is what is bound after it. The new binding carries what <paramref name="expected"/> carried (its
-    /// properties), never its signature, which covered the value it no longer holds.</summary>
+    /// properties), never its signature, which covered the value it no longer holds. What is bound before runs for a
+    /// write that can still lose: one that loses while it runs, made again, runs it again; what is bound after runs once,
+    /// for the write that lands.</summary>
     public async System.Threading.Tasks.ValueTask<data.@this> Replace(string name, data.@this expected, global::app.type.item.@this value)
     {
         if (ReferenceEquals(expected.Peek(), value)) return expected;
