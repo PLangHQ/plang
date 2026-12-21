@@ -1176,6 +1176,70 @@
         "health": "C# green but the known ATeachingFile red; plang only K5 Always",
         "notes": "os slice unpinned by ruling"
       }
+    },
+    {
+      "id": "4d063d47-8721-4cbc-b765-a2268732b2cf",
+      "bot": "coder",
+      "timestamp_start": "2026-12-21T13:10:00Z",
+      "timestamp_end": "2026-12-21T18:00:00Z",
+      "intent": "Measure request bytes on 176; build 178 (169 ignore nonce), 179 (E [Binds]), 180 (test stores shared per folder within a test)",
+      "before": {
+        "assumptions": "shapes approved by the architect before each build",
+        "risk": "settings door on every read; shared in-memory stores across tests"
+      },
+      "plan": ".bot/identity/coder/v16/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/file/read.cs",
+            "PLang/app/call/this.cs",
+            "PLang/app/actor/context/this.cs",
+            "PLang/app/actor/setting/this.cs",
+            "PLang/app/type/item/setting/this.cs",
+            "PLang/app/module/signing/setting/this.cs",
+            "PLang/app/module/signing/type/nonce.cs",
+            "PLang/app/type/item/signature/this.cs",
+            "PLang.Tests/Modules/App/Modules/signing/ReadIgnoreNonceTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "169: step signing options on the read frame (218e0ac01)"
+        },
+        {
+          "paths": [
+            "PLang/app/module/Attributes.cs",
+            "PLang/app/module/on/event.cs",
+            "PLang/app/type/property/this.cs",
+            "PLang/app/goal/step/action/this.Build.cs",
+            "PLang.Tests/Wire/App/Serialization/FormalReaderTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "E: [Binds], ClauseOnNothing (37f3ccaf3)"
+        },
+        {
+          "paths": [
+            "PLang/app/origin/this.cs",
+            "PLang/app/actor/this.cs",
+            "PLang/app/test/node/this.cs",
+            "PLang/app/store/sqlite/this.cs",
+            "PLang/app/this.cs",
+            "PLang.Tests/Runtime/App/Settings/InMemoryStoreTests.cs",
+            "PLang.Tests/Shared/Testing.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "180: a test holds its in-memory databases; only one test node counts (13b59160e)"
+        }
+      ],
+      "after": {
+        "status": "169, E, 180 committed and pushed",
+        "health": "gates clean but the 2 known reds; 180 gated 4x",
+        "notes": "Offers for file.read.Signature held for Ingi"
+      }
     }
   ]
 }
