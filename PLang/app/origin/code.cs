@@ -44,6 +44,8 @@ internal sealed class code : @this
 
     public global::app.Mode Mode => Line.Mode;
 
+    public global::app.test.node.@this? Test => null;
+
     public global::app.module.line.@this Line { get; }
 
     public global::app.type.list.@this type

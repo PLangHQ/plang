@@ -74,18 +74,19 @@ public class SameRootSubAppProbeTests : System.IAsyncDisposable
         await Assert.That(userChannel.Questions.Count).IsEqualTo(0);
     }
 
-    // identity decision 49: an app's identity is in its own store. This maker tests (its store is in memory), so a sub app
-    // on its folder has a store of its own, in memory too: its own identity, never signing as the maker. (On disk, a sub
-    // app on its maker's folder opens the maker's .data: SubAppFullPassProbeTests.D49_ASubOnItsMakersFolder_….)
+    // identity decision 49: an app's identity is in its own store. Decision 180: in a test, apps on one folder share its
+    // stores in memory as they share .data on disk, so a sub app on its testing maker's folder opens the maker's and
+    // signs as the maker — as on disk (SubAppFullPassProbeTests.D49_ASubOnItsMakersFolder_…).
     [Test]
-    public async Task Q1d_ASubAppOfATestingMaker_OnItsFolder_SignsAsItsOwnIdentity_NotTheMakers()
+    public async Task Q1d_ASubAppOfATestingMaker_OnItsFolder_SignsAsTheMaker()
     {
+        await app.OneTest();
         await using var sub = app.actor.list.User.Sub(root);
-        // each asked in its own app: the identity code's answer, from its own store
+        // each asked in its own app: the identity code's answer, from the store they share
         var makers = await app.Identity();
         var subs = await sub.Identity();
         await Assert.That(sub.Mode.Value).IsEqualTo(global::app.Mode.Test);
-        await Assert.That(subs.PublicKey).IsNotEqualTo(makers.PublicKey);
+        await Assert.That(subs.PublicKey).IsEqualTo(makers.PublicKey);
     }
 
     // ── Q2 the CopyTo / MoveTo ask path as a view's first touch ───────────────

@@ -16,6 +16,16 @@ public static class AppTesting
         return app.TestSigning();
     }
 
+    /// <summary>This app as one test's own app, as the run makes it (<c>test.list.Run</c>): its testing made, its session
+    /// opened holding that test — so the apps made inside it on one folder share its stores in memory, as on disk.</summary>
+    public static async System.Threading.Tasks.Task<global::app.@this> OneTest(this global::app.@this app)
+    {
+        var testing = app.Test();
+        var test = new global::app.test.@this(app.type.list) { Goal = Make.Goal(app.actor.list.User.Context, "Start") };
+        await testing.list.Open(test);
+        return app.TestSigning();
+    }
+
     /// <summary>This app's testing, made on when it has none — what a write on <c>%!app.test%</c> makes.</summary>
     public static global::app.test.node.@this Test(this global::app.@this app)
         => app.test ??= (global::app.test.node.@this)app.type.list[typeof(global::app.test.node.@this)].Empty(app.actor.list.System.Context);

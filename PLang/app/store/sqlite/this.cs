@@ -55,6 +55,7 @@ public sealed class @this : global::app.store.@this
         _memory = memory;
         Context = context;
         _blank = new blank(this);
+        _test = new(() => memory && file != null ? ((global::app.origin.@this)context.Actor).Test : null);
     }
 
     public override Task<data.@this<T>> Get<T>(string table, string key) => Database.Get<T>(table, key);
@@ -69,10 +70,15 @@ public sealed class @this : global::app.store.@this
 
     public override Task<data.@this<global::app.type.item.list.@this>> Tables() => Database.Tables();
 
-    // What the database is now: an in-memory one nothing has opened holds nothing, so it answers empty; once opened,
-    // or on disk, the connection.
+    // What the database is now: an in-memory one of its own that nothing has opened holds nothing, so it answers empty;
+    // once opened, on disk, or a test's (another app in the test may have written it), the connection.
     private database Database
-        => _memory && System.Threading.Volatile.Read(ref _opened) == null ? _blank : Connected;
+        => _memory && System.Threading.Volatile.Read(ref _opened) == null && Test == null ? _blank : Connected;
+
+    // The test this store's app runs in, when its database is that test's (kept in memory under a file): else null. Asked
+    // at the first verb, once the app is made and its testing opened.
+    private global::app.test.node.@this? Test => _test.Value;
+    private readonly Lazy<global::app.test.node.@this?> _test;
 
     // A list of rows, none in it.
     private global::app.type.item.list.@this Empty => new(Context.App.type.list[typeof(global::app.type.item.list.@this)]);
@@ -87,15 +93,11 @@ public sealed class @this : global::app.store.@this
     {
         if (_memory)
         {
-            var memory = new SqliteConnectionStringBuilder
-            {
-                DataSource = _name,
-                Mode = SqliteOpenMode.Memory,
-                Cache = SqliteCacheMode.Shared
-            }.ToString();
-            _sentinel = new SqliteConnection(memory);
-            _sentinel.Open();
-            return memory;
+            // In a test, the test names it by the file, so every app in that test on one folder shares it (as on disk) and
+            // holds it open for the test's life; else it is the store's own, held for the store's.
+            if (Test is { } test) return Memory(test.Database(_file!, Connect));
+            _sentinel = Connect(_name);
+            return Memory(_name);
         }
         if (_file == null)
             throw new InvalidOperationException("a sqlite store needs a file or a name in memory");
@@ -130,6 +132,26 @@ public sealed class @this : global::app.store.@this
         }.ToString();
         Wal(connectionString);
         return connectionString;
+    }
+
+    // The connection string of the in-memory database called name: its connections reach it through the shared cache. A
+    // test's is every store's in the test, so its connections are never pooled: a pool is keyed by the connection string
+    // and cleared by each store's dispose, and a test's database is no one store's to clear; the test's own connection
+    // keeps it alive.
+    private string Memory(string name) => new SqliteConnectionStringBuilder
+    {
+        DataSource = name,
+        Mode = SqliteOpenMode.Memory,
+        Cache = SqliteCacheMode.Shared,
+        Pooling = Test == null
+    }.ToString();
+
+    // A connection to the in-memory database called name, opened: while one is open, the database lives.
+    private SqliteConnection Connect(string name)
+    {
+        var connection = new SqliteConnection(Memory(name));
+        connection.Open();
+        return connection;
     }
 
     // The database journaled in WAL. WAL is kept in the file, so it is set only on a file not yet in it: setting it needs

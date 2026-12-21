@@ -6,8 +6,32 @@ namespace app.test.node;
 /// running (<c>%!app.test.current%</c>) and its setting (<c>%!app.test.setting%</c>) are reached through it.
 /// </summary>
 public sealed class @this : global::app.type.node.current.@this<global::app.test.@this, global::app.test.list.@this>,
-    global::app.type.item.setting.ISetting<global::app.test.setting.@this>
+    global::app.type.item.setting.ISetting<global::app.test.setting.@this>, System.IDisposable
 {
+    // This testing's own mark, in the name of every database its apps keep in memory: no other test's reaches them.
+    private readonly string _id = System.Guid.NewGuid().ToString("N");
+    // The in-memory databases its apps opened, by name, each held open by the first opener's connection until the
+    // testing ends: a database in memory lives as long as a connection to it, and an app that opened it may end first.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, System.Lazy<System.IDisposable>> _held = new();
+
+    /// <summary>The name of <paramref name="file"/>'s database in memory while this testing runs: the same for every app
+    /// in it that keeps its store in that file — apps on one folder share it, as they share <c>.data</c> on disk — and
+    /// no other testing's. Its first asker's <paramref name="open"/> holds it open until the testing ends.</summary>
+    internal string Database(global::app.type.item.path.@this file, System.Func<string, System.IDisposable> open)
+    {
+        var name = $"test-{_id}:{file.Absolute}";
+        _ = _held.GetOrAdd(name, held => new(() => open(held))).Value;
+        return name;
+    }
+
+    /// <summary>The testing ends: the databases its apps kept in memory go with it.</summary>
+    public void Dispose()
+    {
+        foreach (var held in _held.Values)
+            if (held.IsValueCreated) held.Value.Dispose();
+        _held.Clear();
+    }
+
     /// <summary>The testing of the asker's app, made by a write on it (the type's empty value: its type, its
     /// asker).</summary>
     public @this(global::app.type.@this type, global::app.actor.context.@this context) : this(context.App) { }

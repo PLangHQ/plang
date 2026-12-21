@@ -174,6 +174,11 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     global::app.Mode global::app.origin.@this.Mode => App.Mode.Value;
 
+    // its app's testing when that is one test's (its session holds that test: test.list.Open(test), one app per test), else
+    // the one its app runs in; a testing that holds many tests or none (a run's root, a fixture) is no test's
+    global::app.test.node.@this? global::app.origin.@this.Test
+        => App.test is { list.Session.Test: not null } testing ? testing : App.origin.Test;
+
     global::app.module.line.@this global::app.origin.@this.Line => App.origin.Line;
 
     global::app.type.list.@this global::app.origin.@this.type => App.type.list;

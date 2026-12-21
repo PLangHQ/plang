@@ -31,6 +31,12 @@ internal interface @this
     /// serves the build.</summary>
     global::app.Mode Mode { get; }
 
+    /// <summary>The testing of the one test an app made from this origin runs in: the code, none; an actor, its app's
+    /// when that is one test's (the test's own app), else the one its app runs in — so every app made inside a test, a
+    /// chain of them too, finds the test that holds its in-memory stores, and an app under a run's root or a fixture
+    /// (a testing of many tests, or none) finds none.</summary>
+    global::app.test.node.@this? Test { get; }
+
     /// <summary>The command line the process's root was born from, the same for every app under it: the code, its own
     /// (an empty line, a run, for a root a host or a test makes); an actor, its own app's.</summary>
     global::app.module.line.@this Line { get; }
