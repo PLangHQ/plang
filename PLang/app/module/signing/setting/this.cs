@@ -13,7 +13,8 @@ public sealed class @this : global::app.type.item.setting.module.@this, global::
     static @this? global::app.type.item.ICreate<@this>.Create(object? raw, global::app.type.@this? type, global::app.data.@this data)
         => global::app.type.item.setting.@this.Create(raw, data.Context.App.type.list[typeof(@this)], data) as @this;
 
-    /// <summary>A settings class is a type but never LLM vocabulary — kept out of the catalog.</summary>
+    /// <summary>A settings class is a type a step never names as a type — kept out of the type names and pages; a slot
+    /// that holds it (a file read's <c>Signature</c>) still describes it.</summary>
     public static bool Internal => true;
 
     /// <summary>How long a signature read live off the wire is good after it was made — its expiry, unless what

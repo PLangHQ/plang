@@ -57,11 +57,19 @@ public sealed class @this : global::app.type.item.@this
             var read = new global::app.data.@this("", value, context: context);
             var item = await read.Value();
             if (!read.Success || item == null || item.IsNull) return "";
-            var text = (item is @this inner ? await inner.Text(context) : item.ToString() ?? "").Trim();
+            var text = (item is @this inner ? await inner.Text(context) : await Written(read, context)).Trim();
             if (text.Length == 0) return "";
             words.Append(text);
         }
         return words.ToString().Trim();
+    }
+
+    // a value as plang's text writes it (a duration 5m, a file its content), never its C# ToString
+    private async System.Threading.Tasks.ValueTask<string> Written(global::app.data.@this read, global::app.actor.context.@this context)
+    {
+        using var stream = new System.IO.MemoryStream();
+        var answer = await context.App.type.list.Mime("text/plain").Encode(stream, read, context);
+        return answer.Success ? System.Text.Encoding.UTF8.GetString(stream.ToArray()) : "";
     }
 
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)

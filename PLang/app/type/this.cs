@@ -68,7 +68,11 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
 
     /// <summary>The word a type goes by with its kind (<c>text</c>, <c>list&lt;path&gt;</c>): what text writes, and what a
     /// formal row names its type by (<c>Path: path = …</c>).</summary>
-    internal virtual string Face => kind.IsEmpty ? Name : $"{Name}<{kind.Name}>";
+    internal virtual string Face => Family._word ?? (kind.IsEmpty ? Name : $"{Name}<{kind.Name}>");
+
+    // The word a class of options goes by where a step names it (signing.setting), its Name staying its identity; null
+    // for any other type.
+    private string? _word;
 
     /// <summary>The name the type goes by — the word its class declares (<c>text</c>), else its
     /// <see cref="Namespace"/>. What the wire, a <c>.pr</c> slot and the prompts write.</summary>
@@ -709,7 +713,9 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     protected virtual IReadOnlyList<string>? OwnValues => null;
     protected virtual IReadOnlyList<string>? OwnAlias => null;
     protected virtual bool? OwnInternal => null;
-    protected virtual item.prose.@this? OwnDescription(actor.context.@this context) => null;
+    // a class of options says its options, then what it is (the settings' own value of it, at its defaults)
+    protected virtual item.prose.@this? OwnDescription(actor.context.@this context)
+        => Family._word != null && ClrType is { } clr ? context.Setting.Default(Facts(clr).Path)?.Teaching(context) : null;
     protected virtual item.prose.@this? OwnExample(actor.context.@this context) => null;
 
     /// <summary>Enum values — the kind's own when it is a set of options (a choice's), else the family's.
@@ -866,6 +872,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
         Alias = facts.Alias;
         Owned = facts.Owned;
         Internal = facts.Internal;
+        _word = facts.Word;
         if (_list != null) _offer = facts.Offer;
     }
 

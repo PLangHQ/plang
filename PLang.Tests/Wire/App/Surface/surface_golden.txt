@@ -4141,7 +4141,7 @@ action file.read
   Path : path required
   Template : choice<template>
   Type : type
-  Signature : app.module.signing.setting
+  Signature : signing.setting
 
 action file.save
   Path : path required

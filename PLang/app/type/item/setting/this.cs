@@ -104,12 +104,13 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// (<see cref="Next"/>).</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
     {
-        // a setting answers its own identity and teaching — its address and its option rows — beside its options
+        // a setting answers its own identity — its address and its type (whose word and description teach it) — beside
+        // its options
         if (key.Equals(nameof(Path), System.StringComparison.OrdinalIgnoreCase))
             return new global::app.data.@this(key, new global::app.type.item.text.@this(Path,
                 parent.Context.App.type.list[typeof(global::app.type.item.text.@this)]), parent: parent);
-        if (key.Equals(nameof(Rows), System.StringComparison.OrdinalIgnoreCase))
-            return new global::app.data.@this(key, Rows(parent.Context), parent: parent);
+        if (key.Equals(nameof(Type), System.StringComparison.OrdinalIgnoreCase))
+            return new global::app.data.@this(key, Type, parent: parent);
         if ((Property(key) ?? Switch(key)) is { } option)
             return new global::app.data.@this(key, option.GetValue(this), parent: parent);
         return await Next(parent, key);
@@ -386,20 +387,9 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     internal System.Reflection.PropertyInfo? Property(string key)
         => Options.FirstOrDefault(o => string.Equals(o.Name, key, System.StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The paths this setting goes by: its own, it without <c>app.</c> (<c>app.channel.setting</c>,
-    /// <c>channel.setting</c>), and a module's by its module's name alone (<c>app.module.llm.setting</c>,
-    /// <c>llm.setting</c>: <c>%!llm%</c> reads the module llm).</summary>
-    public IEnumerable<string> Paths
-    {
-        get
-        {
-            const string app = "app.";
-            const string module = "app.module.";
-            yield return Path;
-            if (Path.StartsWith(app, System.StringComparison.OrdinalIgnoreCase)) yield return Path[app.Length..];
-            if (Path.StartsWith(module, System.StringComparison.OrdinalIgnoreCase)) yield return Path[module.Length..];
-        }
-    }
+    /// <summary>The paths this setting goes by — its class's (<see cref="global::app.type.list.@this.Class.Paths"/>): its
+    /// own, it without <c>app.</c>, and a module's by its module's name alone.</summary>
+    public IEnumerable<string> Paths => Type.Facts(GetType()).Paths;
 
     // values with each leaf of options, at its address under address (diff.deep → app.call.setting.diff.deep).
     private global::app.type.item.dict.@this Leaves(string address, IDictionary<string, object?> options, global::app.type.item.dict.@this values)
@@ -433,6 +423,31 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
                              | System.Reflection.BindingFlags.DeclaredOnly))
                     if (option.SetMethod?.IsPublic == true) yield return option;
         }
+    }
+
+    /// <summary>This class of options as the builder is taught it, what its type's description says: each option by the
+    /// name a step writes, what it can be (a closed set's values, else its type's word) and its default, then what the
+    /// setting is — a module's from its module's teaching (<c>signing.setting</c>: <c>signing/setting.description.md</c>),
+    /// its options alone when there is none.</summary>
+    internal global::app.type.item.prose.@this Teaching(global::app.actor.context.@this context)
+    {
+        var pieces = new List<object>();
+        foreach (var row in Rows(context))
+        {
+            if (pieces.Count > 0) pieces.Add(", ");
+            pieces.Add($"{row.Name}: {(row.Type.Values is { } values ? string.Join(" | ", values) : row.Type.Face)}");
+            if (row.Default is global::app.type.item.@this value) pieces.AddRange([" = ", value]);
+        }
+        pieces.Add(".");
+        var text = context.App.type.list[typeof(global::app.type.item.text.@this)];
+        var options = new global::app.type.item.prose.@this(text, [.. pieces]);
+        const string module = "app.module.";
+        if (!Path.StartsWith(module, System.StringComparison.OrdinalIgnoreCase)) return options;
+        var rest = Path[module.Length..];
+        var dot = rest.IndexOf('.');
+        if (dot < 0 || context.App.module.Named(rest[..dot]) is not { } owner) return options;
+        var prose = new global::app.type.item.file.@this(owner.Folder.Combine($"{rest[(dot + 1)..]}.description.md"), context);
+        return new global::app.type.item.prose.@this(text, [.. pieces, " ", prose]).Or(options);
     }
 
     /// <summary>This setting's options as the builder teaches them — each by the name a <c>%!path%</c>

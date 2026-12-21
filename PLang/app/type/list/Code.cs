@@ -91,6 +91,29 @@ public sealed partial class @this
             }
         }
 
+        /// <summary>For a class of options, the paths it is read by: its <see cref="Path"/>, it without <c>app.</c>
+        /// (<c>app.channel.setting</c>, <c>channel.setting</c>), and a module's by its module's name alone
+        /// (<c>app.module.llm.setting</c>, <c>llm.setting</c>: <c>%!llm%</c> reads the module llm) — the last the
+        /// shortest.</summary>
+        internal IReadOnlyList<string> Paths => _paths ??= Read();
+        private IReadOnlyList<string>? _paths;
+
+        // the class's path, then each shorter way it is read
+        private IReadOnlyList<string> Read()
+        {
+            const string app = "app.";
+            const string module = "app.module.";
+            var paths = new List<string> { Path };
+            if (Path.StartsWith(app, StringComparison.OrdinalIgnoreCase)) paths.Add(Path[app.Length..]);
+            if (Path.StartsWith(module, StringComparison.OrdinalIgnoreCase)) paths.Add(Path[module.Length..]);
+            return paths;
+        }
+
+        /// <summary>The word a class of options goes by where a step names it — its shortest path
+        /// (<c>signing.setting</c>, <c>goal.list.setting</c>); null for a class that is no class of options.</summary>
+        internal string? Word => typeof(global::app.type.item.setting.@this).IsAssignableFrom(_clr)
+            && _clr != typeof(global::app.type.item.setting.@this) ? Paths[^1] : null;
+
         private (PropertyInfo Member, global::app.module.DefaultAttribute? Declared, ConstructorInfo? Empty)[]? _defaults;
 
         /// <summary>For a class of options, each public settable plang-valued member with its declared default, and —
