@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "e937dcd8b (G3): the slice is safe (IsUnder is length-preserving, trailing separators and / hold), the neighbour's stores are StoreDenied, the pin is red without the fix; one low availability note for an os folder under a .data ancestor" }
