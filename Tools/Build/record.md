@@ -45,3 +45,24 @@ of one goal are 5 rows.
 | 2026-12-21 | identity | 97eb67a9f | WeeklyReport | 1 | 0 | 0 | 0 | without the rule, run 3: right |
 | 2026-12-21 | identity | 97eb67a9f | WeeklyReport | 1 | 0 | 0 | 0 | without the rule, run 4: right |
 | 2026-12-21 | identity | 97eb67a9f | WeeklyReport | 1 | 0 | 0 | 0 | without the rule, run 5: right |
+| 2026-12-21 | identity | b1350e288+ | m2, arm B (no `=> formal:` line) | 2 | 0 | 0 | 0 | measure 4B run 1; Signature right; the write-to variable.set and Path hold; same ? Type |
+| 2026-12-21 | identity | b1350e288+ | m2, arm B | 2 | 0 | 0 | 0 | 4B run 2 |
+| 2026-12-21 | identity | b1350e288+ | m2, arm B | 2 | 0 | 0 | 0 | 4B run 3 |
+| 2026-12-21 | identity | b1350e288+ | m2, arm B | 2 | 0 | 0 | 0 | 4B run 4 |
+| 2026-12-21 | identity | b1350e288+ | m2, arm B | 2 | 0 | 0 | 0 | 4B run 5 |
+| 2026-12-21 | identity | b1350e288+ | m4, arm B | 4 | 0 | 0 | 0 | 4B run 1; both ignore steps have Signature |
+| 2026-12-21 | identity | b1350e288+ | m4, arm B | 4 | 0 | 0 | 0 | 4B run 2 |
+| 2026-12-21 | identity | b1350e288+ | m4, arm B | 4 | 2 | 0 | 2 | 4B run 3; [1],[2] Signature left out |
+| 2026-12-21 | identity | b1350e288+ | m4, arm B | 4 | 0 | 0 | 0 | 4B run 4 |
+| 2026-12-21 | identity | b1350e288+ | m4, arm B | 4 | 0 | 0 | 0 | 4B run 5 |
+| 2026-12-21 | identity | b1350e288+ | m10, arm B | 10 | 2 | 0 | 2 | 4B run 1; [2],[4] Signature left out |
+| 2026-12-21 | identity | b1350e288+ | m10, arm B | 10 | 2 | 0 | 2 | 4B run 2; [2],[4] Signature left out |
+| 2026-12-21 | identity | b1350e288+ | m10, arm B | 10 | 0 | 0 | 0 | 4B run 3; both ignore steps have Signature; plain reads clean |
+| 2026-12-21 | identity | b1350e288+ | m10, arm B | 10 | 2 | 0 | 2 | 4B run 4; [2],[4] Signature left out |
+| 2026-12-21 | identity | b1350e288+ | m10, arm B | 10 | 2 | 0 | 2 | 4B run 5; [2],[4] Signature left out; the other 8 steps read right |
+| 2026-12-21 | identity | b1350e288+ | WeeklyReport step [6], arm B | 1 | 1 | 0 | 1 | 4B run 1; `Operator=isnotempty`, Right left out |
+| 2026-12-21 | identity | b1350e288+ | WeeklyReport, arm B | 1 | 0 | 0 | 0 | 4B run 3; right |
+| 2026-12-21 | identity | b1350e288+ | WeeklyReport, arm B | 1 | 0 | 0 | 0 | 4B run 4; right |
+| 2026-12-21 | identity | b1350e288+ | WeeklyReport, arm B | 1 | 0 | 0 | 0 | 4B run 5; right |
+| 2026-12-21 | identity | b1350e288+ | WeeklyReport, arm B | 1 | 0 | 0 | 0 | 4B run 2: build wrote no `.pr` (refused; cause not read). Not counted |
+| 2026-12-21 | identity | b1350e288+ | WeeklyReport (whole goal), arm B, 3 more builds | 1 | 1 | 1 | 0 | each of 3 builds: the writer's first answer for [3] `if %errors% is empty` held a `{ }` body, the build refused it and retried ("Properties rejected"); final [6] right. Arm A baseline: 0 refusals in the one whole-goal build |
