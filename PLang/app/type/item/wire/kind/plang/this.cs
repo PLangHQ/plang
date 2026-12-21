@@ -107,6 +107,12 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         }
     }
 
+    /// <summary>plang content proves itself at its read: its bytes are decoded once (the signature checked), the
+    /// value left unopened, and a refusal is the read's error.</summary>
+    public override async System.Threading.Tasks.ValueTask<global::app.error.@this?> Check(
+        global::app.type.item.content.@this content, global::app.actor.context.@this context)
+        => (await content.Decoded(context)).Error;
+
     /// <summary>
     /// A value slot a <c>.pr</c> captured still encoded, read into its plang type: the bytes are this format's
     /// json, so the type pulls itself off a json reader over them — the door a lazy wire materializes through.

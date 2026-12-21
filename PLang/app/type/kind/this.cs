@@ -275,6 +275,13 @@ public class @this : global::app.type.@this
         System.Threading.CancellationToken ct = default, global::app.type.item.template.kind.@this? template = null, global::app.type.item.path.@this? origin = null)
         => Decode(raw, context, View, name, ct, template, origin);
 
+    /// <summary>A reference to content in this format has just been read off its location: the error that refuses
+    /// it, or null to let it stand unread. Every format lets it stand; a format whose content carries its own proof
+    /// (plang's, its signature) looks.</summary>
+    public virtual global::System.Threading.Tasks.ValueTask<global::app.error.@this?> Check(
+        global::app.type.item.content.@this content, global::app.actor.context.@this context)
+        => new((global::app.error.@this?)null);
+
     /// <summary>The decode door, read as written for <paramref name="view"/>.</summary>
     public virtual async global::System.Threading.Tasks.Task<global::app.data.@this> Decode(byte[] raw,
         global::app.actor.context.@this context, global::app.View view, string name = "",

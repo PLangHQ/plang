@@ -478,12 +478,10 @@ public sealed class Default : IHttp
         }
         var body = (await bodyRead.Value())!.Clr<string>()!;
 
-        // Read in the transport's own view — the sender signed what it sent in Out. A parse failure is a
-        // keyed Error (PlangDeserializeError), not a throw.
+        // Read in the transport's own view — the sender signed what it sent in Out. Decode checks the signature where
+        // the response arrives, before this read's own facts are written onto it: a refusal, or a parse failure
+        // (PlangDeserializeError), is the read's error; the value stays unparsed until it is used.
         var read = await context.App.type.list.Plang.Decode(Encoding.UTF8.GetBytes(body), context);
-        // the response arrives here, so it is checked here, before this read's own facts are written onto it: one its
-        // signature refuses holds nothing, and a read of it answers the refusal
-        await read.Value();
         BuildProperties(read, request, response);
         return read;
     }
@@ -742,11 +740,10 @@ public sealed class Default : IHttp
             if (line == null) break;
             if (string.IsNullOrEmpty(line)) continue;
 
-            // Each NDJSON line is a whole Data in plang's own format, checked here, where it arrives. What the read
-            // answers is that chunk's answer — the Data sent, the failure it carries, or why it couldn't be
+            // Each NDJSON line is a whole Data in plang's own format; Decode checks its signature where it arrives. What
+            // the read answers is that chunk's answer — the Data sent, the failure it carries, or why it couldn't be
             // read or trusted — so the callback's on error sees every one.
             var data = await context.App.type.list.Plang.Decode(Encoding.UTF8.GetBytes(line), context, ct: ct);
-            await data.Value();
             await RunCallbackAsync(onStream, data, null, "chunk", app, context, ct);
         }
     }

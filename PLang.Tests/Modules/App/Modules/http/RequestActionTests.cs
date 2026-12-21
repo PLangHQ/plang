@@ -279,6 +279,20 @@ public class RequestActionTests
         await Assert.That(result.Signature!.Identity.ToString()).IsEqualTo(remoteKey);
     }
 
+    // A signed answer is checked where it arrives, without parsing it: a value the program never uses stays unparsed.
+    [Test]
+    public async Task ASignedResponse_NeverUsed_StaysUnparsed()
+    {
+        await RemoteAnswers(ctx => ctx.Ok(new Dictionary<string, object?> { ["total"] = 5L }));
+
+        var action = new request(Ctx) { Url = (global::app.type.item.text.@this)"https://api.example.com/order" };
+        var result = await new global::app.goal.step.action.composed.@this(action, Ctx).Start(Ctx);
+
+        await result.IsSuccess();
+        await Assert.That(result.Signature).IsNotNull();
+        await Assert.That(result.Peek() is global::app.type.item.source).IsTrue();
+    }
+
     // A signed answer changed on the way is refused where it arrives: the request answers the refusal, and its status
     // read answers the refusal too, never a 200 for forged content.
     [Test]

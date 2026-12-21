@@ -56,8 +56,13 @@ public partial class @this
         if (info.IsFile == false)
             return await context.App.type.list["directory"].Create(this, context, "directory");
         // born with its template: the file type makes the reference from this path, as it declares
-        return await context.App.type.list["file"].Kinded(null, template)
+        var file = await context.App.type.list["file"].Kinded(null, template)
             .Create(this, context, Name.ToString());
+        // the reference just made, unopened, handed to its format: one whose content carries its own proof refuses it
+        // here, at the read; any other lets it stand unread
+        if (!file.Success || file.Peek() is not global::app.type.item.content.@this content) return file;
+        if (await content.Type.kind.Check(content, context) is { } refused) return context.Error(refused);
+        return file;
     }
 
     /// <summary>The <c>file</c> reference's type; a location with no known format expects nothing.</summary>

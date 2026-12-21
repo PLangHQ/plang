@@ -89,9 +89,7 @@ public abstract class @this : global::app.type.item.@this
     /// </summary>
     public override async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Value(global::app.data.@this data)
     {
-        var sample = await Content(data.Context);
-        if (!sample.Success) { data.Fail(sample.Error!); return data.Empty; }
-        var read = await _format!.Decode(Bytes, data.Context, template: Type.Template, origin: Path);
+        var read = await Decoded(data.Context);
         if (!read.Success) { data.Fail(read.Error!); return data.Empty; }
         // the decoded value says whether it holds variables (born holding only what its origin allows)
         _plain = !read.Peek().HasVariable;
@@ -103,6 +101,23 @@ public abstract class @this : global::app.type.item.@this
         if (answer == null || ReferenceEquals(answer, this)) return this;
         answer.history.Add(this);
         return answer;
+    }
+
+    // The sample decoded by its format, once: null until first asked.
+    private global::app.data.@this? _decoded;
+
+    /// <summary>The sample, read whole, decoded by its format once and kept, its value not opened: what a read asks
+    /// to check the content (a signature proves every byte) and where the value door starts, so a first use neither
+    /// decodes again nor counts a nonce twice. A read or decode failure is the answer, never kept: the next ask reads
+    /// again.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Decoded(global::app.actor.context.@this context)
+    {
+        if (_decoded != null) return _decoded;
+        var sample = await Content(context);
+        if (!sample.Success) return sample;
+        var decoded = await _format!.Decode(Bytes, context, template: Type.Template, origin: Path);
+        if (decoded.Success) _decoded = decoded;
+        return decoded;
     }
 
     /// <summary>The raw bytes, sampled once through the path's gate with their format; a later ask serves them
@@ -125,7 +140,11 @@ public abstract class @this : global::app.type.item.@this
 
     /// <summary>Drop the in-memory content — the narrow's single-storage step (the decoded value is the one
     /// copy; this becomes location-only again).</summary>
-    internal void Release() => _bytes = null;
+    internal void Release()
+    {
+        _bytes = null;
+        _decoded = null;
+    }
 
     /// <summary>Display is the location — content never leaks through ToString.</summary>
     public override string ToString() => Path.ToString();
