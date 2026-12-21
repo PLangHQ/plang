@@ -22,3 +22,9 @@ Findings 1-4 closed (Pooling pin, Dispose pin, path key, typed origin). The ende
 
 ## Open
 181 fixes and the 180 tail pin; re-bench root birth for 181. The coder's fix for the per-request +243 KB (PermissionDenied handler) is not yet reviewed.
+
+## 57b9dadb3 + 77101e445 (merge 5696afdb7): FAIL (coder), small
+Pins red without their line: the ended-while-opening tail, the shadowed-option refusal (Type, Path), `Written` throwing. The 181 findings are closed in code.
+Birth bench (root): 13b59160e 2207/2213 KB vs 5696afdb7 2228/2233 KB (+21/+20, inside ±25); 17097d797 vs 57b9dadb3 only ~4 KB apart, so the lazy `Word` was not the main cost; the +20 KB is unexplained.
+`_worded` duplicates `_list` (the list that made the type): gating `Word` on `Family._list is null` kept the surface golden and every suite green. Owner is `_list`; drop `_worded`, `_word` and `_wordRead`.
+Flake (IdentityHandlerTests, Sqlite pool NRE): 8 forced sweeps (4 per commit, 5696afdb7 and 37f3ccaf3) show only the known Modules red; one ninth full run had 7 identity reds that pass alone (3 of 3). Real at about 1 in 9 under load; not attributed to 180 or older.
