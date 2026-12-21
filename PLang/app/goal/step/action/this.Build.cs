@@ -7,16 +7,17 @@ namespace app.goal.step.action;
 public partial class @this
 {
     /// <summary>The actions this action's properties hold — a callback (<c>action</c>), a recovery
-    /// (<c>list&lt;action&gt;</c>) — in property order. Program, walked like the branch body.</summary>
-    internal System.Collections.Generic.IEnumerable<@this> Action
+    /// (<c>list&lt;action&gt;</c>) — in property order, each with the property that holds it (the action itself its
+    /// value when it stands alone there, a list's when it is a link of a chain). Program, walked like the branch body.</summary>
+    internal System.Collections.Generic.IEnumerable<(global::app.type.property.@this Slot, @this Action)> Action
     {
         get
         {
             foreach (var property in Property)
                 switch (property.Value)
                 {
-                    case @this action: yield return action; break;
-                    case list.@this actions: foreach (var action in actions.Items()) yield return action; break;
+                    case @this action: yield return (property, action); break;
+                    case list.@this actions: foreach (var action in actions.Items()) yield return (property, action); break;
                 }
         }
     }
@@ -60,23 +61,15 @@ public partial class @this
 
         // each held action in its slot: one standing alone where the slot starts it (any slot but one that binds) that
         // belongs to an action before it — a clause — runs on nothing; a list of actions is a chain, read as one
-        var catalog = Module[Name];
-        foreach (var property in Property)
-            switch (property.Value)
-            {
-                case @this action when catalog?.Property[property.Name] is { Binds: false } slot && action.Belongs(null):
-                    causes.Add(new global::app.error.@this(
-                        $"`{action.Module}.{action.Name}` held in `{Module}.{Name}.{slot.Name}` runs on nothing: a clause follows its action in a step or a Recovery, or is bound on a moment by `on.event`",
-                        "ClauseOnNothing", 400));
-                    break;
-                case @this action:
-                    if (await action.Build(context) is { } cause) causes.Add(cause);
-                    break;
-                case list.@this actions:
-                    foreach (var held in actions.Items())
-                        if (await held.Build(context) is { } link) causes.Add(link);
-                    break;
-            }
+        var catalog = Module[Name]!;
+        foreach (var (slot, action) in Action)
+        {
+            if (ReferenceEquals(slot.Value, action) && catalog.Property[slot.Name] is { Binds: false } declared && action.Belongs(null))
+                causes.Add(new global::app.error.@this(
+                    $"`{action.Module}.{action.Name}` held in `{Module}.{Name}.{declared.Name}` runs on nothing: a clause follows its action in a step or a Recovery, or is bound on a moment by `on.event`",
+                    "ClauseOnNothing", 400));
+            else if (await action.Build(context) is { } cause) causes.Add(cause);
+        }
         for (int i = 0; i < Child.Count; i++)
             if (await Child[i].Code.Build(context) is { } branch) causes.Add(branch);
 
@@ -109,7 +102,7 @@ public partial class @this
     public void Freeze(global::app.actor.context.@this context)
     {
         foreach (var row in Unfrozen(context).ToList()) Default.Add(row);
-        foreach (var action in Action) action.Freeze(context);
+        foreach (var (_, action) in Action) action.Freeze(context);
         for (int i = 0; i < Child.Count; i++)
             foreach (var action in Child[i].Code.Items()) action.Freeze(context);
     }
@@ -144,7 +137,7 @@ public partial class @this
         if (Module[Name] is { } catalog)
             await Property.Reduce(catalog.Property, string.Equals(Module.Name, "condition", StringComparison.OrdinalIgnoreCase)
                 ? new HashSet<string> { "Left", "Right" } : new HashSet<string>(), context);
-        foreach (var action in Action) await action.Reduce(context);
+        foreach (var (_, action) in Action) await action.Reduce(context);
         for (int i = 0; i < Child.Count; i++)
             foreach (var action in Child[i].Code.Items()) await action.Reduce(context);
     }

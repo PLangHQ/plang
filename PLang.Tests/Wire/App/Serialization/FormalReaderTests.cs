@@ -468,6 +468,17 @@ public class FormalReaderTests : System.IAsyncDisposable
         await Assert.That(app.Module("http")["request"]!.Property["OnStream"]!.Binds).IsFalse();
     }
 
+    // a link of a Recovery's chain builds as every held action does: what it refuses is carried up
+    [Test]
+    public async Task ARecoverysActionThatFailsItsBuild_IsCarriedUp()
+    {
+        var read = await Read("file.read(Path=\"a.txt\"); on.error(Recovery=[http.request(Url=\"https://example.com\", OnStream=on.error(Ignore=true))])", out _);
+
+        await read.IsSuccess();
+        var built = await ((global::app.goal.step.action.list.@this)read.Peek()!).Build(app.actor.list.User.Context);
+        await Assert.That(Causes(built).Any(e => e.Key == "ClauseOnNothing")).IsTrue();
+    }
+
     // every error a build answered, its causes' causes included
     private static IEnumerable<global::app.error.@this> Causes(global::app.error.@this? error)
         => error == null ? [] : new[] { error }.Concat(error.list.SelectMany(Causes));
