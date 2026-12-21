@@ -4445,8 +4445,7 @@ action permission.give
   Run : bool
 
 action permission.request
-  Path : path required
-  Verb : choice<verb> required
+  Error : error required
 
 action screen.close
   Screen : screen required

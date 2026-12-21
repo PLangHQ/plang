@@ -1,1 +1,1 @@
-Ask for permission on a path this app was refused: the app the path is in asks its user, and what it gives is kept here, for this run or for good, as it gave it
+Ask for permission on what this app was refused, handed the error whole: a refusal of a path asks the app the path is in, which asks its user, and what it gives is kept here, for this run or for good, as it gave it

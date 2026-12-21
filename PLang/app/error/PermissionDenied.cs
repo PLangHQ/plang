@@ -33,4 +33,15 @@ public sealed class PermissionDenied : Error
     {
         Question = question;
     }
+
+    /// <summary>Asks <paramref name="permission"/> for what was refused: the gate's refusal asks for its path and verb;
+    /// a consent said no to asks for nothing, and answers itself.</summary>
+    internal async System.Threading.Tasks.Task<global::app.data.@this> Request(
+        global::app.module.permission.code.IPermission permission, global::app.actor.context.@this context)
+    {
+        if (Path is not { } path || Verb is not { } verb) return context.Error(this);
+        return await permission.Request(context.Ok(path),
+            context.Ok(new global::app.type.item.choice.@this<global::app.type.item.path.verb>(verb,
+                context.App.type.list[typeof(global::app.type.item.choice.@this<global::app.type.item.path.verb>)])), context);
+    }
 }

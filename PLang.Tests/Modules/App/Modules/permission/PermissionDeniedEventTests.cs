@@ -74,4 +74,43 @@ public class PermissionDeniedEventTests
         await Assert.That(result.Error!.Key).IsEqualTo("PermissionDenied");
         await Assert.That(result.Error.Message).Contains("said no");
     }
+
+    // The gate's refusal handed whole to `request permission for %!error%` in the step's recovery: the refusal asks the app
+    // its place is in, whose handler gives; what it gave is kept, and the next check passes.
+    [Test]
+    public async Task TheGatesRefusal_HandedToRequest_AsksTheHolder()
+    {
+        var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
+        var system = _app.actor.list.System.Context;
+        _app.goal.list.Add(Make.Goal(system, "HandlePermissionDenied", "/system/permission/HandlePermissionDenied.goal",
+            Make.Step("give %identity% permission to %path%",
+                Make.Action(system, "permission", "give", ("Identity", "%identity%"), ("Path", "%path%"))),
+            Make.Step("return it", Make.Action(system, "goal", "return", ("Data", "%!data%")))));
+        var caller = await Load("Caller",
+            Make.Step("check permission, on error request permission for %!error%",
+                Check(outside),
+                Make.Action(Ctx, "on", "error", Make.Recovery(Ctx, Make.Action(Ctx, "permission", "request", ("Error", "%!error%"))))));
+        var again = await Load("Again", Make.Step("check permission", Check(outside)));
+
+        var asked = await caller.Start(Ctx);
+
+        await Assert.That((await again.Start(Ctx)).Success).IsTrue().Because($"the request answered {asked.Error?.Key}: {asked.Error?.Message}");
+    }
+
+    // An error that only carries the key (a step's own throw, no refusal) handed to `request permission for %!error%` in
+    // its recovery: the request's slot takes only a refusal and refuses it, and the action's own error stands.
+    [Test]
+    public async Task AnErrorWithTheKeyButNoRefusal_HandedToRequest_KeepsTheActionsError()
+    {
+        var caller = await Load("Caller",
+            Make.Step("throw error key 'PermissionDenied', on error request permission for %!error%",
+                Make.Action(Ctx, "error", "throw", ("Key", "PermissionDenied"), ("Message", "said no"), ("Status", 403)),
+                Make.Action(Ctx, "on", "error", Make.Recovery(Ctx, Make.Action(Ctx, "permission", "request", ("Error", "%!error%"))))));
+
+        var result = await caller.Start(Ctx);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("PermissionDenied").Because(result.Error.Message);
+        await Assert.That(result.Error.Message).Contains("said no");
+    }
 }

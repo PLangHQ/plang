@@ -42,16 +42,20 @@ public class PermissionRequestTests
             Make.Step("return it", Make.Action(context, "goal", "return", ("Data", "%!data%")))));
     }
 
-    // `request permission` asked in one execution
-    private static async Task<global::app.data.@this> Requested(Path place, global::app.actor.context.@this context)
+    // `request permission for %!error%` asked in one execution, the refusal handed whole as a recovery hands it: a Data
+    // holding the error as its value (context.Ok of an error would be a failure)
+    private static async Task<global::app.data.@this> Requested(global::app.error.@this refused, global::app.actor.context.@this context)
     {
         var request = new global::app.module.permission.request(context)
         {
-            Path = context.Ok(place),
-            Verb = context.Ok(new global::app.type.item.choice.@this<Verb>(Verb.read, context.App.type.list[typeof(global::app.type.item.choice.@this<Verb>)])),
+            Error = new global::app.data.@this<global::app.error.@this>("error", refused, context: context),
         };
         return await new global::app.goal.step.action.composed.@this(request, context).Start(context);
     }
+
+    // `request permission` for the gate's refusal of place, for read
+    private static Task<global::app.data.@this> Requested(Path place, global::app.actor.context.@this context)
+        => Requested(new global::app.error.PermissionDenied(place, Verb.read), context);
 
     // `check permission` asked in one execution
     private static async Task<global::app.data.@this> Checked(Path place, global::app.actor.context.@this context)
@@ -99,6 +103,40 @@ public class PermissionRequestTests
         var requested = await Requested(place, run);
 
         await Assert.That(requested.Error?.Status).IsEqualTo(404).Because($"{requested.Error?.Key}: {requested.Error?.Message}");
+        await Assert.That(run.Given.Items).IsEmpty();
+    }
+
+    // A consent said no to names no place: it asks for nothing, so no holder's handler is asked, and the refusal answers
+    // itself.
+    [Test]
+    public async Task ARequest_ForAConsentSaidNoTo_AnswersTheRefusal_AsksNobody()
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Handler(root);
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+        var consent = new global::app.error.PermissionDenied(new global::app.type.item.text.@this("create an app?", sub.type.list["text"]));
+
+        var requested = await Requested(consent, run);
+
+        await Assert.That(requested.Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(requested.Error?.Message).Contains("create an app?");
+        await Assert.That(run.Given.Items).IsEmpty();
+    }
+
+    // An error of another class that carries the key asks for nothing: no holder's handler is asked, and it stands.
+    [Test]
+    public async Task ARequest_ForAnotherErrorWithTheKey_AnswersIt_AsksNobody()
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Handler(root);
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+
+        var requested = await Requested(new global::app.error.ServiceError("disk said no", "PermissionDenied", 403), run);
+
+        await Assert.That(requested.Error).IsTypeOf<global::app.error.ServiceError>();
+        await Assert.That(requested.Error?.Message).Contains("disk said no");
         await Assert.That(run.Given.Items).IsEmpty();
     }
 }

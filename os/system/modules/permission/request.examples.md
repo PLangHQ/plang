@@ -1,5 +1,5 @@
-Step text: `request permission to %path%, %verb%`
-Formal: `permission.request(Path=%path%, Verb=%verb%)`
+Step text: `request permission for %!error%`
+Formal: `permission.request(Error=%!error%)`
 
-Step text: `ask for permission to write /data/report.csv`
-Formal: `permission.request(Path="/data/report.csv", Verb="write")`
+Step text: `on error key 'PermissionDenied', ask for permission for %!error%, then retry`
+Formal: `permission.request(Error=%!error%)`
