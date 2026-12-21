@@ -49,6 +49,7 @@ public sealed class @this : global::app.type.item.note.IAbout
                 .Invoke(null, new[] { attribute, Type })
             : attribute ?? @interface;
         IsInput = prop.GetCustomAttribute<global::app.Attributes.InputAttribute>() != null;
+        Binds = prop.GetCustomAttribute<global::app.module.BindsAttribute>() != null;
     }
 
     /// <summary>A property built by hand — a type's field, the synthetic channel property, a .pr row, a builder's.</summary>
@@ -198,6 +199,10 @@ public sealed class @this : global::app.type.item.note.IAbout
     /// <summary>The action reads this property's value and answers a new value of it, changing nothing (its class
     /// marks it <c>[Input]</c>): a step that names no destination writes the answer back here.</summary>
     public bool IsInput { get; init; }
+
+    /// <summary>What this slot holds is bound on a moment, not started where it is held (its class marks it
+    /// <c>[Binds]</c>, <c>on.event</c>'s Action): a clause may stand alone in it.</summary>
+    public bool Binds { get; init; }
 
     /// <summary>A step must write this property: it accepts no null and has no default to fall back on.</summary>
     public bool Required => !Nullable && !HasDefault;

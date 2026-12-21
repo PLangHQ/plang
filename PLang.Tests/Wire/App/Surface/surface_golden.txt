@@ -592,6 +592,9 @@ class app.module.ActionAttribute : System.Attribute
   ctor()
   ctor(System.String name)
 
+class app.module.BindsAttribute : System.Attribute
+  ctor()
+
 class app.module.CodeAttribute : System.Attribute
   ctor()
 
@@ -3213,6 +3216,7 @@ class app.type.property.list.this : System.Collections.Generic.IEnumerable<app.t
 
 class app.type.property.this : app.type.item.note.IAbout
   Arguments : System.Collections.Generic.IReadOnlyList<app.type.property.this> { get; init; }
+  Binds : System.Boolean { get; init; }
   Data(app.actor.context.this context) : app.data.this
   Default : System.Object { get; init; }
   HasDefault : System.Boolean { get; }

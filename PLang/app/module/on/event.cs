@@ -19,8 +19,9 @@ public partial class OnEvent : IContext
     [IsNotNull]
     public partial data.@this<global::app.type.item.choice.@this<global::app.@event.When>> When { get; init; }
 
-    /// <summary>The call run when it comes — a <c>goal.call</c> action, held whole.</summary>
-    [IsNotNull]
+    /// <summary>The call run when it comes — a <c>goal.call</c> action, or a clause (<c>on.error</c>) on the moment's
+    /// action, held whole.</summary>
+    [IsNotNull, Binds]
     public partial data.@this<global::app.goal.step.action.@this> Action { get; init; }
 
     /// <summary>Whether a sub app takes the event in — it does, unless the step keeps it to this app (none).</summary>

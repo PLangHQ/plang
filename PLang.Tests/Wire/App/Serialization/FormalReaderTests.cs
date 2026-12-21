@@ -435,6 +435,43 @@ public class FormalReaderTests : System.IAsyncDisposable
         await Assert.That(await actions.Build(app.actor.list.User.Context)).IsNull();
     }
 
+    // A slot that starts what it holds (a callback) is not one a clause can stand in: it has no action before it there,
+    // so it would run on nothing — refused at build, naming the slot
+    [Test]
+    public async Task AClause_AloneInASlotThatDoesNotBind_IsRefusedAtBuild()
+    {
+        var read = await Read("http.request(Url=\"https://example.com\", OnStream=on.error(Ignore=true))", out _);
+
+        await read.IsSuccess();
+        var built = await ((global::app.goal.step.action.list.@this)read.Peek()!).Build(app.actor.list.User.Context);
+        var refused = Causes(built).FirstOrDefault(e => e.Key == "ClauseOnNothing");
+        await Assert.That(refused).IsNotNull();
+        await Assert.That(refused!.Message).Contains("`on.error` held in `http.request.OnStream` runs on nothing");
+    }
+
+    // an action that belongs to none before it (a goal call) stands alone in a callback slot as it always has
+    [Test]
+    public async Task ACall_AloneInASlotThatDoesNotBind_Builds()
+    {
+        var read = await Read("http.request(Url=\"https://example.com\", OnStream=goal.call(Name=\"Chunk\"))", out _);
+
+        await read.IsSuccess();
+        var built = await ((global::app.goal.step.action.list.@this)read.Peek()!).Build(app.actor.list.User.Context);
+        await Assert.That(Causes(built).Any(e => e.Key == "ClauseOnNothing")).IsFalse();
+    }
+
+    // which slot binds is its catalog property's fact, read off its class: on.event's Action, and no callback slot
+    [Test]
+    public async Task OnEventsAction_Binds_ACallbackSlotDoesNot()
+    {
+        await Assert.That(app.Module("on")["event"]!.Property["Action"]!.Binds).IsTrue();
+        await Assert.That(app.Module("http")["request"]!.Property["OnStream"]!.Binds).IsFalse();
+    }
+
+    // every error a build answered, its causes' causes included
+    private static IEnumerable<global::app.error.@this> Causes(global::app.error.@this? error)
+        => error == null ? [] : new[] { error }.Concat(error.list.SelectMany(Causes));
+
     [Test]
     public async Task ARecovery_RunningTheActionItIsAClauseOf_IsRefusedAtBuild()
     {

@@ -58,8 +58,25 @@ public partial class @this
             }
         }
 
-        foreach (var action in Action)
-            if (await action.Build(context) is { } cause) causes.Add(cause);
+        // each held action in its slot: one standing alone where the slot starts it (any slot but one that binds) that
+        // belongs to an action before it — a clause — runs on nothing; a list of actions is a chain, read as one
+        var catalog = Module[Name];
+        foreach (var property in Property)
+            switch (property.Value)
+            {
+                case @this action when catalog?.Property[property.Name] is { Binds: false } slot && action.Belongs(null):
+                    causes.Add(new global::app.error.@this(
+                        $"`{action.Module}.{action.Name}` held in `{Module}.{Name}.{slot.Name}` runs on nothing: a clause follows its action in a step or a Recovery, or is bound on a moment by `on.event`",
+                        "ClauseOnNothing", 400));
+                    break;
+                case @this action:
+                    if (await action.Build(context) is { } cause) causes.Add(cause);
+                    break;
+                case list.@this actions:
+                    foreach (var held in actions.Items())
+                        if (await held.Build(context) is { } link) causes.Add(link);
+                    break;
+            }
         for (int i = 0; i < Child.Count; i++)
             if (await Child[i].Code.Build(context) is { } branch) causes.Add(branch);
 
