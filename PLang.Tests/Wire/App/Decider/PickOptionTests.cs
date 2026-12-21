@@ -117,7 +117,8 @@ public class PickOptionTests : System.IAsyncDisposable
         await Assert.That(offers).DoesNotContain("\"wire\"");
     }
 
-    // a type the decider picked rides the starting line in quotes — and it reads
+    // a type the decider picked rides the starting line in quotes — and it reads, once the writer fills the slots and
+    // leaves out the optional properties the step doesn't name
     [Test]
     public async Task APickedType_RidesTheStartingLine_AndReads()
     {
@@ -126,9 +127,10 @@ public class PickOptionTests : System.IAsyncDisposable
             ("s0_variable.set", Yes(0.99)),
             ("s0_@option.variable.set.Type", Choice("path"))), [], Ctx);
 
-        await Assert.That(set.Pick.Formal!).Contains("Type=\"path\"");
-        var read = await new global::app.goal.step.action.formal.Reader(set, _app.module)
-            .Read(set.Pick.Formal!.Replace("Name, Value", "Name=%p%, Value=\"a.txt\""), Ctx);
+        await Assert.That(set.Pick.Formal!).Contains("variable.set(Name, Value, Type=\"path\", Default?)");
+        var written = System.Text.RegularExpressions.Regex.Replace(set.Pick.Formal!, @", \w+\?", "")
+            .Replace("Name, Value", "Name=%p%, Value=\"a.txt\"");
+        var read = await new global::app.goal.step.action.formal.Reader(set, _app.module).Read(written, Ctx);
         await read.IsSuccess();
     }
 
@@ -240,6 +242,30 @@ public class PickOptionTests : System.IAsyncDisposable
         await Assert.That(held.Any(r => r.Contains("leaves out Type"))).IsTrue();
     }
 
+    // the starting line names a certain action's optional properties after its required ones, each marked `?`, as its
+    // signature does: the writer writes one the step names, and leaves the rest out
+    [Test]
+    public async Task TheStartingLine_NamesTheOptionalProperties_Marked()
+    {
+        var read = Step("read file 'c.plang', ignore nonce");
+        await read.Pick.Take(Answer(("s0_file.read", Yes(0.99))), [], Ctx);
+        var test = Step("if %files% is a list, write out 'yes'");
+        await test.Pick.Take(Answer(("s0_condition.if", Yes(0.99)), ("s0_output.write", Yes(0.99))), [], Ctx);
+
+        await Assert.That(read.Pick.Formal!).Contains("file.read(Path, Template?, Type?, Signature?)");
+        await Assert.That(test.Pick.Formal!).Contains("condition.if(Left, Operator?, Right?)");
+    }
+
+    // an option the decider chose a value of stays written with it; the other optional properties follow it, marked
+    [Test]
+    public async Task AChosenOption_StaysFilled_TheOthersFollowMarked()
+    {
+        var read = Step("read file 'c.plang', load vars");
+        await read.Pick.Take(Answer(("s0_file.read", Yes(0.99)), ("s0_@option.file.read.Template", Choice("plang"))), [], Ctx);
+
+        await Assert.That(read.Pick.Formal!).Contains("file.read(Path, Template=\"plang\", Type?, Signature?)");
+    }
+
     // a pick no offer shows (a goal the step can't reach) chooses nothing: the slot stays to fill
     [Test]
     public async Task APickNoOfferShows_ChoosesNothing()
@@ -249,7 +275,7 @@ public class PickOptionTests : System.IAsyncDisposable
             ("s0_goal.call", Yes(0.99)),
             ("s0_@option.goal.call.Name", Choice("Page"))), [], Ctx);
 
-        await Assert.That(call.Pick.Formal!).Contains("goal.call(Name)");
+        await Assert.That(call.Pick.Formal!).Contains("goal.call(Name, Parameter?, Actor?, Parallel?)");
     }
 
     // issue 36: the variable an action binds when the step names none (foreach's %item%) is never offered — choosing it

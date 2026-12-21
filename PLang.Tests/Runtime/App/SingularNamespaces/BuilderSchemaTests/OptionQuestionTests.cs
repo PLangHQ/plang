@@ -61,11 +61,16 @@ public class OptionQuestionTests : System.IAsyncDisposable
 
     [Test]
     public async Task AChosenValue_EntersTheStartingLine()
-        => await Assert.That((await Pick(0.99, "plang")).Formal).Contains("file.read(Path, Template=\"plang\")");
+        => await Assert.That((await Pick(0.99, "plang")).Formal).Contains("file.read(Path, Template=\"plang\", Type?, Signature?)");
 
+    // none chooses no value: the option stays an optional slot the writer leaves out unless the step names it
     [Test]
     public async Task None_LeavesTheOptionOut()
-        => await Assert.That((await Pick(0.99, "none")).Formal).DoesNotContain("Template");
+    {
+        var formal = (await Pick(0.99, "none")).Formal;
+        await Assert.That(formal).Contains("file.read(Path, Template?, Type?, Signature?)");
+        await Assert.That(formal).DoesNotContain("Template=");
+    }
 
     // a module stage 2 asks the action of: its actions' options are asked beside "which action" (crypto.hash's
     // Algorithm is never a common action — it is reached this way)

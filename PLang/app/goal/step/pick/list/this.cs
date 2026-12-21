@@ -367,14 +367,16 @@ public sealed class @this
 
     // One action as the pre-fill starts it: its required properties by name alone — a slot still to fill, nothing
     // the LLM could copy as a value — then each option the decider chose a value of (`Template=plang`; "none" leaves
-    // it out). Any other optional property gets no slot — it is the LLM's to add when the step names it (a Recovery,
-    // a Parameter, a RetryCount), as the examples teach.
+    // it out), then each other optional property by name, marked `?` as the action's signature marks it (`Type?`,
+    // `Signature?`): the LLM's to write when the step names it, else to leave out.
     private async Task<string> Call(global::app.goal.step.action.@this action, global::app.actor.context.@this context)
     {
         var chosen = await Chosen(action, context);
-        // a required property the decider chose a value of is written with it, not as a slot still to fill
-        var given = action.Property.Where(p => p.Required && chosen.All(c => c.Property != p))
-            .Select(p => p.Name).Concat(chosen.Select(c => c.Written));
+        // a property the decider chose a value of is written with it, not as a slot still to fill
+        var open = action.Property.Where(p => chosen.All(c => c.Property != p)).ToList();
+        var given = open.Where(p => p.Required).Select(p => p.Name)
+            .Concat(chosen.Select(c => c.Written))
+            .Concat(open.Where(p => !p.Required).Select(p => $"{p.Name}?"));
         return $"{action.Module.Name}.{action.Name}({string.Join(", ", given)})";
     }
 
