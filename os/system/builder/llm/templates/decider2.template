@@ -30,13 +30,20 @@ window module itself{% endcomment -%}
 {%- when "Branch" -%}
 {%- assign about = q.Branch.Description | strip -%}
 {%- capture ask %}Step {{ s.Index }} is `{{ text }}`. It tests a condition. Does step {{ s.Index }} also have `{{ q.Branch.Module.Name }}.{{ q.Branch.Name }}` — {{ about }}?{% endcapture %}
+{%- capture yes %}the step also has `{{ q.Branch.Module.Name }}.{{ q.Branch.Name }}`: {{ about }}{% endcapture %}
+{%- capture no %}the step has no `{{ q.Branch.Module.Name }}.{{ q.Branch.Name }}`{% endcapture %}
     "type": "noul",
-    "instructions": {{ ask | json }}
+    "instructions": {{ ask | json }},
+    "criteria": {"true": {{ yes | json }}, "false": {{ no | json }}}
 {%- when "Use" -%}
 {%- if q.Also %}{% assign also = " also" %}{% else %}{% assign also = "" %}{% endif -%}
+{%- assign about = q.Module.Description | strip -%}
 {%- capture ask %}Step {{ s.Index }} is `{{ text }}`.{{ typed }} Does step {{ s.Index }}{{ also }} use the plang module `{{ q.Module.Name }}`?{% endcapture %}
+{%- capture yes %}the step{{ also }} uses the `{{ q.Module.Name }}` module: {{ about }}{% endcapture %}
+{%- capture no %}the step does not use the `{{ q.Module.Name }}` module{% endcapture %}
     "type": "noul",
-    "instructions": {{ ask | json }}
+    "instructions": {{ ask | json }},
+    "criteria": {"true": {{ yes | json }}, "false": {{ no | json }}}
 {%- when "Action" -%}
 {%- capture ask %}Step {{ s.Index }} of this goal is `{{ text }}`.{{ typed }} It uses the plang module `{{ q.Module.Name }}`. Which action of `{{ q.Module.Name }}` does step {{ s.Index }} call?{% endcapture %}
     "type": "choice",
@@ -55,8 +62,13 @@ window module itself{% endcomment -%}
     "instructions": {{ ask | json }},
     "criteria": {
 {%- assign osep = "" -%}
+{%- comment %}a short written answer for each value; a big choice (a type) stays bare{% endcomment -%}
 {%- for v in q.Values -%}
-{{ osep }}{{ v | json }}: null
+{%- if q.Values.size > 12 -%}{%- assign said = nil -%}
+{%- elsif v == "none" -%}{%- capture said %}the step says nothing that answers: {{ q.Ask }}{% endcapture -%}
+{%- else -%}{%- capture said %}the step's answer to «{{ q.Ask }}» is `{{ v }}`{% endcapture -%}
+{%- endif -%}
+{{ osep }}{{ v | json }}: {{ said | json }}
 {%- assign osep = ", " -%}
 {%- endfor -%}
 }
