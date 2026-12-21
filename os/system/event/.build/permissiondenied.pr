@@ -1,10 +1,10 @@
 {
   "name": "PermissionDenied",
-  "comment": "When an action fails because this app was refused, permission is requested for the refusal, handed whole: a refused\npath asks the app the path is in, and the action runs again. An error with any other key passes by untouched; a\nrefusal the holder refuses, or one that names no path, stays the action's error.",
+  "comment": "When the gate refuses this app (every refusal is born in permission.check), permission is requested for the refusal, handed whole: a refused\npath asks the app the path is in, and the action runs again. An error with any other key passes by untouched; a\nrefusal the holder refuses, or one that names no path, stays the action's error.",
   "step": [
     {
       "index": 0,
-      "text": "on error key 'PermissionDenied' in any action, request permission for %!error%, then retry",
+      "text": "on error key 'PermissionDenied' in action permission.check, request permission for %!error%, then retry",
       "line": {
         "number": 5,
         "indent": 0
@@ -20,19 +20,22 @@
                 "name": "on",
                 "template": "plang"
               },
-              "value": "%!app.type.action.on.error%",
+              "value": "%!app.module.permission.check.on.error%",
               "variable": [
                 {
-                  "text": "%!app.type.action.on.error%",
+                  "text": "%!app.module.permission.check.on.error%",
                   "code": [
                     {
                       "variable": "!app"
                     },
                     {
-                      "property": "type"
+                      "property": "module"
                     },
                     {
-                      "property": "action"
+                      "property": "permission"
+                    },
+                    {
+                      "property": "check"
                     },
                     {
                       "property": "on"
@@ -144,12 +147,12 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 0 uses on.event, which the decider was not sure of (0.95)"
+          "message": "step 0 uses on.event, which the decider was not sure of (0.90)"
         }
       ]
     }
   ],
   "visibility": "Public",
   "file": "PermissionDenied.goal",
-  "hash": "1f63f51029cf2f283c59e641d0d391e7aae219ec2183cdc878a42f8fd47712e8"
+  "hash": "a3658feee42c6c0b09c33e6ff286d96b12bf5bb0da080e7e1739aa6dd96eb03d"
 }
