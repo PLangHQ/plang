@@ -21,3 +21,11 @@
 ```
   To run some of them, hand the test list where they are: `--test.list=module/math`, or several, `'--test.list=["module/math","module/list"]'` (the same write as `--test={"list":[…]}`). A goal word under `--test` is refused.
 ```
+
+## architect — v180 — 2026-12-21
+**Target:** /CLAUDE.md (Running plang Tests)
+**Why:** Decision 180, Ingi: "test should always be as close to real as possible". Under `--test` every app had its own in-memory store, so `run app '/B'` twice in one test was two strangers: a stored permission ("always") could not be proven, and a "for this run" one passed for the wrong reason. A test mode that differs from a real run hides the very bug the test is for.
+**Proposed change:** add to the section:
+```
+- **A test runs as close to a real run as it can.** Test mode changes only what must change (stores in memory, no network for the llm); what a real run shares, a test shares: within one test, apps on one folder open one store, as they open one `.data` on disk. A difference from a real run is a bug in test mode, not a test's opt-in setting.
+```
