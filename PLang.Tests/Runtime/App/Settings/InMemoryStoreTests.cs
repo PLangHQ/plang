@@ -175,4 +175,33 @@ public class InMemoryStoreTests
         await Assert.That(refused.Error.Key).IsEqualTo("TestEnded");
         await Assert.That(opens).IsEqualTo(0);
     }
+
+    // A test that ends while an asker opens: the asker is refused, and what it opened is closed — no one else would. The
+    // end and the asker may both close one database; what a test holds is a SqliteConnection, whose Dispose is harmless
+    // twice.
+    [Test]
+    public async Task ATestEnding_WhileAnAskerOpens_RefusesIt_AndClosesWhatItOpened()
+    {
+        var test = await global::PLang.Tests.Parent.App("/inmemory/ending").OneTest();
+        var node = test.test!;
+        var opened = new Closing();
+
+        var refused = Assert.Throws<global::app.error.AppException>(() => node.Database(test.filesystem.root, _ =>
+        {
+            node.Dispose();
+            return opened;
+        }));
+
+        await Assert.That(refused.Error.Key).IsEqualTo("TestEnded");
+        await Assert.That(refused.Error.Status.Code).IsEqualTo(410);
+        await Assert.That(opened.Closed).IsTrue();
+        await test.DisposeAsync();
+    }
+
+    // what an open hands the test to hold: whether it was closed
+    private sealed class Closing : IDisposable
+    {
+        public bool Closed { get; private set; }
+        public void Dispose() => Closed = true;
+    }
 }
