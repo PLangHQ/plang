@@ -357,7 +357,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 4 uses variable.set, which the decider was not sure of (0.86)"
+          "message": "step 4 uses variable.set, which the decider was not sure of (0.81)"
         }
       ]
     },
@@ -409,7 +409,7 @@
       "step": [
         {
           "index": 0,
-          "text": "assert %!error.Message% contains \"was asked again\"",
+          "text": "assert %!error.list[0].message% contains \"was asked again\"",
           "line": {
             "number": 12,
             "indent": 0
@@ -425,16 +425,24 @@
                     "name": "item",
                     "template": "plang"
                   },
-                  "value": "%!error.Message%",
+                  "value": "%!error.list[0].message%",
                   "variable": [
                     {
-                      "text": "%!error.Message%",
+                      "text": "%!error.list[0].message%",
                       "code": [
                         {
                           "variable": "!error"
                         },
                         {
-                          "property": "Message"
+                          "property": "list"
+                        },
+                        {
+                          "index": {
+                            "number": 0
+                          }
+                        },
+                        {
+                          "property": "message"
                         }
                       ]
                     }
@@ -502,7 +510,7 @@
         }
       ],
       "visibility": "Private",
-      "hash": "32fc1ba680bd811574a013c0200c57d2b115efea3fbbf164070ada4450e8b59a"
+      "hash": "2e91257a38bf84bb17002583a4991cde8fd4070bfd961bbc308e8336fd7fb621"
     }
   ],
   "visibility": "Public",
