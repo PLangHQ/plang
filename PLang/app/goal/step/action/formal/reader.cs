@@ -72,6 +72,7 @@ public sealed class Reader
     {
         public string? Json;                                   // a scalar: "text", 5, true, null, "%x%"
         public global::app.goal.step.action.@this? Action;     // an action held as a value
+        public int At;                                         // where that action starts
         public List<Literal>? Items;                           // [ … ]
         public List<(string Key, string? Type, Literal Value)>? Dict;      // { … }
         public bool IsVariable;                                // written bare: %x%
@@ -254,8 +255,11 @@ public sealed class Reader
                     var literal = await Value();
                     if (literal.Items == null || literal.Items.Count == 0 || literal.Items.Any(i => i.Action == null))
                         Fail($"`{prop}` is a list of actions: [goal.call(Name=\"X\")]", at);
+                    // a list of actions is a chain, as a step's are: a clause in it follows the action it is a clause of
+                    var chain = new List<global::app.goal.step.action.@this>();
+                    foreach (var r in literal.Items!) Attach(chain, (r.Action!, r.At));
                     var actions = new global::app.goal.step.action.list.@this(_context.App.type.list[typeof(global::app.goal.step.action.list.@this)]);
-                    foreach (var r in literal.Items!) actions.Add(r.Action!);
+                    foreach (var a in chain) actions.Add(a);
                     action.Property.Add(new global::app.type.property.@this { Name = prop, Type = property.Type, Value = actions });
                     continue;
                 }
@@ -605,10 +609,10 @@ public sealed class Reader
             }
             if (AtAction())
             {
-                // an action held as a value stands alone: a modifier there has no action before it
-                var actions = new List<global::app.goal.step.action.@this>();
-                Attach(actions, await Action());
-                return new Literal { Action = actions[0] };
+                // an action held as a value stands in no chain: what holds it decides what it is there (on.event binds a
+                // clause on a moment); a list of actions is a chain, checked where the list is read
+                var (action, at) = await Action();
+                return new Literal { Action = action, At = at };
             }
             if (Match(Bare) is { } bare) Fail($"a text must be in quotes: write \"{bare}\", not {bare}");
             if (_text[_pos] == '?') Fail("a `?` is still there: fill it with the value the step gives");

@@ -422,6 +422,46 @@ public class FormalReaderTests : System.IAsyncDisposable
         await Assert.That(read.Error!.Message).Contains("is a clause of the action before it");
     }
 
+    // A clause held as an action's value stands in no chain: on.event holds it whole, to bind on a moment
+    [Test]
+    public async Task AClause_HeldAsAValue_ReadsAndBuilds()
+    {
+        var read = await Read("on.event(Event=%!app.type.action.on.error%, When=\"before\", Action=on.error(Key=\"PermissionDenied\", "
+            + "RetryCount=1, Order=\"GoalFirst\", Recovery=[permission.request(Error=%!error%)]))", out _);
+
+        await read.IsSuccess();
+        var actions = (global::app.goal.step.action.list.@this)read.Peek()!;
+        await Assert.That(actions.CountRaw).IsEqualTo(1);
+        await Assert.That(await actions.Build(app.actor.list.User.Context)).IsNull();
+    }
+
+    [Test]
+    public async Task ARecovery_RunningTheActionItIsAClauseOf_IsRefusedAtBuild()
+    {
+        var read = await Read("file.read(Path=\"a.txt\"); on.error(Recovery=[file.read(Path=\"a.txt\")])", out _);
+
+        await read.IsSuccess();
+        var built = await ((global::app.goal.step.action.list.@this)read.Peek()!).Build(app.actor.list.User.Context);
+        await Assert.That(built?.list.Any(e => e.Key == "RecoveryIsTheAction")).IsTrue();
+    }
+
+    [Test]
+    public async Task ARecovery_HoldingAClauseAfterItsAction_Reads()
+    {
+        var read = await Read("file.read(Path=\"a.txt\"); on.error(Recovery=[file.read(Path=\"b.txt\"), on.error(Ignore=true)])", out _);
+
+        await read.IsSuccess();
+    }
+
+    [Test]
+    public async Task ARecovery_LeadingWithAClause_IsRefused()
+    {
+        var read = await Read("file.read(Path=\"a.txt\"); on.error(Recovery=[on.error(Ignore=true)])", out _);
+
+        await read.IsFailure();
+        await Assert.That(read.Error!.Message).Contains("is a clause of the action before it");
+    }
+
     [Test]
     public async Task ABodyStep_IsWrittenOnItsParentsLine()
     {
