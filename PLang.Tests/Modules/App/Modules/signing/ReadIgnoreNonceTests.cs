@@ -198,7 +198,7 @@ public class ReadIgnoreNonceTests
 
         try
         {
-            await frame.Under(layer, async () =>
+            await frame.Lay(layer, async () =>
             {
                 inside = (await Signing()).Nonce.Value;
                 if (throws) throw new InvalidOperationException("the run ends");
@@ -209,6 +209,42 @@ public class ReadIgnoreNonceTests
 
         await Assert.That(inside).IsEqualTo(global::app.module.signing.type.nonce.ignore);
         await Assert.That((await Signing()).Nonce.Value).IsEqualTo(global::app.module.signing.type.nonce.count);
+    }
+
+    // the step's signing options, made as the read's slot makes them
+    private global::app.module.signing.setting.@this Ignoring()
+        => (global::app.module.signing.setting.@this)global::app.type.item.setting.@this.Create(
+            global::app.type.item.@this.Create(new Dictionary<string, object?> { ["nonce"] = "ignore" }, Ctx),
+            _app.type.list[typeof(global::app.module.signing.setting.@this)], Ctx.Null("Signature"))!;
+
+    // a copy is its own: a setting with another option set leaves what the original was named with as it was
+    [Test]
+    public async Task ACopyWithAnotherOption_LeavesTheOriginalsNamedOptions()
+    {
+        var step = Ignoring();
+
+        await (await step.With("expiry", (global::app.type.item.duration.@this)TimeSpan.FromMinutes(1), Ctx)).IsSuccess();
+
+        await Assert.That(step.Named(Ctx).Select(option => option.Name).ToList()).IsEquivalentTo(new[] { "nonce" });
+    }
+
+    // a read composed in C# with no frame to lay its options on judges as the settings stand: it counts its nonce
+    [Test]
+    public async Task AComposedRead_WithNoFrame_CountsItsNonce()
+    {
+        await Signed("order.plang");
+        await Assert.That(Ctx.call.Current).IsNull();
+        global::app.module.file.Read Composed() => new(Ctx)
+        {
+            Path = new global::app.data.@this<global::app.type.item.path.@this>("Path", global::app.type.item.path.@this.Resolve("/order.plang", Ctx), context: Ctx),
+            Signature = new global::app.data.@this<global::app.module.signing.setting.@this>("Signature", Ignoring(), context: Ctx),
+        };
+        await (await Composed().Start()).IsSuccess();
+
+        var again = await Composed().Start();
+
+        await again.IsFailure();
+        await Assert.That(again.Error!.Key).IsEqualTo("NonceReplay");
     }
 
     // the settings door is asked on every settings read: with no step's layer, from three frames deep under a goal's, it

@@ -274,9 +274,15 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         return Apply(this, values, context);
     }
 
-    /// <summary>The options this setting was given by name — what its record or its apply named, never one it holds only
-    /// as its default: what a step's own layer lays over the settings under it.</summary>
-    internal IReadOnlyCollection<string> Named => _named ?? (IReadOnlyCollection<string>)System.Array.Empty<string>();
+    /// <summary>The options this setting was given by name, each with its value, for <paramref name="context"/> — what its
+    /// record or its apply named, never one it holds only as its default: what a step's own layer lays over the settings
+    /// under it. Top-level keys only: a composite option named (or named into) is laid whole.</summary>
+    internal IEnumerable<global::app.data.@this> Named(global::app.actor.context.@this context)
+    {
+        foreach (var name in _named ?? [])
+            if (Property(name) is { } option)
+                yield return new global::app.data.@this(name, option.GetValue(this), context: context);
+    }
     private HashSet<string>? _named;
 
     private global::app.data.@this Apply(object node, IDictionary<string, object?> values, global::app.actor.context.@this context)

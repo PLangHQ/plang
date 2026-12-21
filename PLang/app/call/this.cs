@@ -287,20 +287,23 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// frame's timing and diff, whether it stays among its caller's children, how many of them are kept.</summary>
     internal global::app.call.setting.@this Setting { get; private set; } = null!;
 
-    /// <summary>The settings the step named for this frame's run alone (<c>read file 'x.plang', ignore nonce</c>), laid
-    /// over its context's: what its context's settings answer while it runs, and inside it up to the nearest goal frame
-    /// (an event's goal has its own). Null on every frame whose step named none, and once its run is over.</summary>
-    internal global::app.actor.setting.@this? Layer { get; private set; }
+    /// <summary>The settings a step named for its run alone (<c>read file 'x.plang', ignore nonce</c>), laid over its
+    /// context's, that this frame runs under: its own, else its caller's, up to the nearest goal frame (an event's goal
+    /// runs without it). Null where no step named any.</summary>
+    internal global::app.actor.setting.@this? Layer => _layer ?? (IsGoal ? null : Caller?.Layer);
+
+    // the settings laid on this frame for its own run; null when none are, and once its run is over
+    private global::app.actor.setting.@this? _layer;
 
     /// <summary>What <paramref name="run"/> answers with <paramref name="layer"/> laid on this frame while it runs; the
     /// frame holds what it held before when the run ends, however it ends.</summary>
-    internal async System.Threading.Tasks.Task<data.@this> Under(global::app.actor.setting.@this layer,
+    internal async System.Threading.Tasks.Task<data.@this> Lay(global::app.actor.setting.@this layer,
         System.Func<System.Threading.Tasks.Task<data.@this>> run)
     {
-        var outer = Layer;
-        Layer = layer;
+        var outer = _layer;
+        _layer = layer;
         try { return await run(); }
-        finally { Layer = outer; }
+        finally { _layer = outer; }
     }
 
     /// <summary>The frame a write to <paramref name="name"/> lands in: this one when it was born with the name, else

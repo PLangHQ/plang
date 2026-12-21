@@ -74,9 +74,7 @@ public sealed class @this : IDisposable
     /// version.</summary>
     internal @this(actor.context.@this context, @this parent, global::app.type.item.setting.@this step) : this(context, parent)
     {
-        foreach (var name in step.Named)
-            if (step.Property(name) is { } option)
-                _values[$"{step.Path}.{name}"] = new data.@this(name, option.GetValue(step), context: context);
+        foreach (var option in step.Named(context)) _values[$"{step.Path}.{option.Name}"] = option;
     }
 
     /// <summary>The store the root made lets its database go; one never made holds nothing.</summary>

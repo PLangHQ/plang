@@ -32,9 +32,10 @@ public partial class Read : IContext
     // an event starts inside does not), and is gone when the read answers: what the read lands holds the step's context.
     // With no frame to hold it (an action composed in C# with no stack) the read judges as the settings stand.
     public async Task<data.@this> Start()
-        => Signature is { IsInitialized: true } && Context.call.Current is { } frame
-            ? await Signature.Use(setting => frame.Under(new global::app.actor.setting.@this(Context, Context.Setting, setting), Land))
-            : await Land();
+    {
+        if (Signature is not { IsInitialized: true } || Context.call.Current is not { } frame) return await Land();
+        return await Signature.Use(setting => frame.Lay(new global::app.actor.setting.@this(Context, Context.Setting, setting), Land));
+    }
 
     // No Type given: a Template is opened once and its kind handed to the read, else the read lands a reference the
     // extension types. A Type given reads the bytes now and the declared type makes itself from them through its own
