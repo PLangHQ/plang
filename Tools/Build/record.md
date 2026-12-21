@@ -86,3 +86,34 @@ of one goal are 5 rows.
 | 2026-12-21 | identity | 8ab767e52+ | WeeklyReport step [6], arm A | 1 | 0 | 0 | 0 | 4A run 3; Operator=is, Right=list |
 | 2026-12-21 | identity | 8ab767e52+ | WeeklyReport step [6], arm A | 1 | 0 | 0 | 0 | 4A run 4; Operator=is, Right=list |
 | 2026-12-21 | identity | 8ab767e52+ | WeeklyReport step [6], arm A | 1 | 1 | 0 | 1 | 4A run 5; Operator and Right left out |
+| 2026-12-21 | identity | 5bc738c12+ | m2, arm C (gpt-6-luna, arm A prompt) | 2 | 0 | 0 | 0 | writer 1896 ms; Signature right; same ? Type |
+| 2026-12-21 | identity | 5bc738c12+ | m2, arm C (gpt-6-luna, arm A prompt) | 2 | 0 | 0 | 0 | writer 1750 ms; Signature right; same ? Type |
+| 2026-12-21 | identity | 5bc738c12+ | m2, arm C (gpt-6-luna, arm A prompt) | 2 | 0 | 0 | 0 | writer 2176 ms; Signature right; same ? Type |
+| 2026-12-21 | identity | 5bc738c12+ | m2, arm C (gpt-6-luna, arm A prompt) | 2 | 0 | 0 | 0 | writer 1706 ms; Signature right; same ? Type |
+| 2026-12-21 | identity | 5bc738c12+ | m2, arm C (gpt-6-luna, arm A prompt) | 2 | 0 | 0 | 0 | writer 2011 ms; Signature right; same ? Type |
+| 2026-12-21 | identity | 5bc738c12+ | m4, arm C | 4 | 0 | 0 | 0 | writer 1791 ms; both ignore steps have Signature |
+| 2026-12-21 | identity | 5bc738c12+ | m4, arm C | 4 | 0 | 0 | 0 | writer 1667 ms; both ignore steps have Signature |
+| 2026-12-21 | identity | 5bc738c12+ | m4, arm C | 4 | 0 | 0 | 0 | writer 2223 ms; both ignore steps have Signature |
+| 2026-12-21 | identity | 5bc738c12+ | m4, arm C | 4 | 0 | 0 | 0 | writer 1945 ms; both ignore steps have Signature |
+| 2026-12-21 | identity | 5bc738c12+ | m4, arm C | 4 | 0 | 0 | 0 | writer 2781 ms; both ignore steps have Signature |
+| 2026-12-21 | identity | 5bc738c12+ | m10, arm C | 10 | 0 | 0 | 0 | writer 10218 ms; both ignore steps have Signature, plain reads clean; shape of the other 8 steps right |
+| 2026-12-21 | identity | 5bc738c12+ | m10, arm C | 10 | 0 | 0 | 0 | writer 15590 ms; both ignore steps have Signature, plain reads clean; shape of the other 8 steps right |
+| 2026-12-21 | identity | 5bc738c12+ | m10, arm C | 10 | 0 | 0 | 0 | writer 10285 ms; both ignore steps have Signature, plain reads clean; shape of the other 8 steps right |
+| 2026-12-21 | identity | 5bc738c12+ | m10, arm C | 10 | 0 | 0 | 0 | writer 11859 ms; both ignore steps have Signature, plain reads clean; shape of the other 8 steps right |
+| 2026-12-21 | identity | 5bc738c12+ | m10, arm C | 10 | 0 | 0 | 0 | writer 9816 ms; both ignore steps have Signature, plain reads clean; shape of the other 8 steps right |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport step [6], arm C | 1 | 0 | 0 | 0 | writer 6821 ms; Operator=is, Right=list; no refusals |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport step [6], arm C | 1 | 0 | 0 | 0 | writer 4945 ms; Operator=is, Right=list; no refusals |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport step [6], arm C | 1 | 0 | 0 | 0 | writer 14063 ms; Operator=is, Right=list; no refusals |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport step [6], arm C | 1 | 0 | 0 | 0 | writer 7027 ms; Operator=is, Right=list; no refusals |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport step [6], arm C | 1 | 0 | 0 | 0 | writer 7026 ms; Operator=is, Right=list; no refusals |
+| 2026-12-21 | identity | 5bc738c12+ | m10, arm A (gpt-5.4-nano) | 10 | 2 | 0 | 2 | writer 2561 ms; [2],[4] Signature left out |
+| 2026-12-21 | identity | 5bc738c12+ | m10, arm A (gpt-5.4-nano) | 10 | 2 | 0 | 2 | writer 2338 ms; [2],[4] Signature left out |
+| 2026-12-21 | identity | 5bc738c12+ | m10, arm A (gpt-5.4-nano) | 10 | 2 | 0 | 2 | writer 2184 ms; [2],[4] Signature left out |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport step [6], arm A (nano) | 1 | 0 | 1 | 0 | writer 2543 ms; right; the first answer for [3] was refused (a { } body) and retried |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport step [6], arm A (nano) | 1 | 0 | 1 | 0 | writer 2570 ms; right; the first answer for [3] was refused (a { } body) and retried |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport step [6], arm A (nano) | 1 | 0 | 1 | 0 | writer 2764 ms; right; the first answer for [3] was refused (a { } body) and retried |
+| 2026-12-21 | identity | 5bc738c12+ | Checkout (10 steps), arm C | 10 | 0 | 0 | 0 | regression set on Luna; [2] if/elseif/else with an output.write each, [6] if/else with a variable.set each; every step read |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport (12 steps), arm C | 12 | 0 | 0 | 0 | regression set; all read, [3] and [6] bodies right |
+| 2026-12-21 | identity | 5bc738c12+ | HandlePermissionDenied (7 steps), arm C | 7 | 0 | 0 | 0 | regression set; [5] Expires=%days%d ? (a duration of days from `expires in %days% days`) |
+| 2026-12-21 | identity | 5bc738c12+ | Decide (15 steps), arm C | 15 | 0 | 0 | 0 | regression set; [1] read carries Type={file, json} ?; [14] body holds llm.decider, variable.set, build.pick |
+| 2026-12-21 | identity | 5bc738c12+ | EmitBuildEvent (2), BuilderChannel (1), Show (3), arm C | 6 | 0 | 0 | 0 | regression set; Show.goal's Guard, Compare and Page goals were not built (one goal per file here) |
