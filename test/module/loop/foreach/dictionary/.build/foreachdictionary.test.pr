@@ -97,6 +97,13 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": "dict"
             }
           ],
           "default": [
