@@ -150,7 +150,7 @@ public partial class @this
             foreach (var f in context.Filesystem.List(this, pattern.ToString(), recursive.Value)
                          .Where(entry == Entry.folder ? context.Filesystem.IsFolder : context.Filesystem.IsFile).ToList())
             {
-                if (f.Location(context.Filesystem) is not { } place || place.IsStore) continue;
+                if (f.Location(context.Filesystem) is not { } place || place.IsStore(context.Filesystem)) continue;
                 files.Add(new data.@this("", Combine(f.Absolute[Absolute.Length..].TrimStart(PathHelper.DirectorySeparatorChar, PathHelper.AltDirectorySeparatorChar)),
                     context: context));
             }
@@ -534,7 +534,7 @@ public partial class @this
 
         // under the top's place, and in no app's stores
         bool Covered(global::app.type.item.path.@this at, global::app.type.item.path.@this? top)
-            => top != null && at.IsUnder(top).Value && !at.IsStore;
+            => top != null && at.IsUnder(top).Value && !at.IsStore(context.Filesystem);
     }
 
     /// <summary>

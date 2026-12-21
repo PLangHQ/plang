@@ -82,7 +82,7 @@ public sealed class Default : IPermission
                 return context.Error(held.Error ?? new global::app.error.@this(
                     $"'{path}' carries no permission to keep", "PermissionInvalid", 400));
             // an app's stores are given by no permission, so none is kept for them, held or stored
-            if (path.IsStore)
+            if (path.IsStore(context.Filesystem))
                 return context.Error(new global::app.error.StoreDenied(path, permission.Verbs.DefaultIfEmpty(Verb.read).First()));
             // one for the run alone is held by the asking execution, in its memory, never stored
             if (permission.Run)

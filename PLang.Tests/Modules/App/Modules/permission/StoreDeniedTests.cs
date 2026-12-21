@@ -119,6 +119,47 @@ public class StoreDeniedTests
         await Assert.That(read.Error?.Key).IsEqualTo("PermissionDenied");
     }
 
+    // the os folder is read and run by any app; its stores (a checkout's os/.data) are not
+    [Test]
+    public async Task TheOsStores_AreNotRead()
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        var place = Place(app, System.IO.Path.Combine(app.filesystem.os.Absolute, ".data", "setting", "data.sqlite"));
+
+        foreach (var context in new[] { app.actor.list.System.Context, app.actor.list.User.Context })
+            foreach (var verb in new[] { Verb.read, Verb.execute })
+                await Assert.That(await Passes(context, place, verb)).IsFalse().Because($"{context.Actor.Name} {verb}");
+    }
+
+    // a part of the reserved name above an app's folder is where the app lies: its own files are its; its own stores and
+    // a sibling's are still stores
+    [Test]
+    public async Task AnAppUnderAFolderOfTheStoresName_HasItsOwnFiles_NotItsStoresNorASiblings()
+    {
+        var folder = System.IO.Path.Combine(_dir, ".data", "proj");
+        System.IO.Directory.CreateDirectory(folder);
+        await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(folder, "mine.txt"), "mine");
+        await using var app = global::PLang.Tests.Root.App(folder);
+        var context = app.actor.list.User.Context;
+
+        await Assert.That(await Passes(context, Place(app, System.IO.Path.Combine(folder, "mine.txt")), Verb.read)).IsTrue();
+        await Assert.That(await Passes(context, Place(app, System.IO.Path.Combine(folder, ".data", "setting", "data.sqlite")), Verb.read)).IsFalse();
+        await Assert.That(await Passes(context, Place(app, System.IO.Path.Combine(_dir, ".data", "other", ".data", "setting", "data.sqlite")), Verb.read)).IsFalse();
+    }
+
+    // the stores' name in any case, as a case-blind disk opens it
+    [Test]
+    public async Task TheStoresNameInAnotherCase_IsTheStores()
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = app.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Yes(app);
+
+        await Assert.That(await Passes(sub.actor.list.System.Context, Place(sub, System.IO.Path.Combine(_dir, "app", ".DATA", "setting", "data.sqlite")), Verb.read)).IsFalse();
+        await Assert.That(await Passes(app.actor.list.User.Context, Place(app, System.IO.Path.Combine(_dir, "app", "sub", ".Data", "k")), Verb.read)).IsFalse();
+        await Assert.That(System.IO.File.Exists(Mark)).IsFalse().Because("a store place has nothing to ask");
+    }
+
     [Test]
     public async Task AGive_OfAPlaceInTheStores_IsRefused()
     {

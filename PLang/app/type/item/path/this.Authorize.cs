@@ -36,7 +36,7 @@ public partial class @this
 
         // An app's stores — any app's, where its identities' keys are kept — are plang's alone: refused before any trust
         // or permission, and never asked for
-        if (place.IsStore) return context.Error(new global::app.error.StoreDenied(place, verb));
+        if (place.IsStore(context.Filesystem)) return context.Error(new global::app.error.StoreDenied(place, verb));
 
         // What ships with plang is trusted for what it names itself
         if (named && AskedByOs(context)) return context.Ok();
@@ -50,17 +50,18 @@ public partial class @this
         }, context).Start(context);
     }
 
-    /// <summary>Whether the app may <paramref name="verb"/> this place with no permission asked, whatever the actor: in its
-    /// own folder but in no app's stores, every verb, the os folder too when it lies inside (a dev checkout, the builder
-    /// writing os .pr files); the os folder anywhere else, read and run. Asked of a place — a path's
+    /// <summary>Whether the app may <paramref name="verb"/> this place with no permission asked, whatever the actor: never
+    /// in an app's stores; else in its own folder, every verb, the os folder too when it lies inside (a dev checkout, the
+    /// builder writing os .pr files); the os folder anywhere else, read and run. Asked of a place — a path's
     /// <see cref="Location"/>.</summary>
     internal virtual bool Standing(Verb verb, file.filesystem.@this filesystem)
-        => IsUnder(filesystem.root).Value && !IsStore
-           || IsUnder(filesystem.os).Value && verb is Verb.read or Verb.execute;
+        => !IsStore(filesystem)
+           && (IsUnder(filesystem.root).Value || IsUnder(filesystem.os).Value && verb is Verb.read or Verb.execute);
 
     /// <summary>In an app's stores, where its stores and its identities' keys are kept — any app's, the asker's, its
-    /// maker's, a sub app's or a sibling's. A path of a scheme that holds no app's folder (a URL) is in none.</summary>
-    internal virtual bool IsStore => false;
+    /// maker's, a sub app's, a sibling's or the os's — as the app whose <paramref name="filesystem"/> it is sees it. A
+    /// path of a scheme that holds no app's folder (a URL) is in none.</summary>
+    internal virtual bool IsStore(file.filesystem.@this filesystem) => false;
 
     // The running app's anchors: the only variables a goal that ships with plang may hold in what it names itself and
     // still be trusted — each a fact no caller can set (pinned). Every other variable, any other %!…% included
