@@ -83,6 +83,7 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 - **The default cache key is the step's place, not its parameters** (event-action 11, Ingi: "yes"): `module/on/cache.cs:66–71` keys by goal path and step index, so `call LoadData id=%id%, cache for 10 minutes` or `read file %name%, cache …` answers the first value for every id or name unless the step names a key. Fix: the default key also takes the action's parameters (as they resolve). A test per case goes red today.
 
 ### Second answers (OBP pattern 12)
+- **`app.test.@this.Current(context)` and `List(app)` are statics** (`test/this.cs:27,31`): a stray helper reading the asker's actor's test session. Its home is on a locked surface (the actor's channel list, or `app.test.current` as the concept execution runs inside), so it waits for Ingi; seen in K5's `test.answer` (2026-12-21).
 
 - **Identity's `Held()` beside the gated `GetOrCreateDefault`** (`module/identity/code/Default.cs`, snapshot 335; plang-security, 2026-10-29): two doors for "the default identity", one gated, one not. Read-only and safe today, but a second accessor beside the door that checks, and `held` is a banned word. With `data.Held()` (below, "Types, data and the serializer") the same name shows up twice.
 
