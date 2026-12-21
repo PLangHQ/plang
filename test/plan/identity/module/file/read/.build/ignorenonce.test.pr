@@ -502,13 +502,13 @@
                         "name": "item",
                         "template": "plang"
                       },
-                      "value": "%!data%",
+                      "value": "%!error%",
                       "variable": [
                         {
-                          "text": "%!data%",
+                          "text": "%!error%",
                           "code": [
                             {
-                              "variable": "!data"
+                              "variable": "!error"
                             }
                           ]
                         }
