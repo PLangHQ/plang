@@ -103,21 +103,40 @@ public abstract class @this : global::app.type.item.@this
         return answer;
     }
 
-    // The sample decoded by its format, once: null until first asked.
-    private global::app.data.@this? _decoded;
+    // The decode of the sample, once: the one in flight or done, null until first asked and after one that failed.
+    private System.Threading.Tasks.Task<global::app.data.@this>? _decoding;
 
     /// <summary>The sample, read whole, decoded by its format once and kept, its value not opened: what a read asks
     /// to check the content (a signature proves every byte) and where the value door starts, so a first use neither
-    /// decodes again nor counts a nonce twice. A read or decode failure is the answer, never kept: the next ask reads
-    /// again.</summary>
-    internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Decoded(global::app.actor.context.@this context)
+    /// decodes again nor counts a nonce twice. Askers at once share the one decode in flight. A read or decode failure
+    /// is the answer, never kept: the next ask reads again.</summary>
+    internal async System.Threading.Tasks.Task<global::app.data.@this> Decoded(global::app.actor.context.@this context)
     {
-        if (_decoded != null) return _decoded;
+        if (System.Threading.Volatile.Read(ref _decoding) is { } decoding) return await decoding;
+        var mine = new System.Threading.Tasks.TaskCompletionSource<global::app.data.@this>(
+            System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
+        if (System.Threading.Interlocked.CompareExchange(ref _decoding, mine.Task, null) is { } other) return await other;
+        try
+        {
+            var decoded = await Decode(context);
+            if (!decoded.Success) System.Threading.Interlocked.CompareExchange(ref _decoding, null, mine.Task);
+            mine.SetResult(decoded);
+            return decoded;
+        }
+        catch (System.Exception ex)
+        {
+            System.Threading.Interlocked.CompareExchange(ref _decoding, null, mine.Task);
+            mine.SetException(ex);
+            throw;
+        }
+    }
+
+    // The sample read through the path's gate, then decoded by its format
+    private async System.Threading.Tasks.Task<global::app.data.@this> Decode(global::app.actor.context.@this context)
+    {
         var sample = await Content(context);
         if (!sample.Success) return sample;
-        var decoded = await _format!.Decode(Bytes, context, template: Type.Template, origin: Path);
-        if (decoded.Success) _decoded = decoded;
-        return decoded;
+        return await _format!.Decode(Bytes, context, template: Type.Template, origin: Path);
     }
 
     /// <summary>The raw bytes, sampled once through the path's gate with their format; a later ask serves them
@@ -137,14 +156,6 @@ public abstract class @this : global::app.type.item.@this
 
     /// <summary>In-memory raw bytes; empty until the content was sampled.</summary>
     public byte[] Bytes => _bytes ?? System.Array.Empty<byte>();
-
-    /// <summary>Drop the in-memory content — the narrow's single-storage step (the decoded value is the one
-    /// copy; this becomes location-only again).</summary>
-    internal void Release()
-    {
-        _bytes = null;
-        _decoded = null;
-    }
 
     /// <summary>Display is the location — content never leaks through ToString.</summary>
     public override string ToString() => Path.ToString();

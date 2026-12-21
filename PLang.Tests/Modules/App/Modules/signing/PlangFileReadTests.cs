@@ -105,6 +105,22 @@ public class PlangFileReadTests
         await Assert.That(again.Error!.Key).IsEqualTo("NonceReplay");
     }
 
+    // two first uses of one signed reference at once share its one decode: both pass, neither presents the nonce again
+    [Test]
+    public async Task TwoFirstUsesAtOnce_OfOneSignedReference_ShareItsOneDecode()
+    {
+        await System.IO.File.WriteAllBytesAsync(System.IO.Path.Combine(_tempDir, "order.plang"), await Signed());
+        var reference = new global::app.type.item.file.@this(global::app.type.item.path.@this.Resolve("/order.plang", Ctx), Ctx);
+
+        var both = await Task.WhenAll(
+            Task.Run(async () => await reference.Decoded(Ctx)),
+            Task.Run(async () => await reference.Decoded(Ctx)));
+
+        await both[0].IsSuccess();
+        await both[1].IsSuccess();
+        await Assert.That(ReferenceEquals(both[0], both[1])).IsTrue();
+    }
+
     // any other format lets the reference stand: nothing is read off the disk at the read
     [Test]
     [Arguments("order.json", "{\"total\": 5}")]
