@@ -132,6 +132,56 @@ public class APathChangeTests : System.IAsyncDisposable
         await Assert.That((await (await Path("%s.a.x%")).Value())?.ToString()).IsEqualTo("1");
     }
 
+    // A value written where it stands (a domain object's member): the write runs once — through the root, and through
+    // a row deeper in — and lands
+    [Test]
+    public async Task AWriteWhereTheValueStands_RunsOnce_ThroughTheRoot()
+    {
+        var person = new Person(app.type.list[typeof(Person)]);
+        await User.Variable.Set("p", person);
+
+        await (await Run("variable.set(Name=%p.name%, Value=\"x\")")).IsSuccess();
+
+        await Assert.That(person.Sets).IsEqualTo(1);
+        await Assert.That(person.Name).Contains("x");
+        await Assert.That((await (await Path("%p.name%")).Value())?.ToString()).IsEqualTo(person.Name);
+    }
+
+    [Test]
+    public async Task AWriteWhereTheValueStands_RunsOnce_ThroughARow()
+    {
+        var person = new Person(app.type.list[typeof(Person)]);
+        await (await Run("variable.set(Name=%d%, Value={\"p\": 0})")).IsSuccess();
+        await User.Variable.Set("held", person);
+        await (await Run("variable.set(Name=%d.p%, Value=%held%)")).IsSuccess();
+        person.Sets = 0;
+
+        await (await Run("variable.set(Name=%d.p.name%, Value=\"x\")")).IsSuccess();
+
+        await Assert.That(person.Sets).IsEqualTo(1);
+        await Assert.That(person.Name).Contains("x");
+        await Assert.That((await (await Path("%d.p.name%")).Value())?.ToString()).IsEqualTo(person.Name);
+    }
+
+    // a domain object that writes its member where it stands, counting each write
+    public sealed class Person : global::app.type.item.@this
+    {
+        public Person(global::app.type.@this type) : base(type) { }
+
+        [global::app.LlmBuilder] public string? Name { get; set; }
+
+        public int Sets { get; set; }
+
+        public override System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex, object? value, global::app.actor.context.@this context)
+        {
+            if (!string.Equals(key, "Name", System.StringComparison.OrdinalIgnoreCase))
+                return new(context.Error(new global::app.error.@this($"Person has no child '{key}'", "NoAddedMember", 404)));
+            Sets++;
+            Name = value?.ToString();
+            return new(context.Ok(this));
+        }
+    }
+
     [Test]
     public async Task ASetThroughAPath_IsASetOfTheRoot_FiredOnce()
     {

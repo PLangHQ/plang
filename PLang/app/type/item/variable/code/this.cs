@@ -65,15 +65,24 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
     // never changes, so only the levels on the variable's path are made new), set only if the root still holds `held`.
     // The answer is what the root holds then, lost when that is a newer value than `held`; a refused write, or one an
     // event answered, is the answer, never lost.
+    // The one write that lands where it stands: one that left the root's value as it was (a domain object's member, a
+    // program's structure, a member kept in the binding's properties) changed `held` itself. `held` is the store's own
+    // binding, so a change to its properties is the store's, as a binding's properties and a program's structure are
+    // written where they stand; there is no newer value for it to lose to.
     private async System.Threading.Tasks.ValueTask<(global::app.data.@this Answer, bool Lost)> Rebind(
         global::app.data.@this held, object? value, global::app.actor.context.@this context)
     {
         var next = held.Copy(context);
         var written = await Root.Write(next, value, context);
         if (!written.Success || written.Handled) return (written, false);
-        // a write that left the root's value as it was wrote the binding itself (its properties, a structure where it
-        // stands): it is written on the binding where it stands
-        if (ReferenceEquals(next.Peek(), held.Peek())) return (await Root.Write(held, value, context), false);
+        // the write ran once, on `next`: the binding takes what it carries now (its properties), and what it covers
+        // changed, as `next`'s did
+        if (ReferenceEquals(next.Peek(), held.Peek()))
+        {
+            held.Carry(next);
+            held.Changed();
+            return (written, false);
+        }
         var after = await context.Variable.Replace(Root.Name, held, next.Peek());
         return (after, after.Success && !after.Handled && !ReferenceEquals(after.Peek(), next.Peek()));
     }
@@ -84,6 +93,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
     public async System.Threading.Tasks.ValueTask<global::app.data.@this> Ensure(
         System.Func<System.Threading.Tasks.ValueTask<global::app.data.@this>> value, global::app.actor.context.@this context)
     {
+        // a bare root is born in one step in memory, as Set sets it whole: there is no other write's change in it to lose
         if (CountRaw == 1) return await context.Variable.Ensure(Root.Name, value);
         var data = await Start(context);
         if (data.IsInitialized) return data;

@@ -99,16 +99,15 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
             return context.Error(new global::app.error.@this(
                 $"%{parent.Path}{Text}% holds nothing, so %{parent.Path}{string.Concat(Chain.Select(hop => hop.Text))}% has nowhere to be written",
                 "VariableNotFound", 404));
-        // the write goes on in a Data of its own over the slot's value: the Data the parent's value holds there (a dict's
-        // row) is that value's, and stays as it was
-        var slot = found.Copy(context);
-        var held = slot.Peek();
-        var written = await Next.Write(slot, value, context);
+        // the slot is a Data of the write's own: the parent's value hands its row's copy (a dict's, a list's), so the row
+        // that value holds stays as it was
+        var held = found.Peek();
+        var written = await Next.Write(found, value, context);
         if (!written.Success) return written;
-        // a write that left the slot's value as it was wrote the holder itself (its properties, a structure where it
-        // stands): it is written on the slot where it stands, and the rebuild ends there
-        if (ReferenceEquals(slot.Peek(), held)) return await Next.Write(found, value, context);
-        var rebuilt = await Set(parent, slot, context, binding);
+        // a write that left the slot's value as it was wrote it where it stands (a domain object's member, a program's
+        // structure): it ran once, there, and the rebuild ends
+        if (ReferenceEquals(found.Peek(), held)) return written;
+        var rebuilt = await Set(parent, found, context, binding);
         return rebuilt.Success ? written : rebuilt;
     }
 

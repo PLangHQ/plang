@@ -717,6 +717,8 @@ public partial class @this
         // never reaches the value another holder's signature covers
         var copy = new @this(name, _item, Parent, context) { Attachment = Carried?.Copy() };
         copy.Take(this);
+        // a miss copied is still a miss, never a present null
+        copy.IsInitialized = IsInitialized;
         return copy;
     }
 
