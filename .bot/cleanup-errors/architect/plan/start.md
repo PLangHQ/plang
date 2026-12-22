@@ -81,7 +81,7 @@ From the codeanalyzer's table (`../../codeanalyzer/options.md`, rows 4-11, 13, 1
 
 ## Not here
 
-- **Options that can't be read, everywhere else**: 73 in the codeanalyzer's table. Whether an unset variable in an option stops the step is Ingi's (asked 2026-12-22). Then one place for the rule, not one per option.
+- **Options that can't be read, everywhere else**: 73 in the codeanalyzer's table. A variable that was never set stops the step (Ingi, 2026-12-22, decision 11). Its own branch, next after this one, with one place for the rule.
 - **A packed value expires after 5 minutes**: needs a design.
 - **`save %orders% to file.csv` writes no CSV**: the coder reports what is in the file today. Nothing is built.
 - **Already fixed on identity, taken off the list:** a failed read that stuck to its variable (`AFailedUseTests`) and a module option that read back null (`AModulesActionOptionReadsBackTests`).
