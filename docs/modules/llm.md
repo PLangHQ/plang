@@ -32,7 +32,7 @@ Send a query to an LLM.
 | OnStream | goal | no | — | Callback fired for each streaming chunk |
 | Schema | string | no | — | JSON schema the response must conform to |
 | Format | string | no | — | Response format: json, md, python, yaml, etc. |
-| Model | string | no | gpt-4.1-mini | Model override |
+| Model | string | no | gpt-6-luna | Model override |
 | ContinuePreviousConversation | bool | no | false | Prepend stored conversation history from previous queries |
 | Temperature | double | no | — | Sampling temperature (0.0 = most deterministic); left out, the model's own default |
 | Limit | limit | no | `{token: 16000, tool: 10, retry: 0}` | How far the query may go: tokens in the answer, tool calls, retries of an answer that fails validation. A member left out keeps its default |
@@ -95,6 +95,8 @@ Define goals as tools the LLM can call. Each tool has a name, description, typed
 ```
 
 The LLM decides which tools to call based on the descriptions. Tool results are sent back to the LLM automatically. The loop continues until the LLM responds with content (no more tool calls) or `limit.tool` is reached.
+
+A query with tools is sent with the model's thinking off (`reasoning_effort: none`): a model or endpoint that doesn't take that field refuses the query.
 
 ### Parallel tool execution
 

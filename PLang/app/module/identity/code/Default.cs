@@ -40,15 +40,16 @@ public sealed class Default : IIdentity
     public async Task<data.@this<Identity>> Create(Create action)
     {
         var context = action.Context;
-        var name = (await action.Name.Value())?.Clr<string>();
-        if (string.IsNullOrWhiteSpace(name))
-            return context.Error<Identity>(new ActionError("Identity name cannot be empty", "ValidationError", 400));
-
-        // whether it is the default, and the provider named, are read whole: one given that doesn't read fails the create
-        // with its own error
-        return data.@this<Identity>.From(await action.Default.Use(async first => action.Provider is { IsInitialized: true }
-            ? await action.Provider.Use(async provider => (data.@this)await Created(context, name, first.Value, provider.Clr<string>()))
-            : await Created(context, name, first.Value, null)));
+        // the name, whether it is the default, and the provider named are read whole: one given that doesn't read fails
+        // the create with its own error
+        return data.@this<Identity>.From(await action.Name.Use(named => action.Default.Use(async first =>
+        {
+            if (named.Clr<string>() is not { } name || string.IsNullOrWhiteSpace(name))
+                return context.Error<Identity>(new ActionError("Identity name cannot be empty", "ValidationError", 400));
+            return action.Provider is { IsInitialized: true }
+                ? await action.Provider.Use(async provider => (data.@this)await Created(context, name, first.Value, provider.Clr<string>()))
+                : await Created(context, name, first.Value, null);
+        })));
     }
 
     // a new identity named name, made by provider (none: the default one), first when first
@@ -67,45 +68,50 @@ public sealed class Default : IIdentity
     public async Task<data.@this<Identity>> Archive(Archive action)
     {
         var context = action.Context;
-        var name = (await action.Name.Value())!.Clr<string>()!;
-        // one archived already is as asked; the default is archived only by force, read whole: a force given that doesn't
-        // read fails the archive with its own error
-        return data.@this<Identity>.From(await action.Force.Use(async force =>
-            (data.@this)await Change(context, name, (next, identity) => next.IsArchived(identity) ? null : next.Archive(identity, force.Value))));
+        // the name and the force are read whole: one that doesn't read fails the archive with its own error. One archived
+        // already is as asked; the default is archived only by force
+        return data.@this<Identity>.From(await action.Name.Use(name => action.Force.Use(async force =>
+            (data.@this)await Change(context, name.Clr<string>()!, (next, identity) => next.IsArchived(identity) ? null : next.Archive(identity, force.Value)))));
     }
 
     public async Task<data.@this<Identity>> Unarchive(Unarchive action)
     {
         var context = action.Context;
-        var name = (await action.Name.Value())!.Clr<string>()!;
-        // one in use already is as asked
-        return await Change(context, name, (next, identity) => next.IsInUse(identity) ? null : next.Unarchive(identity));
+        // the name is read whole: one that doesn't read fails the unarchive with its own error. One in use already is as
+        // asked
+        return data.@this<Identity>.From(await action.Name.Use(async name =>
+            (data.@this)await Change(context, name.Clr<string>()!, (next, identity) => next.IsInUse(identity) ? null : next.Unarchive(identity))));
     }
 
     public async Task<data.@this<Identity>> SetDefault(SetDefault action)
     {
         var context = action.Context;
-        var name = (await action.Name.Value())?.Clr<string>() ?? "";
-        var archived = new ActionError($"Cannot set archived identity '{name}' as default", "ArchivedIdentity", 400);
-        // the first moves in one write: the store never holds a moment with another first; the default already is as asked
-        return await Change(context, name, (next, identity) =>
+        // the name is read whole: one that doesn't read fails with its own error, never "not found". The first moves in
+        // one write: the store never holds a moment with another first; the default already is as asked
+        return data.@this<Identity>.From(await action.Name.Use(async named =>
         {
-            if (next.IsArchived(identity)) return archived;
-            next.Default = identity;
-            return null;
-        });
+            var name = named.Clr<string>()!;
+            return await Change(context, name, (next, identity) =>
+            {
+                if (next.IsArchived(identity)) return new ActionError($"Cannot set archived identity '{name}' as default", "ArchivedIdentity", 400);
+                next.Default = identity;
+                return null;
+            });
+        }));
     }
 
     public async Task<data.@this<Identity>> Rename(Rename action)
     {
         var context = action.Context;
-        var newName = (await action.NewName.Value())?.Clr<string>();
-        if (string.IsNullOrWhiteSpace(newName))
-            return context.Error<Identity>(new ActionError("New name cannot be empty", "ValidationError", 400));
-        var name = (await action.Name.Value())!.Clr<string>()!;
-        // one row holds every identity, so the rename is one write, of the identities as they are now: a change made
-        // meanwhile is kept
-        return await Change(context, name, (next, identity) => next.Rename(identity, newName));
+        // the new name and the name are read whole: one that doesn't read fails the rename with its own error. One row
+        // holds every identity, so the rename is one write, of the identities as they are now: a change made meanwhile is
+        // kept
+        return data.@this<Identity>.From(await action.NewName.Use(renamed => action.Name.Use(async name =>
+        {
+            if (renamed.Clr<string>() is not { } newName || string.IsNullOrWhiteSpace(newName))
+                return context.Error<Identity>(new ActionError("New name cannot be empty", "ValidationError", 400));
+            return await Change(context, name.Clr<string>()!, (next, identity) => next.Rename(identity, newName));
+        })));
     }
 
     public async Task<data.@this<global::app.module.identity.type.list>> List(global::app.actor.context.@this context)

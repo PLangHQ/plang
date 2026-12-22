@@ -5,7 +5,7 @@ namespace PLang.Tests.App.Modules.permission;
 /// <summary>
 /// An option `give permission` is given and that doesn't read fails the give with its own error: an end that doesn't read
 /// is never "for ever", a run that doesn't read never "stored for good", verbs that don't read never "read". Nothing is
-/// signed or given.
+/// signed or given. An option the row writes as null is left out, as if the step hadn't said it.
 /// </summary>
 public class GiveOptionTests
 {
@@ -38,10 +38,11 @@ public class GiveOptionTests
         return await Make.Action(context, "permission", "give", [("Identity", "%me%"), ("Path", "%place%"), .. options]).Start(context);
     }
 
-    private static async Task Refused(global::app.data.@this given)
+    // refused with the option's own error, nothing signed
+    private static async Task Refused(global::app.data.@this given, string key)
     {
         await Assert.That(given.Success).IsFalse().Because("an option that doesn't read must fail the give");
-        await Assert.That(given.Error?.Key).IsNotNull();
+        await Assert.That(given.Error?.Key).IsEqualTo(key).Because(given.Error?.Message ?? "");
         await Assert.That(given.Signature).IsNull();
     }
 
@@ -52,7 +53,7 @@ public class GiveOptionTests
         await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
         await Set(app.actor.list.System.Context, "days", 7);
 
-        await Refused(await Given(app, ("Expires", "%days%")));
+        await Refused(await Given(app, ("Expires", "%days%")), "DurationConversionFailed");
     }
 
     // Expires=%days% where days is not set: refused
@@ -61,7 +62,19 @@ public class GiveOptionTests
     {
         await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
 
-        await Refused(await Given(app, ("Expires", "%days%")));
+        await Refused(await Given(app, ("Expires", "%days%")), "VariableNotFound");
+    }
+
+    // Expires=null, as a row writes "none": given with no end, as if the step hadn't said it
+    [Test]
+    public async Task AnEndWrittenNull_GivesWithNoEnd()
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+
+        var given = await Given(app, ("Expires", null));
+
+        await given.IsSuccess();
+        await Assert.That(given.Signature!.Expires).IsNull();
     }
 
     // Run=%once% where once holds no bool: refused, never given for good
@@ -71,7 +84,7 @@ public class GiveOptionTests
         await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
         await Set(app.actor.list.System.Context, "once", "maybe");
 
-        await Refused(await Given(app, ("Run", "%once%")));
+        await Refused(await Given(app, ("Run", "%once%")), "BoolParseFailed");
     }
 
     // Run=%once% where once is not set: refused
@@ -80,7 +93,7 @@ public class GiveOptionTests
     {
         await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
 
-        await Refused(await Given(app, ("Run", "%once%")));
+        await Refused(await Given(app, ("Run", "%once%")), "VariableNotFound");
     }
 
     // Verbs=%verbs% where verbs is not set: refused, never read
@@ -89,6 +102,6 @@ public class GiveOptionTests
     {
         await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
 
-        await Refused(await Given(app, ("Verbs", "%verbs%")));
+        await Refused(await Given(app, ("Verbs", "%verbs%")), "VariableNotFound");
     }
 }

@@ -141,6 +141,8 @@ public sealed class OpenAi : ILlm
         List<Tool>? goalTools = await ToolsOf(action);
         // the step's temperature; none given, the request sends none and the model uses its own
         var temperature = action.Temperature == null ? null : await action.Temperature.Value();
+        // the step's top-p, as its temperature: none given, none sent
+        var topP = action.TopP == null ? null : await action.TopP.Value();
         string? cacheKey = null;
         var skipped = context.App.Mode.Value == global::app.Mode.Build
             && (await context.Setting.Get<global::app.module.build.setting.@this>()).Cache.Value == global::app.module.cache.type.cache.skip;
@@ -190,10 +192,9 @@ public sealed class OpenAi : ILlm
                 ["model"] = model,
                 ["messages"] = await ToApiMessages(messages, app, context),
                 ["temperature"] = temperature?.ToDouble(),
-                ["max_completion_tokens"] = limit.Token.ToInt64()
+                ["max_completion_tokens"] = limit.Token.ToInt64(),
+                ["top_p"] = topP?.ToDouble()
             };
-            if ((action.TopP == null ? null : await action.TopP.Value()) != null)
-                body["top_p"] = (await action.TopP.Value())!.ToDouble();
             // Chat Completions takes tool calls only with reasoning_effort none, from GPT-5.4 on (OpenAI's migration guide)
             if (apiTools != null)
             {

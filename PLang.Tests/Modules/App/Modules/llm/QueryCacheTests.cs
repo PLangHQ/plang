@@ -66,6 +66,33 @@ public class QueryCacheTests
 
     // Data from outside is never a template: an answer holding %name% comes back from the cache as the
     // same text the live call gave — never rendered against the scope that reads it.
+    // A query with no temperature and one with temperature 0 are two questions: the second is asked, never answered
+    // from the first's cache
+    [Test]
+    public async Task Query_NoTemperature_AndTemperatureZero_AreEachAsked()
+    {
+        _handler.Handler = _ => Task.FromResult(
+            LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse("answer")));
+
+        var none = LlmTestHelper.MakeQuery(Ctx, userText: "temperature apart");
+        await none.Attach(null, Ctx);
+        await (await none.Start()).IsSuccess();
+
+        var zero = new query(Ctx) { Message = new List<LlmMessage>
+            {
+                new LlmMessage { Role = "system", Content = "You are helpful" },
+                new LlmMessage { Role = "user", Content = "temperature apart" }
+            }.ToListData<LlmMessage>(Ctx),
+            Temperature = (global::app.type.item.number.@this)0.0
+        };
+        await zero.Attach(null, Ctx);
+        var answered = await zero.Start();
+
+        await answered.IsSuccess();
+        await Assert.That(_handler.CallCount).IsEqualTo(2);
+        await Assert.That((await answered.Opened("Cached"))).IsEqualTo(false);
+    }
+
     [Test]
     public async Task Query_CachedAnswerHoldingAVariable_StaysText()
     {

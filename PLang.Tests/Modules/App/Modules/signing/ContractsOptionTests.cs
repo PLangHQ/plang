@@ -31,7 +31,7 @@ public class ContractsOptionTests
         var signed = await Make.Action(context, "signing", "sign", ("Data", "hello"), ("Contracts", "%contracts%")).Start(context);
 
         await Assert.That(signed.Success).IsFalse().Because("contracts that don't read must fail the sign");
-        await Assert.That(signed.Error?.Key).IsNotNull();
+        await Assert.That(signed.Error?.Key).IsEqualTo("VariableNotFound").Because(signed.Error?.Message ?? "");
         await Assert.That(signed.Signature).IsNull();
     }
 
@@ -49,6 +49,6 @@ public class ContractsOptionTests
         var verified = await Make.Action(context, "signing", "verify", ("Data", "%signed%"), ("Contracts", "%contracts%")).Start(context);
 
         await Assert.That(verified.Success).IsFalse().Because("contracts that don't read must fail the verify");
-        await Assert.That(verified.Error?.Key).IsNotNull();
+        await Assert.That(verified.Error?.Key).IsEqualTo("VariableNotFound").Because(verified.Error?.Message ?? "");
     }
 }
