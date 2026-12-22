@@ -60,7 +60,7 @@ public partial class OnError : IContext, IClause, IAction
     /// its retry, its recovery, its ignore, or the error as it stands.</summary>
     public async Task<global::app.data.@this> Catch(Action action, global::app.data.@this failed, actor.context.@this context)
     {
-        if (!await MatchesError(failed.Error)) return failed;
+        if (failed.Error is not { } error || !await Matches(error)) return failed;
 
         // The failing frame is LIVE and it is the current one: the error outcome fires inside the frame the
         // action pushed for its whole run, so the frame that recorded the error is the one we stand in. Marking
@@ -135,28 +135,19 @@ public partial class OnError : IContext, IClause, IAction
     }
 
     /// <summary>
-    /// Matches the error against Status / Key / Message filters.
-    /// No filters = match all errors. Each supplied filter must match.
+    /// Whether this clause takes <paramref name="error"/>: every filter the step gave (Status, Key, Message) matches it.
+    /// A clause with no filter takes every error; a filter that was given and reads to no value (its variable holds
+    /// nothing, or what is no status) matches none.
     /// </summary>
-    private async Task<bool> MatchesError(global::app.error.@this? error)
+    private async Task<bool> Matches(global::app.error.@this error)
     {
-        // The filters are read through the typed ask, not a sync Peek. A .pr-loaded parameter is
-        // lazy — it lifts on the ask — so a Peek here sees the wire form rather than the value.
-        // An UNSET filter resolves to the typed null citizen, never C# null — and its ToString()
-        // renders "null", so presence MUST be tested via IsNull.
-        var status = Status == null ? null : await Status.Value();
-        var key = Key == null ? null : await Key.Value();
-        var msg = Message == null ? null : await Message.Value();
-        bool hasKey = key is { IsNull: false };
-        bool hasMsg = msg is { IsNull: false };
-
-        if (status == null && !hasKey && !hasMsg) return true;
-        if (error == null) return false;
-
-        if (status != null && !status.Equals(error.Status)) return false;
-        if (hasKey && !key!.AreEqual(error.Key)) return false;
-        if (hasMsg && !error.Message.Contains(msg!.ToString()!, StringComparison.OrdinalIgnoreCase)) return false;
-
+        if (Status is { IsInitialized: true }
+            && (await Status.Value() is not { IsNull: false } status || !status.Equals(error.Status))) return false;
+        if (Key is { IsInitialized: true }
+            && (await Key.Value() is not { IsNull: false } key || !key.AreEqual(error.Key))) return false;
+        if (Message is { IsInitialized: true }
+            && (await Message.Value() is not { IsNull: false } message
+                || !error.Message.Contains(message.ToString()!, StringComparison.OrdinalIgnoreCase))) return false;
         return true;
     }
 

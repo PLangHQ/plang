@@ -222,6 +222,28 @@ public class ErrorHandleTests
         await result.IsSuccess();
     }
 
+    // A filter the step gave that reads to no value (its variable isn't there, holds nothing, or holds what is no
+    // status) matches nothing: the error goes on as if there were no clause.
+    [Test]
+    [Arguments("Status", "missing")]
+    [Arguments("Status", "nothing")]
+    [Arguments("Status", "not a status")]
+    [Arguments("Key", "missing")]
+    [Arguments("Key", "nothing")]
+    [Arguments("Message", "missing")]
+    [Arguments("Message", "nothing")]
+    public async Task Handle_AFilterThatReadsToNoValue_MatchesNothing(string filter, string wanted)
+    {
+        if (wanted == "nothing") await Ctx.Variable.Set("wanted", new global::app.data.@this("wanted", (object?)null, context: Ctx));
+        else if (wanted != "missing") await Ctx.Variable.Set("wanted", wanted);
+        var action = Throw("boom", status: 500, key: "Oops", modifiers: [ErrorHandler((filter, "%wanted%"), ("Ignore", true))]);
+
+        var result = await action.Start(Ctx);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("Oops");
+    }
+
     // An action whose every attempt is `attempt`: a binding before its start answers in the dispatch's place
     // (a success cancels the dispatch; a failure is the attempt's) — each retry is another attempt.
     private async Task<PrAction> Attempting(Func<Task<global::app.data.@this>> attempt, params PrAction[] clauses)
