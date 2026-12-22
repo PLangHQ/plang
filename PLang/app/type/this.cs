@@ -70,23 +70,10 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// formal row names its type by (<c>Path: path = …</c>).</summary>
     internal virtual string Face => Family.Word ?? (kind.IsEmpty ? Name : $"{Name}<{kind.Name}>");
 
-    // The word a class of options goes by where a step names it (signing.setting), its Name staying its identity; null
-    // for any other type, and for a type not born from its class's facts. Its first asker reads it from those facts, and
-    // it is kept: a type nobody writes reads none.
-    private string? Word
-    {
-        get
-        {
-            if (!_worded || System.Threading.Volatile.Read(ref _wordRead)) return _word;
-            _word = ClrType is { } clr ? Facts(clr).Word : null;
-            System.Threading.Volatile.Write(ref _wordRead, true);
-            return _word;
-        }
-    }
-    private string? _word;
-    private bool _wordRead;
-    // born from its class's facts, so it goes by its class's word, read when first asked
-    private readonly bool _worded;
+    // The word a class of options goes by where a step names it (signing.setting), its Name staying its identity: its
+    // class's facts answer it when asked (they keep it). Null for any other type, and for a type not born from its
+    // class's facts.
+    private string? Word => _list != null && ClrType is { } clr ? _list.code[clr].Word : null;
 
     /// <summary>The name the type goes by — the word its class declares (<c>text</c>), else its
     /// <see cref="Namespace"/>. What the wire, a <c>.pr</c> slot and the prompts write.</summary>
@@ -886,7 +873,6 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
         Alias = facts.Alias;
         Owned = facts.Owned;
         Internal = facts.Internal;
-        _worded = true;
         if (_list != null) _offer = facts.Offer;
     }
 
