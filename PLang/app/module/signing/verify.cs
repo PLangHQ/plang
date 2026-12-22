@@ -23,8 +23,18 @@ public partial class verify : IContext
         // its window is a live fact, asked now
         if ((await signature.Expired(Context)).Value)
             return Context.Error<global::app.type.item.@bool.@this>(new global::app.error.ActionError("Signature has expired", "Expired", 400));
-        if (!signature.Asserts(Contracts == null ? null : await Contracts.Value(), Context))
-            return Context.Error<global::app.type.item.@bool.@this>(new global::app.error.ActionError("Contract mismatch", "ContractMismatch", 400));
-        return Context.Ok<global::app.type.item.@bool.@this>(true);
+        // the contracts asked for are read whole: ones that don't read fail the verify with their own error, never
+        // checked as if none were asked for
+        return Contracts is { IsInitialized: true }
+            ? data.@this<global::app.type.item.@bool.@this>.From(await Contracts.Use(asked =>
+                Task.FromResult<data.@this>(Asserted(signature, asked))))
+            : Asserted(signature, null);
     }
+
+    // whether the signature asserts the contracts asked for (none: it passes)
+    private data.@this<global::app.type.item.@bool.@this> Asserted(global::app.type.item.signature.@this signature,
+        global::app.type.item.list.@this? asked)
+        => signature.Asserts(asked, Context)
+            ? Context.Ok<global::app.type.item.@bool.@this>(true)
+            : Context.Error<global::app.type.item.@bool.@this>(new global::app.error.ActionError("Contract mismatch", "ContractMismatch", 400));
 }

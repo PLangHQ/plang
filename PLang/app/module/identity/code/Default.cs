@@ -22,9 +22,15 @@ public sealed class Default : IIdentity
     public async Task<data.@this<Identity>> Get(Get action)
     {
         var context = action.Context;
-        if ((action.Name == null ? null : (await action.Name.Value())?.Clr<string>()) is not { } name)
-            return await ((IIdentity)this).Default(context);
+        // none named is the default; a name given is read whole: one that doesn't read fails the get with its own error,
+        // never answering the default in its place
+        if (action.Name is not { IsInitialized: true }) return await ((IIdentity)this).Default(context);
+        return data.@this<Identity>.From(await action.Name.Use(async name => await Named(context, name.Clr<string>()!)));
+    }
 
+    // the identity in use or archived under name
+    private async Task<data.@this<Identity>> Named(global::app.actor.context.@this context, string name)
+    {
         var (setting, err) = await Setting(context);
         if (err != null) return context.Error<Identity>(err);
         if (setting!.Get(name) is not { } identity) return context.Error<Identity>(setting.Missing(name));
@@ -38,9 +44,16 @@ public sealed class Default : IIdentity
         if (string.IsNullOrWhiteSpace(name))
             return context.Error<Identity>(new ActionError("Identity name cannot be empty", "ValidationError", 400));
 
-        var first = await action.Default.ToBooleanAsync();
-        var provider = action.Provider == null ? null : (await action.Provider.Value())?.Clr<string>();
-        return await Change(context, async next =>
+        // whether it is the default, and the provider named, are read whole: one given that doesn't read fails the create
+        // with its own error
+        return data.@this<Identity>.From(await action.Default.Use(async first => action.Provider is { IsInitialized: true }
+            ? await action.Provider.Use(async provider => (data.@this)await Created(context, name, first.Value, provider.Clr<string>()))
+            : await Created(context, name, first.Value, null)));
+    }
+
+    // a new identity named name, made by provider (none: the default one), first when first
+    private async Task<data.@this<Identity>> Created(global::app.actor.context.@this context, string name, bool first, string? provider)
+        => await Change(context, async next =>
         {
             // a name taken is refused before a key is made
             if (next.Get(name) != null) return context.Error<Identity>(next.Duplicate(name));
@@ -50,15 +63,15 @@ public sealed class Default : IIdentity
             if (next.Add(identity, first) is { } error) return context.Error<Identity>(error);
             return context.Ok<Identity>(identity);
         });
-    }
 
     public async Task<data.@this<Identity>> Archive(Archive action)
     {
         var context = action.Context;
         var name = (await action.Name.Value())!.Clr<string>()!;
-        var force = await action.Force.ToBooleanAsync();
-        // one archived already is as asked; the default is archived only by force
-        return await Change(context, name, (next, identity) => next.IsArchived(identity) ? null : next.Archive(identity, force));
+        // one archived already is as asked; the default is archived only by force, read whole: a force given that doesn't
+        // read fails the archive with its own error
+        return data.@this<Identity>.From(await action.Force.Use(async force =>
+            (data.@this)await Change(context, name, (next, identity) => next.IsArchived(identity) ? null : next.Archive(identity, force.Value))));
     }
 
     public async Task<data.@this<Identity>> Unarchive(Unarchive action)

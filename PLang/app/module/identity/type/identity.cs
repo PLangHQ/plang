@@ -60,6 +60,21 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         global::app.data.@this<global::app.type.item.duration.@this>? expires, global::app.data.@this<global::app.type.item.list.@this>? contracts,
         global::app.actor.context.@this context, global::app.module.crypto.type.hash.kind.@this? hash = null)
     {
+        // an end or contracts given are read whole: one that doesn't read fails the signing with its own error, never
+        // signing as if none were given
+        return expires is { IsInitialized: true } ? await expires.Use(Contracted) : await Contracted(null);
+
+        System.Threading.Tasks.Task<global::app.data.@this> Contracted(global::app.type.item.duration.@this? lasts)
+            => contracts is { IsInitialized: true }
+                ? contracts.Use(asserted => Signed(data, view, lasts, asserted, context, hash))
+                : Signed(data, view, lasts, null, context, hash);
+    }
+
+    // the data signed, ending after lasts (none: never), asserting contracts (none: no contracts)
+    private async System.Threading.Tasks.Task<global::app.data.@this> Signed(global::app.data.@this data, global::app.View? view,
+        global::app.type.item.duration.@this? lasts, global::app.type.item.list.@this? contracts,
+        global::app.actor.context.@this context, global::app.module.crypto.type.hash.kind.@this? hash)
+    {
         if (Secret is not { } secret)
             return context.Error(new global::app.error.@this(
                 $"The identity '{Name}' ({PublicKey}) has no private key in this app: it is not one of the app's identities.",
@@ -77,7 +92,6 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
 
         var now = await (await context.Variable.Get("NowUtc")).Clr<System.DateTimeOffset>(default);
         var nonce = (await (await context.Variable.Get("GUID")).Clr<System.Guid>(default)).ToString();
-        var lasts = expires == null ? null : await expires.Value();
         var datetime = context.App.type.list[typeof(global::app.type.item.datetime.@this)];
         var text = context.App.type.list[typeof(global::app.type.item.text.@this)];
         var binary = context.App.type.list[typeof(global::app.type.item.binary.@this)];
@@ -95,7 +109,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                 this, digest,
                 unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary), secret),
                 lasts is { } duration ? new global::app.type.item.datetime.@this(now.Add(duration.Value), datetime) : null,
-                contracts == null ? null : await contracts.Value());
+                contracts);
             return settled;
         }
         // the key's math refuses a key that isn't one (NSec's own throw, which carries no Error)
