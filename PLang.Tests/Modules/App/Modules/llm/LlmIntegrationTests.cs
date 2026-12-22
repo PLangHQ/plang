@@ -56,7 +56,6 @@ public class LlmIntegrationTests
         };
 
         var result = await RunWithSnapshot(new query(Ctx) { Message = messages.ToListData<LlmMessage>(Ctx),
-            Temperature = (global::app.type.item.number.@this)0.0,
             Limit = new global::app.module.llm.type.limit.@this(50, 10, 0),
             Cache = Ctx.Choice(global::app.module.cache.type.cache.skip)
         });
@@ -85,7 +84,6 @@ public class LlmIntegrationTests
 
         var result = await RunWithSnapshot(new query(Ctx) { Message = messages.ToListData<LlmMessage>(Ctx),
             Format = (global::app.type.item.text.@this)"python",
-            Temperature = (global::app.type.item.number.@this)0.0,
             Limit = new global::app.module.llm.type.limit.@this(200, 10, 0),
             Cache = Ctx.Choice(global::app.module.cache.type.cache.skip)
         });
@@ -110,7 +108,6 @@ public class LlmIntegrationTests
         };
 
         var result1 = await RunWithSnapshot(new query(Ctx) { Message = messages1.ToListData<LlmMessage>(Ctx),
-            Temperature = (global::app.type.item.number.@this)0.0,
             Limit = new global::app.module.llm.type.limit.@this(50, 10, 0),
             Cache = Ctx.Choice(global::app.module.cache.type.cache.skip)
         });
@@ -124,7 +121,6 @@ public class LlmIntegrationTests
 
         var result2 = await RunWithSnapshot(new query(Ctx) { Message = messages2.ToListData<LlmMessage>(Ctx),
             Conversation = new global::app.module.llm.type.conversation.@this(result1),
-            Temperature = (global::app.type.item.number.@this)0.0,
             Limit = new global::app.module.llm.type.limit.@this(50, 10, 0),
             Cache = Ctx.Choice(global::app.module.cache.type.cache.skip)
         });
@@ -184,7 +180,6 @@ public class LlmIntegrationTests
         Recording();
         var action = new query(Ctx) { Message = messages.ToListData<LlmMessage>(Ctx),
             Tool = tools.ToListData(Ctx),
-            Temperature = (global::app.type.item.number.@this)0.0,
             Limit = new global::app.module.llm.type.limit.@this(200, 10, 0),
             Cache = Ctx.Choice(global::app.module.cache.type.cache.skip)
         };

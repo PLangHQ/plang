@@ -216,7 +216,7 @@ public class QueryCacheTests
         // Verify metadata was restored from cache
         await Assert.That((await result2.Opened("Cached"))).IsEqualTo(true);
         await Assert.That((await result2.Opened("RawResponse"))?.ToString()).IsEqualTo("preserved");
-        await Assert.That((await result2.Opened("Model"))?.ToString()).IsEqualTo("gpt-5.4-nano");
+        await Assert.That((await result2.Opened("Model"))?.ToString()).IsEqualTo("gpt-6-luna");
         await Assert.That((await result2.Opened("PromptTokens"))).IsNotNull();
         await Assert.That((await result2.Opened("CompletionTokens"))).IsNotNull();
         // No additional HTTP call was made

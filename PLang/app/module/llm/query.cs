@@ -103,9 +103,9 @@ public partial class query : IContext
     /// messages of the conversation that response answered. Left out, a fresh conversation.</summary>
     public partial data.@this<global::app.module.llm.type.conversation.@this> Conversation { get; init; }
 
-    /// <summary>Sampling temperature. 0.0 = deterministic.</summary>
-    [Default(0.0)]
-    public partial data.@this<global::app.type.item.number.@this> Temperature { get; init; }
+    /// <summary>Sampling temperature, 0.0 the most deterministic. Left out, the model's own default (some models take no
+    /// other).</summary>
+    public partial data.@this<global::app.type.item.number.@this>? Temperature { get; init; }
 
     /// <summary>Top-p (nucleus sampling). 0.0 = greedy, 1.0 = full distribution.</summary>
     public partial data.@this<global::app.type.item.number.@this>? TopP { get; init; }

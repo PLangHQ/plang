@@ -34,7 +34,7 @@ Send a query to an LLM.
 | Format | string | no | — | Response format: json, md, python, yaml, etc. |
 | Model | string | no | gpt-4.1-mini | Model override |
 | ContinuePreviousConversation | bool | no | false | Prepend stored conversation history from previous queries |
-| Temperature | double | no | 0.0 | Sampling temperature (0.0 = deterministic) |
+| Temperature | double | no | — | Sampling temperature (0.0 = most deterministic); left out, the model's own default |
 | Limit | limit | no | `{token: 16000, tool: 10, retry: 0}` | How far the query may go: tokens in the answer, tool calls, retries of an answer that fails validation. A member left out keeps its default |
 | Cache | bool | no | true | Cache the response. Skipped when Tools is non-null |
 
@@ -224,7 +224,7 @@ The default OpenAI implementation reads the module's settings. A saved value win
 |---------|---------|-------------|
 | `%!llm.setting.endpoint%` | env `OPENAI_API_ENDPOINT`, else `https://api.openai.com/v1/chat/completions` | API endpoint |
 | `%!llm.setting.key%` | env `OPENAI_API_KEY` | API authentication. Never shown |
-| `%!llm.setting.model%` | `gpt-5.4-nano` | Model, when the step names none |
+| `%!llm.setting.model%` | `gpt-6-luna` | Model, when the step names none |
 
 To use a different OpenAI-compatible API (e.g., Azure OpenAI, local models):
 

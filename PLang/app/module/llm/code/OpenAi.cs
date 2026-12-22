@@ -27,9 +27,11 @@ public sealed class OpenAi : ILlm
     private const string CacheTable = "LlmCache";
 
     // USD per 1M tokens. Longest matching prefix wins; missing model → null cost.
-    // Prices as of 2026-05 — bump when OpenAI publishes a change.
+    // gpt-6-luna: OpenAI pricing page, 2026-12-21 (its prompt-cache writes have no column here). The gpt-5.4 rows: prices
+    // as of 2026-05. Bump when OpenAI publishes a change.
     private static readonly (string prefix, decimal input, decimal cached, decimal output)[] Pricing = new[]
     {
+        ("gpt-6-luna",   0.10m, 0.01m,   0.50m),
         ("gpt-5.4-nano", 0.20m, 0.02m,   1.25m),
         ("gpt-5.4-mini", 0.75m, 0.075m,  4.50m),
         ("gpt-5.4",      2.50m, 0.25m,  15.00m),
@@ -137,12 +139,14 @@ public sealed class OpenAi : ILlm
         // in any order holds. Gating cacheKey also skips the write below (guarded by cacheKey != null), so skip is a full
         // bypass: no read, no stale entry left behind.
         List<Tool>? goalTools = await ToolsOf(action);
+        // the step's temperature; none given, the request sends none and the model uses its own
+        var temperature = action.Temperature == null ? null : await action.Temperature.Value();
         string? cacheKey = null;
         var skipped = context.App.Mode.Value == global::app.Mode.Build
             && (await context.Setting.Get<global::app.module.build.setting.@this>()).Cache.Value == global::app.module.cache.type.cache.skip;
         if (!skipped && (await action.Cache.Value())?.Value == global::app.module.cache.type.cache.use && goalTools == null)
         {
-            cacheKey = ComputeCacheKey(messages, model, (await action.Temperature.Value())!.ToDouble(), schema, await FormatOf(action));
+            cacheKey = ComputeCacheKey(messages, model, temperature?.ToDouble(), schema, await FormatOf(action));
             var cached = await app.store.Get<global::app.type.item.@this>(CacheTable, cacheKey);
             // A missing key returns the null citizen (Ok(null) → Peek is null.this),
             // which is a real instance — test .IsNull, not a C# != null reference check.
@@ -185,13 +189,17 @@ public sealed class OpenAi : ILlm
             {
                 ["model"] = model,
                 ["messages"] = await ToApiMessages(messages, app, context),
-                ["temperature"] = (await action.Temperature.Value())!.ToDouble(),
+                ["temperature"] = temperature?.ToDouble(),
                 ["max_completion_tokens"] = limit.Token.ToInt64()
             };
             if ((action.TopP == null ? null : await action.TopP.Value()) != null)
                 body["top_p"] = (await action.TopP.Value())!.ToDouble();
+            // Chat Completions takes tool calls only with reasoning_effort none, from GPT-5.4 on (OpenAI's migration guide)
             if (apiTools != null)
+            {
                 body["tools"] = apiTools;
+                body["reasoning_effort"] = "none";
+            }
             if ((action.OnStream == null ? null : await action.OnStream.Value()) != null)
                 body["stream"] = true;
 
@@ -450,7 +458,7 @@ public sealed class OpenAi : ILlm
             SetProp(result, "RawResponse", rawResponse);
             SetProp(result, "Model", model);
             SetProp(result, "Messages", conversed);
-            SetProp(result, "Temperature", (await action.Temperature.Value()));
+            SetProp(result, "Temperature", temperature);
             SetProp(result, "Limit", limit);
             SetProp(result, "Cached", false);
             SetProp(result, "PromptTokens", totalPromptTokens);
@@ -773,7 +781,7 @@ public sealed class OpenAi : ILlm
     // --- Caching ---
 
     private static string ComputeCacheKey(List<LlmMessage> messages, string model,
-        double temperature, string? schema, string? format)
+        double? temperature, string? schema, string? format)
     {
         var sb = new StringBuilder();
         foreach (var msg in messages)
