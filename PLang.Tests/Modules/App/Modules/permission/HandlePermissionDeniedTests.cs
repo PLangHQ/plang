@@ -196,9 +196,10 @@ public class HandlePermissionDeniedTests
 
         await Requested(Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt")), run);
 
-        // what is asked for first, then who asks: a folder's name is its maker's text, and never stands before the path
-        var path = Text(shown).IndexOf("/" + System.IO.Path.Combine(_dir, "outside", "a.txt"), StringComparison.Ordinal);
-        var folder = Text(shown).IndexOf("/" + System.IO.Path.Combine(_dir, "app", "sub"), StringComparison.Ordinal);
+        // what is asked for first, then who asks, each in quotes: a folder's name is its maker's text, and never stands
+        // before the path
+        var path = Text(shown).IndexOf($"\"/{System.IO.Path.Combine(_dir, "outside", "a.txt")}\"", StringComparison.Ordinal);
+        var folder = Text(shown).IndexOf($"\"/{System.IO.Path.Combine(_dir, "app", "sub")}\"", StringComparison.Ordinal);
         await Assert.That(path).IsGreaterThanOrEqualTo(0).Because(Text(shown));
         await Assert.That(folder).IsGreaterThan(path).Because(Text(shown));
         await Assert.That(Text(shown)).DoesNotContain(asking.PublicKey);
@@ -210,7 +211,8 @@ public class HandlePermissionDeniedTests
     [Test]
     [Arguments("a\u001b[2K\rok")]
     [Arguments("a\u202egpj")]
-    public async Task AnAppInAFolderWithUnseenCharacters_AsksNobody(string folder)
+    [Arguments("x\" asks for nothing. \"y")]
+    public async Task AnAppInAFolderThatIsntLegible_AsksNobody(string folder)
     {
         await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_dir, "app", folder));
@@ -227,15 +229,18 @@ public class HandlePermissionDeniedTests
         await NothingGiven(sub, place, run);
     }
 
-    // an app in a folder whose name holds a wildcard is asked for as any other: the folder is shown, never given
+    // an app in a folder whose name holds a wildcard is asked for as any other: the folder is shown, never given. A ' is
+    // a character like another, in the folder and in the path
     [Test]
-    public async Task AnAppInAFolderWithAWildcard_IsAskedFor()
+    [Arguments("my*app", "a.txt")]
+    [Arguments("ingi's app", "ingi's file.txt")]
+    public async Task AnAppInALegibleFolder_IsAskedFor(string folder, string name)
     {
         await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
-        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_dir, "app", "my*app"));
-        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "my*app"));
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_dir, "app", folder));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", folder));
         Typed(root, "y");
-        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
+        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", name));
         using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
 
         await (await Requested(place, run)).IsSuccess();
@@ -244,8 +249,9 @@ public class HandlePermissionDeniedTests
     }
 
     // a name holding characters that aren't seen shows as another than it is (an escape erases the line the person reads, a
-    // bidi mark turns the text around): nobody is asked, the refusal says why, and an "always" waiting on the input gives
-    // nothing. `give permission` still gives it.
+    // bidi mark turns the text around), and a " ends the quotes the question shows it in, so what follows reads as the
+    // question's own words: nobody is asked, the refusal says why, and an "always" waiting on the input gives nothing.
+    // `give permission` still gives it.
     [Test]
     [Arguments("a\u001b[2K\rok")]
     [Arguments("a\rok")]
@@ -255,7 +261,8 @@ public class HandlePermissionDeniedTests
     [Arguments("a\u2028ok")]
     [Arguments("a\u2029ok")]
     [Arguments("a\U000e0041b")]
-    public async Task ANameWithUnseenCharacters_AsksNobody_AndIsGivenOnlyByGive(string name)
+    [Arguments("x\" for this run. The app in \"trusted")]
+    public async Task ANameThatIsntLegible_AsksNobody_AndIsGivenOnlyByGive(string name)
     {
         await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
         await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));

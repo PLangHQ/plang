@@ -109,10 +109,13 @@ public sealed class Default : IPermission
         global::app.actor.context.@this context)
         => await path.Use(async place =>
         {
-            var identity = await context.App.actor.list.System.Identity(context);
-            if (!identity.Success) return identity;
+            var mine = await context.App.actor.list.System.Identity(context);
+            if (!mine.Success) return mine;
             var holder = context.App.App(place);
             var system = holder.actor.list.System;
+            // the public key alone, as another app reads it off a signature: the private key stays in the asking app
+            var identity = new global::app.module.identity.Identity(holder.type.list[typeof(global::app.module.identity.Identity)])
+                { PublicKey = ((global::app.module.identity.Identity)(await mine.Value())!).PublicKey };
             var goal = await holder.goal.list.Find(Handler);
             if (!goal.Success) return goal;
             using var asking = system.Context.Child(system, context.CancellationToken);
@@ -120,7 +123,7 @@ public sealed class Default : IPermission
             {
                 Name = goal,
                 Parameter = new global::app.type.item.list.@this(
-                    new List<global::app.data.@this> { identity.Copy("identity"), path.Copy("path"), verb.Copy("verb"),
+                    new List<global::app.data.@this> { asking.Ok(identity).Copy("identity"), path.Copy("path"), verb.Copy("verb"),
                         // where the asking app is, which it can't choose as it does its name: the whole place, never
                         // the / it is to itself
                         asking.Ok<global::app.type.item.path.@this>(context.App.filesystem.root.Full).Copy("folder") },

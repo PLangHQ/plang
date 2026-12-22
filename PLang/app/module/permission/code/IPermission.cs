@@ -18,8 +18,8 @@ public interface IPermission : global::app.module.code.ICode
         global::app.actor.context.@this context);
 
     /// <summary>Asks the app <paramref name="path"/> is in for permission to <paramref name="verb"/> it: that app's
-    /// <c>/system/permission/HandlePermissionDenied</c> runs as its System, handed the asker's identity, the path whole
-    /// and the verb, and what it gives is kept in <paramref name="context"/>, the asker's. A handler that isn't there,
+    /// <c>/system/permission/HandlePermissionDenied</c> runs as its System, handed the asker's identity (its public key
+    /// alone), the path whole, the verb and the folder the asker is in, and what it gives is kept in <paramref name="context"/>, the asker's. A handler that isn't there,
     /// or that refuses, is the answer as it is.</summary>
     Task<global::app.data.@this> Request(global::app.data.@this<global::app.type.item.path.@this> path,
         global::app.data.@this<global::app.type.item.choice.@this<global::app.type.item.path.verb>> verb,

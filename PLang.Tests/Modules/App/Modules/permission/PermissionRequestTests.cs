@@ -89,6 +89,45 @@ public class PermissionRequestTests
             .IsNotEqualTo(global::app.data.Comparison.Equal);
     }
 
+    // The holder's handler is handed the asker's public key alone: no private key it could keep, nor the name the asker
+    // chose. What it gives is still for that key.
+    [Test]
+    public async Task ARequest_HandsTheHolderTheAskersPublicKeyAlone()
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        // a handler that answers with the identity it was handed beside what it gives
+        var context = root.actor.list.System.Context;
+        root.goal.list.Add(Make.Goal(context, "HandlePermissionDenied", "/system/permission/HandlePermissionDenied.goal",
+            Make.Step("give %identity% permission to %path% for this run, write to %given%",
+                Make.Action(context, "permission", "give", ("Identity", "%identity%"), ("Path", "%path%"), ("Run", true)),
+                Make.Action(context, "variable", "set", Make.Param(context, "Name", "%given%", "variable"), ("Value", "%!data%"))),
+            Make.Step("set %given!handed% = %identity%",
+                Make.Action(context, "variable", "set", Make.Param(context, "Name", "%given!handed%", "variable"), ("Value", "%identity%"))),
+            Make.Step("sign %given%, return it", Make.Action(context, "signing", "sign", ("Data", "%given%")),
+                Make.Action(context, "goal", "return", ("Data", "%!data%")))));
+        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+        await sub.Identity();
+        await (await Make.Action(run, "identity", "rename", ("Name", "default"), ("NewName", "chosen")).Start(run)).IsSuccess();
+        var asker = await IdentityOf(sub);
+        await Assert.That(asker.Secret).IsNotNull();
+
+        await (await Requested(place, run)).IsSuccess();
+
+        var held = run.Given.Items.Single();
+        var permission = await new global::app.data.@this("permission", held.Properties["permission"], parent: held)
+            .Value<global::app.module.permission.type.permission.@this>();
+        await Assert.That(permission!.Identity.PublicKey).IsEqualTo(asker.PublicKey);
+        var handed = (await new global::app.data.@this("handed", held.Properties["handed"], parent: held).Value<Identity>())!;
+        await Assert.That(handed.PublicKey).IsEqualTo(asker.PublicKey);
+        // kept in the holder's store, whose view writes a private key, its row holds none
+        await (await root.store.Set("kept", "asker", new Data("asker", handed, context: context))).IsSuccess();
+        await Assert.That((await (await root.store.Get<Identity>("kept", "asker")).Value())!.Secret).IsNull();
+        await Assert.That(handed.Secret).IsNull();
+        await Assert.That(handed.Name).IsNotEqualTo("chosen");
+    }
+
     // A consent said no to names no place: it asks for nothing, so no holder's handler is asked, and the refusal answers
     // itself.
     [Test]

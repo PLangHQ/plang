@@ -177,8 +177,9 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     internal virtual Glob? Glob => _glob ??= Absolute.IndexOfAny(['*', '?']) < 0 ? null : new Glob(Absolute, Comparison);
     private Glob? _glob;
 
-    /// <summary>Whether a person reads this path's text as it is: it holds no character that changes how the text around it
-    /// shows (a control or format character, a line's or paragraph's end, half a surrogate pair).</summary>
+    /// <summary>Whether a person reads this path's text as it is, in quotes: it holds no character that changes how the text
+    /// around it shows (a control or format character, a line's or paragraph's end, half a surrogate pair), and no
+    /// <c>"</c>, which ends the quotes, so what follows it reads as the question's own words.</summary>
     internal bool IsLegible
     {
         get
@@ -186,7 +187,7 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
             var text = ToString();
             for (int at = 0; at < text.Length;)
             {
-                if (!System.Text.Rune.TryGetRuneAt(text, at, out var character)
+                if (!System.Text.Rune.TryGetRuneAt(text, at, out var character) || character.Value == '"'
                     || System.Text.Rune.GetUnicodeCategory(character) is System.Globalization.UnicodeCategory.Control
                         or System.Globalization.UnicodeCategory.Format or System.Globalization.UnicodeCategory.LineSeparator
                         or System.Globalization.UnicodeCategory.ParagraphSeparator)
@@ -202,7 +203,7 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     /// legible shows as another than it is.</summary>
     internal string? Unasked
         => Glob is not null ? "a path with a wildcard is never asked for"
-            : !IsLegible ? "a path holding a character that changes how the text around it shows is never asked for"
+            : !IsLegible ? "a path holding a \" or a character that changes how the text around it shows is never asked for"
             : null;
 
     /// <summary>Whether this path covers <paramref name="other"/>: its glob matches it when it holds a wildcard, else it is
