@@ -179,7 +179,7 @@ The last one works whether `%source%` holds a local path or a URL — the progra
 | list | directory entries | server-defined, usually unsupported |
 | copy / move | filesystem copy / rename | read the source, then write the destination |
 
-**A URL needs permission like any place outside the app.** `read https://api.example.com/users.json` is refused with `PermissionDenied` until the app has a permission for it; plang then asks the app that holds the place (the root, for a URL), which asks you. For an HTTP URL the path is canonicalized first — scheme and host lowercased, the default port (80 for http, 443 for https) dropped, query parameters sorted by key — so `HTTPS://API.example.com/u.json?b=2&a=1` and `https://api.example.com/u.json?a=1&b=2` count as the same resource.
+**A URL needs permission like any place outside the app.** The first time the app reads `https://api.example.com/users.json`, plang asks you: `y` allows it for this run, `a` always, `n` refuses the step (`PermissionDenied`), or say for how long. For an HTTP URL the path is canonicalized first — scheme and host lowercased, the default port (80 for http, 443 for https) dropped, query parameters sorted by key — so `HTTPS://API.example.com/u.json?b=2&a=1` and `https://api.example.com/u.json?a=1&b=2` count as the same resource.
 
 **Errors come back as data.** A non-2xx response is not an exception — it arrives the way a permission denial or a disk-full error does, and you handle it with `on error`. The status maps to an error key: 404 is `NotFound`, 405 is `MethodNotAllowed`, and a network failure is `NetworkError`. See the [http](http.md) module for the full mapping.
 
