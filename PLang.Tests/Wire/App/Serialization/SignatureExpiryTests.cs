@@ -18,28 +18,31 @@ public class SignatureExpiryTests
         return back.Signature!;
     }
 
+    // why a value signed ago earlier is refused when it is read off the wire; null when it arrives
+    private static async Task<string?> Refusal(global::app.@this app, TimeSpan ago)
+    {
+        var ctx = app.actor.list.User.Context;
+        var plang = ctx.Format("application/plang");
+        var signed = await (await app.Identity()).Sign(new global::app.data.@this("x", "sent", context: ctx), null, null, null, ctx);
+        await signed.IsSuccess();
+        using var wire = new System.IO.MemoryStream();
+        await (await plang.Encode(wire, signed.Earlier(ago), ctx, global::app.View.Out)).IsSuccess();
+        return (await plang.Decode(wire.ToArray(), ctx, global::app.View.Out)).Error?.Key;
+    }
+
     // A live read whose signer named no expiry has none of its own; the setting's window after Created ends it.
     [Test] public async Task LiveRead_EndsTheSettingsWindowAfterCreated()
     {
         await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang-sigexp-" + Guid.NewGuid().ToString("N")[..8])).Testing();
         var ctx = app.actor.list.User.Context;
-        var datetime = app.type.list[typeof(global::app.type.item.datetime.@this)];
-        async Task<bool> ExpiredAt(global::app.type.item.signature.@this layer, TimeSpan after)
-        {
-            await ctx.Variable.Set("NowUtc", new global::app.type.item.datetime.@this(layer.Created.Value + after, datetime));
-            return (await layer.Expired(ctx)).Value;
-        }
 
-        var layer = await ReadBack(app, "first");
-        await Assert.That(layer.Expires).IsNull();
-        await Assert.That(await ExpiredAt(layer, TimeSpan.FromMinutes(4))).IsFalse();
-        await Assert.That(await ExpiredAt(layer, TimeSpan.FromMinutes(6))).IsTrue();
+        await Assert.That((await ReadBack(app, "first")).Expires).IsNull();
+        await Assert.That(await Refusal(app, TimeSpan.FromMinutes(4))).IsNull();
+        await Assert.That(await Refusal(app, TimeSpan.FromMinutes(6))).IsEqualTo("Expired");
 
         ctx.Setting.Set("app.module.signing.setting.expiry", ctx.Ok(ctx.Duration(TimeSpan.FromMinutes(1))));
-        await ctx.Variable.Set("NowUtc", new global::app.type.item.datetime.@this(DateTimeOffset.UtcNow, datetime));
-        var shorter = await ReadBack(app, "second");
-        await Assert.That(await ExpiredAt(shorter, TimeSpan.FromSeconds(50))).IsFalse();
-        await Assert.That(await ExpiredAt(shorter, TimeSpan.FromMinutes(2))).IsTrue();
+        await Assert.That(await Refusal(app, TimeSpan.FromSeconds(20))).IsNull();
+        await Assert.That(await Refusal(app, TimeSpan.FromMinutes(2))).IsEqualTo("Expired");
     }
 }

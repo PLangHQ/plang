@@ -62,15 +62,14 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             ? new datetime(Created.Value + (System.TimeSpan)window, Created.Type) : null);
 
     /// <summary>Whether the signature is past its end — the expiry its signer signed, else, for one that arrived from
-    /// another actor, its window — by the clock <paramref name="context"/> reads: <c>%x!signature.expired%</c>, read as
-    /// its asker's.</summary>
+    /// another actor, its window — by the machine's clock, never by <c>%NowUtc%</c>, which a program can set:
+    /// <c>%x!signature.expired%</c>.</summary>
     [global::app.LlmBuilder]
     public async System.Threading.Tasks.ValueTask<global::app.type.item.@bool.@this> Expired(global::app.actor.context.@this context)
     {
         var type = context.App.type.list[typeof(global::app.type.item.@bool.@this)];
         if (await End(context) is not { } end) return new(false, type);
-        var now = await (await context.Variable.Get("NowUtc")).Clr<System.DateTimeOffset>(System.DateTimeOffset.UtcNow);
-        return new(now > end.Value, type);
+        return new(System.DateTimeOffset.UtcNow > end.Value, type);
     }
 
     /// <summary>Why this signature, as it arrived, does not hold for <paramref name="bearer"/>, the Data its read made —
@@ -113,8 +112,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         // a read whose step ignores the nonce presents none: everything above still held
         if ((await context.Setting.Get<global::app.module.signing.setting.@this>()).Nonce.Value == global::app.module.signing.type.nonce.ignore)
             return null;
-        var now = await (await context.Variable.Get("NowUtc")).Clr<System.DateTimeOffset>(System.DateTimeOffset.UtcNow);
-        var remembered = (long)System.Math.Max(1, (end.Value - now).TotalMilliseconds);
+        var remembered = (long)System.Math.Max(1, (end.Value - System.DateTimeOffset.UtcNow).TotalMilliseconds);
         return await context.App.Cache.TryAddAsync($"nonce:{Nonce}", context.Ok(true), new global::app.goal.step.CacheSettings { DurationMs = remembered })
             ? null : Refused(bearer, "Nonce has already been used", "NonceReplay");
     }

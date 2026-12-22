@@ -5,23 +5,20 @@ namespace PLang.Tests.App.Modules.signing;
 /// <summary>
 /// A replay is a wire arriving twice: an arrival's nonce is presented once — by the first verify of the layer that
 /// arrival's read birthed — and every copy of that Data shares it. So a value that arrived verifies and names its signer
-/// as often as it is asked; the same wire decoded again is NonceReplay. On a fixed clock (NowUtc), so nothing here
-/// depends on how fast it runs.
+/// as often as it is asked; the same wire decoded again is NonceReplay.
 /// </summary>
 public class ArrivedSignatureTests
 {
     private string _tempDir = null!;
     private PLangEngine _app = null!;
-    private static readonly DateTimeOffset Now = new(2026, 10, 23, 12, 0, 0, TimeSpan.Zero);
 
     [Before(Test)]
-    public async Task Setup()
+    public void Setup()
     {
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_test_arrived_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
         _app = global::PLang.Tests.Parent.App(_tempDir);
         _app.TestIdentity();
-        await Clock(Now);
     }
 
     [After(Test)]
@@ -41,9 +38,6 @@ public class ArrivedSignatureTests
         if (read.Success) await read.Value();
         return read;
     }
-
-    private async Task Clock(DateTimeOffset at)
-        => await Ctx.Variable.Set("NowUtc", new global::app.type.item.datetime.@this(at, _app.type.list[typeof(global::app.type.item.datetime.@this)]));
 
     private async Task<Data> Program(string module, string action, params (string, object?)[] properties)
         => await global::PLang.Tests.Shared.Make.Action(Ctx, module, action, properties).Start(Ctx);
@@ -192,11 +186,45 @@ public class ArrivedSignatureTests
         var wire = await Sent();
         await Arrived(wire);
 
-        await Clock(Now.AddMinutes(4));
         await Assert.That((await Opened(wire)).Error?.Key).IsEqualTo("NonceReplay");
 
-        await Clock(Now.AddMinutes(6));
+        // a window the wire is past already
+        Ctx.Setting.Set("app.module.signing.setting.expiry", Ctx.Ok(Ctx.Duration(TimeSpan.FromMilliseconds(1))));
         await Assert.That((await Opened(wire)).Error?.Key).IsEqualTo("Expired");
+    }
+
+    // how long a nonce is remembered is the machine's time, never a variable's: a program that sets %NowUtc% to the last
+    // moment of the window has it forgotten no sooner, and moving it after, either way, opens the wire no second time
+    [Test]
+    public async Task AWireSeenOnce_IsAReplay_WhateverNowUtcIsSetTo()
+    {
+        var wire = await Sent();
+        var created = (await Ctx.Variable.Get("signed")).Signature!.Created.Value;
+        await Ctx.SetNowUtc(created.AddMinutes(5).AddMilliseconds(-1));
+        await (await Opened(wire)).IsSuccess();
+        await Task.Delay(50);
+
+        foreach (var at in new[] { created, created.AddYears(-20), created.AddYears(20) })
+        {
+            await Ctx.SetNowUtc(at);
+            await Assert.That((await Opened(wire)).Error?.Key).IsEqualTo("NonceReplay").Because($"%NowUtc% is {at:O}");
+        }
+    }
+
+    // a signature's nonce is the machine's, never a variable's: a program that names a variable %GUID% signs each with
+    // another
+    [Test]
+    public async Task TwoSignatures_AfterGuidIsSet_HoldTwoNonces()
+    {
+        await (await Step("variable.set(Name=%GUID%, Value=\"11111111-1111-1111-1111-111111111111\", Type=\"guid\")")).IsSuccess();
+        await Ctx.Variable.Set("order", new Dictionary<string, object?> { ["total"] = 5L });
+
+        var first = await Program("signing", "sign", ("Data", "%order%"));
+        var second = await Program("signing", "sign", ("Data", "%order%"));
+
+        await first.IsSuccess();
+        await second.IsSuccess();
+        await Assert.That(second.Signature!.Nonce.ToString()).IsNotEqualTo(first.Signature!.Nonce.ToString());
     }
 
     // a signature layer planted inside a signed value, claiming another signer: refused with the outer, or the inner
@@ -272,11 +300,11 @@ public class ArrivedSignatureTests
     public async Task AValueSignedHere_PastItsExpiry_OpensAndSaysItHasExpired()
     {
         await Ctx.Variable.Set("order", new Dictionary<string, object?> { ["total"] = 5L });
-        var signed = await Program("signing", "sign", ("Data", "%order%"), ("Expires", Ctx.Duration(TimeSpan.FromSeconds(1))));
+        var signed = await Program("signing", "sign", ("Data", "%order%"), ("Expires", Ctx.Duration(TimeSpan.FromSeconds(3))));
         await signed.IsSuccess();
         await Assert.That((await signed.Signature!.Expired(Ctx)).Value).IsFalse();
 
-        await Clock(Now.AddSeconds(2));
+        while (DateTimeOffset.UtcNow <= signed.Signature!.Expires!.Value) await Task.Delay(100);
         await signed.Value();
 
         await signed.IsSuccess();

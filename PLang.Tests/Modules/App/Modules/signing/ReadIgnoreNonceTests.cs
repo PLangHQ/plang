@@ -6,22 +6,19 @@ namespace PLang.Tests.App.Modules.signing;
 /// `read file 'x.plang', ignore nonce`: the read's Signature names the signing options for that read alone. They are laid
 /// on the read's own frame while it runs — the time, hash and signer are still checked, the app's other signing options
 /// still read — and are gone when it answers: a later step, and a goal an event starts inside the read, count the nonce.
-/// On a fixed clock (NowUtc).
 /// </summary>
 public class ReadIgnoreNonceTests
 {
     private string _tempDir = null!;
     private PLangEngine _app = null!;
-    private static readonly DateTimeOffset Now = new(2026, 10, 23, 12, 0, 0, TimeSpan.Zero);
 
     [Before(Test)]
-    public async Task Setup()
+    public void Setup()
     {
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_test_ignorenonce_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
         _app = global::PLang.Tests.Parent.App(_tempDir);
         _app.TestIdentity();
-        await Clock(Now);
     }
 
     [After(Test)]
@@ -34,17 +31,14 @@ public class ReadIgnoreNonceTests
     private global::app.actor.context.@this Ctx => _app.actor.list.System.Context;
     private global::app.type.kind.@this Plang => _app.type.list.Mime("application/plang");
 
-    private async Task Clock(DateTimeOffset at)
-        => await Ctx.Variable.Set("NowUtc", new global::app.type.item.datetime.@this(at, _app.type.list[typeof(global::app.type.item.datetime.@this)]));
-
-    // a signed order, as plang writes it to be sent, written to name
-    private async Task Signed(string name)
+    // a signed order, as plang writes it to be sent, written to name: signed now, or ago earlier
+    private async Task Signed(string name, TimeSpan ago = default)
     {
         await Ctx.Variable.Set("order", new Dictionary<string, object?> { ["total"] = 5L });
         var signed = await Make.Action(Ctx, "signing", "sign", ("Data", "%order%")).Start(Ctx);
         await signed.IsSuccess();
         using var wire = new System.IO.MemoryStream();
-        await (await Plang.Encode(wire, signed, Ctx, global::app.View.Out)).IsSuccess();
+        await (await Plang.Encode(wire, signed.Earlier(ago), Ctx, global::app.View.Out)).IsSuccess();
         await System.IO.File.WriteAllBytesAsync(System.IO.Path.Combine(_tempDir, name), wire.ToArray());
     }
 
@@ -106,8 +100,7 @@ public class ReadIgnoreNonceTests
     [Test]
     public async Task IgnoreNonce_AnExpiredSignature_Fails()
     {
-        await Signed("order.plang");
-        await Clock(Now.AddMinutes(6));
+        await Signed("order.plang", ago: TimeSpan.FromMinutes(6));
 
         var read = await Read("order.plang", ignore: true);
 
@@ -149,8 +142,7 @@ public class ReadIgnoreNonceTests
     {
         Ctx.Setting.Set(Ctx.Setting.Address(typeof(global::app.module.signing.setting.@this), "expiry"),
             (global::app.type.item.duration.@this)TimeSpan.FromMinutes(1));
-        await Signed("order.plang");
-        await Clock(Now.AddMinutes(2));
+        await Signed("order.plang", ago: TimeSpan.FromMinutes(2));
 
         var read = await Read("order.plang", ignore: true);
 
