@@ -557,6 +557,23 @@ public class VerifyActionTests
         await Assert.That(Layer(await SignHelper("test")).Expires).IsNull();
     }
 
+    // when a value was signed, and so when it ends, is the machine's time, whatever the program sets %NowUtc% to
+    [Test]
+    [Arguments(2000)]
+    [Arguments(2100)]
+    public async Task ASignaturesTimes_AreTheMachines_WhateverNowUtcIsSetTo(int year)
+    {
+        await Ctx.SetNowUtc(new DateTimeOffset(year, 1, 1, 0, 0, 0, TimeSpan.Zero));
+
+        var before = DateTimeOffset.UtcNow;
+        var signed = await SignHelper("test", expires: TimeSpan.FromHours(1));
+        var after = DateTimeOffset.UtcNow;
+
+        await signed.IsSuccess();
+        await Assert.That(Layer(signed).Created.Value).IsBetween(before, after);
+        await Assert.That(Layer(signed).Expires!.Value).IsEqualTo(Layer(signed).Created.Value + TimeSpan.FromHours(1));
+    }
+
     // %x!signature.expired% asks the signature against the machine's clock, whatever the program sets %NowUtc% to.
     [Test]
     public async Task Expired_IsReadAsAMember()

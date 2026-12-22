@@ -70,6 +70,21 @@ public class IdentityHandlerTests
         await Succeeded((await create.Start()));
     }
 
+    // when an identity was created is the machine's time, whatever the program sets %NowUtc% to
+    [Test]
+    public async Task Create_CreatedIsTheMachinesTime_WhateverNowUtcIsSetTo()
+    {
+        await Main();
+        await Ctx.SetNowUtc(new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero));
+
+        var before = DateTimeOffset.UtcNow;
+        var created = await Make.Action(Ctx, "identity", "create", ("Name", "work")).Start(Ctx);
+        var after = DateTimeOffset.UtcNow;
+
+        await Succeeded(created);
+        await Assert.That(((Identity)(await created.Value())!).Created!.Value).IsBetween(before, after);
+    }
+
     // whether the identity named is among the archived ones
     private async Task<bool> IsArchived(string name)
         => (await Identities()).Archived.Items(Ctx).Any(row => row.Peek() is Identity identity && identity.Name == name);
