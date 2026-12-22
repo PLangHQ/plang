@@ -1,12 +1,14 @@
 / Answers an app that was refused a place this app holds: it asks the user, and gives what they allow for the place as
 / the asker's gate refused it, signed with this app's key. y allows it for this run, a always, n refuses, and an answer
-/ in words says for how long, or refuses when it is no length of time.
+/ in words says for how long, given once the user has said y to the length, or refuses.
 HandlePermissionDenied
 - ask user "An app (%identity%) asks to %verb% %path%. Allow it? y: for this run, a: always, n: no, or say for how long", write to %answer%
 - if %answer% is 'n', throw error key 'PermissionDenied', status 403, "%verb% %path% was refused"
 - if %answer% is 'y', give %identity% permission to %verb% %path% for this run only, return it
 - if %answer% is 'a', give %identity% permission to %verb% %path%, return it
-- ask llm "How long is '%answer%'? Answer like 10m, 2h or 7d, or 'no' if it isn't a length of time.", write to %time%
+- ask llm "How long is '%answer%'? Answer like 10m, 2h or 7d, or 'no' if it refuses or isn't a length of time.", write to %time%
 - if %time% is 'no', throw error key 'PermissionDenied', status 403, "%verb% %path% was refused"
+- ask user "Allow it for %time%? y or n", write to %sure%
+- if %sure% is not 'y', throw error key 'PermissionDenied', status 403, "%verb% %path% was refused"
 - give %identity% permission to %verb% %path%, expires in %time%, write to %given%
 - return %given%
