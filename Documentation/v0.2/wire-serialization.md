@@ -226,8 +226,6 @@ case "value":
     break;
 ```
 
-**Nested Data still rehydrates via `LiftDataIfShaped`.** A nested Data carried in a value slot has **no type slot** (Data's own PLang name is `object`, and `json.Writer` only emits a type slot when `!Type.IsNull`). The eager-untyped path recognises the canonical `{name, value, [signature]}` envelope and reconstructs via the Wire reader recursively. This is the Wire serializer's job as a leaf, not a courier reaching into `.Value`. Without it, a nested Data degrades into a dict and its inner `Signature` becomes observable as a sub-dictionary that never reaches `signing.verify`. A fully type-driven endgame (add a `data` PLang type, stamp nested Data on write, reconstruct purely via `Readers.Of("data", …)`) is captured in `Documentation/Runtime2/todos.md`.
-
 ### Signing recanonicalizes — lazy does not change it
 
 Signing re-serializes deterministically through `Signature.ToSigningBytes` (`SigningOptions`, `Signature` excluded, ordered) — it never compares raw arrival bytes. So **verify on a signed Data materializes its value** — a legitimate touch, unchanged from pre-lazy. Do **not** rewire signing to read `_raw`; the round-trip is invariant on canonical sender output, not on byte-for-byte arrival form.

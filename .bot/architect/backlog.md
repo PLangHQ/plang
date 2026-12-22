@@ -247,6 +247,9 @@ Equality asked from outside, as strings, where the value has its own `Equals` (e
 
 - `Documentation/v0.2/builder-runtime.md:164` names `IClass.SetAction`, which doesn't exist in PLang/ (plang-docs, at call-cost's merge).
 
+- **Comments that point at the deleted todo files** (docs bot, 2026-12-22): `module/crypto/encrypt.cs:6`, `type/item/number/this.Arithmetic.cs:53`, `PLang.Tests/Wire/App/Serialization/IWriterFormatTests.cs:28` and `PathSerializerMigrationTests.cs:81`. Point them here or drop the pointer. The coder's, with the next branch that touches them.
+- **CLAUDE.md and `data-internals.md` name `data.@this<object>.Ok(value)`, which doesn't exist** (docs bot, 2026-12-22, by grep): no static `Ok` is left under `PLang/app/data/`; an owned result is made through the context (`context.Ok<T>(value)`). The docs bot's.
+
 ### Lists' own doors
 
 - **`goal.list` inherits the base list's internal `RemoveAt`, which doesn't let `_found` go** (plang-coder, call-cost 22). There's no production caller (only `Add` removes, under the gate, and lets it go). If a remover comes, it goes through the goal list's own door, which lets the kept candidates go.

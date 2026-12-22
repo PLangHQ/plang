@@ -147,10 +147,10 @@ No per-scheme code in the Permission system itself.
 
 **Doesn't:** address v2 #1 (handler-layer authorize copy-paste). That is the Phase 1 above, on a new branch.
 
-**Communicating to codeanalyzer:** the coder v3 summary on `filesystem-permission` calls out this deferral and points here. v2 #1's status flips from "regression" to "tracked on new branch" — same closure path as todos.md items.
+**Communicating to codeanalyzer:** the coder v3 summary on `filesystem-permission` calls out this deferral and points here. v2 #1's status flips from "regression" to "tracked on new branch" — same closure path as the list's items (`.bot/architect/backlog.md`).
 
 ## Communication
 
 - This doc is the architect handoff.
-- `Documentation/v0.2/todos.md` gets a one-line pointer back to this plan.
+- The list (`.bot/architect/backlog.md`) holds the one-line pointer back to this plan.
 - The coder summary on `filesystem-permission` (v3 update) cites this plan as the deferral path for codeanalyzer v2 #1.
