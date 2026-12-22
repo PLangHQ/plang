@@ -329,3 +329,9 @@ Open with Ingi (asked 2026-12-21, no answer yet):
 3. ~~169's route~~: B (178).
 4. ~~`[Binds]`~~: yes (179).
 5. ~~Making Always (and a real Yes) provable under `--test`~~: 3, one store per folder within a test (180).
+
+## 2026-12-22 — identity is done
+
+Every review passed: the tester (v18), security (v4), the auditor (v2) and the codeanalyzer (v103, whose one open point is pinned in 2ef208339). The last decision is 205. The full gate ran on a3a33c7c9: C# 6,167 tests with the one known red (`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, red only for root), plang 332 with 331 passed and 1 skipped. After it only one C# test was added.
+
+The docs bot merges `identity` into `runtime2` on Ingi's go ("when docs bot is done, he can merge"). What's left over is in `.bot/architect/backlog.md`: under "Now", and each item marked identity.

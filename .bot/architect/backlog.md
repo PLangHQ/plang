@@ -4,7 +4,8 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 
 ## Now
 
-- **event-action**, cut 2026-10-29 from runtime2 6cfe782d7 (Ingi: "lets do the event-action"). What an event runs is an action: the `binding` folders become `event/action/`, `app.event` reached by path, each binding chooses whether it reaches sub apps, the C# handler its own kind, one event class. Plan: `.bot/event-action/architect/plan/start.md`.
+- **Nothing is in progress.** event-action and identity are done (identity goes into runtime2 on 2026-12-22, by the docs bot, on Ingi's go). What starts next is Ingi's; asked 2026-12-22, the architect's suggestion is the builder's accuracy ("the most important thing is accuracy in building plan code").
+- **identity's plan tests move into the concept tree** (CLAUDE.md, "Running plang Tests"): the 11 tests under `test/plan/identity/` go to the same paths under `test/`, rebuilt by plang-builder, on the first branch after the merge; `start.md` and `start.goal` stay as the plan's record. Older plans still hold tests too: fast-apps 4, item-doors 9, json-lines 3, kind-is-type 18, snapshot 6, windows 1.
 
 ## Ingi's order (2026-10-25: "I agree on the order")
 
