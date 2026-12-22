@@ -2282,7 +2282,7 @@ class app.type.item.path.file.filesystem.overlay.this : app.type.item.path.file.
 
 class app.type.item.path.file.filesystem.this
   ctor(app.type.item.path.file.filesystem.this under)
-  ctor(app.type.item.path.file.this folder, app.type.item.path.file.this store)
+  ctor(app.type.item.path.file.this folder, app.type.item.path.file.this parent)
   os : app.type.item.path.file.this { get; } [LlmBuilder]
   root : app.type.item.path.file.this { get; } [LlmBuilder]
   virtual Add(app.type.item.path.file.this p, System.Byte[] content = …) : System.Void
