@@ -30,8 +30,7 @@ The one red is `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`. It
 
 ## Known, and being fixed
 
-- The root app's key store isn't protected as a store (decision 192, found by security): its folder isn't named `.data`, it can land in the folder the line starts in, and a `.data` that is a link isn't recognised.
-
+- The root app's key store isn't protected as a store (decision 192, found by security): its folder isn't named `.data`, it can land in the folder the line starts in, and an app folder whose `.data` is a link opens the stores it points to.
 - "access" where it is now "permission": the refusal's text and comment in `type/item/setting/this.cs:157,160` ("an access is given through `give access`"), and the comments at `actor/this.cs:71` and `actor/permission/this.cs:5`.
 - The overflow check, written twice in `duration/short` and `duration/iso`: once, on the abstract duration.
 
