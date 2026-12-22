@@ -40,7 +40,8 @@ public sealed class @this : duration.@this, global::app.type.item.ICreate<@this>
         Refuse(raw, "short", "30s", data);
         return null;
 
-        // each of its units and their number, in any order they're written (1h30m, 1m23.456s, 200ms), summed
+        // each of its units and their number, in any order they're written (1h30m, 1m23.456s, 200ms), summed; a length
+        // longer than a span holds, one unit's or the sum's, is no span
         static System.TimeSpan? Read(string text)
         {
             var form = System.Text.RegularExpressions.Regex.Match(text, @"^(-?)(?:(\d+(?:\.\d+)?)\s*(ms|d|h|m|s)\s*)+$",
@@ -49,18 +50,25 @@ public sealed class @this : duration.@this, global::app.type.item.ICreate<@this>
             if (!form.Success) return null;
             var span = System.TimeSpan.Zero;
             for (var i = 0; i < form.Groups[2].Captures.Count; i++)
-                span += Unit(double.Parse(form.Groups[2].Captures[i].Value, System.Globalization.CultureInfo.InvariantCulture),
-                    form.Groups[3].Captures[i].Value);
+            {
+                var ticks = double.Parse(form.Groups[2].Captures[i].Value, System.Globalization.CultureInfo.InvariantCulture)
+                    * Ticks(form.Groups[3].Captures[i].Value);
+                if (ticks >= System.TimeSpan.MaxValue.Ticks) return null;
+                var part = System.TimeSpan.FromTicks((long)ticks);
+                if (part > System.TimeSpan.MaxValue - span) return null;
+                span += part;
+            }
             return form.Groups[1].Value == "-" ? -span : span;
         }
 
-        static System.TimeSpan Unit(double amount, string unit) => unit.ToLowerInvariant() switch
+        // the ticks in one of a unit
+        static long Ticks(string unit) => unit.ToLowerInvariant() switch
         {
-            "ms" => System.TimeSpan.FromMilliseconds(amount),
-            "s" => System.TimeSpan.FromSeconds(amount),
-            "m" => System.TimeSpan.FromMinutes(amount),
-            "h" => System.TimeSpan.FromHours(amount),
-            _ => System.TimeSpan.FromDays(amount),
+            "ms" => System.TimeSpan.TicksPerMillisecond,
+            "s" => System.TimeSpan.TicksPerSecond,
+            "m" => System.TimeSpan.TicksPerMinute,
+            "h" => System.TimeSpan.TicksPerHour,
+            _ => System.TimeSpan.TicksPerDay,
         };
     }
 }

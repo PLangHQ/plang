@@ -204,6 +204,90 @@ public class HandlePermissionDeniedTests
         await Assert.That(Text(shown)).Contains("Allow it for 10m");
     }
 
+    // "for 10 minutes", shown 10m, and a second answer that isn't y: refused as n is; nothing given, held or kept
+    [Test]
+    [Arguments("maybe")]
+    [Arguments("yes")]
+    [Arguments("")]
+    public async Task ASecondAnswerThatIsntY_Refuses_GivesNothing(string sure)
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Typed(root, "for 10 minutes", sure);
+        var shown = Shown(root);
+        Llm(root, "10m");
+        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+
+        var requested = await Requested(place, run);
+
+        await Assert.That(requested.Error?.Key).IsEqualTo("PermissionDenied").Because(requested.Error?.Message ?? "");
+        await Assert.That(requested.Error?.Status.Code).IsEqualTo(403);
+        await NothingGiven(sub, place, run);
+        await Assert.That(Text(shown)).Contains("Allow it for 10m");
+    }
+
+    // "for 10 minutes", and the llm can't say how long — it fails, answers nothing, or has no key and no one gives one
+    // (the input ends at its question): the request fails with the error of the step that failed, the user saying y
+    // to whatever follows, and nothing is given, held or kept
+    [Test]
+    [Arguments("failing", "HttpError")]
+    [Arguments("empty", "DurationParseFailed")]
+    [Arguments("keyless", "MissingLlmKey")]
+    public async Task AnLlmThatCantSay_FailsTheRequest_GivesNothing(string llm, string key)
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        switch (llm)
+        {
+            case "failing":
+                Typed(root, "for 10 minutes", "y");
+                LlmTestHelper.SetupMockHttp(root).Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse(
+                    """{"error":{"message":"the server failed"}}""", System.Net.HttpStatusCode.InternalServerError));
+                break;
+            case "empty":
+                Typed(root, "for 10 minutes", "y");
+                Llm(root, "");
+                break;
+            default:
+                Typed(root, "for 10 minutes");
+                var asked = new MockHttpMessageHandler();
+                asked.Handler = _ => throw new InvalidOperationException("a query with no key was sent");
+                root.Code.Register<global::app.module.http.code.IHttp>(new global::app.module.http.code.Default(asked) { Name = "test" });
+                root.Code.SetDefault<global::app.module.http.code.IHttp>("test");
+                var setting = root.actor.list.System.Setting;
+                setting.Set(setting.Address(typeof(global::app.module.llm.setting.@this), "key"), "");
+                break;
+        }
+        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+
+        var requested = await Requested(place, run);
+
+        await Assert.That(requested.Success).IsFalse().Because("an llm that can't say how long must never give");
+        await Assert.That(requested.Error?.Key).IsEqualTo(key).Because(requested.Error?.Message ?? "");
+        await NothingGiven(sub, place, run);
+    }
+
+    // "for ever", and the llm answers a length longer than a span holds; the user says y: the give fails with the
+    // end's own error, never thrown, never given for ever; nothing given, held or kept
+    [Test]
+    public async Task ALengthLongerThanASpanHolds_FailsWithTheEndsError_GivesNothing()
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Typed(root, "for ever", "y");
+        Llm(root, "99999999d");
+        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+
+        var requested = await Requested(place, run);
+
+        await Assert.That(requested.Success).IsFalse().Because("an end that doesn't read must never give for ever");
+        await Assert.That(requested.Error?.Key).IsEqualTo("DurationParseFailed").Because(requested.Error?.Message ?? "");
+        await NothingGiven(sub, place, run);
+    }
+
     // the same, but the input ends before the second answer: the ask answers it has no answer, and nothing is given
     [Test]
     public async Task ARefusalHoldingALength_NoSecondAnswer_GivesNothing()

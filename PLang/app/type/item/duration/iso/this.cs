@@ -62,8 +62,16 @@ public sealed class @this : duration.@this, global::app.type.item.ICreate<@this>
             }
             i++;
         }
-        var span = System.TimeSpan.FromDays(days) + System.TimeSpan.FromHours(hours)
-                 + System.TimeSpan.FromMinutes(minutes) + System.TimeSpan.FromSeconds(seconds);
+        // each unit's span, summed; a length longer than a span holds, one unit's or the sum's, is no span
+        var span = System.TimeSpan.Zero;
+        foreach (var ticks in (double[])[days * System.TimeSpan.TicksPerDay, hours * System.TimeSpan.TicksPerHour,
+                     minutes * System.TimeSpan.TicksPerMinute, seconds * System.TimeSpan.TicksPerSecond])
+        {
+            if (ticks >= System.TimeSpan.MaxValue.Ticks) return null;
+            var part = System.TimeSpan.FromTicks((long)ticks);
+            if (part > System.TimeSpan.MaxValue - span) return null;
+            span += part;
+        }
         return negative ? -span : span;
     }
 }
