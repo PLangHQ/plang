@@ -7,7 +7,7 @@ You come in this order, one at a time, before `identity` merges into `runtime2`.
 - What the branch does: `.bot/identity/architect/plan/start.md`. It says only what holds.
 - Why, and who decided: `.bot/identity/architect/summary.md`, decisions 1–198. The replaced ones are the table at the top.
 - Each behaviour and the test that proves it: `test/plan/identity/start.goal`.
-- What was reviewed: `.bot/identity/codeanalyzer/`, the latest is v97 (PASS), over decisions 192, 193 and 195–197.
+- What was reviewed: `.bot/identity/codeanalyzer/`, v97 (PASS) is over decisions 192, 193 and 195–197, v98 over 198; its one finding (characters that only show as blank) is ruled no fix, see 198.
 - The branch's parent is `runtime2` at 4fb4d5043, and the branch holds all of it. Compare against that commit.
 
 ## The state you should find
@@ -27,6 +27,7 @@ The one red is `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`. It
 - An app runs a program or loads a DLL from its own folder with no question: decision 194, Ingi's.
 - No old `.data` is read: a store written before this branch is deleted.
 - A crash inside the sqlite package (`SqliteConnection.Deactivate`), seen a few times in the C# test run and never in a plang program. The cause isn't found; the backlog has everything known. If you see it, keep the whole stack and tell me.
+- A name with characters that only show as blank is still asked about: decision 198 says why.
 - After the merge, in the backlog: an `on error` filter that can't be read takes every error today (Ingi's rule: it doesn't match, so the error goes up); the other options of that shape.
 
 ## What I most want tried
