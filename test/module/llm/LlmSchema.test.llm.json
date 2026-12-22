@@ -1,31 +1,30 @@
 [
   {
     "request": {
-      "model": "gpt-5.4-nano",
+      "model": "gpt-6-luna",
       "messages": [
         {
           "role": "system",
-          "content": "You analyze sentiment. Respond in JSON only.\nYou MUST respond in JSON, schema: {\"sentiment\":\"string\",\"score\":\"number\"}"
+          "content": "You analyze sentiment. Respond in JSON only.\nYou MUST respond in JSON, schema: {\"type\":{\"name\":\"json\"},\"sentiment\":\"string\",\"score\":\"number\"}"
         },
         {
           "role": "user",
           "content": "Analyze: I love sunny days"
         }
       ],
-      "temperature": 0,
       "max_completion_tokens": 16000
     },
     "response": {
-      "id": "chatcmpl-Ecv6O1hMZCERH9le3yl1S3bTjpHXT",
+      "id": "chatcmpl-ExvhHVsBQ02tjgDJ1X9xeyHYsJycy",
       "object": "chat.completion",
-      "created": 1792944672,
-      "model": "gpt-5.4-nano-2026-03-17",
+      "created": 1797951847,
+      "model": "gpt-6-luna",
       "choices": [
         {
           "index": 0,
           "message": {
             "role": "assistant",
-            "content": "{\"sentiment\":\"positive\",\"score\":0.9}",
+            "content": "{\"type\":{\"name\":\"json\"},\"sentiment\":\"positive\",\"score\":0.95}",
             "refusal": null,
             "annotations": []
           },
@@ -33,15 +32,16 @@
         }
       ],
       "usage": {
-        "prompt_tokens": 43,
-        "completion_tokens": 15,
-        "total_tokens": 58,
+        "prompt_tokens": 50,
+        "completion_tokens": 62,
+        "total_tokens": 112,
         "prompt_tokens_details": {
           "cached_tokens": 0,
+          "cache_write_tokens": 0,
           "audio_tokens": 0
         },
         "completion_tokens_details": {
-          "reasoning_tokens": 0,
+          "reasoning_tokens": 34,
           "audio_tokens": 0,
           "accepted_prediction_tokens": 0,
           "rejected_prediction_tokens": 0

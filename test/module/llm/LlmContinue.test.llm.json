@@ -1,7 +1,7 @@
 [
   {
     "request": {
-      "model": "gpt-5.4-nano",
+      "model": "gpt-6-luna",
       "messages": [
         {
           "role": "system",
@@ -12,20 +12,19 @@
           "content": "My favorite color is blue. Remember that."
         }
       ],
-      "temperature": 0,
       "max_completion_tokens": 16000
     },
     "response": {
-      "id": "chatcmpl-Ecv6OnnN0OHu0QkhXiJT2cIMh8sRS",
+      "id": "chatcmpl-Exvh50CspVA26Ll5IYMfvuXyhmWAO",
       "object": "chat.completion",
-      "created": 1792944672,
-      "model": "gpt-5.4-nano-2026-03-17",
+      "created": 1797951835,
+      "model": "gpt-6-luna",
       "choices": [
         {
           "index": 0,
           "message": {
             "role": "assistant",
-            "content": "Got it — I’ll remember that your favorite color is **blue**.",
+            "content": "I’ll remember that your favorite color is blue.",
             "refusal": null,
             "annotations": []
           },
@@ -34,14 +33,15 @@
       ],
       "usage": {
         "prompt_tokens": 24,
-        "completion_tokens": 18,
-        "total_tokens": 42,
+        "completion_tokens": 46,
+        "total_tokens": 70,
         "prompt_tokens_details": {
           "cached_tokens": 0,
+          "cache_write_tokens": 0,
           "audio_tokens": 0
         },
         "completion_tokens_details": {
-          "reasoning_tokens": 0,
+          "reasoning_tokens": 27,
           "audio_tokens": 0,
           "accepted_prediction_tokens": 0,
           "rejected_prediction_tokens": 0
@@ -53,7 +53,7 @@
   },
   {
     "request": {
-      "model": "gpt-5.4-nano",
+      "model": "gpt-6-luna",
       "messages": [
         {
           "role": "system",
@@ -65,27 +65,26 @@
         },
         {
           "role": "assistant",
-          "content": "Got it — I’ll remember that your favorite color is **blue**."
+          "content": "I’ll remember that your favorite color is blue."
         },
         {
           "role": "user",
           "content": "What is my favorite color?"
         }
       ],
-      "temperature": 0,
       "max_completion_tokens": 16000
     },
     "response": {
-      "id": "chatcmpl-Ecv6POEFX4NMfp9aahhbeyGVQzUV9",
+      "id": "chatcmpl-Exvh7y23T9fdueFmmAoe4JF6kNvR9",
       "object": "chat.completion",
-      "created": 1792944673,
-      "model": "gpt-5.4-nano-2026-03-17",
+      "created": 1797951837,
+      "model": "gpt-6-luna",
       "choices": [
         {
           "index": 0,
           "message": {
             "role": "assistant",
-            "content": "Your favorite color is **blue**.",
+            "content": "Your favorite color is blue.",
             "refusal": null,
             "annotations": []
           },
@@ -93,15 +92,16 @@
         }
       ],
       "usage": {
-        "prompt_tokens": 55,
-        "completion_tokens": 11,
-        "total_tokens": 66,
+        "prompt_tokens": 50,
+        "completion_tokens": 24,
+        "total_tokens": 74,
         "prompt_tokens_details": {
           "cached_tokens": 0,
+          "cache_write_tokens": 0,
           "audio_tokens": 0
         },
         "completion_tokens_details": {
-          "reasoning_tokens": 0,
+          "reasoning_tokens": 9,
           "audio_tokens": 0,
           "accepted_prediction_tokens": 0,
           "rejected_prediction_tokens": 0

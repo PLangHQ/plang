@@ -6,7 +6,8 @@
       "index": 0,
       "text": "[llm] system: 'You analyze sentiment. Respond in JSON only.'\nuser: 'Analyze: I love sunny days'\nscheme: {sentiment:string, score:number}\nwrite to %result%",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -26,7 +27,7 @@
               "type": {
                 "name": "dict"
               },
-              "value": {"sentiment":"string","score":"number"}
+              "value": {"type":{"name":"json"},"sentiment":"string","score":"number"}
             }
           ],
           "default": [
@@ -36,13 +37,6 @@
                 "name": "conversation"
               },
               "value": {}
-            },
-            {
-              "name": "temperature",
-              "type": {
-                "name": "number"
-              },
-              "value": 0
             },
             {
               "name": "limit",
@@ -121,7 +115,8 @@
       "index": 1,
       "text": "assert %result% is not null",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -154,7 +149,8 @@
       "index": 2,
       "text": "assert %result.sentiment% is not null",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -187,9 +183,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/llm/LlmSchema.test.goal",
-  "prPath": "/module/llm/.build/llmschema.test.pr",
+  "file": "LlmSchema.test.goal",
   "hash": "fa70774576146cde3b67d7946e8332654effbe2c0b0d136208e9dddf9045511e"
 }

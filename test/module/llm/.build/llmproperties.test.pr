@@ -4,7 +4,7 @@
   "step": [
     {
       "index": 0,
-      "text": "[llm] system: 'You are a helpful assistant'\nuser: 'Say hello'\ntemperature: 0.5\nmaxTokens: 50\nwrite to %result%",
+      "text": "[llm] system: 'You are a helpful assistant'\nuser: 'Say hello'\ntemperature: 1\nmaxTokens: 2000\nwrite to %result%",
       "line": {
         "number": 3,
         "indent": 0
@@ -27,14 +27,14 @@
               "type": {
                 "name": "number"
               },
-              "value": 0.5
+              "value": 1
             },
             {
               "name": "Limit",
               "type": {
                 "name": "limit"
               },
-              "value": {"token":50}
+              "value": {"token":2000}
             }
           ],
           "default": [
@@ -144,5 +144,5 @@
   ],
   "visibility": "Public",
   "file": "LlmProperties.test.goal",
-  "hash": "02fc68932c4d6e248605625a5d746ba2d5cd5b1a9255350597d5a30d15794782"
+  "hash": "61615976107a91b0cfe08eafbf421d24c6a17e9b237cefd93ee2001e0ecf9865"
 }

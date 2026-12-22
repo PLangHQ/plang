@@ -6,7 +6,8 @@
       "index": 0,
       "text": "[llm] system: 'You are a helpful assistant'\nuser: 'My favorite color is blue. Remember that.'\nwrite to %first%",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -29,13 +30,6 @@
                 "name": "conversation"
               },
               "value": {}
-            },
-            {
-              "name": "temperature",
-              "type": {
-                "name": "number"
-              },
-              "value": 0
             },
             {
               "name": "limit",
@@ -114,7 +108,8 @@
       "index": 1,
       "text": "[llm] user: 'What is my favorite color?'\ncontinue the conversation in %first%\nwrite to %second%",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -149,13 +144,6 @@
             }
           ],
           "default": [
-            {
-              "name": "temperature",
-              "type": {
-                "name": "number"
-              },
-              "value": 0
-            },
             {
               "name": "limit",
               "type": {
@@ -233,7 +221,8 @@
       "index": 2,
       "text": "assert %first% is not null",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
@@ -266,7 +255,8 @@
       "index": 3,
       "text": "assert %second% is not null",
       "line": {
-        "number": 11
+        "number": 11,
+        "indent": 0
       },
       "code": [
         {
@@ -296,9 +286,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/llm/LlmContinue.test.goal",
-  "prPath": "/module/llm/.build/llmcontinue.test.pr",
+  "file": "LlmContinue.test.goal",
   "hash": "7db9e5424fc1905d40a6d1fd6f50db776f24e4cd44c6462c5859c8cc485aaecd"
 }
