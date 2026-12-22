@@ -20,13 +20,9 @@ Used by the builder eval runner to compare `.pr` output against `.golden` files.
 
 ---
 
-## IdentityData — Data Subclass
+## Identity — a value that compares by its key
 
-`IdentityData` extends `Data` directly — a pure data record with typed properties (`PublicKey`, `PrivateKey`, `IsDefault`, `IsArchived`, `Created`). It lives on `Actor.Identity` as a property. No lazy resolution, no sync-over-async.
-
-Handlers update `Actor.Identity` directly after mutations (e.g., `setDefault`, `rename`). The `DefaultIdentityProvider.Get()` refreshes `app.System.Identity` when resolving the default identity. `IdentityData.ToString()` returns the public key, so `%MyIdentity%` in a string context gives the public key.
-
-See `PLang/app/module/identity/type/identity.cs` for the class definition.
+`Identity` (`PLang/app/module/identity/type/identity.cs`) is an item: a name, a public key, a creation time and, for the app's own, its private key (`[Store, Sensitive]`, saved in the identity row). Two identities are the same when their public keys are, exactly; a text on either side of `is` is read as a key. Written as text it is the public key. The app's identities are a list of their own type, held by the identity setting, the first the one the app signs as, archived ones in its `Archived`. An actor's identity is asked, `actor.Identity(context)`, never stored on the actor.
 
 ---
 

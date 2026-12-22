@@ -186,7 +186,7 @@ Any change to the builder (prompt, validator, .pr files) means all previously pa
 plang --build                                                          # Build from current directory
 plang --build.setting={"cache":"skip"}                                          # Build without LLM cache
 plang --test                                                           # Run tests from current directory
-plang --debug=true                                                     # Debug all steps
+plang --debug                                                          # Debug all steps
 plang --debug.setting={"goal":"GoalName","step":3}                             # Debug specific step
 plang --debug.setting={"goal":"BuildGoal","step":3,"length":{"max":0}}              # No truncation
 plang --debug.setting={"goal":"BuildGoal","step":3,"grep":"condition"}         # Filter output (regex)

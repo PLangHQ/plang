@@ -52,8 +52,7 @@ What follows from that:
 - **The same bytes arriving again is a new arrival.** Its nonce is already there, so it answers `NonceReplay` (400).
 - **`identity` is named only once verify has passed** on the bearer. A bearer changed after signing answers
   `DataHashMismatch`.
-- **A signature read from plang's own store is not an arrival.** It has origin `stored`, no window, and re-presents its
-  nonce on every read, which is not a replay (see `filesystem-permission.md`, "Grant verification").
+- **A signature read from plang's own store is not an arrival.** It has no window, and re-presents its nonce on every read, which is not a replay (see `filesystem-permission.md`, "Where permissions live").
 - A layer is built by the wire reader (an arrival) or by `sign`; nothing else builds one directly.
 
 ### The `application/plang` mimetype

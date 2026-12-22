@@ -14,27 +14,13 @@
 
 ---
 
-## %MyIdentity% — DynamicData Registration
+## %MyIdentity% and %Identity% — answered at the read
 
-`%MyIdentity%` is registered on every actor's Variables as a `DynamicData`:
+Both are system variables with a class each (`type/item/variable/list/system/myidentity.cs`, `identity.cs`), answered by the memory's read door as the identity itself, a new Data each read. Nothing holds a stand-in, so a copy, a `set` or a signature holds the identity, and a new default is seen by the next read.
 
-```csharp
-Context.Variables.Set("MyIdentity", new Data.DynamicData("MyIdentity", () =>
-{
-    var provider = app.Code.Get<IIdentity>();
-    if (!provider.Success) return null;
-    var result = provider.Value!.GetOrCreateDefaultAsync(new Get { Context = app.System.Context }).GetAwaiter().GetResult();
-    return result.Success ? result.Value as Identity : null;
-}));
-```
-
-This means:
-- It always points to the **System** actor's default identity (not the current actor's)
-- It re-evaluates on every access (DynamicData calls the lambda each time)
-- Changes via `setDefault`, `rename`, or auto-create are reflected immediately
-- `%MyIdentity%` in string context gives the public key (`IdentityData.ToString()`)
-- `%MyIdentity.PrivateKey%` navigates via dot-notation to the private key
-- `%MyIdentity.Name%`, `%MyIdentity.IsDefault%`, etc. all work via standard Variables navigation
+- `%MyIdentity%` is the System actor's identity: the app's, from the identity rows in its own `.data`.
+- `%Identity%` is the asker's actor's identity (`actor.Identity(context)`, its role answering): the System's asks the identity code, a User's is none until a request sets its signer.
+- In a string either is the public key. The private key is the identity's `[Store, Sensitive]` member, which no step reaches.
 
 ---
 
@@ -73,39 +59,27 @@ load code 'my-crypto.dll'
 **Code interfaces:**
 - `ICode` — base: `Name`, `IsDefault`, `IsBuiltIn`, `Source`
 - `IKey : ICode` — `GenerateKeyPair()` → `Data<KeyPair>`
-- `ISigning : IKey` — `Sign(bytes, privateKey)`, `Verify(bytes, signature, publicKey)`
+- `ISigning : IKey` — the algorithm's math only: `Sign(bytes, secret)`, `Verify(bytes, signature, identity)`
 - `ICrypto : ICode` — `Hash(bytes, algorithm)`, `VerifyHash(bytes, hash, algorithm)`
-- `IIdentity : ICode` — full CRUD for identity management
+- `IIdentity : ICode` — the app's identities: get, create, list, rename, archive, set default, export, `Default`
 
 ---
 
 ## Signing Module — Architecture
 
-The signing module (`signing.sign`, `signing.verify`) creates and verifies cryptographic signatures attached to `Data`. Key design decisions:
+`signing.sign` and `signing.verify` attach and check the signature a `Data` carries.
 
-**SignedData owns everything.** `SignedData.CreateAsync(sign action)` orchestrates signing, `SignedData.VerifyAsync(verify action)` orchestrates verification. Handlers are one-line delegates — all logic lives on the `SignedData` record itself (OBP: behavior on the owner).
+**Signing is the identity's.** Signing needs the private key, which a signature can't hold: `identity.Sign(data, view, expires, contracts, context)` (`module/identity/type/identity.cs`) hashes the Data in the view it is told, builds the signature's fields and bytes, does its key's math, and the signature is born with its bytes on the Data it signs. The `sign` action, `permission.give`, a setting's save and the wire's sign-if-missing all ask the identity. `ISigning` holds only the algorithm.
 
-**Deterministic serialization.** `JsonPropertyOrder` on every field ensures identical byte output for signing and verification. `ToSigningBytes()` nulls the Signature field before serializing (save-mutate-restore pattern) — safe because PLang executes steps sequentially per context.
+**A signed Data holds a good signature.** The signature's check is private (`type/item/signature/this.cs`). The read that brings a signature sets it and checks it before it answers: time, data hash, the signer's math and, for one that arrived, its nonce once. A read whose signature fails gives nothing. `verify` then asks only the end and the contracts. A change to a signed Data (value, type or properties) drops its signature.
 
-**9-step verification.** Type → provider → timeout → expiry → nonce replay → contracts → headers → data hash → cryptographic signature. Each step returns a specific error key (e.g., `TimedOut`, `NonceReplay`, `ContractMismatch`) so PLang developers can handle specific failures.
+**Time and nonce come from the machine**, never `%NowUtc%` or `%GUID%`, which a program can set.
 
-**Nonce replay protection.** Uses `ICache.TryAddAsync` with a TTL matching the signature timeout. Atomic — first use succeeds, replays fail. Single-process only; distributed deployments need a shared ICache implementation (Redis).
+**Nonce replay.** The nonce of an arrival is presented once, with one atomic add to the app's cache, kept until the signature expires. Single-process only.
 
-**Implementation resolution.** The `sign` and `verify` actions both declare `[Code] ISigning Signer` — the source generator emits eager `app.Code.Get<ISigning>()` (registry default). To swap algorithms, register a different `ISigning` and promote it via `code.setDefault`. Verification reads the algorithm from the `SignedData.Algorithm` field — the wire signature carries its own identity, not the caller's.
+**Lifetime.** The signer's end, else the signing setting's `expiry` for a message; a file with no end has none. See `docs/modules/signing.md`, "Expiry".
 
-**Contracts.** Lightweight agreement mechanism. Signer attaches contract identifiers (e.g., `["C0"]`), verifier checks they match. Both null/empty = match. Both present = case-insensitive set equality.
-
-**Integration with Data.** `Data.Signature` holds the `SignedData` record (`[JsonIgnore]`, `[Out]`). Signing attaches it; verification reads it. The property is on Data itself, so any Data flowing through channels can carry a signature. As of `data-serialize-cleanup`, `Wire.Write` (the class was named `WireJsonConverter` until `data-normalize` renamed it to `Wire`) calls `EnsureSigned()` sign-if-missing on every Data it walks, so egress through any channel auto-seals — the explicit `signing.sign` step remains useful when the developer wants to set contracts, headers, or expiry.
-
----
-
-## Signing — Lazy Verification on Property Access
-
-Accessing `%data.Signature.Verified%` should trigger verification lazily — the PLang developer should NOT need to call an explicit `verify` step first. The `verify` action exists for when you need to pass contracts or headers, but bare property access to `.Verified` must do the verification automatically on first access.
-
-This means `SignedData.Verified` needs a lazy resolution pattern (similar to `IdentityData`): first access triggers the full verification flow, caches the result, and returns it. Both the lazy path and the explicit `verify` action should run the same underlying verification logic.
-
-**Implication for coder:** The verify handler's core logic should be extracted into a shared method that both the `verify` action and the lazy `.Verified` getter can call. The lazy path uses default contracts (e.g., `["C0"]`) and no expected headers. The explicit `verify` action passes the developer-specified contracts and headers.
+**Contracts.** The signer names them; `verify` asks that the signature asserts the ones given.
 
 ---
 
@@ -117,7 +91,7 @@ This means `SignedData.Verified` needs a lazy resolution pattern (similar to `Id
 
 **PLang type name mapping:** `"llm"` / `"illm"` → `ILlm`.
 
-**Config resolution:** the llm module's settings — `%!llm.setting.key%` (sensitive, never shown), `%!llm.setting.endpoint%`, `%!llm.setting.model%` — a saved value wins; when none is saved, the key and endpoint are the environment's (`OPENAI_API_KEY`, `OPENAI_API_ENDPOINT`), the endpoint else OpenAI's, the model `gpt-5.4-nano`. Both keys are asked the same way (`PLang/app/module/llm/setting/IKey.cs`, the one `Asked`): one held answers at once; none held, the user is asked once, secretly, and the answer is saved on the asking actor's row; with no one to ask the error names both ways to give one (`MissingLlmKey` 401 for `%!llm.setting.key%` / `OPENAI_API_KEY`, `MissingDeciderKey` 401 for `%!llm.decider.setting.key%` / `TYPESAFE_API_KEY`), and the ask's own error rides as its cause. The builder's decider has its own settings (`PLang/app/module/llm/decider.setting.cs`): `%!llm.decider.setting.key%` (env `TYPESAFE_API_KEY`) and `%!llm.decider.setting.endpoint%` (env `TYPESAFE_ENDPOINT`, else `https://api.typesafe.ai/v1/systemone`). `TypeSafe` asks for its key before any request, so a build with no key sends nothing (`code/TypeSafe.cs:31`).
+**Config resolution:** the llm module's settings — `%!llm.setting.key%` (sensitive, never shown), `%!llm.setting.endpoint%`, `%!llm.setting.model%` — a saved value wins; when none is saved, the key and endpoint are the environment's (`OPENAI_API_KEY`, `OPENAI_API_ENDPOINT`), the endpoint else OpenAI's, the model `gpt-6-luna`. Both keys are asked the same way (`PLang/app/module/llm/setting/IKey.cs`, the one `Asked`): one held answers at once; none held, the user is asked once, secretly, and the answer is saved on the asking actor's row; with no one to ask the error names both ways to give one (`MissingLlmKey` 401 for `%!llm.setting.key%` / `OPENAI_API_KEY`, `MissingDeciderKey` 401 for `%!llm.decider.setting.key%` / `TYPESAFE_API_KEY`), and the ask's own error rides as its cause. The builder's decider has its own settings (`PLang/app/module/llm/decider.setting.cs`): `%!llm.decider.setting.key%` (env `TYPESAFE_API_KEY`) and `%!llm.decider.setting.endpoint%` (env `TYPESAFE_ENDPOINT`, else `https://api.typesafe.ai/v1/systemone`). `TypeSafe` asks for its key before any request, so a build with no key sends nothing (`code/TypeSafe.cs:31`).
 
 **Tool execution loop:** The implementation calls `app.RunGoalAsync(GoalCall)` for each tool the LLM requests. Tool errors are sent back to the LLM as tool result text ("Error: ..."), letting the LLM decide how to proceed. `MaxToolCalls` is a hard budget — tool calls are sliced to the remaining budget before execution.
 

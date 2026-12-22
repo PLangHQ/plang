@@ -13,7 +13,7 @@ An app's stores, the `.data` folders, are not reached by file steps at all: a st
 
 ## Everywhere else: the app is asked
 
-Any other place (a path starting with `//`, another app's folder, a URL read as a file) needs a permission from the app the place is in: the nearest app whose folder holds it, or the root app for a place no app holds. A step that needs one it doesn't have fails with `PermissionDenied`, and plang then asks, through the holder, without the step saying so:
+Any other place (a path starting with `//`, another app's folder, a URL read as a file) needs a permission from the app the place is in: the nearest app whose folder holds it, or the root app for a place no app holds. When a step needs one the app doesn't have, plang asks first, through the holder, without the step saying so. The step fails with `PermissionDenied` only if the answer is no:
 
 ```
 Allow an app to read "//data/photo.jpg"? The app in "//apps/photos" asks for it. y: for this run, a: always, n: no, or say for how long
@@ -30,7 +30,7 @@ The question names what is asked for first and the asking app last, by the folde
 
 A permission is for one place and one verb (`read`, `write`, `delete`, `execute`). Read never covers execute. With no one to answer, nothing is given and the step fails.
 
-After a yes the failed step runs again by itself. A step can still handle the refusal with `on error`.
+After a yes the step goes on by itself. A step can handle a no with `on error`.
 
 Nobody is asked about a path that holds a wildcard, about a path (or an asking app's folder) holding a `"` or a character that changes how the text around it shows, or about a place in `.data`. Those are refused.
 

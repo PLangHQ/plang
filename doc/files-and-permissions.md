@@ -20,7 +20,7 @@ The folder that ships with plang (`os/`) can be read and run by every app.
 
 ## Outside the app's folder
 
-A path that starts with `//` is the machine's own root: `//etc/hostname` is `/etc/hostname`. A step that touches a place outside the app is refused unless the app has a permission for it, and plang then asks the app that holds the place, which asks you:
+A path that starts with `//` is the machine's own root: `//etc/hostname` is `/etc/hostname`. When a step touches a place outside the app and the app has no permission for it, plang first asks the app that holds the place, which asks you. The step is refused only on a no:
 
 ```
 Allow an app to read "//data/photo.jpg"? The app in "//apps/photos" asks for it. y: for this run, a: always, n: no, or say for how long

@@ -65,7 +65,7 @@ A signature ends when its signer said it ends (`sign %data%, expires in 30 days`
 A signature that names no end depends on how the value arrives:
 
 - **A message** (http, a channel) is good for the signing window after it was made: `%!signing.setting.expiry%`, 5 minutes.
-- **A file** is good until it is deleted: any `.plang` file a step saves, a snapshot kept in one included.
+- **A file** is good until it is deleted: any `.plang` file a step saves, a snapshot kept in one included. A signature read from a file says who signed the content, never when it was sent or who gave you the file. Don't take a file a user can write as that signer's request, and don't resume one. To make a signature stop counting, sign with an end.
 
 The signer's own end always counts, at `resume` too. To give a file one:
 
