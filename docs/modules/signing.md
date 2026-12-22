@@ -62,12 +62,19 @@ A file read that is meant to see the same signed file again says so:
 
 A signature ends when its signer said it ends (`sign %data%, expires in 30 days`).
 
-A signature that names no end, on a value that comes from outside, is good for the signing window after it was made: `%!signing.setting.expiry%`, 5 minutes. After that, a read of a `.plang` file holding it is refused with `Expired`, a saved snapshot included, and `ignore nonce` does not change that. To keep one longer, sign it with an end first:
+A signature that names no end depends on how the value arrives:
+
+- **A message** (http, a channel) is good for the signing window after it was made: `%!signing.setting.expiry%`, 5 minutes.
+- **A file** is good until it is deleted: any `.plang` file a step saves, a snapshot kept in one included.
+
+The signer's own end always counts, at `resume` too. To give a file one:
 
 ```plang
 - sign %config%, expires in 30 days, write to %signed%
 - save %signed% to 'config.plang'
 ```
+
+Reading the same file a second time while the app runs is still `NonceReplay`, unless the step says `ignore nonce`.
 
 What plang keeps in its own stores (settings, permissions) has no window: only the end its signer gave bounds it.
 

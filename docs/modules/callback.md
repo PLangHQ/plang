@@ -36,7 +36,7 @@ If anything goes wrong, you get a typed error back as `Data` — never a raw exc
 | `StepNotFound` / `ActionNotFound` (404) | The saved place is past the end of the goal's step or the step's action |
 | `CallbackActionMismatch` (409) | An action read back from its saved key finds another action at its place (`goal/step/action/serializer/Snapshot.cs`) |
 
-A callback read from a file is checked by that read first, so a changed one fails there (`DataHashMismatch`). A callback kept for later is signed with an end long enough: see [expiry](signing.md#expiry).
+A callback read from a file is checked by that read first, so a changed one fails there (`DataHashMismatch`). How long a kept callback stays good is in [expiry](signing.md#expiry).
 
 A goal changed since the callback was made is resumed at its saved place; when another action stands there, a warning says so and the run goes on.
 
