@@ -160,7 +160,7 @@
           "child": [
             {
               "index": 0,
-              "text": "error.throw(Key=\"PermissionDenied\", Status={code: 403, text: \"Forbidden\"}, Message=\"%verb% %path% was refused\")",
+              "text": "error.throw(Message=\"%verb% %path% was refused\", Status=403, Key=\"PermissionDenied\")",
               "line": {
                 "number": 6,
                 "indent": 0
@@ -170,20 +170,6 @@
                   "module": "error",
                   "name": "throw",
                   "property": [
-                    {
-                      "name": "Key",
-                      "type": {
-                        "name": "text"
-                      },
-                      "value": "PermissionDenied"
-                    },
-                    {
-                      "name": "Status",
-                      "type": {
-                        "name": "status"
-                      },
-                      "value": {"code":403,"text":"Forbidden"}
-                    },
                     {
                       "name": "Message",
                       "type": {
@@ -209,6 +195,20 @@
                           ]
                         }
                       ]
+                    },
+                    {
+                      "name": "Status",
+                      "type": {
+                        "name": "status"
+                      },
+                      "value": 403
+                    },
+                    {
+                      "name": "Key",
+                      "type": {
+                        "name": "text"
+                      },
+                      "value": "PermissionDenied"
                     }
                   ]
                 }
@@ -583,13 +583,6 @@
               "value": {}
             },
             {
-              "name": "temperature",
-              "type": {
-                "name": "number"
-              },
-              "value": 0
-            },
-            {
               "name": "limit",
               "type": {
                 "name": "limit"
@@ -648,6 +641,13 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": {"name":"number"}
             }
           ],
           "default": [
@@ -734,7 +734,7 @@
                 "name": "duration",
                 "template": "plang"
               },
-              "value": "%days%",
+              "value": "%days%d",
               "variable": [
                 {
                   "text": "%days%",
