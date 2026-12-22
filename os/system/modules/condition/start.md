@@ -22,7 +22,7 @@ Join two conditions with `and` (both must hold) or `or` (either):
 
 ## Testing whether a file exists
 
-A path is true when it exists, so a condition can test one directly — `if '<file>' exists`, or a bare `if %path%`. It stats a local file, or sends an HTTP HEAD for a URL, behind the same consent prompt as any path access; a denied prompt reads as false.
+A path is true when it exists, so a condition can test one directly — `if '<file>' exists`, or a bare `if %path%`. It stats a local file, or sends an HTTP HEAD for a URL, behind the same permission check as any path access; a refused one reads as false.
 
 ```plang
 - if 'here.txt' exists, write out "here.txt is there"
@@ -43,7 +43,7 @@ Compare two values with an operator and write the boolean result to a variable
 - compare %a% > %b%, write to %isGreater%
 - check if %myList% contains 20, write to %has20%
 - check if %name% starts with "plang", write to %isPlang%
-- check if %content% is empty, write out "nothing here"
+- check if %content% is empty, write to %isEmpty%
 
 | Property | How you say it | Type | Required | Default | What it changes |
 |----------|----------------|------|----------|---------|-----------------|
@@ -57,9 +57,13 @@ Compare two values with an operator and write the boolean result to a variable
 Evaluate a condition and execute the then-branch actions; pair with elseif/else for full branching
 
 - if %count% > 0, call ProcessItems
-- if %content% is not empty
-- if %flag% is true, call Go
+- if %content% is not empty, call Process
+- if %flag%, call Go
+- if !%flag%, call Go
 - if %done%, return %result%
+- if %x% == 1 or %y% == 2, call Handle
+- if %x% > 1 and %y% < 10, call Handle
+- if data.txt exists, call Found, else call Absent
 
 | Property | How you say it | Type | Required | Default | What it changes |
 |----------|----------------|------|----------|---------|-----------------|
