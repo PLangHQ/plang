@@ -1,3 +1,4 @@
+using PLang.Tests.App.Types.PathTests.Http;
 using PLangEngine = global::app.@this;
 
 namespace PLang.Tests.App.Modules.signing;
@@ -31,16 +32,23 @@ public class ReadIgnoreNonceTests
     private global::app.actor.context.@this Ctx => _app.actor.list.System.Context;
     private global::app.type.kind.@this Plang => _app.type.list.Mime("application/plang");
 
-    // a signed order, as plang writes it to be sent, written to name: signed now, or ago earlier
-    private async Task Signed(string name, TimeSpan ago = default)
+    // a signed order, as plang writes it to be sent: signed now, or ago earlier, with the end its signer named, if any
+    private async Task<byte[]> Order(TimeSpan ago = default, string? expires = null)
     {
         await Ctx.Variable.Set("order", new Dictionary<string, object?> { ["total"] = 5L });
-        var signed = await Make.Action(Ctx, "signing", "sign", ("Data", "%order%")).Start(Ctx);
+        var sign = expires == null
+            ? Make.Action(Ctx, "signing", "sign", ("Data", "%order%"))
+            : Make.Action(Ctx, "signing", "sign", ("Data", "%order%"), ("Expires", expires));
+        var signed = await sign.Start(Ctx);
         await signed.IsSuccess();
         using var wire = new System.IO.MemoryStream();
         await (await Plang.Encode(wire, signed.Earlier(ago), Ctx, global::app.View.Out)).IsSuccess();
-        await System.IO.File.WriteAllBytesAsync(System.IO.Path.Combine(_tempDir, name), wire.ToArray());
+        return wire.ToArray();
     }
+
+    // the signed order, written to name
+    private async Task Signed(string name, TimeSpan ago = default, string? expires = null)
+        => await System.IO.File.WriteAllBytesAsync(System.IO.Path.Combine(_tempDir, name), await Order(ago, expires));
 
     // the signed order with its value changed after signing
     private async Task Tampered(string name)
@@ -85,7 +93,7 @@ public class ReadIgnoreNonceTests
         await (await Read("order.plang", ignore: true)).IsSuccess();
     }
 
-    // the option ignores the nonce, nothing else: a changed value fails, and so does a signature past its window
+    // the option ignores the nonce, nothing else: a changed value fails, and so does a signature past its signer's end
     [Test]
     public async Task IgnoreNonce_ATamperedFile_Fails()
     {
@@ -100,7 +108,7 @@ public class ReadIgnoreNonceTests
     [Test]
     public async Task IgnoreNonce_AnExpiredSignature_Fails()
     {
-        await Signed("order.plang", ago: TimeSpan.FromMinutes(6));
+        await Signed("order.plang", ago: TimeSpan.FromMinutes(6), expires: "PT5M");
 
         var read = await Read("order.plang", ignore: true);
 
@@ -136,15 +144,19 @@ public class ReadIgnoreNonceTests
             .IsEqualTo(global::app.module.signing.type.nonce.count);
     }
 
-    // the step names the nonce alone: the app's own expiry (1 minute) judges the read, not the option's default (5)
+    // the step names the nonce alone: the app's own expiry (1 minute) judges a url's content, not the option's default (5)
     [Test]
     public async Task IgnoreNonce_KeepsTheAppsExpiry()
     {
         Ctx.Setting.Set(Ctx.Setting.Address(typeof(global::app.module.signing.setting.@this), "expiry"),
             (global::app.type.item.duration.@this)TimeSpan.FromMinutes(1));
-        await Signed("order.plang", ago: TimeSpan.FromMinutes(2));
+        using var server = new HttpTestServer();
+        var address = server.MapStoredBody(await Order(ago: TimeSpan.FromMinutes(2)), "application/plang");
+        await _app.Give(Ctx.Url(address));
 
-        var read = await Read("order.plang", ignore: true);
+        var read = await Make.Action(Ctx, "file", "read", ("Path", address),
+            ("Signature", new Dictionary<string, object?> { ["nonce"] = "ignore" })).Start(Ctx);
+        if (read.Success) await read.Value();
 
         await read.IsFailure();
         await Assert.That(read.Error!.Key).IsEqualTo("Expired");

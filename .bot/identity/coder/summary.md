@@ -56,6 +56,16 @@ From the auditor's v1 (side branch `identity-check`):
   a row written with its type is read back as the restoring actor's.
 - No production code calls `Data.Clone()` now; it is a base virtual, so it stays until Ingi says (the backlog).
 
+205, from side branch `identity-file` (merged): the 5-minute window is for messages. A signature read from a file whose signer named
+no end has none.
+- `path.Window(setting, context)` (internal virtual) answers: the base the signing setting's window, a file no duration.
+  `Decode`'s `origin` rides `Wire.Location` → `json.Reader.Location` → `Arrival`, which asks it once, so the read,
+  `verify` and `resume` hear one answer. With no location: the setting's window.
+- Such a nonce is added to the cache with no settings (`ICache.TryAddAsync`, `CacheSettings?`): held while the cache lives.
+  The entry is made with the app's System context, so it holds nothing of the reader (`ANonceWithNoEnd_LetsItsReaderGo`).
+- Pins: `SignedFileTests`, three in `SignedSnapshotTests`, `TryAddAsync_WithNoSettings_IsHeld`.
+  `IgnoreNonce_AnExpiredSignature_Fails` is now past its signer's own end; `IgnoreNonce_KeepsTheAppsExpiry` reads a url.
+
 ## Code example
 ```csharp
 // refused in the form it is kept under (Key), so that is what a person is asked for and what is signed
@@ -70,9 +80,14 @@ plang 332: 331 pass, 1 skipped.
 `Thread.StartCallback`, no plang frame, and ran whole on the rerun; not explained), plang the same.
 a4c0d3ef1 (199, 201, Cover): the full gate, the known red alone; plang 332: 331 pass, 1 skipped.
 `identity-check`: 48 touched classes and `plang --test` (331 pass, 1 skipped); no full sweep.
+a3a33c7c9 (205): the full gate, the known red alone: Modules 1792, Types 1092, Wire 688, Data 938, Generator 195, Runtime
+1462; plang 332: 331 pass, 1 skipped. After it only one test was added (`AMessage_WithNoEndAndNoWindow_IsRefused`; its
+class rerun, 12 green).
 
 ## Next / open
-- One full gate on the merged code, after `identity-check`'s reviews.
+- 205: a packed value (`pack %x%`) saved inside a `.plang` file still expires: unpacking decodes its bytes with no
+  location, so 6 minutes later it is `Expired`.
+- 205: a read's own `Signature={expiry: …}` says nothing for a file (the teaching offers only `ignore nonce`).
 - A step's check on a link outside the app that leads into its folder is refused, where the gate lets a read through it:
   the check can't tell it from a place the gate hands it (202).
 - Cover compares a quoted text's characters, not what its quotes mean: `"a\nb"` answered `\\n` passes with no variable in

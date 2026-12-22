@@ -66,6 +66,11 @@ public partial class @this : global::app.type.item.path.@this
     /// <summary>Files compare as the OS's disk names them: in any case on Windows, as written elsewhere.</summary>
     internal override StringComparison Comparison => RootComparison;
 
+    // A file is kept, not sent: what is signed in it is good until its signer's own end, if it named one.
+    internal override data.@this<global::app.type.item.duration.@this> Window(
+        global::app.module.signing.setting.@this setting, actor.context.@this context)
+        => context.Ok<global::app.type.item.duration.@this>(null!);
+
     // Where the OS lands for this file: each link on the way followed (the OS-rooted //x form read as /x, its ..
     // resolved), each part as the OS holds its name (an 8.3 short part long), written in plang's form. Links that loop
     // or run past 40 land nowhere the gate can tell: null, never the path as written (an OS that follows more links may

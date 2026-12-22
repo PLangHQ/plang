@@ -55,14 +55,14 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>The expiry the signer signed — <c>%x!signature.expires%</c>; null when its signer named none.</summary>
     public datetime? Expires => _expires;
 
-    // When the signature stops being good: the expiry its signer signed, else — arrived from another actor — the arrival's
-    // window after it was made. Null when neither ends it.
+    // When the signature stops being good: the expiry its signer signed, else — arrived in a message — the arrival's window
+    // after it was made. Null when neither ends it.
     private async System.Threading.Tasks.ValueTask<datetime?> End(global::app.actor.context.@this context)
-        => _expires ?? (_arrival is { } arrival && await arrival.Window(context) is { } window
+        => _expires ?? (_arrival is { } arrival && (await arrival.Window(context)).Peek() is global::app.type.item.duration.@this window
             ? new datetime(Created.Value + (System.TimeSpan)window, Created.Type) : null);
 
-    /// <summary>Whether the signature is past its end — the expiry its signer signed, else, for one that arrived from
-    /// another actor, its window — by the machine's clock, never by <c>%NowUtc%</c>, which a program can set:
+    /// <summary>Whether the signature is past its end — the expiry its signer signed, else, for one that arrived in a
+    /// message, its window — by the machine's clock, never by <c>%NowUtc%</c>, which a program can set:
     /// <c>%x!signature.expired%</c>.</summary>
     [global::app.LlmBuilder]
     public async System.Threading.Tasks.ValueTask<global::app.type.item.@bool.@this> Expired(global::app.actor.context.@this context)
@@ -104,16 +104,19 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
                 new text(Identity.PublicKey, context.App.type.list[typeof(text)])))
             return Refused(bearer, "Signature verification failed", "SignatureInvalid");
         if (arrival.View != global::app.View.Out) return null;
-        // A replay is a wire arriving twice: an arrival presents its nonce once, remembered until the signature expires —
-        // atomically, so of two reads of one wire only the first arrives. One read from plang's own store presents the same
-        // nonce on every read, which isn't replay.
-        if (await End(context) is not { } end)
-            return Refused(bearer, "a signature that arrived needs the window it is good for (the signing setting's expiry)", "LiveSignatureNeedsWindow");
+        // a message whose signer named no end and that has no window is refused; a file has none and is good
+        if (_expires is null && (await arrival.Window(context)).Error is { } unbounded) return unbounded;
         // a read whose step ignores the nonce presents none: everything above still held
         if ((await context.Setting.Get<global::app.module.signing.setting.@this>()).Nonce.Value == global::app.module.signing.type.nonce.ignore)
             return null;
-        var remembered = (long)System.Math.Max(1, (end.Value - System.DateTimeOffset.UtcNow).TotalMilliseconds);
-        return await context.App.Cache.TryAddAsync($"nonce:{Nonce}", context.Ok(true), new global::app.goal.step.CacheSettings { DurationMs = remembered })
+        // A replay is a wire arriving twice: an arrival presents its nonce once, remembered until the signature expires (one
+        // with no end while the app's cache lives) — atomically, so of two reads of one wire only the first arrives. One
+        // read from plang's own store presents the same nonce on every read, which isn't replay. The entry is the app's
+        // (its System's context), as the cache is, so it holds nothing of the reader.
+        var remembered = await End(context) is { } end
+            ? new global::app.goal.step.CacheSettings { DurationMs = (long)System.Math.Max(1, (end.Value - System.DateTimeOffset.UtcNow).TotalMilliseconds) }
+            : null;
+        return await context.App.Cache.TryAddAsync($"nonce:{Nonce}", context.App.actor.list.System.Context.Ok(true), remembered)
             ? null : Refused(bearer, "Nonce has already been used", "NonceReplay");
     }
 
@@ -228,26 +231,37 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     // The read this signature arrived by, shared by every layer over it; none for one signed here
     private readonly Arrival? _arrival;
 
-    /// <summary>The read a signature arrived by: the view it was read in, which says how long it is good for.</summary>
+    /// <summary>The read a signature arrived by: the view it was read in and where from, which say how long it is good
+    /// for.</summary>
     internal sealed class Arrival
     {
-        /// <summary>An arrival read in <paramref name="view"/>.</summary>
-        internal Arrival(global::app.View view) => View = view;
+        /// <summary>An arrival read in <paramref name="view"/> off <paramref name="location"/>; null for a message.</summary>
+        internal Arrival(global::app.View view, global::app.type.item.path.@this? location)
+        {
+            View = view;
+            _location = location;
+        }
 
         /// <summary>The view the signature was read in: plang's own store's, or another actor's (Out).</summary>
         internal global::app.View View { get; }
 
-        private System.Threading.Tasks.Task<global::app.type.item.duration.@this?>? _window;
+        // the file or url its content was read off; none for a message
+        private readonly global::app.type.item.path.@this? _location;
 
-        /// <summary>How long after it was made a signature that arrived from another actor is good when its signer named no
-        /// expiry — its replay window, the signing setting's, read by the first asker; none for one read from plang's own
-        /// store.</summary>
-        internal System.Threading.Tasks.Task<global::app.type.item.duration.@this?> Window(global::app.actor.context.@this context)
-            => _window ??= Expiry(context);
+        private System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.duration.@this>>? _window;
 
-        // The signing setting's window, for an arrival from another actor
-        private async System.Threading.Tasks.Task<global::app.type.item.duration.@this?> Expiry(global::app.actor.context.@this context)
-            => View == global::app.View.Out ? (await context.Setting.Get<global::app.module.signing.setting.@this>()).Expiry : null;
+        /// <summary>How long after it was made the signature is good when its signer named no expiry, worked out for the
+        /// first asker: a message's window is the signing setting's; one read off a location, what the location says; no
+        /// duration for one read from plang's own store.</summary>
+        internal System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.duration.@this>> Window(global::app.actor.context.@this context)
+            => _window ??= Asked(context);
+
+        private async System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.duration.@this>> Asked(global::app.actor.context.@this context)
+        {
+            if (View != global::app.View.Out) return context.Ok<global::app.type.item.duration.@this>(null!);
+            var setting = await context.Setting.Get<global::app.module.signing.setting.@this>();
+            return _location is { } location ? location.Window(setting, context) : setting.Window(context);
+        }
     }
 
     /// <summary>Structural — the inner value is a nested record, not a leaf.</summary>

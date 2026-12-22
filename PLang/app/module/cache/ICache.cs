@@ -12,7 +12,7 @@ public interface ICache : System.IDisposable
 
     /// <summary>
     /// Atomic add-if-absent. Returns true if the key was added (new), false if it already existed.
-    /// Used for nonce replay prevention.
+    /// Used for nonce replay prevention. With no settings it is held while the cache lives.
     /// </summary>
-    Task<bool> TryAddAsync(string key, data.@this value, CacheSettings settings, CancellationToken ct = default);
+    Task<bool> TryAddAsync(string key, data.@this value, CacheSettings? settings, CancellationToken ct = default);
 }

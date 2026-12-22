@@ -67,6 +67,18 @@ public class CacheTryAddTests : System.IAsyncDisposable
         await Assert.That(second).IsTrue();
     }
 
+    // added with no settings, it is held while the cache lives: never already past, as a duration of nothing is
+    [Test]
+    public async Task TryAddAsync_WithNoSettings_IsHeld()
+    {
+        using var cache = new global::app.module.cache.Memory();
+
+        await Assert.That(await cache.TryAddAsync("nonce-1", app.Ok("value"), null)).IsTrue();
+        await Task.Delay(50);
+
+        await Assert.That(await cache.TryAddAsync("nonce-1", app.Ok("value"), null)).IsFalse();
+    }
+
     [Test]
     public async Task TryAddAsync_ConcurrentCalls_OnlyOneSucceeds()
     {

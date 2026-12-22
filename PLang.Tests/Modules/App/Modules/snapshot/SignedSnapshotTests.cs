@@ -4,8 +4,8 @@ namespace PLang.Tests.App.Modules.snapshot;
 
 /// <summary>
 /// A snapshot is signed by the app that saved it, in its own view, and a run goes on only from one this app signed as
-/// it is, carried in a .plang file or a db row alike. One read from a file arrives: it has a window, and goes on once. A
-/// row of the app's own store has neither. It is refused when it is unsigned, changed, past its signature's end, or signed
+/// it is, carried in a .plang file or a db row alike. One read from a file goes on once, however old it is when its
+/// signer named no end; one that arrived in a message has a window too. A row of the app's own store has neither. It is refused when it is unsigned, changed, past its signature's end, or signed
 /// by an identity that is not one of the app's own.
 /// </summary>
 public class SignedSnapshotTests
@@ -481,6 +481,69 @@ public class SignedSnapshotTests
             await Assert.That(await Saw(result, "before")).IsEqualTo("saved");
             await Assert.That(await Saw(result, "row.name")).IsEqualTo("changed");
         }
+    }
+
+    // The run as saved, signed that long ago, written to name in the app's folder
+    private static async Task Kept(global::app.@this app, string name, TimeSpan ago)
+    {
+        var context = app.actor.list.User.Context;
+        var saved = await Saved(app);
+        await saved.IsSuccess();
+        await Put(app, name, await Plang(saved.Earlier(ago), context));
+    }
+
+    private static async Task Put(global::app.@this app, string name, byte[] bytes)
+    {
+        Directory.CreateDirectory(app.filesystem.root.Absolute);
+        await File.WriteAllBytesAsync(Path.Combine(app.filesystem.root.Absolute, name), bytes);
+    }
+
+    // A snapshot in a file is good when its signer named no end: read and gone on from past a message's window.
+    [Test]
+    public async Task ASnapshotInAFile_SignedPastAMessagesWindow_GoesOn()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await Kept(app, "run.plang", TimeSpan.FromMinutes(6));
+
+        var read = await (await context.Action("file.read(Path=\"run.plang\")")).Start(context);
+        await read.IsSuccess();
+
+        await Assert.That(await Saw(await Resume(read, context), "s1")).IsEqualTo("second");
+    }
+
+    // The same snapshot arrived in a message is past its window.
+    [Test]
+    public async Task ASnapshotInAMessage_SignedPastItsWindow_IsRefused()
+    {
+        await using var app = App();
+        await Kept(app, "run.plang", TimeSpan.FromMinutes(6));
+
+        var read = await Read(await File.ReadAllBytesAsync(Path.Combine(app.filesystem.root.Absolute, "run.plang")), app.actor.list.User.Context);
+
+        await read.IsFailure();
+        await Assert.That(read.Error!.Key).IsEqualTo("Expired");
+    }
+
+    // A snapshot in a file whose signer named an end is held to it when the run would go on.
+    [Test]
+    public async Task ASnapshotInAFile_PastItsSignersEnd_IsRefused()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("saved", await Saved(app));
+        var signed = await (await context.Action("signing.sign(Data=%saved%, Expires=\"PT3S\")")).Start(context);
+        await signed.IsSuccess();
+        await Put(app, "run.plang", await Plang(signed, context));
+        var read = await (await context.Action("file.read(Path=\"run.plang\")")).Start(context);
+        await read.IsSuccess();
+        await (await Resume(read, context)).IsSuccess();
+
+        while (DateTimeOffset.UtcNow <= signed.Signature!.Expires!.Value) await Task.Delay(100);
+        var result = await Resume(read, context);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("Expired");
     }
 
     // A snapshot signed with an end, read while it was good and held past it: its end is asked when the run would go on.
