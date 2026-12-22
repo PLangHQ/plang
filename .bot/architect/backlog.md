@@ -103,6 +103,10 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 - **Audit `number`'s `IConvertible`** (Ingi, 2026-06-10): still implemented (`type/item/number/this.cs:23`, `this.IConvertible.cs`), used by the `Convert.ChangeType` arm (`type/item/this.cs:711-713`). Replace with explicit members, or keep it as the one exception; add it to no other type meanwhile. Locked (core value type's surface).
 - **`variable.list.Set(string, object?)` should take `Data`** (2026-06-23): still `object?` (`type/item/variable/list/this.cs:88`), with `value is data.@this` tests inside; its XML doc also says an existing entry is updated in place (`:84-85`), which `Bind` (`:132-134`) says never happens. Locked (variable memory): Ingi's.
 - **The LLM cache read names no type** (2026-06-24): `module/llm/code/OpenAi.cs:152` asks `store.Get<item>`, where the principle settled then is that `Get<item>` is only for genuinely dynamic reads.
+- **`%Now.ToString("yyyyMMdd-HHmmss")%` can't format a date** (2026-04-10): the parser reads a method with values (`type/item/variable/parser/this.cs:227-246`), but a variable reaches only methods marked `[LlmBuilder]` (`type/item/variable/code/Method.cs:65-69`), and datetime marks its parts, `Weekday`, `Date`, `Time` and `Offset`, no format or `ToString` (`type/item/datetime/this.cs:70-98`). By reading it answers `MethodNotFound`; not run.
+- **`save %orders% to file.csv` writes no CSV** (2026-05-26): csv has a reader (`type/table/serializer/csv.cs`) but no writer; `table.Encode` hands the value to text's (`type/table/this.cs:30-33`). Wanted: the target's format converts the value, and a pair with no converter (json to png) is a clear error at the save. Design: `git show e2d4485ee:Documentation/v0.2/todos.md`, "`file.save` cross-type coercion".
+- **A URL read by path has no size cap** (2026-05-29, security F3 on plang-types): `path/http/this.cs:395` takes the whole response with `ReadAsByteArrayAsync`, while `http.download` has `MaxDownloadSize` (`module/http/download.cs`). Wanted: the path verb takes a limit and refuses past it.
+- **More path schemes** (path-polymorphism phase 3, 2026-05-21): S3, Git and the like, each a `[PathScheme("…")]` class; only `file` and `http`/`https` exist (`type/item/path/http/this.cs:34-35`, `file/this.cs:12`). Add one when a step needs it. Design: `Documentation/v0.2/path-polymorphism-plan.md`.
 
 ### Found on identity (2026-12-17 to 12-22), no order yet
 
@@ -159,6 +163,8 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 - **on.event's build warns on a path that can never reach, and should refuse it** (event-action 81): `%!app.type.file.on.start%` (the app has no type `file`) is kept with an EventUnreached warning, so the writer's retry never sees it. A refusal needs navigation to tell "never there" (a member a fixed type doesn't have, a type or module name the app doesn't hold) from "not there yet" (a channel a step before creates). That's a locked-core design, not a wording fix. It wouldn't catch a wrong path that does reach (`%!app.type.step%` for "each file action").
 - **OtherActorDoesntSee doesn't tell "goal Process" from "each goal"** (plang-builder, event-action's test move): its committed .pr binds `%!app.type.goal.on.start%` and passes, since only Process is called. It needs a second goal that mustn't count. Also seen in those rebuilds: `call Process, as system` lost its Actor in about a third of builds.
 - **Writer reliability on event paths, known** (event-action 67, 81, 87): AfterEachLlmQuery 2/3, EachFileAction 2/3 (with two module examples; 0/6 without), NamesAFolder (`before each goal in api/*, call Count`) path 6/6, whole step 4/6: twice the Action was a `loop.foreach` ("each goal … call" read as a loop). Each test commits a right build; the score is the writer's.
+- **The build keeps no types for variables across steps** (2026-05-03): step 3 reading `%foo%` as `int` after step 2 set it as text is found only at run. Wanted: the build records each variable's declared type at the parameter slot, checks later steps against it and tells the writer. Nothing in `module/build` or `goal/` does.
+- **No way to rebuild one step** (2026-04-15): the build's settings are `Cache` and `Files` only (`module/build/setting/this.cs`). Unchanged steps keep their cached code, but a step with a wrong `.pr` and unchanged text can't be asked for again on its own.
 
 ### Speed
 - **Root request ms above the record (bench v77, 2026-12-20).** Both `identity` and `identity-immutable` ran 22.8–39.7 ms per root request against the record's 20.8–21.3, alike, under load 3–35. Re-run the request part on a quiet machine, `identity` against runtime2, to tell load from a real slowdown.
@@ -237,7 +243,7 @@ Equality asked from outside, as strings, where the value has its own `Equals` (e
 
 ### Dead members
 
-- **`output.ask`'s `Variable` parameter is declared and never read** (plang-docs, 2026-10-29, at the snapshot-doc merge 9ad73cb3f): `module/output/ask.cs:53`. A snapshot already holds the run's variables. Either give it its job or remove it with its teaching (a catalog change: re-pins).
+- **`output.ask`'s `Variable` parameter is declared and never read** (plang-docs, 2026-10-29, at the snapshot-doc merge 9ad73cb3f): `module/output/ask.cs:53`. A snapshot already holds the run's variables. Either give it its job or remove it with its teaching (a catalog change: re-pins). Its doc comment still calls it a `vars:` annotation; the older want was that the build flags `vars:` on a step that isn't an `ask`.
 - **`variable.@this.Convert(object?, string?, context)` has only a test caller** (`type/item/variable/this.cs:258`; `VariableResolveTests.cs:49`). The last of the old per-type `Convert` hooks (2026-06-23). Core type surface: Ingi's yes.
 - **`InAttribute` marks nothing** (`View.cs:513`): no `[In]` anywhere in PLang/ (found checking the 2026-06-15 Transport entry, whose filter is gone).
 
@@ -286,6 +292,7 @@ From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor
 - **The image type's formats answering their own facts** (fast-apps 100), if a second fact needs it.
 - **Stale comments found in this triage**: `<see cref="Default.Read"/>` names a reader that is gone (`type/item/text/serializer/Reader.cs:7`, `type/item/bool/serializer/Reader.cs:8`, and `type/item/kind/json/converter.cs:77` names `Readers.Of`); `type/this.cs:23` says the registry "stamps `Context`" on a type, which has no context.
 - **XML docs that name things that are gone**: `data/this.cs:312` and `:344` (`type.Deserialize`, `type.Judge`), `data/this.cs:221` (`this.Normalize.cs`, `NormalizeObject`).
+- **Mutable statics shared by every app in the process** (2026-05-07; several apps now exist): `module/screen/type/screen/display/code/H264.cs:42` (`streams`), `display/code/Video.cs:17` (`broken`: one refusal turns H.264 off for all), `window/code/Window.cs:34` (`windows`). Each is an owner's fact or a process-wide one on purpose; decide per field. The other statics of this kind are backlog entries already (`on/empty.cs`, `path.RootComparison`, `test.Current`).
 
 ### The builder bot's
 
@@ -318,10 +325,15 @@ From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor
 ### Modules and providers
 
 - **A code provider is handed context call by call** (2026-06-27): providers read `action.Context` and pass it down through their helpers (e.g. `module/http/code/Default.cs:40–154`), and the generator gives a `[Code]` provider no `Context` (`PLang.Generators/Emission/Property/Code/this.cs:33–39`). The old idea, born with context through `IContext`, assumed "a provider is per-actor", but `app.Code` holds them per app (`app/this.cs:182`), so that shape doesn't fit as written (see Contradictions). Design: `git show e2d4485ee:Documentation/v0.2/todos.md`, "code providers (IHttp/ISigning/IIdentity/ICrypto/…) should implement IContext via source-gen".
+- **A callback still needs a goal wrapped around one line** (2026-04-22): `before goal write out "Before Goal"` should need no `LogBefore` goal. `GoalCall` is gone and callback slots hold one action (`data<action>`: `llm/query.cs:48-58`, `http/request.cs:48`, `download.cs:34`), not a list, and `on.event` refuses what isn't a goal call (`event/call/this.cs:61-63`, `EventNoGoalCall`). `on.error`'s `Recovery` already takes a list of actions. Events are locked: Ingi's. Design: `git show e2d4485ee:Documentation/v0.2/todos.md`, "Replace `GoalCall` parameter type with `list<action>` everywhere".
+- **`http.request`, `download` and `upload` don't say what they return** (2026-05-23): `IHttp` and their `Start()`s are bare `Task<Data>` (`module/http/code/IHttp.cs`, `request.cs:75`, `download.cs:60`, `upload.cs:67`), so the catalog can't say `download → path`. Read with identity K3.2 ("An http response's facts ride on the sender's value"), which may change what `request` returns.
 
 ### Debugging and diagnostics
 
 - **Diagnostics have no channel of their own** (2026-07-07, left as its own branch with Ingi): `debug.Write` picks the System actor's `debug` channel and falls back to `error` (`module/debug/this.cs:36–45`). The idea: a `diagnostic` channel registered from plang, with its own flag. Related to `app.diagnostic` under Future, which is a measuring tool, not this.
+- **Debug output is opt-in only for the llm** (2026-04-22): `%!app.debug.setting.llm%` has system/user/response/schema (`module/debug/setting/llm/this.cs`); http, cache, settings and file have nothing to switch on. Wanted: each module or action says what it can show, chosen by one setting, free when off. Design (its `--debug={"modules":…}` syntax predates settings by path): `git show e2d4485ee:Documentation/v0.2/todos.md`, "Module-scoped debug instrumentation".
+- **Debug at level `action` doesn't show what the action returned** (2026-04-22): before and after each action it shows only the step's variables (`module/debug/this.cs:331-356`). Wanted: one line, `→ module.action returned …`.
+- **An LLM answer that is refused isn't shown by debug** (2026-04-21, Ingi asked for `--debug`'s length and grep on LLM errors): `debug.setting.llm.response` shows answers through `length` and `grep`, but only accepted ones (`module/llm/code/OpenAi.cs:427`); one that fails as JSON returns at `:376-385`, its text only in `%!error.Details.RawResponse%`, and one that fails validation loops or returns before it (`:396-420`).
 
 ## To discuss with Ingi
 
@@ -335,6 +347,8 @@ From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor
 - **Diff: a save writes only what changed**: a `patch` (pieces of `start`, `bytes`, plus `length`); the step chains `text.diff(…); file.save(Value=%!data%)`. Open: the patch's own write into a file.
 - **An option that changes a value is its own action** (`file.read`'s `Template` → `template.fill(Value=%!data%)`); the same for diff, compress, encrypt.
 - **Required carriers resolved before Start; handlers as a block** (`Resolve` answers the first that fails; optional ones stay lazy). Locked `data`: Ingi's yes and a re-pin.
+- **`on rollback`: undo a step's effects when a later failure is final** (2026-04-22, 23): `call Book, on rollback call Cancel`, arguments bound when the step succeeds, unwound last-first for one request, with savepoints; a failing rollback doesn't stop the rest. Nothing exists. Design: `git show e2d4485ee:Documentation/v0.2/todos.md`, "`on rollback`".
+- **Goal-backed statics and properties** (2026-04-10): `app.Statics["timer"]` (and per goal, context, step) resolved by a plang goal that keeps the store, in place of the C# dictionary (`module/IStatic.cs`, `actor/context/this.cs:275`; only `timer` uses it). `app`'s members are locked: Ingi's. Related: "A goal as a code provider". Design: `git show e2d4485ee:Documentation/v0.2/todos.md`, "Goal-Backed Statics (Dynamic Properties)".
 
 ## Future (Ingi said "future"; never offered as next work)
 
