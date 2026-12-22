@@ -65,7 +65,7 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - `variable.set` is the sole binding-mint site → `data-internals.md`
 - String-not-iterable — `IsPlangIterable` / `IsPlangAssignable` → `data-internals.md`
 - JsonNode / JsonArray dispatch in `TypeConverter` → `data-internals.md`
-- Lazy `Data.Signature` is ICallback-only — the carve-out → `data-internals.md`
+- `Data.Signature` never fills itself → `data-internals.md`
 - `RestoredFrame` is a surrogate, not a `Call.@this` → `data-internals.md`
 - `Errors.Push` sets `error.App = this.App` for callback materialisation → `data-internals.md`
 - System.IO Is Banned in Production C# (use `path.@this`) → `bans.md`
@@ -94,7 +94,7 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - List chunk/row model and `IListLeaf` — rows under the hood, flattened on read → `type-system.md`
 - `@schema:"data"` marker — Data self-identifies on the wire → `wire-serialization.md`
 - OBP Naming Principle / Smell Checklist / Variant Design → `obp-smells.md`
-- `Wire.Read` auto-verifies `@schema:signature` layers — fail-closed on context-less transport; trust-on-read for at-rest Store → `wire-serialization.md`
+- A read checks the signature it brings, before it answers; what plang reads from its own store has no window and no nonce count → `wire-serialization.md`
 - Templates — only what is marked renders: a value renders `%var%` only when its type carries `template`; the marker is born at build (the formal reader), never guessed from content at read; "holds a variable?" is asked of the marker → `wire-serialization.md`
 - Born-typed variable decline — `Variable.Create` fails if input is not already a `variable.@this` → `variables.md`
 - `datetime` navigable members — `.Date`, `.TimeOfDay`, `.Offset`, `.Ticks`, `.DayOfYear`, `.DayOfWeek` navigate to typed PLang values → `type-system.md`
