@@ -1,0 +1,1 @@
+{"status":"pass","summary":"fcdaa8efb: first resume 59-82 ms (was 3 s), later 4-11 ms; no shared value changed by a resume (nested list/dict, binary); nit: Copy(_context) unpinned"}
