@@ -5,7 +5,7 @@ You come in this order, one at a time, before `identity` merges into `runtime2`.
 ## Start here
 
 - What the branch does: `.bot/identity/architect/plan/start.md`. It says only what holds.
-- Why, and who decided: `.bot/identity/architect/summary.md`, decisions 1–201. The replaced ones are the table at the top.
+- Why, and who decided: `.bot/identity/architect/summary.md`, decisions 1–203. The replaced ones are the table at the top.
 - Each behaviour and the test that proves it: `test/plan/identity/start.goal`.
 - What was reviewed: `.bot/identity/codeanalyzer/`, v97–v100 are over decisions 192–201, the last is PASS. `.bot/identity/tester/v18` PASS, `.bot/identity/security/v2` PASS.
 - The branch's parent is `runtime2` at 4fb4d5043, and the branch holds all of it. Compare against that commit.

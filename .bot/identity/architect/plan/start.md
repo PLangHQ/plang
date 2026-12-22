@@ -1,6 +1,6 @@
 # identity
 
-Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–201 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp." This file says only what holds; the replaced decisions are the table at the top of the log.
+Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–203 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp." This file says only what holds; the replaced decisions are the table at the top of the log.
 
 ## Why
 
@@ -29,7 +29,7 @@ An actor's identity is asked, `actor.Identity(context)`, and its role answers it
 **Permission.** A permission follows the app, never the actor (19).
 - In its own folder an app needs no permission, whatever the actor (9). That includes running a program or loading a DLL it ships, which then runs as the OS user, past plang's file rules (194). It reads and runs what ships with plang, the os folder (32).
 - `.data` is plang's stores'. The app reaches it through them, whatever the actor; a step's file verbs are refused there, any app's stores, with `StoreDenied`, never given and never asked (71, 175). The stores open their files there through a kind of path only they hold. A direct GET of `/.data/…` is also the webserver's dot-folder rule (20).
-- Anywhere else, the gate (the path's `Authorize`) asks the permission module (`permission.check`, through the composed door) and returns its answer whole: ok, or `PermissionDenied` carrying the path and the verb (10, 55, 114). The runtime asks nobody.
+- Anywhere else, the gate (the path's `Authorize`) asks the permission module (`permission.check`, through the composed door) and returns its answer whole: ok, or `PermissionDenied` carrying the path and the verb (10, 55, 114). The runtime asks nobody. A step may ask the same (`check permission to write /x`), and in the app's own folder it is ok (202).
 - A path owns its permission (126): `permission` is `{identity, verbs}`, a property on the path's Data (`%x!permission%`), signed with it by the giver; the path's value stays its text. Its signature says who gave it and until when (11).
 - Only the app a place is in gives a permission for it (129): a step gives its own app's places, asking no consent; one it signs for a place outside its app counts for nothing. Each app answers "is this path in my folder?" for itself, the nearest first, up to the root, which answers for whatever no app holds (16, 18; `App(path)`): a path on another drive and a URL are the root's.
 - An app's permissions are its stored rows, one per verb, keyed `<verb>!<path>` in its own store (118, 119, 122–124), and the ones held for this execution on its context, in memory, never stored (134, 135). The check asks both and counts a permission only when its own signature verifies and its signer is the app the place is in. What a signature is judged by, its times and its nonce, comes from the machine, never from `%NowUtc%` or `%GUID%`, which a program can set (200).
