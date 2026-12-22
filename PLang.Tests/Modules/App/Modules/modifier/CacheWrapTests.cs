@@ -163,30 +163,194 @@ public class CacheWrapTests
         await Assert.That(underCustomKey).IsNotNull();
     }
 
-    [Test]
-    public async Task Wrap_DefaultKey_DerivedFromGoalPathAndStepIndex()
-    {
-        // The action's step is the step in play while it runs — the default key reads its Goal.Path + Index
-        var goal = new Goal(_app.type.list) { Path = global::app.type.item.path.@this.Resolve("/foo/bar.goal", _app.actor.list.User.Context) };
-        var step = new Step(_app.type.list) { Index = 7, Goal = goal };
-
-        var action = global::PLang.Tests.Shared.Make.With(new PrAction(_app.type.list)
+    // `add %n% and 1, cache for 1 minute` with no key, an action of `step`
+    private PrAction Added(Step step, object a)
+        => global::PLang.Tests.Shared.Make.With(new PrAction(_app.type.list)
         {
-            Module = _app.actor.list.User.Context.App.Module("variable"), Name = "set",
-            Property = global::PLang.Tests.Shared.Make.Properties(new List<global::app.data.@this>
-            {
-                new("name", "%b%", new global::app.type.@this("variable"), context: _app.actor.list.User.Context), new("value", "v", context: _app.actor.list.User.Context)
-            }),
-            Step = step,
+            Module = Ctx.App.Module("math"), Name = "add", Step = step,
+            Property = global::PLang.Tests.Shared.Make.Action(Ctx, "math", "add", ("A", a), ("B", 1)).Property,
         }, CacheModifier(60_000));
 
-        await action.Start(Ctx);
+    private Goal At(string name, Goal? parent = null)
+        => new(_app.type.list) { Name = name, Parent = parent, Path = global::app.type.item.path.@this.Resolve("/foo/bar.goal", Ctx) };
 
-        var cached = await Ctx.App!.Cache.GetAsync("step:goal:/foo/bar.goal:7");
-        await Assert.That(cached).IsNotNull();
+    private async Task<string?> Answer(PrAction action)
+    {
+        var result = await action.Start(Ctx);
+        await result.IsSuccess();
+        return (await result.Value())?.ToString();
     }
 
-    // a key a step names is never another step's own: one spelled as a step's goal path and index doesn't find its answer
+    // one cached step run with two values: each has its own answer, and the first value again finds its own
+    [Test]
+    public async Task WithNoKey_ASecondValue_HasItsOwnAnswer()
+    {
+        var action = Added(new Step(_app.type.list) { Index = 1, Goal = At("bar") }, "%n%");
+
+        await Ctx.Variable.Set("n", 1L);
+        await Assert.That(await Answer(action)).IsEqualTo("2");
+        await Ctx.Variable.Set("n", 10L);
+        await Assert.That(await Answer(action)).IsEqualTo("11");
+    }
+
+    // two goals of one file, a cached step at the same index in each
+    [Test]
+    public async Task WithNoKey_TwoGoalsInOneFile_HaveTheirOwnAnswers()
+    {
+        var parent = At("bar");
+
+        await Assert.That(await Answer(Added(new Step(_app.type.list) { Index = 1, Goal = parent }, 1))).IsEqualTo("2");
+        await Assert.That(await Answer(Added(new Step(_app.type.list) { Index = 1, Goal = At("other", parent) }, 5))).IsEqualTo("6");
+    }
+
+    // two cached actions of one step
+    [Test]
+    public async Task WithNoKey_TwoActionsOfOneStep_HaveTheirOwnAnswers()
+    {
+        var step = new Step(_app.type.list) { Index = 1, Goal = At("bar") };
+
+        await Assert.That(await Answer(Added(step, 1))).IsEqualTo("2");
+        await Assert.That(await Answer(Added(step, 5))).IsEqualTo("6");
+    }
+
+    // `set %z% = <value>, cache for 1 minute` with no key, step 1 of /foo/bar.goal
+    private PrAction Kept(object value)
+        => global::PLang.Tests.Shared.Make.With(new PrAction(_app.type.list)
+        {
+            Module = Ctx.App.Module("variable"), Name = "set", Step = new Step(_app.type.list) { Index = 1, Goal = At("bar") },
+            Property = global::PLang.Tests.Shared.Make.Action(Ctx, "variable", "set",
+                global::PLang.Tests.Shared.Make.Param(Ctx, "Name", "%z%", "variable"), ("Value", value)).Property,
+        }, CacheModifier(60_000));
+
+    // whether running it does its work: %z% is put aside first, and only the work sets it again
+    private async Task<bool> Works(PrAction action, global::app.actor.context.@this context)
+    {
+        await context.Variable.Set("z", "put aside");
+        await (await action.Start(context)).IsSuccess();
+        return (await context.Variable.GetValue("z"))?.ToString() != "put aside";
+    }
+
+    [Test]
+    public async Task WithNoKey_TheSameValue_FindsItsAnswer()
+    {
+        var action = Kept("%n%");
+
+        await Ctx.Variable.Set("n", 1L);
+        await Assert.That(await Works(action, Ctx)).IsTrue();
+        await Ctx.Variable.Set("n", 2L);
+        await Assert.That(await Works(action, Ctx)).IsTrue();
+        await Ctx.Variable.Set("n", 1L);
+        await Assert.That(await Works(action, Ctx)).IsFalse();
+    }
+
+    // a file given unread is what it holds: changed under the same name, its answer is another
+    [Test]
+    public async Task WithNoKey_AFileThatChanged_HasItsOwnAnswer()
+    {
+        var path = global::app.type.item.path.@this.Resolve("/orders.txt", Ctx);
+        var action = Kept("%orders%");
+        async Task<bool> Holding(string characters)
+        {
+            await (await path.WriteText(characters, Ctx)).IsSuccess();
+            await Ctx.Variable.Set("orders", await path.Read(Ctx));
+            return await Works(action, Ctx);
+        }
+
+        await Assert.That(await Holding("first")).IsTrue();
+        await Assert.That(await Holding("second")).IsTrue();
+        await Assert.That(await Holding("first")).IsFalse();
+    }
+
+    // an answer is its actor's: one made for the User is never the System's
+    [Test]
+    public async Task WithNoKey_AnotherActor_HasItsOwnAnswer()
+    {
+        var action = Kept("v");
+
+        await Assert.That(await Works(action, Ctx)).IsTrue();
+        await Assert.That(await Works(action, _app.actor.list.System.Context)).IsTrue();
+        await Assert.That(await Works(action, Ctx)).IsFalse();
+    }
+
+    // an option the step leaves to its setting counts as the setting has it now
+    [Test]
+    public async Task WithNoKey_AChangedSetting_HasItsOwnAnswer()
+    {
+        var action = global::PLang.Tests.Shared.Make.With(
+            global::PLang.Tests.Shared.Make.Action(Ctx, "list", "split", ("Value", "a,,b"), ("Separator", ",")), CacheModifier(60_000));
+        async Task<int> Pieces()
+        {
+            var split = await action.Start(Ctx);
+            await split.IsSuccess();
+            return ((global::app.type.item.list.@this)(await split.Value())!).CountRaw;
+        }
+
+        await Assert.That(await Pieces()).IsEqualTo(3);
+        Ctx.Setting.Set("app.module.list.split.setting.empty", "drop");
+        await Assert.That(await Pieces()).IsEqualTo(2);
+    }
+
+    // what a call passes, and what a call held in an option passes, count as they are now; one that isn't there hides
+    // no other
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task ItsKey_ReadsTheVariablesOfACall(bool held)
+    {
+        var call = global::PLang.Tests.Shared.Make.Call(Ctx, "Show", ("a", "%missing%"), ("b", "%n%"));
+        var action = held ? global::PLang.Tests.Shared.Make.Action(Ctx, "http", "request", ("Url", "https://example.com"), ("OnStream", call)) : call;
+        async Task<string> With(long n)
+        {
+            await Ctx.Variable.Set("n", n);
+            return (await action.Fingerprint(Ctx)).Peek().ToString()!;
+        }
+
+        var one = await With(1);
+        await Assert.That(await With(2)).IsNotEqualTo(one);
+        await Assert.That(await With(1)).IsEqualTo(one);
+    }
+
+    // the values themselves are never in the key
+    [Test]
+    public async Task ItsKey_HoldsNoValue()
+    {
+        await Ctx.Variable.Set("n", "hunter2");
+
+        await Assert.That((await Kept("%n%").Fingerprint(Ctx)).Peek().ToString()).DoesNotContain("hunter2");
+    }
+
+    // a value with no written form can't be told from another: the step fails and says to name a key
+    [Test]
+    public async Task WithNoKey_AValueThatCantBeWritten_AsksForAKey()
+    {
+        await Ctx.Variable.Set("live", new global::app.data.@this("live", new System.IO.MemoryStream(), context: Ctx));
+
+        var result = await Kept("%live%").Start(Ctx);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("CacheKeyNeeded");
+        await Assert.That(result.Error.Message).Contains("Value");
+    }
+
+    // a key the step names that holds nothing is the step's error, never its own key
+    [Test]
+    [Arguments("missing")]
+    [Arguments("nothing")]
+    [Arguments("")]
+    public async Task ANamedKey_ThatHoldsNothing_IsTheStepsError(string holds)
+    {
+        if (holds == "nothing") await Ctx.Variable.Set("id", new global::app.data.@this("id", (object?)null, context: Ctx));
+        else if (holds != "missing") await Ctx.Variable.Set("id", holds);
+        var action = global::PLang.Tests.Shared.Make.With(
+            global::PLang.Tests.Shared.Make.Action(Ctx, "math", "add", ("A", 1), ("B", 1)), CacheModifier(60_000, "%id%"));
+
+        var result = await action.Start(Ctx);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("CacheKeyEmpty");
+    }
+
+    // a key a step names is never another step's own: one spelled as a step's own key doesn't find its answer
     [Test]
     public async Task ANamedKey_SpelledAsAStepsOwn_DoesNotFindItsAnswer()
     {
@@ -200,9 +364,10 @@ public class CacheWrapTests
             }),
             Step = step,
         }, CacheModifier(60_000, key));
-        await (await Set("own", "the step's answer", new Step(_app.type.list) { Index = 7, Goal = goal }, null).Start(Ctx)).IsSuccess();
+        var unnamed = Set("unnamed", "the step's answer", new Step(_app.type.list) { Index = 7, Goal = goal }, null);
+        await (await unnamed.Start(Ctx)).IsSuccess();
 
-        var named = await Set("named", "its own work", null, "/foo/bar.goal:7").Start(Ctx);
+        var named = await Set("named", "its own work", null, (await unnamed.Fingerprint(Ctx)).Peek().ToString()).Start(Ctx);
 
         await named.IsSuccess();
         await Assert.That((await named.Value())?.ToString()).IsEqualTo("its own work");

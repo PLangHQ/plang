@@ -14,6 +14,8 @@ public partial class OnCache : IContext, IClause
     public partial global::app.data.@this<global::app.type.item.duration.@this> Duration { get; init; }
     [Default(false)]
     public partial global::app.data.@this<global::app.type.item.@bool.@this> Sliding { get; init; }
+    /// <summary>The name the result is kept under. Left out, it is kept for this action with what it runs with, by the
+    /// actor that runs it.</summary>
     public partial global::app.data.@this<global::app.type.item.text.@this>? Key { get; init; }
 
     public Task<global::app.data.@this> Start() => Task.FromResult(Context.Ok());
@@ -22,7 +24,7 @@ public partial class OnCache : IContext, IClause
         string name, global::app.@event.When when)
         => !string.Equals(name, "start", StringComparison.OrdinalIgnoreCase) ? null
          : when == global::app.@event.When.before
-            ? new(item, name, when, clause, (handler, _, result, context) => ((OnCache)handler).Begin(result, context))
+            ? new(item, name, when, clause, (handler, action, result, context) => ((OnCache)handler).Begin(action, result, context))
             : new(item, name, when, clause, (handler, _, result, context) => ((OnCache)handler).End(result, context));
 
     public void Bind(global::app.goal.step.action.@this clause, global::app.@event.on.@this on)
@@ -36,16 +38,27 @@ public partial class OnCache : IContext, IClause
 
     /// <summary>Before an attempt starts: a cached result answers in its place (handled — the work is skipped);
     /// a miss lets it run.</summary>
-    public async Task<global::app.data.@this> Begin(global::app.data.@this result, actor.context.@this context)
+    public async Task<global::app.data.@this> Begin(global::app.goal.step.action.@this action, global::app.data.@this result,
+        actor.context.@this context)
     {
-        // The handler USES the key — the door, not Peek: an authored template key ("user-%id%") renders per
-        // run here; Peek would hand the literal holes and every user would share one entry.
-        var named = Key == null ? null : await Key.Value();
-        var step = context.call.Step;
         // every key under `step:`, so no step reaches what another owner keeps in the app's cache (an arrival's `nonce:`);
-        // the key a step names under `key:`, a step's own (its goal's path and its index) under `goal:`, so a named key
-        // never reads another step's answer
-        var key = named?.IsTruthy() == true ? $"step:key:{named}" : $"step:goal:{step?.Goal?.Path?.ToString() ?? "unknown"}:{step?.Index}";
+        // the key a step names under `key:`, the action's under `goal:`, so a named key never reads another step's answer
+        string key;
+        if (Key is { IsInitialized: true })
+        {
+            // The handler USES the key — the door, not Peek: an authored template key ("user-%id%") renders per
+            // run here; Peek would hand the literal holes and every user would share one entry.
+            if (await Key.Value() is not { IsNull: false } named || !named.IsTruthy())
+                return context.Error(new global::app.error.@this("the cache key the step names is empty: nothing is cached without one",
+                    "CacheKeyEmpty", 400) { list = Key.Error is { } why ? [why] : [] });
+            key = $"step:key:{named}";
+        }
+        else
+        {
+            var fingerprint = await action.Fingerprint(context);
+            if (!fingerprint.Success) return fingerprint;
+            key = $"step:goal:{fingerprint.Peek()}";
+        }
         var cached = await context.App!.Cache.GetAsync(key);
         context.call.Current?.SetItem(new Lookup(key, cached != null));
         if (cached == null) return result;
