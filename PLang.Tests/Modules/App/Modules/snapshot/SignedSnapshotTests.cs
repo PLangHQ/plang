@@ -452,6 +452,27 @@ public class SignedSnapshotTests
         await Assert.That(result.Error!.Key).IsEqualTo("SnapshotUnsigned");
     }
 
+    // A snapshot signed with an end, read while it was good and held past it: its end is asked when the run would go on.
+    [Test]
+    public async Task ASnapshotHeldPastItsSignaturesEnd_IsRefused()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("saved", await Saved(app));
+        var signed = await (await context.Action("signing.sign(Data=%saved%, Expires=\"PT3S\")")).Start(context);
+        await signed.IsSuccess();
+        var read = await Read(await Plang(signed, context), context);
+        await read.IsSuccess();
+        await (await Resume(read, context)).IsSuccess();
+
+        while (DateTimeOffset.UtcNow <= read.Signature!.Expires!.Value) await Task.Delay(100);
+        var result = await Resume(read, context);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("Expired");
+        await Assert.That(result.Error.Status.Code).IsEqualTo(403);
+    }
+
     // Every snapshot the app takes is born signed by its own identity — an ask's pending state and an error's callback
     // too, before anything carries it.
     [Test]
