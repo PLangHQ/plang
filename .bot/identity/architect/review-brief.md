@@ -26,7 +26,12 @@ The one red is `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`. It
 - The llm only proposes a length of time; the user's `y` gives it: decisions 189 and 191. "yes" and "always" in words may be refused.
 - No old `.data` is read: a store written before this branch is deleted.
 - A crash inside the sqlite package (`SqliteConnection.Deactivate`), seen a few times in the C# test run and never in a plang program. The cause isn't found; the backlog has everything known. If you see it, keep the whole stack and tell me.
-- After the merge, in the backlog: an `on error` filter that can't be read takes every error today (Ingi's rule: it doesn't match, so the error goes up); the other options of that shape; the overflow check written twice in `duration/short` and `duration/iso`.
+- After the merge, in the backlog: an `on error` filter that can't be read takes every error today (Ingi's rule: it doesn't match, so the error goes up); the other options of that shape.
+
+## Known, and fixed together with the tester's findings
+
+- "access" where it is now "permission": the refusal's text and comment in `type/item/setting/this.cs:157,160` ("an access is given through `give access`"), and the comments at `actor/this.cs:71` and `actor/permission/this.cs:5`.
+- The overflow check, written twice in `duration/short` and `duration/iso`: once, on the abstract duration.
 
 ## What I most want tried
 
