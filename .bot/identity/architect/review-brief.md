@@ -7,16 +7,16 @@ You come in this order, one at a time, before `identity` merges into `runtime2`.
 - What the branch does: `.bot/identity/architect/plan/start.md`. It says only what holds.
 - Why, and who decided: `.bot/identity/architect/summary.md`, decisions 1–204. The replaced ones are the table at the top.
 - Each behaviour and the test that proves it: `test/plan/identity/start.goal`.
-- What was reviewed: `.bot/identity/codeanalyzer/`, v97–v100 are over decisions 192–201, the last is PASS. `.bot/identity/tester/v18` PASS, `.bot/identity/security/v2` PASS.
+- What was reviewed: `.bot/identity/codeanalyzer/`, v97–v102 are over decisions 192–204, the last is PASS. `.bot/identity/tester/v18` PASS, `.bot/identity/security/v3` PASS. The auditor's v1 found the four things decisions 202 and 203 and their commits fix.
 - The branch's parent is `runtime2` at 4fb4d5043, and the branch holds all of it. Compare against that commit.
 
 ## The state you should find
 
-`env -u OPENAI_API_KEY ./dev.sh full` at 1cdcb8770, all C# except one, and plang (the counts are the coder's gate on a4c0d3ef1; nothing outside `.bot/` has changed since):
+`env -u OPENAI_API_KEY ./dev.sh full` at 630f182d4, all C# except one, and plang (the coder's full gate on that hash):
 
 | Modules | Types | Wire | Data | Generator | Runtime | plang --test |
 |---|---|---|---|---|---|---|
-| 1762, 1 red | 1092 | 688 | 934 | 195 | 1462 | 332: 331 pass, 1 skipped |
+| 1778, 1 red | 1092 | 688 | 937 | 195 | 1462 | 332: 331 pass, 1 skipped |
 
 The one red is `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`. It is red on `runtime2` too. Any other red name is a finding. There is no `baseline-failures.txt`: this line stands in for it.
 
