@@ -23,4 +23,4 @@
 
 ## Standing
 - Low, accepted (205): anyone who kept a signed message can hand it back as a file that still names its signer. The
-  docs line in `signing.md` and `callback.md` is owed before the merge.
+  docs line is in `docs/modules/signing.md` and `docs/modules/callback.md` (6c364b121).
