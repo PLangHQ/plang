@@ -120,6 +120,36 @@ public class SignedFileTests
         await (await Run("signing.verify(Data=%kept%)")).IsSuccess();
     }
 
+    // `read file 'order.plang'` as a task runs it: in a context of its own, which ends with it
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private async Task<WeakReference> ReadInATask()
+    {
+        using var task = Ctx.Child(Ctx.Actor, CancellationToken.None);
+        var read = await (await task.Action("file.read(Path=\"/order.plang\")")).Start(task);
+        await read.IsSuccess();
+        return new WeakReference(task);
+    }
+
+    // a nonce with no end is remembered as long as the app runs, and holds nothing of the one who read the file
+    [Test]
+    public async Task ANonceWithNoEnd_LetsItsReaderGo()
+    {
+        await Keep("order.plang", await Order(Old));
+
+        var task = await ReadInATask();
+        // the read's continuations ran on pool threads, which let go of what they ran in a moment: a collection is tried
+        // for a while; a real hold keeps it alive throughout
+        for (var i = 0; i < 40 && task.IsAlive; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            await Task.Delay(50);
+        }
+
+        await Assert.That(task.IsAlive).IsFalse();
+        await Refuses(await Read(), "NonceReplay");
+    }
+
     // the same bytes with no location are a message
     [Test]
     public async Task TheSameBytes_AsAMessage_AreExpired()

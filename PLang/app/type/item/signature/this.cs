@@ -111,11 +111,12 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             return null;
         // A replay is a wire arriving twice: an arrival presents its nonce once, remembered until the signature expires (one
         // with no end while the app's cache lives) — atomically, so of two reads of one wire only the first arrives. One
-        // read from plang's own store presents the same nonce on every read, which isn't replay.
+        // read from plang's own store presents the same nonce on every read, which isn't replay. The entry is the app's
+        // (its System's context), as the cache is, so it holds nothing of the reader.
         var remembered = await End(context) is { } end
             ? new global::app.goal.step.CacheSettings { DurationMs = (long)System.Math.Max(1, (end.Value - System.DateTimeOffset.UtcNow).TotalMilliseconds) }
             : null;
-        return await context.App.Cache.TryAddAsync($"nonce:{Nonce}", context.Ok(true), remembered)
+        return await context.App.Cache.TryAddAsync($"nonce:{Nonce}", context.App.actor.list.System.Context.Ok(true), remembered)
             ? null : Refused(bearer, "Nonce has already been used", "NonceReplay");
     }
 

@@ -62,6 +62,7 @@ no end has none.
   `Decode`'s `origin` rides `Wire.Location` → `json.Reader.Location` → `Arrival`, which asks it once, so the read,
   `verify` and `resume` hear one answer. With no location: the setting's window.
 - Such a nonce is added to the cache with no settings (`ICache.TryAddAsync`, `CacheSettings?`): held while the cache lives.
+  The entry is made with the app's System context, so it holds nothing of the reader (`ANonceWithNoEnd_LetsItsReaderGo`).
 - Pins: `SignedFileTests`, three in `SignedSnapshotTests`, `TryAddAsync_WithNoSettings_IsHeld`.
   `IgnoreNonce_AnExpiredSignature_Fails` is now past its signer's own end; `IgnoreNonce_KeepsTheAppsExpiry` reads a url.
 
@@ -79,7 +80,7 @@ plang 332: 331 pass, 1 skipped.
 `Thread.StartCallback`, no plang frame, and ran whole on the rerun; not explained), plang the same.
 a4c0d3ef1 (199, 201, Cover): the full gate, the known red alone; plang 332: 331 pass, 1 skipped.
 `identity-check`: 48 touched classes and `plang --test` (331 pass, 1 skipped); no full sweep.
-`identity-file`: 124 touched classes green, SurfaceTests among them (no re-pin); `plang --test` 331 pass, 1 skipped; no full
+`identity-file`, with `identity` merged in: 129 touched classes, the known red alone (no re-pin); `plang --test` 331 pass, 1 skipped; no full
 sweep.
 
 ## Next / open
