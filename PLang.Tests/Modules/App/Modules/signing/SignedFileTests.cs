@@ -155,6 +155,18 @@ public class SignedFileTests
     public async Task TheSameBytes_AsAMessage_AreExpired()
         => await Refuses(await Plang.Decode(await Order(Old), Ctx, global::app.View.Out), "Expired");
 
+    // a message is always good for a time: with no end named and a saved signing setting that holds no expiry, it is
+    // refused, never taken as good for good
+    [Test]
+    public async Task AMessage_WithNoEndAndNoWindow_IsRefused()
+    {
+        var setting = (global::app.module.signing.setting.@this)(await Ctx.Setting.Get<global::app.module.signing.setting.@this>()).Copy();
+        setting.Expiry = null!;
+        await (await Ctx.Setting.Save(setting)).IsSuccess();
+
+        await Refuses(await Plang.Decode(await Order(TimeSpan.Zero), Ctx, global::app.View.Out), "LiveSignatureNeedsWindow");
+    }
+
     [Test]
     public async Task TheSameBytes_FromAUrl_AreExpired()
     {
