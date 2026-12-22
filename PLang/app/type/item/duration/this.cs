@@ -45,6 +45,12 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
             _ => null,
         };
 
+    /// <summary><paramref name="span"/> with <paramref name="ticks"/> more, as each standard sums the units its text is
+    /// written in; null when the part or the sum is longer than a span holds.</summary>
+    private protected static System.TimeSpan? Sum(System.TimeSpan span, double ticks)
+        => ticks < System.TimeSpan.MaxValue.Ticks && System.TimeSpan.FromTicks((long)ticks) is var part
+           && part <= System.TimeSpan.MaxValue - span ? span + part : null;
+
     /// <summary>A standard refuses a text in another form, naming itself and how it is written
     /// (<c>'30s' is not a duration in iso (iso is written PT30S)</c>); anything else declines unnamed.</summary>
     protected static void Refuse(object? raw, string standard, string written, global::app.data.@this data)

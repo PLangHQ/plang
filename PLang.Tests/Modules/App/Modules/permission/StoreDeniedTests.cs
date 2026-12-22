@@ -99,27 +99,58 @@ public class StoreDeniedTests
         await Assert.That(System.IO.File.Exists(Mark)).IsFalse().Because("a store place has nothing to ask");
     }
 
-    // an app made inside another folder's stores (x's .data) has its own files; the stores around it are still x's, refused
-    // and never asked — the app itself would be asked for them, as the app that answers outside its folder
+    // read, write and delete of place, each refused as a place in an app's stores
+    private static async Task Refused(global::app.@this app, string place)
+    {
+        foreach (var verb in new[] { Verb.read, Verb.write, Verb.delete })
+        {
+            var asked = await Place(app, place).Authorize(verb, app.actor.list.User.Context);
+            await Assert.That(asked.Error is global::app.error.StoreDenied).IsTrue().Because($"{verb} {place}: {asked.Error?.Message}");
+        }
+    }
+
+    // a root a host makes under a folder of the stores' name is in stores: no step of it reaches a file there, in its
+    // own folder too, and nobody is asked
     [Test]
-    public async Task AnAppInsideAnotherFoldersStores_ReachesNothingOfThem_AndAsksNobody()
+    public async Task ARootUnderAFolderOfTheStoresName_ReachesNothingThere_AndAsksNobody()
     {
         var folder = System.IO.Path.Combine(_dir, "x", ".data", "proj");
         System.IO.Directory.CreateDirectory(folder);
-        await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(folder, "a.txt"), "mine");
+        await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(folder, "a.txt"), "a");
         await using var app = global::PLang.Tests.Root.App(folder);
         Yes(app);
-        var context = app.actor.list.User.Context;
 
-        await Assert.That(await Passes(context, Place(app, System.IO.Path.Combine(folder, "a.txt")), Verb.read)).IsTrue();
-        foreach (var place in new[]
-                 {
-                     System.IO.Path.Combine(_dir, "x", ".data", "setting", "data.sqlite"),
-                     System.IO.Path.Combine(_dir, "x", ".data", "other", "k"),
-                     System.IO.Path.Combine(folder, "..", "..", ".data", "setting", "data.sqlite"),
-                 })
-            await Assert.That(await Passes(context, Place(app, place), Verb.read)).IsFalse().Because(place);
+        await Refused(app, System.IO.Path.Combine(folder, "a.txt"));
+        await Refused(app, System.IO.Path.Combine(folder, ".data", "setting", "data.sqlite"));
+        await Refused(app, System.IO.Path.Combine(_dir, "x", ".data", "setting", "data.sqlite"));
         await Assert.That(System.IO.File.Exists(System.IO.Path.Combine(folder, "asked.txt"))).IsFalse().Because("a store place has nothing to ask");
+    }
+
+    // the stores' name as a disk opens it (Windows drops a trailing dot or space, and opens a folder's own stream as the
+    // folder), refused on every OS; and no app is made in such a folder
+    [Test]
+    [Arguments(".data::$INDEX_ALLOCATION")]
+    [Arguments(".data.")]
+    [Arguments(".data ")]
+    [Arguments(".DATA. ")]
+    public async Task TheStoresNameAsADiskOpensIt_IsTheStores(string name)
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+
+        await Refused(app, System.IO.Path.Combine(_dir, "app", name, "setting", "data.sqlite"));
+        await Assert.That(() => { app.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", name, "x")); })
+            .Throws<global::app.error.AppException>();
+    }
+
+    [Test]
+    [Arguments(".database")]
+    [Arguments("my.data")]
+    [Arguments("data")]
+    public async Task ANameLikeTheStores_IsAnOrdinaryFolder(string name)
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+
+        await Assert.That(await Passes(app.actor.list.User.Context, Place(app, System.IO.Path.Combine(_dir, "app", name, "a.txt")), Verb.write)).IsTrue();
     }
 
     [Test]
@@ -152,22 +183,6 @@ public class StoreDeniedTests
         foreach (var context in new[] { app.actor.list.System.Context, app.actor.list.User.Context })
             foreach (var verb in new[] { Verb.read, Verb.execute })
                 await Assert.That(await Passes(context, place, verb)).IsFalse().Because($"{context.Actor.Name} {verb}");
-    }
-
-    // a part of the reserved name above an app's folder is where the app lies: its own files are its; its own stores and
-    // a sibling's are still stores
-    [Test]
-    public async Task AnAppUnderAFolderOfTheStoresName_HasItsOwnFiles_NotItsStoresNorASiblings()
-    {
-        var folder = System.IO.Path.Combine(_dir, ".data", "proj");
-        System.IO.Directory.CreateDirectory(folder);
-        await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(folder, "mine.txt"), "mine");
-        await using var app = global::PLang.Tests.Root.App(folder);
-        var context = app.actor.list.User.Context;
-
-        await Assert.That(await Passes(context, Place(app, System.IO.Path.Combine(folder, "mine.txt")), Verb.read)).IsTrue();
-        await Assert.That(await Passes(context, Place(app, System.IO.Path.Combine(folder, ".data", "setting", "data.sqlite")), Verb.read)).IsFalse();
-        await Assert.That(await Passes(context, Place(app, System.IO.Path.Combine(_dir, ".data", "other", ".data", "setting", "data.sqlite")), Verb.read)).IsFalse();
     }
 
     // the stores' name in any case, as a case-blind disk opens it

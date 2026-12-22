@@ -15,7 +15,11 @@ The code's facts (choice sets, action properties, setting paths and defaults) ar
 
 ## Where a sub app lives, and who it tests as
 
-A sub app is made in its maker's folder or under it (`actor/this.cs:177`) and never in its maker's stores folder (`:181`); either breach answers `OutsideItsMaker` (400) at birth, with nothing left behind. A sub app rooted in its maker's stores folder would read the maker's keys as its own.
+A sub app is made in its maker's folder or under it and never in a folder named `.data` or under one, whichever app's it is (`actor/this.cs`, `Filesystem`); either breach answers `OutsideItsMaker` (400) at birth, with nothing left behind. `.data` is plang's own name: each app keeps its stores in the `.data` of its folder, so an app rooted in one would hold another app's keys as its own files. The name counts as a disk opens it, the same on every OS: in any case, cut at a `:`, its trailing dots and spaces dropped.
+
+The root's stores are in `plang/.data/root/.data` in the user's app data folder. That place is itself under a `.data`, so no app is ever made there, and an app at `plang` in the app data folder has stores and a key of its own. With no app data folder the run is refused (`NoAppDataFolder`).
+
+plang's stores open only where they are written. A link anywhere from `.data` down (the folder, `setting` in it, the database, or a file sqlite keeps beside it) is refused with `StoreDenied`; a link above the app's folder is followed.
 
 A sub app of a testing app tests from birth (`actor/this.cs:192` `Testing`, read by `app/this.cs:241`), so its stores stay in memory whatever it reads before its session opens. A sub app of an app that is not testing is untouched.
 

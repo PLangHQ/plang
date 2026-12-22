@@ -166,7 +166,7 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     /// typed query that replaces consumer-side <c>Relative.StartsWith</c>
     /// string math. Same root-comparison rule the permission gate uses.
     /// </summary>
-    public global::app.type.item.@bool.@this IsUnder(@this root) => IsUnder(root, RootComparison);
+    public global::app.type.item.@bool.@this IsUnder(@this root) => root.Holds(Absolute, RootComparison);
 
     /// <summary>This path's glob when its text holds a wildcard (<c>*</c>, <c>?</c>), else null; made on the first ask.
     /// A file's compares as the OS's disk names it, any other scheme's (a URL's path counts case) as written.</summary>
@@ -177,10 +177,6 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     /// <summary>Whether this path covers <paramref name="other"/>: its glob matches it when it holds a wildcard, else it is
     /// the same place.</summary>
     internal bool Covers(@this other) => Glob is { } glob ? glob.Matches(other) : Equals(other);
-
-    // Containment by comparison: the root's rule, or case-blind where a folder is held in any case (the stores'
-    // folder, as a case-blind disk opens it).
-    private protected bool IsUnder(@this root, StringComparison comparison) => root.Holds(Absolute, comparison);
 
     /// <summary>The one containment rule: whether this folder holds <paramref name="location"/>, an absolute location
     /// — the folder itself, or one under it past a separator (<c>/root2</c> is not under <c>/root</c>). Asked of a

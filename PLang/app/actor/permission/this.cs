@@ -2,7 +2,7 @@ namespace app.actor.permission;
 
 /// <summary>
 /// The actor's consent — <c>actor.Permission.Ask</c>: a question the actor answers itself, y or n. It gives no access
-/// (access follows the app: <c>give access</c>); it is asked where code needs the actor's own yes: build, before it
+/// (access follows the app: <c>give permission</c>); it is asked where code needs the actor's own yes: build, before it
 /// creates a new app.
 /// </summary>
 public sealed class @this

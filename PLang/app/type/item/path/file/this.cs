@@ -75,21 +75,17 @@ public partial class @this : global::app.type.item.path.@this
     internal override global::app.type.item.path.@this? Spot(global::app.type.item.path.file.filesystem.@this filesystem)
         => filesystem.Land(this, last: false);
 
-    // Every app keeps its stores in the folder of plang's reserved name under its own folder, so a part of that name
-    // marks one, whichever app's: in any case, as a case-blind disk opens it (.DATA is .data there). In the asking app's
-    // own folder, the parts of that folder are where the app itself lies, never a store to it (an app made under a folder
-    // of that name still has its own files): a part counts past them; in the os folder, past the os folder's (plang
-    // installed under one still reads its own goals; unpinned: no test filesystem can name its own os, so none lies under
-    // a .data ancestor; <os>/.data itself stays a store). Anywhere else every part counts — a place beside the app's folder
-    // in a folder of that name is in the stores of the app that folder is.
+    // Every app keeps its stores in a folder of plang's reserved name, and no app's folder is in one, so a part of that
+    // name marks a store, whichever app's and whoever asks — by the name a disk opens it as, the same on every OS: in any
+    // case (.DATA), without what follows a : (Windows opens .data::$INDEX_ALLOCATION as the folder) and without its
+    // trailing dots and spaces (Windows drops them). Only the parts the os folder itself lies under don't count (plang
+    // installed under one still reads its own goals; unpinned: no test filesystem can name its own os, so none lies
+    // under a .data ancestor; <os>/.data itself is a store).
     internal override bool IsStore(global::app.type.item.path.file.filesystem.@this filesystem)
-    {
-        var counted = IsUnder(filesystem.root).Value ? Absolute[filesystem.root.Absolute.Length..]
-            : IsUnder(filesystem.os).Value ? Absolute[filesystem.os.Absolute.Length..]
-            : Absolute;
-        return counted.Split(PathHelper.DirectorySeparatorChar, PathHelper.AltDirectorySeparatorChar)
+        => (IsUnder(filesystem.os).Value ? Absolute[filesystem.os.Absolute.Length..] : Absolute)
+            .Split(PathHelper.DirectorySeparatorChar, PathHelper.AltDirectorySeparatorChar)
+            .Select(part => part.Split(':')[0].TrimEnd('.', ' '))
             .Contains(global::app.store.@this.Folder, StringComparer.OrdinalIgnoreCase);
-    }
 
     /// <summary>How big the file at this path is, as its asker may read it — through the gate; a size, written in the
     /// asker's standard; 0 when nothing is there.</summary>

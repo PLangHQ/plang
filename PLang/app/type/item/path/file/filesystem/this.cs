@@ -14,15 +14,18 @@ public class @this
     private readonly Lazy<global::app.type.item.path.file.@this> _root, _os, _store;
 
     /// <summary>The disk of the app whose folder is <paramref name="folder"/>: what <c>/</c> is, beside the runtime's os
-    /// folder and <paramref name="store"/>, the app's stores' folder, where its maker says.</summary>
-    public @this(global::app.type.item.path.file.@this folder, global::app.type.item.path.file.@this store)
+    /// folder and the app's stores' folder, the <c>.data</c> in <paramref name="home"/>, where its maker says it keeps
+    /// them.</summary>
+    public @this(global::app.type.item.path.file.@this folder, global::app.type.item.path.file.@this home)
     {
         // its own folders are where the OS lands for them, as the OS names them: the form a place is written in is read
         // from these, so they are never written in it
         _root = new(() => Landed(folder));
         _os = new(() => Landed(new global::app.type.item.path.file.@this(AppContext.BaseDirectory, folder.Type).Combine("os")));
-        // the stores' folder lands as the stores' own kind of path, so what plang's stores open under it stays theirs
-        _store = new(() => new file.store.@this(Landed(store)));
+        // the stores' folder is the stores' own kind of path, so what plang's stores open under it stays theirs. It is
+        // where it is written, in the landed home, never where a link there leads: that is another folder, maybe
+        // another app's stores
+        _store = new(() => new file.store.@this(Landed(home)).Combine(global::app.store.@this.Folder));
     }
 
     // where the OS lands for one of its own folders, each link followed; the folder as given when its links loop
@@ -68,7 +71,9 @@ public class @this
     [global::app.LlmBuilder]
     public global::app.type.item.path.file.@this os => _os.Value;
 
-    /// <summary>The app's stores' folder (<c>&lt;root&gt;/.data</c>), there yet or not — where the OS lands for it.</summary>
+    /// <summary>The app's stores' folder, there yet or not: the <c>.data</c> in the folder its maker says it keeps them
+    /// in (a sub app's own, the root's in the user's app data folder), that folder where the OS lands for it. A link at
+    /// <c>.data</c> itself is not followed.</summary>
     internal global::app.type.item.path.file.@this store => _store.Value;
 
     /// <summary><paramref name="path"/> with each part as the OS holds its name: on Windows an 8.3 short part

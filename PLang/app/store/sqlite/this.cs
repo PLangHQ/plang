@@ -106,8 +106,10 @@ public sealed class @this : global::app.store.@this
 
         // Take-over API: authorize before passing .Absolute. Out-of-root paths the actor hasn't granted
         // fail the open — sqlite never sees them.
-        var auth = await _file.Authorize(global::app.type.item.path.verb.write, Context);
-        if (!auth.Success) throw new global::app.error.AppException(auth.Error!);
+        // sqlite opens three more files by name beside it, and writes through a link at any of them: each is asked too
+        foreach (var suffix in new[] { "", "-wal", "-shm", "-journal" })
+            if (await _file.WithName(_file.Name + suffix).Authorize(global::app.type.item.path.verb.write, Context) is { Success: false } refused)
+                throw new global::app.error.AppException(refused.Error!);
         // a folder that can't be made is the open's answer, as a refused file is — never a database that then can't open
         if (_file.Parent is { } parent && await parent.Mkdir(Context) is { Success: false } made)
             throw new global::app.error.AppException(made.Error!);

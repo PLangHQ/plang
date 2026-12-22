@@ -21,7 +21,7 @@ internal sealed class @this
     {
         var type = new global::app.type.@this("path", typeof(global::app.type.item.path.file.@this), "file");
         var folder = new global::app.type.item.path.file.@this(_setting.Root, type);
-        return new global::app.@this(folder, new global::app.origin.code(wiring, folder.Combine(global::app.store.@this.Folder),
+        return new global::app.@this(folder, new global::app.origin.code(wiring, folder,
             new global::app.module.line.@this([])));
     }
 

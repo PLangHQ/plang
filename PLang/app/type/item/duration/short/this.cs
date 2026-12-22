@@ -51,12 +51,9 @@ public sealed class @this : duration.@this, global::app.type.item.ICreate<@this>
             var span = System.TimeSpan.Zero;
             for (var i = 0; i < form.Groups[2].Captures.Count; i++)
             {
-                var ticks = double.Parse(form.Groups[2].Captures[i].Value, System.Globalization.CultureInfo.InvariantCulture)
-                    * Ticks(form.Groups[3].Captures[i].Value);
-                if (ticks >= System.TimeSpan.MaxValue.Ticks) return null;
-                var part = System.TimeSpan.FromTicks((long)ticks);
-                if (part > System.TimeSpan.MaxValue - span) return null;
-                span += part;
+                var amount = double.Parse(form.Groups[2].Captures[i].Value, System.Globalization.CultureInfo.InvariantCulture);
+                if (Sum(span, amount * Ticks(form.Groups[3].Captures[i].Value)) is not { } sum) return null;
+                span = sum;
             }
             return form.Groups[1].Value == "-" ? -span : span;
         }

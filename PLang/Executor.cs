@@ -16,10 +16,22 @@ namespace PLang
 
 		public async Task<global::app.data.@this> Start(string[] args, CancellationToken cancellationToken = default)
 		{
-			// the perimeter's strings, paths once here: the root's folder, its stores, the folder the line starts in
+			// where the user's app data is kept, there yet or not (unverified: a folder not made yet is still answered).
+			// With none, or one that isn't a whole path, the root has nowhere to keep its key: no app is made, so the refusal
+			// is thrown, never a key kept in the folder the line starts in
+			var data = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
+			if (!global::app.Utils.PathHelper.IsPathFullyQualified(data))
+				throw new global::app.error.AppException(new global::app.error.@this(
+					$"there is no app data folder to keep plang's key in: the system answers '{data}' for it, which is no whole path (on Linux it is XDG_DATA_HOME, else .local/share in HOME)",
+					"NoAppDataFolder", 500));
+
+			// the perimeter's strings, paths once here: the root's folder, the one its stores' folder is in, the folder the
+			// line starts in
 			var type = new global::app.type.@this("path", typeof(global::app.type.item.path.file.@this), "file");
 			var root = new global::app.type.item.path.file.@this("/", type);
-			var store = new global::app.type.item.path.file.@this(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), type).Combine("plang");
+			// that one is itself in a folder of the stores' name, where no app is ever made: so no app's own stores are the root's
+			var home = new global::app.type.item.path.file.@this(data, type)
+				.Combine("plang").Combine(global::app.store.@this.Folder).Combine("root");
 			var folder = new global::app.type.item.path.file.@this(startupDirectory, type);
 
 			// the line, read first: the run it says (a build, a test run, else a run) is the root's from its birth. A line it
@@ -31,7 +43,7 @@ namespace PLang
 
 			// the root is the one terminal owner: made with no wiring, it binds the console, and the app it starts reads and
 			// writes through it
-			await using var app = new global::app.@this(root, new global::app.origin.code(global::app.Wiring.none, store,
+			await using var app = new global::app.@this(root, new global::app.origin.code(global::app.Wiring.none, home,
 				line ?? new global::app.module.line.@this([])));
 			var context = app.actor.list.User.Context;
 			if (line is null) return context.Error(refused!.Error);

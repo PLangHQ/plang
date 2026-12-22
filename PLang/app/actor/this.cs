@@ -68,7 +68,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public context.@this Context { get; }
 
     /// <summary>The actor's consent — <c>Ask</c>, a question it answers itself, y or n. Access is the app's, never the
-    /// actor's (<c>give access</c>). Made by its first asker.</summary>
+    /// actor's (<c>give permission</c>). Made by its first asker.</summary>
     public permission.@this Permission => _permission ??= new();
     private permission.@this? _permission;
 
@@ -148,21 +148,19 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     System.Threading.CancellationTokenSource global::app.origin.@this.Shutdown()
         => CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
 
-    // a sub app is made in its app's folder or under it, never in its app's stores folder or under it: rooted anywhere
-    // else (an ancestor's, a sibling's, the stores'), what its app keeps there (its stores) would be plain in-root for it.
-    // Its app's stores are the only ones to check down a chain of makers: its app was itself made in its own maker's
-    // folder or under it — at that maker's root, its stores folder is the maker's; under it, the maker's stores lie
-    // outside it.
+    // a sub app is made in its app's folder or under it, never in a stores folder or under it, whichever app's (its
+    // app's, a neighbour's, the root's): what that app keeps there would be the sub app's own files, and its stores
+    // could be the sub app's. The folder is judged where it lands, so a link to one is one.
     global::app.type.item.path.file.filesystem.@this global::app.origin.@this.Filesystem(global::app.type.item.path.file.@this folder)
     {
-        var filesystem = new global::app.type.item.path.file.filesystem.@this(folder, folder.Combine(global::app.store.@this.Folder));
+        var filesystem = new global::app.type.item.path.file.filesystem.@this(folder, folder);
         if (!filesystem.root.IsUnder(App.filesystem.root).Value)
             throw new global::app.error.AppException(new global::app.error.@this(
                 $"a sub app is made in its maker's folder or under it: {filesystem.root.Absolute} is not in {App.filesystem.root.Absolute}",
                 "OutsideItsMaker", 400));
-        if (filesystem.root.IsUnder(App.filesystem.store).Value)
+        if (filesystem.root.IsStore(App.filesystem))
             throw new global::app.error.AppException(new global::app.error.@this(
-                $"a sub app is never made in its maker's stores folder: {filesystem.root.Absolute} is in {App.filesystem.store.Absolute}",
+                $"an app is never in a folder named {(global::app.store.@this.Folder)}, where plang keeps an app's stores: {filesystem.root.Absolute} is in one — rename that folder, or move the app out of it",
                 "OutsideItsMaker", 400));
         return filesystem;
     }

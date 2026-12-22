@@ -1,7 +1,7 @@
 namespace PLang.Tests.App.FileSystem.PermissionTests;
 
-/// A sub app is made in its maker's folder or under it, never in its maker's stores folder or under it: there the
-/// maker's stores would be plain in-root for it. Checking the immediate maker's stores is enough down a chain of makers.
+/// A sub app is made in its maker's folder or under it, never in a stores folder or under it: there the stores would be
+/// its own files.
 public class SubAppRootTests : System.IAsyncDisposable
 {
     private readonly string _folder = System.IO.Directory.CreateDirectory(

@@ -67,10 +67,8 @@ public sealed class @this : duration.@this, global::app.type.item.ICreate<@this>
         foreach (var ticks in (double[])[days * System.TimeSpan.TicksPerDay, hours * System.TimeSpan.TicksPerHour,
                      minutes * System.TimeSpan.TicksPerMinute, seconds * System.TimeSpan.TicksPerSecond])
         {
-            if (ticks >= System.TimeSpan.MaxValue.Ticks) return null;
-            var part = System.TimeSpan.FromTicks((long)ticks);
-            if (part > System.TimeSpan.MaxValue - span) return null;
-            span += part;
+            if (Sum(span, ticks) is not { } sum) return null;
+            span = sum;
         }
         return negative ? -span : span;
     }
