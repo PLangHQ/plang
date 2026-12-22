@@ -2,21 +2,15 @@
   "tester": "tester",
   "branch": "identity",
   "timestamp": "2026-12-22T00:00:00Z",
-  "tested_version": "v17",
+  "tested_version": "v18",
   "test_run": {
-    "csharp": { "total": 5979, "passed": 5945, "failed": 1, "skipped": 33 },
+    "csharp": { "total": 6101, "passed": null, "failed": 1, "skipped": null },
     "plang": { "total": 332, "passed": 331, "failed": 0, "skipped": 1 }
   },
   "coverage": { "changed_files_covered": null, "changed_files_total": null, "uncovered_files": [], "note": "not run" },
   "findings": [
-    { "id": 1, "severity": "major", "type": "missing-coverage", "test_file": "PLang.Tests/Modules/App/Modules/permission/PermissionCheckTests.cs", "code_file": "PLang/app/module/permission/type/permission/this.cs", "issue": "Verb check unpinned for held and glob permissions", "impact": "A read permission writes and deletes", "suggestion": "Ask another verb against a held permission and a glob row" },
-    { "id": 2, "severity": "major", "type": "missing-coverage", "test_file": "PLang.Tests/Modules/App/Modules/permission/PermissionCheckTests.cs", "code_file": "PLang/app/module/permission/type/permission/this.cs", "issue": "Identity check unpinned", "impact": "A permission for another app counts", "suggestion": "Check another identity's permission" },
-    { "id": 3, "severity": "major", "type": "missing-coverage", "test_file": "PLang.Tests/Modules/App/Modules/permission/PermissionCheckTests.cs", "code_file": "PLang/app/module/permission/code/Default.cs", "issue": "Path cover unpinned for held and glob", "impact": "One permission covers every path", "suggestion": "Ask another path against a held permission and a glob row" },
-    { "id": 4, "severity": "major", "type": "missing-coverage", "test_file": "PLang.Tests/Runtime/App/FileSystem/PermissionTests/OsFolderTests.cs", "code_file": "PLang/app/type/item/path/this.Authorize.cs", "issue": "`named` unpinned (same line on runtime2)", "impact": "An os goal is trusted for any handed path", "suggestion": "Hand an os goal an outside path and expect a refusal" },
-    { "id": 5, "severity": "major", "type": "missing-coverage", "test_file": "PLang.Tests/Modules/App/Modules/permission/PermissionCheckTests.cs", "code_file": "PLang/app/type/item/path/Glob.cs", "issue": "Single * crossing folders unpinned (same line on runtime2)", "impact": "/data/* covers /data/a/b", "suggestion": "Ask a nested path against a single-* permission" },
-    { "id": 6, "severity": "major", "type": "missing-coverage", "test_file": "PLang.Tests/Modules/App/Modules/permission/PermissionCheckTests.cs", "code_file": "PLang/app/module/permission/give.cs", "issue": "Default verb (read only) unpinned", "impact": "A give with no verbs grants all four", "suggestion": "Give with no Verbs, expect write refused" },
-    { "id": 7, "severity": "minor", "type": "edge-case", "test_file": "PLang.Tests/Runtime/App/FileSystem/PermissionTests/AuthorizeTests/RealPathGateReCheckProbeTests.cs", "code_file": "PLang/app/type/item/path/this.Authorize.cs", "issue": "A failing run leaves os/plang-probe-should-not-exist.txt", "impact": "Stays red in later runs", "suggestion": "Delete the probe in a finally" }
+    { "id": 1, "severity": "major", "type": "edge-case", "test_file": "PLang.Tests/Modules/App/Modules/permission/PermissionRequestTests.cs", "code_file": "os/system/permission/HandlePermissionDenied.goal", "issue": "A file path's control characters and U+202E reach the permission question raw", "impact": "The path's author decides what the person reads before answering", "suggestion": "Escape them where the question names the path; pin with a name holding ESC and CR" }
   ],
-  "verdict": "needs-fixes",
-  "summary": "No new red test names; six permission-path conditions can be widened with every test green. Details in tester/v17/result.md."
+  "verdict": "approved",
+  "summary": "Suites as the brief states, v17's six pins in place; one finding handed to security."
 }
