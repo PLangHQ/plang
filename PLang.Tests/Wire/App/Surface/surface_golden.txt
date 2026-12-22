@@ -2354,6 +2354,7 @@ class app.type.item.path.http.this : app.type.item.path.this, app.type.item.ICre
   override Mkdir(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   override Parent : app.type.item.path.this { get; }
   override Read(app.actor.context.this context, app.type.item.template.kind.this template = …) : System.Threading.Tasks.Task<app.data.this>
+  override Relative(app.actor.context.this context) : app.type.item.path.this
   override Save(app.data.this value, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   override Scheme : System.String { get; } [Out, Store]
   override Stat(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this+StatInfo>>

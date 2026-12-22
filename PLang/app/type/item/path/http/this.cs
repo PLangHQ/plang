@@ -161,6 +161,11 @@ public sealed partial class @this : global::app.type.item.path.@this
         }
     }
 
+    /// <summary>This URL in its one form, the address a request goes to (<see cref="Absolute"/>), however it was typed:
+    /// what a permission is asked for, signed and kept on. Itself when it is written so already.</summary>
+    public override global::app.type.item.path.@this Relative(actor.context.@this context)
+        => Absolute is var address && address == Raw ? this : new @this(address, Type);
+
     /// <summary>A URL's glob: only a <c>*</c> before its query is a wildcard. From the <c>?</c> on, every character is as
     /// written, so an address with a query is that one address.</summary>
     internal override Glob? Glob

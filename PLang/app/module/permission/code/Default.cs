@@ -25,6 +25,8 @@ public sealed class Default : IPermission
         => await action.Path.Use(place => action.Verb.Use(async asked =>
         {
             var context = action.Context;
+            // an app's stores are given by no permission, so there is nothing to ask for
+            if (place.IsStore(context.Filesystem)) return context.Error(new global::app.error.StoreDenied(place, asked.Value));
             // this app's identity (its System's), and the identity of the app the place is in, which alone gives there
             var mine = await context.App.actor.list.System.Identity(context);
             if (!mine.Success) return mine;
@@ -47,7 +49,8 @@ public sealed class Default : IPermission
             if (!globs.Success) return globs;
             foreach (var path in (global::app.data.@this[])[exact, .. (await globs.Value())!.Items(context)])
                 if (await Counts(path, held: false)) return context.Ok();
-            return context.Error(new global::app.error.PermissionDenied(place, asked.Value));
+            // refused in the form it is kept under (Key), so that is what a person is asked for and what is signed
+            return context.Error(new global::app.error.PermissionDenied(place.Relative(context), asked.Value));
 
             // whether the given path lets this app do what it asks here. It counts by its own signature, checked (its hash
             // and signer) by the read that brought it: one carried inside another's signed value (a snapshot's) has none of

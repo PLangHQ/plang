@@ -135,7 +135,7 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
 
     /// <summary>The same location written from the root of the asker's app — <c>%p.relative%</c>, a path, so it chains
     /// (<c>%config!path.relative%</c>). The root is the asker's, so it is derived per ask, never kept. A location with
-    /// no place under a root (a url) is written as it is.</summary>
+    /// no place under a root (a url) is written in its own one form.</summary>
     [LlmBuilder] public virtual @this Relative(actor.context.@this context) => this;
 
     /// <summary>The location's extension, without its dot (<c>json</c>) — <c>%p.extension%</c>; empty for a folder.</summary>
