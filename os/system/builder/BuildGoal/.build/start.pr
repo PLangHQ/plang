@@ -249,13 +249,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "dict"
             }
           ],
           "default": [
@@ -691,6 +684,12 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 8 uses variable.set, which the decider was not sure of (0.85)"
+        }
       ]
     },
     {
@@ -799,6 +798,12 @@
               "value": false
             }
           ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 9 uses variable.set, which the decider was not sure of (0.84)"
         }
       ]
     },
@@ -2189,6 +2194,12 @@
                 }
               ]
             }
+          ],
+          "warning": [
+            {
+              "key": "Unsure",
+              "message": "step 3 uses variable.set, which the decider was not sure of (0.84)"
+            }
           ]
         },
         {
@@ -2750,6 +2761,12 @@
                 }
               ]
             }
+          ],
+          "warning": [
+            {
+              "key": "Unsure",
+              "message": "step 5 uses variable.set, which the decider was not sure of (0.87)"
+            }
           ]
         },
         {
@@ -2847,13 +2864,6 @@
                       ]
                     }
                   ]
-                },
-                {
-                  "name": "Type",
-                  "type": {
-                    "name": "type"
-                  },
-                  "value": "number"
                 }
               ],
               "default": [
@@ -2915,19 +2925,6 @@
           },
           "code": [
             {
-              "module": "ui",
-              "name": "render",
-              "property": [
-                {
-                  "name": "Template",
-                  "type": {
-                    "name": "text"
-                  },
-                  "value": "/system/builder/llm/SourceFix.llm"
-                }
-              ]
-            },
-            {
               "module": "variable",
               "name": "set",
               "property": [
@@ -2974,6 +2971,19 @@
                     "name": "bool"
                   },
                   "value": false
+                }
+              ]
+            },
+            {
+              "module": "ui",
+              "name": "render",
+              "property": [
+                {
+                  "name": "Template",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "/system/builder/llm/SourceFix.llm"
                 }
               ]
             }
@@ -3071,7 +3081,7 @@
         },
         {
           "index": 2,
-          "text": "llm.query Message=%sourceFixMessages%, Model=\"gpt-5.4-nano\", cache=%!build.setting.cache%, write to %sourceFix%",
+          "text": "llm.query Message=%sourceFixMessages%, Model=\"gpt-6-luna\", Temperature=1, cache=%!build.setting.cache%, write to %sourceFix%",
           "line": {
             "number": 81,
             "indent": 0
@@ -3105,7 +3115,14 @@
                   "type": {
                     "name": "text"
                   },
-                  "value": "gpt-5.4-nano"
+                  "value": "gpt-6-luna"
+                },
+                {
+                  "name": "Temperature",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": 1
                 },
                 {
                   "name": "Cache",
@@ -3140,13 +3157,6 @@
                     "name": "conversation"
                   },
                   "value": {}
-                },
-                {
-                  "name": "temperature",
-                  "type": {
-                    "name": "number"
-                  },
-                  "value": 0
                 },
                 {
                   "name": "limit",
@@ -3283,7 +3293,7 @@
         }
       ],
       "visibility": "Private",
-      "hash": "c157fda8132a8c4c73a150e0ceab486e4a19b8c804b649d66b0e04ab9da633f1"
+      "hash": "89daf38a5f5fd8efd87230f0dea3faeb7b3c5feac430cb1bd374a07ec743c1bd"
     },
     {
       "name": "HandleBuildFailure",

@@ -216,10 +216,11 @@ whether your fix worked. There is no second "kept mapping" cache on top; the ste
 
 ## 8. The default model
 
-The builder's `llm.query` / `llm.decider` calls pin `gpt-5.4-nano` explicitly in the goals.
+The builder's writer calls (`Properties.goal`'s one `llm.query` per goal, the step fixer, `SourceError`) pin `gpt-6-luna` explicitly in the goals, with `Temperature=1` (Luna refuses 0).
 The decider goes through `IDecider` → `TypeSafe` (`PLang/app/module/llm/code/TypeSafe.cs`),
-which posts to the "systemone" endpoint with the key `%!app.module.llm.decider.setting.key%` (env `TYPESAFE_API_KEY`; asked once, secretly, when none is held; `MissingDeciderKey` when no one can be asked). Pinning a heavier model is a blunt instrument —
-prefer fixing mapping quality at the prompt / catalog layer (§5) over changing the model.
+which posts to the "systemone" endpoint with the key `%!app.module.llm.decider.setting.key%` (env `TYPESAFE_API_KEY`; asked once, secretly, when none is held; `MissingDeciderKey` when no one can be asked). The prompt and the catalog (§5) stay the main lever
+on mapping quality; the model is a measured choice, not a guess: `Tools/Build/record.md` holds the builds
+each model was judged on (on the 10-step `ignore nonce` goal `gpt-5.4-nano` gave 0/5, `gpt-6-luna` 5/5).
 
 ---
 

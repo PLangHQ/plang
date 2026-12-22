@@ -78,7 +78,7 @@ BuildSubGoal
 SourceError
 - render template "/system/builder/llm/SourceFix.llm", write to %sourceFixSystem%
 - set %sourceFixMessages% = [{"Role":"system", "Content":"%sourceFixSystem%"}, {"Role":"user", "Content":"%!error.Key%: %!error.Message%\n\nThe goal:\n%goal%"}]
-- llm.query Message=%sourceFixMessages%, Model="gpt-5.4-nano", cache=%!build.setting.cache%, write to %sourceFix%
+- llm.query Message=%sourceFixMessages%, Model="gpt-6-luna", Temperature=1, cache=%!build.setting.cache%, write to %sourceFix%
 - throw %!error%, fix suggestion %sourceFix%
 
 
