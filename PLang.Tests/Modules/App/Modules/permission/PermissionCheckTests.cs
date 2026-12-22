@@ -576,11 +576,13 @@ public class PermissionCheckTests
         var path = (Path)(await (await Row(again, place, Verb.read)).Value())!;
         await Assert.That(path.ToString()).IsEqualTo(given);
         await Assert.That(path.Equals(place)).IsTrue();
+        // asked of the path too: a check in the app's own folder is ok with no permission
+        await Assert.That(path.Covers(Resolved(again, covered))).IsTrue();
         await (await Checked(again, Resolved(again, covered), Verb.read)).IsSuccess();
     }
 
     // An app moved to another folder keeps its permission on a place in its folder: the permission's path names /own,
-    // never the folder the app was in.
+    // never the folder the app was in. Asked of the row, since a check there is ok with no permission.
     [Test]
     public async Task AMovedApp_KeepsItsPermissionOnAPlaceInItsFolder()
     {
@@ -591,8 +593,10 @@ public class PermissionCheckTests
         var moved = System.IO.Path.Combine(_dir, "moved");
         System.IO.Directory.Move(folder, moved);
         await using var again = global::PLang.Tests.Root.App(moved);
-        await (await Checked(again, Resolved(again, "/own/data.txt"), Verb.read)).IsSuccess();
-        await Assert.That((await Checked(again, Resolved(again, "/own/other.txt"), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
+        var path = (Path)(await (await Row(again, Resolved(again, "/own/data.txt"), Verb.read)).Value())!;
+        await Assert.That(path.Absolute).IsEqualTo(System.IO.Path.Combine(moved, "own", "data.txt"));
+        await Assert.That(path.Covers(Resolved(again, "/own/data.txt"))).IsTrue();
+        await Assert.That(path.Covers(Resolved(again, "/own/other.txt"))).IsFalse();
     }
 
     // The tests' root app sits at "/", so /usr/bin is under its root; its sub app reads /usr/bin as its own folder. The

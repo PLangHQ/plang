@@ -25,6 +25,17 @@ public sealed class Default : IPermission
         => await action.Path.Use(place => action.Verb.Use(async asked =>
         {
             var context = action.Context;
+            // a path that stands as written (in the app's own folder, or the os folder to read or run) is asked about where
+            // the gate finds it, since a link there may lead out: the entry itself for a delete, else where it lands. Any
+            // other is asked about as it is: the gate hands its own place, and for a move that is a link's entry, which
+            // landed again would be judged as what it leads to
+            if (place.Standing(asked.Value, context.Filesystem))
+            {
+                var found = asked.Value is Verb.delete ? place.Spot(context.Filesystem) : place.Location(context.Filesystem);
+                if (found is null) return context.Error(place.Loop);
+                if (found.Standing(asked.Value, context.Filesystem)) return context.Ok();
+                place = found;
+            }
             // an app's stores are given by no permission, so there is nothing to ask for
             if (place.IsStore(context.Filesystem)) return context.Error(new global::app.error.StoreDenied(place, asked.Value));
             // this app's identity (its System's), and the identity of the app the place is in, which alone gives there
