@@ -45,11 +45,13 @@ public partial class give : IContext
         var verbs = new HashSet<Verb>();
         foreach (var entry in named?.Items(Context) ?? [])
         {
-            var word = (await entry.Value())?.ToString();
-            if (!System.Enum.TryParse<Verb>(word, ignoreCase: true, out var verb) || !System.Enum.IsDefined(verb))
-                return Context.Error(new global::app.error.@this(
-                    $"'{word}' is no verb a permission gives: read, write, delete or execute", "UnknownVerb", 400));
-            verbs.Add(verb);
+            // each a choice of the verbs: one that names none of them fails the give with the choice's own error
+            var read = await entry.As<global::app.type.item.choice.@this<Verb>>().Use(verb =>
+            {
+                verbs.Add(verb.Value);
+                return Task.FromResult(Context.Ok());
+            });
+            if (!read.Success || read.Exits) return read;
         }
         if (verbs.Count == 0) verbs.Add(Verb.read);
         // an app's stores are given by no permission: none is born for a place there

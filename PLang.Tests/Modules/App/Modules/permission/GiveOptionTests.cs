@@ -96,6 +96,22 @@ public class GiveOptionTests
         await Refused(await Given(app, ("Run", "%once%")), "VariableNotFound");
     }
 
+    // a verb that is none, two verbs written as one text: refused, never another verb (the numbers of write and delete
+    // add up to execute's) — written in the step, or held by a variable
+    [Test]
+    [Arguments("write, delete")]
+    [Arguments("read, delete")]
+    [Arguments("run")]
+    [Arguments("7")]
+    public async Task AVerbThatIsNone_FailsTheGive(string verb)
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await Set(app.actor.list.System.Context, "verb", verb);
+
+        await Refused(await Given(app, ("Verbs", new List<object?> { verb })), "ChoiceInvalid");
+        await Refused(await Given(app, ("Verbs", new List<object?> { "read", "%verb%" })), "ChoiceInvalid");
+    }
+
     // Verbs=%verbs% where verbs is not set: refused, never read
     [Test]
     public async Task VerbsNotSet_FailsTheGive()

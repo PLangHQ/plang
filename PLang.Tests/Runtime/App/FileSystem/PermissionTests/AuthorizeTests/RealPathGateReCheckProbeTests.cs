@@ -195,9 +195,15 @@ public class RealPathGateReCheckProbeTests : System.IAsyncDisposable
         if (!Unix) return;
         var os = app.filesystem.os.Absolute;
         System.IO.Directory.CreateSymbolicLink(At("oslnk"), os);
-        var written = await user.File(At("oslnk", "plang-probe-should-not-exist.txt")).WriteText("x", user);
-        await written.IsFailure();
-        await Assert.That(System.IO.File.Exists(System.IO.Path.Combine(os, "plang-probe-should-not-exist.txt"))).IsFalse();
+        var probe = System.IO.Path.Combine(os, "plang-probe-should-not-exist.txt");
+        try
+        {
+            var written = await user.File(At("oslnk", "plang-probe-should-not-exist.txt")).WriteText("x", user);
+            await written.IsFailure();
+            await Assert.That(System.IO.File.Exists(probe)).IsFalse();
+        }
+        // the os folder is every run's: a write that got through is taken away again
+        finally { System.IO.File.Delete(probe); }
     }
 
     [Test] public async Task ARelativeLinkChainLeavingTheRoot_IsRefused()

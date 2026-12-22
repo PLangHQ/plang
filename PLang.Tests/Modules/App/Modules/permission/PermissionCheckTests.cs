@@ -284,6 +284,19 @@ public class PermissionCheckTests
         await Assert.That((await Checked(app, another, Verb.read, run)).Error?.Key).IsEqualTo("PermissionDenied");
     }
 
+    // A permission that names no verb is to read, and to nothing else.
+    [Test]
+    public async Task APermissionNamingNoVerb_IsToRead()
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        var place = Place(app, System.IO.Path.Combine(_dir, "outside", "a.txt"));
+        await Hold(app, await Given(app, await IdentityOf(app), place));
+
+        await (await Checked(app, place, Verb.read)).IsSuccess();
+        foreach (var verb in new[] { Verb.write, Verb.delete, Verb.execute })
+            await Assert.That((await Checked(app, place, verb)).Error?.Key).IsEqualTo("PermissionDenied").Because(verb.ToString());
+    }
+
     // A permission on a folder's files (*) is none for what is in its folders; one on everything under it (**) is.
     [Test]
     [Arguments("*", false)]
