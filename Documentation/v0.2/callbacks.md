@@ -21,18 +21,15 @@ A snapshot, how it's stored and how a run resumes from it: `snapshots.md`.
 
 This part isn't about callbacks: it's how any Data is signed on the wire.
 
-### Sign-if-missing — the converter does it
+### Sign-if-missing — the plang format does it
 
-Signing happens inside `app.data.Wire.Write`, for every Data the converter walks. The rule is sign-if-missing,
-idempotent: if `data.Signature` is null, `data.EnsureSigned()` fires before the bytes are emitted; if it's already
-populated (the Data was read from a signed wire payload, or some prior path signed it), the converter skips. Forwarding
-preserves provenance: Alice's signed `D1` wrapped in Bob's `D3` round-trips with both signatures intact.
+The `application/plang` format signs, in its encode (`type/item/wire/kind/plang/this.cs`, `Encode`):
 
-- Any Data through any channel seals itself on the way out. A verify that gates on `data.Signature == null` sees
-  `null` only on Data that has never been written.
-- Canonicalization for `crypto.Hash` uses the same options the wire converter uses. Hash bytes ≡ wire bytes minus the
-  outer `Signature` field. Tampering with `name`, `type`, `value`, `properties`, or any nested Data's signature
-  invalidates the outer signature.
+- A Data with no signature is signed as it is sent, with the identity of the app that sends it. What is signed is a copy, so the Data itself stays unsigned and each send gets its own nonce.
+- A Data that already holds a signature goes out with it. One changed after signing has lost it, and is signed like any other unsigned Data.
+- One that can't be signed is not sent: the encode answers the signing's error.
+
+One signature covers the whole payload. A Data nested inside another gets no signature of its own, and one it holds in memory is not written: a forwarded value does not carry its old signer across. What is hashed is the Data as the view writes it (type, value, properties), without its name and without a signature (`data/this.Output.cs`), so a change to the value, its type or its properties fails the read.
 
 ### A signed value that arrives
 
@@ -57,14 +54,10 @@ What follows from that:
 
 ### The `application/plang` mimetype
 
-`application/plang` is the single wire serializer for the full Data shape: `{name, type, value, properties,
-signature}` (`properties` omitted when empty, `signature` when null), signing each Data sign-if-missing as it walks.
-The value slot is built via `data.Normalize(View) → IWriter`, so domain types ride as `[Out]`-tagged property bags
-(`Documentation/Runtime2/data-spec.md`). A read of a signed payload verifies the signature layer on a transport read
-and fails closed without an actor context (`wire-serialization.md`, "`Wire.Read` auto-verifies").
+`application/plang` is the single wire serializer for the full Data shape: `{name, type, value, properties}` (`properties` omitted when empty), inside a `@schema:"signature"` layer when signed. The value slot is built via `data.Normalize(View) → IWriter`, so domain types ride as `[Out]`-tagged property bags (`Documentation/Runtime2/data-spec.md`). A read checks the signature before it answers, and content arriving from another actor without one is refused (`UnsignedPlang`) (`wire-serialization.md`, "A read checks the signature it brings").
 
 ## See also
 
 - `Documentation/v0.2/snapshots.md` — snapshots, what takes part, resume.
 - `PLang/app/module/callback/start.cs` — `start %callback%`.
-- `PLang/app/data/Wire.cs` — the converter that walks the wire shape and fires sign-if-missing on every Data.
+- `PLang/app/type/item/wire/kind/plang/this.cs` — the format that signs on the way out and checks on the way in.

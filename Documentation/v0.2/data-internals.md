@@ -251,17 +251,9 @@ Fix lives at `TypeConverter.cs` (~line 336): `JsonNode` joins `IDictionary<strin
 
 ---
 
-## Lazy `Data.Signature` is ICallback-only — the carve-out
+## `Data.Signature` never fills itself
 
-When you read `data.Signature`, the getter populates lazily **only if the wrapped value is an `ICallback`**. Plain `Data<T>` keeps `Signature == null` until something explicitly calls `EnsureSigned()` on it.
-
-The carve-out is deliberate. A fully lazy populate would silently break every existing `if (data.Signature == null)` site across the verify path — they'd start succeeding (signature populated) where they previously needed an explicit sign. Restricting auto-populate to `ICallback` keeps the change behavioural-minimum: callbacks cross security boundaries, so they always seal; everything else keeps the explicit-`EnsureSigned` discipline.
-
-`RawSignature` (an internal accessor on `Data.@this`) is the verify-path's hatch: it returns the underlying field without triggering populate, so verify can ask "is there already a signature here?" without changing state.
-
-**If you're tempted to widen the carve-out, audit every `data.Signature == null` site first.** The trip-wires are subtle.
-
-See `Documentation/v0.2/callbacks.md` for the seal-then-verify gate that depends on this discipline.
+`data.Signature` is the signature the Data holds: the one it arrived in, or the one `sign` gave it. Reading the property signs nothing, and it is null for a Data born here. A change to the Data drops it. An unsigned Data is signed only at the moment it is sent as `application/plang`, on a copy (`callbacks.md`, "Sign-if-missing — the plang format does it").
 
 ---
 
