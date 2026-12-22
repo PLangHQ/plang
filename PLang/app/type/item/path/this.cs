@@ -177,15 +177,12 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     internal virtual Glob? Glob => _glob ??= Absolute.IndexOfAny(['*', '?']) < 0 ? null : new Glob(Absolute, Comparison);
     private Glob? _glob;
 
-    /// <summary>Why nobody is asked for a permission on this path; null when a person can be. A yes gives the one place
-    /// that was refused, and gives it as the person read it: a path with a wildcard is many places, and one holding a
-    /// character that isn't seen (a control or format character, a line's or paragraph's end, half a surrogate pair)
-    /// shows as another than it is.</summary>
-    internal string? Unasked
+    /// <summary>Whether a person reads this path's text as it is: it holds no character that changes how the text around it
+    /// shows (a control or format character, a line's or paragraph's end, half a surrogate pair).</summary>
+    internal bool IsLegible
     {
         get
         {
-            if (Glob is not null) return "a path with a wildcard is never asked for";
             var text = ToString();
             for (int at = 0; at < text.Length;)
             {
@@ -193,12 +190,20 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
                     || System.Text.Rune.GetUnicodeCategory(character) is System.Globalization.UnicodeCategory.Control
                         or System.Globalization.UnicodeCategory.Format or System.Globalization.UnicodeCategory.LineSeparator
                         or System.Globalization.UnicodeCategory.ParagraphSeparator)
-                    return "a path holding characters that aren't seen is never asked for";
+                    return false;
                 at += character.Utf16SequenceLength;
             }
-            return null;
+            return true;
         }
     }
+
+    /// <summary>Why nobody is asked for a permission on this path; null when a person can be. A yes gives the one place
+    /// that was refused, and gives it as the person read it: a path with a wildcard is many places, and one that isn't
+    /// legible shows as another than it is.</summary>
+    internal string? Unasked
+        => Glob is not null ? "a path with a wildcard is never asked for"
+            : !IsLegible ? "a path holding a character that changes how the text around it shows is never asked for"
+            : null;
 
     /// <summary>Whether this path covers <paramref name="other"/>: its glob matches it when it holds a wildcard, else it is
     /// the same place.</summary>

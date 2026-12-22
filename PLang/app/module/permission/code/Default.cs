@@ -120,7 +120,10 @@ public sealed class Default : IPermission
             {
                 Name = goal,
                 Parameter = new global::app.type.item.list.@this(
-                    new List<global::app.data.@this> { identity.Copy("identity"), path.Copy("path"), verb.Copy("verb") },
+                    new List<global::app.data.@this> { identity.Copy("identity"), path.Copy("path"), verb.Copy("verb"),
+                        // where the asking app is, which it can't choose as it does its name: the whole place, never
+                        // the / it is to itself
+                        asking.Ok<global::app.type.item.path.@this>(context.App.filesystem.root.Full).Copy("folder") },
                     holder.type.list["list"]),
             }, asking).Start(asking);
             if (!given.Success) return given;

@@ -119,6 +119,7 @@ public class HandlePermissionDeniedTests
         var permission = await new global::app.data.@this("permission", held.Properties["permission"], parent: held).Value<Permission>();
         await Assert.That(permission!.Run).IsTrue();
         await Assert.That(permission.Verbs).Contains(Verb.read);
+        await Assert.That(permission.Identity.PublicKey).IsEqualTo((await sub.Identity()).PublicKey);
         await Assert.That((await Stored(sub, place)).Peek() is { IsNull: false }).IsFalse();
     }
 
@@ -141,6 +142,7 @@ public class HandlePermissionDeniedTests
         var permission = await new global::app.data.@this("permission", row.Properties["permission"], parent: row).Value<Permission>();
         await Assert.That(permission!.Run).IsFalse();
         await Assert.That(permission.Verbs).Contains(Verb.read);
+        await Assert.That(permission.Identity.PublicKey).IsEqualTo((await sub.Identity()).PublicKey);
         await Assert.That(row.Signature!.Expires).IsNull();
     }
 
@@ -177,9 +179,10 @@ public class HandlePermissionDeniedTests
         await Assert.That((await (await sub.store.GetAll<Path>(Default.Glob)).Value())!.Items(run)).IsEmpty();
     }
 
-    // the person is told which app asks by its public key, never by the name the app chose for itself
+    // the person is told which app asks by the folder it is in, whole from the top of the disk though the app asking them
+    // holds that folder, never by its key, nor by the name the app chose for itself
     [Test]
-    public async Task TheQuestion_NamesTheAppByItsKey_NeverByTheNameItChose()
+    public async Task TheQuestion_NamesTheAppByItsWholeFolder_NeverByItsKeyOrTheNameItChose()
     {
         await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
         await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
@@ -193,8 +196,51 @@ public class HandlePermissionDeniedTests
 
         await Requested(Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt")), run);
 
-        await Assert.That(Text(shown)).Contains($"An app ({asking.PublicKey}) asks");
+        // what is asked for first, then who asks: a folder's name is its maker's text, and never stands before the path
+        var path = Text(shown).IndexOf("/" + System.IO.Path.Combine(_dir, "outside", "a.txt"), StringComparison.Ordinal);
+        var folder = Text(shown).IndexOf("/" + System.IO.Path.Combine(_dir, "app", "sub"), StringComparison.Ordinal);
+        await Assert.That(path).IsGreaterThanOrEqualTo(0).Because(Text(shown));
+        await Assert.That(folder).IsGreaterThan(path).Because(Text(shown));
+        await Assert.That(Text(shown)).DoesNotContain(asking.PublicKey);
         await Assert.That(Text(shown)).DoesNotContain("the root");
+    }
+
+    // an app in a folder whose name changes how the question shows: nobody is asked for anything it wants, however plain
+    // the path, and an "always" waiting on the input gives nothing
+    [Test]
+    [Arguments("a\u001b[2K\rok")]
+    [Arguments("a\u202egpj")]
+    public async Task AnAppInAFolderWithUnseenCharacters_AsksNobody(string folder)
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_dir, "app", folder));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", folder));
+        Typed(root, "a");
+        var shown = Shown(root);
+        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+
+        var requested = await Requested(place, run);
+
+        await Assert.That(requested.Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(Text(shown)).IsEmpty();
+        await NothingGiven(sub, place, run);
+    }
+
+    // an app in a folder whose name holds a wildcard is asked for as any other: the folder is shown, never given
+    [Test]
+    public async Task AnAppInAFolderWithAWildcard_IsAskedFor()
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_dir, "app", "my*app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "my*app"));
+        Typed(root, "y");
+        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+
+        await (await Requested(place, run)).IsSuccess();
+
+        await (await Checked(place, run)).IsSuccess();
     }
 
     // a name holding characters that aren't seen shows as another than it is (an escape erases the line the person reads, a
@@ -223,7 +269,7 @@ public class HandlePermissionDeniedTests
         var requested = await Requested(place, run);
 
         await Assert.That(requested.Error?.Key).IsEqualTo("PermissionDenied");
-        await Assert.That(requested.Error!.Message).Contains("aren't seen");
+        await Assert.That(requested.Error!.Message).Contains("changes how the text around it shows");
         await Assert.That(requested.Error!.Message).Contains("give permission");
         await Assert.That(Text(shown)).IsEmpty();
         await NothingGiven(sub, place, run);
@@ -250,7 +296,7 @@ public class HandlePermissionDeniedTests
 
         var requested = await Requested(Place(sub, System.IO.Path.Combine(_dir, "outside", "a" + half + "b")), run);
 
-        await Assert.That(requested.Error?.Message).Contains("aren't seen");
+        await Assert.That(requested.Error?.Message).Contains("changes how the text around it shows");
         await Assert.That(Text(shown)).IsEmpty();
         await Assert.That(run.Given.Items).IsEmpty();
     }
