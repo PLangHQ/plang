@@ -1,0 +1,1 @@
+{"status":"pass","summary":"identity-check 499b71b86: the gate never lands its own place again (two move tests red when it does); 3 s snapshot window safe (about 50x margin, passes at load 27); the older tests still prove their names"}
