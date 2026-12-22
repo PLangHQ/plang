@@ -29,7 +29,7 @@ public partial class @this
         }
         private set
         {
-            foreach (var variable in value.Rows(_context)) Bind(variable.Name, variable.Clone().Copy(_context));
+            foreach (var variable in value.Rows(_context)) Bind(variable.Name, variable.Copy(_context));
         }
     }
 }

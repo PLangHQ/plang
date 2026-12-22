@@ -30,6 +30,27 @@ public class VariablesSnapshotTests : System.IAsyncDisposable
         await Assert.That(dict!.Get("a", app.actor.list.User.Context)?.Peek()?.ToString()).IsEqualTo("1");
     }
 
+    // A restored value's type is the one the app it is restored into holds, never a copy: the same object a value set there
+    // has.
+    [Test]
+    [Arguments("hello")]
+    [Arguments(1)]
+    public async Task ARestoredVariable_HasTheAppsOwnType(object value)
+    {
+        await using var src = global::PLang.Tests.Parent.App("/src").Testing();
+        await src.actor.list.User.Context.Variable.Set("x", value);
+        var snap = await src.Snapshot(src.actor.list.User.Context).Saved();
+        await using var dst = global::PLang.Tests.Parent.App("/dst").Testing();
+        var memory = dst.actor.list.User.Context.Variable;
+
+        await dst.Restore(snap, dst.actor.list.User.Context);
+
+        await memory.Set("set", value);
+        var restored = await (await memory.Get("x")).Value();
+        await Assert.That(restored!.ToString()).IsEqualTo(value.ToString());
+        await Assert.That(ReferenceEquals(restored.Type, (await (await memory.Get("set")).Value())!.Type)).IsTrue();
+    }
+
     [Test]
     public async Task Variables_Snapshot_ExcludesBangPrefixedAndDynamicData()
     {
