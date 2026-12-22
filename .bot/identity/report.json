@@ -1406,6 +1406,21 @@
         "status": "needs-fix",
         "notes": "FAIL: an expired permission revives when the app sets %NowUtc% (High)"
       }
+    },
+    {
+      "id": "1998192e-cb3f-4d8c-b463-1aa0fbafa8b9",
+      "bot": "docs",
+      "timestamp_start": "2026-12-22T17:45:00Z",
+      "timestamp_end": "2026-12-22T22:12:00Z",
+      "intent": "Document what the identity branch does, apply the CLAUDE.md proposals, then merge into runtime2 when the architect sends the last hash",
+      "before": { "assumptions": "All reviews passed; docs are the last stage", "risk": "Decision 205 is documented ahead of its code" },
+      "plan": ".bot/identity/docs/v16/plan.md",
+      "actions": [
+        { "paths": ["doc/", "docs/modules/"], "type": "modify", "category": "doc", "confidence": "high", "context": "user docs: permission page, trust pages, settings, signing, identity, llm, verify rows" },
+        { "paths": ["Documentation/v0.2/", "PLang/app/type/item/source.code.md"], "type": "modify", "category": "doc", "confidence": "medium", "context": "developer docs brought to the code; filesystem-permission.md rewritten" },
+        { "paths": ["CLAUDE.md"], "type": "modify", "category": "config", "confidence": "high", "context": "four proposals applied; values never change; stale signing and permission wording" }
+      ],
+      "after": { "status": "pass", "notes": "Merge waits for plang-builder's teaching edits and identity-file (decision 205)" }
     }
   ]
 }
