@@ -27,8 +27,10 @@ shipped permission goal. v16's summary (169/178, E/179, 180) is in git history (
 - http (73c2a24bf): `http/code/Default.cs` clients a `ConcurrentDictionary<redirect, Lazy<HttpClient>>`; pin
   `FirstRequestsTests`.
 - Permission goal test (be5fe66b4): `HandlePermissionDeniedTests` runs `/system/permission/HandlePermissionDenied`
-  from its `.pr` (n / y / a). Held until the goal changes: `held-permission-goal-cases.cs.txt` ("for 10 minutes",
-  "no" in words).
+  from its `.pr` (n / y / a), the user's answers typed a line each on the root System's input, what it shows kept
+  from its output, the llm a stub. 189 (5ba73cc09): an answer in words goes to the llm for a length or "no"; an end
+  that doesn't read fails the give (DurationParseFailed). 191 (cc2d45236): the user is shown the length and only y
+  gives — "no, not for 10 minutes" read as 10m is refused; an input that ends is the ask's ChannelEof, nothing given.
 - LlmIntegrationTests answers re-recorded on Luna (22f0fca34).
 
 ## Code example
@@ -38,7 +40,7 @@ return expires is { IsInitialized: true } ? await expires.Use(Contracted) : awai
 ```
 
 ## Next / open
-- The held permission-goal cases go in when the goal changes (the architect says when).
+- The codeanalyzer reviews 189 and 191; then the tester starts.
 - With the architect/Ingi: one member on `data<T>` for the optional-slot form (data is locked); the same hole in ~20
   other files (`on/error.cs:147-149` among them).
 - Known red: `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (root reads a mode-0 file).
