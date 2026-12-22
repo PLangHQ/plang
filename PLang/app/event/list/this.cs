@@ -282,7 +282,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
     }
 
     // The system/event/ files this actor runs, in order, each as its plang address (/system/event/<stem>): from the
-    // folders the app's origin names (the root: its own then the os's; a sub app: its own only), each address once. None
+    // folders the app's origin names (the root: its own then the os's, the os's alone at the top of a drive; a sub app: its own only), each address once. None
     // under event.setting.system skip, or with no folder of its own (a sub app over its maker's). Nothing is run: a sub
     // app's own file replaces what its maker bound in the goal at that address.
     private async System.Threading.Tasks.Task<List<string>> Files(global::app.actor.context.@this context)

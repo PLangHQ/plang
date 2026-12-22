@@ -27,15 +27,16 @@ public class RootStoreTests
     }
 
     private string Plang => System.IO.Path.Combine(_home, ".local", "share", "plang");
-    private string Home => System.IO.Path.Combine(Plang, ".data", "root");
-    private string Key => System.IO.Path.Combine(Home, ".data", "setting", "data.sqlite");
+    // the folder the root's stores' folder is in
+    private string Parent => System.IO.Path.Combine(Plang, ".data", "root");
+    private string Key => System.IO.Path.Combine(Parent, ".data", "setting", "data.sqlite");
 
     // the root as the command line makes it (ExecutorStoreTests pins where): at /, its stores' folder in the app data
     // folder's plang/.data/root
     private global::app.@this Root()
     {
         var type = new global::app.type.@this("path", typeof(File), "file");
-        return new(new File("/", type), new global::app.origin.code(global::app.Wiring.none, new File(Home, type),
+        return new(new File("/", type), new global::app.origin.code(global::app.Wiring.none, new File(Parent, type),
             new global::app.module.line.@this([])));
     }
 
@@ -59,7 +60,7 @@ public class RootStoreTests
         await Assert.That(Held().SequenceEqual(before)).IsTrue();
 
         // the root's two databases, as they are on the disk
-        List<string> Held() => new[] { Key, System.IO.Path.Combine(Home, ".data", "data.sqlite") }
+        List<string> Held() => new[] { Key, System.IO.Path.Combine(Parent, ".data", "data.sqlite") }
             .Select(file => Convert.ToHexString(System.IO.File.ReadAllBytes(file))).ToList();
     }
 

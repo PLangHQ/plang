@@ -60,8 +60,8 @@ internal interface @this
     /// (<c>Sub=none</c> keeps one in its own app), each taken in as the sub app's actor's own.</summary>
     System.Threading.Tasks.ValueTask<IEnumerable<global::app.@event.@this>> @event(global::app.actor.role.@this role);
 
-    /// <summary>The folders <paramref name="app"/> reads its system events from, in order: the code, the app's own
-    /// system/event/ then the os's; an actor, the sub app's own only (its maker's came with the events it took in), and
+    /// <summary>The folders <paramref name="app"/> reads its system events from, in order: the code, the
+    /// system/event/ of each folder the app's /system/ is (its own then the os's); an actor, the sub app's own only (its maker's came with the events it took in), and
     /// none for a sub app over its maker's folder.</summary>
     IEnumerable<global::app.type.item.path.@this> Events(global::app.@this app);
 

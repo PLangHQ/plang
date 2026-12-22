@@ -14,18 +14,18 @@ public class @this
     private readonly Lazy<global::app.type.item.path.file.@this> _root, _os, _store;
 
     /// <summary>The disk of the app whose folder is <paramref name="folder"/>: what <c>/</c> is, beside the runtime's os
-    /// folder and the app's stores' folder, the <c>.data</c> in <paramref name="home"/>, where its maker says it keeps
+    /// folder and the app's stores' folder, the <c>.data</c> in <paramref name="parent"/>, where its maker says it keeps
     /// them.</summary>
-    public @this(global::app.type.item.path.file.@this folder, global::app.type.item.path.file.@this home)
+    public @this(global::app.type.item.path.file.@this folder, global::app.type.item.path.file.@this parent)
     {
         // its own folders are where the OS lands for them, as the OS names them: the form a place is written in is read
         // from these, so they are never written in it
         _root = new(() => Landed(folder));
         _os = new(() => Landed(new global::app.type.item.path.file.@this(AppContext.BaseDirectory, folder.Type).Combine("os")));
         // the stores' folder is the stores' own kind of path, so what plang's stores open under it stays theirs. It is
-        // where it is written, in the landed home, never where a link there leads: that is another folder, maybe
+        // where it is written, in its landed parent, never where a link there leads: that is another folder, maybe
         // another app's stores
-        _store = new(() => new file.store.@this(Landed(home)).Combine(global::app.store.@this.Folder));
+        _store = new(() => new file.store.@this(Landed(parent)).Combine(global::app.store.@this.Folder));
     }
 
     // where the OS lands for one of its own folders, each link followed; the folder as given when its links loop
@@ -40,8 +40,8 @@ public class @this
 
     /// <summary><paramref name="path"/> written in plang's form, from this app's root: <c>/x</c> under the root,
     /// <c>/system/x</c> in the runtime's system folder (every app's <c>/system/</c>), <c>/</c> for the root itself, and
-    /// <c>//x</c> anywhere else (<c>c:/x</c> on Windows) — never the OS's bare string, which plang reads as under the
-    /// root. "/" is its separator on every OS.</summary>
+    /// <c>//x</c> anywhere else (<c>c:/x</c> on Windows), a folder named system at the top of a drive too — never the OS's
+    /// bare string, which plang reads as under the root. "/" is its separator on every OS.</summary>
     internal global::app.type.item.path.file.@this Relative(global::app.type.item.path.file.@this path)
     {
         var absolute = path.Absolute;
@@ -52,7 +52,7 @@ public class @this
         var comparison = global::app.type.item.path.@this.RootComparison;
         var raw = (absolute + PathHelper.DirectorySeparatorChar).StartsWith(system + PathHelper.DirectorySeparatorChar, comparison)
                 ? "/system" + absolute[system.Length..].Replace('\\', '/')
-            : absolute.StartsWith(under, comparison) ? "/" + absolute[under.Length..].Replace('\\', '/')
+            : absolute.StartsWith(under, comparison) && !(IsTop && root.Combine("system").Holds(absolute, comparison)) ? "/" + absolute[under.Length..].Replace('\\', '/')
             : string.Equals(absolute, folder, comparison) ? "/"
             : absolute.StartsWith("//") || OperatingSystem.IsWindows() ? absolute.Replace('\\', '/')
             : "/" + absolute;
@@ -70,6 +70,17 @@ public class @this
     /// <c>%!app.filesystem.os%</c>.</summary>
     [global::app.LlmBuilder]
     public global::app.type.item.path.file.@this os => _os.Value;
+
+    /// <summary>Whether the app's folder is the top of a drive (<c>/</c>, <c>C:\</c>): that is the machine, where others
+    /// may write, so a folder there of a name plang reads by itself (<c>system</c>, <c>shortcut</c>) is none of the
+    /// app's.</summary>
+    internal bool IsTop => PathHelper.GetDirectoryName(root.Absolute) is null;
+
+    /// <summary>The folders <c>/system/</c> is, in the order they are asked: the app's own, then the os's; the os's alone
+    /// at the top of a drive.</summary>
+    internal IReadOnlyList<global::app.type.item.path.file.@this> system
+        => IsTop ? [(global::app.type.item.path.file.@this)os.Combine("system")]
+            : [(global::app.type.item.path.file.@this)root.Combine("system"), (global::app.type.item.path.file.@this)os.Combine("system")];
 
     /// <summary>The app's stores' folder, there yet or not: the <c>.data</c> in the folder its maker says it keeps them
     /// in (a sub app's own, the root's in the user's app data folder), that folder where the OS lands for it. A link at

@@ -30,7 +30,7 @@ namespace PLang
 			var type = new global::app.type.@this("path", typeof(global::app.type.item.path.file.@this), "file");
 			var root = new global::app.type.item.path.file.@this("/", type);
 			// that one is itself in a folder of the stores' name, where no app is ever made: so no app's own stores are the root's
-			var home = new global::app.type.item.path.file.@this(data, type)
+			var parent = new global::app.type.item.path.file.@this(data, type)
 				.Combine("plang").Combine(global::app.store.@this.Folder).Combine("root");
 			var folder = new global::app.type.item.path.file.@this(startupDirectory, type);
 
@@ -43,7 +43,7 @@ namespace PLang
 
 			// the root is the one terminal owner: made with no wiring, it binds the console, and the app it starts reads and
 			// writes through it
-			await using var app = new global::app.@this(root, new global::app.origin.code(global::app.Wiring.none, home,
+			await using var app = new global::app.@this(root, new global::app.origin.code(global::app.Wiring.none, parent,
 				line ?? new global::app.module.line.@this([])));
 			var context = app.actor.list.User.Context;
 			if (line is null) return context.Error(refused!.Error);

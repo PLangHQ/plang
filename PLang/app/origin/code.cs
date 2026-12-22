@@ -9,13 +9,13 @@ namespace app.origin;
 internal sealed class code : @this
 {
     /// <summary>The code, its types scanned from its facts on first ask, path's schemes among them; the app it is made
-    /// for born wired as <paramref name="wiring"/> says, its stores' folder in <paramref name="home"/>, born from
+    /// for born wired as <paramref name="wiring"/> says, its stores' folder in <paramref name="parent"/>, born from
     /// <paramref name="line"/>: its run what the line says.</summary>
-    internal code(Wiring wiring, global::app.type.item.path.file.@this home, global::app.module.line.@this line)
-        => (_wiring, _home, Line) = (wiring, home, line);
+    internal code(Wiring wiring, global::app.type.item.path.file.@this parent, global::app.module.line.@this line)
+        => (_wiring, _parent, Line) = (wiring, parent, line);
 
     // the folder the app made from this code keeps its stores' folder in: its maker says
-    private readonly global::app.type.item.path.file.@this _home;
+    private readonly global::app.type.item.path.file.@this _parent;
 
     // The code's types, made at the first ask: the scan of its facts, then path's schemes, each a kind of path that
     // builds its own path subclass — added as one.
@@ -33,7 +33,7 @@ internal sealed class code : @this
 
     public System.Threading.CancellationTokenSource Shutdown() => new();
 
-    public global::app.type.item.path.file.filesystem.@this Filesystem(global::app.type.item.path.file.@this folder) => new(folder, _home);
+    public global::app.type.item.path.file.filesystem.@this Filesystem(global::app.type.item.path.file.@this folder) => new(folder, _parent);
 
     private readonly Wiring _wiring;
 
@@ -67,7 +67,7 @@ internal sealed class code : @this
     public System.Threading.Tasks.ValueTask<IEnumerable<global::app.@event.@this>> @event(global::app.actor.role.@this role) => new([]);
 
     public IEnumerable<global::app.type.item.path.@this> Events(global::app.@this app)
-        => [app.filesystem.root.Combine("system").Combine("event"), app.filesystem.os.Combine("system").Combine("event")];
+        => app.filesystem.system.Select(folder => folder.Combine("event"));
 
     public int Depth => 0;
 

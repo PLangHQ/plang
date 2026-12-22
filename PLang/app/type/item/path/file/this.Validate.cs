@@ -38,7 +38,8 @@ public partial class @this
         var comparison = global::app.type.item.path.@this.RootComparison;
         var rootAbsolutePath = root.Absolute.AdjustPathToOs().TrimEnd(PathHelper.DirectorySeparatorChar);
 
-        if (IsOsRooted(path))
+        var located = IsOsRooted(path);
+        if (located)
         {
             // Leave the // prefix intact for idempotency — Authorize gates these
             // out-of-root accesses; System.IO normalises // → / at the IO boundary.
@@ -52,6 +53,11 @@ public partial class @this
         {
             path = PathHelper.GetFullPath(PathHelper.Join(rootAbsolutePath, path));
         }
+
+        // at the top of a drive a /system/ address is the os's: a folder of that name there is only named by its location
+        if (!located && app.filesystem.IsTop && root.Combine("system") is var top
+            && PathHelper.GetFullPath(path) is var full && top.Holds(full, comparison))
+            path = os.Combine("system").Absolute + full[top.Absolute.Length..];
 
         // Out-of-root paths are returned as-is — Authorize is the gate, not this method.
         if (!root.Holds(path, comparison))
@@ -69,27 +75,20 @@ public partial class @this
     }
 
     /// <summary>The places this path names, the app's own first: a <c>/system/</c> path is the app's own
-    /// (<c>&lt;root&gt;/system/…</c>) and then the os's (<c>&lt;os&gt;/system/…</c>), whichever of them it resolved to;
-    /// any other path is the one place it is. What is there is the caller's to ask.</summary>
+    /// (<c>&lt;root&gt;/system/…</c>) and then the os's (<c>&lt;os&gt;/system/…</c>), whichever of them it resolved to
+    /// (the os's alone for an app at the top of a drive); any other path is the one place it is. What is there is the caller's to ask.</summary>
     public override IReadOnlyList<global::app.type.item.path.@this> Place(actor.context.@this context)
         => Places(Absolute, context.App).Select(place => (global::app.type.item.path.@this)new @this(place, context)).ToList();
 
-    // The /system/ overlay, stated once: an absolute under the app's /system/ or the os's names both, the app's first.
+    // The /system/ overlay: an absolute under one of the folders /system/ is (the disk says which) names the same place in
+    // each, in their order.
     private static IReadOnlyList<string> Places(string absolute, global::app.@this app)
     {
-        var separator = PathHelper.DirectorySeparatorChar;
-        var comparison = global::app.type.item.path.@this.RootComparison;
-        var rootSystem = app.filesystem.root.Combine("system");
-        var osSystem = app.filesystem.os.Combine("system");
-        var root = rootSystem.Absolute.AdjustPathToOs().TrimEnd(separator) + separator;
-        var os = osSystem.Absolute.AdjustPathToOs().TrimEnd(separator) + separator;
-        // the place under the system folder, past its separator; the folder itself is its own place in both
-        string Under(string folder) => absolute[System.Math.Min(folder.Length, absolute.Length)..];
-        if (rootSystem.Holds(absolute, comparison))
-            return [absolute, PathHelper.GetFullPath(os + Under(root))];
-        if (osSystem.Holds(absolute, comparison))
-            return [PathHelper.GetFullPath(root + Under(os)), absolute];
-        return [absolute];
+        var system = app.filesystem.system;
+        return system.FirstOrDefault(folder => folder.Holds(absolute, global::app.type.item.path.@this.RootComparison)) is { } held
+            ? system.Select(folder => folder == held ? absolute
+                : PathHelper.GetFullPath(folder.Absolute + absolute[held.Absolute.Length..])).ToList()
+            : [absolute];
     }
 
     /// <summary>True for an OS-absolute path — <c>//x</c> on Unix, <c>C:\</c> on Windows.</summary>
