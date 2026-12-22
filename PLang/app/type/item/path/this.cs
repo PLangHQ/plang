@@ -169,8 +169,8 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     public global::app.type.item.@bool.@this IsUnder(@this root) => root.Holds(Absolute, RootComparison);
 
     /// <summary>This path's glob when its text holds a wildcard (<c>*</c>, <c>?</c>), else null; made on the first ask.
-    /// A file's compares as the OS's disk names it, any other scheme's (a URL's path counts case) as written.</summary>
-    internal Glob? Glob => _glob ??= Absolute.IndexOfAny(['*', '?']) < 0 ? null
+    /// A file's compares as the OS's disk names it, any other scheme's as written.</summary>
+    internal virtual Glob? Glob => _glob ??= Absolute.IndexOfAny(['*', '?']) < 0 ? null
         : new Glob(Absolute, Scheme == "file" ? RootComparison : StringComparison.Ordinal);
     private Glob? _glob;
 

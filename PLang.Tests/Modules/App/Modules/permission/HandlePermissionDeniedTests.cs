@@ -144,6 +144,61 @@ public class HandlePermissionDeniedTests
         await Assert.That(row.Signature!.Expires).IsNull();
     }
 
+    // what the sub app's permissions answer a read of place, with no action around the check, so no event requests on it
+    private static async Task<global::app.data.@this> Checked(Path place, global::app.actor.context.@this context)
+        => await new Default().Check(new global::app.module.permission.check(context)
+        {
+            Path = context.Ok(place),
+            Verb = context.Ok(new global::app.type.item.choice.@this<Verb>(Verb.read, context.App.type.list[typeof(global::app.type.item.choice.@this<Verb>)])),
+        });
+
+    // a path with a wildcard is many places, and what was refused is one: nobody is asked, the refusal says why, and an
+    // "always" waiting on the input gives nothing
+    [Test]
+    [Arguments("**")]
+    [Arguments("*")]
+    [Arguments("a?")]
+    public async Task APathWithAWildcard_AsksNobody_AndSaysWhy(string wildcard)
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Typed(root, "a");
+        var shown = Shown(root);
+        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", wildcard));
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+
+        var requested = await Requested(place, run);
+
+        await Assert.That(requested.Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(requested.Error!.Message).Contains("wildcard");
+        await Assert.That(requested.Error!.Message).Contains("give permission");
+        await Assert.That(Text(shown)).IsEmpty();
+        await Assert.That(run.Given.Items).IsEmpty();
+        await Assert.That((await (await sub.store.GetAll<Path>(Default.Glob)).Value())!.Items(run)).IsEmpty();
+    }
+
+    // a URL's query is as written, its ? and any * in it no wildcard: the user is asked for that one address, and an
+    // "always" gives that address alone
+    [Test]
+    [Arguments("https://a.com/x?id=1", "https://a.com/xZid=1")]
+    [Arguments("https://a.com/search?q=*", "https://a.com/search?q=b")]
+    public async Task AUrlWithAQuery_IsAskedFor_AndGivenAsThatOneAddress(string url, string other)
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Typed(root, "a");
+        var shown = Shown(root);
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+        var place = Path.Resolve(url, run);
+
+        await (await Requested(place, run)).IsSuccess();
+
+        await Assert.That(Text(shown)).Contains(url);
+        await (await Checked(place, run)).IsSuccess();
+        await Assert.That((await Checked(Path.Resolve(other, run), run)).Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That((await Stored(sub, place)).Peek() is { IsNull: false }).IsTrue().Because("one address is an exact row");
+    }
+
     // nothing given for the place: none held by the asking execution, none kept in the asking app's store
     private static async Task NothingGiven(global::app.@this sub, Path place, global::app.actor.context.@this run)
     {

@@ -284,6 +284,29 @@ public class PermissionCheckTests
         await Assert.That((await Checked(app, another, Verb.read, run)).Error?.Key).IsEqualTo("PermissionDenied");
     }
 
+    // A permission on URLs: a * before the query is any run within a part, the query it reaches included; from the ? on,
+    // every character is as written.
+    [Test]
+    [Arguments("https://a.com/*", "https://a.com/x", true)]
+    [Arguments("https://a.com/*", "https://a.com/x?id=1", true)]
+    [Arguments("https://a.com/*", "https://a.com/x?next=/y", false)]
+    [Arguments("https://a.com/*", "https://a.com/x/y", false)]
+    [Arguments("https://a.com/*?id=1", "https://a.com/x?id=1", true)]
+    [Arguments("https://a.com/*?id=1", "https://a.com/xZid=1", false)]
+    [Arguments("https://a.com/*?id=1", "https://a.com/fooid=1", false)]
+    [Arguments("https://a.com/*?id=*", "https://a.com/x?id=1", false)]
+    [Arguments("https://a.com/%2A", "https://a.com/x", false)]
+    [Arguments("https://a.com/x%3F", "https://a.com/xy", false)]
+    [Arguments("https://a.com/%2A", "https://a.com/%2A", true)]
+    public async Task AUrlsWildcard_IsAStarBeforeItsQuery(string given, string asked, bool allowed)
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await Hold(app, await Given(app, await IdentityOf(app), Resolved(app, given)));
+
+        await Assert.That((await Checked(app, Resolved(app, asked), Verb.read)).Error?.Key)
+            .IsEqualTo(allowed ? null : "PermissionDenied");
+    }
+
     // A permission that names no verb is to read, and to nothing else.
     [Test]
     public async Task APermissionNamingNoVerb_IsToRead()

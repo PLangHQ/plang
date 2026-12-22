@@ -20,6 +20,7 @@ public class ChoiceMemberTests
     [Test]
     [Arguments("write", Verb.write)]
     [Arguments("WRITE", Verb.write)]
+    [Arguments(" write ", Verb.write)]
     [Arguments("0", Verb.read)]
     [Arguments("3", Verb.execute)]
     public async Task OneNameOrItsNumber_IsThatOption(string text, Verb verb)

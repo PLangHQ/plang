@@ -19,9 +19,11 @@ public class PermissionDenied : Error
     [global::app.LlmBuilder]
     public global::app.type.item.text.@this? Question { get; }
 
-    /// <summary>The gate's refusal: this app was given no access to <paramref name="verb"/> <paramref name="path"/>.</summary>
+    /// <summary>The gate's refusal: this app was given no access to <paramref name="verb"/> <paramref name="path"/>. One
+    /// with a wildcard says why nobody is asked for it (<see cref="Request"/>).</summary>
     public PermissionDenied(global::app.type.item.path.@this path, global::app.type.item.path.verb verb)
-        : this(path, verb, $"Permission denied: {verb} {path.Absolute}")
+        : this(path, verb, $"Permission denied: {verb} {path.Absolute}" + (path.Glob is null ? ""
+            : ": a path with a wildcard is never asked for, 'give permission' gives one"))
     {
     }
 
@@ -41,11 +43,12 @@ public class PermissionDenied : Error
     }
 
     /// <summary>Asks <paramref name="permission"/> for what was refused: the gate's refusal asks for its path and verb;
-    /// a consent said no to asks for nothing, and answers itself.</summary>
+    /// a consent said no to asks for nothing, and answers itself, as does a path with a wildcard: what was refused is one
+    /// place, and a yes to such a path would give every place it matches.</summary>
     internal virtual async System.Threading.Tasks.Task<global::app.data.@this> Request(
         global::app.module.permission.code.IPermission permission, global::app.actor.context.@this context)
     {
-        if (Path is not { } path || Verb is not { } verb) return context.Error(this);
+        if (Path is not { Glob: null } path || Verb is not { } verb) return context.Error(this);
         return await permission.Request(context.Ok(path),
             context.Ok(new global::app.type.item.choice.@this<global::app.type.item.path.verb>(verb,
                 context.App.type.list[typeof(global::app.type.item.choice.@this<global::app.type.item.path.verb>)])), context);

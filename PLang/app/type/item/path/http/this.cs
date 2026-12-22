@@ -161,6 +161,18 @@ public sealed partial class @this : global::app.type.item.path.@this
         }
     }
 
+    /// <summary>A URL's glob: only a <c>*</c> before its query is a wildcard. From the <c>?</c> on, every character is as
+    /// written, so an address with a query is that one address.</summary>
+    internal override Glob? Glob
+    {
+        get
+        {
+            var url = Absolute;
+            var query = url.IndexOf('?') is var at and >= 0 ? at : url.Length;
+            return url.IndexOf('*', 0, query) < 0 ? null : new Glob(url[..query], StringComparison.Ordinal, url[query..]);
+        }
+    }
+
     // --- Reads ---------------------------------------------------------------
 
     /// <summary>A remote location lands as a <c>url</c> reference, born through its type — no fetch: consent

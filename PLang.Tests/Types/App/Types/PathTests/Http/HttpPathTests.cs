@@ -25,6 +25,14 @@ public class HttpPathTests
         await context.App.Give(context.Url(url));
     }
 
+    // a wildcard is never in the host: such a text is no URL
+    [Test] public async Task AStarInTheHost_IsNoUrl()
+    {
+        var (app, context) = MakeApp();
+        await using var _ = app;
+        await Assert.That(() => context.Url("https://*.a.com/x")).Throws<System.ArgumentException>();
+    }
+
     [Test] public async Task Get_200_ReadText_ReturnsBody()
     {
         using var server = new HttpTestServer();
