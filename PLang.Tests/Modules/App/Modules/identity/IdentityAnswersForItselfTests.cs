@@ -133,6 +133,39 @@ public class IdentityAnswersForItselfTests
         finally { System.IO.Directory.Delete(root, recursive: true); }
     }
 
+    // an identity in text is its public key, never the name its app chose: inside a text, and written out to a text
+    // channel. As json it is its name and its key.
+    [Test] public async Task AnIdentity_InText_IsItsPublicKey_InJson_ItsNameAndKey()
+    {
+        var root = Folder();
+        try
+        {
+            await using var app = global::PLang.Tests.Root.App(root);
+            var context = app.actor.list.User.Context;
+            var key = (await app.Identity()).PublicKey;
+            async Task<string> Written(global::app.data.@this data, string mime)
+            {
+                using var stream = new System.IO.MemoryStream();
+                await (await app.type.list.Mime(mime).Encode(stream, data, context, global::app.View.Out)).IsSuccess();
+                return System.Text.Encoding.UTF8.GetString(stream.ToArray());
+            }
+
+            await (await Make.Action(context, "variable", "set", Make.Param(context, "Name", "line", "variable"), ("Value", "I am %MyIdentity%.")).Start(context)).IsSuccess();
+            await Assert.That((await context.Variable.GetValue("line"))?.ToString()).IsEqualTo($"I am {key}.");
+
+            var mine = await context.Variable.Get("MyIdentity");
+            await Assert.That(await Written(mine, "text/plain")).IsEqualTo(key);
+            // in a list too
+            var all = await Make.Action(context, "identity", "list").Start(context);
+            await Assert.That(await Written(all, "text/plain")).IsEqualTo($"[\"{key}\"]");
+
+            var json = System.Text.Json.Nodes.JsonNode.Parse(await Written(mine, "application/json"))!;
+            await Assert.That(json["name"]!.GetValue<string>()).IsEqualTo("default");
+            await Assert.That(json["publicKey"]!.GetValue<string>()).IsEqualTo(key);
+        }
+        finally { System.IO.Directory.Delete(root, recursive: true); }
+    }
+
     // nothing is read at the app's start: the first sign asks the identity code, and a first run's identity row is signed
     // by the identity it holds, with its key, so nothing waits on itself
     [Test] public async Task TheFirstSign_MakesTheIdentity_ItsRowSignedByIt()

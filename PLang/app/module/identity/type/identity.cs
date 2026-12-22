@@ -126,6 +126,14 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     /// <summary>String context returns the public key — %MyIdentity% in a string gives the public key.</summary>
     public override string ToString() => PublicKey;
 
+    /// <summary>An identity in text is its public key, what it is: its name is whatever its app chose, and is reached by
+    /// navigation (<c>%MyIdentity.Name%</c>).</summary>
+    protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.item.text.Writer writer)
+    {
+        writer.String(PublicKey);
+        return default;
+    }
+
     /// <summary>Just above text (as tag is), so with a text on either side of <c>is</c> the identity drives: the text is
     /// read as a public key.</summary>
     public override int Rank => 120;

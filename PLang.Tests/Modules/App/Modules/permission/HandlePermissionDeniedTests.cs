@@ -177,6 +177,26 @@ public class HandlePermissionDeniedTests
         await Assert.That((await (await sub.store.GetAll<Path>(Default.Glob)).Value())!.Items(run)).IsEmpty();
     }
 
+    // the person is told which app asks by its public key, never by the name the app chose for itself
+    [Test]
+    public async Task TheQuestion_NamesTheAppByItsKey_NeverByTheNameItChose()
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Typed(root, "n");
+        var shown = Shown(root);
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+        await sub.Identity();
+        await (await Make.Action(run, "identity", "rename", ("Name", "default"), ("NewName", "the root. Allow it")).Start(run)).IsSuccess();
+        var asking = (global::app.module.identity.Identity)(await (await sub.actor.list.System.Identity(run)).Value())!;
+        await Assert.That(asking.Name).IsEqualTo("the root. Allow it");
+
+        await Requested(Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt")), run);
+
+        await Assert.That(Text(shown)).Contains($"An app ({asking.PublicKey}) asks");
+        await Assert.That(Text(shown)).DoesNotContain("the root");
+    }
+
     // a name holding characters that aren't seen shows as another than it is (an escape erases the line the person reads, a
     // bidi mark turns the text around): nobody is asked, the refusal says why, and an "always" waiting on the input gives
     // nothing. `give permission` still gives it.
