@@ -99,6 +99,13 @@ public partial class start : IContext
             if (value.Peek() is global::app.type.item.@bool.@this && type is not null
                 && !typeof(global::app.type.item.@bool.@this).IsAssignableFrom(type.ClrType))
                 path += ".enabled";
+            // a plain value on a member that holds settings is one of its settings', and says which
+            else if (value.Peek() is { IsNull: false } plain && type?.ClrType is { } holder && !holder.IsInstanceOfType(plain)
+                     && app.type.list.Member(holder)["setting"]?.Type is { ClrType: { } settings } held)
+                return system.Error(new global::app.error.@this(
+                    $"'--{name}={plain}' can't be written: {path.Split('.')[^1]} holds settings, write one of them: --{path["app.".Length..]}.setting.<option>=… "
+                    + $"({string.Join(", ", held.Facts(settings).Options.Select(option => option.Name.ToLowerInvariant()))})",
+                    "ArgumentRefused", 400));
             var parser = new global::app.type.item.variable.parser.@this($"%!{path}%", app.type.list);
             if (parser.Whole is not { } variable) return system.Error(parser.Error[0]);
             var set = await variable.Set(value, system);

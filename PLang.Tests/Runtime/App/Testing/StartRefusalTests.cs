@@ -41,6 +41,16 @@ public class StartRefusalTests
     [Test] public async Task AModeWordGivenAValue_IsRefused()
         => await Refused(["--test=module/x"], "--test=module/x");
 
+    // a path that holds settings takes no value of its own: the refusal names where its settings are, and which it has
+    [Test]
+    [Arguments("--debug=Start", "'--debug=Start' can't be written: debug holds settings, write one of them: --debug.setting.<option>=… (")]
+    [Arguments("--app.debug=5", "'--app.debug=5' can't be written: debug holds settings, write one of them: --debug.setting.<option>=… (")]
+    public async Task AValueOnAPathThatHoldsSettings_NamesItsSettings(string word, string names)
+    {
+        await Refused([word], names);
+        await Refused([word], "goal");
+    }
+
     // one property written twice is refused, in any case: neither write is dropped quietly
     [Test]
     [Arguments("--test.list=a", "--test.list=b", "'--test.list' is written twice: write it once")]
