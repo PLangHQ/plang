@@ -33,9 +33,13 @@ Each of these ends with a step that succeeded and an answer that is wrong. That 
 
 - **The default key is the action's own place and its parameters as they resolve for this run.** `goal.Address` already names a sub-goal apart from its parent (`goal/this.cs:222`).
 - The parameters go into the key as a digest, never as text: a request's header can hold a secret, and a value can be large.
-- Resolved the way the action itself would see them, after the before events. A parameter naming a variable that isn't there fails as the action would, and `on error` sees it.
+- Resolved the way the action itself would see them, after the before events. A parameter naming a variable that isn't there goes in as "holds nothing", and the action then runs and answers by its own rule: it may accept a missing option. A failure is never stored.
+- **Every source that can decide an option is in the key**: the step's rows, the defaults frozen in the `.pr`, and what the settings answer for each option. So a changed setting is a new answer. The order between them stays the generator's alone.
+- **A file, url or directory counts by its content**, opened as the channel opens it before a write (`item.Open`). A path is not content and counts as a path, so `read file 'x'` cached still answers without reading.
+- **The actor's name is in the key**: an http request signs as its actor.
 - **A parameter that can't be written** (a live browser page, a stream) gives no key. The step fails and says to name one (`cache for 10 minutes, key "x"`). It never runs uncached without a word, and it never answers from its place alone.
-- A key the step names is untouched, and so is `ANamedKey_SpelledAsAStepsOwn_DoesNotFindItsAnswer`.
+- **A named key that holds nothing, or an empty text, is the step's error.** Today it falls to the default key without a word.
+- Otherwise a key the step names is untouched, and so is `ANamedKey_SpelledAsAStepsOwn_DoesNotFindItsAnswer`.
 - **The limit, for the docs:** the key holds what the step names. A goal that reads a variable the call doesn't pass, or a template that uses one, isn't told apart by it.
 
 ## 3. `on error` with a filter that can't be read takes every error

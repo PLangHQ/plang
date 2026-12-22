@@ -17,3 +17,5 @@ Ingi chose cleanup before the next big branch, in two or three small branches. T
 Open: the table of options that can't be read (codeanalyzer), what a `.csv` save writes today (coder), a packed value's window (a design).
 
 **Decision 8** (Ingi, 2026-12-22): real encryption is its own branch after the cleanup, with a new key of its own in the System's store, not the identity's. The curve is open: see the backlog, "`crypto.encrypt` and `decrypt`".
+
+**Decision 9** (the architect, 2026-12-22, on the coder's shape for item 2; adds to 3): the action answers its own key. In it: the actor's name, the place, module and name, and a digest of the step's rows, the frozen defaults and the settings' answers, settled and opened. A missing variable goes in as "holds nothing" (replaces "fails as the action would" in the plan's first version). A named key that is empty is the step's error. All of 1-5 were red on today's code (the coder, run), so what the plan had by reading is now shown.
