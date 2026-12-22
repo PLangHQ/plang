@@ -1,8 +1,7 @@
 namespace app.module.crypto;
 
 /// <summary>
-/// Symmetric decryption v1 — identity pass-through. Sibling of <see cref="encrypt"/>;
-/// see its docs for the v1 contract.
+/// Decrypts bytes. plang has no encryption, so it refuses, as <see cref="encrypt"/> does.
 /// </summary>
 [Action("decrypt", Cacheable = false)]
 public partial class decrypt : IContext
@@ -11,6 +10,7 @@ public partial class decrypt : IContext
     [IsNotNull]
     public partial data.@this<global::app.type.item.binary.@this> Input { get; init; }
 
-    public async Task<data.@this<global::app.type.item.binary.@this>> Start() =>
-        Context.Ok<global::app.type.item.binary.@this>(await Input.Value());
+    public Task<data.@this<global::app.type.item.binary.@this>> Start()
+        => Task.FromResult(data.@this<global::app.type.item.binary.@this>.From(Context.Error(new global::app.error.@this(
+            "plang can't decrypt yet: nothing was decrypted", "DecryptNotSupported", 501))));
 }

@@ -1,10 +1,7 @@
 namespace app.module.crypto;
 
 /// <summary>
-/// Symmetric encryption v1 — identity pass-through. The wiring is real (Callback's
-/// Serialize calls through this action) so when the real implementation lands (tracked
-/// in Documentation/Runtime2/todos.md) only this body changes. Async signature even
-/// though v1 returns immediately — real impl will be async (key access, hardware modules).
+/// Encrypts bytes. plang has no encryption, so it refuses: what it is given never comes back as if it were encrypted.
 /// </summary>
 [Action("encrypt", Cacheable = false)]
 public partial class encrypt : IContext
@@ -13,6 +10,7 @@ public partial class encrypt : IContext
     [IsNotNull]
     public partial data.@this<global::app.type.item.binary.@this> Input { get; init; }
 
-    public async Task<data.@this<global::app.type.item.binary.@this>> Start() =>
-        Context.Ok<global::app.type.item.binary.@this>(await Input.Value());
+    public Task<data.@this<global::app.type.item.binary.@this>> Start()
+        => Task.FromResult(data.@this<global::app.type.item.binary.@this>.From(Context.Error(new global::app.error.@this(
+            "plang can't encrypt yet: nothing was encrypted", "EncryptNotSupported", 501))));
 }
