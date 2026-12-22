@@ -1,50 +1,39 @@
 # Files and permissions
 
-For someone deciding whether to trust PLang. The question this page answers: what may a program read and write on my machine, and when does PLang ask me?
+For someone deciding whether to trust PLang. The question this page answers: what may a program read and write on my machine, and when am I asked?
+
+The rules in one line: each app is free in its own folder, and everywhere else it needs a permission from the app that holds the place. The steps and the answers are on the [permission module](../docs/modules/permission.md) page.
 
 ## Inside the app's folder
 
-A program reads and writes freely inside its own folder, the app's root. In a goal, `/` is that folder. Nothing asks. A goal that read `person.json` and one that saved `cached.txt` into its folder ran with no question.
+A program reads, writes, deletes and runs anything inside its own folder, the app's root. In a goal, `/` is that folder. Nothing asks.
 
-Two folders inside the root are not free:
+That includes an app inside the folder. An app may write into a sub app's folder and start it, so it can act through that app. Do not run an app from a folder that holds your home folder or plang itself: it may do anything there, and change plang's `os/` folder and `plang.dll`.
 
-- `.data/` holds the app's stores: its settings, saved grants and identities. A goal that reads from it is refused, and nobody is asked. In a run, `read .data/setting/data.sqlite` answered `PermissionDenied`, and no question was printed.
-- The folder that ships with PLang (`os/`) is read by every actor. "Written only by the system" is the design doc's wording for the standing grant (`Documentation/v0.2/filesystem-permission.md`). A user's write or delete under it is a question with a warning, not a flat refusal: `PLang/app/type/item/path/file/this.cs:71-78` words it "(files under /system/ ship with plang; a goal there runs programs without asking) (y/n/a)". That asked case was read at that line, not run. It is refused when no one can answer, which is what `OsFolderGrantTests.AUserWritingOrDeletingInTheOsFolder_IsRefused` covers (`OsFolderGrantTests`, 5 tests, pass).
+The folder that ships with plang (`os/`) can be read and run by every app.
+
+## The app's stores
+
+`.data/` holds an app's settings, stored permissions and identities, its private key among them. A step's file actions are refused there with `PermissionDenied`, for any app's `.data`, and nobody is asked. An app reaches its own stores through the steps that keep things.
+
+`.data` can't be a link; to keep an app's data elsewhere, link the whole app folder. No app can sit in a folder named `.data`.
 
 ## Outside the app's folder
 
-A path that starts with `//` is the machine's own root. `//etc/hostname` is `/etc/hostname`. A program that touches such a path is asked first, through its input. The question is printed to its output:
+A path that starts with `//` is the machine's own root: `//etc/hostname` is `/etc/hostname`. A step that touches a place outside the app is refused unless the app has a permission for it, and plang then asks the app that holds the place, which asks you:
 
 ```
-Allow User to read //etc/hostname, which is /etc/hostname? (y/n/a)
+Allow an app to read "//data/photo.jpg"? The app in "//apps/photos" asks for it. y: for this run, a: always, n: no, or say for how long
 ```
 
-Answers, as seen:
+`y` lasts for the run, `a` is stored, `n` refuses, and a length in words is shown back to you and given only on your `y`. With nobody to answer, nothing is given. A permission is for the one place and verb asked. A stored one is signed with the holding app's key and lives in the asking app's `.data`; no step revokes it.
 
-- `n`: the step fails with `PermissionDenied`. A step can handle it with `on error`; the run printed `denied: PermissionDenied` and went on.
-- `y`: allowed. It was asked again on the next run (a write to `//tmp/plang-trust-out.txt` asked again), so a `y` is kept for that run only.
-- `a`: allowed, and kept. On the next run the same read was not asked.
-- No one answering (standard input empty, closed or redirected): the same `PermissionDenied`. Nothing is allowed because nobody was there to say no.
+## What plang's file rules do not cover
 
-A grant is for the place asked about and the verb asked (read, write, delete). A grant for reading `//etc/hostname` did not stop the write to `//tmp/...` from being asked.
+The rules hold for plang's own steps.
 
-## The three homes of a grant
+- **A program or DLL an app ships runs as you.** An app runs a program or loads a DLL from its own folder with no question, and that code can read and write whatever your user account can, every app's `.data` included.
+- **A program plang holds to a folder reads the `.data` in it too.** A terminal program limited to a folder is not limited around the stores inside that folder.
+- **On Windows, do not unpack plang where every user can write** (a folder made directly in `C:\`). Whoever can write plang's files decides what they do.
 
-From the design doc (`Documentation/v0.2/filesystem-permission.md`), not run in full:
-
-- **Standing:** what the actor's role stands on the app's own folders. In memory, never asked, never saved.
-- **Once (`y`):** in memory until the app exits.
-- **Always (`a`):** saved in the actor's permission setting, one signed row. A row that was tampered with reads as no grants.
-
-The saved grant surviving a run was seen. Its signature, and the tamper behaviour, were not run here; `app/permission/grantastorespersisted` (a plang test) stores one and passes.
-
-## What the question guards, and what it does not
-
-The question guards what a goal does as the User actor. It does not guard the app's own code: an app can run a goal as the System actor, and can wire its own input channel so that it answers its own questions. The design doc says so itself: running an app means trusting its code. See [code from elsewhere](code-from-elsewhere.md).
-
-## Tests
-
-- `test/app/permission` (2 plang tests): an out-of-root save with an answering channel, and a persisted grant. Both pass.
-- `StoreStandingProbeTests` (3), `OsFolderGrantTests` (5), `StandingTests` (2), `RoleStandingProbeTests` (18), `PermissionAllowsTests` (8) pass.
-
-No test was found for the sentence "a `y` is kept for the run only". It was seen by running twice.
+See [code from elsewhere](code-from-elsewhere.md).

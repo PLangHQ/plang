@@ -30,13 +30,13 @@ If anything goes wrong, you get a typed error back as `Data` — never a raw exc
 | Error key | Meaning |
 |---|---|
 | `SnapshotUnsigned` (403) | The callback has no signature |
-| `SnapshotSignatureInvalid` (403) | It was changed after it was signed |
+| `Expired` (403) | Its signature is past its end |
 | `SnapshotNotTheApps` (403) | It was signed by an identity that is none of this app's |
 | `NoSnapshot` (400) | The value holds no snapshot |
 | `StepNotFound` / `ActionNotFound` (404) | The saved place is past the end of the goal's step or the step's action |
 | `CallbackActionMismatch` (409) | An action read back from its saved key finds another action at its place (`goal/step/action/serializer/Snapshot.cs`) |
 
-The signature check is unconditional: there is no "unsigned in-process" path.
+A callback read from a file is checked by that read first, so a changed one fails there (`DataHashMismatch`). A callback kept for later is signed with an end long enough: see [expiry](signing.md#expiry).
 
 A goal changed since the callback was made is resumed at its saved place; when another action stands there, a warning says so and the run goes on.
 
