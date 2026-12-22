@@ -1,8 +1,8 @@
 {
-  "id": "chatcmpl-EdIFeJA8CqyiKQt6oxzlD6FTeaR1w",
+  "id": "chatcmpl-ExvfngAQ2uTZiTGhxw30aFaVVsKbr",
   "object": "chat.completion",
-  "created": 1793033658,
-  "model": "gpt-5.4-nano-2026-03-17",
+  "created": 1797951755,
+  "model": "gpt-6-luna",
   "choices": [
     {
       "index": 0,
@@ -11,7 +11,7 @@
         "content": null,
         "tool_calls": [
           {
-            "id": "call_dK6o6JxTQE6dHxIi6XL9xwoe",
+            "id": "call_49S3UOF3gANLqmw8P89KyeFF",
             "type": "function",
             "function": {
               "name": "GetWeather",
@@ -31,6 +31,7 @@
     "total_tokens": 159,
     "prompt_tokens_details": {
       "cached_tokens": 0,
+      "cache_write_tokens": 0,
       "audio_tokens": 0
     },
     "completion_tokens_details": {

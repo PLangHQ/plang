@@ -1,14 +1,14 @@
 {
-  "id": "chatcmpl-EdIFeqpx6YesjdawPjoKvMXeVjLWI",
+  "id": "chatcmpl-ExvfoB2UOQwC1j6aKMiI4jDc9QIBN",
   "object": "chat.completion",
-  "created": 1793033658,
-  "model": "gpt-5.4-nano-2026-03-17",
+  "created": 1797951756,
+  "model": "gpt-6-luna",
   "choices": [
     {
       "index": 0,
       "message": {
         "role": "assistant",
-        "content": "Hi Alice! Nice to meet you. How can I help today?",
+        "content": "```python\ndef add_numbers(a, b):\n    return a + b\n```",
         "refusal": null,
         "annotations": []
       },
@@ -16,15 +16,16 @@
     }
   ],
   "usage": {
-    "prompt_tokens": 25,
-    "completion_tokens": 17,
-    "total_tokens": 42,
+    "prompt_tokens": 36,
+    "completion_tokens": 61,
+    "total_tokens": 97,
     "prompt_tokens_details": {
       "cached_tokens": 0,
+      "cache_write_tokens": 0,
       "audio_tokens": 0
     },
     "completion_tokens_details": {
-      "reasoning_tokens": 0,
+      "reasoning_tokens": 35,
       "audio_tokens": 0,
       "accepted_prediction_tokens": 0,
       "rejected_prediction_tokens": 0

@@ -1,0 +1,46 @@
+// held until the goal changes: append into HandlePermissionDeniedTests (needs using PLang.Tests.App.Modules.llm;)
+    // an answer in words: "for 10 minutes", the llm saying how long, and it is given until 10 minutes from now
+    [Test]
+    public async Task ForTenMinutes_GivesItUntilTenMinutesFromNow()
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Typed(root, "for 10 minutes");
+        var llm = LlmTestHelper.SetupMockHttp(root);
+        llm.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse("10m")));
+        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+        var asked = DateTimeOffset.UtcNow;
+
+        var requested = await Requested(place, run);
+
+        await requested.IsSuccess();
+        var row = await Stored(sub, place);
+        await row.IsSuccess();
+        var permission = await new global::app.data.@this("permission", row.Properties["permission"], parent: row).Value<Permission>();
+        await Assert.That(permission!.Run).IsFalse();
+        await Assert.That(row.Signature!.Expires).IsNotNull().Because("a permission given for 10 minutes must end");
+        var expires = row.Signature.Expires!.Value;
+        await Assert.That(expires >= asked.AddMinutes(10) && expires <= DateTimeOffset.UtcNow.AddMinutes(10)).IsTrue()
+            .Because($"expires {expires:O}, asked {asked:O}");
+    }
+
+    // "no", in words: declined as n is, nothing given, held or kept
+    [Test]
+    public async Task NoInWords_RefusesWithPermissionDenied_AndGivesNothing()
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Typed(root, "no");
+        var llm = LlmTestHelper.SetupMockHttp(root);
+        llm.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse("no")));
+        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+
+        var requested = await Requested(place, run);
+
+        await Assert.That(requested.Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(requested.Error?.Status.Code).IsEqualTo(403);
+        await Assert.That(run.Given.Items).IsEmpty();
+        await Assert.That((await Stored(sub, place)).Peek() is { IsNull: false }).IsFalse();
+    }
