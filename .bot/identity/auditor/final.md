@@ -1,4 +1,4 @@
-# identity — auditor: FAIL (v1, at 0e73722d9)
+# identity — auditor: PASS (v2, at 1350a6f3a)
 
-One finding blocks: `permission.check` refuses a place in the app's own folder that the gate allows, and the shipped
-event then asks the user and stores a permission for it. Full report: `v1/report.md`.
+v1 failed it on `permission.check` refusing the app's own folder; that and the three small findings are closed
+(`v2/report.md`). Next: docs, with the list in `v1/report.md` (finding 5) and `v2/report.md`.

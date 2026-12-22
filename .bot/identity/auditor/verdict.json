@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "identity 0e73722d9: permission.check refuses the app's own folder that the gate allows, then asks and stores a permission (ran); 3 small findings and a docs list", "next_bot": "coder", "next_scope": "finding 1; 2-4 for the architect to rule" }
+{ "status": "pass", "summary": "identity 1350a6f3a: v1's four findings closed, 204 holds; the four touched test classes run green; docs list extended", "next_bot": "docs", "next_scope": "auditor v1 finding 5 and v2's docs list" }
