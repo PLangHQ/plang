@@ -1,6 +1,6 @@
 # v103 — identity-file a3a33c7c9 against 603f5dc2f (decision 205: a file's signature has no end unless its signer named one)
 
-Verdict: **PASS**, with one finding for the coder (small): the no-window refusal is unpinned.
+Verdict: **FAIL (coder), small**: the no-window refusal is unpinned. Everything else holds; with that one test (or the deletion) it is a PASS and tester is next.
 
 ## 1. Mutations (own worktree at a3a33c7c9, each reverted, tree clean)
 - a file answers the message window (`file.Window` → `setting.Window`) → 7 of `SignedFileTests` + `ASnapshotInAFile_SignedPastAMessagesWindow_GoesOn` red.
