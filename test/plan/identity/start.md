@@ -1,6 +1,6 @@
 # identity
 
-Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–192 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp." This file says only what holds; the replaced decisions are the table at the top of the log.
+Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–193 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp." This file says only what holds; the replaced decisions are the table at the top of the log.
 
 ## Why
 
@@ -42,7 +42,7 @@ An actor's identity is asked, `actor.Identity(context)`, and its role answers it
 
 `request permission` is a door to the permission provider's `Request` (61); it takes the error whole, and the error answers what it asks for (173). The provider finds the app the path is in and runs that app's `/system/permission/HandlePermissionDenied` as that app's own System, so what it gives is signed with that app's key (60). The handler asks the person (Ingi's sketch as plang, 64): `y` gives it for this execution (held on the context, 135), `a` for always (stored), `n` throws `PermissionDenied`; an answer in words goes to the llm, which only proposes a length: the user is shown it, and a `y` gives it for that long (stored with an expiry), anything else refuses (189, 191). The path it gives is the one the asker's gate refused, handed whole and signed unchanged (124). The permission joins the asking app's permissions, and the failed action runs again by itself: the user's step names no retry (62). An error with any other key passes by untouched.
 
-An app replaces either file with its own: `system/event/PermissionDenied.goal` changes what it does when it is refused, `system/permission/HandlePermissionDenied.goal` how it answers for its own folder (65). A missing handler is a 404, which the retry's `PermissionDenied` carries in its list (60). Whether a user can change the root's handler, the one asked for paths outside every app, is parked in the backlog.
+An app replaces either file with its own: `system/event/PermissionDenied.goal` changes what it does when it is refused, `system/permission/HandlePermissionDenied.goal` how it answers for its own folder (65). A missing handler is a 404, which the retry's `PermissionDenied` carries in its list (60). The root itself reads `/system/` from the os folder only: the top of a drive is the machine, not an app's folder, and anyone could leave a `system` folder there (193). So no file changes the root's handler, the one asked for paths outside every app; whether a user can change it another way is parked in the backlog.
 
 **Start.** The runtime always starts the root app first, in C#, at the OS root (14, 31). The root starts the requested app as a sub app through the app's own action, `app.start`, the door a plangOS daemon would use too (52). `os/Start.goal` starts plangOS and is not part of this. Every app has one birth method, its folder (a file path, passed on whole) and its origin; a root's stores are in `.data` under the folder its maker says (50, 53, 192). A sub app's actors take their parent actor's channels, so the app started under the CLI's root owns the terminal (51).
 
