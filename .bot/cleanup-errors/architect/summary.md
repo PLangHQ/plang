@@ -15,3 +15,5 @@ Ingi chose cleanup before the next big branch, in two or three small branches. T
 | 7 | Tests go straight into the concept tree, with no `test/plan/` folder: they pin behaviour that should already hold | the architect |
 
 Open: the table of options that can't be read (codeanalyzer), what a `.csv` save writes today (coder), a packed value's window (a design).
+
+**Decision 8** (Ingi, 2026-12-22): real encryption is its own branch after the cleanup, with a new key of its own in the System's store, not the identity's. The curve is open: see the backlog, "`crypto.encrypt` and `decrypt`".
