@@ -61,7 +61,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         // a nested kind: the outer holds the inner type as its element kind ({list, kind: {list, kind: path}})
         if (nested != null)
         {
-            var entry = reader.Context.App.type.list[name];
+            var entry = reader.Context.App.type.list[new global::app.type.@this(name), reader.Context];
             var element = new global::app.type.item.list.kind.element.@this(entry, nested);
             return new global::app.type.@this(entry, element, strict, marked);
         }
