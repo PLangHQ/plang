@@ -656,33 +656,38 @@ public class PermissionCheckTests
         await Assert.That((await Checked(app, Place(app, outside), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
     }
 
-    // the asker's clock (%NowUtc%) set past a signature's end
-    private static async Task PastTheEnd(global::app.data.@this given, global::app.actor.context.@this context)
-        => await context.Variable.Set("NowUtc", new global::app.type.item.datetime.@this(given.Signature!.Expires!.Value.AddSeconds(1),
-            context.App.type.list[typeof(global::app.type.item.datetime.@this)]));
+    // given's signature waited out, and then `set %NowUtc%` to long before its end, in the asker's own memory and in System's
+    private static async Task PastTheEnd_NowUtcSetBack(global::app.data.@this given, global::app.actor.context.@this asker)
+    {
+        while (DateTimeOffset.UtcNow <= given.Signature!.Expires!.Value) await Task.Delay(100);
+        var before = new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        await asker.SetNowUtc(before);
+        await asker.App.actor.list.System.Context.SetNowUtc(before);
+    }
 
     // A permission held for the run sits in the run's memory past its read: its window is asked at each use, so one whose
-    // signature ends mid-run stops counting at the next check.
+    // signature ends mid-run stops counting at the next check, by the machine's clock: %NowUtc% set back brings nothing back.
     [Test]
-    public async Task AHeldPermission_WhoseSignatureEndsMidRun_StopsCounting()
+    public async Task AHeldPermission_WhoseSignatureEndsMidRun_StopsCounting_WhateverNowUtcIsSetTo()
     {
         var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
         await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
         var place = Place(app, outside);
-        using var run = new global::app.actor.context.@this(app, app.actor.list.System);
-        var given = await GivenForTheRun(app, await IdentityOf(app), place, TimeSpan.FromHours(1));
+        using var run = new global::app.actor.context.@this(app, app.actor.list.User);
+        var given = await GivenForTheRun(app, await IdentityOf(app), place, TimeSpan.FromSeconds(3));
         var (provider, _) = app.Code.Get<global::app.module.permission.code.IPermission>();
         await (await provider!.Keep(given.As<Path>(), run)).IsSuccess();
         await (await Checked(app, place, Verb.read, run)).IsSuccess();
 
-        await PastTheEnd(given, run);
+        await PastTheEnd_NowUtcSetBack(given, run);
 
         await Assert.That((await Checked(app, place, Verb.read, run)).Error?.Key).IsEqualTo("PermissionDenied");
     }
 
-    // A stored permission past its end is refused: its window is asked at each check, whatever the store holds.
+    // A stored permission past its end is refused, whoever asks: its window is asked at each check, whatever the store
+    // holds and whatever %NowUtc% is set to.
     [Test]
-    public async Task AStoredPermission_PastItsEnd_IsRefused()
+    public async Task AStoredPermission_PastItsEnd_IsRefused_WhateverNowUtcIsSetTo()
     {
         var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
         await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
@@ -691,15 +696,17 @@ public class PermissionCheckTests
         {
             Identity = context.Ok(await IdentityOf(app)),
             Path = context.Ok(Place(app, outside)),
-            Expires = context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)TimeSpan.FromHours(1)),
+            Expires = context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)TimeSpan.FromSeconds(3)),
         };
         var given = await new global::app.goal.step.action.composed.@this(give, context).Start(context);
         await given.IsSuccess();
         await Hold(app, given);
-        await (await Checked(app, Place(app, outside), Verb.read)).IsSuccess();
+        using var run = new global::app.actor.context.@this(app, app.actor.list.User);
+        await (await Checked(app, Place(app, outside), Verb.read, run)).IsSuccess();
 
-        await PastTheEnd(given, context);
+        await PastTheEnd_NowUtcSetBack(given, run);
 
+        await Assert.That((await Checked(app, Place(app, outside), Verb.read, run)).Error?.Key).IsEqualTo("PermissionDenied");
         await Assert.That((await Checked(app, Place(app, outside), Verb.read)).Error?.Key).IsEqualTo("PermissionDenied");
     }
 

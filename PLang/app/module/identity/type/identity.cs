@@ -90,8 +90,9 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         var digest = await settled.Digest(view ?? settled.Type?.View ?? global::app.View.Out,
             hash ?? (await context.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value, context);
 
-        var now = await (await context.Variable.Get("NowUtc")).Clr<System.DateTimeOffset>(default);
-        var nonce = (await (await context.Variable.Get("GUID")).Clr<System.Guid>(default)).ToString();
+        // the machine's, never %NowUtc% and %GUID%, which a program can set
+        var now = System.DateTimeOffset.UtcNow;
+        var nonce = System.Guid.NewGuid().ToString();
         var datetime = context.App.type.list[typeof(global::app.type.item.datetime.@this)];
         var text = context.App.type.list[typeof(global::app.type.item.text.@this)];
         var binary = context.App.type.list[typeof(global::app.type.item.binary.@this)];

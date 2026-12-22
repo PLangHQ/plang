@@ -10,16 +10,14 @@ public class ArrivedNonceNotBurnedTests
 {
     private string _tempDir = null!;
     private PLangEngine _app = null!;
-    private static readonly DateTimeOffset Now = new(2026, 10, 23, 12, 0, 0, TimeSpan.Zero);
 
     [Before(Test)]
-    public async Task Setup()
+    public void Setup()
     {
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_test_burn_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
         _app = global::PLang.Tests.Parent.App(_tempDir);
         _app.TestIdentity();
-        await Ctx.Variable.Set("NowUtc", new global::app.type.item.datetime.@this(Now, _app.type.list[typeof(global::app.type.item.datetime.@this)]));
     }
 
     [After(Test)]

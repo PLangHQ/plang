@@ -549,16 +549,15 @@ public class VerifyActionTests
         await (await VerifyHelper(unbounded)).IsSuccess();
         var layer = Layer(unbounded);
         await Assert.That(layer.Expires).IsNull();
-        var datetime = _app.type.list[typeof(global::app.type.item.datetime.@this)];
-        await Ctx.Variable.Set("NowUtc", new global::app.type.item.datetime.@this(layer.Created.Value + TimeSpan.FromMinutes(4), datetime));
-        await Assert.That((await layer.Expired(Ctx)).Value).IsFalse();
-        await Ctx.Variable.Set("NowUtc", new global::app.type.item.datetime.@this(layer.Created.Value + TimeSpan.FromMinutes(6), datetime));
-        await Assert.That((await layer.Expired(Ctx)).Value).IsTrue();
+        async Task<bool> ExpiredAfter(int minutes)
+            => (await Layer(Live(unbounded.Earlier(TimeSpan.FromMinutes(minutes)), window: TimeSpan.FromMinutes(5))).Expired(Ctx)).Value;
+        await Assert.That(await ExpiredAfter(4)).IsFalse();
+        await Assert.That(await ExpiredAfter(6)).IsTrue();
 
         await Assert.That(Layer(await SignHelper("test")).Expires).IsNull();
     }
 
-    // %x!signature.expired% asks the signature against the program's clock.
+    // %x!signature.expired% asks the signature against the machine's clock, whatever the program sets %NowUtc% to.
     [Test]
     public async Task Expired_IsReadAsAMember()
     {
@@ -567,8 +566,17 @@ public class VerifyActionTests
             created: new global::app.type.item.datetime.@this(DateTimeOffset.UtcNow.AddHours(-1), _app.type.list[typeof(global::app.type.item.datetime.@this)]));
         await Ctx.Variable.Set("past", past);
         await Ctx.Variable.Set("live", Live(signed));
-        await Assert.That((await (await Read("past!signature.expired")).Value())?.ToString()).IsEqualTo("true");
-        await Assert.That((await (await Read("live!signature.expired")).Value())?.ToString()).IsEqualTo("false");
+        async Task Answers()
+        {
+            await Assert.That((await (await Read("past!signature.expired")).Value())?.ToString()).IsEqualTo("true");
+            await Assert.That((await (await Read("live!signature.expired")).Value())?.ToString()).IsEqualTo("false");
+        }
+
+        await Answers();
+        await Ctx.SetNowUtc(new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        await Answers();
+        await Ctx.SetNowUtc(new DateTimeOffset(2100, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        await Answers();
     }
 
     [Test]

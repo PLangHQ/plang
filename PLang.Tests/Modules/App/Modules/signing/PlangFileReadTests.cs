@@ -5,22 +5,20 @@ namespace PLang.Tests.App.Modules.signing;
 /// <summary>
 /// A plang file proves itself at its read: `read file 'x.plang'` reads the bytes and checks the signature there, failing
 /// the read step on a refusal, while the value stays unparsed until it is used, and is decoded once. Any other format's
-/// read lands its reference unread. On a fixed clock (NowUtc).
+/// read lands its reference unread.
 /// </summary>
 public class PlangFileReadTests
 {
     private string _tempDir = null!;
     private PLangEngine _app = null!;
-    private static readonly DateTimeOffset Now = new(2026, 10, 23, 12, 0, 0, TimeSpan.Zero);
 
     [Before(Test)]
-    public async Task Setup()
+    public void Setup()
     {
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_test_fileread_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
         _app = global::PLang.Tests.Parent.App(_tempDir);
         _app.TestIdentity();
-        await Ctx.Variable.Set("NowUtc", new global::app.type.item.datetime.@this(Now, _app.type.list[typeof(global::app.type.item.datetime.@this)]));
     }
 
     [After(Test)]
