@@ -14,7 +14,7 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - [`obp-smells.md`](obp-smells.md) — OBP named smell catalog (worked examples), naming tells, variant design
 - [`object_pattern_formal.md`](object_pattern_formal.md) — the OBP pattern (philosophy + the 3 laws + the rules)
 - [`apps.md`](apps.md) — Apps, origins and what they share; a birth that makes what's asked; the speed record and the build
-- [`filesystem-permission.md`](filesystem-permission.md) — the permission gate: what the prompts guard, where a verb is judged, the stores' folder
+- [`filesystem-permission.md`](filesystem-permission.md) — the permission gate: access follows the app, the permission on a path's Data, how a refusal asks, where a verb is judged, the stores' folder
 - [`callbacks.md`](callbacks.md) — callbacks, sealing, and a signed value that arrives
 - [`io-channels.md`](io-channels.md) — channels, their formats and the console
 - [`cli-changes.md`](cli-changes.md) — command-line flags are setting paths
@@ -36,8 +36,8 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - Security Hardening — Defense-in-Depth Limits → `bans.md`
 - [Sensitive] Attribute — Two-Mode Serialization → `wire-serialization.md`
 - Domain types ride the wire as property bags, not bespoke JSON converters → `wire-serialization.md`
-- IdentityData — Data Subclass → `data-internals.md`
-- %MyIdentity% — DynamicData Registration → `code-modules.md`
+- Identity — a value that compares by its key → `data-internals.md`
+- %MyIdentity% and %Identity% — answered at the read → `code-modules.md`
 - app.module.code — Pluggable Module Implementations → `code-modules.md`
 - Condition Evaluation — Type Normalization → `builder-runtime.md`
 - Signing Module — Architecture → `code-modules.md`
@@ -65,7 +65,7 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - `variable.set` is the sole binding-mint site → `data-internals.md`
 - String-not-iterable — `IsPlangIterable` / `IsPlangAssignable` → `data-internals.md`
 - JsonNode / JsonArray dispatch in `TypeConverter` → `data-internals.md`
-- Lazy `Data.Signature` is ICallback-only — the carve-out → `data-internals.md`
+- `Data.Signature` never fills itself → `data-internals.md`
 - `RestoredFrame` is a surrogate, not a `Call.@this` → `data-internals.md`
 - `Errors.Push` sets `error.App = this.App` for callback materialisation → `data-internals.md`
 - System.IO Is Banned in Production C# (use `path.@this`) → `bans.md`
@@ -94,7 +94,7 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - List chunk/row model and `IListLeaf` — rows under the hood, flattened on read → `type-system.md`
 - `@schema:"data"` marker — Data self-identifies on the wire → `wire-serialization.md`
 - OBP Naming Principle / Smell Checklist / Variant Design → `obp-smells.md`
-- `Wire.Read` auto-verifies `@schema:signature` layers — fail-closed on context-less transport; trust-on-read for at-rest Store → `wire-serialization.md`
+- A read checks the signature it brings, before it answers; what plang reads from its own store has no window and no nonce count → `wire-serialization.md`
 - Templates — only what is marked renders: a value renders `%var%` only when its type carries `template`; the marker is born at build (the formal reader), never guessed from content at read; "holds a variable?" is asked of the marker → `wire-serialization.md`
 - Born-typed variable decline — `Variable.Create` fails if input is not already a `variable.@this` → `variables.md`
 - `datetime` navigable members — `.Date`, `.TimeOfDay`, `.Offset`, `.Ticks`, `.DayOfYear`, `.DayOfWeek` navigate to typed PLang values → `type-system.md`
@@ -103,9 +103,9 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - Construction door — the Data ctor + `Declare` delegate to `type.Build(value, context)`; the type forks (raw → lazy `source` at its `RawFormat`, built-same-type → hold, built-different → `Convert`, null → typed absence). Born-with-context via param, no `type.Context ??=`. → `value-type-method-map.md`
 - `type.Convert(value, ctx)` is the throw boundary — returns `item.@this` (not `Data`) and THROWS on a bad conversion, so it rides the same `MaterializeFailed` path as a bad reader parse (`source.Value` catches it). The per-type leaf hooks + `Conversions.Of` hub still answer `Data` internally. → `value-type-method-map.md`
 - `Judge` / `Deserialize` are gone — the no-context construction twins; all construction is born-with-context through `type.Build`. The `source.Read` context-less fallback is gone too (a context-less source now throws → `MaterializeFailed`). → `value-type-method-map.md`
-- What the permission prompts guard — the User actor's doing, not the app's own code (System by choice, its own channels); consent comes from the actor's input only → `filesystem-permission.md`
-- Where a verb is judged — an open at `Location` (links followed), a delete and a move's two ends at `Spot` (the entry itself); a move's source asked read and delete; a grant is on the place asked; ask once, check all, then do → `filesystem-permission.md`
-- The stores' folder (`.data/`) — the system's alone; an app folder that arrives with one is used as it is → `filesystem-permission.md`
+- Access follows the app, never the actor — free in its own folder; elsewhere a permission signed by the app the path is in; the gate asks nobody, the `PermissionDenied` event does → `filesystem-permission.md`
+- Where a verb is judged — an open at `Location` (links followed), a delete and a move's two ends at `Spot` (the entry itself); a move's source asked read and delete; check all, then do → `filesystem-permission.md`
+- The stores' folder (`.data/`) — plang's stores' alone, any app's; no permission gives it, and a link from `.data` down is refused → `filesystem-permission.md`
 - A signed value that arrives — the nonce is presented once per arrival, the value verifies and names its signer any number of times, the same bytes again answer `NonceReplay` → `callbacks.md`
 - `[Own]` settings and identity keys — no run value, an unsigned row is refused, the private key leaves only through `export`, which refuses until critical actions → `bans.md`
 - The console's format — `%!app.channel.setting.format%` (`txt` / `plang` / `json` / `bin`) → `io-channels.md`
@@ -119,7 +119,7 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - `Tools/Bench` and its speed record; the packages and the SDK; the rebase trap → `apps.md`
 - An app is made with a `Wiring` (`console` or `none`); the CLI is made `none` and binds real stdin → `apps.md`
 - A write to a goal-backed channel runs its goal like a call, in the writer's flow (`context.Run`); a channel is born of its actor's channels → `io-channels.md`
-- A grant has three homes (standing, once, persisted); a failed "always" save is not a yes; only "nobody could answer" is a no → `filesystem-permission.md`
+- A permission is held for the run on the context or stored in the asking app, one row per verb; a check counts it only when signed by the app the place is in → `filesystem-permission.md`
 - The command line refuses what it can't read (a value given to a mode word, a second goal, one name twice in different case) → `cli-changes.md`
 - A test's LLM answers live in a file beside it (`X.test.llm.json`); `--test.setting.llm=live` at the gate → `building_plang_tests.md`
 - json is written `formatted` or `compact` (`%!app.type.kind.json.setting.layout%`), every character as itself; `.jsonl` / `.ndjson` is one json value per line, a list a line per element; a kind is walkable at `%!app.type.kind.json%` → `type-system.md`

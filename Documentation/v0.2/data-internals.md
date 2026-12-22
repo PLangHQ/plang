@@ -20,13 +20,9 @@ Used by the builder eval runner to compare `.pr` output against `.golden` files.
 
 ---
 
-## IdentityData — Data Subclass
+## Identity — a value that compares by its key
 
-`IdentityData` extends `Data` directly — a pure data record with typed properties (`PublicKey`, `PrivateKey`, `IsDefault`, `IsArchived`, `Created`). It lives on `Actor.Identity` as a property. No lazy resolution, no sync-over-async.
-
-Handlers update `Actor.Identity` directly after mutations (e.g., `setDefault`, `rename`). The `DefaultIdentityProvider.Get()` refreshes `app.System.Identity` when resolving the default identity. `IdentityData.ToString()` returns the public key, so `%MyIdentity%` in a string context gives the public key.
-
-See `PLang/app/module/identity/type/identity.cs` for the class definition.
+`Identity` (`PLang/app/module/identity/type/identity.cs`) is an item: a name, a public key, a creation time and, for the app's own, its private key (`[Store, Sensitive]`, saved in the identity row). Two identities are the same when their public keys are, exactly; a text on either side of `is` is read as a key. Written as text it is the public key. The app's identities are a list of their own type, held by the identity setting, the first the one the app signs as, archived ones in its `Archived`. An actor's identity is asked, `actor.Identity(context)`, never stored on the actor.
 
 ---
 
@@ -255,17 +251,9 @@ Fix lives at `TypeConverter.cs` (~line 336): `JsonNode` joins `IDictionary<strin
 
 ---
 
-## Lazy `Data.Signature` is ICallback-only — the carve-out
+## `Data.Signature` never fills itself
 
-When you read `data.Signature`, the getter populates lazily **only if the wrapped value is an `ICallback`**. Plain `Data<T>` keeps `Signature == null` until something explicitly calls `EnsureSigned()` on it.
-
-The carve-out is deliberate. A fully lazy populate would silently break every existing `if (data.Signature == null)` site across the verify path — they'd start succeeding (signature populated) where they previously needed an explicit sign. Restricting auto-populate to `ICallback` keeps the change behavioural-minimum: callbacks cross security boundaries, so they always seal; everything else keeps the explicit-`EnsureSigned` discipline.
-
-`RawSignature` (an internal accessor on `Data.@this`) is the verify-path's hatch: it returns the underlying field without triggering populate, so verify can ask "is there already a signature here?" without changing state.
-
-**If you're tempted to widen the carve-out, audit every `data.Signature == null` site first.** The trip-wires are subtle.
-
-See `Documentation/v0.2/callbacks.md` for the seal-then-verify gate that depends on this discipline.
+`data.Signature` is the signature the Data holds: the one it arrived in, or the one `sign` gave it. Reading the property signs nothing, and it is null for a Data born here. A change to the Data drops it. An unsigned Data is signed only at the moment it is sent as `application/plang`, on a copy (`callbacks.md`, "Sign-if-missing — the plang format does it").
 
 ---
 

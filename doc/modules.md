@@ -42,6 +42,7 @@ These are the folders of `PLang/app/module/`, each with what it is for and the p
 | `module` | load and unload external module DLLs | |
 | `on` | events, error handling, timeouts and cache clauses | [events](events.md), [errors](errors.md), [timeouts](timeouts.md), [caching](caching.md) |
 | `output` | send text or data to a channel | [goals and steps](goals-and-steps.md) |
+| `permission` | give, check and request access to a path | [permission](../docs/modules/permission.md), [files and permissions](files-and-permissions.md) |
 | `screen` | a window on this machine, with its input events | |
 | `setting` | save and remove an actor's settings | [settings](settings.md) |
 | `signing` | sign and verify data | [identity and signing](identity-and-signing.md) |

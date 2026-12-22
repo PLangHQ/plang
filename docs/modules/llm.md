@@ -25,20 +25,21 @@ Send a query to an LLM.
 
 | Name | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| Messages | list | yes | — | Conversation messages with Role (system/user/assistant) and Text |
-| Tools | list | no | — | Goals available as tools for the LLM to call |
+| Message | list | yes | — | The messages, each a Role (system/user/assistant), Content and optional images |
+| Tool | list | no | — | Goals available as tools for the LLM to call |
 | OnToolCall | goal | no | — | Callback fired before/after each tool execution |
 | OnValidateResponse | goal | no | — | Callback to validate the response. Return error to retry |
-| OnStream | goal | no | — | Callback fired for each streaming chunk |
+| OnStream | goal | no | — | For streamed chunks; see [Streaming](#streaming) |
 | Schema | string | no | — | JSON schema the response must conform to |
 | Format | string | no | — | Response format: json, md, python, yaml, etc. |
 | Model | string | no | gpt-6-luna | Model override |
-| ContinuePreviousConversation | bool | no | false | Prepend stored conversation history from previous queries |
+| Conversation | conversation | no | — | The earlier answer whose conversation this query continues |
 | Temperature | double | no | — | Sampling temperature (0.0 = most deterministic); left out, the model's own default |
+| TopP | double | no | — | Nucleus sampling |
 | Limit | limit | no | `{token: 16000, tool: 10, retry: 0}` | How far the query may go: tokens in the answer, tool calls, retries of an answer that fails validation. A member left out keeps its default |
-| Cache | bool | no | true | Cache the response. Skipped when Tools is non-null |
+| Cache | use / skip | no | use | Whether a kept answer is used and this one kept. Never for a query with tools |
 
-A variable in a message is replaced by its value when the query is sent: `user: Say hello to %name%` sends `Say hello to Ingi` when `%name%` holds `Ingi`. A variable that does not exist fails the query, whole, instead of being sent as written. A `Messages` parameter that is a variable holding nothing is refused with `ValueRequired` (400), naming the variable.
+A variable in a message is replaced by its value when the query is sent: `user: Say hello to %name%` sends `Say hello to Ingi` when `%name%` holds `Ingi`. A variable that does not exist fails the query, whole, instead of being sent as written. A `Message` parameter that is a variable holding nothing is refused with `ValueRequired` (400), naming the variable.
 
 **Returns:** The LLM's response — parsed JSON object when format is json, extracted text for other formats, or raw text when no format is set.
 
@@ -131,21 +132,11 @@ CheckHaiku
 
 ## Streaming
 
-Use `OnStream` to receive response chunks as they arrive. The callback receives `%content%` (the chunk), `%fullContent%` (accumulated), and `%isDone%` (bool).
-
-```plang
-- system: tell me a story
-  user: %prompt%
-  onStream call ShowChunk
-  write to %story%
-
-ShowChunk
-- write out %content%
-```
+The query does not stream yet: with `OnStream` set, the goal is never called and the query answers no content. Leave it out.
 
 ## Conversation Continuity
 
-Set `continuePreviousConversation` to prepend the full message history from the previous query in the same goal scope.
+Say which answer to continue, and the query carries that conversation's messages.
 
 ```plang
 Start
@@ -155,7 +146,7 @@ Start
 
 - system: you are a helpful assistant
   user: Tell me more about that
-  continuePreviousConversation
+  continue %answer1%
   write to %answer2%
 ```
 
@@ -176,7 +167,7 @@ Multiple images per message are supported. File paths are automatically read and
 
 ## Caching
 
-Responses are cached by default (persistent, hash-based). The cache key includes messages, model, temperature, schema, and format. Caching is automatically skipped when tools are used.
+Responses are cached by default (persistent, hash-based). The cache key includes messages, model, temperature, schema, and format. Caching is automatically skipped when tools are used. `%!llm.setting.cache%` set to `skip` (or `--module.llm.setting.cache=skip` on the command line) skips it for the whole run.
 
 ```plang
 / This will be cached
@@ -203,7 +194,8 @@ The returned value carries metadata accessible via `%!` syntax:
 | `PromptTokens` | int | Total prompt tokens across all API calls |
 | `CompletionTokens` | int | Total completion tokens |
 | `TotalTokens` | int | PromptTokens + CompletionTokens |
-| `Cost` | double? | Estimated cost (null if the implementation has no pricing data) |
+| `CachedTokens` | int | Prompt tokens the service billed as cached |
+| `Cost` | decimal? | Estimated cost (null if the implementation has no pricing data) |
 | `ToolCallCount` | int | Total tool calls executed |
 | `ValidationRetries` | int | Number of validation retries |
 | `Format` | string? | Effective format used |
@@ -286,7 +278,7 @@ Start
 
 - system: you are a language tutor
   user: Use it in a sentence
-  continuePreviousConversation
+  continue %lesson1%
   write to %lesson2%
 - write out %lesson2%
 ```

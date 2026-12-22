@@ -26,16 +26,14 @@ source(value, type, variable, origin, built)                      type/item/sour
 
 ## Who grants `built` (fail closed)
 
-Only the two readers of the build's own bytes, through `ReadContext.IsBuilt` (`type/reader/ReadContext.cs:46`):
+Only the two readers of the build's own bytes, which birth their source with `built: true`:
 
-- the goal loader, a goal's `.pr` — `goal/this.Item.cs:55` (shortcuts and a resume reload goals through it; a call
-  frame holds its goal by address, `callstack/call/this.cs:32`)
-- the build reading its own answer — `goal/step/action/formal/reader.cs:379`
+- the goal loader, a goal's `.pr` — `goal/this.Item.cs:58` (shortcuts and a resume reload goals through it)
+- the build reading its own answer — `goal/step/action/formal/reader.cs:419`
 
-It rides to the birth: `type.Read` (`type/this.cs:444–450`) hands it to the source and to `Make(slice, …)` → the
-wire (`wire/this.cs:30–35`). A read inside the bytes keeps it: the source's own read (`source.cs:247`), the wire's
-(`wire/this.cs:49`), and a row nested in a container (`serializer/json.cs:95`, `:191`; a goal call's parameters
-are such rows). Re-declaring keeps it (`source.cs:254`, `wire/this.cs:92`). Every other `ReadContext` is outside.
+A reader is made over the source it reads (`IReader.Source`), so what is read inside the bytes asks it: a row's
+value (`data/reader/this.cs:110`), an action's rows (`goal/step/action/serializer/Reader.cs:158`), a type's own read
+(`type/this.cs:473`) and a wire (`wire/this.cs`). A read with no source is outside content.
 
 ## A partial template renders through text, then the type makes itself
 
@@ -103,11 +101,8 @@ a peer's Data (plang wire, http, url/channel application/plang, the store)
 
 ## Known faults
 
-- **The grant is copied by hand** at each fresh `ReadContext` made inside a read (`source.cs:231`, `wire/this.cs:46`,
-  `serializer/json.cs:95`, `:191`). A place that forgets fails closed (a built template nested there holds nothing),
-  never open. Two such places don't copy it and are not the build's path today: the json → type bridge
-  (`kind/json/this.cs:181`) and a step's `code` written from rows that aren't actions yet (`goal/step/this.Item.cs:31–49`;
-  the builder hands over actions the formal reader made, which are granted).
+- **A reader made without its source fails closed** (a built template nested there holds nothing), never open. The
+  json → type bridge (`kind/json/this.cs`) is one such and is not the build's path.
 - **A test making a template from a raw string** (`new Data(name, "%x%", textTemplate)`) makes outside content, which
   holds nothing. Tests birth what the builder marks through `Make.Built`.
 - **A plain `.pr` path slot with a bad scheme throws** out of `Value` (the path reader calls `Resolve`, which throws

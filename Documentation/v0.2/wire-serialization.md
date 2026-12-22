@@ -2,17 +2,18 @@
 
 > Part of the App architecture notes — index in [`good_to_know.md`](good_to_know.md).
 
-## [Sensitive] Attribute — Two-Mode Serialization
+## [Sensitive] Attribute — by view
 
-The `[Sensitive]` attribute (defined in `app/View.cs`) marks properties that contain secret data (e.g., `IdentityData.PrivateKey`). It controls a two-mode serialization split:
+The `[Sensitive]` attribute (`app/View.cs`) marks a member holding a secret (an identity's private key, `Identity.Secret`). What a view does with it:
 
-- **Output serialization** (the `application/plang` wire serializer + `Data.Transport.Compress`): `Sensitive.Strip` (composed onto the merged serializer's options chain) drops `[Sensitive]` properties. Private keys never leak through channels, API responses, or compressed payloads.
-- **Storage serialization** (raw JsonSerializer via DataSource): Filter is NOT applied. Private keys persist in SQLite.
-- **Code-level access**: Unaffected. `%MyIdentity.PrivateKey%` in PLang code resolves normally — the attribute only controls serialization.
+| View | A `[Sensitive]` member |
+|---|---|
+| `Store` (what plang keeps) | written, so the key persists in the app's store |
+| `Out` (the wire, what a step writes) | left out |
+| `Snapshot` | left out; a sensitive value is written as null |
+| `Debug` | `****` |
 
-The filter is always-on — `application/plang` composes it directly onto its STJ options alongside `Transport.ForOutbound` (and `Compress` routes through the same registered serializer). No opt-in required. Any new type with `[Sensitive]` properties is automatically filtered.
-
----
+No step reaches the member by navigation either: plang reaches only `[LlmBuilder]` members, so `%MyIdentity%` never gives a private key.
 
 ## Domain types ride the wire as property bags, not bespoke JSON converters
 
@@ -241,17 +242,7 @@ The hash round-trip is byte-identical for a relayed `RawUntouched` Data because:
 
 A sender that produces non-canonical bytes (third-party, non-STJ writer, permuted keys) fails verify on the receiver — conservative-correct. A wire-attached `type.kind` cannot redirect bytes to a different parser without invalidating the signature: the `type` slot is in the signed scope.
 
-**`Wire.Read` auto-verifies `@schema:signature` layers on transport reads.** When the first property of a deserialized object is `@schema:"signature"`, `Wire.Read` dispatches to `ReadSignatureLayer`, which:
-
-1. Rebuilds the `signature.@this` layer from the JSON buffer.
-2. Verifies the signature against the actor context (runs the verify action inline — a bad or expired signature **fails the read**). The nonce is presented once for this arrival, after the hash and signature pass; the same bytes arriving again answer `NonceReplay` ([callbacks.md](callbacks.md), "A signed value that arrives").
-3. Returns the peeled inner `Data`, now carrying the verifying actor's context.
-
-**Fail-closed on context-less transport reads.** If `_context == null` and the view is `View.Out` (transport), the read returns a typed `SignatureVerifyContextMissing` error instead of peeling the layer silently. A context-less Wire must not unwrap signed transport payloads — doing so would return the inner data as if verified.
-
-**At-rest reads trust on read.** `View.Store` (settings, permission grants) with `_context == null` returns `layer.Value` directly. At-rest artifacts require local-filesystem write to tamper — equivalent to actor-level access already. Carrying the actor context into Store reads (so verification can run) is tracked as an open item under the SettingsStore refactor.
-
-This replaced the earlier posture ("Wire.Read does not auto-verify — verification is the consumer's explicit step") that was correct before the signature-as-layer integration (`commit 50963ed18`). The regression test is `Deserialize_SignatureLayer_NoActorContext_FailsClosed` in `PLang.Tests/Wire/App/Serialization/WireConverterSigningTests.cs`.
+**A read checks the signature it brings.** A signed value is a `@schema:"signature"` layer around its data, read by `app/data/schema/signature.cs`. The signature is set on the Data the layer wraps and checked before the read answers: its end, the data hash in the view it is read in, the signer's math and, for a value that arrived, its nonce, once. A read whose signature fails gives nothing: the step fails and no variable is set. The same bytes arriving again answer `NonceReplay` ([callbacks.md](callbacks.md), "A signed value that arrives"). What plang reads from its own store is not an arrival: it has no window and no nonce count.
 
 ## Templates — only what is marked renders (Ingi, 2026-09-26)
 
@@ -272,7 +263,7 @@ template-injection path and the cached-answer crash are closed by the rule, not 
 `http`, `llm.query`).
 
 **Kept:** inside a marked container, json's StringSlot/TextLeaf stamp only the slots holding `%x%`
-(gated on `ReadContext.Template`, which comes only from the type's marker), and text's constructor
+(gated on `the source's Template`, which comes only from the type's marker), and text's constructor
 narrows a given mark (a literal without `%x%` drops it) — it never adds one. The renderers (text.Value,
 text.Output, source.Output) render only when `Template != null`.
 

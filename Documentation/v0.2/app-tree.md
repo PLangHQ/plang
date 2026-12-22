@@ -117,11 +117,8 @@ Actor
 │   ├── Register(channel), Contains(name)
 │   ├── Verify()                                // all-three-roles invariant
 │   └── WriteTextAsync(role, text, ct)
-├── Permission            → app/actor/permission/  // per-actor grant store
-│   ├── Find(path, verb)                        // in-memory then sqlite, verified
-│   ├── Add(signedGrant)                        // unsigned → in-memory, signed → sqlite
-│   └── Revoke(record)                          // drops from both homes by Path
-└── Identity                                    // signing identity (Service only by default)
+├── Permission            → app/actor/permission/  // consent: Ask(question), y or n; no access
+└── Identity(context)                           // asked: the System's is the app's, a User's none until a request sets one
 ```
 
 The actor no longer carries a foundational-channels snapshot or an
@@ -219,7 +216,7 @@ When `PLang/app/` changes:
 | New top-level property on `app` | Add a line under "Top-level tree" |
 | New action module registered | Add a line under "modules" |
 | Property renamed | Update the line; add a row to "What's NOT on `app`" if the old name was widely used |
-| New `Actor` surface | Update the "Actor surface" block (e.g. `Permission` added on the filesystem-permission branch) |
+| New `Actor` surface | Update the "Actor surface" block |
 
 This file is hand-curated. Keep it short — one screen of structure is
 more valuable than a complete-but-unreadable dump. Per-method detail

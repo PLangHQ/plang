@@ -147,45 +147,37 @@ The concrete writer is chosen by the channel/format layer — your type only eve
 
 ### Reading — the `(type, kind)` reader registry
 
-The registry (`app/type/reader/this.cs`) holds **two read modes side by side, both load-bearing**:
+The registry is `app/type/reader/this.cs`. A type has one reader, and it serves every format: the format's `IReader` (`app/type/format/IReader.cs`) hands it tokens, and it builds its value from them.
 
-- **`Typed` — the token-stream pull** (`ITypeReader`): the type pulls its value token-by-token off a tokenized source (the `.pr` wire read, `json.Reader`), no DOM.
-- **`Of` — the whole-payload content decode** (a static `Read`): the raw string/bytes is already in hand and the type decodes it whole (CSV parse, base64, image bytes).
-
-A type may ship both — its wire value streams via `Typed`, its content form (a file's bytes materializing through `source.Value`) decodes via `Of`.
-
-**The typed pull reader** lives at `app/type/item/<name>/serializer/Reader.cs`. It auto-registers by namespace convention: a non-abstract class in a namespace ending `.serializer`, implementing `ITypeReader`, with a parameterless ctor — the segment before `.serializer` (leading `@` stripped) is the type name. This is `bool`'s real reader:
+**The reader** lives at `app/type/item/<name>/serializer/Reader.cs`. It auto-registers by namespace convention: a non-abstract class in a namespace ending `.serializer`, implementing `ITypeReader`, with a parameterless ctor — the segment before `.serializer` (leading `@` stripped) is the type name. This is `bool`'s real reader:
 
 ```csharp
 namespace app.type.item.@bool.serializer;
 
+using TokenKind = global::app.type.format.TokenKind;
+
 public sealed class Reader : global::app.type.reader.ITypeReader
 {
-    public string Kind => global::app.type.reader.@this.AnyKind;   // or a concrete kind token per variant
+    public string Kind => global::app.type.reader.@this.AnyKind;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind,
-        global::app.type.reader.ReadContext ctx)
-        where TReader : global::app.channel.serializer.IReader, allows ref struct
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
+        where TReader : global::app.type.format.IReader, allows ref struct
     {
-        if (reader.Null()) return new global::app.type.item.@null.@this("bool", kind);
+        // the app's bool type by reference, with the kind the reader is handed (none: the type itself)
+        var type = reader.Context.App.type.list[typeof(global::app.type.item.@bool.@this)].Kinded(kind);
+        if (reader.Null()) return new global::app.type.item.@null.@this(type);
         return reader.Peek() switch
         {
-            TokenKind.Bool => new global::app.type.item.@bool.@this(reader.Bool()),
+            TokenKind.Bool => new global::app.type.item.@bool.@this(reader.Bool(), type),
             TokenKind.String when bool.TryParse(reader.String(), out var parsed)
-                => new global::app.type.item.@bool.@this(parsed),
-            _ => new global::app.type.item.@null.@this("bool", kind),
+                => new global::app.type.item.@bool.@this(parsed, type),
+            _ => new global::app.type.item.@null.@this(type),
         };
     }
 }
 ```
 
-`IReader` (`app/channel/serializer/IReader.cs`) mirrors `IWriter`: `Peek()` (the current `TokenKind`), the leaf pulls (`Null/Bool/Int/Long/Number/Float/Double/Decimal/String/Bytes/DateTime/DateTimeOffset/TimeSpan/Guid`), `BeginArray/NextElement/EndArray`, `BeginObject/NextName/EndObject`, `RawValue()` (capture encoded bytes verbatim — the lazy passthrough), `Skip()`. The `ref TReader … allows ref struct` signature lets a stack-only reader cross with no boxing, monomorphized per format. Cursor contract: read from the first token; leave the cursor on the value's **last** token.
-
-**The whole-payload decode** lives at `app/type/item/<name>/serializer/<Kind>.cs` — a `public static class` exposing `static object? Read(object raw, string? kind, ReadContext ctx)`. The class name maps to the kind token (`Default` → the `"*"` wildcard).
-
-`ReadContext` carries the actor `Context`, the authored-`Template` mode, the `View`, and signature-verification flags — the decode context, threaded so signatures without re-threading every `Read`.
-
-**The same reader serves every format** — a `.pr` JSON token, a CSV payload, a byte blob. That is the whole point: `bool`'s reader reads a bool the same way whatever the bytes were.
+`IReader` mirrors `IWriter`, and like it is made for one read: it carries its `View`, its asker (`Context`) and the `Source` it reads. It has `Peek()` (the current `TokenKind`), the leaf pulls (`Null/Bool/Int/Long/Number/Float/Double/Decimal/String/Bytes/DateTime/DateTimeOffset/TimeSpan/Guid`), `BeginArray/NextElement/EndArray`, `BeginObject/NextName/EndObject`, `RawValue()` (capture encoded bytes verbatim — the lazy passthrough) and `Skip()`. The `ref TReader … allows ref struct` signature lets a stack-only reader cross with no boxing, monomorphized per format. Cursor contract: read from the first token; leave the cursor on the value's **last** token.
 
 ### Kinds — one class per behaviour variant
 
