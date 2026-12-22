@@ -5,7 +5,7 @@ You come in this order, one at a time, before `identity` merges into `runtime2`.
 ## Start here
 
 - What the branch does: `.bot/identity/architect/plan/start.md`. It says only what holds.
-- Why, and who decided: `.bot/identity/architect/summary.md`, decisions 1–191. The replaced ones are the table at the top.
+- Why, and who decided: `.bot/identity/architect/summary.md`, decisions 1–192. The replaced ones are the table at the top.
 - Each behaviour and the test that proves it: `test/plan/identity/start.goal`.
 - What was reviewed: `.bot/identity/codeanalyzer/`, the latest is v96 (PASS).
 - The branch's parent is `runtime2` at 4fb4d5043, and the branch holds all of it. Compare against that commit.
@@ -28,7 +28,9 @@ The one red is `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`. It
 - A crash inside the sqlite package (`SqliteConnection.Deactivate`), seen a few times in the C# test run and never in a plang program. The cause isn't found; the backlog has everything known. If you see it, keep the whole stack and tell me.
 - After the merge, in the backlog: an `on error` filter that can't be read takes every error today (Ingi's rule: it doesn't match, so the error goes up); the other options of that shape.
 
-## Known, and fixed together with the tester's findings
+## Known, and being fixed
+
+- The root app's key store isn't protected as a store (decision 192, found by security): its folder isn't named `.data`, it can land in the folder the line starts in, and a `.data` that is a link isn't recognised.
 
 - "access" where it is now "permission": the refusal's text and comment in `type/item/setting/this.cs:157,160` ("an access is given through `give access`"), and the comments at `actor/this.cs:71` and `actor/permission/this.cs:5`.
 - The overflow check, written twice in `duration/short` and `duration/iso`: once, on the abstract duration.
