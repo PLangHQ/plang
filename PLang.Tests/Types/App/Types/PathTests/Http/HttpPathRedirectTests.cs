@@ -95,6 +95,24 @@ public class HttpPathRedirectTests
         await Assert.That(result.Error!.Key).IsEqualTo("UnsupportedRedirectScheme");
     }
 
+    // A server that redirects to an IPv6 address with a scope: the address judged is the one the next request goes to,
+    // with no scope, and nothing the server wrote there is shown.
+    [Test]
+    public async Task Redirect_ToAnIPv6AddressWithAScope_IsJudgedWithoutIt()
+    {
+        using var server = new HttpTestServer();
+        var (_, context) = MakeApp();
+        var origin = server.MapRedirect(302, "https://[2001:db8::1%25trusted.com]/x");
+        await Grant(context, origin);
+        context.Actor!.Channel.Register(new CannedAnswerChannel(context.Actor!.Channel, "n"));
+
+        var result = await context.Url(origin).Touch(context);
+
+        await Assert.That(result.Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(result.Error!.Message).Contains("https://[2001:db8::1]/x");
+        await Assert.That(result.Error!.Message).DoesNotContain("trusted.com");
+    }
+
     [Test]
     public async Task Redirect_Loop_ExhaustsHopCap_ReturnsTooManyRedirects()
     {

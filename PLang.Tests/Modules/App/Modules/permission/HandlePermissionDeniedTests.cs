@@ -177,6 +177,81 @@ public class HandlePermissionDeniedTests
         await Assert.That((await (await sub.store.GetAll<Path>(Default.Glob)).Value())!.Items(run)).IsEmpty();
     }
 
+    // a name holding characters that aren't seen shows as another than it is (an escape erases the line the person reads, a
+    // bidi mark turns the text around): nobody is asked, the refusal says why, and an "always" waiting on the input gives
+    // nothing. `give permission` still gives it.
+    [Test]
+    [Arguments("a\u001b[2K\rok")]
+    [Arguments("a\rok")]
+    [Arguments("a\u202egpj.exe")]
+    [Arguments("a\u200bb")]
+    [Arguments("a\nok")]
+    [Arguments("a\u2028ok")]
+    [Arguments("a\u2029ok")]
+    [Arguments("a\U000e0041b")]
+    public async Task ANameWithUnseenCharacters_AsksNobody_AndIsGivenOnlyByGive(string name)
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Typed(root, "a");
+        var shown = Shown(root);
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_dir, "outside"));
+        await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(_dir, "outside", name), "content");
+        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", name));
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+
+        var requested = await Requested(place, run);
+
+        await Assert.That(requested.Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(requested.Error!.Message).Contains("aren't seen");
+        await Assert.That(requested.Error!.Message).Contains("give permission");
+        await Assert.That(Text(shown)).IsEmpty();
+        await NothingGiven(sub, place, run);
+
+        // the root gives it itself, and the sub app reads it
+        var system = root.actor.list.System.Context;
+        await system.Variable.Set("sub", await sub.actor.list.System.Identity(run));
+        await system.Variable.Set("place", system.Ok<Path>(place));
+        await sub.Keep(await Make.Action(system, "permission", "give", ("Identity", "%sub%"), ("Path", "%place%")).Start(system));
+        await (await place.Authorize(Verb.read, run)).IsSuccess();
+    }
+
+    // half a surrogate pair is no character to see; no disk is asked for such a name
+    [Test]
+    [Arguments('\ud83d')]
+    [Arguments('\ude00')]
+    public async Task ANameWithHalfASurrogatePair_AsksNobody(char half)
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Typed(root, "a");
+        var shown = Shown(root);
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+
+        var requested = await Requested(Place(sub, System.IO.Path.Combine(_dir, "outside", "a" + half + "b")), run);
+
+        await Assert.That(requested.Error?.Message).Contains("aren't seen");
+        await Assert.That(Text(shown)).IsEmpty();
+        await Assert.That(run.Given.Items).IsEmpty();
+    }
+
+    // a name a person can read is asked for as it is: spaces, letters of any language, an emoji
+    [Test]
+    [Arguments("Ársskýrsla þín 2026 (lokaútgáfa).txt")]
+    [Arguments("mynd \U0001f600.jpg")]
+    public async Task AnOrdinaryName_IsAskedFor(string name)
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Typed(root, "y");
+        var shown = Shown(root);
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+
+        await (await Requested(Place(sub, System.IO.Path.Combine(_dir, "outside", name)), run)).IsSuccess();
+
+        await Assert.That(Text(shown)).Contains(name);
+    }
+
     // a URL's query is as written, its ? and any * in it no wildcard: the user is asked for that one address, and an
     // "always" gives that address alone
     [Test]

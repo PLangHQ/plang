@@ -68,7 +68,10 @@ public sealed partial class @this : global::app.type.item.path.@this
     public @this(string raw, global::app.type.@this type)
         : base(raw, type)
     {
-        if (!Uri.TryCreate(raw, UriKind.Absolute, out var uri))
+        // an IPv6 address with a scope ([fe80::1%25eth0]) is no URL: the scope is any text, and stands in the host's
+        // place without being one
+        if (!Uri.TryCreate(raw, UriKind.Absolute, out var uri)
+            || uri.HostNameType == UriHostNameType.IPv6 && uri.IdnHost.Contains('%'))
             throw new ArgumentException($"Not a valid http(s) URL: '{raw}'", nameof(raw));
 
         // Strip embedded userinfo at construction (security v2 S4.b).
@@ -128,9 +131,8 @@ public sealed partial class @this : global::app.type.item.path.@this
             // is off. Same canonical form lands in the persisted grant key,
             // so cache hits also use punycode and a homograph variant doesn't
             // silently match a previously-trusted ASCII host.
-            // An IPv6 address comes without its brackets, its number already in one form; the scope after its % names an
-            // interface, whose case counts.
-            var host = _uri.HostNameType == UriHostNameType.IPv6 ? $"[{_uri.IdnHost}]" : _uri.IdnHost.ToLowerInvariant();
+            // An IPv6 address is Host's, which keeps its brackets, its number already in one form.
+            var host = _uri.HostNameType == UriHostNameType.IPv6 ? _uri.Host : _uri.IdnHost.ToLowerInvariant();
 
             // Rule 2: strip default port.
             var sb = new StringBuilder();

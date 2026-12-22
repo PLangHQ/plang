@@ -28,6 +28,10 @@ asked for, or be asked for as something else than what is kept.
   and a store with StoreDenied.
 - Security's three (9ccc6a5c4) and `IsUnder` (3640856aa): an IPv6 host in its brackets, a glob's query is the address's
   whole query, `path.Comparison` (as written; a file's as the disk names it).
+- 198: a person is only asked about a place they can read. `path.Unasked` says why nobody is asked (a wildcard, or a
+  character that isn't seen); `PermissionDenied`'s message and `Request` read it. An IPv6 address with a scope is no URL.
+  `TheAppsDatabaseALink_IsRefused` fails after 30 s where it hung: a store not refused as one is asked a permission for,
+  which is read from that store. Touched classes only; no full gate since 3640856aa.
 
 ## Code example
 ```csharp
@@ -44,7 +48,6 @@ plang 332: 331 pass, 1 skipped.
 - The tester runs every suite on the merged hash; the codeanalyzer reviews 195-197 and after.
 - To come: a step of its own that asks for a whole folder (Ingi).
 - An "always" kept for a URL typed in another form is asked for once more; no migration.
-- `LinkedStoresTests.TheAppsDatabaseALink_IsRefused` hangs, not fails, when its refusal is taken out. Not traced.
 - By reading, not changed: `kind/reflection/this.cs:254` and `actor/serializer/Snapshot.cs:20` parse enums loosely
   (the architect's backlog).
 - An old root key at `<app data>/plang/setting/data.sqlite` stays on disk as an ordinary file.

@@ -8,7 +8,7 @@ public sealed partial class @this : global::app.type.item.ICreate<@this>
 
     /// <summary>A written url made an http path: absolute (http or https), or a bare host — <c>https://</c> is
     /// assumed. A relative url (a leading <c>/</c>) needs a base to join (<see cref="Address"/>): alone it is
-    /// NoBaseUrl; any other scheme is InvalidUrlScheme.</summary>
+    /// NoBaseUrl; any other scheme is InvalidUrlScheme, and one that is no URL (an IPv6 address with a scope) InvalidUrl.</summary>
     public static new @this? Create(object? value, global::app.type.@this? type, global::app.data.@this data)
     {
         if (value is @this self) return self;
@@ -28,7 +28,13 @@ public sealed partial class @this : global::app.type.item.ICreate<@this>
             data.Fail(new global::app.error.@this($"Only http:// and https:// URLs are allowed, got '{text}'", "InvalidUrlScheme", 400));
             return null;
         }
-        return new @this(url, Typed(url, data.Context));
+        try { return new @this(url, Typed(url, data.Context)); }
+        catch (System.ArgumentException ex)
+        {
+            data.Fail(new global::app.error.@this($"'{text}' is no URL", "InvalidUrl", 400)
+                { list = [global::app.error.@this.FromException(ex)] });
+            return null;
+        }
     }
 
     /// <summary>The url <paramref name="url"/> names, with this as its base: a relative one (a leading <c>/</c>) is

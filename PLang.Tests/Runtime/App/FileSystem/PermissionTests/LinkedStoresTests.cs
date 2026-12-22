@@ -130,7 +130,10 @@ public class LinkedStoresTests
         System.IO.File.CreateSymbolicLink(At("app", ".data", "data.sqlite"), At("target", "precious"));
         await using var app = global::PLang.Tests.Root.App(At("app"));
 
-        var set = await app.store.Set("t", "k", new global::app.data.@this("k", "v", context: app.actor.list.System.Context));
+        // a store not refused as one is asked a permission for, which is read from the store itself, and waits for good:
+        // the test fails instead
+        var set = await Task.Run(() => app.store.Set("t", "k", new global::app.data.@this("k", "v", context: app.actor.list.System.Context)))
+            .WaitAsync(TimeSpan.FromSeconds(30));
 
         await Assert.That(set.Error is StoreDenied).IsTrue().Because($"{set.Error?.GetType().Name} {set.Error?.Message}");
         await Assert.That(await System.IO.File.ReadAllTextAsync(At("target", "precious"))).IsEqualTo("precious");

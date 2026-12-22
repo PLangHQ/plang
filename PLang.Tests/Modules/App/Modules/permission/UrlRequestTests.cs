@@ -115,7 +115,7 @@ public class UrlRequestTests
     [Arguments("https://[::1]/x")]
     [Arguments("https://[0:0:0:0:0:0:0:1]/x")]
     [Arguments("http://[::1]:8080/x")]
-    [Arguments("https://[fe80::1%25eth0]/x")]
+    [Arguments("https://[FE80::1]/x")]
     public async Task AUrlsAddress_ReadAgain_IsTheSame(string typed)
     {
         await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
@@ -125,20 +125,34 @@ public class UrlRequestTests
         await Assert.That(Path.Resolve(address, context).Absolute).IsEqualTo(address);
     }
 
-    // Two URLs are two places when they differ in case, or in the interface an IPv6 address is reached through. (The case
-    // of the path is told apart on Linux whichever comparison is read: only on Windows do files compare in any case.)
+    // Two URLs that differ in case are two places. (They are told apart on Linux whichever comparison is read: only on
+    // Windows do files compare in any case.)
     [Test]
-    [Arguments("https://a.com/Secret", "https://a.com/secret")]
-    [Arguments("https://[fe80::1%25eth0]/x", "https://[fe80::1%25eth1]/x")]
-    [Arguments("https://[fe80::1%25eth0]/x", "https://[fe80::1%25ETH0]/x")]
-    [Arguments("https://[fe80::1%25eth0]/x", "https://[fe80::1]/x")]
-    public async Task TwoUrls_ThatDifferInCaseOrInterface_AreTwoPlaces(string one, string other)
+    public async Task TwoUrls_ThatDifferInCase_AreTwoPlaces()
     {
         await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
         var context = root.actor.list.System.Context;
+        Path one = Path.Resolve("https://a.com/Secret", context), other = Path.Resolve("https://a.com/secret", context);
 
-        await Assert.That(Path.Resolve(one, context).Equals(Path.Resolve(other, context))).IsFalse();
-        await Assert.That(Path.Resolve(one, context).Covers(Path.Resolve(other, context))).IsFalse();
+        await Assert.That(one.Equals(other)).IsFalse();
+        await Assert.That(one.Covers(other)).IsFalse();
+    }
+
+    // An IPv6 address with a scope is no URL: the scope is any text, which a person would read as the host. Refused
+    // wherever a URL is made, a request's own among them.
+    [Test]
+    [Arguments("https://[2001:db8::1%25trusted.com]/x")]
+    [Arguments("https://[fe80::1%25eth0]/x")]
+    [Arguments("https://[fe80::1%eth0]/x")]
+    public async Task AnIPv6AddressWithAScope_IsNoUrl(string typed)
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        var context = root.actor.list.System.Context;
+        var data = new global::app.data.@this("url", context: context);
+
+        await Assert.That(() => Path.Resolve(typed, context)).Throws<System.ArgumentException>();
+        await Assert.That(global::app.type.item.path.http.@this.Create(typed, null, data)).IsNull();
+        await Assert.That(data.Error?.Key).IsEqualTo("InvalidUrl");
     }
 
     // A step's own check on a place in an app's stores is refused as the gate refuses it, and nobody is asked for it.
