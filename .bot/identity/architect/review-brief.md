@@ -31,7 +31,7 @@ The one red is `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`. It
 ## Known, and being fixed
 
 - The root app's key store isn't protected as a store (decision 192, found by security): its folder isn't named `.data`, it can land in the folder the line starts in, and an app folder whose `.data` is a link opens the stores it points to.
-- The root app reads `/system/` goals and events from the top of the current drive before the os folder's (decision 193, found by security).
+- The root app reads `/system/` goals and events from the top of the current drive before the os folder's, and its `/shortcut/` from there too (decision 193, found by security).
 - "access" where it is now "permission": the refusal's text and comment in `type/item/setting/this.cs:157,160` ("an access is given through `give access`"), and the comments at `actor/this.cs:71` and `actor/permission/this.cs:5`.
 - The overflow check, written twice in `duration/short` and `duration/iso`: once, on the abstract duration.
 
@@ -40,7 +40,7 @@ The one red is `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`. It
 - **Tester:** the permission path end to end (the gate's refusal, the os event, the holder's goal, the row that is kept, the retry), and every pin that would stay green if access were given too widely. Also decisions 178–191, the newest and least tested.
 - **Security:** anything that ends in access the holder didn't sign for: a forged, replayed or expired permission, one app acting for another, a path written two ways, `.data` reached by any verb. Also the signature checks at every read of a `.plang` value, and where a private key could leave (a view, an error text, a snapshot, a log).
 - **Auditor:** what the others can't see one file at a time: decisions that don't fit each other, one question answered in two places, and docs that say what the code no longer does.
-- **Docs:** `docs/modules/llm.md`'s table still has old option names (`Messages`, `Tools`, `ContinuePreviousConversation`), and `.bot/identity/claude-md-proposals.md` waits for you.
+- **Docs:** `docs/modules/llm.md`'s table still has old option names (`Messages`, `Tools`, `ContinuePreviousConversation`), and `.bot/identity/claude-md-proposals.md` waits for you. The user docs on permission also say what an app's own folder means (192, 193): an app may do anything in its folder, an app inside it included, so it can act through that app; don't run one from a folder that holds your home or plang itself; an app's `.data` can't be a link (link the whole app folder); on Windows, don't unpack plang where every user can write (a folder made in `C:\`).
 
 ## Rules that stop people
 
