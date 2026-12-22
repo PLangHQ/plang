@@ -2,13 +2,14 @@ using Verb = global::app.type.item.path.verb;
 using Path = global::app.type.item.path.@this;
 using Default = global::app.module.permission.code.Default;
 using Permission = global::app.module.permission.type.permission.@this;
+using PLang.Tests.App.Modules.llm;
 
 namespace PLang.Tests.App.Modules.permission;
 
 /// <summary>
 /// The permission goal the os ships, /system/permission/HandlePermissionDenied, run from its own .pr: a sub app refused a
 /// place in the root requests it, the root asks its user, and the user's answer comes in on the root's input as a user's
-/// would.
+/// would. An answer in words goes to the root's llm, answered here by a stub, never the network.
 /// </summary>
 public class HandlePermissionDeniedTests
 {
@@ -38,6 +39,18 @@ public class HandlePermissionDeniedTests
         channels.Register(new global::app.channel.type.stream.@this(channels, "input",
             new MemoryStream(System.Text.Encoding.UTF8.GetBytes(answer + "\n")),
             global::app.channel.ChannelDirection.Input, ownsStream: true) { Mime = "text/plain" });
+    }
+
+    // the root's llm, answering every question with answer: the questions it was asked, each its request's body
+    private static List<string> Llm(global::app.@this root, string answer)
+    {
+        var asked = new List<string>();
+        LlmTestHelper.SetupMockHttp(root).Handler = async request =>
+        {
+            asked.Add(await request.Content!.ReadAsStringAsync());
+            return LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse(answer));
+        };
+        return asked;
     }
 
     // `request permission` for the gate's refusal of place, for read, in the sub app's execution
@@ -116,5 +129,74 @@ public class HandlePermissionDeniedTests
         await Assert.That(permission!.Run).IsFalse();
         await Assert.That(permission.Verbs).Contains(Verb.read);
         await Assert.That(row.Signature!.Expires).IsNull();
+    }
+
+    // an answer in words, "for 10 minutes": the llm says how long, and it is given until 10 minutes from now, kept
+    [Test]
+    public async Task ForTenMinutes_GivesItUntilTenMinutesFromNow()
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Typed(root, "for 10 minutes");
+        var asked = Llm(root, "10m");
+        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+        var before = DateTimeOffset.UtcNow;
+
+        var requested = await Requested(place, run);
+
+        await requested.IsSuccess();
+        await Assert.That(asked.Single()).Contains("for 10 minutes");
+        await Assert.That(run.Given.Items).IsEmpty();
+        var row = await Stored(sub, place);
+        await row.IsSuccess();
+        var permission = await new global::app.data.@this("permission", row.Properties["permission"], parent: row).Value<Permission>();
+        await Assert.That(permission!.Run).IsFalse();
+        await Assert.That(permission.Verbs).Contains(Verb.read);
+        await Assert.That(row.Signature!.Expires).IsNotNull().Because("a permission given for 10 minutes must end");
+        var expires = row.Signature.Expires!.Value;
+        await Assert.That(expires >= before.AddMinutes(10) && expires <= DateTimeOffset.UtcNow.AddMinutes(10)).IsTrue()
+            .Because($"expires {expires:O}, asked at {before:O}");
+    }
+
+    // "no thanks": not n, so it goes to the llm, which says no; refused as n is, nothing given, held or kept
+    [Test]
+    public async Task NoInWords_RefusesWithPermissionDenied_AndGivesNothing()
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Typed(root, "no thanks");
+        var asked = Llm(root, "no");
+        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+
+        var requested = await Requested(place, run);
+
+        await Assert.That(asked.Single()).Contains("no thanks").Because("the refusal must come from the llm's no, not from n");
+        await Assert.That(requested.Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(requested.Error?.Status.Code).IsEqualTo(403);
+        await Assert.That(run.Given.Items).IsEmpty();
+        await Assert.That((await Stored(sub, place)).Peek() is { IsNull: false }).IsFalse();
+    }
+
+    // "about a week", and the llm says neither a length nor no: the give fails with the end's own error, never given
+    // for ever; nothing given, held or kept
+    [Test]
+    public async Task NoLengthOfTime_FailsWithTheEndsError_AndGivesNothing()
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Typed(root, "about a week");
+        var asked = Llm(root, "about a week");
+        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+
+        var requested = await Requested(place, run);
+
+        await Assert.That(asked.Single()).Contains("about a week");
+        await Assert.That(requested.Success).IsFalse().Because("an end that doesn't read must never give for ever");
+        await Assert.That(requested.Error?.Key).IsEqualTo("DurationParseFailed").Because(requested.Error?.Message ?? "");
+        await Assert.That(run.Given.Items).IsEmpty();
+        await Assert.That((await Stored(sub, place)).Peek() is { IsNull: false }).IsFalse();
     }
 }
