@@ -166,7 +166,7 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     /// typed query that replaces consumer-side <c>Relative.StartsWith</c>
     /// string math. Same root-comparison rule the permission gate uses.
     /// </summary>
-    public global::app.type.item.@bool.@this IsUnder(@this root) => root.Holds(Absolute, RootComparison);
+    public global::app.type.item.@bool.@this IsUnder(@this root) => root.Holds(Absolute, root.Comparison);
 
     /// <summary>How two paths of this scheme compare: as written, unless the scheme's places are named otherwise (a file's,
     /// as the OS's disk names it).</summary>
