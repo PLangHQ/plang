@@ -246,7 +246,7 @@ public class AsTIdentityTests
     public async Task AsT_PlainDataTarget_DictWithInfraVar_Resolves()
     {
         var context = _app.actor.list.User.Context;
-        context.Variable.Set(new global::app.data.DynamicData("!error", asker => asker.Ok("boom"), context));
+        await context.Variable.Set(new global::app.data.DynamicData("!error", asker => asker.Ok("boom"), context));
         var raw = new Dictionary<string, object?> { ["message"] = "%!error%" };
         var paramData = TemplateStamp.Container("trace.buildError", raw, context);
 
