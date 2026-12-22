@@ -474,6 +474,29 @@ public class MatchTests
         await Assert.That(result.Error!.Message).Contains("your answer doubles its backslashes");
     }
 
+    // A single-quoted text holding " is held by its characters, never by the form formal writes it in (\"), with variables
+    // in it or without; an answer that drops the quotes round a variable drops what the step says.
+    [Test]
+    [Arguments("""ask user 'Allow "%path%"? The app in "%folder%" asks.', write to %answer%""",
+        """output.ask(Question="Allow \"%path%\"? The app in \"%folder%\" asks.")""", null)]
+    [Arguments("""ask user 'Allow "%path%"? The app in "%folder%" asks.', write to %answer%""",
+        """output.ask(Question="Allow %path%? The app in \"%folder%\" asks.")""", "is in the step but not in your answer")]
+    [Arguments("""ask user 'Allow "it"?', write to %answer%""", """output.ask(Question="Allow \"it\"?")""", null)]
+    // an escape beside a variable is the step's when it is written once: doubled, it is a backslash the step never said
+    [Arguments("""ask user "Allow it?\n%path%", write to %answer%""", """output.ask(Question="Allow it?\n%path%")""", null)]
+    [Arguments("""ask user "Allow it?\n%path%", write to %answer%""", """output.ask(Question="Allow it?\\n%path%")""", "your answer doubles its backslashes")]
+    public async Task AQuotedTextHoldingAQuote_IsHeldByItsCharacters(string step, string ask, string? refusal)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step(step));
+        await Picked(goal, app.actor.list.System.Context, (0, "output.ask"), (0, "variable.set"));
+
+        var result = await Match(goal, $"[0] {ask}; variable.set(Name=%answer%, Value=%!data%)", app.actor.list.System.Context);
+
+        if (refusal == null) await result.IsSuccess();
+        else await Assert.That(result.Error?.Message ?? "").Contains(refusal);
+    }
+
     [Test]
     public async Task OneLinePerStep_EachStepTakesItsCode()
     {
