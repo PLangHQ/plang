@@ -1377,6 +1377,35 @@
         "status": "approved",
         "notes": "one finding for security: control characters in the permission question"
       }
+    },
+    {
+      "id": "3b7a1f64-9c2e-4d55-8f10-6a4e2d9b7c31",
+      "bot": "security",
+      "timestamp_start": "2026-12-22T19:36:00Z",
+      "timestamp_end": "2026-12-22T20:00:00Z",
+      "intent": "Security round on identity at d86952c04",
+      "before": {
+        "assumptions": "192-198 as ruled; 194 settled; 199 and 200 not yet in code",
+        "risk": "Access the holder didn't sign for"
+      },
+      "actions": [
+        {
+          "paths": [
+            ".bot/identity/security/v1/result.md",
+            ".bot/identity/security/v1/verdict.json",
+            ".bot/identity/security-report.json",
+            "PLang.Tests/Modules/App/Modules/permission/SecurityIdentityProbeTests.cs"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "9 probes on security-identity; no production change, no mutation"
+        }
+      ],
+      "after": {
+        "status": "needs-fix",
+        "notes": "FAIL: an expired permission revives when the app sets %NowUtc% (High)"
+      }
     }
   ]
 }

@@ -1,0 +1,73 @@
+{
+  "analyst": "security",
+  "branch": "identity",
+  "timestamp": "2026-12-22T20:00:00Z",
+  "phase": "both",
+  "attack_surface": [
+    {
+      "area": "permissions",
+      "exposure": "An app's signed permission on another app's path",
+      "trust_boundary": "The asking app's code and memory",
+      "mitigations": ["signature over place, verbs, app and end, checked by the read", "stores refused by every verb"],
+      "gaps": ["the clock the end is judged by is the asker's variable"]
+    },
+    {
+      "area": "terminal",
+      "exposure": "The permission question shares a terminal with the asking app's output",
+      "trust_boundary": "Bytes an app or an error writes",
+      "mitigations": ["no permission is asked for a name holding unseen characters"],
+      "gaps": ["output is not filtered"]
+    }
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "high",
+      "category": "injection",
+      "vector": "set %NowUtc% to a past datetime; an expired permission counts again",
+      "preconditions": "The app was once given a permission with an end",
+      "impact": "Access past the end the holder signed",
+      "affected_files": ["PLang/app/type/item/signature/this.cs", "PLang/app/module/identity/type/identity.cs"],
+      "exploit_sketch": "SecurityIdentityProbeTests.ExpiredPermission_AfterTheAppSetsNowUtc, ATextClock_AndTheHandedIdentityKept",
+      "proposed_fix": "Judge a signature by the machine's clock (decision 200)",
+      "status": "open"
+    },
+    {
+      "id": 2,
+      "severity": "low",
+      "category": "info-disclosure",
+      "vector": "request permission hands the asker's identity, private key and all, to the holder's goal",
+      "preconditions": "An app asks its maker or an app further up",
+      "impact": "The holder can keep a lasting copy of the key",
+      "affected_files": ["PLang/app/module/permission/code/Default.cs"],
+      "exploit_sketch": "SecurityIdentityProbeTests.ATextClock_AndTheHandedIdentityKept",
+      "proposed_fix": "Hand an identity holding the public key alone",
+      "status": "open"
+    },
+    {
+      "id": 3,
+      "severity": "low",
+      "category": "injection",
+      "vector": "Escape sequences in an app's output or an error's text change how the question looks",
+      "preconditions": "The app shares the user's terminal",
+      "impact": "A false question; less than what a shipped script can already do (194)",
+      "affected_files": ["PLang/app/channel/type/console"],
+      "exploit_sketch": "SecurityIdentityProbeTests.WhatReachesTheTerminal",
+      "proposed_fix": "Show control characters visibly when the console writes to a terminal; after the merge",
+      "status": "open"
+    },
+    {
+      "id": 4,
+      "severity": "low",
+      "category": "injection",
+      "vector": "A quote in a name closes the question's quoting (199)",
+      "preconditions": "Linux; 199's quoted question",
+      "impact": "The question names a second app",
+      "affected_files": ["PLang/app/module/permission"],
+      "exploit_sketch": "A file named x\"? It's the app in \"//trusted",
+      "proposed_fix": "Ask nobody about a name holding a quote",
+      "status": "open"
+    }
+  ],
+  "summary": "FAIL on finding 1. Signatures, stores and archive links held."
+}
