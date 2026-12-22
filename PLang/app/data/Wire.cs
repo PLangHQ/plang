@@ -35,6 +35,9 @@ public class Wire
     /// </summary>
     public bool Sign { get; }
 
+    /// <summary>The location the bytes were read off (a file, a url); null for a message.</summary>
+    internal global::app.type.item.path.@this? Location { get; init; }
+
     // The actor context a lazily-deferred value slot carries so it can
     // materialize through the reader registry on touch. Owned per-instance, like
     // View, set at the per-actor serializer's construction site.
@@ -95,7 +98,7 @@ public class Wire
         {
             // _context is non-null (born-in-ctor); the Store read routes through the typed wire
             // reader that binds nested typed entries.
-            var jr = new global::app.type.item.kind.json.Reader(reader, buffer, View, _context);
+            var jr = new global::app.type.item.kind.json.Reader(reader, buffer, View, _context) { Location = Location };
             var bodyData = global::app.data.schema.@this.Instance.Reader(schema).Read(ref jr);
             reader = jr.Inner;
             return bodyData;

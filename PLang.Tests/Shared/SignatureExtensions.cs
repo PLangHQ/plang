@@ -13,7 +13,8 @@ public static class SignatureExtensions
     }
 
     /// <summary>A copy of <paramref name="signed"/>, a Data just signed here, as its signer would have signed it
-    /// <paramref name="ago"/> earlier: its signature good, and that much nearer the end of its window.</summary>
+    /// <paramref name="ago"/> earlier: its signature good, and that much nearer its end, the one its signer named or its
+    /// window's.</summary>
     public static global::app.data.@this Earlier(this global::app.data.@this signed, TimeSpan ago)
     {
         var layer = signed.Signature!;
@@ -22,7 +23,7 @@ public static class SignatureExtensions
         return signed.Holding(new global::app.type.item.signature.@this(layer.Type, layer.Data, layer.Algorithm, layer.Nonce,
             new global::app.type.item.datetime.@this(layer.Created.Value - ago, layer.Created.Type), layer.Identity, layer.Hash,
             unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary), layer.Identity.Secret!),
-            layer.Expires, layer.Contracts));
+            layer.Expires is { } end ? new global::app.type.item.datetime.@this(end.Value - ago, end.Type) : null, layer.Contracts));
     }
 
     /// <summary>A program's own <c>set %NowUtc% = "…" as datetime</c>, run in <paramref name="context"/>.</summary>

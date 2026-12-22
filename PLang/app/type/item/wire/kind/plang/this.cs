@@ -9,9 +9,9 @@ namespace app.type.item.wire.kind.plang;
 /// <para>Encode signs a Data that crosses without a signature (with the asker's actor), then writes it in the
 /// schema writer — a signature layer writes its own <c>@schema:&lt;kind&gt;</c> envelope, a plain Data the
 /// <c>@schema:data</c> layer. Decode reads the whole Data back and verifies any signature it meets: a bad,
-/// expired or wrong-key signature fails the read. The Out view enforces freshness and replay; the Store
-/// view (plang's own files and store) skips the freshness window — at-rest artefacts present the same nonce
-/// by design. Sensitive values are not stripped here: plang's store rides this format to keep an identity.</para>
+/// expired or wrong-key signature fails the read. The Out view counts a nonce once, and gives a message a window; a file
+/// has none. The Store view (plang's own store) has neither: what is kept there presents the same nonce by design.
+/// Sensitive values are not stripped here: plang's store rides this format to keep an identity.</para>
 ///
 /// <para>The format also reads a value slot a <c>.pr</c> captured still encoded (<see cref="Read"/>).</para>
 /// </summary>
@@ -69,8 +69,9 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
     }
 
     /// <summary>The whole Data the bytes are — reconstructed, holding the signature it arrived in, checked before it is
-    /// answered; between actors (Out) a Data without a signature is refused. A Data carries its own facts, so a <paramref name="template"/> and an
-    /// <paramref name="origin"/> ask nothing of it.</summary>
+    /// answered; between actors (Out) a Data without a signature is refused. A Data carries its own facts, so a
+    /// <paramref name="template"/> asks nothing of it; the <paramref name="origin"/> says how long its signature is good
+    /// when its signer named no end.</summary>
     public override async System.Threading.Tasks.Task<global::app.data.@this> Decode(byte[] raw,
         global::app.actor.context.@this context, global::app.View view, string name = "",
         System.Threading.CancellationToken ct = default, global::app.type.item.template.kind.@this? template = null, global::app.type.item.path.@this? origin = null)
@@ -80,7 +81,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             if (raw.Length == 0) return context.Ok();
             // The container IS a Data — the reconstruction itself, never an Ok around it, holding the signature it
             // arrived in.
-            var read = new global::app.data.Wire(view, context: context).ReadBuffered(raw);
+            var read = new global::app.data.Wire(view, context: context) { Location = origin }.ReadBuffered(raw);
             if (read == null) return context.Ok();
             // The signature the read set is checked here, before the read answers: its hash, its signer, its time and,
             // arrived from another actor, its nonce. One that doesn't hold is the read's failure, and nothing is bound.

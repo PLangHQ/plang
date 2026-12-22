@@ -96,7 +96,7 @@ public class VerifyActionTests
             l.Type, l.Data, algorithm ?? l.Algorithm, l.Nonce, created ?? l.Created,
             l.Identity, hash ?? l.Hash, signature ?? l.Signature, l.Expires,
             contractsNull ? null : l.Contracts,
-            new global::app.type.item.signature.@this.Arrival(window is null ? global::app.View.Store : global::app.View.Out));
+            new global::app.type.item.signature.@this.Arrival(window is null ? global::app.View.Store : global::app.View.Out, null));
         return global::PLang.Tests.Shared.SignatureExtensions.Holding(signed, rebuilt);
     }
 

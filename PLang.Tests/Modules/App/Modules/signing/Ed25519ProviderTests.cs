@@ -130,7 +130,7 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
         copy.Signature = new global::app.type.item.signature.@this(s.Type, s.Data, s.Algorithm,
             nonce == null ? s.Nonce : Ctx.Text(nonce), s.Created,
             identity == null ? s.Identity : global::app.module.identity.Identity.Create(identity, app.type.list[typeof(global::app.module.identity.Identity)])!,
-            s.Hash, signature ?? s.Signature, s.Expires, s.Contracts, new global::app.type.item.signature.@this.Arrival(global::app.View.Store));
+            s.Hash, signature ?? s.Signature, s.Expires, s.Contracts, new global::app.type.item.signature.@this.Arrival(global::app.View.Store, null));
         return copy;
     }
 

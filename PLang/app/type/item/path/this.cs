@@ -206,6 +206,12 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
             : !IsLegible ? "a path holding a \" or a character that changes how the text around it shows is never asked for"
             : null;
 
+    /// <summary>How long after it was made a signature read off this location is good when its signer named no end: a
+    /// message's window, as <paramref name="setting"/> says, unless what is kept at the location stays good; no duration
+    /// when nothing ends it.</summary>
+    internal virtual global::app.data.@this<global::app.type.item.duration.@this> Window(
+        global::app.module.signing.setting.@this setting, actor.context.@this context) => setting.Window(context);
+
     /// <summary>Whether this path covers <paramref name="other"/>: its glob matches it when it holds a wildcard, else it is
     /// the same place.</summary>
     internal bool Covers(@this other) => Glob is { } glob ? glob.Matches(other) : Equals(other);
