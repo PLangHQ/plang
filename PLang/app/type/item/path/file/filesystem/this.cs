@@ -58,9 +58,8 @@ public class @this
                 ? "/system" + absolute[system.Length..].Replace('\\', '/')
             : absolute.StartsWith(under, comparison) && !IsMachine(absolute) ? "/" + absolute[under.Length..].Replace('\\', '/')
             : string.Equals(absolute, folder, comparison) ? "/"
-            : absolute.StartsWith("//") || OperatingSystem.IsWindows() ? absolute.Replace('\\', '/')
-            : "/" + absolute;
-        return path.At(absolute, raw);
+            : null;
+        return raw is null ? path.Full : path.At(absolute, raw);
     }
 
     /// <summary>A filesystem over <paramref name="under"/>: its folders are the ones under it.</summary>

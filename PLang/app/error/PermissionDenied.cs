@@ -44,11 +44,13 @@ public class PermissionDenied : Error
 
     /// <summary>Asks <paramref name="permission"/> for what was refused: the gate's refusal asks for its path and verb;
     /// a consent said no to asks for nothing, and answers itself, as does a path nobody is asked for
-    /// (<see cref="global::app.type.item.path.@this.Unasked"/>).</summary>
+    /// (<see cref="global::app.type.item.path.@this.Unasked"/>). The question shows the folder the asking app is in too, so
+    /// an app in a folder that isn't legible asks for nothing either.</summary>
     internal virtual async System.Threading.Tasks.Task<global::app.data.@this> Request(
         global::app.module.permission.code.IPermission permission, global::app.actor.context.@this context)
     {
         if (Path is not { Unasked: null } path || Verb is not { } verb) return context.Error(this);
+        if (!context.App.filesystem.root.Full.IsLegible) return context.Error(this);
         return await permission.Request(context.Ok(path),
             context.Ok(new global::app.type.item.choice.@this<global::app.type.item.path.verb>(verb,
                 context.App.type.list[typeof(global::app.type.item.choice.@this<global::app.type.item.path.verb>)])), context);

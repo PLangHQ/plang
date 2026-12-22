@@ -147,6 +147,11 @@ public partial class @this : global::app.type.item.path.@this
     public override global::app.type.item.path.@this Relative(actor.context.@this context)
         => context.App?.filesystem.Relative(this) ?? (global::app.type.item.path.@this)this;
 
+    /// <summary>This file written from the top of the disk, whichever app asks: <c>//x</c> (<c>c:/x</c> on Windows), "/" as
+    /// its separator on every OS.</summary>
+    internal @this Full
+        => At(Absolute, Absolute.StartsWith("//") || OperatingSystem.IsWindows() ? Absolute.Replace('\\', '/') : "/" + Absolute);
+
     /// <summary>An OS location, shown as a plang form under <paramref name="context"/>'s root —
     /// never the install root. The context is not kept.</summary>
     private @this(string absolute, actor.context.@this context)

@@ -139,11 +139,13 @@ public class source : @this
     public override bool Cacheable => !HasVariable;
 
     /// <summary>A literal holds what a step quoted as the value it reads into answers it (a named separator holds its
-    /// characters); one holding variables is never read here — its written form answers.</summary>
+    /// characters); one holding variables is never read here — its written form answers, and its own characters, which hold
+    /// a <c>"</c> the written form escapes. What a step quoted with a backslash in it is an escape as the step writes it
+    /// (<c>\n</c>): the written form alone answers that, since in the characters <c>\n</c> is a doubled one.</summary>
     internal override async System.Threading.Tasks.ValueTask<bool> Holds(string quoted, global::app.actor.context.@this context)
     {
         if (await base.Holds(quoted, context)) return true;
-        if (HasVariable) return false;
+        if (HasVariable) return !quoted.Contains('\\') && Peek() is string text && text.Contains(quoted);
         var read = new global::app.data.@this("", this, context: context);
         return await read.Value() is { } born && !ReferenceEquals(born, this) && read.Success && await born.Holds(quoted, context);
     }
