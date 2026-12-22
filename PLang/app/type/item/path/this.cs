@@ -168,10 +168,13 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     /// </summary>
     public global::app.type.item.@bool.@this IsUnder(@this root) => root.Holds(Absolute, RootComparison);
 
-    /// <summary>This path's glob when its text holds a wildcard (<c>*</c>, <c>?</c>), else null; made on the first ask.
-    /// A file's compares as the OS's disk names it, any other scheme's as written.</summary>
-    internal virtual Glob? Glob => _glob ??= Absolute.IndexOfAny(['*', '?']) < 0 ? null
-        : new Glob(Absolute, Scheme == "file" ? RootComparison : StringComparison.Ordinal);
+    /// <summary>How two paths of this scheme compare: as written, unless the scheme's places are named otherwise (a file's,
+    /// as the OS's disk names it).</summary>
+    internal virtual StringComparison Comparison => StringComparison.Ordinal;
+
+    /// <summary>This path's glob when its text holds a wildcard (<c>*</c>, <c>?</c>), else null; made on the first
+    /// ask.</summary>
+    internal virtual Glob? Glob => _glob ??= Absolute.IndexOfAny(['*', '?']) < 0 ? null : new Glob(Absolute, Comparison);
     private Glob? _glob;
 
     /// <summary>Whether this path covers <paramref name="other"/>: its glob matches it when it holds a wildcard, else it is
@@ -249,17 +252,15 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     }
 
 
-    // Path equality follows RootComparison — the same case-sensitivity rule
-    // Relative/IsUnder/ValidatePath use, so they can't drift apart. Hard-coding
-    // OrdinalIgnoreCase here would make /srv/x and /SRV/x — distinct files on
-    // Linux — compare equal and hash-collide.
+    // Two paths are one when they name one place, by their scheme's comparison: /srv/x and /SRV/x are two files on
+    // Linux and one on Windows, and two URLs that differ in case are two everywhere.
     public override bool Equals(object? obj) => obj switch
     {
-        @this other => string.Equals(Absolute, other.Absolute, RootComparison),
-        string str => string.Equals(Absolute, str, RootComparison),
+        @this other => string.Equals(Absolute, other.Absolute, Comparison),
+        string str => string.Equals(Absolute, str, Comparison),
         _ => false
     };
 
     public override int GetHashCode() =>
-        StringComparer.FromComparison(RootComparison).GetHashCode(Absolute);
+        StringComparer.FromComparison(Comparison).GetHashCode(Absolute);
 }

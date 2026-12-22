@@ -5,8 +5,8 @@ namespace app.type.item.path;
 /// (<c>https://api.example.com/*</c>) alike. <c>*</c> is any run within one part; <c>**</c> any run across parts; <c>?</c>
 /// one character of a part. A part ends at each of the OS's separators (<c>/</c> on Linux; <c>\</c> and <c>/</c> on
 /// Windows). The literal runs between wildcards compare with the glob's comparison, so a glob never folds case wider than
-/// its holder does. <c>rest</c> follows the glob as written, holding no wildcard whatever its characters (a URL's query).
-/// Held by a permission's glob grant and by a goal pattern.
+/// its holder does. <c>rest</c> is a URL's query, which follows the glob as written, holding no wildcard whatever its
+/// characters: it covers only a candidate whose own query is that one. Held by a permission's glob grant and by a goal pattern.
 /// </summary>
 internal sealed class Glob(string text, System.StringComparison comparison, string rest = "")
 {
@@ -53,8 +53,10 @@ internal sealed class Glob(string text, System.StringComparison comparison, stri
             }
             reach = next;
         }
-        // the glob ends where the rest begins
-        return candidate.EndsWith(rest, comparison) && reach[candidate.Length - rest.Length];
+        if (rest.Length == 0) return reach[candidate.Length];
+        // the glob ends where the candidate's query begins, at its first ?
+        return candidate.IndexOf('?') is var query and >= 0 && reach[query]
+            && candidate.AsSpan(query).Equals(rest, comparison);
 
         static bool IsSeparator(char c)
             => c == global::app.Utils.PathHelper.DirectorySeparatorChar || c == global::app.Utils.PathHelper.AltDirectorySeparatorChar;

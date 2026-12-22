@@ -128,7 +128,9 @@ public sealed partial class @this : global::app.type.item.path.@this
             // is off. Same canonical form lands in the persisted grant key,
             // so cache hits also use punycode and a homograph variant doesn't
             // silently match a previously-trusted ASCII host.
-            var host = _uri.IdnHost.ToLowerInvariant();
+            // An IPv6 address comes without its brackets, its number already in one form; the scope after its % names an
+            // interface, whose case counts.
+            var host = _uri.HostNameType == UriHostNameType.IPv6 ? $"[{_uri.IdnHost}]" : _uri.IdnHost.ToLowerInvariant();
 
             // Rule 2: strip default port.
             var sb = new StringBuilder();
@@ -174,7 +176,7 @@ public sealed partial class @this : global::app.type.item.path.@this
         {
             var url = Absolute;
             var query = url.IndexOf('?') is var at and >= 0 ? at : url.Length;
-            return url.IndexOf('*', 0, query) < 0 ? null : new Glob(url[..query], StringComparison.Ordinal, url[query..]);
+            return url.IndexOf('*', 0, query) < 0 ? null : new Glob(url[..query], Comparison, url[query..]);
         }
     }
 

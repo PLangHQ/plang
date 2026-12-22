@@ -66,6 +66,7 @@ public class UrlRequestTests
     [Arguments("https://me:secret@evil.com/x", "https://evil.com/x", "secret")]
     [Arguments("https://\u0430pple.com/x", "https://xn--pple-43d.com/x", "\u0430pple")]
     [Arguments("https://good.com/docs/../a", "https://good.com/a", "docs")]
+    [Arguments("https://[::1]/x", "https://[::1]/x", "//::1")]
     public async Task AUrl_IsAskedForAndKept_AsTheAddressARequestGoesTo(string typed, string address, string hidden)
     {
         await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
@@ -111,6 +112,10 @@ public class UrlRequestTests
     [Arguments("https://a.com/%2A/x%3Fy")]
     [Arguments("https://a.com/x/")]
     [Arguments("https://A.com")]
+    [Arguments("https://[::1]/x")]
+    [Arguments("https://[0:0:0:0:0:0:0:1]/x")]
+    [Arguments("http://[::1]:8080/x")]
+    [Arguments("https://[fe80::1%25eth0]/x")]
     public async Task AUrlsAddress_ReadAgain_IsTheSame(string typed)
     {
         await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
@@ -118,6 +123,22 @@ public class UrlRequestTests
         var address = Path.Resolve(typed, context).Absolute;
 
         await Assert.That(Path.Resolve(address, context).Absolute).IsEqualTo(address);
+    }
+
+    // Two URLs are two places when they differ in case, or in the interface an IPv6 address is reached through. (The case
+    // of the path is told apart on Linux whichever comparison is read: only on Windows do files compare in any case.)
+    [Test]
+    [Arguments("https://a.com/Secret", "https://a.com/secret")]
+    [Arguments("https://[fe80::1%25eth0]/x", "https://[fe80::1%25eth1]/x")]
+    [Arguments("https://[fe80::1%25eth0]/x", "https://[fe80::1%25ETH0]/x")]
+    [Arguments("https://[fe80::1%25eth0]/x", "https://[fe80::1]/x")]
+    public async Task TwoUrls_ThatDifferInCaseOrInterface_AreTwoPlaces(string one, string other)
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        var context = root.actor.list.System.Context;
+
+        await Assert.That(Path.Resolve(one, context).Equals(Path.Resolve(other, context))).IsFalse();
+        await Assert.That(Path.Resolve(one, context).Covers(Path.Resolve(other, context))).IsFalse();
     }
 
     // A step's own check on a place in an app's stores is refused as the gate refuses it, and nobody is asked for it.

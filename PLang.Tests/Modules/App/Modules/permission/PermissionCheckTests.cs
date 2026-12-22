@@ -294,6 +294,7 @@ public class PermissionCheckTests
     [Arguments("https://a.com/*?id=1", "https://a.com/x?id=1", true)]
     [Arguments("https://a.com/*?id=1", "https://a.com/xZid=1", false)]
     [Arguments("https://a.com/*?id=1", "https://a.com/fooid=1", false)]
+    [Arguments("https://a.com/*?user=me", "https://a.com/x?admin=1?user=me", false)]
     [Arguments("https://a.com/*?id=*", "https://a.com/x?id=1", false)]
     [Arguments("https://a.com/%2A", "https://a.com/x", false)]
     [Arguments("https://a.com/x%3F", "https://a.com/xy", false)]

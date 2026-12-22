@@ -63,6 +63,9 @@ public partial class @this : global::app.type.item.path.@this
 
     [Out, Store] public override string Scheme => "file";
 
+    /// <summary>Files compare as the OS's disk names them: in any case on Windows, as written elsewhere.</summary>
+    internal override StringComparison Comparison => RootComparison;
+
     // Where the OS lands for this file: each link on the way followed (the OS-rooted //x form read as /x, its ..
     // resolved), each part as the OS holds its name (an 8.3 short part long), written in plang's form. Links that loop
     // or run past 40 land nowhere the gate can tell: null, never the path as written (an OS that follows more links may
