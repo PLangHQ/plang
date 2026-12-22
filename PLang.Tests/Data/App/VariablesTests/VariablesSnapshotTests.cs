@@ -51,6 +51,24 @@ public class VariablesSnapshotTests : System.IAsyncDisposable
         await Assert.That(ReferenceEquals(restored.Type, (await (await memory.Get("set")).Value())!.Type)).IsTrue();
     }
 
+    // One actor restores the whole app, and each actor's variables answer as that actor: a number of a kind its token
+    // can't say is written with its type, so it is read back as a Data of the actor restoring.
+    [Test]
+    public async Task ARestoredVariable_AnswersAsItsOwnActor_WhoeverRestores()
+    {
+        await using var src = global::PLang.Tests.Parent.App("/src").Testing();
+        await src.actor.list.System.Context.Variable.Set("n", 5L);
+        var snap = await src.Snapshot(src.actor.list.User.Context).Saved();
+        await using var dst = global::PLang.Tests.Parent.App("/dst").Testing();
+        var system = dst.actor.list.System.Context;
+
+        await dst.Restore(snap, dst.actor.list.User.Context);
+
+        var restored = await system.Variable.Get("n");
+        await Assert.That((await restored.Value())!.ToString()).IsEqualTo("5");
+        await Assert.That(ReferenceEquals(restored.Context, system)).IsTrue();
+    }
+
     [Test]
     public async Task Variables_Snapshot_ExcludesBangPrefixedAndDynamicData()
     {

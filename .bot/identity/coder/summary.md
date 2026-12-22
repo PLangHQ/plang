@@ -42,14 +42,19 @@ asked for, or be asked for as something else than what is kept.
 - 201 (e37b6a433): `permission.request` hands the holder's goal the asker's public key alone; it handed the private key.
 - Cover (fca6ce942): a quoted text with a `"` and a variable was refused whatever the model answered (`source.Holds`).
 
-On `identity-check`, from the auditor's v1, to merge into `identity` after its reviews:
+From the auditor's v1 (side branch `identity-check`):
 - 202 (d1349d372): `check permission` in a step is ok where the gate is, in the app's own folder and the os folder (read,
   run). A path that stands as written is asked about where the gate finds it (`Spot` for a delete, else `Location`); any
   other as it is, never landed, since the gate hands a move's link entry. Pins: `CheckOwnFolderTests`.
 - The auditor's 2 (9c3c2f1f2): the refusal no longer points at `give permission`, and an app in a folder that isn't
   legible is told why; a program reads it at `%!error.list[0].message%`.
 - 203 (5aacf9cd0): `resume` refuses a snapshot whose signature is past its end, key `Expired`.
-- Nits (c82209568): `Identity.Create` for the public-key identity, one private `Permission(path)` in the provider.
+- Nits (c82209568, 4676b666b): `Identity.Create` for the public-key identity, one private `Permission(path)` in the
+  provider, a refusal's message written once.
+- Resume (fcdaa8efb): a restored variable shares its value (`variable/list/this.Snapshot.cs`); `Clone` copied its type and
+  all it reaches. The first resume in a process: 59-82 ms, from 3.0 s (the codeanalyzer's v102). `Copy(_context)` stays:
+  a row written with its type is read back as the restoring actor's.
+- No production code calls `Data.Clone()` now; it is a base virtual, so it stays until Ingi says (the backlog).
 
 ## Code example
 ```csharp
