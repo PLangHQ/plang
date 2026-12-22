@@ -11,10 +11,13 @@ handler; "a step that hits it" is the step I would write, not one I ran.
 - What `Value()` answers for a slot that was given but can't be read: the typed `Data<T>.Value()` answers **C# null**
   (`data/this.cs:591`, `if (!Success) return null`); the plain `Data.Value()` answers the **null item** (`:373`, `Empty`).
   Both are what an absent slot answers. The failure stays on `X.Success` / `X.Error` and nobody looks.
-- What reaches the handler as a failure: a *set* variable of the wrong type is refused before the run (`EmitCheck`, `PropertyType`),
-  and a plain-`Data` slot that failed to copy is returned at Resolve (:155,183). What gets through is the **unset `%var%`**
-  (typo, a variable another step never set) and any **unreadable value** (a template that names an unset variable, a
-  file that can't be read, a bad scheme). Those read as null.
+- What reaches the handler as a failure: only a plain-`Data` slot that failed to copy, returned at Resolve (:155,183), and a typed
+  slot whose *build-time* check refused it. **Correction:** an earlier version of this text said a *set* variable of the wrong type is refused before the run by
+  `EmitCheck`. It is not: `IClass.Check` has one caller, `goal/step/action/this.Scope.cs:18`, the build; the run goes `Resolve` → `Stale` (`Parse`, the
+  `Stale` verdict only) → `Start` (`goal/step/action/this.cs:349-361`). So at run **a set variable of the wrong type** (`timeout after %t%`, `%t%` = "abc"; a
+  number, duration, path, list or choice slot given text it can't make) reads as null, like the **unset `%var%`** and any **unreadable value** (a
+  template that names an unset variable, a file that can't be read, a bad scheme). The rows are worse for it: every row on a number, duration, bool, choice,
+  path, list, dict or action slot (about 60 of the 73) has this third trigger; only the text slots (Model, Message, Key, Name, Template, FixSuggestion, Format) don't.
 - Other spellings found: `X?.Value()`, `X is { IsInitialized: true } ? await X.Value() : null`, `!await X.ToBooleanAsync() ? null : …`
   (a failed read is falsy, `data/this.cs:677`), `X.Peek()` of a slot not yet read, and `(await X.Value())!` (a failed read is
   then a NullReferenceException — loud, but the wrong message).

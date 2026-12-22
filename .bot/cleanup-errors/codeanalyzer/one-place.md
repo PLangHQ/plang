@@ -59,3 +59,59 @@ It falls on **(1) the quiet readers** and **(2) the birth marker**; (3) and (4) 
 **What I could not settle by reading:** whether the build-time `Validate()`/`Build()` reads of an *option subtype* are all through `Use`/`HasVariable`/`Peek` (I found direct `Value()` in three files) — a build must not fail on an unset `%n%`; that one wants a test before any of it.
 
 If Ingi says an unset `%var%` in an option does *not* stop the step, none of this is built: the rule would then be "a failed read, not an unset one", and `option<T>` throws only for `Success` false with an error other than `VariableNotFound`.
+
+---
+
+# A or B (after Ingi's ruling: a never-set variable named by an option stops the step; set-but-null is allowed; `if` / `assert` keep null)
+
+**Correction first.** Agreed: `EmitCheck` is build time only (`IClass.Check`'s one caller is `goal/step/action/this.Scope.cs:18`); the run is `Resolve` → `Stale` (`Parse`, its `Stale` verdict only) → `Start` (`goal/step/action/this.cs:349-361`).
+`options.md` is fixed: a set variable of the wrong type reads as null at run too. Every row on a number, duration, bool, choice, path, list, dict or action slot gets that third trigger (about 60 of 73); text slots don't.
+It also weakens what I wrote above (§1, "EmitCheck … collects `__declined`"): that is build-time collection, not a run-time reader of slots.
+
+## B — names looked up between `Resolve` and `Start`
+
+Mechanics found in the code: a row's variables are written on the row (`"variable":[{"text":"%goal%","code":[{"variable":"goal"}]}]`, `buildgoal.pr`); for a **list or dict value the names are on the inner rows, not on the outer one**
+(the `Parameter` row there carries none), so B walks the value's rows. The names are fixed at build, so the list of root names per action is computed **once** (`_names ??=`, as `_stale` is) and a run only looks them up.
+The lookup is `context.Variable.Contains(name)` (`variable/list/this.cs:313`: current frame, this memory, its outer memory, system names): sync, opens nothing, reads no file, takes the root only (`%file.x%` looks up `file`). No new member.
+
+**What it breaks, and the exemption each needs:**
+
+| case | breaks? | what B does |
+|---|---|---|
+| `call Foo cc=%cc%`, `%cc%` unset (`ReturnTests.AParameterNamingAnUnsetVariable_DoesNotFailTheCall`, `…IsUnsetInTheCallee_…`) | **yes, if B walks it** | exempt a `[Records]` slot: three have it — `goal.call` Parameter, `window.call` Parameter, `ui.render` Parameter. The first two are "handed to a callee, a reference to nothing leaves it unset" by decision; **`ui.render` is not a callee** (row 48: a blank page) — it is yours to rule whether it keeps the exemption |
+| name slots (`write to %x%`, `foreach … item=%i%`, `Data<variable>`) | yes | skip a slot whose type is `variable`: it names a variable to write or read, never its value |
+| plain `Data` / open `item` slots (variable.set Value, return, write, assert, `if` operands) | yes | skip plain `Data` and `item`: these are values handed on and questions; the generator already splits them (`IsLiteralSlot`, `Emission/Property/Data/this.cs:195`) |
+| a body or recovery whose variables are set later (`on error call X e=%!error%`) | no | an action / action-list slot's own `Variable` is empty (only `source`, `text`, `variable` override it): nothing to look up. Only walk `list` / `dict` **values**, never a program type |
+| `%!error%`, `%!app.x%`, `%!data%` | yes | skip a root that starts with `!`: computed, read by `Variable.Start`, not stored |
+| `%file.x%` where the lookup reads the file | no | the lookup takes `file` only; `Contains` opens nothing |
+| **a clause action: `on.error`, `on.cache`, `on.timeout`** | **yes** | their slots are read when the event *fires* (`Catch`, `Begin`/`End`), not at the step that binds them; `retry %n% times` with `%n%` set between the binding and the failure works today and B at the binding would refuse it. B must run **at the fire** for these three (one call each to the action's name check), and not at their `Start`. The same holds for any later clause |
+| a variable set by an earlier action of the same step | no | B runs per action at its own dispatch, after the earlier ones |
+| a retry | no | each attempt dispatches again; same answer |
+| `%a.b%`, `a` set, `b` missing | not covered | a hop failure is a failed read, not an unset name; B takes the root |
+| a variable set to null | allowed | `Contains` is true for a row holding null |
+
+**Cost on a warm run:** in the 346 actions of the builder's goals and the module tests, 365 rows carry a variable list (nested rows included): about **one name per action**, most actions none.
+Per dispatch that is one `Contains` per name: a current-frame dictionary lookup, this memory's dictionary, then the outer memory's (a task's caller's), and the system-name set last. No allocation, no `await`.
+The names list is built once per action and kept. I have **not benched it**; it is for the A B A B on the request bench once built, and I'd expect it inside the sub request's ±0.15 ms band.
+
+## Is A needed once B is there?
+
+**No.** B covers what A did for the rows that matter most, and more: unset → stops, in every row on a typed slot, including the `ToBooleanAsync` and `Peek` rows (15) that A needed 20 handler edits for, and the template-names-an-unset-variable rows.
+It needs no new type, no quiet read, no handler edit. What B leaves is exactly:
+
+1. a variable that is **set but wrong for its slot** (`timeout %t%`, `%t%` = "abc"; about 60 rows could meet it),
+2. a value that is **there but can't be read** (a file that fails to open, a bad scheme, a `%a.b%` hop),
+
+and the plain-`Data` rows (assert, operators) that you gave to the coder.
+
+**The small thing for (1):** run the generated `Check()` at the dispatch too, for the typed slots whose row is a whole `%variable%` the store holds, between `Resolve` and `Stale` (the same method, called at the other moment: one line in `DispatchAsync`, no new member).
+It refuses with `PropertyType`, which is the error the build already gives. Its cost is the one real question: it opens the value (a typed conversion) once more than the handler will, so for a variable holding a file reference it would read the file twice if `Value()` doesn't keep it.
+Gate it to what is cheap: **only when the held item is a plain parsed value** (text, number, a literal), never a reference (`file`, `url`) or a template. I'd measure the conversion first; if it is more than noise, gate by the slot's type (number, duration, bool, choice — the types where "abc" fails).
+(2) stays a worse message in a small set of rows; if it ever matters, `option<T>` is still the way, and B makes it a later, separate decision rather than a prerequisite.
+
+**Order:** B (with the three clause exemptions and the `[Records]` ruling), then `Check()` at run behind a measure; A only if (2) turns out to matter.
+
+## What I could not settle by reading
+
+- That a list/dict value's inner rows always carry their own `variable` list (the one `.pr` I read does; a dict nested in a list I did not see). One C# test: a `list` of `dict` naming an unset variable, expecting the refusal.
+- Whether `Contains` sees a variable a *caller's* frame supplies to a task or an isolated tool-call frame (`frame.TryGet` is the current frame; `Find` is what `Get` uses and `Contains` is `Find` plus the system names). A test with `call … in parallel` and an llm tool call naming a parameter.
