@@ -73,8 +73,7 @@ public sealed class Default : IPermission
                 // end counts for nothing
                 if (path.Signature is not { } signature || (await signature.Expired(context)).Value
                     || await path.Value() is not global::app.type.item.path.@this given) return false;
-                if (await new global::app.data.@this("permission", path.Properties["permission"], parent: path).Value<Permission>()
-                    is not { } permission || permission.Run != held) return false;
+                if (await Permission(path).Value<Permission>() is not { } permission || permission.Run != held) return false;
                 return given.Covers(place) && await permission.Allows(identity, asked.Value, context)
                     && await giver.Compare(signature.Identity, context) == global::app.data.Comparison.Equal;
             }
@@ -91,9 +90,9 @@ public sealed class Default : IPermission
             if (given.Signature is null)
                 return context.Error(new global::app.error.@this(
                     $"the permission on '{path}' carries no signature of its own to keep", "PermissionUnsigned", 400));
-            var held = new global::app.data.@this("permission", given.Properties["permission"], parent: given);
-            if (await held.Value<Permission>() is not { } permission)
-                return context.Error(held.Error ?? new global::app.error.@this(
+            var data = Permission(given);
+            if (await data.Value<Permission>() is not { } permission)
+                return context.Error(data.Error ?? new global::app.error.@this(
                     $"'{path}' carries no permission to keep", "PermissionInvalid", 400));
             // an app's stores are given by no permission, so none is kept for them, held or stored
             if (path.IsStore(context.Filesystem))
@@ -125,8 +124,8 @@ public sealed class Default : IPermission
             var holder = context.App.App(place);
             var system = holder.actor.list.System;
             // the public key alone, as another app reads it off a signature: the private key stays in the asking app
-            var identity = new global::app.module.identity.Identity(holder.type.list[typeof(global::app.module.identity.Identity)])
-                { PublicKey = ((global::app.module.identity.Identity)(await mine.Value())!).PublicKey };
+            var identity = global::app.module.identity.Identity.Create(((global::app.module.identity.Identity)(await mine.Value())!).PublicKey,
+                holder.type.list[typeof(global::app.module.identity.Identity)])!;
             var goal = await holder.goal.list.Find(Handler);
             if (!goal.Success) return goal;
             using var asking = system.Context.Child(system, context.CancellationToken);
@@ -143,6 +142,10 @@ public sealed class Default : IPermission
             if (!given.Success) return given;
             return await Keep(given.As<global::app.type.item.path.@this>(), context);
         });
+
+    // the permission a path's Data carries (%x!permission%), whole: opened as a permission by who reads it
+    private global::app.data.@this Permission(global::app.data.@this path)
+        => new("permission", path.Properties["permission"], parent: path);
 
     // the key a permission is kept and found under: the verb and the place as the path writes itself in the asking app
     // (/own/x, //etc/hostname), one form for every way the place was typed. No IO reads it: it is a name in the store.
