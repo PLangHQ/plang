@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Threading.Tasks;
 using app.error;
 
@@ -12,6 +11,7 @@ public class Default : IAssert
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> Equals(Equals action)
     {
+        if (await Unread(action.Context, action.Expected, action.Actual) is { } unread) return unread;
         if (await IsEqual(action.Expected, action.Actual))
             return action.Context.Ok<global::app.type.item.@bool.@this>(true);
 
@@ -23,6 +23,7 @@ public class Default : IAssert
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> NotEquals(NotEquals action)
     {
+        if (await Unread(action.Context, action.Expected, action.Actual) is { } unread) return unread;
         if (!await IsEqual(action.Expected, action.Actual))
             return action.Context.Ok<global::app.type.item.@bool.@this>(true);
 
@@ -43,6 +44,7 @@ public class Default : IAssert
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> IsTrue(IsTrue action)
     {
+        if (await Unread(action.Context, action.Value) is { } unread) return unread;
         if (await ResolveTruthy(action.Value))
             return action.Context.Ok<global::app.type.item.@bool.@this>(true);
 
@@ -52,6 +54,7 @@ public class Default : IAssert
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> IsFalse(IsFalse action)
     {
+        if (await Unread(action.Context, action.Value) is { } unread) return unread;
         if (!await ResolveTruthy(action.Value))
             return action.Context.Ok<global::app.type.item.@bool.@this>(true);
 
@@ -61,10 +64,10 @@ public class Default : IAssert
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> IsNull(IsNull action)
     {
-        // RESOLVE the value (open its door), don't Peek the raw form — a %ref%/template Peeks to its
-        // unrendered source (the name / the literal) and would never read as null. Same door
-        // IsTrue/IsFalse/Contains use. An UNSET %var% is absent → null for a null-check (not an error).
-        var value = await ResolveOrNull(action.Value);
+        if (await Unread(action.Context, action.Value) is { } unread) return unread;
+        // what it holds (Data.Held), never the raw form: "is %shared% null" is asked before knowing whether the
+        // variable was ever set, so one that isn't is null
+        var value = action.Value == null ? null : await action.Value.Held();
         if (global::app.type.item.@null.@this.IsNullValue(value))
             return action.Context.Ok<global::app.type.item.@bool.@this>(true);
 
@@ -74,7 +77,8 @@ public class Default : IAssert
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> IsNotNull(IsNotNull action)
     {
-        var value = await ResolveOrNull(action.Value);
+        if (await Unread(action.Context, action.Value) is { } unread) return unread;
+        var value = action.Value == null ? null : await action.Value.Held();
         if (!global::app.type.item.@null.@this.IsNullValue(value))
             return action.Context.Ok<global::app.type.item.@bool.@this>(true);
 
@@ -82,18 +86,22 @@ public class Default : IAssert
             action.Message?.Peek()?.ToString() ?? "Expected non-null value", action.Context));
     }
 
-    // Resolve a value for a null-check: open its door, but treat an unset %var% as absent (null)
-    // rather than a hard read error — "is %shared% null" is exactly the question you ask BEFORE
-    // knowing whether the variable was ever set.
-    private static async Task<global::app.type.item.@this?> ResolveOrNull(data.@this? value)
+    // The answer when an operand can't be read: the first such read's own error, never a verdict on nothing. Null when
+    // each reads; a variable that isn't set reads as null.
+    private async Task<data.@this<global::app.type.item.@bool.@this>?> Unread(actor.context.@this context, params data.@this?[] operands)
     {
-        if (value == null) return null;
-        try { return await value.Value(); }
-        catch (global::app.error.VariableNotFoundException) { return null; }
+        foreach (var operand in operands)
+        {
+            if (operand == null) continue;
+            await operand.Held();
+            if (!operand.Success) return context.Error<global::app.type.item.@bool.@this>(operand.Error!);
+        }
+        return null;
     }
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> Contains(Contains action)
     {
+        if (await Unread(action.Context, action.Value, action.Container) is { } unread) return unread;
         // The door, not Materialize — a reference (file/url) yields its raw
         // content for containment, the scalar contract.
         var vItem = action.Value == null ? null : await action.Value.Value();
@@ -117,6 +125,7 @@ public class Default : IAssert
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> NotContains(NotContains action)
     {
+        if (await Unread(action.Context, action.Value, action.Container) is { } unread) return unread;
         var vItem = action.Value == null ? null : await action.Value.Value();
         var cItem = action.Container == null ? null : await action.Container.Value();
 
@@ -136,6 +145,7 @@ public class Default : IAssert
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> GreaterThan(GreaterThan action)
     {
+        if (await Unread(action.Context, action.A, action.B) is { } unread) return unread;
         if (await Ordered(action.A, action.B) == global::app.data.Comparison.Greater)
             return action.Context.Ok<global::app.type.item.@bool.@this>(true);
 
@@ -147,6 +157,7 @@ public class Default : IAssert
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> LessThan(LessThan action)
     {
+        if (await Unread(action.Context, action.A, action.B) is { } unread) return unread;
         if (await Ordered(action.A, action.B) == global::app.data.Comparison.Less)
             return action.Context.Ok<global::app.type.item.@bool.@this>(true);
 

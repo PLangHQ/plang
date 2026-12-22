@@ -35,8 +35,8 @@ public sealed class Operator
             ["<"] = (l, r, c) => Ordered(l, r, c, "<", x => x == global::app.data.Comparison.Less),
             [">="] = (l, r, c) => Ordered(l, r, c, ">=", x => x is global::app.data.Comparison.Greater or global::app.data.Comparison.Equal),
             ["<="] = (l, r, c) => Ordered(l, r, c, "<=", x => x is global::app.data.Comparison.Less or global::app.data.Comparison.Equal),
-            ["contains"] = ContainsOp,
-            ["notcontains"] = Negated(ContainsOp),
+            ["contains"] = Contains,
+            ["notcontains"] = Negated(Contains),
             ["startswith"] = StartsWith,
             ["notstartswith"] = Negated(StartsWith),
             ["endswith"] = EndsWith,
@@ -127,17 +127,13 @@ public sealed class Operator
         Func<data.@this?, data.@this?, actor.context.@this, Task<Answer>> positive)
         => async (l, r, c) => Not(await positive(l, r, c), c);
 
-    private static async Task<Answer> ContainsOp(data.@this? l, data.@this? r, actor.context.@this c)
-        => Answer(c, await Contains(l, r));
+    private static Task<Answer> StartsWith(data.@this? l, data.@this? r, actor.context.@this c)
+        => Worded(l, r, c, (s, v) => s.StartsWith(v, StringComparison.OrdinalIgnoreCase));
 
-    private static async Task<Answer> StartsWith(data.@this? l, data.@this? r, actor.context.@this c)
-        => Answer(c, StringOp(await Val(l), await Val(r), (s, v) => s.StartsWith(v, StringComparison.OrdinalIgnoreCase)));
+    private static Task<Answer> EndsWith(data.@this? l, data.@this? r, actor.context.@this c)
+        => Worded(l, r, c, (s, v) => s.EndsWith(v, StringComparison.OrdinalIgnoreCase));
 
-    private static async Task<Answer> EndsWith(data.@this? l, data.@this? r, actor.context.@this c)
-        => Answer(c, StringOp(await Val(l), await Val(r), (s, v) => s.EndsWith(v, StringComparison.OrdinalIgnoreCase)));
-
-    private static async Task<Answer> In(data.@this? l, data.@this? r, actor.context.@this c)
-        => Answer(c, await Contains(r, l));
+    private static Task<Answer> In(data.@this? l, data.@this? r, actor.context.@this c) => Contains(r, l, c);
 
     // Each side's own truth; the left decides when it can (false for and, true for or). A failed side is the answer.
     private static async Task<Answer> Logical(data.@this? l, data.@this? r, actor.context.@this context, bool and)
@@ -146,11 +142,6 @@ public sealed class Operator
         if (!left.Success || left.ToBoolean() != and) return left;
         return await Truth(r, context);
     }
-
-    /// <summary>The value through the door — the type makes itself ready
-    /// (load/parse/render); the answer is the typed instance.</summary>
-    private static async ValueTask<global::app.type.item.@this?> Val(data.@this? data)
-        => data == null ? null : await data.Value();
 
     /// <summary>
     /// IS-A: does the left value's type satisfy the named type (right operand)? The right is the type's name read
@@ -233,21 +224,29 @@ public sealed class Operator
 
     // Membership — the ITEM owns the answer (text substring, list element
     // equality through THE comparison entry, dict key, directory listing).
-    private static async Task<bool> Contains(data.@this? left, data.@this? right)
+    // Each side as it holds (Data.Held): a reference to nothing is null, which contains nothing; a side whose read
+    // failed is the answer.
+    private static async Task<Answer> Contains(data.@this? left, data.@this? right, actor.context.@this context)
     {
-        if (left == null || right == null) return false;
-        var lv = await Val(left);
-        if (lv == null) return false;
-        return await lv.Contains(right);
+        if (left == null || right == null) return Answer(context, false);
+        var container = await left.Held();
+        if (!left.Success) return Failed(left, context);
+        await right.Held();
+        if (!right.Success) return Failed(right, context);
+        return Answer(context, await container.Contains(right));
     }
 
-    private static bool StringOp(object? left, object? right, Func<string, string, bool> op)
+    // How one text stands to another: startswith/endswith are text questions, so a non-text answers through its
+    // canonical text form. Each side as it holds (Data.Held): a reference to nothing is null, which is no text; a side
+    // whose read failed is the answer.
+    private static async Task<Answer> Worded(data.@this? left, data.@this? right, actor.context.@this context,
+        Func<string, string, bool> stands)
     {
-        // The text face of each operand — startswith/endswith are text
-        // questions; a non-text answers through its canonical text form.
-        var ls = left?.ToString();
-        var rs = right?.ToString();
-        if (ls == null || rs == null) return false;
-        return op(ls, rs);
+        if (left == null || right == null) return Answer(context, false);
+        var text = await left.Held();
+        if (!left.Success) return Failed(left, context);
+        var part = await right.Held();
+        if (!right.Success) return Failed(right, context);
+        return Answer(context, !text.IsNull && !part.IsNull && stands(text.ToString()!, part.ToString()!));
     }
 }

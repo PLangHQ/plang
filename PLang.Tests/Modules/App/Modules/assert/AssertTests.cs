@@ -24,6 +24,51 @@ public class AssertTests
 
     private static Data D(global::app.actor.context.@this ctx, object? value) => value == null ? new Data("", context: ctx) : ctx.Ok(value);
 
+    // --- An operand that can't be read ---
+
+    // no assertion holds of a file that can't be read, whatever it asks: the read's error is the answer
+    [Test]
+    [Arguments("assert.equals(Expected=\"x\", Actual=%gone%)")]
+    [Arguments("assert.equals(Expected=%gone%, Actual=%gone%)")]
+    [Arguments("assert.notEquals(Expected=\"x\", Actual=%gone%)")]
+    [Arguments("assert.isTrue(Value=%gone%)")]
+    [Arguments("assert.isFalse(Value=%gone%)")]
+    [Arguments("assert.isNull(Value=%gone%)")]
+    [Arguments("assert.isNotNull(Value=%gone%)")]
+    [Arguments("assert.contains(Container=%gone%, Value=\"x\")")]
+    [Arguments("assert.notContains(Container=%gone%, Value=\"x\")")]
+    [Arguments("assert.greaterThan(A=%gone%, B=1)")]
+    [Arguments("assert.lessThan(A=%gone%, B=1)")]
+    public async Task AnOperandThatCantBeRead_IsTheAnswer(string formal)
+    {
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-assert-" + System.Guid.NewGuid().ToString("N")[..8])).Testing();
+        var context = app.actor.list.User.Context;
+        var path = global::app.type.item.path.@this.Resolve("/gone.txt", context);
+        await (await path.WriteText("x", context)).IsSuccess();
+        await context.Variable.Set("gone", await path.Read(context));
+        await (await path.Delete(context)).IsSuccess();
+
+        var result = await (await context.Action(formal)).Start(context);
+
+        await result.IsFailure();
+        await Assert.That(result.Error).IsNotTypeOf<AssertionError>();
+        await Assert.That(result.Error!.Message).Contains("gone.txt");
+    }
+
+    // a variable that isn't set is null, and asking so is no error
+    [Test]
+    [Arguments("assert.isNull(Value=%unset%)")]
+    [Arguments("assert.isFalse(Value=%unset%)")]
+    [Arguments("assert.notEquals(Expected=\"x\", Actual=%unset%)")]
+    [Arguments("assert.notContains(Container=%unset%, Value=\"x\")")]
+    public async Task AVariableThatIsntSet_IsNull(string formal)
+    {
+        var (context, _) = CreateContext();
+
+        await (await (await context.Action(formal)).Start(context)).IsSuccess();
+    }
+
     // --- A failure shows each operand's value ---
 
     // `assert %n% equals 8` with %n% = 7: the failure says 7, never the %n% the step wrote

@@ -159,6 +159,66 @@ public class OperatorTests : System.IAsyncDisposable
         await Assert.That(matches).IsTrue();
     }
 
+    // --- A side that can't be read ---
+
+    // %gone%: a file read by name, gone before its content was
+    private async Task<Data> Gone()
+    {
+        var context = _app.actor.list.User.Context;
+        var path = global::app.type.item.path.@this.Resolve("/gone.txt", context);
+        await (await path.WriteText("x", context)).IsSuccess();
+        await context.Variable.Set("gone", await path.Read(context));
+        await (await path.Delete(context)).IsSuccess();
+        return (await context.Action("variable.set(Name=%y%, Value=%gone%)"))["Value"]!.Data(context);
+    }
+
+    // a text question of a file that can't be read has no answer: the read's error is it, on either side, asked or denied
+    [Test]
+    [Arguments("contains")]
+    [Arguments("notcontains")]
+    [Arguments("in")]
+    [Arguments("notin")]
+    [Arguments("startswith")]
+    [Arguments("notstartswith")]
+    [Arguments("endswith")]
+    [Arguments("notendswith")]
+    public async Task ASideThatCantBeRead_IsTheAnswer(string op)
+    {
+        var context = _app.actor.list.User.Context;
+        foreach (var answer in new[]
+                 {
+                     await new Operator(op).Evaluate(await Gone(), D("x"), context),
+                     await new Operator(op).Evaluate(D("x"), await Gone(), context),
+                 })
+        {
+            await answer.IsFailure();
+            await Assert.That(answer.Error!.Message).Contains("gone.txt");
+        }
+    }
+
+    // a variable that isn't set holds nothing: it contains, starts with and ends with nothing, with no error
+    [Test]
+    [Arguments("contains", false)]
+    [Arguments("notcontains", true)]
+    [Arguments("in", false)]
+    [Arguments("notin", true)]
+    [Arguments("startswith", false)]
+    [Arguments("notstartswith", true)]
+    [Arguments("endswith", false)]
+    [Arguments("notendswith", true)]
+    public async Task AVariableThatIsntSet_HoldsNothing(string op, bool expected)
+    {
+        var context = _app.actor.list.User.Context;
+        async Task<Data> Unset() => (await context.Action("variable.set(Name=%y%, Value=%unset%)"))["Value"]!.Data(context);
+
+        // the letters of "null" too: nothing is no word
+        foreach (var letters in new[] { "a", "null" })
+        {
+            await Assert.That(await Is(new Operator(op), await Unset(), D(letters))).IsEqualTo(expected);
+            await Assert.That(await Is(new Operator(op), D(letters), await Unset())).IsEqualTo(expected);
+        }
+    }
+
     [Test]
     public async Task Equal_EnumVsMismatchedString_DoesNotMatch()
     {
