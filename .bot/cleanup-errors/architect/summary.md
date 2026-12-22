@@ -1,0 +1,17 @@
+# cleanup-errors — the architect's log
+
+## 2026-12-22 — the plan
+
+Ingi chose cleanup before the next big branch, in two or three small branches. This one takes the places where plang gives a wrong answer and says nothing. The plan is `plan/start.md`; the coder starts on it now. The builder measures `action-event-path` with Luna meanwhile, on its own branch.
+
+| # | Decision | Whose |
+|---|---|---|
+| 1 | Cleanup first; the errors before `ToString()`, dead code and leftovers; code a big branch rewrites anyway is left to it | Ingi, 2026-12-22 |
+| 2 | `encrypt` and `decrypt` refuse until plang can encrypt; the actions stay in the vocabulary | the architect; Ingi told, real encryption is his |
+| 3 | The default cache key takes the action's place (its goal's address, step and action) and a digest of its parameters as they resolve; one that can't be written fails and asks for a named key | parameters: Ingi (event-action 11); the rest the architect |
+| 4 | An `on error` filter that can't be read doesn't match | Ingi (identity 188) |
+| 5 | A stored type name the app doesn't hold declines; only a read of that setting fails | the architect |
+| 6 | `llm.query` with `OnStream` refuses before it asks; streaming belongs to the provider branch | the architect |
+| 7 | Tests go straight into the concept tree, with no `test/plan/` folder: they pin behaviour that should already hold | the architect |
+
+Open: the table of options that can't be read (codeanalyzer), what a `.csv` save writes today (coder), a packed value's window (a design).
