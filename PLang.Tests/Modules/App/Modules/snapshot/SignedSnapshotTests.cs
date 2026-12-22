@@ -4,8 +4,9 @@ namespace PLang.Tests.App.Modules.snapshot;
 
 /// <summary>
 /// A snapshot is signed by the app that saved it, in its own view, and a run goes on only from one this app signed as
-/// it is: carried in a .plang file or a db row alike, read at rest (no window, no replay), and refused when it is
-/// unsigned, changed, or signed by an identity that is not one of the app's own.
+/// it is, carried in a .plang file or a db row alike. One read from a file arrives: it has a window, and goes on once. A
+/// row of the app's own store has neither. It is refused when it is unsigned, changed, past its signature's end, or signed
+/// by an identity that is not one of the app's own.
 /// </summary>
 public class SignedSnapshotTests
 {
@@ -164,7 +165,6 @@ public class SignedSnapshotTests
         await Assert.That(await context.Variable.GetValue("y.lang")).IsEqualTo("is");
     }
 
-    // A file kept at rest is read as often as wanted: its nonce is no replay, and no window ends it.
     // A snapshot read from a file arrives, as any signed value from outside does: it goes on once, the same file again is
     // replay, and signed again by a step it goes on as a new arrival.
     [Test]
