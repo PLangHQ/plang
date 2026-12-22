@@ -1,6 +1,6 @@
 # identity
 
-Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–193 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp." This file says only what holds; the replaced decisions are the table at the top of the log.
+Traces to: the identity talk with Ingi, 2026-11-21 to 12-17, and decisions 1–194 in `.bot/identity/architect/summary.md`. Ingi: "já, í texta lýtur hún fyrir að vera tilbúin. Svo þú mátt skrifa þetta upp." This file says only what holds; the replaced decisions are the table at the top of the log.
 
 ## Why
 
@@ -27,7 +27,7 @@ An actor's identity is asked, `actor.Identity(context)`, and its role answers it
 `%Identity%` is the asker's actor's identity, `%MyIdentity%` the System's (39, 89); the sync system variables (`%Now%`, `%GUID%`, …) are each their own class (48). An Identity compares itself by its public key, exactly, with another identity or a text read as a key (5, 35–37); it ranks above text (120 against text's 100, `text/this.cs:466`), so with text on either side of `is` the Identity's compare drives, never text's case-blind one (36). The app's identities are a list of their own type, held by the identity setting, the one the app signs as first, its archived ones its own `Archived` (47, 68). A settings row is the app's when one of them signed it, in use or archived; a snapshot resumes only when one in use signed it (67). Who signed a value is `%x!signature.identity%`, the signer's Identity, verified first; there is no other door (34, 66).
 
 **Permission.** A permission follows the app, never the actor (19).
-- In its own folder an app needs no permission, whatever the actor (9). It reads and runs what ships with plang, the os folder (32).
+- In its own folder an app needs no permission, whatever the actor (9). That includes running a program or loading a DLL it ships, which then runs as the OS user, past plang's file rules (194). It reads and runs what ships with plang, the os folder (32).
 - `.data` is plang's stores'. The app reaches it through them, whatever the actor; a step's file verbs are refused there, any app's stores, with `StoreDenied`, never given and never asked (71, 175). The stores open their files there through a kind of path only they hold. A direct GET of `/.data/…` is also the webserver's dot-folder rule (20).
 - Anywhere else, the gate (the path's `Authorize`) asks the permission module (`permission.check`, through the composed door) and returns its answer whole: ok, or `PermissionDenied` carrying the path and the verb (10, 55, 114). The runtime asks nobody.
 - A path owns its permission (126): `permission` is `{identity, verbs}`, a property on the path's Data (`%x!permission%`), signed with it by the giver; the path's value stays its text. Its signature says who gave it and until when (11).
