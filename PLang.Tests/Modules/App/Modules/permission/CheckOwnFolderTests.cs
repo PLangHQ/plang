@@ -109,7 +109,9 @@ public class CheckOwnFolderTests
 
         await (await Checked("/" + file, Verb.read)).IsSuccess();
         await (await Checked("/" + file, Verb.execute)).IsSuccess();
-        await Refused(await Checked("/" + file, Verb.write), Verb.write, file);
+        var written = await Checked("/" + file, Verb.write);
+        await Refused(written, Verb.write, file);
+        await Assert.That(written.Error!.Message).IsEqualTo($"Permission denied: write {file}");
     }
 
     [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
@@ -133,7 +135,12 @@ public class CheckOwnFolderTests
 
     [Test]
     public async Task TheStores_AreDenied()
-        => await Assert.That((await Checked("/.data/data.sqlite", Verb.read)).Error).IsTypeOf<global::app.error.StoreDenied>();
+    {
+        var error = (await Checked("/.data/data.sqlite", Verb.read)).Error;
+
+        await Assert.That(error).IsTypeOf<global::app.error.StoreDenied>();
+        await Assert.That(error!.Message).IsEqualTo($"Permission denied: read {System.IO.Path.Combine(In(".data"), "data.sqlite")}: it is in an app's stores, which no permission gives");
+    }
 
     [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
     public async Task ALinkToTheStores_IsDenied()

@@ -9,7 +9,7 @@ public sealed class StoreDenied : PermissionDenied
 {
     /// <summary>The gate's refusal to <paramref name="verb"/> <paramref name="path"/>, which is in an app's stores.</summary>
     public StoreDenied(global::app.type.item.path.@this path, global::app.type.item.path.verb verb)
-        : base(path, verb, $"Permission denied: {verb} {path.Absolute}: it is in an app's stores, which no permission gives")
+        : base(path, verb, "it is in an app's stores, which no permission gives")
     {
     }
 

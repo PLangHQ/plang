@@ -172,9 +172,8 @@ public class HandlePermissionDeniedTests
         var requested = await Requested(place, run);
 
         await Assert.That(requested.Error?.Key).IsEqualTo("PermissionDenied");
-        await Assert.That(requested.Error!.Message).Contains("wildcard");
         // the app reading it can't give it, so it isn't pointed at the step that would
-        await Assert.That(requested.Error!.Message).DoesNotContain("give permission");
+        await Assert.That(requested.Error!.Message).IsEqualTo($"Permission denied: read {place.Absolute}: a path with a wildcard is never asked for");
         await Assert.That(Text(shown)).IsEmpty();
         await Assert.That(run.Given.Items).IsEmpty();
         await Assert.That((await (await sub.store.GetAll<Path>(Default.Glob)).Value())!.Items(run)).IsEmpty();
@@ -226,7 +225,8 @@ public class HandlePermissionDeniedTests
         var requested = await Requested(place, run);
 
         await Assert.That(requested.Error?.Key).IsEqualTo("PermissionDenied");
-        await Assert.That(requested.Error!.Message).Contains("nobody is asked for an app in a folder");
+        await Assert.That(requested.Error!.Message).IsEqualTo($"Permission denied: read {place.Absolute}: nobody is asked for an app in a folder"
+            + " whose path holds a \" or a character that changes how the text around it shows");
         await Assert.That(Text(shown)).IsEmpty();
         await NothingGiven(sub, place, run);
     }

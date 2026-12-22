@@ -22,13 +22,14 @@ public class PermissionDenied : Error
     /// <summary>The gate's refusal: this app was given no access to <paramref name="verb"/> <paramref name="path"/>. One
     /// nobody is asked for says why (<see cref="global::app.type.item.path.@this.Unasked"/>).</summary>
     public PermissionDenied(global::app.type.item.path.@this path, global::app.type.item.path.verb verb)
-        : this(path, verb, $"Permission denied: {verb} {path.Absolute}" + (path.Unasked is { } why ? $": {why}" : ""))
+        : this(path, verb, path.Unasked)
     {
     }
 
-    /// <summary>The gate's refusal of <paramref name="verb"/> <paramref name="path"/>, saying why in <paramref name="message"/>.</summary>
-    protected PermissionDenied(global::app.type.item.path.@this path, global::app.type.item.path.verb verb, string message)
-        : base(message, "PermissionDenied", 403)
+    /// <summary>The gate's refusal of <paramref name="verb"/> <paramref name="path"/>, saying <paramref name="why"/> when
+    /// there is more to say than that it was given no access.</summary>
+    protected PermissionDenied(global::app.type.item.path.@this path, global::app.type.item.path.verb verb, string? why)
+        : base($"Permission denied: {verb} {path.Absolute}" + (why is null ? "" : $": {why}"), "PermissionDenied", 403)
     {
         Path = path;
         Verb = verb;
@@ -50,8 +51,8 @@ public class PermissionDenied : Error
     {
         if (Path is not { Unasked: null } path || Verb is not { } verb) return context.Error(this);
         if (!context.App.filesystem.root.Full.IsLegible)
-            return context.Error(new PermissionDenied(path, verb, $"Permission denied: {verb} {path.Absolute}: nobody is asked for an app"
-                + " in a folder whose path holds a \" or a character that changes how the text around it shows"));
+            return context.Error(new PermissionDenied(path, verb,
+                "nobody is asked for an app in a folder whose path holds a \" or a character that changes how the text around it shows"));
         return await permission.Request(context.Ok(path),
             context.Ok(new global::app.type.item.choice.@this<global::app.type.item.path.verb>(verb,
                 context.App.type.list[typeof(global::app.type.item.choice.@this<global::app.type.item.path.verb>)])), context);
