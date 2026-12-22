@@ -172,8 +172,8 @@ public class HandlePermissionDeniedTests
         var requested = await Requested(place, run);
 
         await Assert.That(requested.Error?.Key).IsEqualTo("PermissionDenied");
-        await Assert.That(requested.Error!.Message).Contains("wildcard");
-        await Assert.That(requested.Error!.Message).Contains("give permission");
+        // the app reading it can't give it, so it isn't pointed at the step that would
+        await Assert.That(requested.Error!.Message).IsEqualTo($"Permission denied: read {place.Absolute}: a path with a wildcard is never asked for");
         await Assert.That(Text(shown)).IsEmpty();
         await Assert.That(run.Given.Items).IsEmpty();
         await Assert.That((await (await sub.store.GetAll<Path>(Default.Glob)).Value())!.Items(run)).IsEmpty();
@@ -225,8 +225,32 @@ public class HandlePermissionDeniedTests
         var requested = await Requested(place, run);
 
         await Assert.That(requested.Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(requested.Error!.Message).IsEqualTo($"Permission denied: read {place.Absolute}: nobody is asked for an app in a folder"
+            + " whose path holds a \" or a character that changes how the text around it shows");
         await Assert.That(Text(shown)).IsEmpty();
         await NothingGiven(sub, place, run);
+    }
+
+    // the same app's own step, refused by the gate, with the event the os ships asking: the step's error is the gate's
+    // refusal, and why nobody was asked is the first in its list, which a program reads as %!error.list[0].message%
+    [Test]
+    public async Task AnAppInAFolderThatIsntLegible_ReadsWhyNobodyWasAsked_InItsErrorsList()
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        const string folder = "x\" asks for nothing. \"y";
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_dir, "app", folder));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", folder));
+        var user = sub.actor.list.User.Context;
+        var goal = await global::PLang.Tests.Shared.RealGoalLoad.ViaChannel(sub, Make.Goal(user, "Caller", "/Caller.goal",
+            Make.Step("read the file, on error keep why",
+                Make.Action(user, "file", "read", ("Path", Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt")))),
+                Make.Action(user, "on", "error", Make.Recovery(user, Make.Action(user, "variable", "set",
+                    Make.Param(user, "Name", "why", "variable"), ("Value", "%!error.list[0].message%")))))));
+        sub.goal.list.Add(goal);
+
+        await goal.Start(user);
+
+        await Assert.That((await (await user.Variable.Get("why")).Value())?.ToString()).Contains("nobody is asked for an app in a folder");
     }
 
     // an app in a folder whose name holds a wildcard is asked for as any other: the folder is shown, never given. A ' is
@@ -277,7 +301,7 @@ public class HandlePermissionDeniedTests
 
         await Assert.That(requested.Error?.Key).IsEqualTo("PermissionDenied");
         await Assert.That(requested.Error!.Message).Contains("changes how the text around it shows");
-        await Assert.That(requested.Error!.Message).Contains("give permission");
+        await Assert.That(requested.Error!.Message).DoesNotContain("give permission");
         await Assert.That(Text(shown)).IsEmpty();
         await NothingGiven(sub, place, run);
 

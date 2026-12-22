@@ -22,13 +22,17 @@ public class SignedSnapshotTests
 
     // Goal G: two steps, each setting a variable, then a step answering what the run saw (a resumed run's memory is its
     // own app's); the same goal (and hash) in every app that holds it.
-    private static async Task<Step> Holds(global::app.@this app)
+    private static Task<Step> Holds(global::app.@this app)
+        => Holds(app, "variable.set(Name=%s0%, Value=\"first\")", "variable.set(Name=%s1%, Value=\"second\")",
+            "goal.return(Data={\"s1\": %s1%, \"note\": %note%})");
+
+    // Goal G with these steps, its second handed back
+    private static async Task<Step> Holds(global::app.@this app, params string[] lines)
     {
         var context = app.actor.list.User.Context;
         var goal = new Goal(app.type.list) { Name = "G", Path = global::app.type.item.path.@this.Resolve("/G.goal", context) };
         Step? second = null;
-        foreach (var (index, line) in new[] { (0, "variable.set(Name=%s0%, Value=\"first\")"), (1, "variable.set(Name=%s1%, Value=\"second\")"),
-                     (2, "goal.return(Data={\"s1\": %s1%, \"note\": %note%})") })
+        foreach (var (index, line) in lines.Index())
         {
             var step = new Step(app.type.list) { Goal = goal, Index = index, Text = line };
             step.Code.Add((await context.Action(line)).In(step));
@@ -47,10 +51,12 @@ public class SignedSnapshotTests
     }
 
     // `save snapshot`, run where G's second step stands, after a note was set.
-    private static async Task<global::app.data.@this> Saved(global::app.@this app)
+    private static async Task<global::app.data.@this> Saved(global::app.@this app) => await Saved(app, await Holds(app));
+
+    // `save snapshot`, run where step stands, after a note was set.
+    private static async Task<global::app.data.@this> Saved(global::app.@this app, Step step)
     {
         var context = app.actor.list.User.Context;
-        var step = await Holds(app);
         await context.Variable.Set("note", "original");
         // as a run stands in it: the goal's frame, its step's, then its action's
         await using var running = context.call.Push(step.Goal!, await context.call.Setting());
@@ -450,6 +456,52 @@ public class SignedSnapshotTests
 
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("SnapshotUnsigned");
+    }
+
+    // A resumed run that changes a list and a dict it was saved with changes its own: the same snapshot resumed again starts
+    // from what was saved.
+    [Test]
+    public async Task ASnapshotResumedTwice_StartsFromWhatWasSaved_BothTimes()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("items", new List<object?> { "saved" });
+        await context.Variable.Set("row", new Dictionary<string, object?> { ["name"] = "saved" });
+        var saved = await Saved(app, await Holds(app, "variable.set(Name=%s0%, Value=\"first\")",
+            "list.add(ListName=%items%, Value=\"added\")", "variable.set(Name=%before%, Value=%row.name%)",
+            "variable.set(Name=%row.name%, Value=\"changed\")",
+            "goal.return(Data={\"items\": %items%, \"before\": %before%, \"row\": %row%})"));
+
+        foreach (var _ in new[] { 1, 2 })
+        {
+            var result = await Resume(saved, context);
+            await result.IsSuccess();
+            var items = (global::app.type.item.list.@this)(await (await result.Get("items")).Value())!;
+            await Assert.That(items.CountRaw).IsEqualTo(2);
+            await Assert.That(await Saw(result, "before")).IsEqualTo("saved");
+            await Assert.That(await Saw(result, "row.name")).IsEqualTo("changed");
+        }
+    }
+
+    // A snapshot signed with an end, read while it was good and held past it: its end is asked when the run would go on.
+    [Test]
+    public async Task ASnapshotHeldPastItsSignaturesEnd_IsRefused()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("saved", await Saved(app));
+        var signed = await (await context.Action("signing.sign(Data=%saved%, Expires=\"PT3S\")")).Start(context);
+        await signed.IsSuccess();
+        var read = await Read(await Plang(signed, context), context);
+        await read.IsSuccess();
+        await (await Resume(read, context)).IsSuccess();
+
+        while (DateTimeOffset.UtcNow <= read.Signature!.Expires!.Value) await Task.Delay(100);
+        var result = await Resume(read, context);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("Expired");
+        await Assert.That(result.Error.Status.Code).IsEqualTo(403);
     }
 
     // Every snapshot the app takes is born signed by its own identity — an ask's pending state and an error's callback

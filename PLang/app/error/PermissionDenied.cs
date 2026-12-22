@@ -22,14 +22,14 @@ public class PermissionDenied : Error
     /// <summary>The gate's refusal: this app was given no access to <paramref name="verb"/> <paramref name="path"/>. One
     /// nobody is asked for says why (<see cref="global::app.type.item.path.@this.Unasked"/>).</summary>
     public PermissionDenied(global::app.type.item.path.@this path, global::app.type.item.path.verb verb)
-        : this(path, verb, $"Permission denied: {verb} {path.Absolute}" + (path.Unasked is { } why
-            ? $": {why}, 'give permission' gives one" : ""))
+        : this(path, verb, path.Unasked)
     {
     }
 
-    /// <summary>The gate's refusal of <paramref name="verb"/> <paramref name="path"/>, saying why in <paramref name="message"/>.</summary>
-    protected PermissionDenied(global::app.type.item.path.@this path, global::app.type.item.path.verb verb, string message)
-        : base(message, "PermissionDenied", 403)
+    /// <summary>The gate's refusal of <paramref name="verb"/> <paramref name="path"/>, saying <paramref name="why"/> when
+    /// there is more to say than that it was given no access.</summary>
+    protected PermissionDenied(global::app.type.item.path.@this path, global::app.type.item.path.verb verb, string? why)
+        : base($"Permission denied: {verb} {path.Absolute}" + (why is null ? "" : $": {why}"), "PermissionDenied", 403)
     {
         Path = path;
         Verb = verb;
@@ -45,12 +45,14 @@ public class PermissionDenied : Error
     /// <summary>Asks <paramref name="permission"/> for what was refused: the gate's refusal asks for its path and verb;
     /// a consent said no to asks for nothing, and answers itself, as does a path nobody is asked for
     /// (<see cref="global::app.type.item.path.@this.Unasked"/>). The question shows the folder the asking app is in too, so
-    /// an app in a folder that isn't legible asks for nothing either.</summary>
+    /// an app in a folder that isn't legible asks for nothing either: it is refused the same, saying so.</summary>
     internal virtual async System.Threading.Tasks.Task<global::app.data.@this> Request(
         global::app.module.permission.code.IPermission permission, global::app.actor.context.@this context)
     {
         if (Path is not { Unasked: null } path || Verb is not { } verb) return context.Error(this);
-        if (!context.App.filesystem.root.Full.IsLegible) return context.Error(this);
+        if (!context.App.filesystem.root.Full.IsLegible)
+            return context.Error(new PermissionDenied(path, verb,
+                "nobody is asked for an app in a folder whose path holds a \" or a character that changes how the text around it shows"));
         return await permission.Request(context.Ok(path),
             context.Ok(new global::app.type.item.choice.@this<global::app.type.item.path.verb>(verb,
                 context.App.type.list[typeof(global::app.type.item.choice.@this<global::app.type.item.path.verb>)])), context);

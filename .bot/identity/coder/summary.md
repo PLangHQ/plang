@@ -36,13 +36,25 @@ asked for, or be asked for as something else than what is kept.
 - 200 (8f3bd366a): a signature's created, expires, `expired` and nonce, how long a nonce is remembered, and an identity's
   created are the machine's (`DateTimeOffset.UtcNow`, `Guid.NewGuid()`), never `%NowUtc%` or `%GUID%`, which a program can
   set. Tests sign `Earlier(ago)` (`PLang.Tests/Shared/SignatureExtensions.cs`) where they moved the clock.
-
-On `identity-folder`, to merge into `identity` after the codeanalyzer's and security's reviews:
 - 199 (f33d23d33, 2b9c4c71f, built in 14864f290): the question names the path first, then the asking app's folder, each in
   quotes. `path.Full` is a file's place from the top of the disk; `path.IsLegible` says whether a person reads a path's
   text as it is (a `"` isn't), for the path and the folder.
 - 201 (e37b6a433): `permission.request` hands the holder's goal the asker's public key alone; it handed the private key.
 - Cover (fca6ce942): a quoted text with a `"` and a variable was refused whatever the model answered (`source.Holds`).
+
+From the auditor's v1 (side branch `identity-check`):
+- 202 (d1349d372): `check permission` in a step is ok where the gate is, in the app's own folder and the os folder (read,
+  run). A path that stands as written is asked about where the gate finds it (`Spot` for a delete, else `Location`); any
+  other as it is, never landed, since the gate hands a move's link entry. Pins: `CheckOwnFolderTests`.
+- The auditor's 2 (9c3c2f1f2): the refusal no longer points at `give permission`, and an app in a folder that isn't
+  legible is told why; a program reads it at `%!error.list[0].message%`.
+- 203 (5aacf9cd0): `resume` refuses a snapshot whose signature is past its end, key `Expired`.
+- Nits (c82209568, 4676b666b): `Identity.Create` for the public-key identity, one private `Permission(path)` in the
+  provider, a refusal's message written once.
+- Resume (fcdaa8efb): a restored variable shares its value (`variable/list/this.Snapshot.cs`); `Clone` copied its type and
+  all it reaches. The first resume in a process: 59-82 ms, from 3.0 s (the codeanalyzer's v102). `Copy(_context)` stays:
+  a row written with its type is read back as the restoring actor's.
+- No production code calls `Data.Clone()` now; it is a base virtual, so it stays until Ingi says (the backlog).
 
 ## Code example
 ```csharp
@@ -56,10 +68,13 @@ Full gate on 3640856aa: Modules 1736 (1 known red), Types 1091, Wire 688, Data 9
 plang 332: 331 pass, 1 skipped.
 200, before it went on top of three architect commits: all six C# suites, the known red alone (Data crashed once in
 `Thread.StartCallback`, no plang frame, and ran whole on the rerun; not explained), plang the same.
-`identity-folder`: touched classes and `plang --test` (331 pass, 1 skipped); no full sweep.
+a4c0d3ef1 (199, 201, Cover): the full gate, the known red alone; plang 332: 331 pass, 1 skipped.
+`identity-check`: 48 touched classes and `plang --test` (331 pass, 1 skipped); no full sweep.
 
 ## Next / open
-- One full gate before the merge into `runtime2`.
+- One full gate on the merged code, after `identity-check`'s reviews.
+- A step's check on a link outside the app that leads into its folder is refused, where the gate lets a read through it:
+  the check can't tell it from a place the gate hands it (202).
 - Cover compares a quoted text's characters, not what its quotes mean: `"a\nb"` answered `\\n` passes with no variable in
   it, and a single-quoted text with a `"`, a variable and a backslash is refused (the architect's backlog).
 - To come: a step of its own that asks for a whole folder (Ingi).
