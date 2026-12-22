@@ -5,7 +5,7 @@ You come in this order, one at a time, before `identity` merges into `runtime2`.
 ## Start here
 
 - What the branch does: `.bot/identity/architect/plan/start.md`. It says only what holds.
-- Why, and who decided: `.bot/identity/architect/summary.md`, decisions 1–197. The replaced ones are the table at the top.
+- Why, and who decided: `.bot/identity/architect/summary.md`, decisions 1–198. The replaced ones are the table at the top.
 - Each behaviour and the test that proves it: `test/plan/identity/start.goal`.
 - What was reviewed: `.bot/identity/codeanalyzer/`, the latest is v97 (PASS), over decisions 192, 193 and 195–197.
 - The branch's parent is `runtime2` at 4fb4d5043, and the branch holds all of it. Compare against that commit.
@@ -32,7 +32,7 @@ The one red is `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`. It
 ## What I most want tried
 
 - **Tester:** the permission path end to end (the gate's refusal, the os event, the holder's goal, the row that is kept, the retry), and every pin that would stay green if access were given too widely. Also decisions 178–197, the newest and least tested; your six pins from v17 are in, and 192, 193, 195 and 196 came after you.
-- **Security:** anything that ends in access the holder didn't sign for: a forged, replayed or expired permission, one app acting for another, a path written two ways, `.data` reached by any verb. Also the signature checks at every read of a `.plang` value, and where a private key could leave (a view, an error text, a snapshot, a log). To run: whether the scope of an IPv6 address can hold words the person reads (`https://[2001:db8::1%25trusted.com]/x`), and whether a connect ever looks that text up as a name. If words get in: a scope is letters, digits and `. - _ %` only, else it's no URL.
+- **Security:** anything that ends in access the holder didn't sign for: a forged, replayed or expired permission, one app acting for another, a path written two ways, `.data` reached by any verb. Also the signature checks at every read of a `.plang` value, and where a private key could leave (a view, an error text, a snapshot, a log). To run: whether an app's own output to a shared terminal can change how the question after it looks (hidden text, a moved cursor, a false question).
 - **Auditor:** what the others can't see one file at a time: decisions that don't fit each other, one question answered in two places, and docs that say what the code no longer does.
 - **Docs:** `docs/modules/llm.md`'s table still has old option names (`Messages`, `Tools`, `ContinuePreviousConversation`), and `.bot/identity/claude-md-proposals.md` waits for you. The user docs on permission also say what an app's own folder means (192, 193): an app may do anything in its folder, an app inside it included, so it can act through that app; don't run one from a folder that holds your home or plang itself; plang's file rules hold for plang's own steps, so a program or DLL an app ships runs as you and can read what you can, with no question asked (194), and a program held to a folder reads the `.data` in it too (in the backlog); an app's `.data` can't be a link (link the whole app folder), and no app can be in a folder named `.data`; on Windows, don't unpack plang where every user can write (a folder made in `C:\`); a permission on a URL with a `*` also covers an address with `%2F` in it, which many servers read as `/`, so give one only for a server you trust with all of it.
 
