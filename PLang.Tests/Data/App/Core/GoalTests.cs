@@ -89,6 +89,9 @@ public class GoalTests : System.IAsyncDisposable
     [Arguments("/Setup.goal", "Setup", false, true, false)]
     [Arguments("/test/a.test.goal", "A", false, false, true)]
     [Arguments("/Start.goal", "Start", false, false, false)]
+    // a location, not an address: the machine's folder of that name
+    [Arguments("//system/x.goal", "X", false, false, false)]
+    [Arguments("//setup/x.goal", "X", false, false, false)]
     public async Task AGoalIs_WhatItsPathSays(string path, string name, bool system, bool setup, bool test)
     {
         var goal = new Goal(_app.type.list) { Name = name, Path = global::app.type.item.path.@this.Resolve(path, _app.actor.list.User.Context) };

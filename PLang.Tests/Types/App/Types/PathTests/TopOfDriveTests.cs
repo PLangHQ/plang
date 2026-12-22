@@ -58,6 +58,14 @@ public class TopOfDriveTests : System.IAsyncDisposable
         await Assert.That(app.filesystem.IsTop).IsTrue();
     }
 
+    // it is on its maker's folder, whose events came with it: no folder of the machine's is asked
+    [Test]
+    public async Task AnAppStartedThere_HasNoEventFolderOfItsOwn()
+    {
+        await using var app = _root.actor.list.User.Sub("/");
+        await Assert.That(app.origin.Events(app).Any()).IsFalse();
+    }
+
     [Test]
     public async Task TheRoot_ReadsItsEventsFromTheOsAlone()
         => await Assert.That(_root.origin.Events(_root).Select(each => each.Absolute).SequenceEqual([Os("system/event")])).IsTrue();
@@ -83,6 +91,18 @@ public class TopOfDriveTests : System.IAsyncDisposable
 
         await Assert.That(written).IsEqualTo("//system/x.txt");
         await Assert.That(Path.Resolve(written, context).Absolute.TrimStart('/')).IsEqualTo("system/x.txt");
+    }
+
+    // a relative path with no goal in scope is under the app's folder, never the folder the process runs in
+    [Test]
+    public async Task ARelativePath_IsUnderTheAppsFolder()
+    {
+        await using var app = _root.actor.list.User.Sub(_home);
+
+        await Assert.That(Path.Resolve("none/x.txt", _root.actor.list.System.Context).Absolute)
+            .IsEqualTo(System.IO.Path.Combine(_root.filesystem.root.Absolute, "none", "x.txt"));
+        await Assert.That(Path.Resolve("none/x.txt", app.actor.list.System.Context).Absolute)
+            .IsEqualTo(System.IO.Path.Combine(app.filesystem.root.Absolute, "none", "x.txt"));
     }
 
     [Test]

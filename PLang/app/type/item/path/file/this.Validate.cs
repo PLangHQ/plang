@@ -36,7 +36,8 @@ public partial class @this
         var root = app.filesystem.root;
         var os = app.filesystem.os;
         var comparison = global::app.type.item.path.@this.RootComparison;
-        var rootAbsolutePath = root.Absolute.AdjustPathToOs().TrimEnd(PathHelper.DirectorySeparatorChar);
+        // its separator kept: at the top of a drive it is all there is, and without it a relative path is the process's
+        var rootAbsolutePath = root.Absolute.AdjustPathToOs();
 
         var located = IsOsRooted(path);
         if (located)
@@ -55,9 +56,8 @@ public partial class @this
         }
 
         // at the top of a drive a /system/ address is the os's: a folder of that name there is only named by its location
-        if (!located && app.filesystem.IsTop && root.Combine("system") is var top
-            && PathHelper.GetFullPath(path) is var full && top.Holds(full, comparison))
-            path = os.Combine("system").Absolute + full[top.Absolute.Length..];
+        if (!located && app.filesystem.IsTop && PathHelper.GetFullPath(path) is var full && app.filesystem.IsMachine(full))
+            path = PathHelper.Combine(os.Absolute, full[root.Absolute.Length..]);
 
         // Out-of-root paths are returned as-is — Authorize is the gate, not this method.
         if (!root.Holds(path, comparison))

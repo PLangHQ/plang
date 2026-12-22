@@ -36,7 +36,8 @@ public sealed class @this : global::app.type.item.list.structure<global::app.sho
         // the system's names, in each folder /system/ is; each found as the goal list finds it
         var system = new List<string>();
         foreach (var folder in _app.filesystem.system)
-            system.AddRange((await Names(folder.Combine("shortcut"))).Except(system, global::app.type.item.variable.list.@this.Comparer));
+            foreach (var name in await Names(folder.Combine("shortcut")))
+                if (!system.Contains(name, global::app.type.item.variable.list.@this.Comparer)) system.Add(name);
         // each a shortcut of its .goal file; its goal is read when the shortcut is read
         foreach (var name in system)
             Add(new global::app.shortcut.@this(global::app.type.item.path.@this.Resolve("/system/shortcut/" + name + ".goal", context), Shortcut));

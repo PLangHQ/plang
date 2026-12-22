@@ -13,6 +13,9 @@ public class @this
     // its folders, each where the OS lands for it, read on first ask and kept (an overlay holds its disk's)
     private readonly Lazy<global::app.type.item.path.file.@this> _root, _os, _store;
 
+    // whether its root is the top of a drive: the folder never changes
+    private readonly Lazy<bool> _top;
+
     /// <summary>The disk of the app whose folder is <paramref name="folder"/>: what <c>/</c> is, beside the runtime's os
     /// folder and the app's stores' folder, the <c>.data</c> in <paramref name="parent"/>, where its maker says it keeps
     /// them.</summary>
@@ -21,6 +24,7 @@ public class @this
         // its own folders are where the OS lands for them, as the OS names them: the form a place is written in is read
         // from these, so they are never written in it
         _root = new(() => Landed(folder));
+        _top = new(() => PathHelper.GetDirectoryName(root.Absolute) is null);
         _os = new(() => Landed(new global::app.type.item.path.file.@this(AppContext.BaseDirectory, folder.Type).Combine("os")));
         // the stores' folder is the stores' own kind of path, so what plang's stores open under it stays theirs. It is
         // where it is written, in its landed parent, never where a link there leads: that is another folder, maybe
@@ -52,7 +56,7 @@ public class @this
         var comparison = global::app.type.item.path.@this.RootComparison;
         var raw = (absolute + PathHelper.DirectorySeparatorChar).StartsWith(system + PathHelper.DirectorySeparatorChar, comparison)
                 ? "/system" + absolute[system.Length..].Replace('\\', '/')
-            : absolute.StartsWith(under, comparison) && !(IsTop && root.Combine("system").Holds(absolute, comparison)) ? "/" + absolute[under.Length..].Replace('\\', '/')
+            : absolute.StartsWith(under, comparison) && !IsMachine(absolute) ? "/" + absolute[under.Length..].Replace('\\', '/')
             : string.Equals(absolute, folder, comparison) ? "/"
             : absolute.StartsWith("//") || OperatingSystem.IsWindows() ? absolute.Replace('\\', '/')
             : "/" + absolute;
@@ -60,7 +64,7 @@ public class @this
     }
 
     /// <summary>A filesystem over <paramref name="under"/>: its folders are the ones under it.</summary>
-    protected @this(@this under) => (_root, _os, _store) = (under._root, under._os, under._store);
+    protected @this(@this under) => (_root, _top, _os, _store) = (under._root, under._top, under._os, under._store);
 
     /// <summary>The app's folder — what <c>/</c> is — where the OS lands for it: <c>%!app.filesystem.root%</c>.</summary>
     [global::app.LlmBuilder]
@@ -74,13 +78,17 @@ public class @this
     /// <summary>Whether the app's folder is the top of a drive (<c>/</c>, <c>C:\</c>): that is the machine, where others
     /// may write, so a folder there of a name plang reads by itself (<c>system</c>, <c>shortcut</c>) is none of the
     /// app's.</summary>
-    internal bool IsTop => PathHelper.GetDirectoryName(root.Absolute) is null;
+    internal bool IsTop => _top.Value;
+
+    /// <summary>Whether <paramref name="location"/>, an absolute one, is in the folder named system at the top of the drive
+    /// the app's folder is: the machine's, named by its location, never the app's <c>/system/</c>.</summary>
+    internal bool IsMachine(string location)
+        => IsTop && root.Combine("system").Holds(location, global::app.type.item.path.@this.RootComparison);
 
     /// <summary>The folders <c>/system/</c> is, in the order they are asked: the app's own, then the os's; the os's alone
     /// at the top of a drive.</summary>
     internal IReadOnlyList<global::app.type.item.path.file.@this> system
-        => IsTop ? [(global::app.type.item.path.file.@this)os.Combine("system")]
-            : [(global::app.type.item.path.file.@this)root.Combine("system"), (global::app.type.item.path.file.@this)os.Combine("system")];
+        => IsTop ? [os.Combine("system")] : [root.Combine("system"), os.Combine("system")];
 
     /// <summary>The app's stores' folder, there yet or not: the <c>.data</c> in the folder its maker says it keeps them
     /// in (a sub app's own, the root's in the user's app data folder), that folder where the OS lands for it. A link at

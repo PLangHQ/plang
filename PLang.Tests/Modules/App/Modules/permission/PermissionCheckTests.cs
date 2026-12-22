@@ -228,6 +228,82 @@ public class PermissionCheckTests
         await Assert.That((await Checked(app, place, Verb.write, run)).Error?.Key).IsEqualTo("PermissionDenied");
     }
 
+    // where a permission is kept: held for the run, or stored in its own row, a glob's or an exact place's
+    public enum Kept { Held, Glob, Exact }
+
+    // the permission to read, given to `to` by the app the place is in: for a file, or for its folder's every file (a glob),
+    // and kept where the asking app's check finds it
+    private async Task<global::app.data.@this> Give(global::app.@this app, Identity to, Kept kept, global::app.actor.context.@this run)
+    {
+        var place = Place(app, System.IO.Path.Combine(_dir, "outside", kept == Kept.Glob ? "*" : "a.txt"));
+        var given = kept == Kept.Held ? await GivenForTheRun(app, to, place) : await Given(app, to, place, "read");
+        await given.IsSuccess();
+        var (provider, _) = app.Code.Get<global::app.module.permission.code.IPermission>();
+        await (await provider!.Keep(given.As<Path>(), run)).IsSuccess();
+        return given;
+    }
+
+    // An exact row's key is the store's name for it, not signed: a row that reached another verb's or place's key (a
+    // copied store, another provider) is found there, and what it says still decides.
+    private static async Task Misplaced(global::app.@this app, global::app.data.@this given, Path place, Verb verb)
+        => await (await app.store.Set(Default.Exact, Key(app, place, verb), given)).IsSuccess();
+
+    // A permission to read is none to write or delete.
+    [Test]
+    [Arguments(Kept.Held)]
+    [Arguments(Kept.Glob)]
+    [Arguments(Kept.Exact)]
+    public async Task APermission_LetsOnlyItsVerbs(Kept kept)
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        using var run = new global::app.actor.context.@this(app, app.actor.list.System);
+        var place = Place(app, System.IO.Path.Combine(_dir, "outside", "a.txt"));
+        var given = await Give(app, await IdentityOf(app), kept, run);
+        if (kept == Kept.Exact)
+            foreach (var verb in new[] { Verb.write, Verb.delete }) await Misplaced(app, given, place, verb);
+
+        await (await Checked(app, place, Verb.read, run)).IsSuccess();
+        await Assert.That((await Checked(app, place, Verb.write, run)).Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That((await Checked(app, place, Verb.delete, run)).Error?.Key).IsEqualTo("PermissionDenied");
+    }
+
+    // A permission for one place (or one folder's files) is none for another.
+    [Test]
+    [Arguments(Kept.Held)]
+    [Arguments(Kept.Glob)]
+    [Arguments(Kept.Exact)]
+    public async Task APermission_CoversOnlyItsPath(Kept kept)
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        using var run = new global::app.actor.context.@this(app, app.actor.list.System);
+        var another = Place(app, System.IO.Path.Combine(_dir, kept == Kept.Glob ? "elsewhere" : "outside", "b.txt"));
+        var given = await Give(app, await IdentityOf(app), kept, run);
+        if (kept == Kept.Exact) await Misplaced(app, given, another, Verb.read);
+
+        await (await Checked(app, Place(app, System.IO.Path.Combine(_dir, "outside", "a.txt")), Verb.read, run)).IsSuccess();
+        await Assert.That((await Checked(app, another, Verb.read, run)).Error?.Key).IsEqualTo("PermissionDenied");
+    }
+
+    // A permission the right app gave another app counts for nothing where this one holds it; the same one given to this
+    // app counts.
+    [Test]
+    [Arguments(Kept.Held)]
+    [Arguments(Kept.Glob)]
+    [Arguments(Kept.Exact)]
+    public async Task APermission_IsOnlyForItsApp(Kept kept)
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var other = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "other"));
+        using var run = new global::app.actor.context.@this(app, app.actor.list.System);
+        var place = Place(app, System.IO.Path.Combine(_dir, "outside", "a.txt"));
+
+        await Give(app, await IdentityOf(other), kept, run);
+        await Assert.That((await Checked(app, place, Verb.read, run)).Error?.Key).IsEqualTo("PermissionDenied");
+
+        await Give(app, await IdentityOf(app), kept, run);
+        await (await Checked(app, place, Verb.read, run)).IsSuccess();
+    }
+
     // A permission for good, kept through one app, shows to the next check of every app over the same store: the stored
     // rows are read through the store at each ask, never copied.
     [Test]
