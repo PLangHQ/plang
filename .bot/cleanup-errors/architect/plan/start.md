@@ -69,9 +69,19 @@ Ingi ruled it (2026-12-22): such a filter doesn't match, and the error goes up t
 - `type/item/kind/reflection/this.cs:254` and `actor/serializer/Snapshot.cs:20` read "a, b" as a third option. Do it as `choice/set/member` does since 9027555c7.
 - `plang --debug=Start` is refused with "item cannot make a app.module.debug from a text". A path that holds settings, given a plain value, names its settings' path (`--debug.setting.goal=Start`). One generic line, no code per mode (identity 107, 108).
 
+## 7. A question over a value that couldn't be read
+
+From the codeanalyzer's table (`../../codeanalyzer/options.md`, rows 4-11, 13, 14-17).
+
+```plang
+- if %file% does not contain "error", call Continue
+```
+
+**Before:** a file that can't be read answers true, and `Continue` runs. The same for `in`, `starts with`, `ends with`, and for `assert … not equals`, `is false`, `is null`, `does not contain`, which pass. **After:** a read that failed is the answer, with its own error. A variable that isn't set stays null, as today.
+
 ## Not here
 
-- **Options that can't be read, everywhere else** (about 18 files). The codeanalyzer makes the table first: option, what it does today, what it should do. Then the rule.
+- **Options that can't be read, everywhere else**: 73 in the codeanalyzer's table. Whether an unset variable in an option stops the step is Ingi's (asked 2026-12-22). Then one place for the rule, not one per option.
 - **A packed value expires after 5 minutes**: needs a design.
 - **`save %orders% to file.csv` writes no CSV**: the coder reports what is in the file today. Nothing is built.
 - **Already fixed on identity, taken off the list:** a failed read that stuck to its variable (`AFailedUseTests`) and a module option that read back null (`AModulesActionOptionReadsBackTests`).
