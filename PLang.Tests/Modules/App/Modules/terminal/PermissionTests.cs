@@ -50,6 +50,26 @@ public class PermissionTests : IDisposable
         return await (wire ? await RealGoalLoad.ViaChannel(_app, goal) : goal).Start(Context);
     }
 
+    // A goal that ships with plang starts the program it names itself unasked. The same goal handed the program by its
+    // caller, in a variable, is judged as its caller, as an app's own goal that names it is: nothing here gave it.
+    [Test]
+    [Arguments("/system/permission/Run.goal", "//bin/sh", true)]
+    [Arguments("/system/permission/Run.goal", "%program%", false)]
+    [Arguments("/Run.goal", "//bin/sh", false)]
+    public async Task AProgramOutsideTheApp_StartsUnasked_OnlyWhereAnOsGoalNamesIt(string goal, string program, bool runs)
+    {
+        await Context.Variable.Set("program", "//bin/sh");
+        var ran = Path.Combine(_root, "granted", "ran.txt");
+        var made = Make.Goal(Context, "Run", goal, Make.Step("run it", Make.Action(Context, "terminal", "start",
+            ("App", program), ("Parameter", new List<object?> { "-c", $"echo ran > {ran}" }))));
+
+        // read back from its .pr, as a built goal is: whose goal asks is read from it
+        var result = await (await RealGoalLoad.ViaChannel(_app, made)).Start(Context);
+
+        await Assert.That(result.Error?.Key).IsEqualTo(runs ? null : "PermissionDenied");
+        await Assert.That(File.Exists(ran)).IsEqualTo(runs);
+    }
+
     // one verb's folders, as its parameter
     private static (string, object?) Read(params string[] paths) => ("Read", paths.Cast<object?>().ToList());
     private static (string, object?) Write(params string[] paths) => ("Write", paths.Cast<object?>().ToList());

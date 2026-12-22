@@ -284,6 +284,20 @@ public class PermissionCheckTests
         await Assert.That((await Checked(app, another, Verb.read, run)).Error?.Key).IsEqualTo("PermissionDenied");
     }
 
+    // A permission on a folder's files (*) is none for what is in its folders; one on everything under it (**) is.
+    [Test]
+    [Arguments("*", false)]
+    [Arguments("**", true)]
+    public async Task AGlobPermission_ReachesIntoFolders_OnlyWithTwoStars(string glob, bool reaches)
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await Hold(app, await Given(app, await IdentityOf(app), Place(app, System.IO.Path.Combine(_dir, "outside", glob)), "read"));
+
+        await (await Checked(app, Place(app, System.IO.Path.Combine(_dir, "outside", "a.txt")), Verb.read)).IsSuccess();
+        var inside = await Checked(app, Place(app, System.IO.Path.Combine(_dir, "outside", "folder", "a.txt")), Verb.read);
+        await Assert.That(inside.Error?.Key).IsEqualTo(reaches ? null : "PermissionDenied");
+    }
+
     // A permission the right app gave another app counts for nothing where this one holds it; the same one given to this
     // app counts.
     [Test]

@@ -57,7 +57,8 @@ public partial class @this
 
         // at the top of a drive a /system/ address is the os's: a folder of that name there is only named by its location
         if (!located && app.filesystem.IsTop && PathHelper.GetFullPath(path) is var full && app.filesystem.IsMachine(full))
-            path = PathHelper.Combine(os.Absolute, full[root.Absolute.Length..]);
+            // joined, not combined: a share's top is held without its separator, so what is past it starts with one
+            path = PathHelper.Join(os.Absolute, full[root.Absolute.Length..]);
 
         // Out-of-root paths are returned as-is — Authorize is the gate, not this method.
         if (!root.Holds(path, comparison))
