@@ -24,7 +24,8 @@ public sealed class Default : IHttp
     public string? Source { get; set; }
 
     private readonly HttpMessageHandler? _handler;
-    private readonly Dictionary<global::app.module.http.type.redirect.@this, HttpClient> _clients = new();
+    // one client per redirect kind, made once by its first asker: the provider is shared by every request at once
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<global::app.module.http.type.redirect.@this, Lazy<HttpClient>> _clients = new();
 
     public Default() { }
 
@@ -329,7 +330,8 @@ public sealed class Default : IHttp
 
     public void Dispose()
     {
-        foreach (var client in _clients.Values) client.Dispose();
+        foreach (var client in _clients.Values)
+            if (client.IsValueCreated) client.Value.Dispose();
         _clients.Clear();
     }
 
@@ -338,21 +340,14 @@ public sealed class Default : IHttp
     // same policy (socket reuse / pooling) while each request still picks its own. The only lowering to
     // CLR is at the SocketsHttpHandler (BCL) boundary.
     private HttpClient Client(global::app.module.http.type.redirect.@this redirect)
-    {
-        if (!_clients.TryGetValue(redirect, out var client))
-        {
-            client = _handler != null
-                ? new HttpClient(_handler, disposeHandler: false)
-                : new HttpClient(new SocketsHttpHandler
-                {
-                    PooledConnectionLifetime = TimeSpan.FromMinutes(2),
-                    AllowAutoRedirect = redirect.Follow.Value,
-                    MaxAutomaticRedirections = redirect.Max.ToInt32()
-                });
-            _clients[redirect] = client;
-        }
-        return client;
-    }
+        => _clients.GetOrAdd(redirect, kind => new Lazy<HttpClient>(() => _handler != null
+            ? new HttpClient(_handler, disposeHandler: false)
+            : new HttpClient(new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+                AllowAutoRedirect = kind.Follow.Value,
+                MaxAutomaticRedirections = kind.Max.ToInt32()
+            }))).Value;
     // --- Header helpers ---
 
     private static Dictionary<string, string> MergeHeaders(
