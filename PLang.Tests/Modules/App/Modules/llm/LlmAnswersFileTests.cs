@@ -34,7 +34,7 @@ public class LlmAnswersFileTests
     private async Task<(string? Answer, MockHttpMessageHandler OpenAi)> Run(string question, string answer, string? key = null,
         bool compact = false)
     {
-        await using var app = new global::app.@this(_root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(_root).Testing();
         if (compact) app.Compact();
         var openAi = LlmTestHelper.SetupMockHttp(app);
         openAi.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse(answer)));
@@ -147,7 +147,7 @@ public class LlmAnswersFileTests
             System.IO.File.WriteAllText(System.IO.Path.Combine(llm, name + ".test.llm.json"), both.ToJsonString());
         }
 
-        await using var app = new global::app.@this(_root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(_root).Testing();
         var context = app.actor.list.User.Context;
         await (await context.Setting.Flag("app.test.setting", new Dictionary<string, object?> { ["parallel"] = 2 }, context)).IsSuccess();
         var discovered = await new global::app.module.test.discover(context)
@@ -187,7 +187,7 @@ public class LlmAnswersFileTests
         System.IO.File.WriteAllText(file, saved.ToJsonString());
         var before = System.IO.File.ReadAllBytes(file);
 
-        await using var app = new global::app.@this(_root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(_root).Testing();
         var openAi = LlmTestHelper.SetupMockHttp(app);
         openAi.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse("from OpenAI")));
         var context = app.actor.list.User.Context;

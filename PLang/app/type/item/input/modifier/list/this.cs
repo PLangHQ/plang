@@ -33,13 +33,9 @@ public sealed class @this : global::app.type.item.@this
     /// <summary>Every key held, in the wire's order — a list of modifiers made by the asker's types.</summary>
     [global::app.LlmBuilder]
     public global::app.type.item.list.@this<modifier.@this> list(global::app.actor.context.@this context)
-    {
-        var keys = new global::app.type.item.list.@this<modifier.@this>(
+        => new global::app.type.item.list.@this<modifier.@this>(
+            _held.Select(modifier => new global::app.data.@this(modifier.ToString(), modifier, context: context)),
             context.App.type.list[typeof(global::app.type.item.list.@this<modifier.@this>)]);
-        foreach (var modifier in _held)
-            keys.Add(new global::app.data.@this(modifier.ToString(), modifier, context: context));
-        return keys;
-    }
 
     /// <summary>Read alone, the first key held.</summary>
     internal override bool IsFinal => false;

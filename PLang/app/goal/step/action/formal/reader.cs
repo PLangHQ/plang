@@ -32,11 +32,10 @@ namespace app.goal.step.action.formal;
 public sealed class Reader
 {
     private readonly global::app.goal.step.@this _step;
-    private readonly global::app.type.item.list.@this<global::app.module.@this> _modules;
+    private readonly global::app.module.@this _modules;
 
-    /// <summary>Born with the step it reads for and the modules its actions are picked from
-    /// (<c>app.module.list</c>).</summary>
-    public Reader(global::app.goal.step.@this step, global::app.type.item.list.@this<global::app.module.@this> modules)
+    /// <summary>Born with the step it reads for and the modules its actions are picked from (<c>app.module</c>).</summary>
+    public Reader(global::app.goal.step.@this step, global::app.module.@this modules)
     {
         _step = step;
         _modules = modules;
@@ -73,6 +72,7 @@ public sealed class Reader
     {
         public string? Json;                                   // a scalar: "text", 5, true, null, "%x%"
         public global::app.goal.step.action.@this? Action;     // an action held as a value
+        public int At;                                         // where that action starts
         public List<Literal>? Items;                           // [ … ]
         public List<(string Key, string? Type, Literal Value)>? Dict;      // { … }
         public bool IsVariable;                                // written bare: %x%
@@ -85,11 +85,11 @@ public sealed class Reader
         private readonly global::app.goal.step.@this _step;
         private readonly global::app.actor.context.@this _context;
         private readonly int _index;   // the step's index — a body's cursor names the step it is in
-        private readonly global::app.type.item.list.@this<global::app.module.@this> _modules;
+        private readonly global::app.module.@this _modules;
         private int _pos;
 
         public Cursor(string text, global::app.goal.step.@this step, global::app.actor.context.@this context, int index,
-            global::app.type.item.list.@this<global::app.module.@this> modules)
+            global::app.module.@this modules)
         {
             _text = text;
             _step = step;
@@ -211,9 +211,8 @@ public sealed class Reader
             actions.Add(read.Action);
         }
 
-        // The module named, out of the ones this read was handed; null when none answers to it.
-        private global::app.module.@this? Module(string name)
-            => _modules.Items().FirstOrDefault(m => string.Equals(m.Name, name, System.StringComparison.OrdinalIgnoreCase));
+        // The module named, as the modules this read was handed name it; null when none answers to it.
+        private global::app.module.@this? Module(string name) => _modules.Named(name);
 
         // action = module "." name "(" rows ")" [ "{" actions "}" ] — the action, and where it starts
         private async System.Threading.Tasks.Task<(global::app.goal.step.action.@this Action, int At)> Action()
@@ -256,8 +255,11 @@ public sealed class Reader
                     var literal = await Value();
                     if (literal.Items == null || literal.Items.Count == 0 || literal.Items.Any(i => i.Action == null))
                         Fail($"`{prop}` is a list of actions: [goal.call(Name=\"X\")]", at);
+                    // a list of actions is a chain, as a step's are: a clause in it follows the action it is a clause of
+                    var chain = new List<global::app.goal.step.action.@this>();
+                    foreach (var r in literal.Items!) Attach(chain, (r.Action!, r.At));
                     var actions = new global::app.goal.step.action.list.@this(_context.App.type.list[typeof(global::app.goal.step.action.list.@this)]);
-                    foreach (var r in literal.Items!) actions.Add(r.Action!);
+                    foreach (var a in chain) actions.Add(a);
                     action.Property.Add(new global::app.type.property.@this { Name = prop, Type = property.Type, Value = actions });
                     continue;
                 }
@@ -413,10 +415,10 @@ public sealed class Reader
             var bytes = Encoding.UTF8.GetBytes(json);
             var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
             utf8.Read();
-            var reader = new global::app.type.item.kind.json.Reader(utf8, bytes);
             // the build reading its own answer: its templates hold every variable they list
-            return marked.Read(ref reader, new global::app.type.reader.ReadContext(_context, marked.Template,
-                Variable: marked.Template != null ? variables : null, IsBuilt: true));
+            var written = new global::app.type.item.source(bytes, marked, marked.Template != null ? variables : null, built: true);
+            var reader = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Out, _context, written);
+            return marked.Read(ref reader);
         }
 
         // The variables a value written as json holds: those in each of its texts, as written.
@@ -607,10 +609,10 @@ public sealed class Reader
             }
             if (AtAction())
             {
-                // an action held as a value stands alone: a modifier there has no action before it
-                var actions = new List<global::app.goal.step.action.@this>();
-                Attach(actions, await Action());
-                return new Literal { Action = actions[0] };
+                // an action held as a value stands in no chain: what holds it decides what it is there (on.event binds a
+                // clause on a moment); a list of actions is a chain, checked where the list is read
+                var (action, at) = await Action();
+                return new Literal { Action = action, At = at };
             }
             if (Match(Bare) is { } bare) Fail($"a text must be in quotes: write \"{bare}\", not {bare}");
             if (_text[_pos] == '?') Fail("a `?` is still there: fill it with the value the step gives");

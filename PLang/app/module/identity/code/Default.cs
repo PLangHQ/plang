@@ -4,15 +4,14 @@ using app.module.identity;
 
 using app.module.code;
 using app.module.signing.code;
-using System.Text.Json;
 
 namespace app.module.identity.code;
 
 /// <summary>
 /// Default identity provider: the identities are the app's own, held in the system actor's identity
-/// setting (<c>%!identity%</c>, one row, <c>system!identity</c>).
-/// Identity is a plain class — all results are wrapped in data.@this&lt;Identity&gt;
-/// (list results in data.@this&lt;List&lt;Identity&gt;&gt;).
+/// setting (<c>%!identity%</c>, one row, <c>system!identity</c>): those in use, the first the one the app signs as, and
+/// the archived ones, each holding its private key. The setting answers for its identities; a change is made on a copy
+/// of it, which changes itself, and is one save of that row.
 /// </summary>
 public sealed class Default : IIdentity
 {
@@ -20,333 +19,168 @@ public sealed class Default : IIdentity
     public bool IsBuiltIn { get; set; }
     public string? Source { get; set; }
 
-    public async Task<data.@this<Identity>> GetAsync(Get action)
+    public async Task<data.@this<Identity>> Get(Get action)
     {
-        var result = await ResolveIdentityAsync(action, (action.Name == null ? null : (await action.Name.Value())?.Clr<string>()));
-        if (!result.Success) return result;
-
-        // Refresh cached %MyIdentity% when resolving the default
-        var identity = (await result.Value())!;
-        if ((action.Name == null ? null : await action.Name.Value()) == null)
-            action.Context.App.actor.list.System.Identity = identity;
-
-        // the step holds it without its private key
-        return action.Context.Ok<Identity>(identity.Public());
+        var context = action.Context;
+        // none named is the default; a name given is read whole: one that doesn't read fails the get with its own error,
+        // never answering the default in its place
+        if (action.Name is not { IsInitialized: true }) return await ((IIdentity)this).Default(context);
+        return data.@this<Identity>.From(await action.Name.Use(async name => await Named(context, name.Clr<string>()!)));
     }
 
-    public async Task<data.@this<Identity>> CreateAsync(Create action)
+    // the identity in use or archived under name
+    private async Task<data.@this<Identity>> Named(global::app.actor.context.@this context, string name)
     {
-        var app = action.Context.App;
+        var (setting, err) = await Setting(context);
+        if (err != null) return context.Error<Identity>(err);
+        if (setting!.Get(name) is not { } identity) return context.Error<Identity>(setting.Missing(name));
+        return context.Ok<Identity>(identity);
+    }
 
-        if (string.IsNullOrWhiteSpace((await action.Name.Value())?.Clr<string>()))
-            return action.Context.Error<Identity>(new ActionError("Identity name cannot be empty", "ValidationError", 400));
-
-        var (items, err) = await LoadAll(action);
-        if (err != null) return action.Context.Error<Identity>(err);
-        var name = (await action.Name.Value())?.Clr<string>();
-        if (items.Exists(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase)))
-            return action.Context.Error<Identity>(new ActionError($"Identity '{await action.Name.Value()}' already exists", "DuplicateName", 409));
-        if (await Consent(action, $"create the identity '{name}'", name!, global::app.type.item.permission.Verb.write) is { } refused)
-            return data.@this<Identity>.From(refused);
-
-        // the list as it is now, inside the change: a create made meanwhile is in it, never written over
-        return await Change(async () =>
+    public async Task<data.@this<Identity>> Create(Create action)
+    {
+        var context = action.Context;
+        // the name, whether it is the default, and the provider named are read whole: one given that doesn't read fails
+        // the create with its own error
+        return data.@this<Identity>.From(await action.Name.Use(named => action.Default.Use(async first =>
         {
-            var (now, nowErr) = await LoadAll(action);
-            if (nowErr != null) return action.Context.Error<Identity>(nowErr);
-            if (now!.Exists(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase)))
-                return action.Context.Error<Identity>(new ActionError($"Identity '{name}' already exists", "DuplicateName", 409));
-
-            var genResult = await GenerateIdentity(action, name!, (await action.Default.Value())!.Value, (action.Provider == null ? null : (await action.Provider.Value())?.Clr<string>()));
-            if (!genResult.Success) return genResult;
-            var identity = (await genResult.Value())!;
-
-            // a new default takes the flag from the old one in the same write: the store never holds a moment with no
-            // default, which a signing read in between would fill by promoting another
-            if (await action.Default.ToBooleanAsync())
-                foreach (var existing in now.Where(i => i.IsDefault))
-                    existing.IsDefault = false;
-
-            var result = await SaveAsync(action, [.. now, identity]);
-            if (!result.Success) return data.@this<Identity>.From(result);
-
-            if (await action.Default.ToBooleanAsync())
-                app.actor.list.System.Identity = identity;
-
-            return action.Context.Ok<Identity>(identity.Public());
-        });
+            if (named.Clr<string>() is not { } name || string.IsNullOrWhiteSpace(name))
+                return context.Error<Identity>(new ActionError("Identity name cannot be empty", "ValidationError", 400));
+            return action.Provider is { IsInitialized: true }
+                ? await action.Provider.Use(async provider => (data.@this)await Created(context, name, first.Value, provider.Clr<string>()))
+                : await Created(context, name, first.Value, null);
+        })));
     }
 
-    public async Task<data.@this<Identity>> ArchiveAsync(Archive action)
-    {
-        var loadResult = await Load(action, (await action.Name.Value())!.Clr<string>()!);
-        if (!loadResult.Success) return loadResult;
-        var identity = (await loadResult.Value())!;
-
-        if (identity.IsDefault && !await action.Force.ToBooleanAsync())
-            return action.Context.Error<Identity>(new ActionError(
-                "Cannot archive the default identity. Set a different default first, or use force.",
-                "CannotArchiveDefault", 400));
-
-        if (identity.IsArchived)
-            return action.Context.Ok<Identity>(identity.Public());
-        if (await Consent(action, $"archive the identity '{identity.Name}'", identity.Name, global::app.type.item.permission.Verb.write) is { } refused)
-            return data.@this<Identity>.From(refused);
-
-        return await Change(async () =>
+    // a new identity named name, made by provider (none: the default one), first when first
+    private async Task<data.@this<Identity>> Created(global::app.actor.context.@this context, string name, bool first, string? provider)
+        => await Change(context, async next =>
         {
-            var now = await Load(action, identity.Name);
-            if (!now.Success) return now;
-            var row = (await now.Value())!;
-            // checked again as the row is now: one made the default meanwhile is the default, archived only by force
-            if (row.IsDefault && !await action.Force.ToBooleanAsync())
-                return action.Context.Error<Identity>(new ActionError(
-                    "Cannot archive the default identity. Set a different default first, or use force.",
-                    "CannotArchiveDefault", 400));
-            if (row.IsArchived) return action.Context.Ok<Identity>(row.Public());
-            row.IsArchived = true;
-            var saveResult = await SaveAsync(action, row);
-            if (!saveResult.Success) return data.@this<Identity>.From(saveResult);
-            return action.Context.Ok<Identity>(row.Public());
+            // a name taken is refused before a key is made
+            if (next.Get(name) != null) return context.Error<Identity>(next.Duplicate(name));
+            var made = Make(context, name, provider);
+            if (await made.Value() is not { } identity) return made;
+            // a new default goes first, in the same write: the store never holds a moment with another first
+            if (next.Add(identity, first) is { } error) return context.Error<Identity>(error);
+            return context.Ok<Identity>(identity);
         });
+
+    public async Task<data.@this<Identity>> Archive(Archive action)
+    {
+        var context = action.Context;
+        // the name and the force are read whole: one that doesn't read fails the archive with its own error. One archived
+        // already is as asked; the default is archived only by force
+        return data.@this<Identity>.From(await action.Name.Use(name => action.Force.Use(async force =>
+            (data.@this)await Change(context, name.Clr<string>()!, (next, identity) => next.IsArchived(identity) ? null : next.Archive(identity, force.Value)))));
     }
 
-    public async Task<data.@this<Identity>> UnarchiveAsync(Unarchive action)
+    public async Task<data.@this<Identity>> Unarchive(Unarchive action)
     {
-        var loadResult = await Load(action, (await action.Name.Value())!.Clr<string>()!);
-        if (!loadResult.Success) return loadResult;
-        var identity = (await loadResult.Value())!;
+        var context = action.Context;
+        // the name is read whole: one that doesn't read fails the unarchive with its own error. One in use already is as
+        // asked
+        return data.@this<Identity>.From(await action.Name.Use(async name =>
+            (data.@this)await Change(context, name.Clr<string>()!, (next, identity) => next.IsInUse(identity) ? null : next.Unarchive(identity))));
+    }
 
-        if (!identity.IsArchived)
-            return action.Context.Ok<Identity>(identity.Public());
-        if (await Consent(action, $"unarchive the identity '{identity.Name}'", identity.Name, global::app.type.item.permission.Verb.write) is { } refused)
-            return data.@this<Identity>.From(refused);
-
-        return await Change(async () =>
+    public async Task<data.@this<Identity>> SetDefault(SetDefault action)
+    {
+        var context = action.Context;
+        // the name is read whole: one that doesn't read fails with its own error, never "not found". The first moves in
+        // one write: the store never holds a moment with another first; the default already is as asked
+        return data.@this<Identity>.From(await action.Name.Use(async named =>
         {
-            var now = await Load(action, identity.Name);
-            if (!now.Success) return now;
-            var row = (await now.Value())!;
-            if (!row.IsArchived) return action.Context.Ok<Identity>(row.Public());
-            row.IsArchived = false;
-            var saveResult = await SaveAsync(action, row);
-            if (!saveResult.Success) return data.@this<Identity>.From(saveResult);
-            return action.Context.Ok<Identity>(row.Public());
-        });
+            var name = named.Clr<string>()!;
+            return await Change(context, name, (next, identity) =>
+            {
+                if (next.IsArchived(identity)) return new ActionError($"Cannot set archived identity '{name}' as default", "ArchivedIdentity", 400);
+                next.Default = identity;
+                return null;
+            });
+        }));
     }
 
-    public async Task<data.@this<Identity>> SetDefaultAsync(SetDefault action)
+    public async Task<data.@this<Identity>> Rename(Rename action)
     {
-        var app = action.Context.App;
-        var (items, err) = await LoadAll(action);
-        if (err != null) return action.Context.Error<Identity>(err);
-
-        var name = (await action.Name.Value())?.Clr<string>();
-        var target = items.Find(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase));
-        if (target == null)
-            return action.Context.Error<Identity>(new ActionError($"Identity '{await action.Name.Value()}' not found", "NotFound", 404));
-
-        if (target.IsArchived)
-            return action.Context.Error<Identity>(new ActionError($"Cannot set archived identity '{await action.Name.Value()}' as default", "ArchivedIdentity", 400));
-
-        if (target.IsDefault)
-            return action.Context.Ok<Identity>(target.Public());
-        if (await Consent(action, $"make the identity '{target.Name}' the app's default", target.Name, global::app.type.item.permission.Verb.write) is { } refused)
-            return data.@this<Identity>.From(refused);
-
-        return await Change(async () =>
+        var context = action.Context;
+        // the new name and the name are read whole: one that doesn't read fails the rename with its own error. One row
+        // holds every identity, so the rename is one write, of the identities as they are now: a change made meanwhile is
+        // kept
+        return data.@this<Identity>.From(await action.NewName.Use(renamed => action.Name.Use(async name =>
         {
-            var (now, nowErr) = await LoadAll(action);
-            if (nowErr != null) return action.Context.Error<Identity>(nowErr);
-            var chosen = now!.Find(i => string.Equals(i.Name, target.Name, StringComparison.OrdinalIgnoreCase));
-            if (chosen == null)
-                return action.Context.Error<Identity>(new ActionError($"Identity '{target.Name}' not found", "NotFound", 404));
-            if (chosen.IsArchived)
-                return action.Context.Error<Identity>(new ActionError($"Cannot set archived identity '{target.Name}' as default", "ArchivedIdentity", 400));
-
-            // the flag moves in one write: the store never holds a moment with no default, which a signing read in
-            // between would fill by promoting another
-            foreach (var identity in now.Where(i => i.IsDefault))
-                identity.IsDefault = false;
-            chosen.IsDefault = true;
-            var saveResult = await SaveAsync(action, now);
-            if (!saveResult.Success) return data.@this<Identity>.From(saveResult);
-
-            app.actor.list.System.Identity = chosen;
-            return action.Context.Ok<Identity>(chosen.Public());
-        });
+            if (renamed.Clr<string>() is not { } newName || string.IsNullOrWhiteSpace(newName))
+                return context.Error<Identity>(new ActionError("New name cannot be empty", "ValidationError", 400));
+            return await Change(context, name.Clr<string>()!, (next, identity) => next.Rename(identity, newName));
+        })));
     }
 
-    public async Task<data.@this<Identity>> RenameAsync(Rename action)
+    public async Task<data.@this<global::app.module.identity.type.list>> List(global::app.actor.context.@this context)
     {
-        var app = action.Context.App;
-
-        if (string.IsNullOrWhiteSpace((await action.NewName.Value())?.Clr<string>()))
-            return action.Context.Error<Identity>(new ActionError("New name cannot be empty", "ValidationError", 400));
-
-        var loadResult = await Load(action, (await action.Name.Value())!.Clr<string>()!);
-        if (!loadResult.Success) return loadResult;
-        var identity = (await loadResult.Value())!;
-
-        var (items, err) = await LoadAll(action);
-        if (err != null) return action.Context.Error<Identity>(err);
-        var name = (await action.NewName.Value())?.Clr<string>();
-        if (items.Exists(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase)))
-            return action.Context.Error<Identity>(new ActionError($"Identity '{await action.NewName.Value()}' already exists", "DuplicateName", 409));
-        if (await Consent(action, $"rename the identity '{identity.Name}' to '{name}'", identity.Name, global::app.type.item.permission.Verb.write) is { } refused)
-            return data.@this<Identity>.From(refused);
-
-        return await Change(async () =>
-        {
-            // One row holds every identity, so the rename is one write: the old name out, the new one in — of the rows
-            // as they are now, inside the change, so a change made meanwhile is kept.
-            var oldName = identity.Name;
-            var (setting, settingErr) = await Setting(action);
-            if (settingErr != null) return action.Context.Error<Identity>(settingErr);
-            var rows = await Identities(setting!, action);
-            if (rows.Exists(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase)))
-                return action.Context.Error<Identity>(new ActionError($"Identity '{name}' already exists", "DuplicateName", 409));
-            if (rows.Find(i => string.Equals(i.Name, oldName, StringComparison.Ordinal)) is not { } row)
-                return action.Context.Error<Identity>(new ActionError($"Identity '{oldName}' not found", "NotFound", 404));
-            row.Name = name!;
-            var saveResult = await Store(action, setting!, rows);
-            if (!saveResult.Success) return data.@this<Identity>.From(saveResult);
-
-            if (row.IsDefault)
-                app.actor.list.System.Identity = row;
-
-            return action.Context.Ok<Identity>(row.Public());
-        });
-    }
-
-    public async Task<data.@this<global::app.type.item.list.@this<Identity>>> ListAsync(list action)
-    {
-        var (items, err) = await LoadAll(action);
-        if (err != null) return action.Context.Error<global::app.type.item.list.@this<Identity>>(err);
-        // the step holds each without its private key
-        var active = items!.Where(i => !i.IsArchived)
-            .Select(i => new data.@this("", i.Public(), context: action.Context)).ToList();
-        return action.Context.Ok<global::app.type.item.list.@this<Identity>>(
-            new global::app.type.item.list.@this<Identity>(active, action.Context.App.type.list[typeof(global::app.type.item.list.@this<Identity>)]));
+        var (setting, err) = await Setting(context);
+        if (err != null) return context.Error<global::app.module.identity.type.list>(err);
+        return context.Ok(setting!.List(context));
     }
 
     // A private key leaves the app only through a critical action, which asks more than a yes (why, who asked, what was
     // promised) and can block a scam: until there is one, export refuses, and nothing is asked.
-    public Task<data.@this<Identity>> ExportAsync(Export action)
+    public Task<data.@this<Identity>> Export(Export action)
         => Task.FromResult(action.Context.Error<Identity>(new ActionError(
             "Exporting a private key waits for critical actions, which ask more than a yes before a key leaves the app; until then identity.export refuses.",
             "ExportWaitsForCriticalActions", 403)));
 
-    // --- Internal helpers ---
-
-    // The asking actor's yes to what changes the app's identities or hands a private key out — asked every time, the
-    // one consent door: an "always" counts for this time alone, nothing of it kept. Null on a yes; else the answer
-    // (the denial, or the ask that suspended the goal).
-    private async Task<data.@this?> Consent(IContext action, string what, string name, global::app.type.item.permission.Verb verb)
+    /// <summary>The identity the app signs as: the setting's default; with none, one made now and saved, its row signed by
+    /// itself (the settings' save signs it). The store is read and written as the app's System, whoever asks; the answer
+    /// is the asker's.</summary>
+    async Task<data.@this<Identity>> IIdentity.Default(global::app.actor.context.@this asker)
     {
-        var context = action.Context;
-        var actor = context.Actor;
-        var request = global::app.type.item.permission.@this.Request(actor, "identity:" + name, verb);
-        var answer = await actor.Permission.Ask($"Allow {actor.Name} to {what}? (y/n)", request, context,
-            _ => Task.FromResult(context.Ok()));
-        return answer.Success && !answer.Exits ? null : answer;
-    }
+        var context = asker.App.actor.list.System.Context;
+        // what is there answers at once, nothing made; rows that can't be read are answered inside, by the make's read
+        var (setting, _) = await Setting(context);
+        if (setting?.Default is { } identity) return asker.Ok<Identity>(identity);
 
-    /// <summary>
-    /// Resolves an identity by name, or gets/creates the default if name is null.
-    /// </summary>
-    private async Task<data.@this<Identity>> ResolveIdentityAsync(IContext action, string? name)
-    {
-        if (name != null)
-            return await Load(action, name);
-
-        return await GetOrCreateDefaultAsync(action);
-    }
-
-    // --- Persistence helpers ---
-
-    /// <summary>Loads a single identity by name.</summary>
-    internal async Task<data.@this<Identity>> Load(IContext action, string name)
-    {
-        var (items, err) = await LoadAll(action);
-        if (err != null) return action.Context.Error<Identity>(err);
-        return items!.Find(i => string.Equals(i.Name, name, StringComparison.Ordinal)) is { } identity
-            ? action.Context.Ok<Identity>(identity)
-            : action.Context.Error<Identity>(new ActionError($"Identity '{name}' not found", "NotFound", 404));
-    }
-
-    /// <summary>Loads all identities (including archived).</summary>
-    internal async Task<(List<Identity>? Identities, global::app.error.@this? Error)> LoadAll(IContext action)
-    {
-        var (setting, err) = await Setting(action);
-        return err != null ? (null, err) : (await Identities(setting!, action), null);
+        // the default is made once: of two first asks at once, the second waits, finds what the first made, and
+        // answers it — never a second identity, which would leave what the first one signed verifying against none
+        return await Change(asker, async next =>
+        {
+            if (next.Default is { } identity) return asker.Ok<Identity>(identity);
+            var made = Make(context, "default");
+            if (await made.Value() is not { } first) return asker.Error<Identity>(made.Error!);
+            // nothing is in memory before the store holds it: not saved, the save's error is the answer, whole
+            if (next.Add(first, true) is { } error) return asker.Error<Identity>(error);
+            return asker.Ok<Identity>(first);
+        });
     }
 
     // The app's own identities are the system actor's: its identity setting, whichever actor asks. Its rows
     // are read first — a read before them would see none and a save would overwrite them; rows that could
     // not be read are the error, never an empty list (a default made then would replace them).
-    private async Task<(setting.@this? Setting, global::app.error.@this? Error)> Setting(IContext action)
+    private async Task<(setting.@this? Setting, global::app.error.@this? Error)> Setting(global::app.actor.context.@this context)
     {
-        var system = action.Context.App.actor.list.System.Setting;
+        var system = context.App.actor.list.System.Setting;
         var loaded = await system.Load();
-        return loaded.Success ? (await system.Get<setting.@this>(), null) : (null, loaded.Error);
+        if (!loaded.Success) return (null, loaded.Error);
+        return (await system.Get<setting.@this>(), null);
     }
 
-    // Each identity the setting holds.
-    private async Task<List<Identity>> Identities(setting.@this setting, IContext action)
+    // A new identity, its keys from the key provider named (the default when none), holding its private key.
+    private data.@this<Identity> Make(global::app.actor.context.@this context, string name, string? providerName = null)
     {
-        var identities = new List<Identity>();
-        foreach (var row in setting.Identity.Items(action.Context))
-            if (await row.Value<Identity>() is { } identity) identities.Add(identity);
-        return identities;
-    }
+        var app = context.App;
+        var (keyProvider, keyResolveErr) = app.Code.Get<IKey>(providerName);
+        if (keyResolveErr != null)
+            return context.Error<Identity>(keyResolveErr);
 
-    // Saves the identities as the system actor's identity setting — one row, whole.
-    private async Task<data.@this> Store(IContext action, setting.@this setting, List<Identity> identities)
-    {
-        setting.Identity = new global::app.type.item.list.@this<Identity>(identities, action.Context.App.type.list[typeof(global::app.type.item.list.@this<Identity>)]);
-        return await action.Context.App.actor.list.System.Setting.Save(setting);
-    }
+        var (keys, keyErr) = keyProvider!.GenerateKeyPair();
+        if (keyErr != null)
+            return context.Error<Identity>(keyErr);
 
-    /// <summary>
-    /// Gets the default non-archived identity, or auto-creates one if none exist.
-    /// </summary>
-    public async Task<data.@this<Identity>> GetOrCreateDefaultAsync(IContext action)
-    {
-        // what is there answers at once, nothing made: the stored default, or who the app is as its origin answers
-        if (await Current(action) is { } current) return current;
-
-        // the default is made once: of two first asks at once, the second waits, finds what the first made, and
-        // answers it — never a second identity, which would leave what the first one signed verifying against none
-        return await Change(async () =>
+        var identity = new Identity(name, new global::app.type.item.text.@this(keys!.PrivateKey,
+            app.type.list[typeof(global::app.type.item.text.@this)]), app.type.list[typeof(Identity)])
         {
-            if (await Current(action) is { } now) return now;
-            var (items, err) = await LoadAll(action);
-            if (err != null) return action.Context.Error<Identity>(err);
-
-            // Promote an existing non-archived identity
-            var candidate = items!.Find(i => !i.IsArchived);
-            if (candidate != null)
-            {
-                candidate.IsDefault = true;
-                var saveResult = await SaveAsync(action, candidate);
-                if (!saveResult.Success) return data.@this<Identity>.From(saveResult);
-                return action.Context.Ok<Identity>(candidate);
-            }
-
-            // No identities at all — auto-create; it is the app's identity from here, before its row is stored
-            var genResult = await GenerateIdentity(action, "default", true);
-            if (!genResult.Success) return genResult;
-            var identity = (await genResult.Value())!;
-            action.Context.App.actor.list.System.Identity = identity;
-            var result = await SaveAsync(action, identity);
-            if (!result.Success)
-            {
-                action.Context.App.actor.list.System.Identity = null;   // not stored: not the app's identity
-                return data.@this<Identity>.From(result);
-            }
-            return action.Context.Ok<Identity>(identity);
-        });
+            PublicKey = keys.PublicKey,
+            Created = new(DateTimeOffset.UtcNow, app.type.list[typeof(global::app.type.item.datetime.@this)])
+        };
+        return context.Ok<Identity>(identity);
     }
 
     // The app's identities change one change at a time: each reads the list inside, so none writes over another's.
@@ -356,82 +190,54 @@ public sealed class Default : IIdentity
     // default (and make it) — inside the same flow it goes on at once, never waiting on the change it is part of.
     private readonly AsyncLocal<bool> _inside = new();
 
-    // change, one at a time: waits its turn, unless this flow already holds it. What runs inside a change in the same
-    // flow goes through the gate unheld — so a key or signing provider, called from inside a change, must not start
-    // identity changes in parallel there: they would all be inside, none waiting on another.
-    private async Task<T> Change<T>(Func<Task<T>> change)
+    // A change of the identity the app holds under the name: the change answers why it can't, or nothing; the answer is
+    // that identity as the copy holds it after (a renamed one under its new name).
+    private Task<data.@this<Identity>> Change(global::app.actor.context.@this context, string name,
+        Func<setting.@this, Identity, global::app.error.@this?> change)
+        => Change(context, next =>
+        {
+            if (next.Get(name) is not { } identity) return Task.FromResult(context.Error<Identity>(next.Missing(name)));
+            if (change(next, identity) is { } error) return Task.FromResult(context.Error<Identity>(error));
+            return Task.FromResult(context.Ok<Identity>(next.Get(identity)!));
+        });
+
+    // One change of the app's identities, as the step says (a step is the app's own code; what may run is the access
+    // gate's): the setting as it is now, a copy of it the change makes on itself, and the copy saved; its answer, in
+    // context, is the change's. A change that fails answers at once, and one that leaves the copy as it was (both lists
+    // the served ones: a change makes new lists, never changes one) is as asked already: it saves nothing. A failed save
+    // answers its error whole.
+    // One at a time: a change waits its turn, unless this flow already holds it; nothing in it waits on a person. What
+    // runs inside a change in the same flow goes through the gate unheld — so a key or signing provider, called from
+    // inside a change, must not start identity changes in parallel there: they would all be inside, none waiting on
+    // another.
+    private async Task<data.@this<Identity>> Change(global::app.actor.context.@this context,
+        Func<setting.@this, Task<data.@this<Identity>>> change)
     {
-        if (_inside.Value) return await change();
-        await _make.WaitAsync();
-        _inside.Value = true;
-        try { return await change(); }
+        var gate = !_inside.Value;
+        if (gate)
+        {
+            await _make.WaitAsync();
+            _inside.Value = true;
+        }
+        try
+        {
+            var (now, err) = await Setting(context);
+            if (err != null) return context.Error<Identity>(err);
+            var next = (setting.@this)now!.Copy();
+            var answer = await change(next);
+            if (!answer.Success) return answer;
+            if (ReferenceEquals(next.Identity, now.Identity) && ReferenceEquals(next.Archived, now.Archived)) return answer;
+            var saved = await context.App.actor.list.System.Setting.Save(next);
+            if (!saved.Success) return context.Error<Identity>(saved.Error!);
+            return answer;
+        }
         finally
         {
-            _inside.Value = false;
-            _make.Release();
+            if (gate)
+            {
+                _inside.Value = false;
+                _make.Release();
+            }
         }
-    }
-
-    // The default already there, made nothing: the stored one, else who the app is as its origin answers — the code,
-    // the one being stored right now (its own row is signed with it on the way into the store, and that signing asks
-    // here, so it answers rather than waiting on the make it is inside); an actor, the actor's. Null when there is
-    // none, or when the stored rows can't be read (the make reads them again and answers why).
-    private async Task<data.@this<Identity>?> Current(IContext action)
-    {
-        var (items, err) = await LoadAll(action);
-        if (err != null) return null;
-        if (items!.Find(i => i.IsDefault && !i.IsArchived) is { } row) return action.Context.Ok<Identity>(row);
-        if (items.Exists(i => !i.IsArchived)) return null;
-        return action.Context.App.origin.Identity(action.Context.App) is { IsArchived: false } identity
-            ? action.Context.Ok<Identity>(identity)
-            : null;
-    }
-
-    /// <summary>Saves the identities, whole, in one write — each in place of the one by its name. Bare Data;
-    /// callers only check .Success / .Error.</summary>
-    private async Task<data.@this> SaveAsync(IContext action, List<Identity> identities)
-    {
-        var (setting, err) = await Setting(action);
-        return err != null ? action.Context.Error(err) : await Store(action, setting!, identities);
-    }
-
-    /// <summary>Saves an identity — in place of the one by its name. Bare Data; callers only check
-    /// .Success / .Error.</summary>
-    private async Task<data.@this> SaveAsync(IContext action, Identity identity)
-    {
-        var (setting, err) = await Setting(action);
-        if (err != null) return action.Context.Error(err);
-        var rows = (await Identities(setting!, action))
-            .Where(i => !ReferenceEquals(i, identity) && !string.Equals(i.Name, identity.Name, StringComparison.Ordinal)).ToList();
-        rows.Add(identity);
-        return await Store(action, setting!, rows);
-    }
-
-    /// <summary>
-    /// Generates a new identity with keys from the configured key provider.
-    /// Owns the full sequence: resolve provider -> generate keys -> build Identity.
-    /// </summary>
-    private async System.Threading.Tasks.Task<data.@this<Identity>> GenerateIdentity(IContext action, string name, bool isDefault, string? providerName = null)
-    {
-        var app = action.Context.App;
-        var (keyProvider, keyResolveErr) = app.Code.Get<IKey>(providerName);
-        if (keyResolveErr != null)
-            return action.Context.Error<Identity>(keyResolveErr);
-
-        var (keys, keyErr) = keyProvider!.GenerateKeyPair();
-        if (keyErr != null)
-            return action.Context.Error<Identity>(keyErr);
-
-        var now = await (await action.Context.Variable.Get("NowUtc")).Clr<DateTimeOffset>(default);
-
-        var identity = new Identity(name, app.type.list[typeof(Identity)])
-        {
-            PublicKey = keys!.PublicKey,
-            PrivateKey = keys.PrivateKey,
-            IsDefault = isDefault,
-            IsArchived = false,
-            Created = now
-        };
-        return action.Context.Ok<Identity>(identity);
     }
 }

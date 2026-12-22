@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace PLang.Tests.App.Serialization;
 
 // plang-types — Stage 2 (path as first mover)
-// app/type/path/serializer/Default.cs ships the new dispatch entry for path.
+// A path writes its own wire form.
 // The wire shape (portable Relative / Raw / Absolute fallback) is preserved
 // exactly — byte-for-byte parity against the legacy JsonConverter.
 //
@@ -13,8 +13,8 @@ namespace PLang.Tests.App.Serialization;
 public class PathSerializerMigrationTests
 {
     private static global::app.@this NewApp()
-        => new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-path-mig-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing();
+        => global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-path-mig-" + System.Guid.NewGuid().ToString("N")[..8])).Testing();
 
     [Test]
     public async Task PathFile_Wire_RendersAsRelativeString_ViaDefaultSerializer()

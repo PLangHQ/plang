@@ -12,7 +12,7 @@ using PlangList = global::app.type.item.list.@this;
 /// </summary>
 public class DictListToRecordTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private global::app.actor.context.@this Ctx => app.actor.list.User.Context;
@@ -20,14 +20,14 @@ public class DictListToRecordTests : System.IAsyncDisposable
     private Dict D(params (string Key, object? Value)[] entries)
     {
         var d = Ctx.Dict();
-        foreach (var (k, v) in entries) d.Set(k, v);
+        foreach (var (k, v) in entries) d = d.Set(k, v);
         return d;
     }
 
     private PlangList L(params global::app.type.item.@this[] items)
     {
         var l = new PlangList(app.type.list["list"]);
-        foreach (var i in items) l.Add(i);
+        foreach (var i in items) l = l.Add(i);
         return l;
     }
 

@@ -16,7 +16,7 @@ public class AppStartTests
     {
         _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-appstart-" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_root, ".build"));
-        await using var writer = new global::app.@this(_root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var writer = global::PLang.Tests.Parent.App(_root).Testing();
         var goal = Make.Goal(writer.actor.list.User.Context, "Entry",
             Make.Step("set x", Make.Action(writer.actor.list.User.Context, "variable", "set", Make.Param(writer.actor.list.User.Context, "Name", "x", "variable"), ("Value", 1))));
         await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(_root, ".build", "entry.pr"), await writer.actor.list.User.Context.Pr(goal));
@@ -27,8 +27,9 @@ public class AppStartTests
 
     private async Task<global::app.@this> App()
     {
-        var app = new global::app.@this(_root, global::PLang.Tests.Parent.Actor).Testing();
-        await app.actor.list.System.Context.Variable.Set("goalFile", "/entry.goal");
+        // its session open (stores in memory), its testing then turned off: the app runs its goal, not the test runner
+        var app = global::PLang.Tests.Parent.App(_root).Testing();
+        app.test!.Enabled = false;
         return app;
     }
 
@@ -37,7 +38,7 @@ public class AppStartTests
 
     [Test] public async Task TheApp_IsAnItem_AndNavigatesAsItDid()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
 
         await Assert.That(ReferenceEquals((await Read("%!app%", context)).Peek(), app)).IsTrue();
@@ -48,7 +49,7 @@ public class AppStartTests
 
     [Test] public async Task ACopyOfTheApp_IsTheApp()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         await Assert.That(ReferenceEquals(app.Clone(), app)).IsTrue();
     }
 
@@ -67,7 +68,7 @@ public class AppStartTests
         }, user, global::app.@event.code.@this.Always));
         await app.actor.list.System.@event.Add(new global::app.@event.code.@this(app, "start", global::app.@event.When.before, (_, _, ctx) => { lock (ran) ran.Add("system's"); return Task.FromResult(ctx.Ok()); }, app.actor.list.System, global::app.@event.code.@this.Always));
 
-        var result = await app.Start();
+        var result = await app.Start(new global::app.type.item.text.@this("entry", app.type.list[typeof(global::app.type.item.text.@this)]));
 
         await result.IsSuccess();
         await Assert.That(ran).IsEquivalentTo(new[] { $"before {app.Name(app.actor.list.System.Context)}", "after x=True" },
@@ -79,7 +80,7 @@ public class AppStartTests
         await using var app = await App();
         await app.actor.list.User.@event.Add(new global::app.@event.code.@this(app, "start", global::app.@event.When.before, (_, _, ctx) => Task.FromResult(ctx.Error(new global::app.error.@this("no", "Refused", 400))), app.actor.list.User, global::app.@event.code.@this.Always));
 
-        var result = await app.Start();
+        var result = await app.Start(new global::app.type.item.text.@this("entry", app.type.list[typeof(global::app.type.item.text.@this)]));
 
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("Refused");
@@ -96,7 +97,7 @@ public class AppStartTests
             return Task.FromResult(instead);
         }, app.actor.list.User, global::app.@event.code.@this.Always));
 
-        var result = await app.Start();
+        var result = await app.Start(new global::app.type.item.text.@this("entry", app.type.list[typeof(global::app.type.item.text.@this)]));
 
         await Assert.That((await result.Value())?.ToString()).IsEqualTo("instead");
         await Assert.That((await app.actor.list.User.Context.Variable.Get("x")).IsInitialized).IsFalse();

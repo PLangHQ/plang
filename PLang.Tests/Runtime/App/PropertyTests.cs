@@ -34,21 +34,21 @@ public class PropertyTests
     [Test]
     public async Task TheApp_AnswersItsProperty()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         await Keeps(app.actor.list.User.Context, app);
     }
 
     [Test]
     public async Task AnActor_AnswersItsProperty()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         await Keeps(app.actor.list.User.Context, app.actor.list.User);
     }
 
     [Test]
     public async Task ACall_AnswersItsProperty()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         await using var frame = ctx.call.Push(names: null, await ctx.call.Setting());
         await Keeps(ctx, frame);
@@ -57,7 +57,7 @@ public class PropertyTests
     [Test]
     public async Task AGoal_AnswersItsProperty()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         await Keeps(ctx, Make.Goal(ctx, "Start", Make.Step("a step")));
     }
@@ -65,24 +65,109 @@ public class PropertyTests
     [Test]
     public async Task AStep_AnswersItsProperty()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         await Keeps(ctx, Make.Goal(ctx, "Start", Make.Step("a step")).Step[0]);
+    }
+
+    // A root of the module tests' own, its test session open (its store in memory): what one test adds to its modules
+    // never reads through into another's.
+    private static global::app.@this Maker()
+    {
+        var maker = global::PLang.Tests.Root.App("/");
+        maker.Test().list.Open(maker.actor.list.User);
+        return maker;
     }
 
     [Test]
     public async Task AModule_AnswersItsProperty()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var root = Maker();
+        await using var app = root.actor.list.User.Sub("/app").Testing();
         var ctx = app.actor.list.User.Context;
-        await Keeps(ctx, (await (await app.module.Get("file", ctx)).Value())!);
+        // the app's own module of that name: a write through its modules makes it
+        await (await Set(ctx, "%!app.module[\"file\"].home%", ctx.Text("lights"))).IsSuccess();
+        await Keeps(ctx, app.module.Named("file")!);
+    }
+
+    // A module of the app this one was made from, held in a variable, refuses a property this app adds; in its own app
+    // it takes it.
+    [Test]
+    public async Task AModuleHeldInAVariable_IsRefusedFromTheSubApp_AndTakenInItsOwnApp()
+    {
+        await using var root = Maker();
+        await using var app = root.actor.list.User.Sub("/app").Testing();
+        var ctx = app.actor.list.User.Context;
+        var maker = root.module.Named("file")!;
+        await ctx.Variable.Set("k", new global::app.data.@this("k", maker, context: ctx));
+
+        var refused = await Set(ctx, "%k.awning%", ctx.Text("striped"));
+
+        await Assert.That(refused.Error?.Key).IsEqualTo("ModuleShared");
+        await Assert.That(maker.property["awning"]).IsNull();
+
+        var own = root.actor.list.User.Context;
+        await own.Variable.Set("k", new global::app.data.@this("k", maker, context: own));
+        await (await Set(own, "%k.awning%", own.Text("striped"))).IsSuccess();
+        await Assert.That(maker.property["awning"]?.Peek()?.ToString()).IsEqualTo("striped");
+    }
+
+    // A sub app's layer of a module reads its maker's properties through: one the maker adds after the layer exists is
+    // seen by the sub app.
+    [Test]
+    public async Task AModulesLayer_SeesAPropertyItsMakerAddsLater()
+    {
+        await using var root = Maker();
+        await using var app = root.actor.list.User.Sub("/app").Testing();
+        var ctx = app.actor.list.User.Context;
+        await (await Set(ctx, "%!app.module[\"file\"].mine%", ctx.Text("here"))).IsSuccess();
+        var own = root.actor.list.User.Context;
+        await own.Variable.Set("k", new global::app.data.@this("k", root.module.Named("file")!, context: own));
+
+        await (await Set(own, "%k.bell%", own.Text("rings"))).IsSuccess();
+
+        await Assert.That((await (await Read(ctx, "%!app.module[\"file\"].bell%")).Value())?.ToString()).IsEqualTo("rings");
+        await Assert.That((await (await Read(ctx, "%!app.module[\"file\"].mine%")).Value())?.ToString()).IsEqualTo("here");
+    }
+
+    // A sub app's layer of a module reads through to the module its maker answers now: a property the maker writes through
+    // its own modules (which makes the maker's own layer) after the sub app's layer exists is the sub app's to read.
+    [Test]
+    public async Task AModulesLayer_SeesItsMakersLaterLayer()
+    {
+        await using var root = Maker();
+        await using var app = root.actor.list.User.Sub("/app").Testing();
+        var ctx = app.actor.list.User.Context;
+        await (await Set(ctx, "%!app.module[\"file\"].mine%", ctx.Text("here"))).IsSuccess();
+        var own = root.actor.list.User.Context;
+
+        await (await Set(own, "%!app.module[\"file\"].x%", own.Text("seen"))).IsSuccess();
+
+        await Assert.That((await (await Read(ctx, "%!app.module[\"file\"].x%")).Value())?.ToString()).IsEqualTo("seen");
+    }
+
+    // A sub app's module is its own layer over its maker's: a property written through the app's modules lands in that
+    // layer, and the maker's module never sees it.
+    [Test]
+    public async Task AModulesProperty_WrittenInASubApp_IsTheSubAppsAlone()
+    {
+        await using var root = Maker();
+        await using var app = root.actor.list.User.Sub("/app").Testing();
+        var ctx = app.actor.list.User.Context;
+        var maker = root.module.Named("file")!;
+
+        await (await Set(ctx, "%!app.module[\"file\"].porch%", ctx.Text("lights"))).IsSuccess();
+
+        await Assert.That((await (await Read(ctx, "%!app.module[\"file\"].porch%")).Value())?.ToString()).IsEqualTo("lights");
+        await Assert.That(maker.property["porch"]).IsNull();
+        await Assert.That(app.module.Named("file")).IsNotSameReferenceAs(maker);
     }
 
     // A variable's own value keeps what is added to it on its binding; on the wire that rides as the record's `property`.
     [Test]
     public async Task AValuesAddedProperty_RidesTheWire_AsProperty()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         await ctx.Variable.Set("name", new global::app.data.@this("name", "Ingi", context: ctx));
         await (await Set(ctx, "%name.lang%", ctx.Text("is"))).IsSuccess();
@@ -104,13 +189,13 @@ public class PropertyTests
     [Test]
     public async Task AnActorsProperty_ComesBackThroughASnapshotsText()
     {
-        await using var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing();
+        await using var src = global::PLang.Tests.Parent.App("/src").Testing();
         var context = src.actor.list.User.Context;
         await context.Variable.Set("k", new global::app.data.@this("k", src.actor.list.User, context: context));
         await (await Set(context, "%k.home%", context.Text("lights"))).IsSuccess();
         var text = await src.Snapshot(context).Saved().Text(context);
 
-        await using var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+        await using var dst = global::PLang.Tests.Parent.App("/dst").Testing();
         var into = dst.actor.list.User.Context;
         await dst.Restore(await into.Snapshot(text), into);
 

@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "30ae6a356: schema-table layer rule holds under odd spellings; malformed permission refused+denied; Landlock ABI 7 here, 19 PermissionTests pass, 4 kernel-cant-hold skip; rights and gate mutations each caught; bench owed" }

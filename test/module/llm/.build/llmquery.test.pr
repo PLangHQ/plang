@@ -6,7 +6,8 @@
       "index": 0,
       "text": "[llm] system: 'You are a helpful assistant'\nuser: 'What is 2+2? Reply with just the number'\nwrite to %result%",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -29,13 +30,6 @@
                 "name": "conversation"
               },
               "value": {}
-            },
-            {
-              "name": "temperature",
-              "type": {
-                "name": "number"
-              },
-              "value": 0
             },
             {
               "name": "limit",
@@ -114,7 +108,8 @@
       "index": 1,
       "text": "assert %result% is not null",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -144,9 +139,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/llm/LlmQuery.test.goal",
-  "prPath": "/module/llm/.build/llmquery.test.pr",
+  "file": "LlmQuery.test.goal",
   "hash": "f769aa55e0d08fd102c5598b58ace4e7aa5efe0a1b9ed14595585017d790b8eb"
 }

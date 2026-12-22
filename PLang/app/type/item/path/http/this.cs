@@ -3,7 +3,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using app.error;
-using Verb = global::app.type.item.permission.Verb;
+using Verb = global::app.type.item.path.verb;
 
 namespace app.type.item.path.http;
 
@@ -68,7 +68,10 @@ public sealed partial class @this : global::app.type.item.path.@this
     public @this(string raw, global::app.type.@this type)
         : base(raw, type)
     {
-        if (!Uri.TryCreate(raw, UriKind.Absolute, out var uri))
+        // an IPv6 address with a scope ([fe80::1%25eth0]) is no URL: the scope is any text, and stands in the host's
+        // place without being one
+        if (!Uri.TryCreate(raw, UriKind.Absolute, out var uri)
+            || uri.HostNameType == UriHostNameType.IPv6 && uri.IdnHost.Contains('%'))
             throw new ArgumentException($"Not a valid http(s) URL: '{raw}'", nameof(raw));
 
         // Strip embedded userinfo at construction (security v2 S4.b).
@@ -105,22 +108,8 @@ public sealed partial class @this : global::app.type.item.path.@this
     public Uri Uri => _uri;
 
     /// <summary>
-    /// Warn the user before persisting a URL whose query string carries
-    /// likely secrets (tokens, keys, signatures). Answering 'a' writes the
-    /// full Absolute — query string included — into the local permission
-    /// store; this hint lands in the consent prompt so a user who would
-    /// strip <c>?token=…</c> before sharing the URL elsewhere gets the same
-    /// signal here. Suppressed when there is no query string.
-    /// </summary>
-    // A url with a query string says that "always" keeps it whole.
-    protected override string Question(global::app.type.item.permission.Verb verb, global::app.type.item.path.@this place,
-        global::app.actor.context.@this context)
-        => string.IsNullOrEmpty(_uri.Query) || _uri.Query == "?" ? base.Question(verb, place, context)
-            : $"Allow {context.Actor.Name} to {verb} {Absolute}? (note: answering 'a' saves the full URL — query string included — to your local permission store) (y/n/a)";
-
-    /// <summary>
     /// Canonical-form URL — two HttpPaths addressing the same logical resource
-    /// produce the same <c>Absolute</c>, so Permission grants match reliably.
+    /// produce the same <c>Absolute</c>, so an access matches reliably.
     /// Rules:
     /// <list type="number">
     ///   <item>Scheme + host lowercased.</item>
@@ -142,7 +131,8 @@ public sealed partial class @this : global::app.type.item.path.@this
             // is off. Same canonical form lands in the persisted grant key,
             // so cache hits also use punycode and a homograph variant doesn't
             // silently match a previously-trusted ASCII host.
-            var host = _uri.IdnHost.ToLowerInvariant();
+            // An IPv6 address is Host's, which keeps its brackets, its number already in one form.
+            var host = _uri.HostNameType == UriHostNameType.IPv6 ? _uri.Host : _uri.IdnHost.ToLowerInvariant();
 
             // Rule 2: strip default port.
             var sb = new StringBuilder();
@@ -172,6 +162,23 @@ public sealed partial class @this : global::app.type.item.path.@this
 
             // Rule 6: fragment dropped (never appended).
             return sb.ToString();
+        }
+    }
+
+    /// <summary>This URL in its one form, the address a request goes to (<see cref="Absolute"/>), however it was typed:
+    /// what a permission is asked for, signed and kept on. Itself when it is written so already.</summary>
+    public override global::app.type.item.path.@this Relative(actor.context.@this context)
+        => Absolute is var address && address == Raw ? this : new @this(address, Type);
+
+    /// <summary>A URL's glob: only a <c>*</c> before its query is a wildcard. From the <c>?</c> on, every character is as
+    /// written, so an address with a query is that one address.</summary>
+    internal override Glob? Glob
+    {
+        get
+        {
+            var url = Absolute;
+            var query = url.IndexOf('?') is var at and >= 0 ? at : url.Length;
+            return url.IndexOf('*', 0, query) < 0 ? null : new Glob(url[..query], Comparison, url[query..]);
         }
     }
 
@@ -313,15 +320,21 @@ public sealed partial class @this : global::app.type.item.path.@this
     }
 
     /// <summary>
-    /// Write the value to the resource: a byte payload POSTs as bytes,
-    /// everything else POSTs as text. Authorization happens inside
-    /// WriteBytes/WriteText.
+    /// Write the value to the resource: plain bytes POST as they are,
+    /// everything else POSTs as the text it writes itself as (content not yet read, its characters as they are).
+    /// Authorization happens inside WriteBytes/WriteText.
     /// </summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> Save(data.@this? value, actor.context.@this context)
     {
-        var raw = value == null ? null : await value.Value();
-        if (raw is global::app.type.item.binary.@this bin) return await WriteBytes(bin.Value, context);
-        return await WriteText(raw?.ToString() ?? "", context);
+        if (value == null) return await WriteText("", context);
+        // the save sends the value, so it opens it: a value its own open refuses is the answer, and nothing is sent
+        var item = await value.Value();
+        if (!value.Success) return data.@this<global::app.type.item.path.@this>.From(value);
+        if (item.Plain is { } plain) return await WriteBytes(plain, context);
+        using var text = new System.IO.MemoryStream();
+        var written = await context.App.type.list.Mime("text/plain").Encode(text, value, context);
+        if (!written.Success) return data.@this<global::app.type.item.path.@this>.From(written);
+        return await WriteText(System.Text.Encoding.UTF8.GetString(text.ToArray()), context);
     }
 
     // --- Destructive ---------------------------------------------------------

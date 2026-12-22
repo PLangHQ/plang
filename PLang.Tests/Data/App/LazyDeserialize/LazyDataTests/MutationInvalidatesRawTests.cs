@@ -12,8 +12,8 @@ namespace PLang.Tests.App.LazyDeserialize.LazyDataTests;
 public class MutationInvalidatesRawTests
 {
     private static global::app.@this NewApp()
-        => new(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-mutraw-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+        => global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-mutraw-" + System.Guid.NewGuid().ToString("N")[..8]));
 
     private static data RawBacked(global::app.actor.context.@this ctx)
         => global::PLang.Tests.Shared.Make.FromRaw("5", ctx.App.type.list[new type("number", "int"), ctx], ctx, "n");
@@ -22,22 +22,22 @@ public class MutationInvalidatesRawTests
     {
         await using var app = NewApp();
         var d = RawBacked(app.actor.list.User.Context);
-        await Assert.That(d.HasRaw).IsTrue();
+        await Assert.That(d.Peek() is global::app.type.item.source).IsTrue();
         // SetValueDirect is the private mutation seam (RehydrateNestedData etc.);
         // invoke it directly to pin that it clears _raw.
         var m = typeof(data).GetMethod("SetValueDirect", BindingFlags.NonPublic | BindingFlags.Instance);
         m!.Invoke(d, new object?[] { 99 });
-        await Assert.That(d.HasRaw).IsFalse();
+        await Assert.That(d.Peek() is global::app.type.item.source).IsFalse();
     }
 
     [Test] public async Task NavigationSet_InvalidatesRaw()
     {
         await using var app = NewApp();
         var d = RawBacked(app.actor.list.User.Context);
-        await Assert.That(d.HasRaw).IsTrue();
+        await Assert.That(d.Peek() is global::app.type.item.source).IsTrue();
         // The public mutation (assigning Value) is what a navigation-set lands on.
         d.SetValue(99);
-        await Assert.That(d.HasRaw).IsFalse();
+        await Assert.That(d.Peek() is global::app.type.item.source).IsFalse();
     }
 
     // Independent #7 — end-to-end after a mutation, serialize renders from the

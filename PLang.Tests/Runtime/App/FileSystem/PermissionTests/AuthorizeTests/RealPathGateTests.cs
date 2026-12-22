@@ -20,7 +20,7 @@ public class RealPathGateTests : System.IAsyncDisposable
         outside = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-real-out-" + System.Guid.NewGuid().ToString("N")[..8])).FullName;
         System.IO.File.WriteAllText(System.IO.Path.Combine(outside, "secret.txt"), "outside");
         System.IO.File.WriteAllText(System.IO.Path.Combine(root, "a.txt"), "inside");
-        app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).TestSigning();
+        app = global::PLang.Tests.Parent.App(root).TestSigning();
         user = app.actor.list.User.Context;
         channel = new Asking(user.Actor!.Channel, user);
         app.actor.list.User.Channel.Register(channel);
@@ -47,13 +47,13 @@ public class RealPathGateTests : System.IAsyncDisposable
         }
     }
 
-    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)] public async Task ALinkInTheRootLeadingOut_IsAsked_NeverInRoot()
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)] public async Task ALinkInTheRootLeadingOut_IsRefused_NeverInRoot()
     {
         System.IO.Directory.CreateSymbolicLink(System.IO.Path.Combine(root, "out"), outside);
         var read = await user.File(System.IO.Path.Combine(root, "out", "secret.txt")).Read(user);
         await read.IsFailure();
         await Assert.That(read.Error!.Key).IsEqualTo("PermissionDenied");
-        await Assert.That(channel.Count).IsEqualTo(1);
+        await Assert.That(channel.Count).IsEqualTo(0);
     }
 
     [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)] public async Task ALinkOutsideLeadingIntoTheRoot_IsInRoot_Unasked()
@@ -70,7 +70,7 @@ public class RealPathGateTests : System.IAsyncDisposable
     {
         var alias = System.IO.Path.Combine(outside, "alias");
         System.IO.Directory.CreateSymbolicLink(alias, root);
-        await using var aliased = new global::app.@this(alias, global::PLang.Tests.Parent.Actor).TestSigning();
+        await using var aliased = global::PLang.Tests.Parent.App(alias).TestSigning();
         var asking = new Asking(aliased.actor.list.User.Channel, aliased.actor.list.User.Context);
         aliased.actor.list.User.Channel.Register(asking);
         var ctx = aliased.actor.list.User.Context;
@@ -80,13 +80,12 @@ public class RealPathGateTests : System.IAsyncDisposable
         await Assert.That(asking.Count).IsEqualTo(0);
     }
 
-    // a grant is on the place: read through a link in the root to a granted file outside, it is that grant's
-    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)] public async Task AGrantOnThePlace_CoversAReadThroughALinkToIt()
+    // an access is on the place: read through a link in the root to a file outside it was given, it is that access's
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)] public async Task AnAccessOnThePlace_CoversAReadThroughALinkToIt()
     {
         var secret = System.IO.Path.Combine(outside, "secret.txt");
         System.IO.File.CreateSymbolicLink(System.IO.Path.Combine(root, "x.txt"), secret);
-        var grant = global::app.type.item.permission.@this.Request(app.actor.list.User, secret, global::app.type.item.permission.Verb.read);
-        await app.actor.list.User.Permission.Add(new global::app.data.@this<global::app.type.item.permission.@this>("", grant, context: user), persist: false);
+        await app.Give(user.File(secret), global::app.type.item.path.verb.read);
 
         var read = await user.File(System.IO.Path.Combine(root, "x.txt")).Read(user);
         await Assert.That((await read.Value())?.ToString()).IsEqualTo("outside");
@@ -94,7 +93,7 @@ public class RealPathGateTests : System.IAsyncDisposable
     }
 
     // A disk that counts the links it is asked about.
-    private sealed class Counting(string root) : global::app.type.item.path.file.filesystem.@this(root)
+    private sealed class Counting(global::app.type.item.path.file.filesystem.@this disk) : global::app.type.item.path.file.filesystem.@this(disk)
     {
         public int Links { get; set; }
         public override string? Link(global::app.type.item.path.file.@this p) { Links++; return base.Link(p); }
@@ -104,13 +103,13 @@ public class RealPathGateTests : System.IAsyncDisposable
     // are read once and kept, so a second call asks about them no more)
     [Test] public async Task OneGateCall_ReadsThePathsLinksOnce()
     {
-        var counting = new Counting(root);
+        var counting = new Counting(app.filesystem);
         var ctx = new global::app.actor.context.@this(app, app.actor.list.User, parent: user, filesystem: counting);
         var file = ctx.File(System.IO.Path.Combine(root, "a.txt"));
-        await (await file.Authorize(global::app.type.item.permission.Verb.read, ctx)).IsSuccess();
+        await (await file.Authorize(global::app.type.item.path.verb.read, ctx)).IsSuccess();
 
         counting.Links = 0;
-        await (await file.Authorize(global::app.type.item.permission.Verb.read, ctx)).IsSuccess();
+        await (await file.Authorize(global::app.type.item.path.verb.read, ctx)).IsSuccess();
         // one link read per part below the OS's root (a drive, on Windows, has none)
         var parts = file.Absolute[System.IO.Path.GetPathRoot(file.Absolute)!.Length..]
             .Split(System.IO.Path.DirectorySeparatorChar, System.StringSplitOptions.RemoveEmptyEntries).Length;

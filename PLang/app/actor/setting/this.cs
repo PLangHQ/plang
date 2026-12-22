@@ -13,16 +13,17 @@ namespace app.actor.setting;
 /// </summary>
 public sealed class @this : IDisposable
 {
-    internal const string Table = "settings";                       // the store's table: one row per actor per setting
     private readonly @this? _parent;
     private readonly actor.context.@this _context;                  // born-with-context (not-found Data, the store's reach)
     private readonly ConcurrentDictionary<string, data.@this> _values = new(StringComparer.OrdinalIgnoreCase);
     private readonly global::app.actor.@this? _actor;               // an actor's own: the actor whose rows it holds
-    private readonly Lazy<Task<ConcurrentDictionary<string, data.@this>>>? _rows;   // the actor's saved rows, read once
-    private global::app.error.@this? _unread;                       // why the rows could not be read, when they couldn't
-    // While the rows are being read, a setting read inside that (the store reading a row back) builds
-    // without them — it can't wait on the read it is part of.
-    private readonly AsyncLocal<bool> _reading = new();
+
+    // The store's table an actor's own settings keep its rows in (setting.system, setting.user): one row per setting,
+    // keyed by its path, which is the row's own name.
+    private string Table => $"setting.{_actor!.Name.ToLowerInvariant()}";
+    // the actor's saved settings, read once; nothing the read does asks a setting, so every asker awaits the one read
+    private readonly Lazy<Task<ConcurrentDictionary<string, data.@this>>>? _items;
+    private global::app.error.@this? _unread;                       // why the saved settings could not be read, when they couldn't
     // What this scope built, per settings class, with the version it was built at — read-only by contract (a caller
     // that changes a setting changes its Copy). Read from parallel branches, so concurrent.
     private readonly ConcurrentDictionary<System.Type, (long Version, global::app.type.item.setting.@this Built)> _built = new();
@@ -49,6 +50,9 @@ public sealed class @this : IDisposable
     private global::app.store.@this Store => Root._store.Value;
     private readonly Lazy<global::app.store.@this> _store;
 
+    // The settings' store's file, under the app's store folder.
+    private global::app.type.item.path.@this File => _context.App.filesystem.store.Combine("setting").Combine("data.sqlite");
+
     /// <summary>A context's layer, chaining up to <paramref name="parent"/>.</summary>
     public @this(actor.context.@this context, @this? parent = null)
     {
@@ -58,10 +62,19 @@ public sealed class @this : IDisposable
         {
             var (provider, error) = context.App.Code.Get<global::app.store.code.IStore>();
             if (provider == null) throw new global::app.error.AppException(error!);
-            return provider.Open(global::app.type.item.path.@this.Resolve("/" + global::app.store.@this.Folder + "/setting/data.sqlite", context),
+            return provider.Open(File,
                 context.App.Mode.Value == global::app.Mode.Test,
                 context);
         });
+    }
+
+    /// <summary>A step's own layer over <paramref name="parent"/>: the options <paramref name="step"/> was named with, at
+    /// its path, and only those — an option the step left out reads through to the settings under it. Nothing built
+    /// before it is stale (a new layer has built nothing, and the layers under it hold what they held), so it moves no
+    /// version.</summary>
+    internal @this(actor.context.@this context, @this parent, global::app.type.item.setting.@this step) : this(context, parent)
+    {
+        foreach (var option in step.Named(context)) _values[$"{step.Path}.{option.Name}"] = option;
     }
 
     /// <summary>The store the root made lets its database go; one never made holds nothing.</summary>
@@ -75,7 +88,7 @@ public sealed class @this : IDisposable
     public @this(global::app.actor.@this actor, @this? parent) : this(actor.Context, parent)
     {
         _actor = actor;
-        _rows = new(Read);
+        _items = new(Read);
     }
 
     /// <summary>Reads the saved rows of every actor up the chain, once — the app does it when it starts.
@@ -85,18 +98,18 @@ public sealed class @this : IDisposable
     {
         for (@this? s = this; s != null; s = s._parent)
         {
-            await s.Rows();
+            await s.Items();
             if (s._unread != null) return _context.Error(s._unread);
         }
         return _context.Ok();
     }
 
-    // This actor's saved rows, read once — the one door every reader of them comes through; none for a scope that
-    // holds no actor's, or while they are being read (a setting read inside the read builds without them).
-    private async ValueTask<ConcurrentDictionary<string, data.@this>?> Rows()
+    // This actor's saved settings, read once — the one door every reader of them comes through; none for a scope that
+    // holds no actor's.
+    private async ValueTask<ConcurrentDictionary<string, data.@this>?> Items()
     {
-        if (_rows == null || _reading.Value) return null;
-        var read = _rows.Value;
+        if (_items == null) return null;
+        var read = _items.Value;
         return read.IsCompletedSuccessfully ? read.Result : await read;
     }
 
@@ -122,15 +135,37 @@ public sealed class @this : IDisposable
         return answer;
     }
 
+    /// <summary>
+    /// A module's option that its actions take, read at the module's own path (<c>%!http.setting.timeout%</c>): this
+    /// run's value there, the closest scope first, else the module's saved row; not set when neither — a module holds no
+    /// default of its own, each action has its own, read at the action's path. An actor's own module (identity) takes no
+    /// run value (<see cref="Under"/>): its options are not set here.
+    /// </summary>
+    internal async ValueTask<data.@this> Get(global::app.type.item.setting.module.@this module, string option)
+    {
+        if (Own(module.Path)) return _context.NotFound($"{module.Path}.{option}");
+        var setting = await Saved(module.Path);
+        if (setting is { Success: false }) return setting;
+        var run = Run([$"{module.Path}.{option}"]);
+        if (run.IsInitialized) return run;
+        if (setting != null && Option(setting, option) is { } entry) return entry;
+        return _context.NotFound($"{module.Path}.{option}");
+    }
+
     // The option as the scopes and the saved rows hold it: read at the action's address, then its module's.
     private async ValueTask<data.@this> Answer(global::app.goal.step.action.@this action, string option)
     {
         var address = action.Address;
         var module = action.Module.Address;
+        // a saved row that was refused is read by no option: why is the answer, never this run's value or the default
+        var saved = await Saved(address);
+        if (saved is { Success: false }) return saved;
+        var setting = await Saved(module);
+        if (setting is { Success: false }) return setting;
         var run = Run([$"{address}.{option}", $"{module}.{option}"]);
         if (run.IsInitialized) return run;
-        if (await Saved(address) is { } row && Option(row, option) is { } value) return value;
-        if (await Saved(module) is { } setting && Option(setting, option) is { } entry) return entry;
+        if (saved != null && Option(saved, option) is { } value) return value;
+        if (setting != null && Option(setting, option) is { } entry) return entry;
         return _context.NotFound($"{address}.{option}");
     }
 
@@ -211,17 +246,33 @@ public sealed class @this : IDisposable
     {
         var path = setting.Path;
         var owner = Owner;
-        // rows that could not be read are never written over
+        // saved settings that could not be read are never written over
         if (await owner.Load() is { Success: false } unread) return unread;
+        if (await owner.Items() is not { } items) return owner.Unheld(path);
         global::app.type.item.@this value = Class(path) != null ? setting
             : global::app.type.item.@this.Create(Under(path), _context);
-        var row = new data.@this(path, value, context: _context);
-        var stored = await Store.Set(Table, owner._actor!.Row(path), row);
+        var signed = await Signed(setting, new data.@this(path, value, context: _context));
+        if (signed.Signature == null) return signed;
+        var stored = await Store.Set(owner.Table, path, signed);
         if (!stored.Success) return stored;
-        (await owner.Rows())![path] = row;
+        items[path] = signed;
         Move();
-        return row;
+        return signed;
     }
+
+    // The setting signed by its signer (the one it names, else the app's, its System's), in the view the store writes
+    // (the one a read re-hashes it in): the store's write finds it signed. One that couldn't be signed answers why,
+    // never saved unsigned.
+    private async ValueTask<data.@this> Signed(global::app.type.item.setting.@this setting, data.@this saved)
+    {
+        if (setting.Signer(_context) is { } signer) return await signer.Sign(saved, global::app.View.Store, null, null, _context, setting.Hashed);
+        return await (await _context.App.actor.list.System.Identity(_context))
+            .Use(identity => identity.Sign(saved, global::app.View.Store, null, null, _context, setting.Hashed));
+    }
+
+    // Why a save or remove can't reach this scope's saved settings: it holds no actor's
+    private data.@this Unheld(string path) => _context.Error(new global::app.error.@this(
+        $"setting '{path}' can't be saved or removed here: these settings hold no actor's saved settings", "SettingsUnheld", 500));
 
     /// <summary>Deletes the actor's row for <paramref name="setting"/> — back to the system's row, or the
     /// defaults.</summary>
@@ -230,9 +281,10 @@ public sealed class @this : IDisposable
         var path = setting.Path;
         var owner = Owner;
         if (await owner.Load() is { Success: false } unread) return unread;
-        var removed = await Store.Remove(Table, owner._actor!.Row(path));
+        if (await owner.Items() is not { } items) return owner.Unheld(path);
+        var removed = await Store.Remove(owner.Table, path);
         if (!removed.Success) return removed;
-        (await owner.Rows())!.TryRemove(path, out _);
+        items.TryRemove(path, out _);
         Move();
         return removed;
     }
@@ -248,83 +300,112 @@ public sealed class @this : IDisposable
         }
     }
 
-    // The saved row for path, the closest actor first (the user's, then the system's), each actor's rows read through
-    // its door; null when none. An actor's own class reads that actor's row alone.
+    // The saved setting for path, the closest actor first (the user's, then the system's), each actor's read through
+    // its door; null when none. An actor's own class reads that actor's alone.
     private async ValueTask<data.@this?> Saved(string path)
     {
         for (@this? s = this; s != null; s = s._parent)
         {
-            if (await s.Rows() is { } rows && rows.TryGetValue(path, out var row)) return row;
+            if (await s.Items() is { } items && items.TryGetValue(path, out var setting)) return setting;
             if (s._actor != null && Own(path)) return null;
         }
         return null;
     }
 
+    // How a refused row at address is set again, as its class's owner allows: an actor's own (an identity) never by a step
+    // — it holds the private key, a replacement is a takeover — only by the operator moving the store aside, so a first
+    // run makes a new identity; any other by a step's set, which saves a new row from its defaults.
+    private string Recovery(string address) => Own(address)
+        ? $"An app's own identity can't be replaced by a step; a .data from before this plang can't be read: move the app's settings store ({File}) aside and run again, and a new identity is made."
+        : $"Set it again: a step `set %!{address}.<option>% = …` saves a new row from its defaults.";
+
     // Whether the class address is kept under is an actor's own — its values come from its actor's own row alone.
     private bool Own(string address) => Of(address) is { } clr && System.Attribute.IsDefined(clr, typeof(global::app.type.item.setting.OwnAttribute));
 
-    // One option of a saved row: a setting's (its property), or one an address with no class kept (its entry).
-    private data.@this? Option(data.@this row, string name) => row.Peek() switch
+    // One option of a saved setting: a settings class's (its property), or one an address with no class kept (its entry).
+    private data.@this? Option(data.@this setting, string name) => setting.Peek() switch
     {
-        global::app.type.item.setting.@this setting when setting.Property(name) is { } option
-            => new data.@this(name, option.GetValue(setting), context: _context),
+        global::app.type.item.setting.@this instance when instance.Property(name) is { } option
+            => new data.@this(name, option.GetValue(instance), context: _context),
         global::app.type.item.dict.@this options when options.Entries(_context)
                 .FirstOrDefault(entry => string.Equals(entry.Name, name, StringComparison.OrdinalIgnoreCase)) is { } entry
             => new data.@this(name, entry.Peek(), context: _context),
         _ => null,
     };
 
-    // The actor's rows, read from the settings' store — each under the key the actor answers for it — each value read
-    // through, so a setting builds from them in memory.
+    // The actor's saved settings, read from its own table in the settings' store — each named by its setting's path —
+    // each value read through, so a setting builds from them in memory. Nothing here asks a setting (an action started
+    // would ask its own), so no ask waits on this read from inside it.
     private async Task<ConcurrentDictionary<string, data.@this>> Read()
     {
-        var rows = new ConcurrentDictionary<string, data.@this>(StringComparer.OrdinalIgnoreCase);
-        _reading.Value = true;
-        // A store that can't open (an unwritable root) answers why, as any unreadable rows do: they are unread,
-        // not empty — a save or remove, which needs them, answers why (Load too), and nothing writes over rows
+        var items = new ConcurrentDictionary<string, data.@this>(StringComparer.OrdinalIgnoreCase);
+        // A store that can't open (an unwritable root) answers why, as any unreadable settings do: they are unread,
+        // not empty — a save or remove, which needs them, answers why (Load too), and nothing writes over settings
         // that may be there.
         var all = await Store.GetAll<global::app.type.item.@this>(Table);
         if (!all.Success)
         {
-            await (_context.App.Debug?.Write($"settings: the {_actor.Name} actor's rows could not be read — {all.Error?.Message}") ?? Task.CompletedTask);
+            await (_context.App.debug?.Write($"settings: the {_actor.Name} actor's saved settings could not be read — {all.Error?.Message}", _context) ?? Task.CompletedTask);
             _unread = all.Error ?? new global::app.error.@this($"the {_actor.Name} actor's saved settings could not be read", "SettingsUnreadable", 500);
-            return rows;
+            return items;
         }
-        foreach (var row in (await all.Value())!.Items(_context))
+        foreach (var setting in (await all.Value())!.Items(_context))
         {
-            if (_actor!.Address(row.Name) is not { } address) continue;
-            var value = await row.Value();
-            // A row that could NOT be read — an older-shape row no reader takes, a signature that can't be checked —
-            // is kept WITH why, never silently skipped: held as an error naming the row and how to fix it (delete it
-            // and set it again), its read's own error whole as the cause. It is said on the debug channel now, and a
-            // read of that setting answers it (loud), not a silent default. A row that read to nothing (a null value)
-            // is simply absent.
-            if (!row.Success)
+            var address = setting.Name;
+            var value = await setting.Value();
+            // A setting that could NOT be read — an older shape no reader takes, a signature that can't be checked — is
+            // kept WITH why, never silently skipped: held as an error naming it and how it is set again, as its owner
+            // allows (Recovery), its read's own error whole as the cause. It is said on the debug channel
+            // now, and a read of that setting answers it (loud), not a silent default. One that read to nothing (a null
+            // value) is simply absent.
+            // A row whose setting is not the class its address names (a row moved from another setting's place) is read
+            // as no setting of this address: a reader never answers another type
+            var error = setting.Success ? Mismatch(address, value) : setting.Error;
+            // An actor's own setting is its owner's code's, saved signed: one without its signature was written below
+            // plang, and is refused — held with why, so a read of that setting is loud, never a grant nobody asked for
+            if (Own(address) && setting.Success && setting.Signature == null)
             {
-                await (_context.App.Debug?.Write($"settings: '{address}' could not be read — {row.Error?.Message}") ?? Task.CompletedTask);
-                rows[address] = _context.Error(new global::app.error.@this(
-                    $"setting '{address}' could not be read — delete it and set it again", "SettingsUnreadable", 400)
-                    { list = row.Error is { } why ? [why] : [] });
-            }
-            // An actor's own row is its owner's code's, saved signed: one without its signature was written below plang,
-            // and is refused — held with why, so a read of that setting is loud, never a grant nobody asked for
-            else if (Own(address) && row.Signature == null)
-            {
-                await (_context.App.Debug?.Write($"settings: '{address}' is the actor's own and arrived unsigned — refused") ?? Task.CompletedTask);
-                rows[address] = _context.Error(new global::app.error.@this(
-                    $"setting '{address}' is the actor's own and its stored row is not signed — it was written outside plang, and is not read",
+                await (_context.App.debug?.Write($"settings: '{address}' is the actor's own and arrived unsigned — refused", _context) ?? Task.CompletedTask);
+                items[address] = _context.Error(new global::app.error.@this(
+                    $"setting '{address}' is the actor's own and its stored row is not signed — it was written outside plang, and is not read. {Recovery(address)}",
                     "SettingUnsigned", 403));
             }
-            // an own row keeps the signature it was read in: whose key signed it is asked when the setting is built
+            // An own setting's read checked the signature it set, in the store's view: one changed after it was signed
+            // failed its read, and is refused, held with why — the read's own error
+            else if (Own(address) && !setting.Success)
+            {
+                await (_context.App.debug?.Write($"settings: '{address}' is the actor's own and doesn't verify — refused", _context) ?? Task.CompletedTask);
+                items[address] = _context.Error(new global::app.error.@this(
+                    $"setting '{address}' is the actor's own and its stored row doesn't verify — it was changed after it was signed, and is not read. {Recovery(address)}",
+                    "SettingSignatureInvalid", 403) { list = [setting.Error!] });
+            }
+            else if (error != null)
+            {
+                await (_context.App.debug?.Write($"settings: '{address}' could not be read — {error?.Message}", _context) ?? Task.CompletedTask);
+                items[address] = _context.Error(new global::app.error.@this(
+                    $"setting '{address}' could not be read. {Recovery(address)}",
+                    "SettingsUnreadable", 400)
+                    { list = error is { } why ? [why] : [] });
+            }
+            // an own setting is kept as it was read, holding its signature: whose key signed it is asked when the setting
+            // is built
             else if (value is { IsNull: false })
-                rows[address] = Own(address)
-                    ? new data.@this(row.Name, value, row.Type, context: _context).Copy(row.Signature!)
-                    : new data.@this(row.Name, value, row.Type, context: _context);
+                items[address] = Own(address) ? setting : new data.@this(setting.Name, value, setting.Type, context: _context);
         }
-        // a setting built before the rows were read was built without them
+        // a setting built before they were read was built without them
         Move();
-        return rows;
+        return items;
     }
+
+    // Why a row read at address is not that address's setting: the setting it holds says it is kept elsewhere (its Path,
+    // the address its class is kept at). Null when it is its own (or holds no setting: an address no class keeps holds
+    // what it was given)
+    private global::app.error.@this? Mismatch(string address, global::app.type.item.@this? value)
+        => value is global::app.type.item.setting.@this setting && !string.Equals(setting.Path, address, StringComparison.OrdinalIgnoreCase)
+            ? new global::app.error.@this($"it holds the '{setting.Path}' setting, not the '{address}' setting its place names",
+                "TypeMismatch", 400)
+            : null;
+
 
     /// <summary>
     /// The setting class <typeparamref name="T"/> as this scope sees it — its defaults, the actor's saved row on them
@@ -333,17 +414,24 @@ public sealed class @this : IDisposable
     /// changes its Copy. A saved row that can't be read is loud.
     /// </summary>
     public async ValueTask<T> Get<T>() where T : global::app.type.item.setting.@this
-        => (T)await Setting(typeof(T));
+    {
+        // opened as a setting, as a typed slot opens it: one whose saved row was refused answers why — C# reads it loud,
+        // as plang does
+        var setting = await Setting(typeof(T));
+        var opened = new data.@this(setting.Path, context: _context);
+        return setting.Opened(opened) is T open ? open : throw new global::app.error.AppException(opened.Error!);
+    }
 
     /// <summary>The settings <paramref name="host"/> names with <c>ISetting&lt;T&gt;</c> — <c>%!app.goal.list.setting%</c>,
     /// <c>%!app.type.size.setting%</c> — or <paramref name="host"/>'s own, when it is a settings class; null when it
     /// names none. What a value, a type, a host or a concept answers its settings through, by its class.</summary>
     public async ValueTask<data.@this?> Get(System.Type host)
     {
-        var @class = Classes().ContainsValue(host) ? host
-            : host.GetInterfaces().FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(global::app.type.item.setting.ISetting<>))
-                ?.GetGenericArguments()[0];
-        return @class == null ? null : await Get(Address(@class));
+        // the class it names (its code's fact), when that class is kept at an address of its own; one whose settings
+        // are made per owner (a module's, an action's, a value's by its class) answers them itself
+        Classes();
+        var @class = _addressed!.ContainsKey(host) ? host : _context.App.type.list.code[host].Setting;
+        return @class is not null && _addressed.TryGetValue(@class, out var address) ? await Get(address) : null;
     }
 
     /// <summary>The settings at <paramref name="address"/> as this scope sees them: the settings class kept there, as this
@@ -362,11 +450,11 @@ public sealed class @this : IDisposable
     }
 
     // The setting of the class, made once per version: after the rows are read, a read is a lookup until a setting is
-    // written somewhere (its address is looked up only then).
+    // written somewhere (its address is looked up only then). A refused saved row makes it the refused setting.
     private async ValueTask<global::app.type.item.setting.@this> Setting(System.Type @class)
     {
         // the rows first: a build is kept at the version after they are read
-        for (@this? s = this; s != null; s = s._parent) await s.Rows();
+        for (@this? s = this; s != null; s = s._parent) await s.Items();
         var version = System.Threading.Interlocked.Read(ref Root._version);
         if (_built.TryGetValue(@class, out var entry) && entry.Version == version) return entry.Built;
         var address = Address(@class);
@@ -381,14 +469,15 @@ public sealed class @this : IDisposable
         return setting;
     }
 
-    // The setting at path as this scope sees it: the class's defaults ← the saved row ← this run's values.
+    // The setting at path as this scope sees it: the class's defaults ← the saved row ← this run's values. A saved row
+    // that could NOT be read (it doesn't verify, an older shape) is never read: the answer is the refused setting, its
+    // defaults and why — every read of it answers why, a write saves a new row in the refused one's place.
     private async ValueTask<global::app.type.item.setting.@this> Build(string path)
     {
         var instance = Default(path) ?? throw new KeyNotFoundException($"'{path}' names no setting class.");
         var saved = await Saved(path);
-        // a saved row that could NOT be read (an older-shape row) answers its error here — the read of this
-        // setting is loud and names the key + how to fix it, never a silent fall-back to the defaults
-        if (saved is { Success: false, Error: { } unreadable }) throw new global::app.error.AppException(unreadable);
+        if (saved is { Success: false, Error: { } unreadable })
+            return new global::app.type.item.setting.refused(unreadable, instance);
         // the saved row's options, an owned setting copied — this run's values below never reach the row
         if (saved?.Peek() is global::app.type.item.setting.@this setting)
             foreach (var option in setting.Options)
@@ -421,8 +510,8 @@ public sealed class @this : IDisposable
     /// mistake.</summary>
     public string Address(System.Type @class, string? option = null)
     {
-        // the index's one entry for the class (some thirty classes: a look is cheap)
-        var address = Classes().FirstOrDefault(entry => entry.Value == @class).Key
+        Classes();
+        var address = _addressed!.GetValueOrDefault(@class)
             ?? throw new InvalidOperationException($"{@class.FullName} is not a settings class");
         return option == null ? address : $"{address}.{option}";
     }
@@ -438,8 +527,14 @@ public sealed class @this : IDisposable
                 && clr != typeof(global::app.type.item.setting.@this) && !clr.IsAbstract
                 && clr.GetConstructor(new[] { typeof(global::app.type.@this) }) != null)
                 classes[type.Facts(clr).Path] = clr;
+        var addressed = new System.Collections.Generic.Dictionary<System.Type, string>();
+        foreach (var (path, clr) in classes) addressed.TryAdd(clr, path);
+        _addressed = addressed;
         return _classes = classes;
     }
+
+    // Each class kept at an address, by its class: made with the index, read whichever way is asked.
+    private System.Collections.Generic.Dictionary<System.Type, string>? _addressed;
 
     /// <summary>The settings class <paramref name="path"/> names, at its defaults (the empty lists the one apply walk
     /// gives a member left out); null when no class names it. Stores no context (Rows takes the asker's). What the

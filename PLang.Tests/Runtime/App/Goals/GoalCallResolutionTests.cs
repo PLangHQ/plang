@@ -25,7 +25,7 @@ public class GoalCallResolutionTests
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang_test_goalcall_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new global::app.@this(_tempDir, global::PLang.Tests.Parent.Actor).Testing();
+        _app = global::PLang.Tests.Parent.App(_tempDir).Testing();
     }
 
     [After(Test)]
@@ -85,30 +85,95 @@ public class GoalCallResolutionTests
         await Assert.That(births.Count).IsEqualTo(1);
     }
 
+    // A folder in a name is under the calling goal's folder, never an ancestor's: BuildStep beside the caller's folder is
+    // not BuildStep/Start from inside it; its address is.
     [Test]
-    public async Task SlashName_Resolved_ByCallerAncestorWalk()
+    public async Task AFolderInAName_IsUnderTheCallersFolder_NeverAnAncestors()
     {
-        // Target lives at /system/builder/BuildStep/.build/start.pr. Caller lives in
-        // /system/builder/BuildGoal/ — the walk shrinks to /system/builder, where the join hits.
         await WritePr("system/builder/BuildStep/.build/start.pr", "Start");
+        var caller = CallerAt("/system/builder/BuildGoal/Start.goal");
 
-        var goal = await _app.goal.list.Find("BuildStep/Start", CallerAt("/system/builder/BuildGoal/Start.goal")).Found();
+        var none = await _app.goal.list.Find("BuildStep/Start", caller);
+        var addressed = await _app.goal.list.Find("/system/builder/BuildStep/Start", caller).Found();
 
-        await Assert.That(goal).IsNotNull();
-        await Assert.That(goal!.Name).IsEqualTo("Start");
+        await Assert.That(none.Error?.Key).IsEqualTo("GoalNotFound");
+        await Assert.That(none.Error!.Message).Contains("/system/builder/BuildGoal/BuildStep/");
+        await Assert.That(addressed?.Name).IsEqualTo("Start");
     }
 
+    // A goal read already, in an ancestor's folder, is no more found than one on disk: read through its address first,
+    // a name from a subfolder still misses it — what was read never answers a name.
     [Test]
-    public async Task SlashName_Resolved_ByRootRelative_WhenNoAncestorMatches()
+    public async Task AGoalReadInAnAncestorsFolder_IsNotFoundByANameFromASubfolder()
     {
-        // .pr at /BuildStep/.build/start.pr; no ancestor of /elsewhere contains BuildStep/, so the
-        // root is the tier that answers.
-        await WritePr("BuildStep/.build/start.pr", "Start");
+        await WritePr("system/builder/BuildStep/.build/start.pr", "Start");
+        await WritePr("system/.build/foo.pr", "Foo");
+        var caller = CallerAt("/system/builder/BuildGoal/Start.goal");
+        await Assert.That((await _app.goal.list.Find("/system/builder/BuildStep/Start", caller).Found())?.Name).IsEqualTo("Start");
+        await Assert.That((await _app.goal.list.Find("/system/Foo", caller).Found())?.Name).IsEqualTo("Foo");
 
-        var goal = await _app.goal.list.Find("BuildStep/Start", CallerAt("/elsewhere/Caller.goal")).Found();
+        var folder = await _app.goal.list.Find("BuildStep/Start", caller);
+        var bare = await _app.goal.list.Find("Foo", caller);
 
-        await Assert.That(goal).IsNotNull();
-        await Assert.That(goal!.Name).IsEqualTo("Start");
+        await Assert.That(folder.Error?.Key).IsEqualTo("GoalNotFound");
+        await Assert.That(bare.Error?.Key).IsEqualTo("GoalNotFound");
+    }
+
+    // orders/Foo is the orders folder under the caller's: one at the app root is not it, and /orders/Foo is.
+    [Test]
+    public async Task AFolderAtTheRoot_IsNotNamedFromASubfolder_ItsAddressIs()
+    {
+        await WritePr("orders/.build/foo.pr", "Foo");
+        var caller = CallerAt("/elsewhere/Caller.goal");
+
+        var none = await _app.goal.list.Find("orders/Foo", caller);
+        var addressed = await _app.goal.list.Find("/orders/Foo", caller).Found();
+
+        await Assert.That(none.Error?.Key).IsEqualTo("GoalNotFound");
+        await Assert.That(none.Error!.Message).Contains("'/orders/Foo' is the app root's");
+        await Assert.That(addressed?.Name).IsEqualTo("Foo");
+    }
+
+    // A goal only at the app root is not found by its bare name from a goal in a subfolder; /Foo finds it.
+    [Test]
+    public async Task ARootGoal_IsNotFoundByItsBareName_FromASubfolder_ItsAddressFindsIt()
+    {
+        await WritePr(".build/foo.pr", "Foo");
+        var caller = CallerAt("/sub/Caller.goal");
+
+        var none = await _app.goal.list.Find("Foo", caller);
+        var addressed = await _app.goal.list.Find("/Foo", caller).Found();
+
+        await Assert.That(none.Error?.Key).IsEqualTo("GoalNotFound");
+        await Assert.That(none.Error!.Message).Contains("/sub/");
+        await Assert.That(addressed?.Name).IsEqualTo("Foo");
+    }
+
+    // What was read before never changes the answer: /Foo read first, a bare Foo from a subfolder is still not it.
+    [Test]
+    public async Task AName_AnswersTheSame_WhateverWasReadBefore()
+    {
+        await WritePr(".build/foo.pr", "Foo");
+        var caller = CallerAt("/sub/Caller.goal");
+
+        var before = await _app.goal.list.Find("Foo", caller);
+        await Assert.That(await _app.goal.list.Find("/Foo", caller).Found()).IsNotNull();
+        var after = await _app.goal.list.Find("Foo", caller);
+
+        await Assert.That(before.Error?.Key).IsEqualTo("GoalNotFound");
+        await Assert.That(after.Error?.Key).IsEqualTo("GoalNotFound");
+    }
+
+    // A goal no goal called (the CLI's start) names from the app root, its folder.
+    [Test]
+    public async Task AName_WithNoCaller_IsTheAppRoots()
+    {
+        await WritePr(".build/foo.pr", "Foo");
+        await WritePr("sub/.build/bar.pr", "Bar");
+
+        await Assert.That((await _app.goal.list.Find("Foo").Found())?.Name).IsEqualTo("Foo");
+        await Assert.That((await _app.goal.list.Find("Bar")).Error?.Key).IsEqualTo("GoalNotFound");
+        await Assert.That((await _app.goal.list.Find("sub/Bar").Found())?.Name).IsEqualTo("Bar");
     }
 
     [Test]

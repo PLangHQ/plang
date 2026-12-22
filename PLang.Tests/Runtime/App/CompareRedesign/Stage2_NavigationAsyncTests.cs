@@ -10,7 +10,7 @@ public class Stage2_NavigationAsyncTests
     {
         root = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang-stage2nav-" + System.Guid.NewGuid().ToString("N")[..8]);
-        return new(root);
+        return global::PLang.Tests.Root.App(root);
     }
 
     private static string FindRepoRoot()

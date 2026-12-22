@@ -9,8 +9,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
 {
     public string Kind => global::app.type.reader.@this.AnyKind;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind,
-        global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
         var value = reader.Peek() == global::app.type.format.TokenKind.String ? $"'{reader.String()}'" : "a value";

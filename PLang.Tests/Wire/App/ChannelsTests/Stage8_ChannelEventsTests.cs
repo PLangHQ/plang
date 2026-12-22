@@ -10,8 +10,7 @@ namespace PLang.Tests.App.ChannelsTests;
 // binding doesn't fire inside itself within one flow; parallel flows each fire it.
 public class Stage8_ChannelEventsTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this(
-        "/tmp/s8-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/tmp/s8-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
 
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
@@ -231,7 +230,7 @@ public class Stage8_ChannelEventsTests : System.IAsyncDisposable
     [Test]
     public async Task TheChannelTypesWrite_RunsForTheBindingActorsChannels_NotAServicesOwn()
     {
-        await using var app = new global::app.@this("/tmp/s8-cross", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/tmp/s8-cross").Testing();
         var userLogger = StreamChannel.Memory(app.actor.list.User.Channel, "logger");
         app.actor.list.User.Channel.Register(userLogger);
         await using var svc = app.Services.New(parent: app.actor.list.User);

@@ -15,7 +15,7 @@ public class OutsideTextTests
     {
         var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "paths-" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(root);
-        var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App(root).Testing();
         return (app, root, app.actor.list.User.Context);
     }
 
@@ -55,7 +55,8 @@ public class OutsideTextTests
             view: global::app.View.Store);
         await read.IsSuccess();
 
-        await Assert.That((await Opened(read)).ToString()).IsEqualTo(AppVariable + ".txt");
+        // a path typed from its goal's folder is born from the app's root (decision 124)
+        await Assert.That((await Opened(read)).ToString()).IsEqualTo("/" + AppVariable + ".txt");
     }
 
     // A string the program holds (read from outside), taken as a path: through the typed ask and through the
@@ -69,8 +70,9 @@ public class OutsideTextTests
         var asked = await text.Value<PLangPath>();
         var born = await ctx.App.type.list["path"].Create(AppVariable + ".txt", ctx);
 
-        await Assert.That((await Opened(new global::app.data.@this("p", asked!, context: ctx))).ToString()).IsEqualTo(AppVariable + ".txt");
-        await Assert.That((await Opened(born)).ToString()).IsEqualTo(AppVariable + ".txt");
+        // a path typed from its goal's folder is born from the app's root (decision 124)
+        await Assert.That((await Opened(new global::app.data.@this("p", asked!, context: ctx))).ToString()).IsEqualTo("/" + AppVariable + ".txt");
+        await Assert.That((await Opened(born)).ToString()).IsEqualTo("/" + AppVariable + ".txt");
     }
 
     // The developer's own path template (`read %dir%/x.txt`), loaded through the .pr door: %dir% fills and the
@@ -98,8 +100,9 @@ public class OutsideTextTests
         var once = await Opened(path);
         var again = await Opened(new global::app.data.@this("p", once, context: ctx));
 
-        await Assert.That(once.ToString()).IsEqualTo(AppVariable + "/x.txt");
-        await Assert.That(again.ToString()).IsEqualTo(AppVariable + "/x.txt");
+        // a path typed from its goal's folder is born from the app's root (decision 124)
+        await Assert.That(once.ToString()).IsEqualTo("/" + AppVariable + "/x.txt");
+        await Assert.That(again.ToString()).IsEqualTo("/" + AppVariable + "/x.txt");
     }
 
     // The build's own path may name the app's variables (the builder saves to `/.build/traces/%!trace.id%/…`):

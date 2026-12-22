@@ -11,8 +11,8 @@ namespace PLang.Tests.App.CallbackTests;
 public class SnapshotResumeTests
 {
     private static global::app.@this NewApp() =>
-        new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-sr-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-sr-" + System.Guid.NewGuid().ToString("N")[..8])).Testing().TestIdentity();
 
     // A step is born knowing its goal, and the goal is born knowing the step.
     // A value as a formal line writes it: a %variable% bare, anything else a JSON literal.
@@ -46,12 +46,8 @@ public class SnapshotResumeTests
     {
         var app = NewApp();
         var context = app.actor.list.User.Context;
-        var (signer, _) = app.Code.Get<global::app.module.signing.code.ISigning>();
-        var signed = await signer!.SignAsync(new global::app.module.signing.sign(context)
-        {
-            Data = new global::app.data.@this("callback", context.EmptySnapshot(), context: context),
-            View = global::app.View.Snapshot,
-        });
+        var signed = await (await context.App.Identity()).Sign(
+            new global::app.data.@this("callback", context.EmptySnapshot(), context: context), global::app.View.Snapshot, null, null, context);
         var handler = new start(context) { Callback = signed };
         var result = await handler.Start();
         await Assert.That(result.Error!.Key).IsEqualTo("NoFrameToResume");

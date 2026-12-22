@@ -8,7 +8,7 @@ namespace PLang.Tests.App.Foundation;
 /// </summary>
 public class GoalPrTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     [Test]

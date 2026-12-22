@@ -10,7 +10,7 @@ namespace PLang.Tests.App.Core;
 /// </summary>
 public class CacheTryAddTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/tmp/CacheTryAddTests-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/tmp/CacheTryAddTests-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private static CacheSettings MakeSettings(long durationMs = 300_000)
@@ -65,6 +65,18 @@ public class CacheTryAddTests : System.IAsyncDisposable
 
         var second = await cache.TryAddAsync("nonce-1", app.Ok("value"), settings);
         await Assert.That(second).IsTrue();
+    }
+
+    // added with no settings, it is held while the cache lives: never already past, as a duration of nothing is
+    [Test]
+    public async Task TryAddAsync_WithNoSettings_IsHeld()
+    {
+        using var cache = new global::app.module.cache.Memory();
+
+        await Assert.That(await cache.TryAddAsync("nonce-1", app.Ok("value"), null)).IsTrue();
+        await Task.Delay(50);
+
+        await Assert.That(await cache.TryAddAsync("nonce-1", app.Ok("value"), null)).IsFalse();
     }
 
     [Test]

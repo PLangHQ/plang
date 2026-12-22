@@ -8,7 +8,7 @@ namespace PLang.Tests.App.Core;
 // by its address through the type; a call's name is found by the list, from where it is called.
 public class GoalsTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private global::app.goal.list.@this Goals() => new(app.actor.list.User.Context.App);
@@ -132,15 +132,17 @@ public class GoalsTests : System.IAsyncDisposable
     }
 
     [Test]
-    public async Task Find_SameNameInTwoFolders_TheLastRead()
+    public async Task Find_SameNameInTwoFolders_IsEachFoldersOwn()
     {
         var goals = Goals();
         goals.Add(Named("Helper", "/a/Helper.goal"));
         var later = Named("Helper", "/b/Helper.goal");
         goals.Add(later);
 
-        await Assert.That(await goals.Find("Helper").Found()).IsEqualTo(later);
+        // neither is the app root's: a name read in some folder is never found from another
+        await Assert.That(await goals.Find("Helper").Found()).IsNull();
         await Assert.That((await goals.Find("a/Helper").Found())!.Path!.ToString()).IsEqualTo("/a/Helper.goal");
+        await Assert.That(await goals.Find("b/Helper").Found()).IsEqualTo(later);
     }
 
     [Test]
@@ -149,7 +151,7 @@ public class GoalsTests : System.IAsyncDisposable
         var dir = TempApp();
         try
         {
-            await using var engine = new global::app.@this(dir, global::PLang.Tests.Parent.Actor).Testing();
+            await using var engine = global::PLang.Tests.Parent.App(dir).Testing();
             System.IO.File.WriteAllText(System.IO.Path.Combine(dir, ".build", "normalgoal.pr"),
                 """{"name":"NormalGoal","isSetup":false,"path":"/NormalGoal.goal","step":[]}""");
             System.IO.File.WriteAllText(System.IO.Path.Combine(dir, ".build", "setup.pr"),
@@ -171,7 +173,7 @@ public class GoalsTests : System.IAsyncDisposable
         var dir = TempApp();
         try
         {
-            await using var engine = new global::app.@this(dir, global::PLang.Tests.Parent.Actor).Testing();
+            await using var engine = global::PLang.Tests.Parent.App(dir).Testing();
             var pr = System.IO.Path.Combine(dir, ".build", "setup.pr");
             System.IO.File.WriteAllText(pr, """{"name":"Setup","path":"/Setup.goal","step":[]}""");
 
@@ -186,7 +188,7 @@ public class GoalsTests : System.IAsyncDisposable
     public async Task Load_RefusesAHeldSetupGoal()
     {
         // rooted where Named's paths resolve, so the held goal's .pr is the one loaded
-        await using var app = new global::app.@this(this.app.filesystem.root.Absolute, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(this.app.filesystem.root.Absolute).Testing();
         app.goal.list.Add(Named("SetupDb", "/setup/SetupDb.goal"));
 
         var result = await app.goal.Load("/setup/SetupDb.goal");
@@ -232,7 +234,7 @@ public class GoalsTests : System.IAsyncDisposable
         var dir = TempApp();
         try
         {
-            await using var engine = new global::app.@this(dir, global::PLang.Tests.Parent.Actor).Testing();
+            await using var engine = global::PLang.Tests.Parent.App(dir).Testing();
             var goal = Named("Helper", "/a/Helper.goal");
             engine.goal.list.Add(goal);
 
@@ -251,7 +253,7 @@ public class GoalsTests : System.IAsyncDisposable
         var dir = TempApp();
         try
         {
-            await using var engine = new global::app.@this(dir, global::PLang.Tests.Parent.Actor).Testing();
+            await using var engine = global::PLang.Tests.Parent.App(dir).Testing();
             System.IO.File.WriteAllText(System.IO.Path.Combine(dir, ".build", "start.pr"),
                 """{"name":"Start","path":"/Start.goal","step":[],"child":[{"name":"Show","path":"/Start.goal","step":[]}]}""");
             System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "Start.goal"), "Start\n");
@@ -262,14 +264,14 @@ public class GoalsTests : System.IAsyncDisposable
             var context = engine.actor.list.User.Context;
 
             var appOnly = context.Dict();
-            appOnly.Set("os", false);
+            appOnly = appOnly.Set("os", false);
             var every = await engine.goal.list.All(context, appOnly);
             await Assert.That(((global::app.type.item.list.@this<Goal>)every).Items().Select(g => g.Name).ToList())
                 .IsEquivalentTo(new[] { "Start" });
 
             var both = context.Dict();
-            both.Set("os", false);
-            both.Set("visibility", new global::app.type.item.list.@this(new global::app.type.item.@this[]
+            both = both.Set("os", false);
+            both = both.Set("visibility", new global::app.type.item.list.@this(new global::app.type.item.@this[]
                 { context.Text("public"), context.Text("private") }, engine.type.list["list"]));
             var all = await engine.goal.list.All(context, both);
             await Assert.That(((global::app.type.item.list.@this<Goal>)all).Items().Select(g => g.Name).ToList())

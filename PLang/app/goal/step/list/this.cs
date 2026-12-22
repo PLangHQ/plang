@@ -155,14 +155,14 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
         // Each open step's line, read.
         var read = new Dictionary<int, global::app.goal.step.action.list.@this>();
         // The modules every line is read against.
-        var modules = context.App.module.list;
+        var modules = context.App.module;
         for (int i = 0; i < CountRaw; i++)
         {
             var step = this[i];
             if (step.Code.Count > 0)
             {
                 if (lines.ContainsKey(i))
-                    await (context.App.Debug?.Write($"build.match: step {i} already has its code; its line in the answer is set aside") ?? System.Threading.Tasks.Task.CompletedTask);
+                    await (context.App.debug?.Write($"build.match: step {i} already has its code; its line in the answer is set aside", context) ?? System.Threading.Tasks.Task.CompletedTask);
                 continue;
             }
             // a step written in formal is its own line: read as written, whatever the answer says
@@ -186,8 +186,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
             {
                 Refuse(i, new global::app.error.@this($"does not parse, in: [{i}] {line.Trim()}", "StepUnread", 400) { list = [formal.Error!] });
                 var named = Named.Matches(line).Select(m => (m.Groups[1].Value, m.Groups[2].Value))
-                    .Where(a => modules.Items().Any(m => string.Equals(m.Name, a.Item1, System.StringComparison.OrdinalIgnoreCase)
-                        && m[a.Item2] != null))
+                    .Where(a => modules.Named(a.Item1)?[a.Item2] != null)
                     .Select(a => $"{a.Item1}.{a.Item2}");
                 foreach (var why in step.Pick.Unlisted(named)) Refuse(i, new global::app.error.@this(why, "ActionUnlisted", 400));
                 continue;
@@ -205,7 +204,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
         // variables are its own: the checks read none of the builder's (its goals, its answers), and the settings
         // come through the parent.
         using var check = new actor.context.@this(context.App, context.Actor, parent: context,
-            filesystem: context.App.Build?.Files ?? throw new System.InvalidOperationException("A goal's steps are read in a build: the app has no Build."));
+            filesystem: context.App.build?.Files(context) ?? throw new System.InvalidOperationException("A goal's steps are read in a build: the app has no build."));
         // The steps are checked inside their goal's frame, as they will run: what a step names relative to its
         // goal (a file 'note.txt') is found where the goal is, not where the builder's own goal is. Each context
         // has its own calls, so the frame is pushed in each the checks run in.

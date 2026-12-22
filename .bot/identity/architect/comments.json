@@ -1,0 +1,136 @@
+{
+  "expected.md": [
+    {
+      "id": "941287d5f8",
+      "line": 15,
+      "text": "why is it called Order? why not Equals? isn´t that the default behaviour for items, is x equals y",
+      "anchor": "`PLang/app/module/identity/type/identity.cs`, **NEW**:",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T13:37:26",
+      "drifted": false
+    },
+    {
+      "id": "2b029d5426",
+      "line": 15,
+      "text": "why is it called 'other', rule is to called variables what they are, what is other?\n is the type identity? or is it something else, could it be text? since you have it as type item?",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T13:39:07",
+      "drifted": true
+    },
+    {
+      "id": "2f7e901b1b",
+      "line": 32,
+      "text": "why is resume with logic to compare to identities, the identity should answer that?",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T13:39:45",
+      "drifted": true
+    },
+    {
+      "id": "bf0ca68afd",
+      "line": 50,
+      "text": "didn´t we say MyIdentity is system identity, so asker.Actor.DefaultIdentity?.Public() so how does that work with that code? what is asker? and Public?? no, it should be the identity object, we always work with objects, and never decompose an object unless we are really working with the property. The only time we use work with the property public is when we compare them.",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T13:42:59",
+      "drifted": true
+    },
+    {
+      "id": "87ef57c385",
+      "line": 61,
+      "text": "why are decomposing the answer? var answer = await code.Has(signature.Identity, Context);\nif (!answer.Success) return answer;\nif ((await answer.Value())!.Value) return null;\n\nwhy not return the answer? it is not the job of that specific code to know if it was success or not is it? does it care, it just asks the code implementation to give it some result",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T14:36:07",
+      "drifted": true
+    },
+    {
+      "id": "022ec18cfc",
+      "line": 72,
+      "text": "really dont like variable names like _door, this makes for a bad code smell. I dont understand what you are doing here, but can explain why isn´t it public Identity? Identity { get; set; }. obp is all about I own my object at this execution point, Identity should just be identity. Wrapping identity into a door is smell",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T13:44:36",
+      "drifted": true
+    },
+    {
+      "id": "4b05b8216e",
+      "line": 73,
+      "text": "here is Known doing logic is should not be doing, why does Known need to know about IsArchived? what is list in 'foreach (var item in list.Items().Where(item => !item.IsArchived))'? and does this code always return null or error? not following. Also LoadAll, hmmm.... obp pattern says .list",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T14:48:03",
+      "drifted": true
+    },
+    {
+      "id": "ecf647fc1f",
+      "line": 112,
+      "text": "static?? static is generally banned in obp. This name also \"Table\", wtf is that? What is Table. I feel like this is bad design",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T14:49:20",
+      "drifted": true
+    },
+    {
+      "id": "64ebf5cb86",
+      "line": 121,
+      "text": "hmmm... not sure here, you are working with identieis, then you do siganture.Identity, strange how two things mix up in this code, not following",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T15:08:18",
+      "drifted": true
+    },
+    {
+      "id": "96a3b33868",
+      "line": 136,
+      "text": "GetOrCreateDefaultAsync? What is the saying about noun+verbs in obp?",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T14:49:54",
+      "drifted": true
+    },
+    {
+      "id": "057bf007e2",
+      "line": 217,
+      "text": "No need for Async in method names, just Sign, everything is pretty much async in the plang runtime",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T14:50:47",
+      "drifted": true
+    },
+    {
+      "id": "c9f4389186",
+      "line": 300,
+      "text": "so why is Sign responsible for loading identity?",
+      "anchor": "```csharp",
+      "author": "user",
+      "status": "resolved",
+      "parent_id": null,
+      "ts": "2026-12-17T15:09:46",
+      "drifted": true
+    }
+  ]
+}

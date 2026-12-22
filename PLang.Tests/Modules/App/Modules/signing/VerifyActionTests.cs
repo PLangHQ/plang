@@ -24,7 +24,7 @@ public class VerifyActionTests
     {
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_test_verify_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new PLangEngine(_tempDir, global::PLang.Tests.Parent.Actor);
+        _app = global::PLang.Tests.Parent.App(_tempDir);
         (_app).TestIdentity();
     }
 
@@ -89,17 +89,36 @@ public class VerifyActionTests
         TimeSpan? window = null)
     {
         var l = Layer(signed);
+        // arrived as a read does: from plang's own store, or — given a window — from another actor, good for the signing
+        // setting's window
+        if (window is { } w) signed.Context.Setting.Set("app.module.signing.setting.expiry", signed.Context.Ok(signed.Context.Duration(w)));
         var rebuilt = new global::app.type.item.signature.@this(
-            l.Type, l.Value, algorithm ?? l.Algorithm, l.Nonce, created ?? l.Created,
+            l.Type, l.Data, algorithm ?? l.Algorithm, l.Nonce, created ?? l.Created,
             l.Identity, hash ?? l.Hash, signature ?? l.Signature, l.Expires,
             contractsNull ? null : l.Contracts,
-            window is null ? global::app.type.item.signature.Origin.Signed : global::app.type.item.signature.Origin.Live,
-            window is { } w ? signed.Context.Duration(w) : null);
-        return signed.Copy(rebuilt);
+            new global::app.type.item.signature.@this.Arrival(window is null ? global::app.View.Store : global::app.View.Out, null));
+        return global::PLang.Tests.Shared.SignatureExtensions.Holding(signed, rebuilt);
     }
 
-    // The signature as a live read off the wire has it: born with a window (the wire reader gives the signing
-    // setting's expiry).
+    // The tampered layer as it arrives: written out in plang and read back through plang's Decode, the door that checks
+    // the signature its read set — from plang's own store, or, given a window, from another actor.
+    private async Task<Data> Arrived(Data signed,
+        global::app.type.item.text.@this? algorithm = null,
+        global::app.type.item.datetime.@this? created = null,
+        global::app.module.crypto.type.hash.@this? hash = null,
+        global::app.type.item.binary.@this? signature = null,
+        bool contractsNull = false,
+        TimeSpan? window = null)
+    {
+        var held = Tampered(signed, algorithm, created, hash, signature, contractsNull, window);
+        var view = window is null ? global::app.View.Store : global::app.View.Out;
+        var plang = _app.type.list.Mime("application/plang");
+        using var wire = new System.IO.MemoryStream();
+        await (await plang.Encode(wire, held, Ctx, view)).IsSuccess();
+        return await plang.Decode(wire.ToArray(), Ctx, view);
+    }
+
+    // The signature as it arrives from another actor: good for the signing setting's window.
     private static Data Live(Data signed, TimeSpan? window = null, global::app.type.item.datetime.@this? created = null)
         => Tampered(signed, created: created, window: window ?? TimeSpan.FromMinutes(5));
 
@@ -155,7 +174,7 @@ public class VerifyActionTests
     [Test]
     public async Task TheTestSigner_ReadsItsData()
     {
-        await using var app = new global::app.@this(_tempDir, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(_tempDir).Testing();
         var ctx = app.actor.list.System.Context;
         await ctx.Variable.Set("plain", "hello");
         var refused = await global::PLang.Tests.Shared.Make.Action(ctx, "signing", "verify", ("Data", "%plain%")).Start(ctx);
@@ -181,6 +200,79 @@ public class VerifyActionTests
         return signed;
     }
 
+    // The identity the app signs as, holding its private key.
+    private async Task<global::app.module.identity.Identity> Signer()
+        => (global::app.module.identity.Identity)(await _app.actor.list.System.Identity(Ctx)).Peek();
+
+    // %signed!signature.identity% is who signed: the Identity itself, the one that signed.
+    [Test]
+    public async Task TheSignersIdentity_IsTheIdentityThatSigned()
+    {
+        var signed = await SignedOrder();
+        var signer = await Signer();
+
+        // the signer whole, as it was handed: its key and its private key
+        await Assert.That(signed.Signature!.Identity.Equals(signer)).IsTrue();
+        await Assert.That(signed.Signature.Identity.Secret?.ToString()).IsEqualTo(signer.Secret!.ToString());
+        var identity = await Read("signed!signature.identity");
+        await identity.IsSuccess();
+        await Assert.That(await identity.Value()).IsTypeOf<global::app.module.identity.Identity>();
+        await Assert.That(((global::app.module.identity.Identity)(await identity.Value())!).Equals(signer)).IsTrue();
+    }
+
+    // A signature points at its signer by its public key: in every view it writes the key, never the identity whole,
+    // so no view of it carries a private key.
+    [Test]
+    [Arguments("out")]
+    [Arguments("store")]
+    [Arguments("debug")]
+    public async Task ASignature_WritesItsSignerByPublicKey_NeverAPrivateKey(string name)
+    {
+        var view = name switch { "out" => global::app.View.Out, "store" => global::app.View.Store, _ => global::app.View.Debug };
+        var signed = await SignedOrder();
+        var signer = await Signer();
+        await Assert.That(signer.Secret).IsNotNull();
+
+        using var stream = new System.IO.MemoryStream();
+        await (await _app.type.list.Mime("application/plang").Encode(stream, signed, Ctx, view)).IsSuccess();
+        var written = System.Text.Encoding.UTF8.GetString(stream.ToArray());
+
+        await Assert.That(System.Text.Json.Nodes.JsonNode.Parse(written)!["identity"]!.GetValue<string>()).IsEqualTo(signer.PublicKey);
+        await Assert.That(written).DoesNotContain(signer.Secret!.ToString());
+    }
+
+    // A value signed here and read back verifies, and its signer is the one that signed, by key: someone else's form of
+    // it, holding no private key.
+    [Test]
+    public async Task ASignedValue_ReadBack_VerifiesAndIsItsSigner()
+    {
+        var signed = await SignedOrder();
+        var signer = await Signer();
+        var plang = _app.type.list.Mime("application/plang");
+        using var wire = new System.IO.MemoryStream();
+        await (await plang.Encode(wire, signed, Ctx, global::app.View.Out)).IsSuccess();
+
+        var arrived = await plang.Decode(wire.ToArray(), Ctx, global::app.View.Out);
+        await arrived.IsSuccess();
+        var identity = arrived.Signature!.Identity;
+        await Assert.That(identity).IsNotSameReferenceAs(signer);
+        await Assert.That(identity.Equals(signer)).IsTrue();
+        await Assert.That(await identity.Compare(signer, Ctx)).IsEqualTo(global::app.data.Comparison.Equal);
+        await Assert.That(identity.Secret).IsNull();
+    }
+
+    // `%signed!signature.identity% is <a public key as text>` compares by key.
+    [Test]
+    public async Task TheSignersIdentity_IsATextPublicKey_ComparedByKey()
+    {
+        await SignedOrder();
+        var signer = await Signer();
+        var identity = await Read("signed!signature.identity");
+
+        await Assert.That(await identity.Compare(Ctx.Ok(Ctx.Text(signer.PublicKey)))).IsEqualTo(global::app.data.Comparison.Equal);
+        await Assert.That(await identity.Compare(Ctx.Ok(Ctx.Text(signer.PublicKey + "x")))).IsNotEqualTo(global::app.data.Comparison.Equal);
+    }
+
     // In memory as off the wire: %signed.total% is the signed order's total, and %signed!signature% its layer.
     [Test]
     public async Task ASignedValue_ReadsAsTheDataItSigned()
@@ -191,17 +283,49 @@ public class VerifyActionTests
         await Assert.That((await Read("signed!signature")).Peek()).IsTypeOf<global::app.type.item.signature.@this>();
     }
 
-    // %x!signature.identity% names the signer only of a Data its signature verifies: a member written after signing
-    // keeps the signature, but the identity read is verify's error, never the name.
+    // %x!signature.identity% names the signer only of content it signed: a member written after signing drops the
+    // signature, so no signer is named.
     [Test]
-    public async Task TheSignersIdentity_OfADataChangedAfterSigning_IsTheVerifysError()
+    public async Task TheSignersIdentity_OfADataChangedAfterSigning_IsEmpty()
     {
         await SignedOrder();
         await new global::app.type.item.variable.@this("signed.message", _app.type.list).Set("changed", Ctx);
 
         var identity = await Read("signed!signature.identity");
-        await identity.IsFailure();
-        await Assert.That(identity.Error!.Key).IsEqualTo("DataHashMismatch");
+        await identity.IsSuccess();
+        await Assert.That((await identity.Value()).IsNull).IsTrue();
+    }
+
+    // changed after signing, the Data holds no signature: every member read off it is empty
+    [Test]
+    [Arguments("identity")]
+    [Arguments("created")]
+    [Arguments("contracts")]
+    [Arguments("nonce")]
+    [Arguments("expires")]
+    [Arguments("expired")]
+    [Arguments("hash")]
+    [Arguments("origin")]
+    public async Task ASignaturesMember_OfADataChangedAfterSigning_IsEmpty(string member)
+    {
+        await SignedOrder();
+        await new global::app.type.item.variable.@this("signed.message", _app.type.list).Set("changed", Ctx);
+
+        var read = await Read($"signed!signature.{member}");
+        await read.IsSuccess();
+        await Assert.That((await read.Value()).IsNull).IsTrue();
+    }
+
+    // the signature read whole says what its members say: changed after signing, it is empty too — no second door to who
+    // signed
+    [Test]
+    public async Task TheSignatureReadWhole_OfADataChangedAfterSigning_IsEmpty()
+    {
+        await SignedOrder();
+        await new global::app.type.item.variable.@this("signed.message", _app.type.list).Set("changed", Ctx);
+
+        var read = await Read("signed!signature");
+        await Assert.That((await read.Value()).IsNull).IsTrue();
     }
 
     [Test]
@@ -210,30 +334,42 @@ public class VerifyActionTests
         await SignedOrder();
         var identity = await Read("signed!signature.identity");
         await identity.IsSuccess();
-        await Assert.That((await identity.Value())?.ToString()).IsNotEmpty();
+        await Assert.That((await identity.Value())?.ToString()).IsEqualTo((await Signer()).PublicKey);
     }
 
-    // A member written after signing is a different Data: verify names it (the digest no longer matches), the write
-    // doesn't drop the signature.
+    // A member written after signing drops the signature: the Data names no signer for content it never signed.
     [Test]
-    public async Task AMemberWrittenAfterSigning_DataHashMismatch()
+    public async Task AMemberWrittenAfterSigning_DropsTheSignature()
     {
         await SignedOrder();
         await new global::app.type.item.variable.@this("signed.message", _app.type.list).Set("changed", Ctx);
 
         var result = await Program("signing", "verify", ("Data", "%signed%"));
-        await Assert.That(result.Error?.Key).IsEqualTo("DataHashMismatch");
+        await Assert.That(result.Error?.Key).IsEqualTo("NoSignature");
     }
 
-    // Intended: the digest covers the Data's properties, so a property added after signing fails verify too.
+    // A signature covers the Data's properties, so a property added after signing drops it too.
     [Test]
-    public async Task APropertyAddedAfterSigning_DataHashMismatch()
+    public async Task APropertyAddedAfterSigning_DropsTheSignature()
     {
         await SignedOrder();
         await new global::app.type.item.variable.@this("signed!note", _app.type.list).Set("added", Ctx);
 
         var result = await Program("signing", "verify", ("Data", "%signed%"));
-        await Assert.That(result.Error?.Key).IsEqualTo("DataHashMismatch");
+        await Assert.That(result.Error?.Key).IsEqualTo("NoSignature");
+    }
+
+    // A Data pointed at a new value drops its signature itself: no write path tells it.
+    [Test]
+    public async Task ARepointedData_DropsItsSignatureItself()
+    {
+        await SignedOrder();
+        var signed = await Ctx.Variable.Get("signed");
+        await Assert.That(signed.Signature).IsNotNull();
+
+        signed.SetValue(new Dictionary<string, object?> { ["message"] = "repointed" });
+
+        await Assert.That(signed.Signature).IsNull();
     }
 
     // A signed value kept in a list is the same signed Data: its row verifies.
@@ -294,9 +430,9 @@ public class VerifyActionTests
         await Assert.That((await Program("signing", "verify", ("Data", "%arrived[0]%"))).Error?.Key).IsEqualTo("NoSignature");
     }
 
-    // A changed bearer crosses with its old layer — never re-signed on the way out — and the receiver refuses it.
+    // A changed value holds no signature, so the app that sends it signs it afresh: it arrives good, its sender's.
     [Test]
-    public async Task AChangedSignedValue_IsRefusedWhereItArrives()
+    public async Task AChangedSignedValue_IsSignedAfreshByItsSender()
     {
         await SignedOrder();
         await new global::app.type.item.variable.@this("signed.message", _app.type.list).Set("changed", Ctx);
@@ -306,7 +442,10 @@ public class VerifyActionTests
 
         var arrived = await plang.Decode(wire.ToArray(), Ctx, global::app.View.Out);
 
-        await Assert.That(arrived.Error?.Key).IsEqualTo("DataHashMismatch");
+        await arrived.IsSuccess();
+        await Ctx.Variable.Set("arrived", arrived);
+        await Assert.That((await (await Read("arrived.message")).Value())?.ToString()).IsEqualTo("changed");
+        await Assert.That((await (await Read("arrived!signature.identity")).Value())?.ToString()).IsEqualTo((await Signer()).PublicKey);
     }
 
     // A signature binds the content, not the name it is bound under: one kept in plang's own store, read back and bound
@@ -344,9 +483,7 @@ public class VerifyActionTests
     public async Task Verify_TamperedAlgorithm_Error()
     {
         var signed = await SignHelper("test", contracts: new List<string> { "C0" });
-        var tampered = Tampered(signed, algorithm: Ctx.Text("unknown-algo"));
-
-        var result = await VerifyHelper(tampered, contracts: new List<string> { "C0" });
+        var result = await Arrived(signed, algorithm: Ctx.Text("unknown-algo"));
         await result.IsFailure();
         // Tampered algorithm changes the signing bytes, so signature verification fails.
         await Assert.That(result.Error!.Key).IsEqualTo("SignatureInvalid");
@@ -380,11 +517,11 @@ public class VerifyActionTests
     public async Task Verify_NonceReplay_Error()
     {
         var signed = await SignHelper("test", contracts: new List<string> { "C0" });
-        var first = await VerifyHelper(Live(signed), contracts: new List<string> { "C0" });
+        var first = await Arrived(signed, window: TimeSpan.FromMinutes(5));
         await first.IsSuccess();
 
         // The same signature arriving again — a second live read, same nonce → replay.
-        var second = await VerifyHelper(Live(signed), contracts: new List<string> { "C0" });
+        var second = await Arrived(signed, window: TimeSpan.FromMinutes(5));
         await second.IsFailure();
         await Assert.That(second.Error!.Key).IsEqualTo("NonceReplay");
     }
@@ -398,35 +535,46 @@ public class VerifyActionTests
         await (await VerifyHelper(signed, contracts: new List<string> { "C0" })).IsSuccess();
     }
 
-    // A signature read live is born with its window: one without is refused at construction.
+    // Expires is what the signer signed, never capped, and nothing else: one that arrived from another actor whose signer
+    // named none has none, and the arrival's window is what ends it (expired past the window after Created).
     [Test]
-    public async Task ALiveSignatureWithNoWindow_IsRefused()
-    {
-        var l = Layer(await SignHelper("test"));
-
-        var refused = Assert.Throws<global::app.error.AppException>(() => new global::app.type.item.signature.@this(
-            l.Type, l.Value, l.Algorithm, l.Nonce, l.Created, l.Identity, l.Hash, l.Signature, null, l.Contracts,
-            global::app.type.item.signature.Origin.Live, window: null));
-
-        await Assert.That(refused!.Error.Key).IsEqualTo("LiveSignatureNeedsWindow");
-    }
-
-    // Expires is the earlier of what the signer signed and, read live, the window after Created.
-    [Test]
-    public async Task Expires_IsTheEarlierOfSignedAndTheLiveWindow()
+    public async Task Expires_IsTheSignersOwn_TheWindowEndsAnArrivalWhoseSignerNamedNone()
     {
         var signedLong = await SignHelper("test", expires: TimeSpan.FromHours(1));
-        var live = Layer(Live(signedLong, window: TimeSpan.FromMinutes(5)));
-        await Assert.That(live.Expires!.Value).IsEqualTo(live.Created.Value + TimeSpan.FromMinutes(5));
+        var liveLong = Live(signedLong, window: TimeSpan.FromMinutes(5));
+        await (await VerifyHelper(liveLong)).IsSuccess();
+        await Assert.That(Layer(liveLong).Expires!.Value).IsEqualTo(Layer(signedLong).Expires!.Value);
 
-        var signedShort = await SignHelper("test", expires: TimeSpan.FromMinutes(1));
-        var liveShort = Layer(Live(signedShort, window: TimeSpan.FromMinutes(5)));
-        await Assert.That(liveShort.Expires!.Value).IsEqualTo(Layer(signedShort).Expires!.Value);
+        var unbounded = Live(await SignHelper("test"), window: TimeSpan.FromMinutes(5));
+        await (await VerifyHelper(unbounded)).IsSuccess();
+        var layer = Layer(unbounded);
+        await Assert.That(layer.Expires).IsNull();
+        async Task<bool> ExpiredAfter(int minutes)
+            => (await Layer(Live(unbounded.Earlier(TimeSpan.FromMinutes(minutes)), window: TimeSpan.FromMinutes(5))).Expired(Ctx)).Value;
+        await Assert.That(await ExpiredAfter(4)).IsFalse();
+        await Assert.That(await ExpiredAfter(6)).IsTrue();
 
         await Assert.That(Layer(await SignHelper("test")).Expires).IsNull();
     }
 
-    // %x!signature.expired% asks the signature against the program's clock.
+    // when a value was signed, and so when it ends, is the machine's time, whatever the program sets %NowUtc% to
+    [Test]
+    [Arguments(2000)]
+    [Arguments(2100)]
+    public async Task ASignaturesTimes_AreTheMachines_WhateverNowUtcIsSetTo(int year)
+    {
+        await Ctx.SetNowUtc(new DateTimeOffset(year, 1, 1, 0, 0, 0, TimeSpan.Zero));
+
+        var before = DateTimeOffset.UtcNow;
+        var signed = await SignHelper("test", expires: TimeSpan.FromHours(1));
+        var after = DateTimeOffset.UtcNow;
+
+        await signed.IsSuccess();
+        await Assert.That(Layer(signed).Created.Value).IsBetween(before, after);
+        await Assert.That(Layer(signed).Expires!.Value).IsEqualTo(Layer(signed).Created.Value + TimeSpan.FromHours(1));
+    }
+
+    // %x!signature.expired% asks the signature against the machine's clock, whatever the program sets %NowUtc% to.
     [Test]
     public async Task Expired_IsReadAsAMember()
     {
@@ -435,8 +583,17 @@ public class VerifyActionTests
             created: new global::app.type.item.datetime.@this(DateTimeOffset.UtcNow.AddHours(-1), _app.type.list[typeof(global::app.type.item.datetime.@this)]));
         await Ctx.Variable.Set("past", past);
         await Ctx.Variable.Set("live", Live(signed));
-        await Assert.That((await (await Read("past!signature.expired")).Value())?.ToString()).IsEqualTo("true");
-        await Assert.That((await (await Read("live!signature.expired")).Value())?.ToString()).IsEqualTo("false");
+        async Task Answers()
+        {
+            await Assert.That((await (await Read("past!signature.expired")).Value())?.ToString()).IsEqualTo("true");
+            await Assert.That((await (await Read("live!signature.expired")).Value())?.ToString()).IsEqualTo("false");
+        }
+
+        await Answers();
+        await Ctx.SetNowUtc(new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        await Answers();
+        await Ctx.SetNowUtc(new DateTimeOffset(2100, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        await Answers();
     }
 
     [Test]
@@ -449,8 +606,8 @@ public class VerifyActionTests
         await Assert.That(result.Error!.Key).IsEqualTo("ContractMismatch");
     }
 
-    // The digest covers the Data's properties: the held Data with one property changed (same value, same signature
-    // bytes) no longer matches its hash.
+    // The digest covers the Data's properties: arrived with one property changed (same value, same signature bytes), it
+    // no longer matches its hash.
     [Test]
     public async Task Verify_HeldDataPropertyChanged_DataHashMismatch()
     {
@@ -459,11 +616,11 @@ public class VerifyActionTests
         var signed = await new global::app.goal.step.action.composed.@this(new sign(Ctx) { Data = data }, Ctx).Start(Ctx);
         await signed.IsSuccess();
         var l = Layer(signed);
-        var changed = new Data("", l.Value.Peek(), context: Ctx);
+        var changed = new Data("", l.Data.Peek(), context: Ctx);
         changed.Properties.Set("note", "changed");
-        var tampered = changed.Copy(l);
+        changed.Signature = l;
 
-        var result = await VerifyHelper(tampered);
+        var result = await Arrived(changed);
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("DataHashMismatch");
     }
@@ -472,10 +629,8 @@ public class VerifyActionTests
     public async Task Verify_DataHashMismatch_Error()
     {
         var signed = await SignHelper(new { amount = 100 }, contracts: new List<string> { "C0" });
-        var tampered = Tampered(signed,
+        var result = await Arrived(signed,
             hash: new global::app.module.crypto.type.hash.@this(new byte[32], (global::app.module.crypto.type.hash.kind.keccak256.@this)_app.type.list[typeof(global::app.module.crypto.type.hash.@this)].kind["keccak256"]!));
-
-        var result = await VerifyHelper(tampered, contracts: new List<string> { "C0" });
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("DataHashMismatch");
     }
@@ -486,9 +641,7 @@ public class VerifyActionTests
         var signed = await SignHelper("test", contracts: new List<string> { "C0" });
         var sigBytes = (byte[])Layer(signed).Signature.Value.Clone();
         sigBytes[0] ^= 0xFF;
-        var tampered = Tampered(signed, signature: new global::app.type.item.binary.@this(sigBytes, _app.type.list[typeof(global::app.type.item.binary.@this)]));
-
-        var result = await VerifyHelper(tampered, contracts: new List<string> { "C0" });
+        var result = await Arrived(signed, signature: new global::app.type.item.binary.@this(sigBytes, _app.type.list[typeof(global::app.type.item.binary.@this)]));
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("SignatureInvalid");
     }
@@ -544,7 +697,7 @@ public class VerifyActionTests
         var signed = await SignHelper("test", contracts: new List<string> { "C0" });
         var nonce = Layer(signed).Nonce.ToString();
 
-        var result = await VerifyHelper(Live(signed), contracts: new List<string> { "C0" });
+        var result = await Arrived(signed, window: TimeSpan.FromMinutes(5));
         await result.IsSuccess();
 
         var cached = await _app.Cache.GetAsync($"nonce:{nonce}");
@@ -607,15 +760,15 @@ public class VerifyActionTests
 
     #region Tampered Contracts on Signature
 
+    // the contracts are in the bytes the signer signed: removed in transit, the signature no longer holds, before any
+    // contract is asked of it
     [Test]
     public async Task Verify_SignedDataContractsNull_RequiredNotNull_ReturnsError()
     {
         var signed = await SignHelper("test", contracts: new List<string> { "C0" });
-        var tampered = Tampered(signed, contractsNull: true);
-
-        var result = await VerifyHelper(tampered, contracts: new List<string> { "C0" });
+        var result = await Arrived(signed, contractsNull: true);
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("ContractMismatch");
+        await Assert.That(result.Error!.Key).IsEqualTo("SignatureInvalid");
     }
 
     #endregion

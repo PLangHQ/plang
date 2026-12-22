@@ -1,0 +1,4 @@
+/ y: a sub app refused a file of the app that made it gets it when that app's own HandlePermissionDenied gives for this
+/ run; the same sub app run again, a new app, is asked again (A's checks are in A's Start).
+Start
+- run app '/plan/identity/module/permission/request/yes/A', goal=Start

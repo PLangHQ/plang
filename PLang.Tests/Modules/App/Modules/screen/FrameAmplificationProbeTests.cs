@@ -24,7 +24,7 @@ public class FrameAmplificationProbeTests
     [Test]
     public async Task ManyRectanglesAtTheMax_WithNoPixels_CostTheHostLittle()
     {
-        await using var app = new global::app.@this("/ampprobe", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/ampprobe").Testing();
         var max = (await app.actor.list.User.Context.Setting.Get<global::app.module.screen.setting.@this>()).Max;
         var shown = new Shown(64, 48);
         var message = Frame(2000, 5000, 5000);       // 5000×5000×4 = 100 MB each, under the default max (128 MiB)

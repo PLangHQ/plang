@@ -179,7 +179,7 @@ The last one works whether `%source%` holds a local path or a URL — the progra
 | list | directory entries | server-defined, usually unsupported |
 | copy / move | filesystem copy / rename | read the source, then write the destination |
 
-**Consent applies to any path.** The first time your program touches an HTTPS URL, the runtime asks the same way it does for a local file — `Allow worker to read https://api.example.com/users.json? (y/n/a)`; answering `a` remembers the grant. Grants are scoped per actor, path, and verb, so the same URL read by two actors is asked of each. For an HTTP URL the path is canonicalized first — scheme and host lowercased, the default port (80 for http, 443 for https) dropped, query parameters sorted by key — so `HTTPS://API.example.com/u.json?b=2&a=1` and `https://api.example.com/u.json?a=1&b=2` count as the same resource.
+**A URL needs permission like any place outside the app.** The first time the app reads `https://api.example.com/users.json`, plang asks you: `y` allows it for this run, `a` always, `n` refuses the step (`PermissionDenied`), or say for how long. For an HTTP URL the path is canonicalized first — scheme and host lowercased, the default port (80 for http, 443 for https) dropped, query parameters sorted by key — so `HTTPS://API.example.com/u.json?b=2&a=1` and `https://api.example.com/u.json?a=1&b=2` count as the same resource.
 
 **Errors come back as data.** A non-2xx response is not an exception — it arrives the way a permission denial or a disk-full error does, and you handle it with `on error`. The status maps to an error key: 404 is `NotFound`, 405 is `MethodNotAllowed`, and a network failure is `NetworkError`. See the [http](http.md) module for the full mapping.
 
@@ -253,6 +253,7 @@ Read a file's content; optionally resolve %var% patterns in the text before retu
 
 - read file.txt, write to %content%
 - read 'config/settings.json'
+- read file 'config.plang', ignore nonce, write to %config%
 - read 'receipt.txt', load vars, write to %receipt%
 
 | Property | How you say it | Type | Required | Default | What it changes |
@@ -260,6 +261,7 @@ Read a file's content; optionally resolve %var% patterns in the text before retu
 | Path | the path, inline | path | yes | — | the file to read |
 | Template | load vars, fill in the variables, with variables | choice<template> | no | — | the kind of template the file's text is: plang fills its %variables% from memory |
 | Type |  | type | no | — | the type the step forces the file's content to, overriding what the file's extension would make it: `as <type>` or `type=<type>`. `read 'notes.md' as text` is `text`, not the `md` the `.md` extension gives; `read 'data.bin' as image` is `image`. The type itself, its kind or element asked after (as for any coercion). |
+| Signature |  | signing.setting | no | — |  |
 
 **Returns:** the file's content. A JSON file is navigable; it is parsed when first navigated.
 
@@ -369,7 +371,7 @@ Join two conditions with `and` (both must hold) or `or` (either):
 
 ## Testing whether a file exists
 
-A path is true when it exists, so a condition can test one directly — `if '<file>' exists`, or a bare `if %path%`. It stats a local file, or sends an HTTP HEAD for a URL, behind the same consent prompt as any path access; a denied prompt reads as false.
+A path is true when it exists, so a condition can test one directly — `if '<file>' exists`, or a bare `if %path%`. It stats a local file, or sends an HTTP HEAD for a URL, behind the same permission check as any path access; a refused one reads as false.
 
 ```plang
 - if 'here.txt' exists, write out "here.txt is there"

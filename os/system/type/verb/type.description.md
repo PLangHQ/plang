@@ -1,0 +1,1 @@
+What a path is asked to do: read, write, delete or execute.

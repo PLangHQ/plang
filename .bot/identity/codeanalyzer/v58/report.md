@@ -1,0 +1,31 @@
+# codeanalyzer v58 — e76df179a (merged 932b52889): 148/149, a value is a value
+
+Verdict: **NEEDS WORK** (one fork, one open gap confirmed, a flake to watch). Sweep: Modules 2 red — the standing baseline plus `Unarchive_RestoresArchivedIdentity` (passes 3/3 alone and 3/3 with its class; one failure at load 16); Types/Wire/Data/Generator/Runtime green; `plang --test` 326 total / 324 pass / 0 fail / **1 stale** (the new `AValueIsAValue.test.goal`, unbuilt as stated) / 1 skipped. Bench not run (load 4→16).
+
+## Security — the v54 probes on this commit (throwaway, reverted, tree clean)
+- **Member write through a copy** (`set %y% = %x%`, `set %y.total% = 9`): `x.total` stays 5. Held. Nested (`y.a.b`) held (their pin; I did not repeat).
+- **Signed `x`, `set %sy% = %sx%`, `set %sy.total% = 9`:** `verify %sx%` **OK**, `verify %sy%` `DataHashMismatch`. The signed original is untouched.
+- **What the copy carries:** `sy` holds the **same layer object** as `sx` (`ReferenceEquals` true) and `layer.Data` is not `sy`. After the write `%sy!signature.identity%` → `DataHashMismatch` (today's `Verified` pipeline still answers it). So the stale layer on a changed copy is exactly the 147 case; K3 must drop it when `sy` changes, and a copy of a signed Data should carry the layer only if the copy still holds what it signed (right now every `set %y% = %x%` of a signed x makes a second Data claiming x's signature — true while unchanged, hence valid; the drop covers the change).
+- **Member write on the signed original** (`set %sx.total% = 7`): layer kept, `%sx!signature.identity%` → `DataHashMismatch` today. Unchanged from v54; 147/K3.
+- **`!` property write:** not re-probed this round (properties are copied with the Data: `Properties` bag is the copy's own, their pin and the Settle comment); v54 result stands until K3.
+- **The open gap, confirmed:** `add %y2% to %lst%` then `set %lst[0].b% = 2` → **`y2.b` becomes 2**. The list's element holds `y2`'s item (`list.Add` → `item.Enroll`: "nothing copied", `list/this.cs:858-871`; `Place(value.Copy(context), at)` copies the **Data**, shares the **item**). `set %x.a% = %y%` then `set %x.a.b% = 2` did **not** reach `y` in my probe (`y.b` stayed 1): set's `Binding` copies when the value is a variable (`:43`), so that half of the coder's gap I could not reproduce; the list half stands.
+
+## Seams where a holder keeps a value handed in from elsewhere
+1. `list.Add` → `item.Enroll` / `list.Place(Data, at)` (`list/this.cs:861-888`): the Data is copied, its item is shared. Reproduced above. Same for `Insert`/`Place(chunk)`.
+2. `dict.Put(key, slot)` (`dict/this.cs:286`, callers `:251`, `:262`, `:314`): keeps the slot it is handed; `Set(value)` by name (`:251`) hands the caller's Data's item.
+3. `item.Copied(slot)` (`item/this.cs:329-346`) is the one place that already copies a nested value correctly (a Data → a new Data over `value.Copy()`): the holder seams above are the places that **don't** go through it.
+4. Goal-call parameters and `foreach`'s item: reach `variable.list.Set` with a reference → copied now (pinned: a reference bound in memory). Not probed for a `foreach` of a list of containers.
+5. Action results flowing as `%!data%` (`foreach.cs:57` `Context.Variable.Set("!data", answered)`): a Data bound, not a reference → `list.Set` binds it as given (no copy); the result is the action's own, so a write through `%!data%` reaches the action's value (not a variable). Not a leak from another variable; noted.
+Shape of the root: one rule, "a holder takes its own copy of what it is handed" (`Copied`) is applied by `set` and by `list.Set` and not by the containers' own add/put. Ask: containers hand the incoming value through `Copied` where they keep it (`Enroll`/`Place`/`Put`), then neither door needs to know the rule (the copy is the holder's job: pattern "a reader never answers another type"/"one question, one answer on the element") — and the coder's `set %x.a% = %y%` is covered by the same. That is a change inside the container types (no new surface).
+
+## Is it a fork? (two doors)
+**Yes, a small one, as written.** Both doors say the same two lines — `copy = …Copy(name); if (copy.Peek() is { } held && held.Copy() is var own && !ReferenceEquals(own, held)) copy.SetValueDirect(own);` (`set.cs:43-44`, `variable/list/this.cs:109-110`). Two copies of one rule; a third door repeats it. Deleting one means editing two files. Can `set` hand the reference whole to `list.Set`? For a root name with no type (`set.cs:163`) and for the type-already-matches branch (`:195`): yes — pass the **unfollowed** `Value` reference to `name.Set(…)` and `list.Set`'s reference arm (`:100-112`) settles and copies once; `Binding`'s variable arm goes. Not for the forced-type path (it needs the followed value) nor `Scope()` (build-time), where there is no memory write to copy — Scope's `name.Set(known)` at `:27` also binds a followed Data uncopied (a build-time probe value, not a run's). The cleaner root is the owner of the copy: put the two lines on the Data (a copy that owns its value) — a locked-core addition, so not for the coder to add; or on `Copied`'s caller if the containers do it (above), which removes the need in both doors.
+Also **two extra Data copies per set**: `Given()` → `Settle` copy, `Binding` copy, then the item copy: `set %y% = %big%` is O(size) every time. Nothing else shared: bench owed (load too high).
+
+## The tests
+`SetTypeInferenceTests` flips read: names and comments state the rule (`Set_ListValue_IsTheRunsOwnCopy_SourceEditNotVisible`, `Set_ListCopy_AnAddThroughTheOriginal_IsNotSeenThroughTheCopy`) — "a value is a value", no aliasing talk left. Good.
+Step's literal: `property.Data` → `Value?.Copy()` (`property/this.cs:278`): the producer, once; consumers unchanged. Right level (the v54 Sign note now true).
+v57 folds: `Mismatch` asks `setting.Path` (case-insensitive) — good; `if (error != null)` — good; `held` comment — good; PipeTests `/proc` read in a try — good.
+
+## Flake to watch
+`Unarchive_RestoresArchivedIdentity` failed once in the sweep at load 16, passes alone/with its class (3/3 each). Same family as K0's NRE (identity create/archive through settings). Not reproduced; if it recurs, the coder's `IsSuccess` now prints the held exception's type and stack, so the stack will name it.

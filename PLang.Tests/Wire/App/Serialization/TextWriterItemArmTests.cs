@@ -10,7 +10,7 @@ using Ctx = global::app.actor.context.@this;
 /// </summary>
 public class TextWriterItemArmTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private Ctx C => app.actor.list.User.Context;
@@ -35,7 +35,7 @@ public class TextWriterItemArmTests : System.IAsyncDisposable
     public async Task TopLevelDictItem_RendersJson()
     {
         var d = C.Dict();
-        d.Set("a", 1);
+        d = d.Set("a", 1);
         await Assert.That(await Render(d)).IsEqualTo("{\"a\":1}");
     }
 }

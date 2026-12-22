@@ -58,7 +58,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
         lock (_gate) return new(_on.GetOrAdd(item, List));
     }
 
-    // The first ask of an actor whose events never loaded: they load, then the list.
+    // The first ask of an actor whose events never loaded (or that holds another debugger than the app's): they load,
+    // then the list.
     private async System.Threading.Tasks.ValueTask<on.@this> Awaited(System.Threading.Tasks.ValueTask loaded, global::app.type.item.@this item)
     {
         await loaded;
@@ -80,12 +81,89 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
         return On(_actor.App.variable.type);
     }
 
-    // The first ask of an actor whose events never loaded: they load, then the variable's moments.
+    // The first ask of an actor whose events never loaded (or that holds another debugger than the app's): they load,
+    // then the variable's moments.
     private async System.Threading.Tasks.ValueTask<on.@this> Awaited(System.Threading.Tasks.ValueTask loaded,
         global::app.type.item.variable.@this variable)
     {
         await loaded;
         return await Moments(variable);
+    }
+
+    // ---- the app's debugger ----
+
+    // A debugger these events took in, and the events it gave them once bound.
+    private sealed record Debugger(global::app.module.debug.@this? Debug, System.Threading.Tasks.Task<global::app.@event.@this[]> Events);
+
+    // The debugger these events took in (the User's only): app.debug as it stood at their last ask, replaced whole under
+    // the gate. None at birth, so a run with no debugger takes in nothing and binds nothing.
+    private Debugger _debugger = new(null, System.Threading.Tasks.Task.FromResult<global::app.@event.@this[]>([]));
+
+    // the flow taking a debugger in: what it asks goes on with the events as they stand
+    private readonly System.Threading.AsyncLocal<bool> _taking = new();
+
+    // Whether these events hold the app's debugger as it stands: a User's take app.debug in at an ask while it is on, so
+    // one made, swapped or turned on after they loaded joins what is loaded, and one turned off leaves; any other actor's
+    // never take one in.
+    private bool Taken
+    {
+        get
+        {
+            if (_taking.Value || !ReferenceEquals(_actor, _actor.App.actor.list.User)) return true;
+            var held = System.Threading.Volatile.Read(ref _debugger);
+            return ReferenceEquals(held.Debug, Debug) && held.Events.IsCompletedSuccessfully;
+        }
+    }
+
+    // The app's debugger while it is on; none while it is off, or there is none.
+    private global::app.module.debug.@this? Debug => _actor.App.debug is { Enabled.Value: true } debug ? debug : null;
+
+    // The app's debugger taken in: the one held before let go (its events off), the app's own bound. Claimed under the
+    // gate, done outside it; every asker meanwhile awaits the same.
+    private System.Threading.Tasks.Task Take()
+    {
+        var debug = Debug;
+        Debugger before;
+        var taken = new System.Threading.Tasks.TaskCompletionSource<global::app.@event.@this[]>();
+        lock (_gate)
+        {
+            before = _debugger;
+            if (ReferenceEquals(before.Debug, debug)) return before.Events;
+            System.Threading.Volatile.Write(ref _debugger, new Debugger(debug, taken.Task));
+        }
+        _ = Swap(before.Events, debug, taken);
+        return taken.Task;
+    }
+
+    // The swap, answered on taken: the events the debugger before gave taken off, then the ones debug gives joined. A
+    // take that failed is let go (what it joined comes off), so the next ask takes the debugger in again.
+    private async System.Threading.Tasks.Task Swap(System.Threading.Tasks.Task<global::app.@event.@this[]> before,
+        global::app.module.debug.@this? debug, System.Threading.Tasks.TaskCompletionSource<global::app.@event.@this[]> taken)
+    {
+        _taking.Value = true;
+        var joined = new List<global::app.@event.@this>();
+        try
+        {
+            // a take before that failed took off what it joined
+            await ((System.Threading.Tasks.Task)before).ConfigureAwait(System.Threading.Tasks.ConfigureAwaitOptions.SuppressThrowing);
+            if (before.IsCompletedSuccessfully)
+                foreach (var @event in before.Result) Remove(@event);
+            if (debug != null)
+                foreach (var @event in await debug.Events(_actor))
+                {
+                    Join(@event);
+                    joined.Add(@event);
+                }
+            taken.SetResult([.. joined]);
+        }
+        catch (System.Exception ex)
+        {
+            foreach (var @event in joined) Remove(@event);
+            lock (_gate)
+                if (_debugger.Events == taken.Task)
+                    System.Threading.Volatile.Write(ref _debugger, new Debugger(null, System.Threading.Tasks.Task.FromResult<global::app.@event.@this[]>([])));
+            taken.SetException(ex);
+        }
     }
 
     // A list for item: every event whose Item has it, in the order bound.
@@ -151,14 +229,23 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
     /// <summary>This actor's events, loaded: at once when they are, or inside the flow that is loading them (which goes on
     /// with what is loaded so far); else the one load, started by whoever asks first — claimed, never under a lock, so
     /// its first part runs with nothing held. A load that failed is let go, so the next ask loads again. An asker whose
-    /// <paramref name="cancel"/> fires stops waiting; the load is the actor's and goes on.</summary>
+    /// <paramref name="cancel"/> fires stops waiting; the load is the actor's and goes on. Loaded, a User's events hold the
+    /// app's debugger as it stands (taken in here), so every ask of them has one answer to which events are bound.</summary>
     internal System.Threading.Tasks.ValueTask Loaded(System.Threading.CancellationToken cancel = default)
     {
-        if (_load is { Task.IsCompletedSuccessfully: true } || _loading.Value) return default;
+        if (_loading.Value) return default;
+        if (_load is { Task.IsCompletedSuccessfully: true }) return Taken ? default : new(Take().WaitAsync(cancel));
         var load = new System.Threading.Tasks.TaskCompletionSource();
-        if (System.Threading.Interlocked.CompareExchange(ref _load, load, null) is { } started) return new(started.Task.WaitAsync(cancel));
+        if (System.Threading.Interlocked.CompareExchange(ref _load, load, null) is { } started) return new(Debugged(started.Task).WaitAsync(cancel));
         _ = Load(load);
-        return new(load.Task.WaitAsync(cancel));
+        return new(Debugged(load.Task).WaitAsync(cancel));
+    }
+
+    // The load, then the app's debugger taken in.
+    private async System.Threading.Tasks.Task Debugged(System.Threading.Tasks.Task load)
+    {
+        await load;
+        if (!Taken) await Take();
     }
 
     // The load, answered on done: what this actor takes in from its maker's (a sub app's), then its system events — the
@@ -195,7 +282,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
     }
 
     // The system/event/ files this actor runs, in order, each as its plang address (/system/event/<stem>): from the
-    // folders the app's origin names (the root: its own then the os's; a sub app: its own only), each address once. None
+    // folders the app's origin names (the root: its own then the os's, the os's alone at the top of a drive; a sub app: its own only), each address once. None
     // under event.setting.system skip, or with no folder of its own (a sub app over its maker's). Nothing is run: a sub
     // app's own file replaces what its maker bound in the goal at that address.
     private async System.Threading.Tasks.Task<List<string>> Files(global::app.actor.context.@this context)
@@ -226,6 +313,15 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
         foreach (var address in files)
         {
             var goal = await context.App.goal.list.Load(global::app.type.item.path.@this.Resolve(address + ".goal", context));
+            // a file not built yet binds what its .pr will say, so nobody knows what it enforces: a run fails on it, and a
+            // build, the one thing that makes it, passes over it, warned on the debug channel. A build is what the process's
+            // line said, for every app under its root, never what a run wrote on an app since
+            if (goal.Error is { Key: "GoalNotBuilt" } && context.App.origin.Line.Mode == global::app.Mode.Build)
+            {
+                await (context.App.debug?.Write($"{address}.goal isn't built: the build makes it, and binds nothing of it until it runs", context)
+                    ?? Task.CompletedTask);
+                continue;
+            }
             var started = goal.Success && await goal.Value() is global::app.goal.@this bound ? await bound.Start(context) : goal;
             if (started.Success) continue;
             context.CancellationToken.ThrowIfCancellationRequested();

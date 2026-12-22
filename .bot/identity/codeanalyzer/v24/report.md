@@ -1,0 +1,23 @@
+# codeanalyzer v24 — b51cb6cea (108's debug piece), at 0abc252b7
+
+Verdict: **NEEDS WORK** (two races on a multi-field read, a tuple answer, one second door, one unpinned behaviour change).
+Pattern: 11 (first asker loads it), 12 (one answer), 9 (a value of its own kind: debug is one), the "no tuples" rule.
+
+## What holds
+- Debug is an item: `@this(type)` birth holds no context; `Copy()` answers `new @this(Type)` (`debug/this.cs:20`), so `type.Empty` never keeps one shared. `app.debug` is `[LlmBuilder]` with a public setter. A plain run: `_debug` is `(null, completed)`, `Taken` is true, nothing bound.
+- The take is the first asker's: `On`/`Moments` ask `Taken`, else `Awaited` loads then `Take()`. One door for the take (`Take`), the swap off-then-on, askers await the same `TaskCompletionSource` task, a failed take removes what it joined and resets `_debug` so the next ask retries. `_taking` (AsyncLocal) keeps the take's own asks from waiting on itself; set inside the async `Swap`, it does not leak to the caller.
+- Wide handlers read the setting through the event's context; `Activate` and `debug.setting.Watch` are gone with nothing beside them (grep: none). OpenAi asks `context.App.debug?.Request/Response`; the `ILlm` events are gone (OpenAi was the only raiser). Step timing: `ConditionalWeakTable<call, StrongBox<long>>` per frame: a plain run adds none (no handler bound).
+- Re-pins: surface golden `debug … [LlmBuilder]`, `.debug : app.module.debug`, `type app.module.debug`: matches 107/108. `pick_golden.json`: 18 insertions, each `"app.module.debug": null`, 18 = the count of `app.event.list` (one entry per stage-two type list), nothing else moved.
+- The 14 `Write(message, context)` sites compile; every one passes the asker's context.
+- Sweep: Modules baseline red only, rest green; `plang --test` 324 / 323 / 0 / 1 skipped. Load 20 at the run.
+
+## Findings
+1. **(race, torn read) `_debug` is a two-field `ValueTuple`** (`event/list/this.cs`, `_debug = (Debug, Events)`) read in `Taken` without the gate: `ReferenceEquals(_debug.Debug, app.debug) && _debug.Events.IsCompletedSuccessfully` reads the two fields separately. A `Take()` between the reads gives the new `Debug` with the old, completed `Events`: `Taken` is true while the new take is still pending, and that one ask answers without the debugger's events, so a step goes unshown. The "askers await the same take" holds except in that window. Fix: one reference (a record holding both, replaced whole under the gate, read once).
+2. **(same shape) `_grep` on debug** (`debug/this.cs:293`): a nullable tuple `(Text, Regex, Refused)` written by one `Show` and read by another (parallel goals): `held.Text == text` then `held.Regex` can pair a text with another's regex. Same fix: one reference.
+3. **(no tuples) `Grep` answers `(Regex? Regex, error? Refused)`** (`:297`) and `start.cs` opens it with `.Refused is { }`. It should answer a `data` carrying the regex or its refusal (InvalidPattern); `Show` and `start` read the same one.
+4. **(second door) `app.event.list` and `Items()`** (`event/list/this.cs:46,208`; also `Of(action)` `:212`) read `_events` without `Take()`: the debugger's events appear in `%!app.event.list%` only after a first `On`/`Moments` ask. Same two answers for "which events are bound", depending on whether a step has run since the debugger was made. Take the debugger in on the list's own ask too (it already awaits `Loaded`).
+5. **Watched variables in plang's own goals (the note).** `Skips` (`event/this.cs:52`: a general event never runs in a system goal) means a watched `set` inside plang's own goal is no longer logged; `--event.setting.goal=all` shows them. Right, not a loss: a user watches a variable their own steps set, and the one door for "events run here" stays one door (a per-variable item bind would be the second door back). Not pinned though: a test that a watched set in a user goal is logged and one in a `/system` goal isn't, so the choice is a decision on file, not an accident.
+6. Pass 2: `debug/this.cs:244` comment "internal for DebugTraceWriteTests (driving the LLM event lifecycle requires a real LLM call)" names the removed lifecycle; now `Show` is internal for a test only, which the branch rule says to remove or reach through `Request`/`Response`. `Request`/`Response` exist and call it: the tests can ask those.
+
+## Bench
+Not taken: load 20 (needs < 3). Structure says a plain run pays: no handler bound, `Taken` is two reference compares per ask. I'll take the request row A B A B (A = 0e0452fe7's parent state at 8076090c8, B = tip) when the load allows.

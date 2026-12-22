@@ -21,8 +21,8 @@ public class GetGoalsTests
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang_test_builder_getgoals_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new global::app.@this(_tempDir, global::PLang.Tests.Parent.Actor).Testing();
-        _app.Build = new global::app.module.build.@this(_app.actor.list.System.Context);
+        _app = global::PLang.Tests.Parent.App(_tempDir).Testing();
+        _app.Building();
     }
 
     [After(Test)]
@@ -54,10 +54,8 @@ public class GetGoalsTests
 
             var ctx = _app.actor.list.User.Context;
             var folder = global::app.type.item.path.@this.Resolve("/" + outside, ctx);   // OS-absolute: out of root
-            // a grant is on the place the OS lands for the folder (the gate's reading of it)
-            var grant = global::app.type.item.permission.@this.Request(ctx.Actor!, folder.Location(ctx.Filesystem).Absolute,
-                global::app.type.item.permission.Verb.read, global::app.type.item.permission.Match.exact);
-            await ctx.Actor.Permission.Add(new global::app.data.@this<global::app.type.item.permission.@this>("", grant, context: ctx), false);
+            // the access is on the place the OS lands for the folder (the gate's reading of it)
+            await _app.Give(folder.Location(ctx.Filesystem)!, global::app.type.item.path.verb.read);
 
             var action = new goals(ctx) { Path = ctx.Ok<global::app.type.item.path.@this>(folder) };
             var result = await new global::app.goal.step.action.composed.@this(action, ctx).Start(ctx);

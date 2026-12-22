@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "identity-immutable 370177837 + eaa4b9249: Find signature unchanged, no extra walk, read-anywhere mutation red, ancestor-walk (disk) red; changed tests moved to 163, none weakened" }

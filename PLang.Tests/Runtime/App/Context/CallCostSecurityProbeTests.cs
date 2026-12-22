@@ -21,7 +21,7 @@ public class CallCostSecurityProbeTests
     [Test]
     public async Task S1_UserOwnValue_WinsOverSystems_AndEachSetIsTheNextAnswer()
     {
-        await using var app = new global::app.@this("/probe", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/probe").Testing();
         var user = app.actor.list.User;
         var system = app.actor.list.System;
         var action = SetX();
@@ -44,8 +44,8 @@ public class CallCostSecurityProbeTests
     [Test]
     public async Task S2_ASubAppsSystemActor_AndItsMakers_NeverAnswerForEachOther()
     {
-        await using var maker = new global::app.@this("/probe", global::PLang.Tests.Parent.Actor).Testing();
-        await using var sub = new global::app.@this("/probe/sub", maker.actor.list.User).Testing();
+        await using var maker = global::PLang.Tests.Parent.App("/probe").Testing();
+        await using var sub = maker.actor.list.User.Sub("/probe/sub").Testing();
         var action = SetX();
         var key = $"{action.Address}.type";
         foreach (var app in new[] { maker, sub })
@@ -68,7 +68,7 @@ public class CallCostSecurityProbeTests
     [Test]
     public async Task S3_AChildLayersValue_ReachesItsDescendantsAlone()
     {
-        await using var app = new global::app.@this("/probe", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/probe").Testing();
         var user = app.actor.list.User;
         var action = SetX();
         var key = $"{action.Address}.type";
@@ -93,8 +93,8 @@ public class CallCostSecurityProbeTests
     [Test]
     public async Task R1_ARunsHandler_IsTheRunsOwn_WhoeverWarmedTheResolver()
     {
-        await using var maker = new global::app.@this("/probe", global::PLang.Tests.Parent.Actor).Testing();
-        await using var sub = new global::app.@this("/probe/sub", maker.actor.list.User).Testing();
+        await using var maker = global::PLang.Tests.Parent.App("/probe").Testing();
+        await using var sub = maker.actor.list.User.Sub("/probe/sub").Testing();
         var action = SetX();
         // the sub app asks first, then the maker, then the sub again
         await (await action.Start(sub.actor.list.User.Context)).IsSuccess();
@@ -123,8 +123,8 @@ public class CallCostSecurityProbeTests
     [Test]
     public async Task R2_AParameterVariable_IsReadInTheRunsContext_NotTheResolvers()
     {
-        await using var maker = new global::app.@this("/probe", global::PLang.Tests.Parent.Actor).Testing();
-        await using var sub = new global::app.@this("/probe/sub", maker.actor.list.User).Testing();
+        await using var maker = global::PLang.Tests.Parent.App("/probe").Testing();
+        await using var sub = maker.actor.list.User.Sub("/probe/sub").Testing();
         var set = Make.Action(Built, "variable", "set", Make.Param(Built, "Name", "z", "variable"), ("Value", "%who%"));
         await maker.actor.list.User.Context.Variable.Set("who", new global::app.type.item.text.@this("maker", maker.type.list[typeof(global::app.type.item.text.@this)]));
         await sub.actor.list.User.Context.Variable.Set("who", new global::app.type.item.text.@this("sub", sub.type.list[typeof(global::app.type.item.text.@this)]));
@@ -140,8 +140,8 @@ public class CallCostSecurityProbeTests
     [Test]
     public async Task T1_AKindedType_ASubAppAsks_IsTheMakersObjectToo_AndTheBareTypeIsUntouched()
     {
-        await using var maker = new global::app.@this("/probe", global::PLang.Tests.Parent.Actor).Testing();
-        await using var sub = new global::app.@this("/probe/sub", maker.actor.list.User).Testing();
+        await using var maker = global::PLang.Tests.Parent.App("/probe").Testing();
+        await using var sub = maker.actor.list.User.Sub("/probe/sub").Testing();
         var number = maker.type.list[typeof(global::app.type.item.number.@this)];
         var viaSub = sub.type.list[typeof(global::app.type.item.number.@this)].Kinded("probekind-sub");
         var viaMaker = number.Kinded("probekind-sub");
@@ -158,8 +158,8 @@ public class CallCostSecurityProbeTests
     [Test]
     public async Task F1_AKeptFind_SeesAGoalAddedLater_InItsOwnListOnly()
     {
-        await using var maker = new global::app.@this("/probe", global::PLang.Tests.Parent.Actor).Testing();
-        await using var sub = new global::app.@this("/probe/sub", maker.actor.list.User).Testing();
+        await using var maker = global::PLang.Tests.Parent.App("/probe").Testing();
+        await using var sub = maker.actor.list.User.Sub("/probe/sub").Testing();
         var mc = maker.actor.list.User.Context; var sc = sub.actor.list.User.Context;
         var makerCaller = Make.Goal(mc, "MakerCaller", "/area/MakerCaller.goal");
         var subCaller = Make.Goal(sc, "SubCaller", "/area/SubCaller.goal");
@@ -189,7 +189,7 @@ public class CallCostSecurityProbeTests
     [Test]
     public async Task B1_Pinned_APropertyWrittenOnARunsFaceOfAKeptAnswer_IsSeenByAnotherRun()
     {
-        await using var app = new global::app.@this("/probe", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/probe").Testing();
         var user = app.actor.list.User;
         var action = SetX();
         user.Setting.Set($"{action.Address}.type", "text");
@@ -199,7 +199,7 @@ public class CallCostSecurityProbeTests
         var face = seenByA.As<global::app.type.item.text.@this>();
         face.Properties["leak"] = "from-run-A";
         var seenByB = await runB.Setting.Get(action, "type");
-        var leaked = await seenByB.Properties.Value("leak");
+        var leaked = await seenByB.Opened("leak");
         await TestContext.Current!.OutputWriter.WriteLineAsync(
             $"CC B1: same Data={ReferenceEquals(seenByA, seenByB)} leaked={leaked?.ToString()} contextIsRunB={ReferenceEquals(seenByB.Context, runB)} contextIsKeeper={ReferenceEquals(seenByB.Context, user.Context)}");
         // pinned edge: the face shares the answer's properties bag, so the write is shared. No production handler writes onto a

@@ -21,7 +21,7 @@ public class KeyTests
     [Test]
     public async Task AStep_IsWrittenAsItsGoalAndItsIndex()
     {
-        await using var app = new global::app.@this(System.IO.Path.GetTempPath(), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.GetTempPath()).Testing();
         var (goal, step, _, context) = await Holds(app);
 
         var json = await Written(step, context);
@@ -36,7 +36,7 @@ public class KeyTests
     [Test]
     public async Task AnAction_IsWrittenAsItsStepItsIndexAndWhatItIs()
     {
-        await using var app = new global::app.@this(System.IO.Path.GetTempPath(), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.GetTempPath()).Testing();
         var (_, _, action, context) = await Holds(app);
 
         var json = await Written(action, context);
@@ -63,7 +63,7 @@ public class KeyTests
     [Test]
     public async Task AStep_IsReadBackAsTheLiveStep_ThroughItsGoal()
     {
-        await using var app = new global::app.@this(System.IO.Path.GetTempPath(), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.GetTempPath()).Testing();
         var (goal, step, _, context) = await Holds(app);
         app.goal.list.Add(goal);
 
@@ -75,7 +75,7 @@ public class KeyTests
     [Test]
     public async Task AnAction_IsReadBackAsTheLiveAction_ThroughItsStep()
     {
-        await using var app = new global::app.@this(System.IO.Path.GetTempPath(), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.GetTempPath()).Testing();
         var (goal, _, action, context) = await Holds(app);
         app.goal.list.Add(goal);
 
@@ -87,7 +87,7 @@ public class KeyTests
     [Test]
     public async Task AKeyHoldingAMemberNoKeyHolds_IsRefused_NotReadShort()
     {
-        await using var app = new global::app.@this(System.IO.Path.GetTempPath(), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.GetTempPath()).Testing();
         var (goal, step, _, context) = await Holds(app);
         app.goal.list.Add(goal);
         var json = await Written(step, context);
@@ -105,7 +105,7 @@ public class KeyTests
     [Test]
     public async Task AnActionChangedAtItsPlace_IsRefused()
     {
-        await using var app = new global::app.@this(System.IO.Path.GetTempPath(), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.GetTempPath()).Testing();
         var (goal, _, action, context) = await Holds(app);
         app.goal.list.Add(goal);
         var written = await global::app.type.item.wire.@this.Of(action, global::app.View.Snapshot, context);

@@ -19,8 +19,9 @@ public partial class OnEvent : IContext
     [IsNotNull]
     public partial data.@this<global::app.type.item.choice.@this<global::app.@event.When>> When { get; init; }
 
-    /// <summary>The call run when it comes — a <c>goal.call</c> action, held whole.</summary>
-    [IsNotNull]
+    /// <summary>The call run when it comes — a <c>goal.call</c> action, or a clause (<c>on.error</c>) on the moment's
+    /// action, held whole.</summary>
+    [IsNotNull, Binds]
     public partial data.@this<global::app.goal.step.action.@this> Action { get; init; }
 
     /// <summary>Whether a sub app takes the event in — it does, unless the step keeps it to this app (none).</summary>
@@ -69,12 +70,12 @@ public partial class OnEvent : IContext
         // each carrier is opened through its door: the first that doesn't resolve (a %variable% holding nothing, a
         // name that is none of the choice's) is the answer, and nothing is held for it. Bound on this actor's events,
         // never on the item: it runs while this actor runs (and in the sub apps it makes after, unless Sub keeps it here)
-        // and goes with it. The event holds this action, whose Action it runs when its moment comes, the actor that bound
-        // it, and whether a sub app takes it in.
-        return data.@this<global::app.@event.@this>.From(await When.Use(when => Action.Use(_ => Sub.Use(async sub =>
+        // and goes with it. The action it holds answers which event runs it (a goal call a call, a clause its clause), held
+        // by this action for the actor that bound it, a sub app taking it in as Sub says.
+        return data.@this<global::app.@event.@this>.From(await When.Use(when => Action.Use(action => Sub.Use(async sub =>
         {
             var @event = await Context.Actor!.@event.Add(
-                new global::app.@event.call.@this(item, moment.Name, when.Value, __action!, Context.Actor!, sub.Value));
+                action.Event(item, moment.Name, when.Value, __action!, Context.Actor!, sub.Value));
             return (data.@this)Context.Ok<global::app.@event.@this>(@event);
         }))));
     }

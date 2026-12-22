@@ -13,12 +13,12 @@ namespace PLang.Tests.App.CollectionsAreData;
 // disambiguates by wrapper type (dict→{}, list→[]).
 public class Stage3_ArraysAsDataTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/tmp/Stage3Arrays-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/tmp/Stage3Arrays-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private static global::app.@this NewApp()
-        => new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-arrays-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing();
+        => global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-arrays-" + System.Guid.NewGuid().ToString("N")[..8])).Testing();
 
     [Test]
     public async Task UnwrapJsonArray_ProducesListOfData_NotRaw()
@@ -52,8 +52,8 @@ public class Stage3_ArraysAsDataTests : System.IAsyncDisposable
     {
         // app/type/list/'s value type holds List<data.@this> — symmetric to dict.
         var list = new ListV(app.type.list["list"]);
-        list.Add(app.Data("", 1L));
-        list.Add(app.Data("", "x"));
+        list = list.Add(app.Data("", 1L));
+        list = list.Add(app.Data("", "x"));
         await Assert.That(list.Count).IsEqualTo(2);
         await Assert.That(list.At(0, app.actor.list.User.Context)).IsTypeOf<Data>();
         await Assert.That((await list.At(0, app.actor.list.User.Context)!.Value())?.ToString()).IsEqualTo("1");
@@ -67,8 +67,8 @@ public class Stage3_ArraysAsDataTests : System.IAsyncDisposable
         // implicit-first (`%list.name%` → list[0].name) stays.
         var element = app.Data("", "first");
         var list = new ListV(app.type.list["list"]);
-        list.Add(element);
-        list.Add(app.Data("", "second"));
+        list = list.Add(element);
+        list = list.Add(app.Data("", "second"));
         var data = app.Data("items", list);
 
         await Assert.That(ReferenceEquals(await data.Get("0"), element)).IsTrue();
@@ -79,8 +79,8 @@ public class Stage3_ArraysAsDataTests : System.IAsyncDisposable
         // Implicit-first through a list of dicts.
         var people = new ListV(app.type.list["list"]);
         var p0 = app.actor.list.User.Context.Dict();
-        p0.Set(app.Data("name", "alice"));
-        people.Add(app.Data("", p0));
+        p0 = p0.Set(app.Data("name", "alice"));
+        people = people.Add(app.Data("", p0));
         var peopleData = app.Data("people", people);
         await Assert.That((await (await peopleData.Get("name")).Value())?.ToString()).IsEqualTo("alice");
     }
@@ -101,9 +101,9 @@ public class Stage3_ArraysAsDataTests : System.IAsyncDisposable
         await using var app = NewApp();
         var ctx = app.actor.list.User.Context;
         var list = new ListV(app.type.list["list"]);
-        list.Add(app.Data("", 1L));
-        list.Add(app.Data("", 2L));
-        list.Add(app.Data("", 3L));
+        list = list.Add(app.Data("", 1L));
+        list = list.Add(app.Data("", 2L));
+        list = list.Add(app.Data("", 3L));
         var d = app.Data("nums", list);
         var res = d.As<global::app.type.item.list.@this<global::app.type.item.number.@this>>(await d.Value<global::app.type.item.list.@this<global::app.type.item.number.@this>>());
         await res.IsSuccess();
@@ -129,7 +129,7 @@ public class Stage3_ArraysAsDataTests : System.IAsyncDisposable
         var plang = ctx.Format("application/plang");
 
         var list = new ListV(app.type.list["list"]);
-        list.Add(app.Data("signed", "hello world"));
+        list = list.Add(app.Data("signed", "hello world"));
         var listData = app.Data("list", list);
 
         var json = (await plang.Serialize(listData, ctx).Value())!.Clr<string>()!;

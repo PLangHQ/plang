@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "132: signed-layer refusal bypassed by schema case (Signature/SIGNATURE read in, Success); no failed open counts as a permission; B: two answers for bare-writing, source.IsLeaf should come from declared type; property-open idiom repeated at 8 sites; bench owed (load 17)" }

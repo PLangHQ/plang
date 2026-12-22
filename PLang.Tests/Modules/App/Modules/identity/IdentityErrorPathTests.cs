@@ -26,7 +26,7 @@ public class IdentityErrorPathTests
     {
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_test_iderr_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new global::app.@this(_tempDir).TestSigning().Consenting();
+        _app = global::PLang.Tests.Root.App(_tempDir).TestSigning();
     }
 
     [After(Test)]
@@ -59,26 +59,6 @@ public class IdentityErrorPathTests
         await Assert.That(result.Error!.Key).IsEqualTo("IOError");
     }
 
-    [Test]
-    public async Task GetOrCreateDefault_PromoteSaveFails_ReturnsError()
-    {
-        // Create a non-default, non-archived identity first (using real DataSource)
-        var create = new Create(Ctx) { Name = (global::app.type.item.text.@this)"candidate", Default = (global::app.type.item.@bool.@this)false };
-        await create.Attach(null, Ctx);
-        var createResult = await create.Start();
-        await createResult.IsSuccess();
-
-        // Now swap to failing DataSource — GetAll still works (delegates), but Set fails
-        SwapDataSource(_app, new FailingSaveDataSource(
-            SettingsStore(_app)));
-
-        var getHandler = new global::app.module.identity.Get(Ctx) { Name = null };
-        await getHandler.Attach(null, Ctx);
-        var result = await getHandler.Start();
-        await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("IOError");
-    }
-
     // --- Handler catch blocks for save failures ---
 
     [Test]
@@ -98,18 +78,238 @@ public class IdentityErrorPathTests
     }
 
     [Test]
-    public async Task MyIdentity_ResolveDefault_SaveFails_ReturnsNull()
+    public async Task MyIdentity_FirstUse_SaveFails_IsTheSavesError()
     {
-        // Swap to failing save before %MyIdentity% resolves
+        // Swap to failing save before %MyIdentity% loads
         SwapDataSource(_app, new FailingSaveDataSource(
             SettingsStore(_app)));
 
-        // Access %MyIdentity% — the computed cell calls the provider, which
-        // fails; the answer is the present-null VALUE (the singleton).
-        var data = await _app.actor.list.User.Context.Variable.Get("MyIdentity");
-        await Assert.That(data).IsNotNull();
-        var v = await data!.Value();
-        await Assert.That(v is null or global::app.type.item.@null.@this).IsTrue();
+        // %MyIdentity% asks the identity code at its use: a first use whose make can't be saved is the save's error,
+        // never an identity nobody stored, and so is the next
+        var context = _app.actor.list.User.Context;
+        var first = await context.Variable.Get("MyIdentity");
+        await first.Value();
+        await Assert.That(first.Error?.Key).IsEqualTo("IOError");
+        var next = await context.Variable.Get("MyIdentity");
+        await next.Value();
+        await Assert.That(next.Error?.Key).IsEqualTo("IOError");
+    }
+
+    // a %MyIdentity% read that failed (its first save failed) doesn't stay failed: the next read, once the identity code
+    // can answer, is the identity
+    [Test]
+    public async Task MyIdentity_AFailedRead_DoesNotStayFailed_TheNextReadIsTheIdentity()
+    {
+        var store = SettingsStore(_app);
+        SwapDataSource(_app, new FailingSaveDataSource(store));
+        var context = _app.actor.list.User.Context;
+
+        var failed = await context.Variable.Get("MyIdentity");
+        await failed.Value();
+        await Assert.That(failed.Error?.Key).IsEqualTo("IOError");
+
+        SwapDataSource(_app, store);
+        var read = await context.Variable.Get("MyIdentity");
+        var identity = await read.Value();
+        await read.IsSuccess();
+        await Assert.That(identity).IsTypeOf<global::app.module.identity.Identity>();
+        await Assert.That(((global::app.module.identity.Identity)identity!).PublicKey).IsEqualTo((await _app.Identity()).PublicKey);
+    }
+
+    // a hang is a failure, not a stalled run
+    private static readonly TimeSpan Hang = TimeSpan.FromSeconds(10);
+
+    // a fresh app whose first save fails doesn't hang: the error comes back whole, the rows in memory are as before, and
+    // the next ask makes and saves one identity, the one %MyIdentity% answers
+    [Test]
+    public async Task AFreshApp_FirstSaveFails_DoesNotHang_TheErrorIsWhole_TheRowsAreAsBefore_AndTheNextAskSavesOne()
+    {
+        var store = SettingsStore(_app);
+        SwapDataSource(_app, new FailingSaveDataSource(store));
+        var context = _app.actor.list.User.Context;
+        var (code, _) = _app.Code.Get<global::app.module.identity.code.IIdentity>();
+
+        var failed = await code!.Default(Ctx).WaitAsync(Hang);
+
+        await Assert.That(failed.Error?.Key).IsEqualTo("IOError");
+        await Assert.That(failed.Error?.Message).Contains("Simulated save failure");
+        // the rows in memory are as before the make: no identity nobody stored
+        var setting = await Ctx.Setting.Get<global::app.module.identity.setting.@this>();
+        await Assert.That(setting.Identity.CountRaw).IsEqualTo(0);
+
+        SwapDataSource(_app, store);
+        var made = await code.Default(Ctx).WaitAsync(Hang);
+        await made.IsSuccess();
+        var identity = (global::app.module.identity.Identity)made.Peek()!;
+        var saved = await Ctx.Setting.Get<global::app.module.identity.setting.@this>();
+        await Assert.That(saved.Identity!.Items(Ctx).Select(r => ((global::app.module.identity.Identity)r.Peek()).PublicKey))
+            .IsEquivalentTo([identity.PublicKey]);
+        await Assert.That(((global::app.module.identity.Identity)(await context.Variable.Get("MyIdentity")).Peek()!).PublicKey).IsEqualTo(identity.PublicKey);
+    }
+
+    // two first asks at once on a fresh app (%MyIdentity%'s value and the identity code's default) make one identity,
+    // and neither hangs
+    [Test]
+    public async Task AFreshApp_TwoParallelFirstAsks_MakeOneIdentity_AndDoNotHang()
+    {
+        var context = _app.actor.list.User.Context;
+        var (code, _) = _app.Code.Get<global::app.module.identity.code.IIdentity>();
+
+        var pointing = _app.actor.list.System.Identity(context);
+        var asking = code!.Default(Ctx);
+        await Task.WhenAll(pointing, asking).WaitAsync(Hang);
+
+        var answered = (global::app.module.identity.Identity)(await (await asking).Value())!;
+        await Assert.That(((global::app.module.identity.Identity)(await pointing).Peek()!).PublicKey).IsEqualTo(answered.PublicKey);
+        var setting = await Ctx.Setting.Get<global::app.module.identity.setting.@this>();
+        await Assert.That(setting.Identity!.Count).IsEqualTo(1);
+    }
+
+    // the identity row is signed by its own first identity, as it is saved; any other settings row by the app's identity
+    [Test]
+    public async Task TheIdentityRow_IsSignedByItsOwnFirstIdentity_AnyOtherRowByTheApps()
+    {
+        var recording = new RecordingDataSource(SettingsStore(_app));
+        SwapDataSource(_app, recording);
+        await Main();
+        var main = await _app.Identity();
+        var create = new Create(Ctx) { Name = (global::app.type.item.text.@this)"next", Default = (global::app.type.item.@bool.@this)true };
+        await create.Attach(null, Ctx);
+        var next = (Identity)(await (await create.Start()).Value())!;
+
+        // the identities' row naming next first is signed by next, not by main, the app's identity before it saved
+        var system = _app.actor.list.System;
+        var identities = recording.Written[((await system.Setting.Get<global::app.module.identity.setting.@this>()).Path)];
+        await Assert.That(identities.Signature!.Identity.ToString()).IsEqualTo(next.PublicKey);
+        await Assert.That(identities.Signature!.Identity.ToString()).IsNotEqualTo(main.PublicKey);
+        // any other row is signed by the app's identity: now next
+        var signing = await system.Setting.Get<global::app.module.signing.setting.@this>();
+        await (await system.Setting.Save(signing.Copy())).IsSuccess();
+        var other = recording.Written[(signing.Path)];
+        await Assert.That(other.Signature!.Identity.ToString()).IsEqualTo(next.PublicKey);
+    }
+
+    // a change that leaves the identities as they are is as asked already: it answers the identity and writes no row
+    [Test]
+    public async Task AChangeAsAskedAlready_WritesNoRow()
+    {
+        await Main();
+        foreach (var name in new[] { "other", "gone" })
+        {
+            var create = new Create(Ctx) { Name = (global::app.type.item.text.@this)name };
+            await create.Attach(null, Ctx);
+            await (await create.Start()).IsSuccess();
+        }
+        var archive = new Archive(Ctx) { Name = (global::app.type.item.text.@this)"gone" };
+        await archive.Attach(null, Ctx);
+        await (await archive.Start()).IsSuccess();
+
+        var recording = new RecordingDataSource(SettingsStore(_app));
+        SwapDataSource(_app, recording);
+        var again = new Archive(Ctx) { Name = (global::app.type.item.text.@this)"gone" };
+        var back = new Unarchive(Ctx) { Name = (global::app.type.item.text.@this)"other" };
+        var first = new SetDefault(Ctx) { Name = (global::app.type.item.text.@this)"main" };
+        await again.Attach(null, Ctx);
+        await back.Attach(null, Ctx);
+        await first.Attach(null, Ctx);
+        await (await again.Start()).IsSuccess();
+        await (await back.Start()).IsSuccess();
+        await (await first.Start()).IsSuccess();
+
+        await Assert.That(recording.Written.Count).IsEqualTo(0);
+    }
+
+    // on a fresh app, identity.create makes the first identity, and the identity row it saves is signed by that identity
+    [Test]
+    public async Task AFreshApp_CreateMakesTheFirstIdentity_ItsRowSignedByIt()
+    {
+        var recording = new RecordingDataSource(SettingsStore(_app));
+        SwapDataSource(_app, recording);
+        var create = new Create(Ctx) { Name = (global::app.type.item.text.@this)"first" };
+        await create.Attach(null, Ctx);
+        var made = await create.Start();
+        await made.IsSuccess();
+        var first = (Identity)(await made.Value())!;
+
+        var system = _app.actor.list.System;
+        var setting = await system.Setting.Get<global::app.module.identity.setting.@this>();
+        await Assert.That(setting.Identity!.Count).IsEqualTo(1).Because("the first identity, made by create, is the only one");
+        await Assert.That((await _app.Identity()).PublicKey).IsEqualTo(first.PublicKey).Because("the first identity is the default");
+        var identities = recording.Written[(setting.Path)];
+        await Assert.That(identities.Signature!.Identity.ToString()).IsEqualTo(first.PublicKey);
+    }
+
+    // making an identity is one row: the identity row holds it with its key, and a failed save leaves no identity and no
+    // key behind
+    [Test]
+    public async Task MakingAnIdentity_IsOneRow_AFailedSaveLeavesNoIdentityAndNoKey()
+    {
+        await Main();
+        var recording = new RecordingDataSource(SettingsStore(_app));
+        SwapDataSource(_app, recording);
+        var create = new Create(Ctx) { Name = (global::app.type.item.text.@this)"next" };
+        await create.Attach(null, Ctx);
+        var next = (Identity)(await (await create.Start()).Value())!;
+        // one row written, the identities', holding next with its key
+        await Assert.That(recording.Written.Keys).IsEquivalentTo([((await Ctx.Setting.Get<global::app.module.identity.setting.@this>()).Path)]);
+        var stored = (await Ctx.Setting.Get<global::app.module.identity.setting.@this>()).Identity.Items(Ctx)
+            .Select(r => (Identity)r.Peek()!).Single(i => i.Name == "next");
+        await Assert.That(stored.Secret?.ToString()).IsEqualTo(next.Secret!.ToString());
+
+        SwapDataSource(_app, new FailingSaveDataSource(recording));
+        var failing = new Create(Ctx) { Name = (global::app.type.item.text.@this)"never" };
+        await failing.Attach(null, Ctx);
+        await Assert.That((await failing.Start()).Error?.Key).IsEqualTo("IOError");
+        var after = await Ctx.Setting.Get<global::app.module.identity.setting.@this>();
+        await Assert.That(after.Identity.Items(Ctx).Concat(after.Archived.Items(Ctx)).Select(r => ((Identity)r.Peek()!).Name))
+            .DoesNotContain("never");
+    }
+
+    // a failed create, archive, set default or rename leaves %MyIdentity% and the app's identities as they were
+    [Test]
+    public async Task AFailedChange_LeavesMyIdentityAndTheIdentitiesAsTheyWere()
+    {
+        await Main();
+        var other = new Create(Ctx) { Name = (global::app.type.item.text.@this)"other" };
+        await other.Attach(null, Ctx);
+        await (await other.Start()).IsSuccess();
+        var context = _app.actor.list.User.Context;
+        async Task<string> Mine() => (await (await context.Variable.Get("MyIdentity")).Get("publicKey"))!.Peek()!.ToString()!;
+        async Task<string> Names()
+        {
+            var setting = await Ctx.Setting.Get<global::app.module.identity.setting.@this>();
+            return string.Join(",", setting.Identity.Items(Ctx).Select(r => ((Identity)r.Peek()!).Name))
+                + "|" + string.Join(",", setting.Archived.Items(Ctx).Select(r => ((Identity)r.Peek()!).Name));
+        }
+        var mine = await Mine();
+        var names = await Names();
+        await Assert.That(names).IsEqualTo("main,other|");
+
+        SwapDataSource(_app, new FailingSaveDataSource(SettingsStore(_app)));
+        global::app.module.ICodeGenerated[] changes =
+        [
+            new Create(Ctx) { Name = (global::app.type.item.text.@this)"new", Default = (global::app.type.item.@bool.@this)true },
+            new Archive(Ctx) { Name = (global::app.type.item.text.@this)"other" },
+            new SetDefault(Ctx) { Name = (global::app.type.item.text.@this)"other" },
+            new Rename(Ctx) { Name = (global::app.type.item.text.@this)"main", NewName = (global::app.type.item.text.@this)"renamed" },
+        ];
+        foreach (var change in changes)
+        {
+            await change.Attach(null, Ctx);
+            var failed = await change.Start();
+            await Assert.That(failed.Error?.Key).IsEqualTo("IOError");
+            await Assert.That(await Mine()).IsEqualTo(mine);
+            await Assert.That(await Names()).IsEqualTo(names);
+        }
+    }
+
+    // the app already holds its identity, "main": the first identity is the default, so what a test creates after it
+    // is not
+    private async Task Main()
+    {
+        var create = new Create(Ctx) { Name = (global::app.type.item.text.@this)"main" };
+        await create.Attach(null, Ctx);
+        await (await create.Start()).IsSuccess();
     }
 
     // --- Handler save/remove failure paths ---
@@ -157,10 +357,10 @@ public class IdentityErrorPathTests
         // Create two identities: one default, one not
         var h1 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"old", Default = (global::app.type.item.@bool.@this)true };
         await h1.Attach(null, Ctx);
-        await h1.Start();
+        await (await h1.Start()).IsSuccess();
         var h2 = new Create(Ctx) { Name = (global::app.type.item.text.@this)"new", Default = (global::app.type.item.@bool.@this)false };
         await h2.Attach(null, Ctx);
-        await h2.Start();
+        await (await h2.Start()).IsSuccess();
 
         // Swap to failing save — clearing old default fails
         SwapDataSource(_app, new FailingSaveDataSource(
@@ -178,7 +378,8 @@ public class IdentityErrorPathTests
     [Test]
     public async Task SetDefault_SaveNewDefaultFails_ReturnsError()
     {
-        // Create a single non-default identity (no existing defaults to clear)
+        // Create a non-default identity beside the app's own
+        await Main();
         var h = new Create(Ctx) { Name = (global::app.type.item.text.@this)"target", Default = (global::app.type.item.@bool.@this)false };
         await h.Attach(null, Ctx);
         await h.Start();
@@ -219,6 +420,7 @@ public class IdentityErrorPathTests
     [Test]
     public async Task Archive_SaveFails_ReturnsError()
     {
+        await Main();
         var h = new Create(Ctx) { Name = (global::app.type.item.text.@this)"toarchive", Default = (global::app.type.item.@bool.@this)false };
         await h.Attach(null, Ctx);
         await h.Start();
@@ -239,7 +441,8 @@ public class IdentityErrorPathTests
     [Test]
     public async Task Unarchive_SaveFails_ReturnsError()
     {
-        // Create and archive an identity
+        // Create and archive an identity beside the app's own
+        await Main();
         var h = new Create(Ctx) { Name = (global::app.type.item.text.@this)"tounarchive", Default = (global::app.type.item.@bool.@this)false };
         await h.Attach(null, Ctx);
         await h.Start();
@@ -313,8 +516,9 @@ public class IdentityErrorPathTests
         await result.IsSuccess();
 
         var list = result.GetValue<List<Identity>>();
-        // Only the valid identity is listed; the corrupt entry is skipped, not degraded to empty.
-        await Assert.That(list!.Count).IsEqualTo(1);
+        // Only the valid identity is listed (beside the default its create made first); the corrupt entry is skipped,
+        // not degraded to empty.
+        await Assert.That(list!.Count(each => each.Name != "default")).IsEqualTo(1);
     }
 
     // --- Helpers ---
@@ -332,6 +536,27 @@ public class IdentityErrorPathTests
 
     private static FieldInfo SettingsStoreField()
         => typeof(global::app.actor.setting.@this).GetField("_store", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+    /// <summary>A store that delegates all operations and keeps each row it is handed to write, by its key.</summary>
+    private class RecordingDataSource : global::app.store.@this
+    {
+        private readonly global::app.store.@this _inner;
+        public RecordingDataSource(global::app.store.@this inner) : base(inner.Type) => _inner = inner;
+        protected override string Kind => "recording";
+        public System.Collections.Concurrent.ConcurrentDictionary<string, Data> Written { get; } = new();
+
+        public override Task<global::app.data.@this<T>> Get<T>(string table, string key) => _inner.Get<T>(table, key);
+        public override Task<global::app.data.@this<global::app.type.item.list.@this>> GetAll<T>(string table) => _inner.GetAll<T>(table);
+        public override Task<Data> Set(string table, string key, Data data)
+        {
+            Written[key] = data;
+            return _inner.Set(table, key, data);
+        }
+        public override Task<Data> Remove(string table, string key) => _inner.Remove(table, key);
+        public override Task<global::app.data.@this<global::app.type.item.@bool.@this>> Exists(string table, string key) => _inner.Exists(table, key);
+        public override Task<global::app.data.@this<global::app.type.item.list.@this>> Tables() => _inner.Tables();
+        public override void Dispose() { }
+    }
 
     /// <summary>
     /// A store that delegates all operations except Set, which always fails.

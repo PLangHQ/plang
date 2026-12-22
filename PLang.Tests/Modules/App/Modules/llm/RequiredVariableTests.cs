@@ -11,7 +11,7 @@ public class RequiredVariableTests
     [Test]
     public async Task AMessagesVariables_AreSentAsWhatTheyHold()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var service = LlmTestHelper.SetupMockHttp(app);
         service.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse("hello")));
         var ctx = app.actor.list.User.Context;
@@ -38,7 +38,7 @@ public class RequiredVariableTests
     [Test]
     public async Task AMessagesVariable_NotSet_FailsTheRead_AndNothingIsSent()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var service = LlmTestHelper.SetupMockHttp(app);
         var ctx = app.actor.list.User.Context;
         var goal = await RealGoalLoad.Read(app, """
@@ -68,7 +68,7 @@ public class RequiredVariableTests
     [Test]
     public async Task ARequiredVariableThatCallsAMethod_RunsItOnce()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
         var counter = new Counter(app.type.list["item"]);
         await ctx.Variable.Set("counter", counter);
@@ -83,7 +83,7 @@ public class RequiredVariableTests
     [Test]
     public async Task ARequiredVariableHoldingNothing_IsRefused_NamingIt_AndNothingIsSent()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var service = LlmTestHelper.SetupMockHttp(app);
         var ctx = app.actor.list.User.Context;
         var goal = await RealGoalLoad.Read(app, """

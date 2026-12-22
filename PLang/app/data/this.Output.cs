@@ -14,16 +14,19 @@ public partial class @this
 {
     /// <summary>
     /// The digest of this Data as it crosses the wire in <paramref name="view"/> — the bytes its own <see cref="Output"/>
-    /// writes at a layer (its <c>@schema</c>, type, value, properties; no signature), hashed by
-    /// <paramref name="kind"/>. What a signature binds: sign and verify both write the same bytes, so they agree. A
-    /// value hashed for a person (<c>crypto.hash</c>) is its own bytes, not these.
+    /// writes at a layer (its <c>@schema</c>, type, value, properties; no signature, and never its name, in any view),
+    /// hashed by <paramref name="kind"/>. What a signature binds: sign and verify both write the same bytes, so they
+    /// agree, whatever the Data is named where it is read. What binds a signed value to its place is its type, which the
+    /// hash covers: an own setting's type is its class, and its class has one address (the type's name), so a signed
+    /// row moved to another slot reads as the class it is, never as the slot's. A value hashed for a person
+    /// (<c>crypto.hash</c>) is its own bytes, not these.
     /// </summary>
     internal async System.Threading.Tasks.ValueTask<global::app.module.crypto.type.hash.@this> Digest(View view,
         global::app.module.crypto.type.hash.kind.@this kind, global::app.actor.context.@this context)
     {
         using var bytes = new System.IO.MemoryStream();
         await using (var utf8 = new System.Text.Json.Utf8JsonWriter(bytes))
-            await Output(new global::app.type.item.wire.kind.plang.Writer(utf8, view, context), layer: true);
+            await Output(new global::app.type.item.wire.kind.plang.Writer(utf8, view, context) { Hashed = true }, layer: true);
         return global::app.module.crypto.type.hash.@this.Of(bytes.ToArray(), kind);
     }
 

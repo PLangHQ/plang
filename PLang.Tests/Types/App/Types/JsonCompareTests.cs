@@ -14,7 +14,7 @@ public class JsonCompareTests
     [Test]
     public async Task TwoEqualJsonObjects_AreEqual()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
 
         var a = await Json(ctx, "{\"a\": 1}");
@@ -28,7 +28,7 @@ public class JsonCompareTests
     [Test]
     public async Task ValuesSetAsJson_AreJsonsOwn_ThroughThePr()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
         var steps = new List<Make.StepDef>();
         foreach (var line in new[]
@@ -39,7 +39,7 @@ public class JsonCompareTests
                  })
         {
             var step = new global::app.goal.step.@this(app.type.list) { Text = line };
-            var read = await new global::app.goal.step.action.formal.Reader(step, app.module.list).Read(line, ctx);
+            var read = await new global::app.goal.step.action.formal.Reader(step, app.module).Read(line, ctx);
             await read.IsSuccess();
             steps.Add(Make.Step(line, ((global::app.goal.step.action.list.@this)read.Peek()!).Items().ToArray()));
         }
@@ -55,7 +55,7 @@ public class JsonCompareTests
     [Test]
     public async Task TwoDifferentJsonObjects_AreNotEqual()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
 
         var a = await Json(ctx, "{\"a\": 1}");
@@ -67,7 +67,7 @@ public class JsonCompareTests
     [Test]
     public async Task JsonAndAnEqualDict_CompareAsTheirContent()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
 
         var json = await Json(ctx, "{\"a\": 1}");

@@ -24,7 +24,7 @@ public class Cut2_TouchMaterializes
     {
         root = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang-cut2-" + System.Guid.NewGuid().ToString("N")[..8]);
-        return new(root);
+        return global::PLang.Tests.Root.App(root);
     }
 
     [Test] public async Task Cut2_ConfigJson_UntouchedIsRawBytes_NavigatedReturnsField()

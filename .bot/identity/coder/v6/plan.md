@@ -1,0 +1,8 @@
+# identity — coder v6: the v5 review's fixes and decision 93
+
+- **1.** `module/ui/code/Fluid.cs`: the render's model is a `Memory` FluidValue over the asker's memory. Fluid asks it a name when the template reads it (probed: the model is asked per name, and members navigate). The `TemplateContext.Undefined` delegate (`ValueTask<FluidValue>(string)`) was tried and dropped: Fluid takes its answer as the whole expression's value and skips `.member`, so `{{ user.name }}` rendered the whole user.
+- **2.** `variable/list/system/`: abstract `variable` (`Called`, `Read(context)`), plus `now`, `nowutc`, `guid`, `myidentity`, `identity`, `app` and `context`, each answering a new Data in the asker's context. The registry holds one lazily made array; `Ask` is the one door, and `Names` reads the same array. `Find` no longer reaches the system. The identity ones copy the actor's answer whole (`Copy(context)`) under their name. `DynamicData` itself stays (data surface; tests and programs use it).
+- **3.** Ed25519 and TestSigning use the named identity as it is, else ask the System, and return its answer when it holds none.
+- **5.** Fixture DLLs rebuilt from `TestFixtures/` into scratch: same size, types, members, signatures and IL lengths as committed; only the build IDs differ.
+- **93.** `variable.list.GetAll()` is removed, with its tests. BirthTests keeps shadowing through `Value`. ContextVariableTests keeps "a context variable stays private" through `.list`. The surface golden is re-pinned (one line).
+- New tests: `Render_MyIdentity_IsAskedWhenTheTemplateReadsIt`, `Render_AVariableTheTemplateDoesntName_IsNeverOpened`.

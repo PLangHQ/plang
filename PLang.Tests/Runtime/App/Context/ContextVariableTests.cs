@@ -11,7 +11,7 @@ public class ContextVariableTests
     [Before(Test)]
     public void Setup()
     {
-        _app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        _app = global::PLang.Tests.Parent.App("/test").Testing();
     }
 
     [Test]
@@ -59,13 +59,13 @@ public class ContextVariableTests
     }
 
     [Test]
-    public async Task ContextVars_ExcludedFromGetAll()
+    public async Task ContextVars_AreNotInTheVariableList()
     {
         var vars = _app.actor.list.User.Context.Variable;
         await vars.Set("regularVar", "hello");
 
-        var all = vars.GetAll().ToList();
-        var names = all.Select(kvp => kvp.Key).ToList();
+        // %!app.variable.list%: a context variable stays private
+        var names = vars.list.Items().Select(variable => variable.Name).ToList();
 
         await Assert.That(names).Contains("regularVar");
         await Assert.That(names).DoesNotContain("!app");

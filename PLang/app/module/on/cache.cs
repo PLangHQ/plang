@@ -18,12 +18,17 @@ public partial class OnCache : IContext, IClause
 
     public Task<global::app.data.@this> Start() => Task.FromResult(Context.Ok());
 
-    public void Bind(global::app.goal.step.action.@this clause, global::app.goal.step.action.@this action, global::app.@event.on.@this on)
+    public global::app.@event.clause.@this? Event(global::app.goal.step.action.@this clause, global::app.type.item.@this item,
+        string name, global::app.@event.When when)
+        => !string.Equals(name, "start", StringComparison.OrdinalIgnoreCase) ? null
+         : when == global::app.@event.When.before
+            ? new(item, name, when, clause, (handler, _, result, context) => ((OnCache)handler).Begin(result, context))
+            : new(item, name, when, clause, (handler, _, result, context) => ((OnCache)handler).End(result, context));
+
+    public void Bind(global::app.goal.step.action.@this clause, global::app.@event.on.@this on)
     {
-        on.Add(new global::app.@event.clause.@this("start", global::app.@event.When.before,
-            clause, action, (handler, _, result, context) => ((OnCache)handler).Begin(result, context)));
-        on.Add(new global::app.@event.clause.@this("start", global::app.@event.When.after,
-            clause, action, (handler, _, result, context) => ((OnCache)handler).End(result, context)));
+        on.Add(Event(clause, on.item!, "start", global::app.@event.When.before)!);
+        on.Add(Event(clause, on.item!, "start", global::app.@event.When.after)!);
     }
 
     // What this attempt's lookup found, held on the action's frame from before its start to after it.
@@ -35,8 +40,12 @@ public partial class OnCache : IContext, IClause
     {
         // The handler USES the key — the door, not Peek: an authored template key ("user-%id%") renders per
         // run here; Peek would hand the literal holes and every user would share one entry.
-        var keyText = Key == null ? null : await Key.Value();
-        string key = keyText?.IsTruthy() == true ? keyText.ToString() : DefaultKey(context);
+        var named = Key == null ? null : await Key.Value();
+        var step = context.call.Step;
+        // every key under `step:`, so no step reaches what another owner keeps in the app's cache (an arrival's `nonce:`);
+        // the key a step names under `key:`, a step's own (its goal's path and its index) under `goal:`, so a named key
+        // never reads another step's answer
+        var key = named?.IsTruthy() == true ? $"step:key:{named}" : $"step:goal:{step?.Goal?.Path?.ToString() ?? "unknown"}:{step?.Index}";
         var cached = await context.App!.Cache.GetAsync(key);
         context.call.Current?.SetItem(new Lookup(key, cached != null));
         if (cached == null) return result;
@@ -60,12 +69,5 @@ public partial class OnCache : IContext, IClause
         await context.App!.Cache.SetAsync(lookup.Key, result,
             new CacheSettings { DurationMs = (long)duration.TotalMilliseconds, Sliding = sliding });
         return result;
-    }
-
-    private static string DefaultKey(actor.context.@this context)
-    {
-        var step = context.call.Step;
-        var goalPath = step?.Goal?.Path?.ToString() ?? "unknown";
-        return $"step:{goalPath}:{step?.Index}";
     }
 }

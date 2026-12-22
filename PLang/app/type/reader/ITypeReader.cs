@@ -55,8 +55,9 @@ public interface ITypeReader
     /// value's first token, and return the born-native instance. The cursor is
     /// left on the value's last token (the <see cref="app.type.format.IReader"/>
     /// contract). <paramref name="kind"/> is the concrete kind being read (the
-    /// registry may have matched via the wildcard).
+    /// registry may have matched via the wildcard). What the read is about — its view, its asker, the source it reads —
+    /// is the reader's own.
     /// </summary>
-    global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind, ReadContext ctx)
+    global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : app.type.format.IReader, allows ref struct;
 }

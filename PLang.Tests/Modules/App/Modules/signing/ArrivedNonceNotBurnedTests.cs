@@ -10,16 +10,14 @@ public class ArrivedNonceNotBurnedTests
 {
     private string _tempDir = null!;
     private PLangEngine _app = null!;
-    private static readonly DateTimeOffset Now = new(2026, 10, 23, 12, 0, 0, TimeSpan.Zero);
 
     [Before(Test)]
-    public async Task Setup()
+    public void Setup()
     {
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_test_burn_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new PLangEngine(_tempDir, global::PLang.Tests.Parent.Actor);
+        _app = global::PLang.Tests.Parent.App(_tempDir);
         _app.TestIdentity();
-        await Ctx.Variable.Set("NowUtc", new global::app.type.item.datetime.@this(Now, _app.type.list[typeof(global::app.type.item.datetime.@this)]));
     }
 
     [After(Test)]
@@ -31,6 +29,14 @@ public class ArrivedNonceNotBurnedTests
 
     private global::app.actor.context.@this Ctx => _app.actor.list.System.Context;
     private global::app.type.kind.@this Plang => _app.type.list.Mime("application/plang");
+
+    // the wire read and opened: the Data checks the signature it arrived in at its first open
+    private async Task<Data> Opened(byte[] wire)
+    {
+        var read = await Plang.Decode(wire, Ctx, global::app.View.Out);
+        if (read.Success) await read.Value();
+        return read;
+    }
 
     private async Task<byte[]> Sent()
     {
@@ -60,10 +66,10 @@ public class ArrivedNonceNotBurnedTests
     {
         var wire = await Sent();
 
-        var forged = await Plang.Decode(Tampered(wire, "signature"), Ctx, global::app.View.Out);
+        var forged = await Opened(Tampered(wire, "signature"));
         await Assert.That(forged.Success).IsFalse();
 
-        await (await Plang.Decode(wire, Ctx, global::app.View.Out)).IsSuccess();
+        await (await Opened(wire)).IsSuccess();
     }
 
     [Test]
@@ -71,9 +77,9 @@ public class ArrivedNonceNotBurnedTests
     {
         var wire = await Sent();
 
-        var forged = await Plang.Decode(Tampered(wire, "value"), Ctx, global::app.View.Out);
+        var forged = await Opened(Tampered(wire, "value"));
         await Assert.That(forged.Success).IsFalse();
 
-        await (await Plang.Decode(wire, Ctx, global::app.View.Out)).IsSuccess();
+        await (await Opened(wire)).IsSuccess();
     }
 }

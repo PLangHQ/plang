@@ -35,6 +35,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
     /// it): a template renders here, a reference writes what it names, a name it can't read fails the write.</summary>
     public async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(object? value, global::app.actor.context.@this context)
     {
+        // a bare root sets its whole value in one step: there is nothing of another write's in it to lose
         if (CountRaw == 1) return await Root.Set(null, value, context);
 
         if (value is global::app.data.@this given && given.HasVariable)
@@ -47,11 +48,43 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
         if (value is global::app.data.@this carrier)
             value = await carrier.Replace(async () => (await Start(context)).Peek());
 
-        // the write lands inside what the root holds, so the root must be this context's own (a task's copy of its
-        // caller's)
-        if (!Root.Name.StartsWith('!')) await context.Variable.Own(Root.Name);
+        // an app's member (a `!` name) takes the write where it stands; a binding is made again on what it holds until
+        // the write lands
+        if (!Root.IsProgram) return await Root.Write(null, value, context);
+        while (true)
+        {
+            // the binding the first step says it writes on: born an empty dict for a member or key, never for a `!` name
+            var held = await Root.Next!.Binding(Root, context);
+            if (!held.Success) return held;
+            var (answer, lost) = await Rebind(held, value, context);
+            if (!lost) return answer;
+        }
+    }
 
-        return await Root.Write(null, value, context);
+    // One write onto what the root held: the root's next value made on a Data of the write's own over `held` (a value
+    // never changes, so only the levels on the variable's path are made new), set only if the root still holds `held`.
+    // The answer is what the root holds then, lost when that is a newer value than `held`; a refused write, or one an
+    // event answered, is the answer, never lost.
+    // The one write that lands where it stands: one that left the root's value as it was (a domain object's member, a
+    // program's structure, a member kept in the binding's properties) changed `held` itself. `held` is the store's own
+    // binding, so a change to its properties is the store's, as a binding's properties and a program's structure are
+    // written where they stand; there is no newer value for it to lose to.
+    private async System.Threading.Tasks.ValueTask<(global::app.data.@this Answer, bool Lost)> Rebind(
+        global::app.data.@this held, object? value, global::app.actor.context.@this context)
+    {
+        var next = held.Copy(context);
+        var written = await Root.Write(next, value, context);
+        if (!written.Success || written.Handled) return (written, false);
+        // the write ran once, on `next`: the binding takes what it carries now (its properties), and what it covers
+        // changed, as `next`'s did
+        if (ReferenceEquals(next.Peek(), held.Peek()))
+        {
+            held.Carry(next);
+            held.Changed();
+            return (written, false);
+        }
+        var after = await context.Variable.Replace(Root.Name, held, next.Peek());
+        return (after, after.Success && !after.Handled && !ReferenceEquals(after.Peek(), next.Peek()));
     }
 
     /// <summary>What the variable holds — or, when it holds nothing, the value <paramref name="value"/> gives birth
@@ -60,6 +93,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
     public async System.Threading.Tasks.ValueTask<global::app.data.@this> Ensure(
         System.Func<System.Threading.Tasks.ValueTask<global::app.data.@this>> value, global::app.actor.context.@this context)
     {
+        // a bare root is born in one step in memory, as Set sets it whole: there is no other write's change in it to lose
         if (CountRaw == 1) return await context.Variable.Ensure(Root.Name, value);
         var data = await Start(context);
         if (data.IsInitialized) return data;
@@ -69,10 +103,15 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
         return answer.Success ? await Start(context) : answer;
     }
 
-    /// <summary>Writes <paramref name="value"/> only if the variable still holds <paramref name="expected"/> — a
-    /// bare root through memory's compare-and-set, so a newer value written in between is left alone and is the
-    /// answer; a path's Data is born per read, so there it just writes.</summary>
-    public System.Threading.Tasks.ValueTask<global::app.data.@this> Replace(global::app.data.@this expected,
+    /// <summary>Writes <paramref name="value"/> only if the root still holds <paramref name="expected"/> — the binding the
+    /// variable was read from — and answers what the variable holds then: the value written when it landed, else the
+    /// newer one, left alone. A refused write, or one an event answered, is the answer as it is. An app's member (a
+    /// <c>!</c> name) takes the write where it stands.</summary>
+    public async System.Threading.Tasks.ValueTask<global::app.data.@this> Replace(global::app.data.@this expected,
         global::app.type.item.@this value, global::app.actor.context.@this context)
-        => CountRaw == 1 ? context.Variable.Replace(Root.Name, expected, value) : Set(value, context);
+    {
+        if (!Root.IsProgram) return await Set(value, context);
+        var (answer, _) = await Rebind(expected, value, context);
+        return !answer.Success || answer.Handled ? answer : await Root.Read(answer, context);
+    }
 }

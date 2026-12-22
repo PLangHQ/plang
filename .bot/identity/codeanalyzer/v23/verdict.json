@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "0d7b3af87 module.Child and 0e0452fe7 line fixes pass with notes (refused write still makes a layer; step-made start skips the off-while-written refusal until Mode goes); view a, b in the report" }

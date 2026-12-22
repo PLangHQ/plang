@@ -8,8 +8,8 @@ namespace PLang.Tests.App.Types.PathTests;
 public class PathAskerContextTests
 {
     private static global::app.@this NewApp() =>
-        new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-asker-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing();
+        global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-asker-" + System.Guid.NewGuid().ToString("N")[..8])).Testing();
 
     private static async Task<string?> Nav(global::app.data.@this d, string key) =>
         (await (await d.Get(key)).Value())?.ToString();
@@ -78,8 +78,10 @@ public class PathAskerContextTests
 
         await Assert.That(global::app.type.item.path.@this.Resolve(inside, ctx).ToString()).IsEqualTo("/data/x.txt");
         await Assert.That(global::app.type.item.path.@this.Resolve(outside, ctx).ToString()).IsEqualTo(outside);
-        // A typed location stays as typed.
-        await Assert.That(global::app.type.item.path.@this.Resolve("data/x.txt", ctx).ToString()).IsEqualTo("data/x.txt");
+        // A location typed from a root stays as typed; one typed from its goal's folder is born from the app's root
+        // (decision 124).
+        await Assert.That(global::app.type.item.path.@this.Resolve("/data/x.txt", ctx).ToString()).IsEqualTo("/data/x.txt");
+        await Assert.That(global::app.type.item.path.@this.Resolve("data/x.txt", ctx).ToString()).IsEqualTo("/data/x.txt");
     }
 
     [Test] public async Task ListingEntries_FromAnOsRoot_ShowTheirPlangForm()
@@ -105,7 +107,7 @@ public class PathAskerContextTests
     {
         await using var probe = NewApp();
         var os = probe.filesystem.os.Absolute;
-        await using var holder = new global::app.@this(System.IO.Path.GetDirectoryName(os.TrimEnd('/', '\\'))!).Testing();
+        await using var holder = global::PLang.Tests.Root.App(System.IO.Path.GetDirectoryName(os.TrimEnd('/', '\\'))!).Testing();
         var hello = System.IO.Path.Combine(os, "system", "event", "Hello.goal");
 
         foreach (var context in new[] { holder.actor.list.User.Context, global::PLang.Tests.Parent.Actor.Context })
@@ -119,7 +121,8 @@ public class PathAskerContextTests
         var p = global::app.type.item.path.@this.Resolve("/data/x.txt", app1.actor.list.User.Context);
 
         await Assert.That(p.Relative(app1.actor.list.User.Context).Raw).IsEqualTo("/data/x.txt");
-        // Outside the asker's root the relative form is the location itself.
-        await Assert.That(p.Relative(app2.actor.list.User.Context).Raw).IsEqualTo(p.Absolute);
+        // Outside the asker's root it is written from the filesystem's root (decision 123): //x, never the bare
+        // location, which plang reads as under the root.
+        await Assert.That(p.Relative(app2.actor.list.User.Context).Raw).IsEqualTo("/" + p.Absolute);
     }
 }

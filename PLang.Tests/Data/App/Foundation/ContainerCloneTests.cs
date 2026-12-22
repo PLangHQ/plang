@@ -6,8 +6,7 @@ namespace PLang.Tests.App.Foundation;
 /// </summary>
 public class ContainerCloneTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this(
-        "/tmp/ContainerCloneTests-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/tmp/ContainerCloneTests-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
 
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
@@ -19,17 +18,18 @@ public class ContainerCloneTests : System.IAsyncDisposable
     public async Task ADictsClone_HoldsItsDataInTheirContext_AndIsACopy()
     {
         var nested = Dict();
-        nested.Set(new global::app.data.@this("deep", "before", context: Context));
+        nested = nested.Set(new global::app.data.@this("deep", "before", context: Context));
         var dict = Dict();
-        dict.Set(new global::app.data.@this("inner", "x", context: Context));
-        dict.Set(new global::app.data.@this("nested", nested, context: Context));
+        dict = dict.Set(new global::app.data.@this("inner", "x", context: Context));
+        dict = dict.Set(new global::app.data.@this("nested", nested, context: Context));
 
         var clone = (global::app.type.item.dict.@this)dict.Clone();
 
         await Assert.That(clone.Get("inner", Context)!.Context).IsSameReferenceAs(Context);
-        // a copy: a change to the clone's nested container doesn't reach the original's
+        // a change to the clone's nested container is a new dict; the original's is as it was
         var clonedNested = await clone.Get("nested", Context)!.Value<global::app.type.item.dict.@this>();
-        clonedNested!.Set(new global::app.data.@this("deep", "after", context: Context));
+        clonedNested = clonedNested!.Set(new global::app.data.@this("deep", "after", context: Context));
+        await Assert.That((await clonedNested.Get("deep", Context)!.Value())?.ToString()).IsEqualTo("after");
         await Assert.That((await nested.Get("deep", Context)!.Value())?.ToString()).IsEqualTo("before");
     }
 
@@ -37,7 +37,7 @@ public class ContainerCloneTests : System.IAsyncDisposable
     public async Task AListsClone_HoldsItsDataInTheirContext_AndIsACopy()
     {
         var nested = Dict();
-        nested.Set(new global::app.data.@this("deep", "before", context: Context));
+        nested = nested.Set(new global::app.data.@this("deep", "before", context: Context));
         var list = new global::app.type.item.list.@this(new global::app.data.@this[]
         {
             new("", "x", context: Context),
@@ -49,7 +49,8 @@ public class ContainerCloneTests : System.IAsyncDisposable
         var rows = clone.Items(Context).ToList();
         await Assert.That(rows[0].Context).IsSameReferenceAs(Context);
         var clonedNested = await rows[1].Value<global::app.type.item.dict.@this>();
-        clonedNested!.Set(new global::app.data.@this("deep", "after", context: Context));
+        clonedNested = clonedNested!.Set(new global::app.data.@this("deep", "after", context: Context));
+        await Assert.That((await clonedNested.Get("deep", Context)!.Value())?.ToString()).IsEqualTo("after");
         await Assert.That((await nested.Get("deep", Context)!.Value())?.ToString()).IsEqualTo("before");
     }
 
@@ -57,7 +58,7 @@ public class ContainerCloneTests : System.IAsyncDisposable
     public async Task ASnapshotInsideAList_ClonesInItsContext()
     {
         var written = new global::app.type.item.dict.@this(app.type.list[typeof(global::app.type.item.dict.@this)]);
-        written.Set(new global::app.data.@this("id", "c1", context: Context));
+        written = written.Set(new global::app.data.@this("id", "c1", context: Context));
         var snapshot = new global::app.snapshot.@this(written, Context);
         var list = new global::app.type.item.list.@this(new global::app.type.item.@this[] { snapshot },
             app.type.list[typeof(global::app.type.item.list.@this)]);

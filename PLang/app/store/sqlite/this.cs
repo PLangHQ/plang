@@ -7,7 +7,7 @@ namespace app.store.sqlite;
 /// A store in SQLite, on disk or in memory.
 /// Two-column schema per table: key TEXT PRIMARY KEY, data TEXT (a whole Data in plang's own format).
 /// WAL mode for concurrent reads. Each table made by its first statement.
-/// Connection per operation (SQLite pools internally via connection string).
+/// Connection per operation, from a pool that is the store's own (see <see cref="Open"/>).
 /// Born knowing where its database lives, for its life; the database opened at the first verb.
 /// </summary>
 public sealed class @this : global::app.store.@this
@@ -20,7 +20,8 @@ public sealed class @this : global::app.store.@this
     // Where the database lives: in memory, else in this file.
     private readonly global::app.type.item.path.@this? _file;
     private readonly bool _memory;
-    // The in-memory database's name: the store's own, made with it, so no other store reaches it.
+    // The store's own name, made with it: its in-memory database's name, and on disk the part of its connection string no
+    // other store's has — so no other store reaches its database in memory, nor its pool on disk.
     private readonly string _name = "store-" + System.Guid.NewGuid().ToString("N");
     // The store's own context — system-owned. Its result Data is born from it, and its rows are written
     // and read (verified) with it.
@@ -54,6 +55,9 @@ public sealed class @this : global::app.store.@this
         _memory = memory;
         Context = context;
         _blank = new blank(this);
+        // the store's actor, asked as the origin of the apps it makes: which test, if any, its app runs in
+        global::app.origin.@this origin = context.Actor;
+        _test = new(() => memory && file != null ? origin.Test : null);
     }
 
     public override Task<data.@this<T>> Get<T>(string table, string key) => Database.Get<T>(table, key);
@@ -68,10 +72,15 @@ public sealed class @this : global::app.store.@this
 
     public override Task<data.@this<global::app.type.item.list.@this>> Tables() => Database.Tables();
 
-    // What the database is now: an in-memory one nothing has opened holds nothing, so it answers empty; once opened,
-    // or on disk, the connection.
+    // What the database is now: an in-memory one of its own that nothing has opened holds nothing, so it answers empty;
+    // once opened, on disk, or a test's (another app in the test may have written it), the connection.
     private database Database
-        => _memory && System.Threading.Volatile.Read(ref _opened) == null ? _blank : Connected;
+        => _memory && System.Threading.Volatile.Read(ref _opened) == null && Test == null ? _blank : Connected;
+
+    // The test this store's app runs in, when its database is that test's (kept in memory under a file): else null. Asked
+    // at the first verb, once the app is made and its testing opened.
+    private global::app.test.node.@this? Test => _test.Value;
+    private readonly Lazy<global::app.test.node.@this?> _test;
 
     // A list of rows, none in it.
     private global::app.type.item.list.@this Empty => new(Context.App.type.list[typeof(global::app.type.item.list.@this)]);
@@ -86,23 +95,21 @@ public sealed class @this : global::app.store.@this
     {
         if (_memory)
         {
-            var memory = new SqliteConnectionStringBuilder
-            {
-                DataSource = _name,
-                Mode = SqliteOpenMode.Memory,
-                Cache = SqliteCacheMode.Shared
-            }.ToString();
-            _sentinel = new SqliteConnection(memory);
-            _sentinel.Open();
-            return memory;
+            // In a test, the test names it by the file, so every app in that test on one folder shares it (as on disk) and
+            // holds it open for the test's life; else it is the store's own, held for the store's.
+            if (Test is { } test) return Memory(test.Database(_file!, Connect));
+            _sentinel = Connect(_name);
+            return Memory(_name);
         }
         if (_file == null)
             throw new InvalidOperationException("a sqlite store needs a file or a name in memory");
 
         // Take-over API: authorize before passing .Absolute. Out-of-root paths the actor hasn't granted
         // fail the open — sqlite never sees them.
-        var auth = await _file.Authorize(global::app.type.item.permission.Verb.write, Context);
-        if (!auth.Success) throw new global::app.error.AppException(auth.Error!);
+        // sqlite opens three more files by name beside it, and writes through a link at any of them: each is asked too
+        foreach (var suffix in new[] { "", "-wal", "-shm", "-journal" })
+            if (await _file.WithName(_file.Name + suffix).Authorize(global::app.type.item.path.verb.write, Context) is { Success: false } refused)
+                throw new global::app.error.AppException(refused.Error!);
         // a folder that can't be made is the open's answer, as a refused file is — never a database that then can't open
         if (_file.Parent is { } parent && await parent.Mkdir(Context) is { Success: false } made)
             throw new global::app.error.AppException(made.Error!);
@@ -113,22 +120,54 @@ public sealed class @this : global::app.store.@this
             && await folder.Mode((System.IO.UnixFileMode)0b111_000_000, Context) is { Success: false } closed)   // 0700
             throw new global::app.error.AppException(closed.Error!);
 
+        // The file as a URI with the store's name as its query, `file:///…/data.sqlite?store=<name>`. The pool is keyed by
+        // the connection string, so the name makes the pool the store's own: two apps on one file never share one, and the
+        // store's dispose releases exactly the connections it opened (a pooled handle left open keeps the file from being
+        // moved or deleted on Windows). SQLite ignores a query parameter it doesn't know, and Microsoft.Data.Sqlite opens a
+        // data source starting `file:` as a URI. The Uri escapes what a path may hold (a space, a non-ASCII letter, a Windows
+        // drive). The cache is each connection's own: a shared cache is keyed by the file, query aside, so every store on
+        // the file would lock each other's tables through it (SQLite discourages it); WAL already lets readers run beside
+        // the one writer. Only a database in memory shares its cache, since that is how its connections reach it.
         var connectionString = new SqliteConnectionStringBuilder
         {
-            DataSource = _file.Absolute,
+            DataSource = new UriBuilder(new Uri(_file.Absolute)) { Query = "store=" + _name }.Uri.AbsoluteUri,
             Mode = SqliteOpenMode.ReadWriteCreate,
-            Cache = SqliteCacheMode.Shared
+            Cache = SqliteCacheMode.Private
         }.ToString();
-        EnableWalMode(connectionString);
+        Wal(connectionString);
         return connectionString;
     }
 
-    // WAL journaling. A database that can't take it answers its mode (in memory: "memory") without throwing,
-    // so a throw here is the database failing, and it bubbles.
-    private void EnableWalMode(string connectionString)
+    // The connection string of the in-memory database called name: its connections reach it through the shared cache. A
+    // test's is every store's in the test, so its connections are never pooled: a pool is keyed by the connection string
+    // and cleared by each store's dispose, and a test's database is no one store's to clear; the test's own connection
+    // keeps it alive.
+    private string Memory(string name) => new SqliteConnectionStringBuilder
+    {
+        DataSource = name,
+        Mode = SqliteOpenMode.Memory,
+        Cache = SqliteCacheMode.Shared,
+        Pooling = Test == null
+    }.ToString();
+
+    // A connection to the in-memory database called name, opened: while one is open, the database lives.
+    private SqliteConnection Connect(string name)
+    {
+        var connection = new SqliteConnection(Memory(name));
+        connection.Open();
+        return connection;
+    }
+
+    // The database journaled in WAL. WAL is kept in the file, so it is set only on a file not yet in it: setting it needs
+    // the database to itself, and another app may hold the same file open. A database that can't take it answers its mode
+    // (in memory: "memory") without throwing, so a throw here is the database failing, and it bubbles.
+    private void Wal(string connectionString)
     {
         using var connection = new SqliteConnection(connectionString);
         connection.Open();
+        using var mode = connection.CreateCommand();
+        mode.CommandText = "PRAGMA journal_mode;";
+        if (string.Equals(mode.ExecuteScalar() as string, "wal", StringComparison.OrdinalIgnoreCase)) return;
         using var cmd = connection.CreateCommand();
         cmd.CommandText = "PRAGMA journal_mode=WAL;";
         cmd.ExecuteNonQuery();
@@ -206,7 +245,7 @@ public sealed class @this : global::app.store.@this
                 var tables = Store.Empty;
                 using var reader = cmd.ExecuteReader();
                 while (reader.Read())
-                    tables.Add(new data.@this("", reader.GetString(0), context: Store.Context));
+                    tables = tables.Add(new data.@this("", reader.GetString(0), context: Store.Context));
 
                 return Store.Context.Ok<global::app.type.item.list.@this>(tables);
             }
@@ -219,41 +258,45 @@ public sealed class @this : global::app.store.@this
         }
     }
 
-    // One table of the database: its name as SQLite takes it (letters, digits and underscores, lower case; none left:
-    // default_table), and its statements. Its first statement makes it; every statement awaits that one making.
+    // One table of the database, under the name the verb gave it, never another: a statement writes it quoted (a quote
+    // in it doubled), so every character is the name's and none is SQL. SQLite folds the case of a name's ASCII letters,
+    // so two names differing only in that case are one table. An empty name is no table. Its first statement makes it;
+    // every statement awaits that one making.
     private sealed class table
     {
         private readonly @this _store;
-        // the name the verb gave, for its errors
-        private readonly string _given;
         private readonly Lazy<Task<string>> _made;
 
         internal table(@this store, string name)
         {
             _store = store;
-            _given = name;
-            var sanitized = new string(name.Where(c => char.IsLetterOrDigit(c) || c == '_').ToArray());
-            Name = string.IsNullOrEmpty(sanitized) ? "default_table" : sanitized.ToLowerInvariant();
+            Name = name;
             _made = new(Make);
         }
 
-        /// <summary>The table's name as SQLite takes it.</summary>
+        /// <summary>The table's name, as the verb gave it.</summary>
         internal string Name { get; }
+
+        // The name as a statement writes it: quoted, a quote inside doubled.
+        private string Sql => "\"" + Name.Replace("\"", "\"\"") + "\"";
 
         // The table made in the opened database — the connection string its statements open, once it exists.
         private async Task<string> Make()
         {
+            if (Name.Length == 0)
+                throw new global::app.error.AppException(new global::app.error.@this(
+                    "a table needs a name: the store keeps a row only in a table it names", "TableNameEmpty", 400));
             var connectionString = await _store.Opened();
             using var connection = new SqliteConnection(connectionString);
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = $"CREATE TABLE IF NOT EXISTS [{Name}] (key TEXT PRIMARY KEY, data TEXT);";
+            cmd.CommandText = $"CREATE TABLE IF NOT EXISTS {Sql} (key TEXT PRIMARY KEY, data TEXT);";
             cmd.ExecuteNonQuery();
             return connectionString;
         }
 
         internal Task<data.@this<T>> Get<T>(string key) where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
-            => Run(key, $"SELECT data FROM [{Name}] WHERE key = @key;", error => _store.Context.Error<T>(error), async cmd =>
+            => Run(key, $"SELECT data FROM {Sql} WHERE key = @key;", error => _store.Context.Error<T>(error), async cmd =>
             {
                 cmd.Parameters.AddWithValue("@key", key);
                 var result = cmd.ExecuteScalar();
@@ -263,7 +306,7 @@ public sealed class @this : global::app.store.@this
             });
 
         internal Task<data.@this<global::app.type.item.list.@this>> GetAll<T>() where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
-            => Run(null, $"SELECT key, data FROM [{Name}];", error => _store.Context.Error<global::app.type.item.list.@this>(error), async cmd =>
+            => Run(null, $"SELECT key, data FROM {Sql};", error => _store.Context.Error<global::app.type.item.list.@this>(error), async cmd =>
             {
                 // Read all rows first (the reader is sync), then deserialize each — keeps the
                 // connection lifetime tight and the await off the open reader.
@@ -271,20 +314,21 @@ public sealed class @this : global::app.store.@this
                 using (var reader = cmd.ExecuteReader())
                     while (reader.Read())
                         if (!reader.IsDBNull(1)) raws.Add((reader.GetString(0), reader.GetString(1)));
-                // each row answered under its key — the key it was set under, whatever the Data's own name. A row that
-                // doesn't read is answered holding why, never dropped: whoever reads it (a setting) says so, loud; a row
-                // that reads to nothing is no row.
+                // each row answered under the key it is kept at: a name is what the row is called here, never what a
+                // signature covers, so the key is the name (a reader that binds a value to its place checks the two). A
+                // row that doesn't read is no saved row: it is answered holding why, never dropped, so whoever reads it
+                // (a setting) says so, loud; a row that reads to nothing is no row.
                 var list = _store.Empty;
                 foreach (var (key, raw) in raws)
                 {
                     var loaded = await _store.Hydrate<T>(raw);
-                    if (!loaded.Success || !loaded.Peek().IsNull) list.Add(loaded.Copy(key));
+                    if (!loaded.Success || !loaded.Peek().IsNull) list = list.Add(loaded.Copy(key));
                 }
                 return _store.Context.Ok<global::app.type.item.list.@this>(list);
             });
 
         internal Task<data.@this> Set(string key, data.@this data)
-            => Run(key, $@"INSERT INTO [{Name}] (key, data) VALUES (@key, @data)
+            => Run(key, $@"INSERT INTO {Sql} (key, data) VALUES (@key, @data)
                            ON CONFLICT(key) DO UPDATE SET data = @data;", error => _store.Context.Error(error), async cmd =>
             {
                 cmd.Parameters.AddWithValue("@key", key);
@@ -300,7 +344,7 @@ public sealed class @this : global::app.store.@this
             });
 
         internal Task<data.@this> Remove(string key)
-            => Run(key, $"DELETE FROM [{Name}] WHERE key = @key;", error => _store.Context.Error(error), cmd =>
+            => Run(key, $"DELETE FROM {Sql} WHERE key = @key;", error => _store.Context.Error(error), cmd =>
             {
                 cmd.Parameters.AddWithValue("@key", key);
                 cmd.ExecuteNonQuery();
@@ -308,7 +352,7 @@ public sealed class @this : global::app.store.@this
             });
 
         internal Task<data.@this<global::app.type.item.@bool.@this>> Exists(string key)
-            => Run(key, $"SELECT COUNT(*) FROM [{Name}] WHERE key = @key;", error => _store.Context.Error<global::app.type.item.@bool.@this>(error), cmd =>
+            => Run(key, $"SELECT COUNT(*) FROM {Sql} WHERE key = @key;", error => _store.Context.Error<global::app.type.item.@bool.@this>(error), cmd =>
             {
                 cmd.Parameters.AddWithValue("@key", key);
                 var count = Convert.ToInt64(cmd.ExecuteScalar());
@@ -329,7 +373,7 @@ public sealed class @this : global::app.store.@this
                 return await statement(cmd);
             }
             catch (global::app.error.AppException ex) { return failed(ex.Error); }
-            catch (Exception ex) { return failed(SettingsError.FromException(ex, _given, key)); }
+            catch (Exception ex) { return failed(SettingsError.FromException(ex, Name, key)); }
         }
     }
 
@@ -344,8 +388,11 @@ public sealed class @this : global::app.store.@this
             _sentinel.Dispose();
         }
 
-        // A store that opened lets its database go; one that never opened holds nothing.
-        if (_opened is { IsCompletedSuccessfully: true } opened)
-            SqliteConnection.ClearPool(new SqliteConnection(opened.Result));
+        // A store that opened lets its database go: its pool is its own (in memory and on disk alike), so clearing it
+        // closes only the connections this store opened. One that never opened holds nothing.
+        // The connection names the pool and opens nothing.
+        if (_opened is not { IsCompletedSuccessfully: true } opened) return;
+        using var pool = new SqliteConnection(opened.Result);
+        SqliteConnection.ClearPool(pool);
     }
 }

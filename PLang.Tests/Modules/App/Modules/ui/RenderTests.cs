@@ -16,7 +16,7 @@ public class RenderTests : IDisposable
     {
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_ui_test_" + Guid.NewGuid().ToString("N"));
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new global::app.@this(_tempDir, global::PLang.Tests.Parent.Actor).TestSigning();
+        _app = global::PLang.Tests.Parent.App(_tempDir).TestSigning();
         _provider = new global::app.module.ui.code.Fluid();
     }
 
@@ -448,6 +448,66 @@ public class RenderTests : IDisposable
     }
 
     // --- Batch 5: Complex Data Types in Templates ---
+
+    // a system variable is asked when the template reads it: %MyIdentity% answers there, its members navigate
+    [Test]
+    public async Task Render_MyIdentity_IsAskedWhenTheTemplateReadsIt()
+    {
+        var context = _app.actor.list.User.Context;
+        var identity = await _app.Identity();
+        var action = new Render(context) { Template = (global::app.type.item.text.@this)"{{ MyIdentity.publicKey }}",
+            IsFile = (global::app.type.item.@bool.@this)false
+        };
+
+        var result = await _provider.Render(action);
+
+        await result.IsSuccess();
+        await Assert.That((await result.Value())?.ToString()).IsEqualTo(identity.PublicKey);
+    }
+
+    // a variable the template doesn't name is never opened: its file gone, the render is fine and the variable is untouched
+    [Test]
+    public async Task Render_AVariableTheTemplateDoesntName_IsNeverOpened()
+    {
+        var context = _app.actor.list.User.Context;
+        WriteTemplateFile("late.txt", "the late text");
+        var read = await (await context.Action("file.read(Path=\"late.txt\")")).Start(context);
+        await read.IsSuccess();
+        await context.Variable.Set("doc", read);
+        await context.Variable.Set("name", "Bob");
+        System.IO.File.Delete(System.IO.Path.Combine(_tempDir, "late.txt"));
+        var action = new Render(context) { Template = (global::app.type.item.text.@this)"Hi {{ name }}",
+            IsFile = (global::app.type.item.@bool.@this)false
+        };
+
+        var result = await _provider.Render(action);
+
+        await result.IsSuccess();
+        await Assert.That((await result.Value())?.ToString()).IsEqualTo("Hi Bob");
+        var doc = context.Variable.Peek("doc")!;
+        await doc.IsSuccess();
+        await Assert.That(doc.Peek()).IsTypeOf<global::app.type.item.file.@this>().Because("never read, so still the file it was set to");
+    }
+
+    // a variable the template names whose file is gone is nil: it renders nothing, and the render succeeds
+    [Test]
+    public async Task Render_AVariableTheTemplateNames_WhoseFileIsGone_RendersNothing()
+    {
+        var context = _app.actor.list.User.Context;
+        WriteTemplateFile("late.txt", "the late text");
+        var read = await (await context.Action("file.read(Path=\"late.txt\")")).Start(context);
+        await read.IsSuccess();
+        await context.Variable.Set("doc", read);
+        System.IO.File.Delete(System.IO.Path.Combine(_tempDir, "late.txt"));
+        var action = new Render(context) { Template = (global::app.type.item.text.@this)"Doc: {{ doc }}",
+            IsFile = (global::app.type.item.@bool.@this)false
+        };
+
+        var result = await _provider.Render(action);
+
+        await result.IsSuccess();
+        await Assert.That((await result.Value())?.ToString()).IsEqualTo("Doc: ").Because("a file that isn't there renders nothing");
+    }
 
     [Test]
     public async Task Render_DotNavigation_AccessesObjectProperties()

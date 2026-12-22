@@ -12,8 +12,8 @@ namespace PLang.Tests.App.LazyDeserialize.OneBoundaryTests;
 public class ChannelReadBoundaryTests
 {
     private static global::app.@this NewApp()
-        => new(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-chan-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+        => global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-chan-" + System.Guid.NewGuid().ToString("N")[..8]));
 
     // Builds an input stream channel carrying `mime` over `body`, wired into the
     // actor's Channels (so the boundary can reach Format + context).
@@ -39,7 +39,7 @@ public class ChannelReadBoundaryTests
         await using var app = NewApp();
         var ch = Input(app, "application/json", Encoding.UTF8.GetBytes("{\"port\":8080}"));
         var d = await ch.Read();
-        await Assert.That(d.HasRaw).IsTrue();
+        await Assert.That(d.Peek() is global::app.type.item.source).IsTrue();
         await Assert.That(d.MaterializeCount()).IsEqualTo(0); // not parsed at read
     }
 
@@ -119,7 +119,7 @@ public class ChannelReadBoundaryTests
         await using var app = NewApp();
         var ch = Input(app, "application/json", Encoding.UTF8.GetBytes("{\"a\":1}"));
         var d = await ch.Read();
-        await Assert.That(d.HasRaw).IsTrue();
+        await Assert.That(d.Peek() is global::app.type.item.source).IsTrue();
         await Assert.That(d.Type.Name).IsEqualTo("item");
     }
 }

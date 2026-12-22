@@ -26,7 +26,7 @@ public class RunActionTests
         // In-memory (Create) rooted at the temp dir — the fixtures are files on disk,
         // but the settings store needn't be. Create also spins up the test session
         // the runner accumulates into.
-        _app = new global::app.@this(_tempDir, global::PLang.Tests.Parent.Actor).Testing();
+        _app = global::PLang.Tests.Parent.App(_tempDir).Testing();
     }
 
     [After(Test)]
@@ -368,12 +368,12 @@ public class RunActionTests
         var site = "/Cond.test.goal:0";
 
         // BranchLabels populated via the production subscriber reading
-        // (await result.Properties.Value("branchLabel")) and calling RecordBranchLabel.
+        // (await result.Opened("branchLabel")) and calling RecordBranchLabel.
         await Assert.That(_app.test.list.Report.Coverage.BranchLabels.ContainsKey(site)).IsTrue();
         await Assert.That(_app.test.list.Report.Coverage.BranchLabels[site].Contains("true")).IsTrue();
 
         // BranchChains populated via the production subscriber reading
-        // (await result.Properties.Value("branchChain")) and calling RecordBranchChain.
+        // (await result.Opened("branchChain")) and calling RecordBranchChain.
         await Assert.That(_app.test.list.Report.Coverage.BranchChains.ContainsKey(site)).IsTrue();
         var chain = _app.test.list.Report.Coverage.BranchChains[site];
         await Assert.That(chain.Count).IsEqualTo(2);

@@ -11,7 +11,7 @@ public class CacheWrapTests
     [Before(Test)]
     public void Setup()
     {
-        _app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        _app = global::PLang.Tests.Parent.App("/app").Testing();
     }
 
     [After(Test)]
@@ -47,7 +47,7 @@ public class CacheWrapTests
         await Assert.That((await Ctx.Variable.GetValue("x"))).IsEqualTo("first");
 
         // Cache was populated on miss
-        var cached = await Ctx.App!.Cache.GetAsync("miss-key");
+        var cached = await Ctx.App!.Cache.GetAsync("step:key:miss-key");
         await Assert.That(cached).IsNotNull();
     }
 
@@ -56,7 +56,7 @@ public class CacheWrapTests
     {
         // Pre-populate the cache with a known Data value
         var stashed = Ctx.Ok("cached-value");
-        await Ctx.App!.Cache.SetAsync("hit-key", stashed,
+        await Ctx.App!.Cache.SetAsync("step:key:hit-key", stashed,
             new CacheSettings { DurationMs = 60_000, Sliding = false });
 
         // variable.set would put "fresh-value" but the cache hit bypasses dispatch.
@@ -77,12 +77,33 @@ public class CacheWrapTests
         await Assert.That((await (await Ctx.Variable.Get("y")).Value())!.IsTruthy()).IsFalse();
     }
 
+    // a step's cached result is found by its next run: the second run answers the first's value, its work skipped
+    [Test]
+    public async Task AStepsCachedResult_IsFoundByItsNextRun()
+    {
+        PrAction Run(string value) => global::PLang.Tests.Shared.Make.With(new PrAction(_app.type.list)
+        {
+            Module = _app.actor.list.User.Context.App.Module("variable"), Name = "set",
+            Property = global::PLang.Tests.Shared.Make.Properties(new List<global::app.data.@this>
+            {
+                new("name", "%z%", new global::app.type.@this("variable"), context: Ctx), new("value", value, context: Ctx)
+            })
+        }, CacheModifier(60_000, "next-run"));
+        await (await Run("first").Start(Ctx)).IsSuccess();
+
+        var next = await Run("second").Start(Ctx);
+
+        await next.IsSuccess();
+        await Assert.That((await next.Value())?.ToString()).IsEqualTo("first");
+        await Assert.That((await Ctx.Variable.GetValue("z"))).IsEqualTo("first");
+    }
+
     // The actor's before events run before an action's own clauses (decision 11): a policy check runs even when the
     // cache holds the answer, and the actor's after events see the cached answer once the cache has had its turn.
     [Test]
     public async Task Wrap_CacheHit_StillRanTheAppsBeforeEvent_AndItsAfterSeesTheCachedAnswer()
     {
-        await Ctx.App!.Cache.SetAsync("policy-key", Ctx.Ok("cached-value"),
+        await Ctx.App!.Cache.SetAsync("step:key:policy-key", Ctx.Ok("cached-value"),
             new CacheSettings { DurationMs = 60_000, Sliding = false });
         var ran = new List<string>();
         var user = _app.actor.list.User;
@@ -120,7 +141,7 @@ public class CacheWrapTests
         await result.IsFailure();
 
         // Nothing was cached for that key
-        var cached = await Ctx.App!.Cache.GetAsync("fail-key");
+        var cached = await Ctx.App!.Cache.GetAsync("step:key:fail-key");
         await Assert.That(cached).IsNull();
     }
 
@@ -138,7 +159,7 @@ public class CacheWrapTests
 
         await action.Start(Ctx);
 
-        var underCustomKey = await Ctx.App!.Cache.GetAsync("my-custom-key");
+        var underCustomKey = await Ctx.App!.Cache.GetAsync("step:key:my-custom-key");
         await Assert.That(underCustomKey).IsNotNull();
     }
 
@@ -161,8 +182,31 @@ public class CacheWrapTests
 
         await action.Start(Ctx);
 
-        var cached = await Ctx.App!.Cache.GetAsync("step:/foo/bar.goal:7");
+        var cached = await Ctx.App!.Cache.GetAsync("step:goal:/foo/bar.goal:7");
         await Assert.That(cached).IsNotNull();
+    }
+
+    // a key a step names is never another step's own: one spelled as a step's goal path and index doesn't find its answer
+    [Test]
+    public async Task ANamedKey_SpelledAsAStepsOwn_DoesNotFindItsAnswer()
+    {
+        var goal = new Goal(_app.type.list) { Path = global::app.type.item.path.@this.Resolve("/foo/bar.goal", Ctx) };
+        PrAction Set(string variable, string value, Step? step, string? key) => global::PLang.Tests.Shared.Make.With(new PrAction(_app.type.list)
+        {
+            Module = Ctx.App.Module("variable"), Name = "set",
+            Property = global::PLang.Tests.Shared.Make.Properties(new List<global::app.data.@this>
+            {
+                new("name", $"%{variable}%", new global::app.type.@this("variable"), context: Ctx), new("value", value, context: Ctx)
+            }),
+            Step = step,
+        }, CacheModifier(60_000, key));
+        await (await Set("own", "the step's answer", new Step(_app.type.list) { Index = 7, Goal = goal }, null).Start(Ctx)).IsSuccess();
+
+        var named = await Set("named", "its own work", null, "/foo/bar.goal:7").Start(Ctx);
+
+        await named.IsSuccess();
+        await Assert.That((await named.Value())?.ToString()).IsEqualTo("its own work");
+        await Assert.That(await Ctx.Variable.GetValue("named")).IsEqualTo("its own work");
     }
 
     [Test]
@@ -183,7 +227,7 @@ public class CacheWrapTests
 
         await action.Start(Ctx);
 
-        var cached = await Ctx.App!.Cache.GetAsync("slide-key");
+        var cached = await Ctx.App!.Cache.GetAsync("step:key:slide-key");
         await Assert.That(cached).IsNotNull();
     }
 
@@ -192,7 +236,7 @@ public class CacheWrapTests
     {
         // Pre-cache a value, then execute — a hit is the action's result, so %!data% is the cached value.
         var stashed = Ctx.Ok("restored");
-        await Ctx.App!.Cache.SetAsync("restore-key", stashed,
+        await Ctx.App!.Cache.SetAsync("step:key:restore-key", stashed,
             new CacheSettings { DurationMs = 60_000, Sliding = false });
 
         var action = global::PLang.Tests.Shared.Make.With(new PrAction(_app.type.list)
@@ -227,7 +271,7 @@ public class CacheWrapTests
 
         await result.IsSuccess();
         await Assert.That((await Ctx.Variable.GetValue("r"))).IsEqualTo("recovered");
-        await Assert.That(await Ctx.App!.Cache.GetAsync("recovery-key")).IsNull();
+        await Assert.That(await Ctx.App!.Cache.GetAsync("step:key:recovery-key")).IsNull();
     }
 
     [Test]
@@ -246,6 +290,6 @@ public class CacheWrapTests
 
         await result.IsSuccess();
         await Assert.That((await Ctx.Variable.GetValue("sum"))?.ToString()).IsEqualTo("3");
-        await Assert.That(await Ctx.App!.Cache.GetAsync("sum-key")).IsNotNull();
+        await Assert.That(await Ctx.App!.Cache.GetAsync("step:key:sum-key")).IsNotNull();
     }
 }

@@ -5,7 +5,7 @@ namespace PLang.Tests.App.Decider;
 // the decider is certain of it or not.
 public class PickOptionTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this _app = new global::app.@this(System.IO.Path.Combine(Fixture.Root(), "os"), global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(Fixture.Root(), "os")).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     private global::app.actor.context.@this Ctx => _app.actor.list.User.Context;
@@ -99,7 +99,7 @@ public class PickOptionTests : System.IAsyncDisposable
         var step = Step("set default %flag% = true");
 
         var offers = await Formal(await _app.Module("variable")["set"]!["Default"]!.Type.Offers(step));
-        var read = await new global::app.goal.step.action.formal.Reader(step, _app.module.list)
+        var read = await new global::app.goal.step.action.formal.Reader(step, _app.module)
             .Read("variable.set(Name=%flag%, Value=true, Default=true)", Ctx);
 
         await Assert.That(offers).IsEquivalentTo(new[] { "true", "false" });
@@ -117,7 +117,8 @@ public class PickOptionTests : System.IAsyncDisposable
         await Assert.That(offers).DoesNotContain("\"wire\"");
     }
 
-    // a type the decider picked rides the starting line in quotes — and it reads
+    // a type the decider picked rides the starting line in quotes — and it reads, once the writer fills the slots and
+    // leaves out the optional properties the step doesn't name
     [Test]
     public async Task APickedType_RidesTheStartingLine_AndReads()
     {
@@ -126,9 +127,10 @@ public class PickOptionTests : System.IAsyncDisposable
             ("s0_variable.set", Yes(0.99)),
             ("s0_@option.variable.set.Type", Choice("path"))), [], Ctx);
 
-        await Assert.That(set.Pick.Formal!).Contains("Type=\"path\"");
-        var read = await new global::app.goal.step.action.formal.Reader(set, _app.module.list)
-            .Read(set.Pick.Formal!.Replace("Name, Value", "Name=%p%, Value=\"a.txt\""), Ctx);
+        await Assert.That(set.Pick.Formal!).Contains("variable.set(Name, Value, Type=\"path\", Default?)");
+        var written = System.Text.RegularExpressions.Regex.Replace(set.Pick.Formal!, @", \w+\?", "")
+            .Replace("Name, Value", "Name=%p%, Value=\"a.txt\"");
+        var read = await new global::app.goal.step.action.formal.Reader(set, _app.module).Read(written, Ctx);
         await read.IsSuccess();
     }
 
@@ -155,7 +157,7 @@ public class PickOptionTests : System.IAsyncDisposable
             var step = Step(text);
             await step.Pick.Take(Answer(actions.Select(a => ($"s0_{a}", (object)Yes(0.99))).ToArray()), [], Ctx);
             await step.Pick.Take(Answer(options), [], Ctx);
-            var read = await new global::app.goal.step.action.formal.Reader(step, _app.module.list).Read(formal, Ctx);
+            var read = await new global::app.goal.step.action.formal.Reader(step, _app.module).Read(formal, Ctx);
             await read.IsSuccess();
             return (await step.Pick.Agree((global::app.goal.step.action.list.@this)read.Peek()!, Ctx)).Refused;
         }
@@ -192,7 +194,7 @@ public class PickOptionTests : System.IAsyncDisposable
     {
         var step = Step("call Show with the file at 'x.txt'");
         await step.Pick.Take(Answer(("s0_goal.call", Yes(0.93)), ("s0_file.read", Yes(0.81))), [], Ctx);
-        var reader = new global::app.goal.step.action.formal.Reader(step, _app.module.list);
+        var reader = new global::app.goal.step.action.formal.Reader(step, _app.module);
 
         var named = await reader.Read("""goal.call(Name="Show", Path="x.txt")""", Ctx);
         var plain = await reader.Read("""goal.call(Name="Show", Window="w")""", Ctx);
@@ -225,7 +227,7 @@ public class PickOptionTests : System.IAsyncDisposable
 
         // an answer for the capture's Type, had one come back, holds nothing: the Type-less capture is agreed
         await capture.Pick.Take(Answer(("s0_@option.variable.set.Type", Choice("number"))), [], Ctx);
-        var read = await new global::app.goal.step.action.formal.Reader(capture, _app.module.list)
+        var read = await new global::app.goal.step.action.formal.Reader(capture, _app.module)
             .Read("""math.random(Min=1, Max=100); variable.set(Name=%rand%, Value=%!data%)""", Ctx);
         await read.IsSuccess();
         var refused = (await capture.Pick.Agree((global::app.goal.step.action.list.@this)read.Peek()!, Ctx)).Refused;
@@ -233,11 +235,35 @@ public class PickOptionTests : System.IAsyncDisposable
 
         // a set's own Type, answered, is held: left out, it is refused
         await set.Pick.Take(Answer(("s0_@option.variable.set.Type", Choice("number"))), [], Ctx);
-        var typeless = await new global::app.goal.step.action.formal.Reader(set, _app.module.list)
+        var typeless = await new global::app.goal.step.action.formal.Reader(set, _app.module)
             .Read("""variable.set(Name=%x%, Value="5")""", Ctx);
         await typeless.IsSuccess();
         var held = (await set.Pick.Agree((global::app.goal.step.action.list.@this)typeless.Peek()!, Ctx)).Refused;
         await Assert.That(held.Any(r => r.Contains("leaves out Type"))).IsTrue();
+    }
+
+    // the starting line names a certain action's optional properties after its required ones, each marked `?`, as its
+    // signature does: the writer writes one the step names, and leaves the rest out
+    [Test]
+    public async Task TheStartingLine_NamesTheOptionalProperties_Marked()
+    {
+        var read = Step("read file 'c.plang', ignore nonce");
+        await read.Pick.Take(Answer(("s0_file.read", Yes(0.99))), [], Ctx);
+        var test = Step("if %files% is a list, write out 'yes'");
+        await test.Pick.Take(Answer(("s0_condition.if", Yes(0.99)), ("s0_output.write", Yes(0.99))), [], Ctx);
+
+        await Assert.That(read.Pick.Formal!).Contains("file.read(Path, Template?, Type?, Signature?)");
+        await Assert.That(test.Pick.Formal!).Contains("condition.if(Left, Operator?, Right?)");
+    }
+
+    // an option the decider chose a value of stays written with it; the other optional properties follow it, marked
+    [Test]
+    public async Task AChosenOption_StaysFilled_TheOthersFollowMarked()
+    {
+        var read = Step("read file 'c.plang', load vars");
+        await read.Pick.Take(Answer(("s0_file.read", Yes(0.99)), ("s0_@option.file.read.Template", Choice("plang"))), [], Ctx);
+
+        await Assert.That(read.Pick.Formal!).Contains("file.read(Path, Template=\"plang\", Type?, Signature?)");
     }
 
     // a pick no offer shows (a goal the step can't reach) chooses nothing: the slot stays to fill
@@ -249,7 +275,7 @@ public class PickOptionTests : System.IAsyncDisposable
             ("s0_goal.call", Yes(0.99)),
             ("s0_@option.goal.call.Name", Choice("Page"))), [], Ctx);
 
-        await Assert.That(call.Pick.Formal!).Contains("goal.call(Name)");
+        await Assert.That(call.Pick.Formal!).Contains("goal.call(Name, Parameter?, Actor?, Parallel?)");
     }
 
     // issue 36: the variable an action binds when the step names none (foreach's %item%) is never offered — choosing it
@@ -268,25 +294,6 @@ public class PickOptionTests : System.IAsyncDisposable
         await Assert.That(step.Pick.Formal!).DoesNotContain("Key=");
     }
 
-    // issue 34: a permission — and a list of them — is offered that the step gives one; chosen, it enters the line as
-    // the option's bare name, a slot the writer fills
-    [Test]
-    public async Task APermissionIsOfferedThatTheStepGivesOne_EnteringAsItsBareName()
-    {
-        var ctx = Ctx;
-        var step = Step("start it, it may read X and write /granted");
-        var one = await _app.type.list["permission"].Offers(step);
-        var many = await _app.type.list[new global::app.type.@this("list", "permission"), ctx].Offers(step);
-
-        await Assert.That(one.Single()).IsSameReferenceAs(global::app.type.item.given.@this.Instance);
-        await Assert.That(many.Single()).IsSameReferenceAs(global::app.type.item.given.@this.Instance);
-        var line = new global::app.goal.step.action.formal.Writer(_app.actor.list.System.Context);
-        await line.Option("Permission", one.Single());
-        await Assert.That(line.ToString()).IsEqualTo("Permission");
-        var valued = new global::app.goal.step.action.formal.Writer(_app.actor.list.System.Context);
-        await valued.Option("Template", (await _app.Module("file")["read"]!["Template"]!.Type.Offers(step)).First());
-        await Assert.That(valued.ToString()).StartsWith("Template=\"");
-    }
 
     // issue 40: a common action named weakly at stage 1 (goal.call 0.46) that stage 2 confirms through its module (also
     // 0.98, its choice "call") is picked on stage 2's answer — one pick, the stronger evidence; unconfirmed, the stage-1

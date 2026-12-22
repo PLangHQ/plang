@@ -33,8 +33,12 @@ public class source : @this
     /// <inheritdoc/>
     public override IReadOnlyList<global::app.type.item.variable.@this> Variable => _variable;
 
-    // Where the raw came from — the file it was read off; null for raw with no location. Its read hands it down.
+    // Where the raw came from — the file it was read off; null for raw with no location.
     private readonly global::app.type.item.path.@this? _origin;
+
+    /// <summary>Where its bytes came from — the file they were read off; null for bytes with no location. Asked by a
+    /// read of it (a refusal names the file, a goal is born holding its <c>.pr</c>).</summary>
+    internal global::app.type.item.path.@this? Origin => _origin;
 
     // A full-match %ref% (`%!data%`, `%messages%`) is a REFERENCE, not content — decided ONCE
     // at birth: the raw form and the authored-template flag are immutable, so reading it back is
@@ -46,8 +50,7 @@ public class source : @this
         => IsVariable ? await _variable[0].Start(ctx) : null;
 
     /// <summary>Whether its bytes are the build's own — a goal's <c>.pr</c>, or the build reading its own
-    /// answer: only those reads grant it (<see cref="global::app.type.reader.ReadContext.IsBuilt"/>). A birth
-    /// fact; a re-declared source keeps it.</summary>
+    /// answer: only those reads grant it. A birth fact; a re-declared source keeps it.</summary>
     internal bool IsBuilt { get; }
 
     /// <summary>Born from a declared type entity + a raw form — the source-maker the entity's
@@ -136,11 +139,13 @@ public class source : @this
     public override bool Cacheable => !HasVariable;
 
     /// <summary>A literal holds what a step quoted as the value it reads into answers it (a named separator holds its
-    /// characters); one holding variables is never read here — its written form answers.</summary>
+    /// characters); one holding variables is never read here — its written form answers, and its own characters, which hold
+    /// a <c>"</c> the written form escapes. What a step quoted with a backslash in it is an escape as the step writes it
+    /// (<c>\n</c>): the written form alone answers that, since in the characters <c>\n</c> is a doubled one.</summary>
     internal override async System.Threading.Tasks.ValueTask<bool> Holds(string quoted, global::app.actor.context.@this context)
     {
         if (await base.Holds(quoted, context)) return true;
-        if (HasVariable) return false;
+        if (HasVariable) return !quoted.Contains('\\') && Peek() is string text && text.Contains(quoted);
         var read = new global::app.data.@this("", this, context: context);
         return await read.Value() is { } born && !ReferenceEquals(born, this) && read.Success && await born.Holds(quoted, context);
     }
@@ -167,20 +172,7 @@ public class source : @this
         // never parse the name through the declared type's reader (a `list` reader on the string
         // "%!data%" has nothing to read). Same resolve door as text's full-match / variable.@this;
         // the declared {type,kind} was only the pre-resolution label. IsVariable decided at birth.
-        if (IsVariable)
-        {
-            var resolved = await Get(asking);
-            // Get returns a NotFound Data (IsInitialized == false) on a miss, never null for a
-            // reference. A variable set to null IS initialized, so it resolves (to null); only a
-            // genuinely-absent name fails here.
-            if (resolved is null || !resolved.IsInitialized)
-            {
-                data.Fail(new global::app.error.@this(
-                    $"{_value} is not set — nothing to answer for it.", "VariableNotFound", 404));
-                return data.Empty;
-            }
-            return await resolved.Value();
-        }
+        if (IsVariable) return await _variable[0].Value(data);
 
         try
         {
@@ -202,10 +194,15 @@ public class source : @this
             if (Type.kind is { IsEmpty: false } kind
                 && await asking.App.type.list.Kind(Type, asking).Load(_value, asking) is { } loaded)
             {
-                // A kind that RESTS answers its materialize with an unread source (json): the courier
-                // keeps it unread — this source answers itself, parsed only at a use (navigation / enumeration /
-                // is / a typed ask). Any other kind resolves its value now.
-                if (loaded.Peek() is global::app.type.item.source) return this;
+                // A kind that RESTS answers its materialize with an unread source (json): asked for its value, it is
+                // read now, parsed through its kind, this source riding what it parses to. A write never asks
+                // here: unread, it writes its characters as they are.
+                if (loaded.Peek() is global::app.type.item.source)
+                {
+                    if (Parse(asking) is not { } opened) return this;
+                    opened.history.Add(this);
+                    return opened;
+                }
                 var decoded = await loaded.Value();
                 decoded.history.Add(this);   // the source rides the materialized value's history
                 return decoded;
@@ -268,7 +265,7 @@ public class source : @this
     /// enumeration / a typed ask all surface one actionable error at first touch, never thrown to a
     /// courier. A JsonException carries the JSON path + line STJ stamped (which slot in WHICH .pr, at
     /// what line) — appended so a malformed source is pinpointed, not just named. <see cref="Value"/>'s
-    /// own parse and a use opening a resting source (<c>data.Opened</c>) both answer it.
+    /// parse answers it, and so does json content asked whether it is empty or compared.
     /// </summary>
     internal global::app.error.@this Unread(System.Exception ex, global::app.data.@this data)
     {
@@ -281,9 +278,8 @@ public class source : @this
     }
 
     /// <summary>
-    /// A resting kind (json) answered its own <see cref="Value"/> unread — a courier keeps it so. A USE
-    /// opens it: the raw parses through the kind, once (navigation / enumeration), and the holding Data
-    /// narrows to the parsed dict/list. Null when there is no kind to open through (an empty
+    /// A resting kind's (json) raw parsed through its kind — what <see cref="Value"/> answers for it, the holding
+    /// Data keeping the parsed dict/list. Null when there is no kind to parse through (an empty
     /// kind, or one the list doesn't carry): nothing to parse, the value is used as it is. A bad parse throws
     /// — the caller answers it through <see cref="Unread"/>.
     /// </summary>
@@ -308,9 +304,8 @@ public class source : @this
     internal virtual global::app.type.item.@this Read(actor.context.@this context)
     {
         var kind = Type.kind.IsEmpty ? null : Type.kind.Name;
-        var ctx = new global::app.type.reader.ReadContext(context, Type.Template, Variable: _variable, Origin: _origin, IsBuilt: IsBuilt);
-        var reader = new global::app.type.format.value.Reader(_value);
-        return ctx.View.Reader(Type, kind, context).Read(ref reader, kind, ctx);
+        var reader = new global::app.type.format.value.Reader(_value, global::app.View.Out, context, this);
+        return reader.View.Reader(Type, kind, context).Read(ref reader, kind);
     }
 
     /// <summary>What the raw needs loaded before it is read, in the view it was written for; a plain source's content
@@ -338,21 +333,54 @@ public class source : @this
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(
         global::app.data.@this parent, string key)
     {
-        // Navigation is a USE: a resting source (json) opens here — parsed once through its kind, the Data
-        // narrowing to the parsed dict/list — then the parsed value is navigated. A bad parse
-        // fails parent (MaterializeFailed), surfaced here, never a throw to the courier.
-        var materialized = await parent.Open();
+        // Navigation needs the content: its value is read (json parsed once through its kind, the Data keeping the
+        // parsed dict/list), then navigated. A bad parse fails parent (MaterializeFailed), surfaced here, never a
+        // throw to the courier.
+        var materialized = await parent.Value();
         if (!parent.Success) return parent;
         return await materialized.Get(parent, key);
     }
 
-    /// <summary>A fact read with <c>!</c> is a use, as navigation is: a resting source opens, the Data narrowing to
+    /// <summary>A fact read with <c>!</c> needs the content, as navigation does: its value is read, the Data keeping
     /// what it parses to, and that value answers its own facts (a dict's <c>!key</c>).</summary>
     internal override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Fact(string key, global::app.data.@this parent)
     {
-        var opened = await parent.Open();
-        if (!parent.Success || opened is source) return null;
-        return await opened.Fact(key, parent);
+        var value = await parent.Value();
+        if (!parent.Success || value is source) return null;
+        return await value.Fact(key, parent);
+    }
+
+    // What it stands for, read when the one writing it out opened it, per context that opened it: a source is shared
+    // by every run, and a read is born with the context that read it. Weakly held: a context gone takes its read with
+    // it. Only its own write hands it on, once. Held here, beside the Data's kept value and json's per-context parse,
+    // because a write holds what it opened without changing the Data it writes (a Data the writer never owns).
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<global::app.actor.context.@this, global::app.type.item.@this> _read = new();
+
+    /// <summary>Opened to be written out (Out; plang's store never opens, so a .pr keeps it as written): a declared
+    /// literal is a value whose bytes are not read yet (a dict, a list), read now as its type makes it, so it writes
+    /// as that value. One holding variables is a template, rendered before it is written; a read that fails is the
+    /// reason.</summary>
+    public override async System.Threading.Tasks.ValueTask<global::app.error.@this?> Open(global::app.actor.context.@this context)
+    {
+        if (HasVariable || _read.TryGetValue(context, out _)) return null;
+        var read = new global::app.data.@this("", this, context: context);
+        var value = await read.Value();
+        if (!read.Success) return read.Error;
+        if (!ReferenceEquals(value, this)) _read.AddOrUpdate(context, value);
+        return null;
+    }
+
+    /// <summary>In JSON Lines, opened, its records are what it stands for's (a list's elements); else it is one record.</summary>
+    protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.item.kind.jsonl.Writer writer)
+        => Pending(writer.Context) is { } value ? value.Output(writer) : base.Write(writer);
+
+    /// <summary>What it stands for, when the one writing it out opened it in <paramref name="context"/>; else null.
+    /// Handed once, to the write that opened it: a later write (a store's) finds nothing and writes it as written.</summary>
+    private protected global::app.type.item.@this? Pending(global::app.actor.context.@this context)
+    {
+        if (!_read.TryGetValue(context, out var value)) return null;
+        _read.Remove(context);
+        return value;
     }
 
     public override bool IsTruthy() => _value switch
@@ -372,6 +400,8 @@ public class source : @this
     /// </summary>
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
     {
+        // Opened to be written out, it is the value it stands for, and that value writes itself.
+        if (Pending(writer.Context) is { } value) { await value.Output(writer); return; }
         // The raw is content of its declared kind, as bytes or as characters: the writer decides how it looks.
         if (_value is byte[] b) { writer.Bytes(b, Type.kind); return; }
         // A whole %ref% in a slot not typed text is the variable itself (`Value: item = %!data%`); inside a

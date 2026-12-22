@@ -22,7 +22,7 @@ public class LlmAnswersFileProbeTests
 
     private async Task<(string? Answer, MockHttpMessageHandler OpenAi)> Run(string question, string answer)
     {
-        await using var app = new global::app.@this(_root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(_root).Testing();
         var openAi = LlmTestHelper.SetupMockHttp(app);
         openAi.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse(answer)));
         var context = app.actor.list.User.Context;

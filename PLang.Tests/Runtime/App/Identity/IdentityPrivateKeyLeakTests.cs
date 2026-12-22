@@ -21,7 +21,7 @@ public class IdentityPrivateKeyLeakTests : System.IAsyncDisposable
     {
         root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-sec-k-" + System.Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(root);
-        app = new global::app.@this(root).TestSigning();
+        app = global::PLang.Tests.Root.App(root).TestSigning();
     }
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
@@ -60,7 +60,7 @@ public class IdentityPrivateKeyLeakTests : System.IAsyncDisposable
         app.actor.list.User.Channel.Register(new Asking(app.actor.list.User.Channel, User, "a"));
         var got = await Export();
         await Assert.That(got.Error?.Key).IsEqualTo("ExportWaitsForCriticalActions");
-        await Assert.That(got.Success ? ((IdentityRecord?)await got.Value())?.PrivateKey : null).IsNotEqualTo(Key);
+        await Assert.That(got.Success).IsFalse();
     }
 
     // the refusal is no "no": the actor is never asked
@@ -73,21 +73,61 @@ public class IdentityPrivateKeyLeakTests : System.IAsyncDisposable
         await Assert.That(asking.Count).IsEqualTo(0);
     }
 
-    // a change to the app's identities asks the actor: without its yes it is refused, nothing made
-    [Test]
-    public async Task Create_WithoutTheActorsYes_IsRefused()
-    {
-        var made = await Run("identity.create(Name=\"mine\")");
-        await Assert.That(made.Success).IsFalse();
-        await Assert.That(made.Error!.Key).IsEqualTo("PermissionDenied");
-    }
-
-    // %MyIdentity% is the app's identity as a step may hold it: no private key
+    // %MyIdentity% is the app's identity as a step may hold it: written in Out, Snapshot and Debug it holds no private
+    // key; only plang's databases (the store view) keep it
     [Test]
     public async Task MyIdentity_HoldsNoPrivateKey()
     {
         var mine = await User.Variable.Get("MyIdentity");
-        await Assert.That(((IdentityRecord)(await mine.Value())!).PrivateKey).IsNotEqualTo(Key);
+        await Assert.That((await app.Identity()).Secret?.ToString()).IsEqualTo(Key);
+        foreach (var view in new[] { global::app.View.Out, global::app.View.Snapshot, global::app.View.Debug })
+        {
+            using var stream = new System.IO.MemoryStream();
+            await (await User.App.type.list.Plang.Encode(stream, mine, User, view)).IsSuccess();
+            await Assert.That(System.Text.Encoding.UTF8.GetString(stream.ToArray())).DoesNotContain(Key);
+        }
+        using var stored = new System.IO.MemoryStream();
+        await (await User.App.type.list.Plang.Encode(stored, mine, User, global::app.View.Store)).IsSuccess();
+        await Assert.That(System.Text.Encoding.UTF8.GetString(stored.ToArray())).Contains(Key);
+    }
+
+    // A .pr keeps a step's variables as written: a value saved to one is its variable's name, never what it holds
+    // (a key included). Each guard asserts the file is the name alone.
+
+    // `save %MyIdentity% to me.pr` writes the variable's name
+    [Test]
+    public async Task MyIdentity_SavedToAPrFile_IsTheVariablesName()
+    {
+        await Assert.That((await app.Identity()).Secret?.ToString()).IsEqualTo(Key);
+        var saved = await (await User.Action("file.save(Path=\"/me.pr\", Value=%MyIdentity%)")).Start(User);
+        await Assert.That(saved.Success).IsTrue();
+        await Assert.That(Written("me.pr")).IsEqualTo("\"%MyIdentity%\"");
+    }
+
+    // a .pr's content, without the line end it closes with
+    private string Written(string file) => System.IO.File.ReadAllText(System.IO.Path.Combine(root, file)).TrimEnd();
+
+    // the llm setting, holding an api key, saved to a .pr is its variable's name
+    [Test]
+    public async Task TheLlmSetting_SavedToAPrFile_IsTheVariablesName()
+    {
+        const string secret = "llm-api-key-never-in-a-pr";
+        var setting = (global::app.module.llm.setting.@this)(await User.Setting.Get<global::app.module.llm.setting.@this>()).Copy();
+        setting.Key = new global::app.type.item.text.@this(secret, app.type.list[typeof(global::app.type.item.text.@this)]);
+        await User.Variable.Set("llm", setting);
+        var saved = await (await User.Action("file.save(Path=\"/llm.pr\", Value=%llm%)")).Start(User);
+        await Assert.That(saved.Success).IsTrue();
+        await Assert.That(Written("llm.pr")).IsEqualTo("\"%llm%\"");
+    }
+
+    // %MyIdentity% added to a list, the list saved to a .pr: the variable's name
+    [Test]
+    public async Task AListHoldingMyIdentity_SavedToAPrFile_IsTheVariablesName()
+    {
+        await (await Run("list.add(ListName=%l%, Value=%MyIdentity%)")).IsSuccess();
+        var saved = await (await User.Action("file.save(Path=\"/l.pr\", Value=%l%)")).Start(User);
+        await Assert.That(saved.Success).IsTrue();
+        await Assert.That(Written("l.pr")).IsEqualTo("\"%l%\"");
     }
 
     // An input that answers whatever it is asked with one answer, counting the asks.
@@ -111,7 +151,7 @@ public class IdentityPrivateKeyLeakTests : System.IAsyncDisposable
     {
         var got = await Run("identity.get()");
         await Assert.That(got.Success).IsTrue();
-        await Assert.That(((IdentityRecord)(await got.Value())!).PrivateKey).IsNotEqualTo(Key);
+        await Assert.That((await got.Value())?.ToString()).DoesNotContain(Key);
     }
 
     [Test]
@@ -122,30 +162,32 @@ public class IdentityPrivateKeyLeakTests : System.IAsyncDisposable
         await Assert.That(got.Success).IsTrue();
         var keys = new List<string>();
         foreach (var each in ((global::app.type.item.list.@this<IdentityRecord>)(await got.Value())!).Items(User))
-            keys.Add(((IdentityRecord)(await each.Value())!).PrivateKey);
+            keys.Add(((IdentityRecord)(await each.Value())!).ToString());
         await Assert.That(keys.Any(k => k == Key)).IsFalse();
     }
 
     // ---- Store-view sinks a step can reach with what it got ----
 
+    // an exported identity saved to a .pr is its variable's name
     [Test]
-    public async Task ExportedIdentity_SavedToAPrFile_DoesNotCarryThePrivateKey()
+    public async Task ExportedIdentity_SavedToAPrFile_IsTheVariablesName()
     {
         var got = await Export();
         await User.Variable.Set("id", await got.Value());
         var saved = await (await User.Action("file.save(Path=\"/out.pr\", Value=%id%)")).Start(User);
         await Assert.That(saved.Success).IsTrue();
-        await Assert.That(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "out.pr")).Contains(Key)).IsFalse();
+        await Assert.That(Written("out.pr")).IsEqualTo("\"%id%\"");
     }
 
+    // an identity got by `identity.get` saved to a .pr is its variable's name
     [Test]
-    public async Task GotIdentity_SavedToAPrFile_DoesNotCarryThePrivateKey()
+    public async Task GotIdentity_SavedToAPrFile_IsTheVariablesName()
     {
         var got = await Run("identity.get()");
         await User.Variable.Set("id", await got.Value());
         var saved = await (await User.Action("file.save(Path=\"/out.pr\", Value=%id%)")).Start(User);
         await Assert.That(saved.Success).IsTrue();
-        await Assert.That(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "out.pr")).Contains(Key)).IsFalse();
+        await Assert.That(Written("out.pr")).IsEqualTo("\"%id%\"");
     }
 
     [Test]

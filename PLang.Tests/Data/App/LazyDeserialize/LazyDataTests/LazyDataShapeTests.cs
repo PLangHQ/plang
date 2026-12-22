@@ -11,8 +11,7 @@ namespace PLang.Tests.App.LazyDeserialize.LazyDataTests;
 // reader registry on first touch.
 public class LazyDataShapeTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this _app = new global::app.@this(
-        "/tmp/LazyDataShapeTests-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/LazyDataShapeTests-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     // Independent #4 companion — a serialized Data has no `raw` key; the wire

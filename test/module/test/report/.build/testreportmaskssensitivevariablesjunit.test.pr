@@ -1,12 +1,13 @@
 {
   "name": "TestReportMasksSensitiveVariablesJunit",
-  "comment": "Companion to TestReportMasksSensitiveVariables — same fixture, but with\nformat='junit' so the committed junit.xml snapshot can be eyeballed.\nProves the JUnit XML path also masks [Sensitive] PrivateKey — BuildJUnit\nemits run.Error?.Message directly, so AssertionError.Message itself must\nbe sanitised (not just the structured JSON envelope).",
+  "comment": "Companion to TestReportMasksSensitiveVariables — same fixture, but with\nformat='junit' so the committed junit.xml snapshot can be eyeballed.\nProves the JUnit XML path also masks the [Sensitive] key — BuildJUnit\nemits run.Error?.Message directly, so AssertionError.Message itself must\nbe sanitised (not just the structured JSON envelope).",
   "step": [
     {
       "index": 0,
       "text": "test.discover tests in '_fixtures_sensitive', pattern='*.fixture.goal', recursive, write to %tests%",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -95,7 +96,8 @@
       "index": 1,
       "text": "test.run tests %tests%, write to %results%",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -185,7 +187,8 @@
       "index": 2,
       "text": "set %!app.test.setting.format% = 'junit'",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
@@ -248,7 +251,8 @@
       "index": 3,
       "text": "test.report, write to %report%",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
@@ -310,9 +314,92 @@
     },
     {
       "index": 4,
-      "text": "assert %report!summaryFail% equals 1",
+      "text": "read file '/module/test/report/_fixtures_sensitive/secret.txt', write to %secret%",
       "line": {
-        "number": 11
+        "number": 11,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "read",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/module/test/report/_fixtures_sensitive/secret.txt"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%secret%",
+              "variable": [
+                {
+                  "text": "%secret%",
+                  "code": [
+                    {
+                      "variable": "secret"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": {
+                "name": "file"
+              }
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "assert %report!summaryFail% equals 2",
+      "line": {
+        "number": 12,
+        "indent": 0
       },
       "code": [
         {
@@ -324,7 +411,7 @@
               "type": {
                 "name": "number"
               },
-              "value": 1
+              "value": 2
             },
             {
               "name": "Actual",
@@ -352,10 +439,11 @@
       ]
     },
     {
-      "index": 5,
+      "index": 6,
       "text": "assert %report!content% contains '<testsuites'",
       "line": {
-        "number": 12
+        "number": 13,
+        "indent": 0
       },
       "code": [
         {
@@ -395,53 +483,11 @@
       ]
     },
     {
-      "index": 6,
-      "text": "assert %report!content% contains 'privateKey'",
-      "line": {
-        "number": 13
-      },
-      "code": [
-        {
-          "module": "assert",
-          "name": "contains",
-          "property": [
-            {
-              "name": "Container",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%report!content%",
-              "variable": [
-                {
-                  "text": "%report!content%",
-                  "code": [
-                    {
-                      "variable": "report"
-                    },
-                    {
-                      "property": "!content"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "privateKey"
-            }
-          ]
-        }
-      ]
-    },
-    {
       "index": 7,
       "text": "assert %report!content% contains '****'",
       "line": {
-        "number": 14
+        "number": 14,
+        "indent": 0
       },
       "code": [
         {
@@ -482,14 +528,70 @@
     },
     {
       "index": 8,
-      "text": "assert %report!content% contains 'publicKey'",
+      "text": "assert %report!content% does not contain %secret%",
       "line": {
-        "number": 15
+        "number": 15,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "contains",
+          "name": "notContains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%report!content%",
+              "variable": [
+                {
+                  "text": "%report!content%",
+                  "code": [
+                    {
+                      "variable": "report"
+                    },
+                    {
+                      "property": "!content"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%secret%",
+              "variable": [
+                {
+                  "text": "%secret%",
+                  "code": [
+                    {
+                      "variable": "secret"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "text": "assert %report!content% does not contain 'privateKey'",
+      "line": {
+        "number": 16,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "notContains",
           "property": [
             {
               "name": "Container",
@@ -517,17 +619,18 @@
               "type": {
                 "name": "text"
               },
-              "value": "publicKey"
+              "value": "privateKey"
             }
           ]
         }
       ]
     },
     {
-      "index": 9,
+      "index": 10,
       "text": "file.save path='snapshots/junit_sensitive_masked.xml', content=%report!content%",
       "line": {
-        "number": 16
+        "number": 17,
+        "indent": 0
       },
       "code": [
         {
@@ -567,9 +670,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/test/report/TestReportMasksSensitiveVariablesJunit.test.goal",
-  "prPath": "/module/test/report/.build/testreportmaskssensitivevariablesjunit.test.pr",
-  "hash": "24909ed90f05776c4b02fcded3bf00a866e08f19ab1c9bbae9c571185c38ff65"
+  "file": "TestReportMasksSensitiveVariablesJunit.test.goal",
+  "hash": "09c0834903548c5793efd94f6e682c43565b13f990453638a528ac92e83b8b0a"
 }

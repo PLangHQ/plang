@@ -13,7 +13,7 @@ public class PrLoadTests : System.IAsyncDisposable
     public PrLoadTests()
     {
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_root, ".build"));
-        _app = new global::app.@this(_root, global::PLang.Tests.Parent.Actor).Testing();
+        _app = global::PLang.Tests.Parent.App(_root).Testing();
     }
 
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
@@ -149,7 +149,7 @@ public class PrLoadTests : System.IAsyncDisposable
     public async Task ASettingOverAStaleFrozenDefault_IsJudgedAsTheSetting()
     {
         var context = _app.actor.list.User.Context;
-        context.Setting.Set("list.split.setting.empty", context.Ok("sometimes"));
+        context.Setting.Set("app.module.list.split.setting.empty", context.Ok("sometimes"));
 
         var ran = await RanWith("set.pr", Make.Action(context, "list", "split", ("Value", "a\nb")),
             "default", "{\"name\":\"empty\",\"type\":{\"name\":\"bool\"},\"value\":true}");
@@ -206,11 +206,11 @@ public class PrLoadTests : System.IAsyncDisposable
     // The runtime loads /system/test.goal for `plang --test`; /system/error/Show.goal is loaded and run by
     // ErrorShowTests.
     [Test]
-    [Arguments("/system/test.goal", 4)]
+    [Arguments("/system/test.goal", 2)]
     [Arguments("/system/error/Show.goal", 3)]
     public async Task TheLiveSystemPr_StillLoads(string source, int steps)
     {
-        await using var os = new global::app.@this(System.IO.Path.Combine(RepoRoot(), "os"), global::PLang.Tests.Parent.Actor).Testing();
+        await using var os = global::PLang.Tests.Parent.App(System.IO.Path.Combine(RepoRoot(), "os")).Testing();
 
         var loaded = await os.goal.Load(source);
 

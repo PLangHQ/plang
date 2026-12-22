@@ -49,15 +49,6 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     [global::app.Snapshot]
     internal global::app.@event.list.@this @event { get; }
 
-    /// <summary>The key this actor's row for the setting at <paramref name="address"/> is kept under in the settings'
-    /// store (<c>user!app.test.setting</c>).</summary>
-    internal string Row(string address) => $"{Name.ToLowerInvariant()}!{address}";
-
-    /// <summary>The setting address <paramref name="row"/> is this actor's row for; null when it is another actor's
-    /// (every key of this actor's starts as its row for no address does).</summary>
-    internal string? Address(string row)
-        => Row("") is var prefix && row.StartsWith(prefix, System.StringComparison.OrdinalIgnoreCase) ? row[prefix.Length..] : null;
-
     /// <summary>An actor written alone, in every view, is its name — what a program reads an actor by; its context,
     /// channels and permissions are its own, never written with it.</summary>
     protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
@@ -76,16 +67,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     [global::app.LlmBuilder, global::app.Snapshot]
     public context.@this Context { get; }
 
-    /// <summary>
-    /// Per-actor permission view — signed grants on paths, keyed by verb
-    /// + sub-options. <c>Find/Add/Revoke</c>. Routes "y" grants to an
-    /// in-memory list (live for the App's lifetime) and "a" grants to the
-    /// actor's permission setting, saved in the settings' store.
-    /// </summary>
-    public permission.@this Permission
-        => _permission ?? System.Threading.LazyInitializer.EnsureInitialized(ref _permission, () => new(this));
-
-    // the permission view, made when first asked; the first made is the one kept (it holds the grants)
+    /// <summary>The actor's consent — <c>Ask</c>, a question it answers itself, y or n. Access is the app's, never the
+    /// actor's (<c>give permission</c>). Made by its first asker.</summary>
+    public permission.@this Permission => _permission ??= new();
     private permission.@this? _permission;
 
     private readonly global::app.channel.list.@this _channels;
@@ -119,10 +103,12 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public CancellationToken CancellationToken => _cts.Token;
 
     /// <summary>
-    /// This actor's own identity. The system's is held by the identity store as the app's default once it is
-    /// resolved (<c>%MyIdentity%</c>); a user's or a service's is set by the HTTP/signing layer.
+    /// Who this actor acts for (<c>%Identity%</c>; the System's is <c>%MyIdentity%</c>), asked each time in
+    /// <paramref name="context"/>, its role answering: the system's is the app's identity, the identity code's answer; a
+    /// user's is none, never the app's.
     /// </summary>
-    public Identity? Identity { get; set; }
+    public System.Threading.Tasks.Task<global::app.data.@this<global::app.module.identity.Identity>> Identity(global::app.actor.context.@this context)
+        => Role.Identity(context);
 
     // the system actor, whose settings answer what this one's don't; none for the system itself
     private readonly @this? _system;
@@ -137,7 +123,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <param name="system">The system actor, whose settings answer what this one's don't — given for the user.</param>
     /// <param name="role">What the actor is in its app: the system or a user.</param>
     /// <param name="console">Whether this actor's channels begin as the console's standard ones, wired when first used.</param>
-    internal @this(role.@this role, app.@this app, CancellationToken parentToken = default, @this? system = null, bool console = false)
+    /// <param name="under">The channels this actor's are over — its app's maker's actor's — when there are any.</param>
+    internal @this(role.@this role, app.@this app, CancellationToken parentToken = default, @this? system = null, bool console = false,
+        global::app.channel.list.@this? under = null)
         : base(app.type.list[typeof(@this)])
     {
         Role = role;
@@ -148,26 +136,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             ? new CancellationTokenSource()
             : CancellationTokenSource.CreateLinkedTokenSource(parentToken);
         Context = new context.@this(app, this, parentToken: _cts.Token);
-        _channels = new global::app.channel.list.@this(app, this, console);
+        _channels = new global::app.channel.list.@this(app, this, console, under);
         @event = new(this, app.type.list[typeof(global::app.@event.list.@this)]);
-        // %MyIdentity% and %Identity% are not set here: the memory is born holding them (variable.list), computed from
-        // whoever asks, so an actor born at any time has them at once and no set — nor anything bound to one — runs.
-    }
-
-    /// <summary>The app's default identity — the system actor's, made on first ask. Not <see cref="Identity"/>'s
-    /// fallback: the identity store reads the system's own slot while it makes the default.</summary>
-    internal Identity? DefaultIdentity
-    {
-        get
-        {
-            var (provider, _) = App.Code.Get<IIdentity>();
-            if (provider == null) return null;
-            // sync over async: a computed value answers synchronously on read
-            var result = provider.GetOrCreateDefaultAsync(new global::app.module.identity.Get(App.actor.list.System.Context)).GetAwaiter().GetResult();
-            return result.Success
-                ? (result.Peek() as global::app.type.item.@this)?.Clr<Identity>() ?? result.Peek() as Identity
-                : null;
-        }
+        // %MyIdentity% and %Identity% are not set here: the memory asks them at each read (variable.list), so an actor
+        // born at any time has them at once and no set, nor anything bound to one, runs.
     }
 
     // As what a sub app is made from: the actor answers each part from its own app, the sub app's life ends with its
@@ -176,30 +148,36 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     System.Threading.CancellationTokenSource global::app.origin.@this.Shutdown()
         => CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
 
-    // a sub app is made in its app's folder or under it, never in its app's stores folder or under it: rooted anywhere
-    // else (an ancestor's, a sibling's, the stores'), what its app keeps there (its stores) would be plain in-root for it.
-    // Its app's stores are the only ones to check down a chain of makers: its app was itself made in its own maker's
-    // folder or under it — at that maker's root, its stores folder is the maker's; under it, the maker's stores lie
-    // outside it.
-    global::app.type.item.path.file.filesystem.@this global::app.origin.@this.Filesystem(string absolutePath)
+    // a sub app is made in its app's folder or under it, never in a stores folder or under it, whichever app's (its
+    // app's, a neighbour's, the root's): what that app keeps there would be the sub app's own files, and its stores
+    // could be the sub app's. The folder is judged where it lands, so a link to one is one.
+    global::app.type.item.path.file.filesystem.@this global::app.origin.@this.Filesystem(global::app.type.item.path.file.@this folder)
     {
-        var filesystem = new global::app.type.item.path.file.filesystem.@this(absolutePath);
+        var filesystem = new global::app.type.item.path.file.filesystem.@this(folder, folder);
         if (!filesystem.root.IsUnder(App.filesystem.root).Value)
             throw new global::app.error.AppException(new global::app.error.@this(
                 $"a sub app is made in its maker's folder or under it: {filesystem.root.Absolute} is not in {App.filesystem.root.Absolute}",
                 "OutsideItsMaker", 400));
-        if (filesystem.root.IsUnder(App.filesystem.store).Value)
+        if (filesystem.root.IsStore(App.filesystem))
             throw new global::app.error.AppException(new global::app.error.@this(
-                $"a sub app is never made in its maker's stores folder: {filesystem.root.Absolute} is in {App.filesystem.store.Absolute}",
+                $"an app is never in a folder named {(global::app.store.@this.Folder)}, where plang keeps an app's stores: {filesystem.root.Absolute} is in one — rename that folder, or move the app out of it",
                 "OutsideItsMaker", 400));
         return filesystem;
     }
 
-    // a sub app is never the terminal's owner: its actors write to the console and read an input that is EOF, whatever
-    // its maker wired for itself
-    bool global::app.origin.@this.Console => true;
+    // a sub app's actors wire no console of their own: they write and read through this actor's channels
+    bool global::app.origin.@this.Console => false;
 
-    bool global::app.origin.@this.Testing => App.Mode.Value == global::app.Mode.Test;
+    global::app.channel.list.@this? global::app.origin.@this.Channel => _channels;
+
+    global::app.Mode global::app.origin.@this.Mode => App.Mode.Value;
+
+    // its app's testing when that is one test's (its session holds that test: test.list.Open(test), one app per test), else
+    // the one its app runs in; a testing that holds many tests or none (a run's root, a fixture) is no test's
+    global::app.test.node.@this? global::app.origin.@this.Test
+        => App.test is { list.Session.Test: not null } testing ? testing : App.origin.Test;
+
+    global::app.module.line.@this global::app.origin.@this.Line => App.origin.Line;
 
     global::app.type.list.@this global::app.origin.@this.type => App.type.list;
 
@@ -231,21 +209,12 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     async Task<global::app.data.@this?> global::app.origin.@this.Goal(global::app.type.item.path.@this source, global::app.@this app)
         => app.HasCode || !app.filesystem.root.Equals(App.filesystem.root) ? null : await App.goal.list.Load(source);
 
-    Identity? global::app.origin.@this.Identity(global::app.@this app) => Identity ?? DefaultIdentity;
-
-    // a type of its app is not a sub app's to change, until sub apps own their code
-    global::app.error.@this? global::app.origin.@this.Hold(global::app.type.kind.@this kind)
-        => new($"'{kind.Name}' is a kind of {kind.Owner?.Name}, which this app shares with the app that made it: a sub app "
-            + $"can't add a kind to {kind.Owner?.Name} yet", "TypesShared", 400);
-
-    // a module of its app is not a sub app's to change, until sub apps own their code
-    void global::app.origin.@this.Register(global::app.module.@this module, string action, System.Type type)
-        => throw new global::app.error.AppException(new global::app.error.@this($"the module '{module.Name}' is shared with the "
-            + $"app that made this one: a sub app adds its own modules, not actions to '{module.Name}'", "ModuleShared", 400));
-
     System.Threading.Tasks.ValueTask<global::app.data.@this<global::app.type.item.@bool.@this>> global::app.origin.@this.Remove(global::app.module.@this module, global::app.actor.context.@this context)
         => new(context.Error<global::app.type.item.@bool.@this>(new global::app.error.@this($"the module '{module.Name}' is shared with the "
             + $"app that made this one: a sub app takes out only its own modules", "ModuleShared", 400)));
+
+    // a path outside the sub app's folder is in its own app's, or further up: its app answers for itself
+    global::app.@this global::app.origin.@this.App(global::app.type.item.path.@this path, global::app.@this app) => App.App(path);
 
     /// <summary>
     /// Cancels this actor. If System, cascades to User and Service.

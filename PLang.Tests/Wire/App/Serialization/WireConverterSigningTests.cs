@@ -9,8 +9,8 @@ namespace PLang.Tests.App.Serialization;
 public class WireConverterSigningTests
 {
     private static global::app.@this NewSignedApp()
-        => new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-wire-sig-" + Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+        => global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-wire-sig-" + Guid.NewGuid().ToString("N")[..8]));
 
     private static global::app.type.kind.@this Plang(global::app.@this app)
         => app.actor.list.User.Context.Format("application/plang");
@@ -55,8 +55,9 @@ public class WireConverterSigningTests
         await Assert.That(tampered).IsNotEqualTo(json);
 
         var result = Plang(app).Deserialize(tampered, app.actor.list.User.Context);
+        await result.Value();
         await Assert.That(result.Success).IsFalse()
-            .Because("Auto-verify on read must reject a payload whose inner value was tampered.");
+            .Because("The first open must reject a payload whose inner value was tampered.");
     }
 
     [Test] public async Task Serialize_ByteArrayValue_InnerEmitsBase64_NotNestedData()

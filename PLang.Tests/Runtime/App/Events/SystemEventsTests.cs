@@ -47,7 +47,7 @@ public class SystemEventsTests
     [Test] public async Task TheAppsSystemEvent_RunsAtItsStart()
     {
         var root = Root();
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing();
         await Hello(app, root, "hello");
 
         await Start(app).WaitAsync(TimeSpan.FromSeconds(20));
@@ -59,7 +59,7 @@ public class SystemEventsTests
     // at the app's start it writes out that it ran
     [Test] public async Task TheOsHello_WritesOutAtARootAppsStart()
     {
-        await using var app = new global::app.@this(Root()).Testing();
+        await using var app = global::PLang.Tests.Root.App(Root()).Testing();
         var output = new global::PLang.Tests.Shared.CapturedOutput(app);
 
         await Start(app);
@@ -70,7 +70,7 @@ public class SystemEventsTests
     [Test] public async Task UnderSkip_NoSystemEventLoads()
     {
         var root = Root();
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing();
         await Hello(app, root, "hello");
         var user = app.actor.list.User;
         user.Setting.Set(user.Setting.Address(typeof(global::app.@event.setting.@this), "system"),
@@ -87,35 +87,37 @@ public class SystemEventsTests
     [Test] public async Task AFirstBind_JoinsAfterTheSystemEvents()
     {
         var root = Root();
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing();
         await Hello(app, root, "hello");
         var user = app.actor.list.User;
 
         var mine = await user.@event.Add(new global::app.@event.code.@this(app.type.list["goal"], "start", global::app.@event.When.before,
             (_, result, _) => Task.FromResult(result), user, global::app.@event.code.@this.Always));
 
+        // the system events first (the app's Hello among them; the os's own come down too), the bind last
         var events = (await app.@event(user.Context)).Items().ToList();
-        await Assert.That(events.Count).IsEqualTo(2);
-        await Assert.That(events[0]).IsTypeOf<global::app.@event.call.@this>();
-        await Assert.That(events[1]).IsSameReferenceAs(mine);
+        await Assert.That(events.Take(events.Count - 1).OfType<global::app.@event.call.@this>().Count(e => Address(e) == "/system/event/Hello")).IsEqualTo(1);
+        await Assert.That(events[^1]).IsSameReferenceAs(mine);
     }
 
     [Test] public async Task ASubAppsOwnSystemEvent_ReplacesTheOneItsMakerBoundFromTheFileOfThatName()
     {
         var root = Root();
-        await using var maker = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var maker = global::PLang.Tests.Parent.App(root).Testing();
         await Hello(maker, root, "maker");
         await Start(maker);
         await Assert.That(await maker.actor.list.User.Context.Variable.GetValue("said")).IsEqualTo("maker");
 
         var subRoot = System.IO.Path.Combine(root, "sub");
-        await using var sub = new global::app.@this(subRoot, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(subRoot);
         await Hello(sub, subRoot, "sub");
         await Start(sub);
 
         var user = sub.actor.list.User;
         await Assert.That(await user.Context.Variable.GetValue("said")).IsEqualTo("sub");
-        await Assert.That((await sub.@event(user.Context)).Items().OfType<global::app.@event.inherited.@this>()).IsEmpty();
+        // nothing the maker bound from its Hello comes down: the sub app's own file of that name replaced it
+        await Assert.That((await sub.@event(user.Context)).Items().OfType<global::app.@event.inherited.@this>()
+            .Select(Address)).DoesNotContain("/system/event/Hello");
     }
 
     // a sub app's own system/event/Start.goal replaces what its maker bound in the goal at /system/event/Start, never what
@@ -123,14 +125,14 @@ public class SystemEventsTests
     [Test] public async Task ASubAppsOwnSystemEvent_ReplacesOnlyTheMakersEventFromTheSameAddress()
     {
         var root = Root();
-        await using var maker = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var maker = global::PLang.Tests.Parent.App(root).Testing();
         await Hello(maker, root, "maker's system event", at: "/system/event/Start.goal");
         await Hello(maker, root, "maker's start", "%!app.type.goal.on.start%", at: "/Start.goal");
         var makers = maker.actor.list.User.Context;
         await (await (await (await maker.goal.list.Find("/Start")).Value())!.Start(makers)).IsSuccess();
 
         var subRoot = System.IO.Path.Combine(root, "sub");
-        await using var sub = new global::app.@this(subRoot, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(subRoot);
         await Hello(sub, subRoot, "sub", "%!app.on.start%", at: "/system/event/Start.goal");
         var user = sub.actor.list.User;
         // where each event taken in from the maker was bound (the os's own system events come down too)
@@ -146,8 +148,8 @@ public class SystemEventsTests
     {
         var root = Root();
         await Mark(root);
-        await using var maker = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
-        await using var sub = new global::app.@this(System.IO.Path.Combine(root, "sub"), maker.actor.list.User);
+        await using var maker = global::PLang.Tests.Parent.App(root).Testing();
+        await using var sub = maker.actor.list.User.Sub(System.IO.Path.Combine(root, "sub"));
 
         await sub.@event(sub.actor.list.System.Context);
 
@@ -161,10 +163,10 @@ public class SystemEventsTests
     {
         var root = Root();
         await Mark(root);
-        await using var maker = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var maker = global::PLang.Tests.Parent.App(root).Testing();
         await Hello(maker, root, "maker");
         await Start(maker);
-        await using var sub = new global::app.@this(root, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(root);
 
         var events = (await sub.@event(sub.actor.list.User.Context)).Items().ToList();
 
@@ -173,6 +175,9 @@ public class SystemEventsTests
         await Assert.That(events.OfType<global::app.@event.inherited.@this>()).IsNotEmpty();
         await Assert.That(events.OfType<global::app.@event.call.@this>()).IsEmpty();
     }
+
+    // where an event was bound: the address of the goal whose step bound it
+    private static string? Address(global::app.@event.@this @event) => @event.action?.Step?.Goal.Address;
 
     // the system event's call events the actor holds — one per load of the app's Hello
     private static int Loads(global::app.actor.@this actor)
@@ -183,7 +188,7 @@ public class SystemEventsTests
     [Test] public async Task AGoalsStart_IsAFirstAsk_TheEventsLoadOnce()
     {
         var root = Root();
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing();
         await Hello(app, root, "hello");
         var user = app.actor.list.User;
         var parent = global::PLang.Tests.Parent.Actor.Context;
@@ -200,25 +205,25 @@ public class SystemEventsTests
     [Test] public async Task ASubAppsFirstAsk_LoadsOnce_AndTakesInItsMakers()
     {
         var root = Root();
-        await using var maker = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var maker = global::PLang.Tests.Parent.App(root).Testing();
         await Hello(maker, root, "maker");
-        await using var sub = new global::app.@this(root, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(root);
         var user = sub.actor.list.User;
 
         await user.Context.Variable.Set("x", 1);
         await user.Context.Variable.Set("x", 2);
 
         await Assert.That(Loads(maker.actor.list.User)).IsEqualTo(1);
-        await Assert.That(user.@event.Items().OfType<global::app.@event.inherited.@this>().Count()).IsEqualTo(1);
+        await Assert.That(user.@event.Items().OfType<global::app.@event.inherited.@this>().Count(e => Address(e) == "/system/event/Hello")).IsEqualTo(1);
     }
 
     [Test] public async Task ARestore_IsAFirstAsk_TheEventsLoadOnce()
     {
         var root = Root();
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing().TestIdentity();
         await Hello(app, root, "hello");
         var snapshot = await app.Snapshot(app.actor.list.User.Context).Saved();
-        await using var fresh = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        await using var fresh = global::PLang.Tests.Parent.App(root).Testing().TestIdentity();
         var user = fresh.actor.list.User;
 
         await fresh.Restore(snapshot, user.Context);
@@ -232,7 +237,7 @@ public class SystemEventsTests
     [Test] public async Task AFailedLoad_IsNotKept_TheNextAskLoads()
     {
         var root = Root();
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing();
         await Hello(app, root, "hello");
         var user = app.actor.list.User;
         var system = user.Setting.Address(typeof(global::app.@event.setting.@this), "system");
@@ -250,9 +255,9 @@ public class SystemEventsTests
     [Test] public async Task AFailedLoad_DropsWhatItJoined_TheNextBindsItOnce()
     {
         var root = Root();
-        await using var maker = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var maker = global::PLang.Tests.Parent.App(root).Testing();
         var subRoot = System.IO.Path.Combine(root, "sub");
-        await using var sub = new global::app.@this(subRoot, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(subRoot);
         await Hello(sub, subRoot, "sub");
         var makers = maker.actor.list.System;
         var system = makers.Setting.Address(typeof(global::app.@event.setting.@this), "system");
@@ -287,7 +292,7 @@ public class SystemEventsTests
     [Test] public async Task AnUnbuiltSystemEventFile_FailsTheLoad_TheGoalAnswersItsError_NothingStays()
     {
         var root = Root();
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing();
         await Hello(app, root, "hello");
         await Unbuilt(root, "Mark");
         var user = app.actor.list.User;
@@ -297,6 +302,66 @@ public class SystemEventsTests
         await Assert.That(started.Error?.Key).IsEqualTo("GoalNotBuilt");
         await Assert.That(user.@event.Items()).IsEmpty();
         await Assert.That((await user.Context.Variable.Get("done")).IsInitialized).IsFalse();
+    }
+
+    // A build is the one thing that makes a system event file: building, an unbuilt one is passed over, warned on the debug
+    // channel, and the events that are built still bind; nothing of the unbuilt one binds
+    [Test] public async Task AnUnbuiltSystemEventFile_WhileBuilding_IsPassedOver_WarnedOnDebug()
+    {
+        var root = Root();
+        await using var app = global::PLang.Tests.Root.App(root, global::app.Wiring.none, "--build").Testing().Building();
+        app.debug =new global::app.module.debug.@this(app.type.list[typeof(global::app.module.debug.@this)]);
+        var system = app.actor.list.System;
+        system.Channel.Register(global::app.channel.type.stream.@this.Memory(system.Channel, global::app.channel.list.@this.Error));
+        var capture = (global::app.channel.type.stream.@this)system.Channel.Get(global::app.channel.list.@this.Error)!;
+        await Hello(app, root, "hello");
+        await Unbuilt(root, "Mark");
+        var user = app.actor.list.User;
+        await Assert.That(app.Mode.Value).IsEqualTo(global::app.Mode.Build);
+
+        var started = await Work().Start(user.Context);
+
+        await started.IsSuccess();
+        await Assert.That(user.@event.Items()).IsNotEmpty();
+        await Assert.That(user.@event.Items().Any(e => e.IsBoundIn("/system/event/Mark"))).IsFalse();
+        capture.Stream.Position = 0;
+        using var reader = new StreamReader(capture.Stream, leaveOpen: true);
+        await Assert.That(reader.ReadToEnd()).Contains("/system/event/Mark.goal isn't built");
+    }
+
+    // a build is what the app was born in: a run that turns its own build on is still a run, and an unbuilt system event
+    // file fails its load
+    [Test] public async Task AnUnbuiltSystemEventFile_InARunThatWritesItsBuildOn_FailsTheLoad()
+    {
+        var root = Root();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing().Building();
+        await Hello(app, root, "hello");
+        await Unbuilt(root, "Mark");
+        var user = app.actor.list.User;
+        await Assert.That(app.Mode.Value).IsEqualTo(global::app.Mode.Build);
+
+        var started = await Work().Start(user.Context);
+
+        await Assert.That(started.Error?.Key).IsEqualTo("GoalNotBuilt");
+    }
+
+    // a build is what the process's line said, for every app under its root: a sub app made by a run that turned its own
+    // build on is still in a run, and an unbuilt system event file of its own fails its load
+    [Test] public async Task AnUnbuiltSystemEventFile_InASubAppOfARunThatWritesItsBuildOn_FailsTheLoad()
+    {
+        var root = Root();
+        await using var maker = global::PLang.Tests.Parent.App(root).Testing().Building();
+        var folder = System.IO.Path.Combine(root, "sub");
+        System.IO.Directory.CreateDirectory(folder);
+        await using var app = maker.actor.list.User.Sub(folder);
+        await Hello(app, folder, "hello");
+        await Unbuilt(folder, "Mark");
+        var user = app.actor.list.User;
+        await Assert.That(app.Mode.Value).IsEqualTo(global::app.Mode.Build);
+
+        var started = await Work().Start(user.Context);
+
+        await Assert.That(started.Error?.Key).IsEqualTo("GoalNotBuilt");
     }
 
     // system/event/Slow.goal in `root`: it sleeps, then binds as Mark does — a load that takes a while
@@ -320,7 +385,7 @@ public class SystemEventsTests
         var root = Root();
         await Mark(root);
         await Slow(root);
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing();
         var user = app.actor.list.User;
         // the first asker's flow, cancelled while the load runs: its cancellation pushed on the actor's own context
         using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromMilliseconds(100));
@@ -345,7 +410,7 @@ public class SystemEventsTests
     [Test] public async Task AFixedSystemEventFile_LoadsAtTheNextAsk()
     {
         var root = Root();
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing();
         await Hello(app, root, "hello");
         await Unbuilt(root, "Mark");
         var user = app.actor.list.User;
@@ -364,10 +429,10 @@ public class SystemEventsTests
     [Test] public async Task ASubAppsBrokenSystemEventFile_FailsItsLoad_NotItsMakers()
     {
         var root = Root();
-        await using var maker = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var maker = global::PLang.Tests.Parent.App(root).Testing();
         await Hello(maker, root, "maker");
         var subRoot = System.IO.Path.Combine(root, "sub");
-        await using var sub = new global::app.@this(subRoot, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(subRoot);
         await Unbuilt(subRoot, "Mark");
 
         await Assert.That((await Work().Start(sub.actor.list.User.Context)).Error?.Key).IsEqualTo("GoalNotBuilt");
@@ -383,7 +448,7 @@ public class SystemEventsTests
     {
         var root = Root();
         await Mark(root);
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing();
         var user = app.actor.list.User;
         var path = new global::app.type.item.variable.parser.@this("%!app.variable[\"count\"].on.set%", app.type.list).Variable.Single();
         var other = new global::app.type.item.variable.parser.@this("%other%", app.type.list).Variable.Single();
@@ -399,7 +464,7 @@ public class SystemEventsTests
     [Test] public async Task ACreateEventASystemEventBinds_RunsForAValueTheUserMakes()
     {
         var root = Root();
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing();
         await Hello(app, root, "made", "%!app.type.number.on.create%", "after");
         var user = app.actor.list.User;
 

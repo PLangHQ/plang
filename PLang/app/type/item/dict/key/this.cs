@@ -20,11 +20,9 @@ public sealed class @this : global::app.type.item.@this
     public global::app.type.item.list.@this<global::app.type.item.text.@this> list(global::app.actor.context.@this context)
     {
         var text = context.App.type.list["text"];
-        var keys = new global::app.type.item.list.@this<global::app.type.item.text.@this>(
+        return new global::app.type.item.list.@this<global::app.type.item.text.@this>(
+            _dict.KeyNames.Select(name => new global::app.data.@this(name, text.Make(name, context), context: context)),
             context.App.type.list[typeof(global::app.type.item.list.@this<global::app.type.item.text.@this>)]);
-        foreach (var name in _dict.KeyNames)
-            keys.Add(new global::app.data.@this(name, text.Make(name, context), context: context));
-        return keys;
     }
 
     /// <summary>Read alone, the first key: the default one.</summary>

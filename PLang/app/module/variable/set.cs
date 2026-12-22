@@ -32,11 +32,12 @@ public partial class Set : IContext, IScope, IKeep
         if (await Value.Value() is { IsNull: false }) await name.Set(Binding(name, Value), Context);
     }
 
-    // What the variable binds: a root is bound to a copy of the value under its own name (the value is named for this
-    // action's parameter, or for what a reference named, never what the variable is called); a write deeper in hands
-    // the value to its container, which holds it under its own key.
-    private static data.@this Binding(global::app.type.item.variable.@this name, data.@this value)
-        => name.Code.Count == 1 ? value.Copy(name.Code.Root.Name) : value;
+    // What the variable binds: a Data of its own over the value, carrying what the given Data carries — a root's under
+    // the root's name, a write deeper in under the value's own (the container holds it under its key). Never the given
+    // Data itself, which may be another variable's binding (%x%, %x.a%); the value is shared, since a value never
+    // changes: a write through either makes a new value there and never reaches the other.
+    private data.@this Binding(global::app.type.item.variable.@this name, data.@this value)
+        => value.Copy(name.Code.Count == 1 ? name.Code.Root.Name : value.Name);
 
     /// <summary>Build-time judgement of my own properties, read as authored — Peek, never the
     /// value door: a %var% is unknown at build and defers to Run.</summary>
@@ -189,8 +190,10 @@ public partial class Set : IContext, IScope, IKeep
 
         // Kind-derivation and the strict probe read the IN-MEMORY value only: a raw-backed (unparsed) value contributes
         // null — deriving a kind from content would force the parse the verbatim fast-path below exists to avoid. Content
-        // is read (door opened) only for a value that isn't the declared type.
-        object? sourceValue = value.RawUntouched ? null : await value.Value();
+        // is read (door opened) only for a value that isn't the declared type. The value says whether it is its own
+        // answer yet (IsFinal): one that isn't is read only where it must be.
+        var unread = value.Peek() is { IsFinal: false };
+        object? sourceValue = unread ? null : await value.Value();
         // The value as it is — what the declared type is handed to make itself from.
         object? converted = sourceValue;
         // The strict probe below reasons over the raw CLR face (ctor matching, magic-byte sniffing) — a born-typed
@@ -226,12 +229,12 @@ public partial class Set : IContext, IScope, IKeep
         // (file.read/channel.read stamp {table,csv}/{object,json} and the same stamp lands here). Store it as-is so it
         // stays lazy: scalar %var% remains the raw source form and verbatim passthrough holds. Re-materializing would
         // parse it on store and defeat the whole lazy path.
-        if (value.RawUntouched && value.Type is { } vt
+        if (unread && value.Type is { } vt
             && string.Equals(vt.Name, type.Name, StringComparison.OrdinalIgnoreCase)
             && string.Equals(vt.kind.Name, type.kind.Name, StringComparison.OrdinalIgnoreCase))
             return await name.Set(Binding(name, value), Context);
 
-        if (value.RawUntouched) converted = await value.Value();
+        if (unread) converted = await value.Value();
 
         // The value composes the declared type as a facet under a DIFFERENT name (an image has-a path, so an image bound
         // to a `path` slot satisfies `path`) — keep its own richer type; downgrading would drop the bytes. Same-name is
@@ -288,23 +291,13 @@ public partial class Set : IContext, IScope, IKeep
                         "StrictKindMismatch", 400));
         }
 
-        CopyProperties(value, typedData);
+        // Properties carry per-Data result metadata (test.report's summaryFail, condition.if's branchIndex, etc.) that
+        // downstream %var!prop% navigation depends on: the forced-type value is a fresh Data, so they are carried onto
+        // it, each as its value (one read back as its own layer rides as a Data, opened here)
+        if (!ReferenceEquals(value, typedData) && value.HasProperties)
+            foreach (var p in value.Properties)
+                typedData.Properties[p.Key] = p.Value is data.@this property ? await property.Value() : p.Value;
         return await name.Set(typedData, Context);
-    }
-
-    /// <summary>
-    /// Properties carry per-Data result metadata (test.report's summaryFail, condition.if's
-    /// branchIndex, etc.) that downstream <c>%var.prop%</c> navigation depends on. The
-    /// forced-type path (<c>as</c> clause) builds a fresh Data<T> from the converted value;
-    /// without this copy, Properties + Signature would be dropped at that mint. The no-type
-    /// path shallow-clones and so carries them for free.
-    /// </summary>
-    private static void CopyProperties(data.@this source, data.@this target)
-    {
-        if (ReferenceEquals(source, target)) return;
-        if (!source.HasProperties) return;
-        foreach (var p in source.Properties)
-            target.Properties[p.Key] = p.Value;
     }
 
 

@@ -1,0 +1,4 @@
+/ Fails an assertion whose Actual is the app's identity, so the report writes it: its public
+/ key, and no private key, which an identity never writes.
+IdentityFail
+- assert %MyIdentity% equals 'will-not-match'

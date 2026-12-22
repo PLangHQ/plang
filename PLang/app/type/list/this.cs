@@ -17,30 +17,24 @@ public sealed partial class @this
 {
     /// <summary>The code's types — the bottom, with nothing under it: every type its facts hold, scanned as the list is
     /// made. The types hold no context and no app: a lookup that needs the app's formats takes the caller's context.</summary>
-    internal @this(global::app.origin.code origin) : base(new List<object?>())
+    internal @this() : base(new List<object?>())
     {
         code = new Code();
-        _origin = origin;
         Reader = new reader.code(code);
         Scan();
     }
 
-    /// <summary>An app's types: a layer of its own over the list its <paramref name="origin"/> answers, which it holds
-    /// whole as its first row and reads through — no entry copied, so a type it reaches is that list's own object. What
-    /// it loads is its layer's alone, read from the facts of its own code; what the list it is over loads later is this
-    /// one's too.</summary>
-    internal @this(global::app.origin.@this origin) : base(new List<object?>())
+    /// <summary>An app's types: a layer of its own over <paramref name="under"/>, the list its origin answers, which it
+    /// holds whole as its first row and reads through — no entry copied, so a type it reaches is that list's own object.
+    /// What it loads is its layer's alone, read from the facts of its own code, and a kind it adds to a type below is
+    /// held on its own layer of that type (<see cref="Own"/>); what the list it is over loads later is this one's too.</summary>
+    internal @this(@this under) : base(new List<object?>())
     {
         code = new Code();
-        _origin = origin;
-        var under = origin.type;
         Reader = new reader.layer(under.Reader);
         // the scan is the list under's: this list reads no class of its own until it loads one
         base.Add(under);
     }
-
-    // What the app is made from — asked for a kind on a type below this layer.
-    private readonly global::app.origin.@this _origin;
 
     /// <summary>The type list's own type, <c>{list, type}</c>, asked of itself: it is the maker of types, so it is
     /// born without one and answers from its own entries (one of item's two bootstraps; the root type is the other).</summary>
@@ -98,10 +92,9 @@ public sealed partial class @this
     }
 
     /// <summary>
-    /// Per-(type, kind) reader dispatch — the read side; a value writes itself. Discovers
-    /// <c>app/type/&lt;name&gt;/serializer/&lt;kind&gt;.cs</c>
-    /// classes exposing a static <c>Read(object, string?, ReadContext)</c> and
-    /// exposes the same runtime-registration seam. The single json
+    /// Per-(type, kind) reader dispatch — the read side; a value writes itself. Discovers the token readers
+    /// (<see cref="global::app.type.reader.ITypeReader"/>) each type ships under its serializer folder and
+    /// exposes the runtime-registration seam. The single json
     /// <c>Converter</c> routes mid-graph typed fields through here.
     /// </summary>
     public reader.@this Reader { get; }
@@ -340,9 +333,9 @@ public sealed partial class @this
         if (typeof(app.type.node.@this).IsAssignableFrom(type)) return ("node", null);
         // a kind of a family: the family, with the kind whose values are this class (a setting class)
         if (typeof(app.type.item.@this).IsAssignableFrom(type) && FamilyName(type) is { } family)
-            return (family, Items().FirstOrDefault(t => t.Names(family))?.kind[type]?.Name);
+            return (family, Types.FirstOrDefault(t => t.Names(family))?.kind[type]?.Name);
         // An item class is named by its own class above; a raw C# shape by the type that owns it.
-        if (Items().FirstOrDefault(t => t.Owns(type)) is { } owner)
+        if (Types.FirstOrDefault(t => t.Owns(type)) is { } owner)
             return (owner.Name, null);
         if (ContainerFamily(type) is { } fam) return (fam.Family, Face(PlangName(fam.Element)));
         return ("clr", null);
@@ -391,6 +384,11 @@ public sealed partial class @this
             list.Add(Property(prop.Name, prop.PropertyType, owner: owner, member: prop));
         }
         while (methods.TryDequeue(out var m)) list.Add(Method(m));
+        // its settings, when it has them: a member like any other, of its settings' class, read through the owner
+        if (code[@class].Setting is { } settings)
+            list.Add(Property("setting", settings, owner: owner,
+                member: typeof(global::app.type.item.@this).GetMethod(nameof(global::app.type.item.@this.Settings),
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)));
         return list;
 
         // A method as the catalog lists it: what it answers (an asynchronous one, what its task completes with), and —
@@ -423,7 +421,7 @@ public sealed partial class @this
         return new property.@this
         {
             Name = char.ToLower(name[0]) + name[1..],
-            Type = new app.type.@this(typeName, Items().FirstOrDefault(t => t.Names(typeName))?.ClrType, kind),
+            Type = new app.type.@this(typeName, Types.FirstOrDefault(t => t.Names(typeName))?.ClrType, kind),
             Arguments = arguments,
             Nullable = optional,
             Owner = owner,

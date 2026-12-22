@@ -4,8 +4,9 @@ namespace PLang.Tests.App.Modules.snapshot;
 
 /// <summary>
 /// A snapshot is signed by the app that saved it, in its own view, and a run goes on only from one this app signed as
-/// it is: carried in a .plang file or a db row alike, read at rest (no window, no replay), and refused when it is
-/// unsigned, changed, or signed by an identity that is not one of the app's own.
+/// it is, carried in a .plang file or a db row alike. One read from a file goes on once, however old it is when its
+/// signer named no end; one that arrived in a message has a window too. A row of the app's own store has neither. It is refused when it is unsigned, changed, past its signature's end, or signed
+/// by an identity that is not one of the app's own.
 /// </summary>
 public class SignedSnapshotTests
 {
@@ -13,9 +14,8 @@ public class SignedSnapshotTests
     // default, so two apps made so are the same signer).
     private static global::app.@this App(global::app.module.identity.code.IIdentity? identities = null)
     {
-        var app = new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-signed-" + System.Guid.NewGuid().ToString("N")[..8]),
-            global::PLang.Tests.Parent.Actor);
-        app.test.list.Open(app.actor.list.User);
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-signed-" + System.Guid.NewGuid().ToString("N")[..8]));
+        app.Test().list.Open(app.actor.list.User);
         app.Code.Register(identities ?? new global::PLang.Tests.Shared.TestIdentity { IsBuiltIn = true });
         app.Code.SetDefault<global::app.module.identity.code.IIdentity>(identities?.Name ?? "test-identity");
         return app;
@@ -23,13 +23,17 @@ public class SignedSnapshotTests
 
     // Goal G: two steps, each setting a variable, then a step answering what the run saw (a resumed run's memory is its
     // own app's); the same goal (and hash) in every app that holds it.
-    private static async Task<Step> Holds(global::app.@this app)
+    private static Task<Step> Holds(global::app.@this app)
+        => Holds(app, "variable.set(Name=%s0%, Value=\"first\")", "variable.set(Name=%s1%, Value=\"second\")",
+            "goal.return(Data={\"s1\": %s1%, \"note\": %note%})");
+
+    // Goal G with these steps, its second handed back
+    private static async Task<Step> Holds(global::app.@this app, params string[] lines)
     {
         var context = app.actor.list.User.Context;
         var goal = new Goal(app.type.list) { Name = "G", Path = global::app.type.item.path.@this.Resolve("/G.goal", context) };
         Step? second = null;
-        foreach (var (index, line) in new[] { (0, "variable.set(Name=%s0%, Value=\"first\")"), (1, "variable.set(Name=%s1%, Value=\"second\")"),
-                     (2, "goal.return(Data={\"s1\": %s1%, \"note\": %note%})") })
+        foreach (var (index, line) in lines.Index())
         {
             var step = new Step(app.type.list) { Goal = goal, Index = index, Text = line };
             step.Code.Add((await context.Action(line)).In(step));
@@ -48,10 +52,12 @@ public class SignedSnapshotTests
     }
 
     // `save snapshot`, run where G's second step stands, after a note was set.
-    private static async Task<global::app.data.@this> Saved(global::app.@this app)
+    private static async Task<global::app.data.@this> Saved(global::app.@this app) => await Saved(app, await Holds(app));
+
+    // `save snapshot`, run where step stands, after a note was set.
+    private static async Task<global::app.data.@this> Saved(global::app.@this app, Step step)
     {
         var context = app.actor.list.User.Context;
-        var step = await Holds(app);
         await context.Variable.Set("note", "original");
         // as a run stands in it: the goal's frame, its step's, then its action's
         await using var running = context.call.Push(step.Goal!, await context.call.Setting());
@@ -117,6 +123,28 @@ public class SignedSnapshotTests
         await Assert.That(await context.Variable.GetValue("s1")).IsEqualTo("not yet");
     }
 
+    // A .plang read through a file and used twice is one arrival: the first use's read is the variable's, so the second
+    // neither decodes it again nor presents its signature again (no NonceReplay)
+    [Test]
+    public async Task APlangReadThroughAFile_UsedTwice_IsOneArrival()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("run", await Saved(app));
+        await (await (await context.Action("file.save(Path=\"run.plang\", Value=%run%)")).Start(context)).IsSuccess();
+        var read = await (await context.Action("file.read(Path=\"run.plang\")")).Start(context);
+        await read.IsSuccess();
+        await context.Variable.Set("snap", read);
+        global::app.data.@this Use() => new("snap", new global::app.type.item.variable.@this("snap", app.type.list), context: context);
+
+        var first = Use();
+        await first.Value();
+        await first.IsSuccess();
+        var second = Use();
+        await second.Value();
+        await second.IsSuccess();
+    }
+
     // What a .plang holds beside the value comes back through a file read too: its properties (`!`) and what a program
     // added to the value (`.`).
     [Test]
@@ -137,9 +165,10 @@ public class SignedSnapshotTests
         await Assert.That(await context.Variable.GetValue("y.lang")).IsEqualTo("is");
     }
 
-    // A file kept at rest is read as often as wanted: its nonce is no replay, and no window ends it.
+    // A snapshot read from a file arrives, as any signed value from outside does: it goes on once, the same file again is
+    // replay, and signed again by a step it goes on as a new arrival.
     [Test]
-    public async Task OnePlang_GoesOnTwice_PastTheWindow()
+    public async Task APlangFile_GoesOnOnce_AndAgainOnlyResigned()
     {
         await using var first = App();
         var file = await Plang(await Saved(first), first.actor.list.User.Context);
@@ -147,11 +176,18 @@ public class SignedSnapshotTests
         await using var fresh = App();
         await Holds(fresh);
         var context = fresh.actor.list.User.Context;
-        await Short(context);
-        await Task.Delay(50);
 
-        await (await Resume(await Read(file, context), context)).IsSuccess();
-        await (await Resume(await Read(file, context), context)).IsSuccess();
+        var arrived = await Read(file, context);
+        await (await Resume(arrived, context)).IsSuccess();
+        // the same file read again never arrives: its read is the replay
+        var again = await Read(file, context);
+        await again.IsFailure();
+        await Assert.That(again.Error!.Key).IsEqualTo("NonceReplay");
+
+        await context.Variable.Set("kept", arrived);
+        var resigned = await (await context.Action("signing.sign(Data=%kept%)")).Start(context);
+        await resigned.IsSuccess();
+        await (await Resume(await Read(await Plang(resigned, context), context), context)).IsSuccess();
     }
 
     [Test]
@@ -175,8 +211,8 @@ public class SignedSnapshotTests
         var file = System.Text.Encoding.UTF8.GetString(await Plang(await Saved(app), context));
         await Assert.That(file).Contains("original");
 
+        // the read checks the signature it set: an edit is the read's failure, and nothing reaches resume
         var read = await Read(System.Text.Encoding.UTF8.GetBytes(file.Replace("original", "changed!")), context);
-
         await read.IsFailure();
         await Assert.That(read.Error!.Key).IsEqualTo("DataHashMismatch");
     }
@@ -363,7 +399,7 @@ public class SignedSnapshotTests
         await Assert.That(now.Replace("\"EDITED\"", "\"original\"")).IsEqualTo(was);
     }
 
-    // An edit nobody signed again is refused: the signature is the snapshot's as it was saved.
+    // An edit nobody signed again is refused: the edit drops the signature, so the snapshot is unsigned.
     [Test]
     public async Task AnEditedSnapshot_NotSignedAgain_IsRefused()
     {
@@ -375,7 +411,7 @@ public class SignedSnapshotTests
         var result = await (await context.Action("snapshot.resume(Snapshot=%snap%)")).Start(context);
 
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("SnapshotSignatureInvalid");
+        await Assert.That(result.Error!.Key).IsEqualTo("SnapshotUnsigned");
     }
 
     [Test]
@@ -422,6 +458,115 @@ public class SignedSnapshotTests
         await Assert.That(result.Error!.Key).IsEqualTo("SnapshotUnsigned");
     }
 
+    // A resumed run that changes a list and a dict it was saved with changes its own: the same snapshot resumed again starts
+    // from what was saved.
+    [Test]
+    public async Task ASnapshotResumedTwice_StartsFromWhatWasSaved_BothTimes()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("items", new List<object?> { "saved" });
+        await context.Variable.Set("row", new Dictionary<string, object?> { ["name"] = "saved" });
+        var saved = await Saved(app, await Holds(app, "variable.set(Name=%s0%, Value=\"first\")",
+            "list.add(ListName=%items%, Value=\"added\")", "variable.set(Name=%before%, Value=%row.name%)",
+            "variable.set(Name=%row.name%, Value=\"changed\")",
+            "goal.return(Data={\"items\": %items%, \"before\": %before%, \"row\": %row%})"));
+
+        foreach (var _ in new[] { 1, 2 })
+        {
+            var result = await Resume(saved, context);
+            await result.IsSuccess();
+            var items = (global::app.type.item.list.@this)(await (await result.Get("items")).Value())!;
+            await Assert.That(items.CountRaw).IsEqualTo(2);
+            await Assert.That(await Saw(result, "before")).IsEqualTo("saved");
+            await Assert.That(await Saw(result, "row.name")).IsEqualTo("changed");
+        }
+    }
+
+    // The run as saved, signed that long ago, written to name in the app's folder
+    private static async Task Kept(global::app.@this app, string name, TimeSpan ago)
+    {
+        var context = app.actor.list.User.Context;
+        var saved = await Saved(app);
+        await saved.IsSuccess();
+        await Put(app, name, await Plang(saved.Earlier(ago), context));
+    }
+
+    private static async Task Put(global::app.@this app, string name, byte[] bytes)
+    {
+        Directory.CreateDirectory(app.filesystem.root.Absolute);
+        await File.WriteAllBytesAsync(Path.Combine(app.filesystem.root.Absolute, name), bytes);
+    }
+
+    // A snapshot in a file is good when its signer named no end: read and gone on from past a message's window.
+    [Test]
+    public async Task ASnapshotInAFile_SignedPastAMessagesWindow_GoesOn()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await Kept(app, "run.plang", TimeSpan.FromMinutes(6));
+
+        var read = await (await context.Action("file.read(Path=\"run.plang\")")).Start(context);
+        await read.IsSuccess();
+
+        await Assert.That(await Saw(await Resume(read, context), "s1")).IsEqualTo("second");
+    }
+
+    // The same snapshot arrived in a message is past its window.
+    [Test]
+    public async Task ASnapshotInAMessage_SignedPastItsWindow_IsRefused()
+    {
+        await using var app = App();
+        await Kept(app, "run.plang", TimeSpan.FromMinutes(6));
+
+        var read = await Read(await File.ReadAllBytesAsync(Path.Combine(app.filesystem.root.Absolute, "run.plang")), app.actor.list.User.Context);
+
+        await read.IsFailure();
+        await Assert.That(read.Error!.Key).IsEqualTo("Expired");
+    }
+
+    // A snapshot in a file whose signer named an end is held to it when the run would go on.
+    [Test]
+    public async Task ASnapshotInAFile_PastItsSignersEnd_IsRefused()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("saved", await Saved(app));
+        var signed = await (await context.Action("signing.sign(Data=%saved%, Expires=\"PT3S\")")).Start(context);
+        await signed.IsSuccess();
+        await Put(app, "run.plang", await Plang(signed, context));
+        var read = await (await context.Action("file.read(Path=\"run.plang\")")).Start(context);
+        await read.IsSuccess();
+        await (await Resume(read, context)).IsSuccess();
+
+        while (DateTimeOffset.UtcNow <= signed.Signature!.Expires!.Value) await Task.Delay(100);
+        var result = await Resume(read, context);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("Expired");
+    }
+
+    // A snapshot signed with an end, read while it was good and held past it: its end is asked when the run would go on.
+    [Test]
+    public async Task ASnapshotHeldPastItsSignaturesEnd_IsRefused()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("saved", await Saved(app));
+        var signed = await (await context.Action("signing.sign(Data=%saved%, Expires=\"PT3S\")")).Start(context);
+        await signed.IsSuccess();
+        var read = await Read(await Plang(signed, context), context);
+        await read.IsSuccess();
+        await (await Resume(read, context)).IsSuccess();
+
+        while (DateTimeOffset.UtcNow <= read.Signature!.Expires!.Value) await Task.Delay(100);
+        var result = await Resume(read, context);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("Expired");
+        await Assert.That(result.Error.Status.Code).IsEqualTo(403);
+    }
+
     // Every snapshot the app takes is born signed by its own identity — an ask's pending state and an error's callback
     // too, before anything carries it.
     [Test]
@@ -436,10 +581,28 @@ public class SignedSnapshotTests
         await Assert.That(taken.Signature).IsNotNull();
     }
 
-    // A Data signed for plang's own store, read from a .plang file, is never judged at rest: its type states no view of
-    // its own, so it is re-hashed in Out, and its Out bytes are not the Store bytes it was signed over: refused.
+    // A value signed in the store's view, written to a .plang file and read back, is checked at its first open in the
+    // view it is read in (Out: its type names none). Its signature covers its Store bytes; where its Out bytes differ (a
+    // sensitive leaf the store keeps and Out masks) the hash doesn't match: refused.
     [Test]
-    public async Task AStoreSignedData_FromAFile_IsNeverAtRest()
+    public async Task AValueSignedInStore_ReadInOut_IsRefused_WhereItsOutBytesDiffer()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        var secret = new global::app.type.item.sensitive.@this("the-secret", app.type.list[typeof(global::app.type.item.sensitive.@this)]);
+        var login = new global::app.data.@this("login", new Dictionary<string, object?> { ["password"] = secret }, context: context);
+        var file = await Plang(await (await context.App.Identity()).Sign(login, global::app.View.Store, null, null, context), context);
+
+        var read = await Read(file, context);
+        await read.Value();
+
+        await read.IsFailure();
+        await Assert.That(read.Error!.Key).IsEqualTo("DataHashMismatch");
+    }
+
+    // ... and where its bytes are the same in both views (a plain value: no name is hashed), it is accepted
+    [Test]
+    public async Task AValueSignedInStore_ReadInOut_IsAccepted_WhereItsBytesAreTheSame()
     {
         await using var app = App();
         var context = app.actor.list.User.Context;
@@ -447,8 +610,9 @@ public class SignedSnapshotTests
 
         var read = await Read(file, context);
 
-        await read.IsFailure();
-        await Assert.That(read.Error!.Key).IsEqualTo("DataHashMismatch");
+        await read.IsSuccess();
+        await Assert.That(read.Signature).IsNotNull();
+        await Assert.That((await read.Value())?.ToString()).IsEqualTo("hello");
     }
 
     [Test]
@@ -471,56 +635,17 @@ public class SignedSnapshotTests
     }
 
     // A Data signed for the store (store: true) or for the wire, by the app's identity.
-    // Signed through the signer itself, as C# that knows its view signs: the view handed whole.
+    // Signed by the identity itself, as C# that knows its view signs: the view handed whole.
     private static async Task<global::app.data.@this> Signed(global::app.actor.context.@this context, bool store)
-        => await context.App.Code.Get<global::app.module.signing.code.ISigning>().Provider!.SignAsync(new global::app.module.signing.sign(context)
-        {
-            Data = context.Ok("hello"),
-            View = store ? global::app.View.Store : global::app.View.Out,
-        });
-
-    // The signing setting's window made a millisecond, so a signature read live is past it at once.
-    private static async Task Short(global::app.actor.context.@this context)
-    {
-        var store = context.App.actor.list.System.Setting;
-        store.Set(store.Address(typeof(global::app.module.signing.setting.@this), "expiry"), global::System.TimeSpan.FromMilliseconds(1));
-        await Task.CompletedTask;
-    }
+        => await (await context.App.Identity()).Sign(context.Ok("hello"),
+            store ? global::app.View.Store : global::app.View.Out, null, null, context);
 
     // An identity provider holding one keypair of its own, its default and only listed identity. Archived, the keypair
     // is held no more as the app's: the app signs as a new default, and the provider lists only that one (archived
     // identities are never listed, nor ever the default).
-    private sealed class Keys : global::app.module.identity.code.IIdentity
+    // An identity provider holding one keypair of its own, its default and only listed identity.
+    private sealed class Keys(string name) : PLang.Tests.Shared.OneIdentity(name)
     {
-        private readonly (string PublicKey, string PrivateKey) _keys;
-        public Keys(string name) { Name = name; _keys = Make(); }
         public Keys Archived() => new(Name + "-archived");
-
-        private static (string, string) Make()
-        {
-            var (pair, _) = new global::app.module.signing.code.Ed25519().GenerateKeyPair();
-            return (pair!.PublicKey, pair.PrivateKey);
-        }
-
-        public string Name { get; }
-        public bool IsBuiltIn { get; set; } = true;
-        public string? Source { get; set; }
-
-        private Identity Mine(global::app.module.IContext a) => new("default", a.Context.App.type.list[typeof(Identity)])
-            { PublicKey = _keys.PublicKey, PrivateKey = _keys.PrivateKey, IsDefault = true };
-        private global::app.data.@this<Identity> Ok(global::app.module.IContext a) => a.Context.Ok<Identity>(Mine(a));
-
-        public Task<global::app.data.@this<Identity>> GetAsync(global::app.module.identity.Get action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> GetOrCreateDefaultAsync(global::app.module.IContext action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> CreateAsync(global::app.module.identity.Create action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> ArchiveAsync(global::app.module.identity.Archive action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> UnarchiveAsync(global::app.module.identity.Unarchive action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> SetDefaultAsync(global::app.module.identity.SetDefault action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> RenameAsync(global::app.module.identity.Rename action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> ExportAsync(global::app.module.identity.Export action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<global::app.type.item.list.@this<Identity>>> ListAsync(global::app.module.identity.list action)
-            => Task.FromResult(action.Context.Ok<global::app.type.item.list.@this<Identity>>(new global::app.type.item.list.@this<Identity>(
-                new global::app.data.@this[] { action.Context.Ok<Identity>(Mine(action)) },
-                action.Context.App.type.list[typeof(global::app.type.item.list.@this<Identity>)])));
     }
 }

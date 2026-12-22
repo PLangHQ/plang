@@ -18,7 +18,7 @@ namespace app.type.list;
 ///      claims no name of its own.
 ///   Every word, namespace and alias names one class.
 /// </summary>
-public sealed partial class @this : global::app.type.item.list.@this<global::app.type.@this>
+public sealed partial class @this : global::app.type.item.list.structure<global::app.type.@this>
 {
     private readonly object _lock = new();
 
@@ -46,8 +46,65 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
         "type", "error", "success", "@schema",
     };
 
-    // Every type: the code's, scanned as its list was made, and what this list's app loaded.
-    private IEnumerable<global::app.type.@this> Types => Items();
+    /// <summary>Every type, each as this list answers its name: the code's, scanned as its list was made, and what this
+    /// list's app loaded; a type of a list under this one that this list (or one under it) holds a layer of is its layer,
+    /// in the place of the one under. The rows as they are while no list holds a layer.</summary>
+    internal IEnumerable<global::app.type.@this> Types => Layered ? Resolved() : Items();
+
+    /// <summary>The types as a program lists them (<c>%!app.type.list%</c>): each as this list answers its name, so a
+    /// type this app holds a layer of is its layer — what <c>app.type["text"]</c> answers.</summary>
+    public override IEnumerable<global::app.data.@this> Items(global::app.actor.context.@this context)
+    {
+        foreach (var type in Types) yield return Element(type, context);
+    }
+
+    /// <summary>The type at <paramref name="index"/> as the list shows it: a layer in the place of the type it lies over.
+    /// The row at the position, resolved as <see cref="Types"/> resolves it: O(log n), as a positional read.</summary>
+    internal override global::app.data.@this? At(int index, global::app.actor.context.@this context)
+        => Stored(index) is global::app.type.@this type ? Element(Layered ? Named(type.Name) ?? type : type, context) : null;
+
+    // The rows, each through the name it goes by here.
+    private IEnumerable<global::app.type.@this> Resolved()
+    {
+        foreach (var type in Items())
+            yield return Named(type.Name) ?? type;
+    }
+
+    // Whether this list or one under it holds a layer of a type (Own made one).
+    private bool Layered
+    {
+        get
+        {
+            if (System.Threading.Volatile.Read(ref _layers) > 0) return true;
+            foreach (var under in Under)
+                if (under.Layered) return true;
+            return false;
+        }
+    }
+
+    // How many layers of a type this list made.
+    private int _layers;
+
+    /// <summary>The type <paramref name="name"/> names as this list's own — what a kind this list's app adds is born
+    /// holding: one this list holds, or, for one a list under it holds, a layer of this list's own over it, made at the
+    /// first ask and kept. The type under is never written. Throws on a name no type answers to, as the indexer.</summary>
+    public global::app.type.@this Own(string name)
+    {
+        var type = this[name];
+        if (ReferenceEquals(type.Types, this)) return type;
+        lock (_lock)
+        {
+            if (Named(name) is { } made && ReferenceEquals(made.Types, this)) return made;
+            var layer = new global::app.type.@this(type, this);
+            var named = _named;
+            foreach (var claim in layer.Claims) named = named.SetItem(claim, layer);
+            _named = named;
+            if (layer.ClrType is { } clr) _classed = _classed.SetItem(clr, layer);
+            System.Threading.Interlocked.Increment(ref _layers);
+            System.Threading.Interlocked.Increment(ref _changes);
+            return layer;
+        }
+    }
 
     /// <summary>The types a step can name: every plang type by its name (a type is the word that names it), never one
     /// plang keeps for itself.</summary>
@@ -64,17 +121,20 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
 
     // The type a name names as the guard has recorded it so far — this list's own, else the list under's (the scan
     // reads it as it fills the set).
-    private global::app.type.@this? Named(string name)
-    {
-        if (_named.GetValueOrDefault(name) is { } type) return type;
-        foreach (var under in Under)
-            if (under.Named(name) is { } named) return named;
-        return null;
-    }
+    private global::app.type.@this? Named(string name) => _named.GetValueOrDefault(name) ?? Below(name);
 
     // The lists this one is a layer over, as type lists: the only list a type list admits as a row (Admit). None for the
     // code's, one for a layer.
     private @this[] Under => Chunks<@this>();
+
+    /// <summary>The type <paramref name="name"/> names in the lists under this one, as they stand now — what a layer of it
+    /// here lies over (a layer one of them made later included); null when none names it.</summary>
+    internal global::app.type.@this? Below(string name)
+    {
+        foreach (var under in Under)
+            if (under.Named(name) is { } named) return named;
+        return null;
+    }
 
     // Every type's class to the type, the first that has it, as the set stands (naming reads the set while the scan
     // fills it). Kept by the guard beside the names, so a lookup by class never walks the set.
@@ -171,7 +231,7 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
                 "TypeLoadReservedShadow", 400));
         lock (_lock)
         {
-            if (Items().FirstOrDefault(t => t.Names(claimed)) is { } owner && owner.ClrType == clr)
+            if (Types.FirstOrDefault(t => t.Names(claimed)) is { } owner && owner.ClrType == clr)
                 return context.Ok(owner);
             var added = new global::app.type.@this(claimed, clr, this);
             if (Clash(added) is { } clash) return context.Error(clash);
@@ -208,7 +268,7 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
             // what a loaded assembly may not take.
             var claims = clr.GetCustomAttribute<PlangTypeAttribute>(inherit: false) != null || IsThisClass(clr)
                 ? global::app.type.item.@this.NameOf(clr) : null;
-            if (claims != null && Sealed.Contains(claims) && Items().FirstOrDefault(t => t.Names(claims))?.ClrType != clr)
+            if (claims != null && Sealed.Contains(claims) && Types.FirstOrDefault(t => t.Names(claims))?.ClrType != clr)
                 return context.Error(new error.@this(
                     $"'{claims}' is on the sealed built-in list and may not be claimed by a runtime-loaded type ({clr.FullName}).", "TypeLoadCollision", 400));
             if (NameOf(clr) is null) continue;
@@ -222,37 +282,27 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
     }
 
     /// <summary>Adds kinds as one, each to the type it is a kind of — a closed set to choice, a scheme to path; a kind of
-    /// the same name on that type is replaced. Each is guarded against the formats held, and against the others, before
-    /// any is held — a refused one leaves nothing held. No result to answer, so the refusal travels whole.</summary>
+    /// the same name on that type is replaced. Each is born holding a type of this list's own (<see cref="Own"/>); one
+    /// born on a type of a list under it is plang broken, and throws. Each is guarded against the formats held, and
+    /// against the others, before any is held — a refused one leaves nothing held. No result to answer, so the refusal
+    /// travels whole.</summary>
     internal void Add(IReadOnlyList<global::app.type.kind.@this> kinds)
     {
+        foreach (var kind in kinds)
+            if (kind.Owner is { } owner && !ReferenceEquals(owner.Types, this))
+                throw new InvalidOperationException($"kind '{kind.Name}' is born on the {owner.Name} of a list under this "
+                    + $"one: a kind an app adds is born on its list's own {owner.Name} (Own).");
         // the held formats are walked only when one of the kinds answers to a MIME or an extension at all
         if (kinds.Any(kind => kind.Mime.Count + kind.Extension.Count > 0) && Guard(Held().Concat(kinds)) is { } refused)
             throw new global::app.error.AppException(refused);
-        // those of a type below this layer first: its origin holds every one (the code) or none (an actor), so a
-        // refusal comes before any of the batch is held; then this list's own
         foreach (var kind in kinds)
-            if (!Holds(kind) && _origin.Hold(kind) is { } unheld) throw new global::app.error.AppException(unheld);
-        foreach (var kind in kinds)
-            if (Holds(kind)) Put(kind);
+            Put(kind);
     }
-
-    // Holds a kind (the startup scan calls it while loading). Answers the refusal; null when the kind is held.
-    private error.@this? Hold(global::app.type.kind.@this kind)
-    {
-        if (!Holds(kind)) return _origin.Hold(kind);
-        Put(kind);
-        return null;
-    }
-
-    // Whether the kind's type is one of this list's own rows — the fact itself, not a flag: a change to its own rows
-    // this list holds; one to a row below it is its origin's to answer.
-    private bool Holds(global::app.type.kind.@this kind) => ReferenceEquals(kind.Owner?.Types ?? this, this);
 
     // Every kind held on this list's types.
     private IEnumerable<global::app.type.kind.@this> Held()
     {
-        foreach (var type in Items())
+        foreach (var type in Types)
             if (type.kind is global::app.type.kind.empty.@this root)
                 foreach (var kind in root.Kinds)
                     yield return kind;
@@ -269,7 +319,8 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
 
     // The guard every format passes: a MIME or an extension is one format's — a second kind answering to it would make
     // the walk's answer depend on the order the types came in; a kind of the same name on the same type replaces that
-    // one. One pass over the kinds; what it sees is dropped when it returns. Answers the first clash.
+    // one — the same type by its own equality, so one on a layer replaces the one under. One pass over the kinds; what
+    // it sees is dropped when it returns. Answers the first clash.
     private error.@this? Guard(IEnumerable<global::app.type.kind.@this> kinds)
     {
         var seen = new Dictionary<string, global::app.type.kind.@this>(StringComparer.OrdinalIgnoreCase);
@@ -277,7 +328,7 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
             foreach (var key in kind.Mime.Concat(kind.Extension))
             {
                 if (seen.TryGetValue(key, out var taken)
-                    && !(ReferenceEquals(taken.Owner, kind.Owner) && taken.Equals(kind)))
+                    && !(Equals(taken.Owner, kind.Owner) && taken.Equals(kind)))
                     return Collision(key, taken, kind);
                 seen[key] = kind;
             }
@@ -296,12 +347,11 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
         // the assembly's facts, read once per code; the types by every name they answer to, as the guard has recorded
         // them here and below
         var library = code[assembly];
-        // each kind class, born holding the entry of the type it is a kind of (the T of its kind<T>), when this list
-        // holds that type
+        // each kind class, born holding this list's own of the type it is a kind of (the T of its kind<T>), when a type
+        // of that name is here or below
         foreach (var (clr, type) in library.Kind)
-            if (Named(type) is { } owner
-                && Hold((global::app.type.kind.@this)System.Activator.CreateInstance(clr, owner)!) is { } refused)
-                return refused;
+            if (Named(type) is not null)
+                Put((global::app.type.kind.@this)System.Activator.CreateInstance(clr, Own(type))!);
         foreach (var mark in library.Marks)
         {
             var t = mark.Clr;
@@ -311,22 +361,22 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
             if (mark.Codec is { } format)
             {
                 if ((Named(global::app.type.item.@this.NameOf(t)!) ?? Named(PlangName(t).Name))
-                    is not { } declaring)
+                    is not { } found)
                     return new error.@this($"{t.FullName} declares a format, but no type reads it — it is no type of its own "
                         + "and the list names none for it.", "TypeLoadFormat", 400);
-                // each format is a kind<declaring-type> — one concrete class over the declaring type
+                // each format is a kind<declaring-type> — one concrete class over this list's own declaring type
+                var declaring = Own(found.Name);
                 foreach (var attribute in format.Attribute)
-                    if (Hold((global::app.type.kind.@this)System.Activator.CreateInstance(format.Kind, attribute, declaring, format.Encode, format.Decode)!) is { } refused)
-                        return refused;
+                    Put((global::app.type.kind.@this)System.Activator.CreateInstance(format.Kind, attribute, declaring, format.Encode, format.Decode)!);
             }
             // a list's element kinds, made as a list names its element (list<path>)
-            if (mark.List && Named(global::app.type.item.@this.NameOf(t)!) is { } list
-                && Hold(new global::app.type.item.list.kind.@this(list, this)) is { } unheld)
-                return unheld;
+            if (mark.List && Named(global::app.type.item.@this.NameOf(t)!) is { } list)
+                Put(new global::app.type.item.list.kind.@this(Own(list.Name), this));
             // each class marked a choice ([Choice]) is the closed set a choice<T> draws on, a kind of choice, with its reader
             if (mark.Choice)
             {
-                if (global::app.type.item.choice.set.@this.For(t, this) is not { } set)
+                // the set is born on this list's own choice
+                if (global::app.type.item.choice.set.@this.For(t, Own("choice")) is not { } set)
                     return new error.@this($"{t.FullName} is marked a choice but is no closed set — no enum members, no Choices(context?), no kinds of its own.", "TypeLoadOpenSet", 400);
                 // one name, one set: a second class named as a set is (two enums both `level`) would take its reader
                 if (set.Owner?.kind[set.Name] is global::app.type.item.choice.set.@this taken
@@ -334,7 +384,7 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
                     return new error.@this(
                         $"choice set name '{set.Name}' is claimed by both {taken.Of(null)?.GetGenericArguments()[0].FullName} and {t.FullName} — one name, one set.",
                         "TypeLoadCollision", 400);
-                if (Hold(set) is { } refused) return refused;
+                Put(set);
                 // the closed reader for this set, over the class its members are — one reflective instantiation, then
                 // typed reads.
                 Reader.Register("choice", set.Name,
@@ -345,10 +395,9 @@ public sealed partial class @this : global::app.type.item.list.@this<global::app
         // each class under a family that has kinds ([Kinds]) is one of its kinds, by its own name — but a kind the
         // family already holds (path's schemes, file and http)
         foreach (var subclass in library.Subclasses)
-            if (Named(subclass.Family) is { } owner && owner.kind[subclass.Kind] == null)
+            if (Named(subclass.Family) is { } family && family.kind[subclass.Kind] == null)
             {
-                if (Hold((global::app.type.kind.@this)System.Activator.CreateInstance(subclass.Type, subclass.Kind, subclass.Clr, owner)!) is { } refused)
-                    return refused;
+                Put((global::app.type.kind.@this)System.Activator.CreateInstance(subclass.Type, subclass.Kind, subclass.Clr, Own(family.Name))!);
 
                 // a subclass kind that ships its own reader (separator) reads under its family and kind — a
                 // {text, separator} reads via (text, separator), and the family's own reader would make the

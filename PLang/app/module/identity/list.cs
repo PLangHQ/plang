@@ -12,5 +12,5 @@ public partial class list : IContext
     [Code]
     public partial IIdentity Identity { get; }
 
-    public async Task<data.@this<global::app.type.item.list.@this<Identity>>> Start() => await Identity.ListAsync(this);
+    public async Task<data.@this<global::app.module.identity.type.list>> Start() => await Identity.List(Context);
 }

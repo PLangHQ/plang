@@ -66,12 +66,12 @@ public sealed class @this : screen.@this
             var encoded = await kind.Encode(stream, value, context);
             if (!encoded.Success)
             {
-                await (context.App.Debug?.Write($"errors.jsonl: an error record wasn't written ({record}): {encoded.Error?.Message}") ?? Task.CompletedTask);
+                await (context.App.debug?.Write($"errors.jsonl: an error record wasn't written ({record}): {encoded.Error?.Message}", context) ?? Task.CompletedTask);
                 continue;
             }
             var appended = await file.Append(System.Text.Encoding.UTF8.GetString(stream.ToArray()), context);
             if (!appended.Success)
-                await (context.App.Debug?.Write($"errors.jsonl: an error record wasn't kept ({record}): {appended.Error?.Message}") ?? Task.CompletedTask);
+                await (context.App.debug?.Write($"errors.jsonl: an error record wasn't kept ({record}): {appended.Error?.Message}", context) ?? Task.CompletedTask);
         }
     }
 

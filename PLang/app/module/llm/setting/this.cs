@@ -37,5 +37,5 @@ public sealed class @this : global::app.type.item.setting.module.@this, IKey
             ? endpoint : "https://api.openai.com/v1/chat/completions";
 
     /// <summary>The model a query asks when its step names none.</summary>
-    [Out, Store] public global::app.type.item.text.@this Model { get; set; } = "gpt-5.4-nano";
+    [Out, Store] public global::app.type.item.text.@this Model { get; set; } = "gpt-6-luna";
 }

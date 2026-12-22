@@ -5,21 +5,21 @@ namespace PLang.Tests;
 /// written through it — calls read what they capture through their context's settings.</summary>
 public static class TestCalls
 {
-    private static readonly global::app.@this App = new global::app.@this("/tmp/plang-call-tests", global::PLang.Tests.Parent.Actor).Testing();
+    private static readonly global::app.@this App = global::PLang.Tests.Parent.App("/tmp/plang-call-tests").Testing();
 
     public static System.Func<global::app.actor.setting.@this> Settings(System.Collections.Generic.IDictionary<string, object?>? options = null)
     {
         var settings = new global::app.actor.setting.@this(App.actor.list.User.Context);
-        if (options != null)
-        {
-            // as a flag writes it: the call setting answers where each option is kept
-            var context = App.actor.list.User.Context;
-            var address = settings.Address(typeof(global::app.call.setting.@this));
-            var values = ((global::app.type.item.setting.@this)settings.Find(address).Peek()!).Apply(address, options, context);
-            if (!values.Success) throw new System.InvalidOperationException(values.Error!.Message);
-            foreach (var entry in ((global::app.type.item.dict.@this)values.Peek()!).Entries(context)) settings.Set(entry.Name, entry);
-        }
+        // each option at its own address (frame.max → app.call.setting.frame.max), as a flag's write keeps it
+        if (options != null) Keep(settings, settings.Address(typeof(global::app.call.setting.@this)), options);
         return () => settings;
+    }
+
+    private static void Keep(global::app.actor.setting.@this settings, string address, System.Collections.Generic.IDictionary<string, object?> options)
+    {
+        foreach (var (key, value) in options)
+            if (value is System.Collections.Generic.IDictionary<string, object?> nested) Keep(settings, $"{address}.{key}", nested);
+            else settings.Set($"{address}.{key}", value);
     }
 
     /// <summary>A call stack of <paramref name="app"/>'s, as its context makes one: of the app's types, its settings

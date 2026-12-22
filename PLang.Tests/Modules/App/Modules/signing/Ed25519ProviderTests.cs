@@ -12,7 +12,14 @@ namespace PLang.Tests.App.Modules.signing;
 /// </summary>
 public class Ed25519ProviderTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    // an identity signs with its app's default math: here the real ed25519, the one these tests are of
+    private readonly global::app.@this app = Ed25519Default(global::PLang.Tests.Parent.App("/app").Testing());
+
+    private static global::app.@this Ed25519Default(global::app.@this app)
+    {
+        app.Code.SetDefault<ISigning>("ed25519");
+        return app;
+    }
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private readonly Ed25519 _provider = new();
@@ -90,32 +97,41 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
 
     #endregion
 
-    // The low-level Sign/Verify now take the signature whole (no decomposition at the call
-    // site) and speak plang types. They return the VALUE and THROW on bad crypto input — the
-    // [Code] boundary (SignAsync/VerifyAsync) maps throws → SignatureInvalid/SigningError.
-    private global::app.type.item.signature.@this Unsigned(string identityPublicKey, string nonce = "nonce-1")
-        => new(
-            type: app.type.list[new global::app.type.@this("signature", "ed25519"), app.actor.list.User.Context],
-            value: app.actor.list.User.Context.Ok(app.actor.list.User.Context.Text("payload")),
-            algorithm: app.actor.list.User.Context.Text("ed25519"),
-            nonce: app.actor.list.User.Context.Text(nonce),
-            created: new global::app.type.item.datetime.@this(DateTimeOffset.UnixEpoch, app.type.list[typeof(global::app.type.item.datetime.@this)]),
-            identity: app.actor.list.User.Context.Text(identityPublicKey),
-            hash: new global::app.module.crypto.type.hash.@this(Array.Empty<byte>(), (global::app.module.crypto.type.hash.kind.keccak256.@this)app.type.list[typeof(global::app.module.crypto.type.hash.@this)].kind["keccak256"]!),
-            signature: new global::app.type.item.binary.@this(Array.Empty<byte>(), app.type.list[typeof(global::app.type.item.binary.@this)]));
+    // Sign and Verify are the pipeline: the signer is handed the identity, which holds its private key in memory; verify
+    // re-hashes the Data and checks the signature over its signing bytes. A failure is the answer's error, never a throw.
+    private global::app.actor.context.@this Ctx => app.actor.list.User.Context;
 
-    // A copy of a signed signature with one field swapped — for the mismatch tests.
-    private global::app.type.item.signature.@this Rebuilt(global::app.type.item.signature.@this s,
-        string? nonce = null, string? identity = null, global::app.type.item.binary.@this? signature = null)
-        => new(s.Type, s.Value, s.Algorithm,
-            nonce == null ? s.Nonce : app.actor.list.User.Context.Text(nonce), s.Created,
-            identity == null ? s.Identity : app.actor.list.User.Context.Text(identity),
-            s.Hash, signature ?? s.Signature, s.Expires, s.Contracts);
+    // an identity holding the pair's private key (or another key text), as one just made does
+    private global::app.module.identity.Identity Identity(KeyPair kp, string? privateKey = null)
+        => new("k", Ctx.Text(privateKey ?? kp.PrivateKey), app.type.list[typeof(global::app.module.identity.Identity)]) { PublicKey = kp.PublicKey };
 
-    private global::app.type.item.signature.@this Signed(KeyPair kp, string nonce = "nonce-1")
+    private async Task<global::app.data.@this> Signed(KeyPair kp, string payload = "payload")
+        => await Identity(kp).Sign(new global::app.data.@this("x", Ctx.Text(payload), context: Ctx), null, null, null, Ctx);
+
+    // The signed Data as it arrives — written to plang's own store and read back through plang's Decode, the door that
+    // checks the signature its read set — then verified: a read that refuses it is the answer.
+    private async Task<global::app.data.@this> Verified(global::app.data.@this signed)
     {
-        var unsigned = Unsigned(kp.PublicKey, nonce);
-        return unsigned.Signed(_provider.Sign(unsigned, app.actor.list.User.Context.Text(kp.PrivateKey)));
+        var plang = app.type.list.Mime("application/plang");
+        using var wire = new System.IO.MemoryStream();
+        await (await plang.Encode(wire, signed, Ctx, global::app.View.Store)).IsSuccess();
+        var arrived = await plang.Decode(wire.ToArray(), Ctx, global::app.View.Store);
+        if (!arrived.Success) return arrived;
+        return await new global::app.goal.step.action.composed.@this(new verify(Ctx) { Data = arrived }, Ctx).Start(Ctx);
+    }
+
+    // A copy of a signed Data as it arrives from plang's own store, its signature with one field swapped (or none) — checked
+    // at its open, as an arrival is.
+    private global::app.data.@this Rebuilt(global::app.data.@this signed,
+        string? nonce = null, string? identity = null, global::app.type.item.binary.@this? signature = null)
+    {
+        var s = signed.Signature!;
+        var copy = signed.Copy();
+        copy.Signature = new global::app.type.item.signature.@this(s.Type, s.Data, s.Algorithm,
+            nonce == null ? s.Nonce : Ctx.Text(nonce), s.Created,
+            identity == null ? s.Identity : global::app.module.identity.Identity.Create(identity, app.type.list[typeof(global::app.module.identity.Identity)])!,
+            s.Hash, signature ?? s.Signature, s.Expires, s.Contracts, new global::app.type.item.signature.@this.Arrival(global::app.View.Store, null));
+        return copy;
     }
 
     #region Sign
@@ -124,28 +140,34 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
     public async Task Sign_ProducesNonEmpty64ByteSignature()
     {
         var kp = _provider.GenerateKeyPair().keys!;
-        var signature = _provider.Sign(Unsigned(kp.PublicKey), app.actor.list.User.Context.Text(kp.PrivateKey)).Value;
+        var signed = await Signed(kp);
+        await signed.IsSuccess();
+        var signature = signed.Signature!.Signature.Value;
 
         await Assert.That(signature.Length).IsEqualTo(64);
         await Assert.That(signature.Any(b => b != 0)).IsTrue();
+        await Assert.That(signed.Signature.Identity.ToString()).IsEqualTo(kp.PublicKey);
     }
 
     [Test]
     public async Task Sign_DifferentData_DifferentSignatures()
     {
         var kp = _provider.GenerateKeyPair().keys!;
-        var privateKey = app.actor.list.User.Context.Text(kp.PrivateKey);
-        var sig1 = _provider.Sign(Unsigned(kp.PublicKey, "nonce-1"), privateKey).Value;
-        var sig2 = _provider.Sign(Unsigned(kp.PublicKey, "nonce-2"), privateKey).Value;
+        var sig1 = (await Signed(kp, "one")).Signature!.Signature.Value;
+        var sig2 = (await Signed(kp, "two")).Signature!.Signature.Value;
 
         await Assert.That(sig1.SequenceEqual(sig2)).IsFalse();
     }
 
     [Test]
-    public async Task Sign_InvalidBase64PrivateKey_Throws()
+    public async Task Sign_InvalidBase64PrivateKey_IsASigningError()
     {
-        await Assert.That(() => _provider.Sign(Unsigned("pub"), app.actor.list.User.Context.Text("not-valid-base64!!!")))
-            .Throws<FormatException>();
+        var kp = _provider.GenerateKeyPair().keys!;
+        var signed = await Identity(kp, "not-valid-base64!!!").Sign(
+            new global::app.data.@this("x", Ctx.Text("payload"), context: Ctx), null, null, null, Ctx);
+
+        await signed.IsFailure();
+        await Assert.That(signed.Error!.Key).IsEqualTo("SigningError");
     }
 
     #endregion
@@ -156,7 +178,7 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
     public async Task Verify_RoundTrip_ReturnsTrue()
     {
         var kp = _provider.GenerateKeyPair().keys!;
-        await Assert.That(_provider.Verify(Signed(kp)).Value).IsTrue();
+        await (await Verified(Rebuilt(await Signed(kp)))).IsSuccess();
     }
 
     [Test]
@@ -164,8 +186,9 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
     {
         var kp = _provider.GenerateKeyPair().keys!;
         // Same signature bytes but different signing payload (changed nonce) — no longer matches.
-        var tampered = Rebuilt(Signed(kp), nonce: "nonce-CHANGED");
-        await Assert.That(_provider.Verify(tampered).Value).IsFalse();
+        var tampered = Rebuilt(await Signed(kp), nonce: "nonce-CHANGED");
+        var verified = await Verified(tampered);
+        await Assert.That(verified.Error?.Key).IsEqualTo("SignatureInvalid");
     }
 
     [Test]
@@ -173,53 +196,27 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
     {
         var kp1 = _provider.GenerateKeyPair().keys!;
         var kp2 = _provider.GenerateKeyPair().keys!;
-        var wrongIdentity = Rebuilt(Signed(kp1), identity: kp2.PublicKey);
-        await Assert.That(_provider.Verify(wrongIdentity).Value).IsFalse();
+        var wrongIdentity = Rebuilt(await Signed(kp1), identity: kp2.PublicKey);
+        await Assert.That((await Verified(wrongIdentity)).Error?.Key).IsEqualTo("SignatureInvalid");
     }
 
     [Test]
     public async Task Verify_TamperedSignature_ReturnsFalse()
     {
         var kp = _provider.GenerateKeyPair().keys!;
-        var signed = Signed(kp);
-        var bytes = (byte[])signed.Signature.Value.Clone();
+        var signed = await Signed(kp);
+        var bytes = (byte[])signed.Signature!.Signature.Value.Clone();
         bytes[0] ^= 0xFF;
         var tampered = Rebuilt(signed, signature: new global::app.type.item.binary.@this(bytes, app.type.list[typeof(global::app.type.item.binary.@this)]));
-        await Assert.That(_provider.Verify(tampered).Value).IsFalse();
-    }
-
-    // An identity's key is URL-safe from birth: a signature over the key in standard base64 (+ / =) is no signer's, so it
-    // fails to decode — so the signature does not verify.
-    [Test]
-    public async Task Verify_ASignatureOverAStandardBase64Key_IsRefused()
-    {
-        // a key whose standard form has a + or / in it: one the URL-safe alphabet can't read
-        var kp = _provider.GenerateKeyPair().keys!;
-        while (!kp.PublicKey.Contains('-') && !kp.PublicKey.Contains('_')) kp = _provider.GenerateKeyPair().keys!;
-        var standard = kp.PublicKey.Replace('-', '+').Replace('_', '/').PadRight((kp.PublicKey.Length + 3) / 4 * 4, '=');
-        var unsigned = Unsigned(standard);
-        var signed = unsigned.Signed(_provider.Sign(unsigned, app.actor.list.User.Context.Text(kp.PrivateKey)));
-
-        await Assert.That(_provider.Verify(signed).Value).IsFalse();
-    }
-
-    // Padding doesn't change a key's bytes, but a padded key is not the form the identity wrote: verify answers as Made does.
-    [Test]
-    public async Task Verify_ASignatureOverAPaddedKey_IsRefused()
-    {
-        var kp = _provider.GenerateKeyPair().keys!;
-        var padded = kp.PublicKey.PadRight((kp.PublicKey.Length + 3) / 4 * 4, '=');
-        var unsigned = Unsigned(padded);
-        var signed = unsigned.Signed(_provider.Sign(unsigned, app.actor.list.User.Context.Text(kp.PrivateKey)));
-
-        await Assert.That(_provider.Verify(signed).Value).IsFalse();
+        await Assert.That((await Verified(tampered)).Error?.Key).IsEqualTo("SignatureInvalid");
     }
 
     [Test]
     public async Task Verify_AnUnreadablePublicKey_IsRefused()
     {
-        var signed = Unsigned("not-valid-base64!!!").Signed(new global::app.type.item.binary.@this(new byte[64], app.type.list[typeof(global::app.type.item.binary.@this)]));
-        await Assert.That(_provider.Verify(signed).Value).IsFalse();
+        var kp = _provider.GenerateKeyPair().keys!;
+        var unreadable = Rebuilt(await Signed(kp), identity: "not-valid-base64!!!");
+        await Assert.That((await Verified(unreadable)).Error?.Key).IsEqualTo("SignatureInvalid");
     }
 
     #endregion

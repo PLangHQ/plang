@@ -1,0 +1,11 @@
+/ A read outside the app's folder, with no access held, fails with PermissionDenied naming the path and the verb: it is
+/ asked of the run's root, which has no one to answer under --test, so the refusal stands at once.
+Start
+- set %refused% = false
+- read file '//etc/hostname', write to %content%, on error call Refused
+- assert %refused% is true, "a read outside the app's folder with no access is refused"
+
+Refused
+- assert %!error.Key% equals "PermissionDenied"
+- assert %!error.verb% equals "read"
+- set %refused% = true

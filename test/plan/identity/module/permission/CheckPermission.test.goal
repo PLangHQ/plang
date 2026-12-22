@@ -1,0 +1,11 @@
+/ `check permission` answers PermissionDenied for a path and verb the app holds no permission on. (Ok once a permission
+/ is given: a permission joins the app's permissions through `request permission`, stage 5.)
+Start
+- set %refused% = false
+- check permission to '//etc/hostname' for write, on error call Refused
+- assert %refused% is true, "check permission answers PermissionDenied with no permission held"
+
+Refused
+- assert %!error.Key% equals "PermissionDenied"
+- assert %!error.verb% equals "write"
+- set %refused% = true

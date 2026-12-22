@@ -49,6 +49,7 @@ public sealed class @this : global::app.type.item.note.IAbout
                 .Invoke(null, new[] { attribute, Type })
             : attribute ?? @interface;
         IsInput = prop.GetCustomAttribute<global::app.Attributes.InputAttribute>() != null;
+        Binds = prop.GetCustomAttribute<global::app.module.BindsAttribute>() != null;
     }
 
     /// <summary>A property built by hand — a type's field, the synthetic channel property, a .pr row, a builder's.</summary>
@@ -122,20 +123,26 @@ public sealed class @this : global::app.type.item.note.IAbout
         }
         if (answer is global::app.data.@this data) return data;
         var kind = answer is null ? context.App.type.list["item"].kind["*"]! : context.App.type.list.Kind(answer.GetType());
-        return kind.Data(parent.Name, answer, parent, context);
+        return kind.Data(Name, answer, parent, context);
     }
 
     /// <summary>Writes <paramref name="value"/> as this member of <paramref name="owner"/>: read as this member's type by
     /// that type's reader (its own, else as a record its Create makes), then set through the setter it was born with. A
     /// member born with none — a birth fact (a step's place in its goal), a slot of an object apps share (a goal's steps) —
-    /// is read-only, and says so, as does a value that doesn't read as its type. The value is the running program's, so it
-    /// is read in the view a run's values live in: Out.</summary>
+    /// is read-only, and says so, as does a value that doesn't read as its type; how to change it, when the member's own
+    /// note says (its line, read only then), is the refusal's fix. The value is the running program's, so it is read in
+    /// the view a run's values live in: Out.</summary>
     public async System.Threading.Tasks.ValueTask<global::app.data.@this> Write(global::app.type.item.@this owner,
         object? value, global::app.actor.context.@this context)
     {
         if (_set is not { } set || Member is not PropertyInfo slot)
-            return context.Error(new global::app.error.@this(
-                $"'{owner.Type.Name}.{Name}' is read-only", "ReadOnly", 400));
+        {
+            var note = Note(context);
+            if (note != null) await note.Value(new global::app.data.@this(Name, note, context: context));
+            var line = note?.Line.FirstOrDefault(line => string.Equals(line.Name?.ToString(), Name, System.StringComparison.OrdinalIgnoreCase));
+            return context.Error(new global::app.error.@this($"'{owner.Type.Name}.{Name}' is read-only", "ReadOnly", 400)
+                { FixSuggestion = line?.Prose.ToString() });
+        }
         var item = value is global::app.data.@this data ? await data.Value() : value as global::app.type.item.@this;
         object? member = item ?? value;
         if (item != null && !slot.PropertyType.IsInstanceOfType(item))
@@ -192,6 +199,10 @@ public sealed class @this : global::app.type.item.note.IAbout
     /// <summary>The action reads this property's value and answers a new value of it, changing nothing (its class
     /// marks it <c>[Input]</c>): a step that names no destination writes the answer back here.</summary>
     public bool IsInput { get; init; }
+
+    /// <summary>What this slot holds is bound on a moment, not started where it is held (its class marks it
+    /// <c>[Binds]</c>, <c>on.event</c>'s Action): a clause may stand alone in it.</summary>
+    public bool Binds { get; init; }
 
     /// <summary>A step must write this property: it accepts no null and has no default to fall back on.</summary>
     public bool Required => !Nullable && !HasDefault;
@@ -269,7 +280,9 @@ public sealed class @this : global::app.type.item.note.IAbout
         else writer.Null();
     }
 
-    /// <summary>The run's own Data over this property — born with the run's context, the bag its own copy.</summary>
+    /// <summary>The run's own Data over this property — born with the run's context, the bag its own copy, over the
+    /// value the step wrote: a value never changes, so a run's write into it makes a new value in the run's Data and
+    /// never changes the program.</summary>
     public global::app.data.@this Data(global::app.actor.context.@this context)
         => new(Name, (object?)Value, context: context) { Properties = Properties.Clone() };
 }

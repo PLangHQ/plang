@@ -13,8 +13,8 @@ namespace PLang.Tests.App.LazyDeserialize.LazyDataTests;
 public class LazyMaterialisationTests
 {
     private static global::app.@this NewApp()
-        => new(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-lazymat-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+        => global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-lazymat-" + System.Guid.NewGuid().ToString("N")[..8]));
 
     [Test] public async Task Value_MaterialisesViaReader_WhenValueNull_AndRawSet()
     {
@@ -50,10 +50,10 @@ public class LazyMaterialisationTests
         await using var app = NewApp();
         var ctx = app.actor.list.User.Context;
         var d = global::PLang.Tests.Shared.Make.FromRaw("5", ctx.App.type.list[new type("number", "int"), ctx], ctx, "n");
-        await Assert.That(d.HasRaw).IsTrue();   // untouched — source-backed
+        await Assert.That(d.Peek() is global::app.type.item.source).IsTrue();   // untouched — source-backed
         var v = await d.Value();                // parse rebinds
         await Assert.That(v is global::app.type.item.number.@this).IsTrue();
-        await Assert.That(d.HasRaw).IsFalse();  // single storage — raw moved
+        await Assert.That(d.Peek() is global::app.type.item.source).IsFalse();  // single storage — raw moved
     }
 
     // app/data/this.cs — ConvertValue folded into the materialize path; the

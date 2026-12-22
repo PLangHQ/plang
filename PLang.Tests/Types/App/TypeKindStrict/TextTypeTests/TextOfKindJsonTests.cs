@@ -12,7 +12,7 @@ public class TextOfKindJsonTests
 {
     [Test] public async Task APlainText_StillCantBeNavigated()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var data = new global::app.data.@this("x", app.actor.list.User.Context.Text("{\"a\": 1}"), context: app.actor.list.User.Context);
 
         var a = await data.Get("a");

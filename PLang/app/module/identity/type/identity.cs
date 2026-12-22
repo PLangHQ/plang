@@ -4,65 +4,170 @@ using app.Attributes;
 namespace app.module.identity;
 
 /// <summary>
-/// Represents a PLang identity (key pair with metadata).
-/// Plain domain class — wrapped in Data&lt;Identity&gt; by handlers.
-/// Persistence is owned by IIdentity.
+/// Represents a PLang identity: a name and an Ed25519 public key, and for the app's own its private key, saved with it in
+/// the identity row. What finds an identity is its public key.
 /// </summary>
 [PlangType("identity")]
-public sealed class Identity : global::app.type.item.@this, global::app.type.item.ICreate<Identity>
+public sealed class Identity : global::app.type.item.@this, global::app.type.item.ICreate<Identity>,
+    System.IEquatable<Identity>
 {
     /// <summary>An identity, born holding <paramref name="type"/> — the app's identity.</summary>
     public Identity(global::app.type.@this type) : base(type) { }
     public Identity(string name, global::app.type.@this type) : base(type) { Name = name; }
 
-    /// <summary>Identity name (e.g., "default", "work").</summary>
-    [LlmBuilder, Out, Store] public string Name { get; set; } = "Identity";
+    /// <summary>A new identity, holding its private key from its birth.</summary>
+    internal Identity(string name, global::app.type.item.text.@this? secret, global::app.type.@this type) : base(type)
+    {
+        Name = name;
+        Secret = secret;
+    }
 
-    /// <summary>The Ed25519 public key, URL-safe base64 (- and _, no =) — <c>%Identity%</c>, used as it is as a
-    /// path segment, a URL part or a file name. Used as the identity in signed Datas. A key stored before keys
-    /// were written URL-safe reads back in that form.</summary>
+    /// <summary><paramref name="identity"/> under <paramref name="name"/>: the same identity, its key, secret and creation
+    /// its own, born with the name.</summary>
+    internal Identity(Identity identity, string name) : this(name, identity.Secret, identity.Type)
+    {
+        PublicKey = identity.PublicKey;
+        Created = identity.Created;
+    }
+
+    /// <summary>Identity name (e.g., "default", "work"). Set at birth only.</summary>
+    [LlmBuilder, Out, Store] public string Name { get; init; } = "Identity";
+
+    /// <summary>The Ed25519 public key, URL-safe base64 (- and _, no =) — what the identity is, used as it is as a path
+    /// segment, a URL part or a file name. A key in the standard alphabet reads in that form. Set at birth only: it is
+    /// what the identity is.</summary>
     [LlmBuilder, Out, Store] public string PublicKey
     {
         get => _publicKey;
-        set => _publicKey = value.Replace('+', '-').Replace('/', '_').TrimEnd('=');
+        init => _publicKey = value.Replace('+', '-').Replace('/', '_').TrimEnd('=');
     }
     private string _publicKey = "";
 
-    /// <summary>Base64-encoded Ed25519 private key. Marked [Sensitive] — excluded from output serialization.
-    /// [Store] so it round-trips local sqlite persistence (signing needs it on re-read).</summary>
-    [Sensitive, Store]
-    public string PrivateKey { get; set; } = "";
-
-    /// <summary>Whether this is the active default identity for the system actor.</summary>
-    [LlmBuilder, Store] public bool IsDefault { get; set; }
-
-    /// <summary>Whether this identity has been soft-deleted. Archived identities are excluded from list results.</summary>
-    [LlmBuilder, Store] public bool IsArchived { get; set; }
-
     /// <summary>When this identity was created (UTC).</summary>
-    [LlmBuilder, Store] public DateTimeOffset Created { get; set; }
+    [LlmBuilder, Store] public global::app.type.item.datetime.@this? Created { get; init; }
 
-    // The identity is written as its tags say, through the base write: what crosses ({name, publicKey}), what is
-    // kept (every member, the private key whole, for the local store's round trip), and a dump (every member, the
-    // private key masked). Read back by ICreate<Identity>.Create from that object.
+    /// <summary>The Ed25519 private key, base64: saved with the identity in its row, never written where a secret isn't
+    /// kept. Null for an identity that isn't the app's (one read from a signature, a text).</summary>
+    [Store, Sensitive] public global::app.type.item.text.@this? Secret { get; init; }
 
-    /// <summary>
-    /// String context returns the public key — %MyIdentity% in a string gives the public key.
-    /// </summary>
+    /// <summary><paramref name="data"/> signed by this identity: settled in <paramref name="view"/> (none: what crosses to
+    /// others), hashed in the view it is read back in — the one given, else its own type's (a snapshot's), else what
+    /// crosses to others — and the signature, born with its bytes by this identity's key, set on that Data: the Data
+    /// it signs, never a copy. <paramref name="expires"/> and <paramref name="contracts"/> are opened here, where they are
+    /// used. It is hashed with <paramref name="hash"/> (none: the app's signing setting's). One with no private key here
+    /// (another's, read off a signature) can't sign.</summary>
+    internal async System.Threading.Tasks.Task<global::app.data.@this> Sign(global::app.data.@this data, global::app.View? view,
+        global::app.data.@this<global::app.type.item.duration.@this>? expires, global::app.data.@this<global::app.type.item.list.@this>? contracts,
+        global::app.actor.context.@this context, global::app.module.crypto.type.hash.kind.@this? hash = null)
+    {
+        // an end or contracts given are read whole: one that doesn't read fails the signing with its own error, never
+        // signing as if none were given
+        return expires is { IsInitialized: true } ? await expires.Use(Contracted) : await Contracted(null);
+
+        System.Threading.Tasks.Task<global::app.data.@this> Contracted(global::app.type.item.duration.@this? lasts)
+            => contracts is { IsInitialized: true }
+                ? contracts.Use(asserted => Signed(data, view, lasts, asserted, context, hash))
+                : Signed(data, view, lasts, null, context, hash);
+    }
+
+    // the data signed, ending after lasts (none: never), asserting contracts (none: no contracts)
+    private async System.Threading.Tasks.Task<global::app.data.@this> Signed(global::app.data.@this data, global::app.View? view,
+        global::app.type.item.duration.@this? lasts, global::app.type.item.list.@this? contracts,
+        global::app.actor.context.@this context, global::app.module.crypto.type.hash.kind.@this? hash)
+    {
+        if (Secret is not { } secret)
+            return context.Error(new global::app.error.@this(
+                $"The identity '{Name}' ({PublicKey}) has no private key in this app: it is not one of the app's identities.",
+                "NoPrivateKey", 404));
+        var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
+        if (signer == null) return context.Error(missing!);
+
+        // the data as the view it is signed in takes it, settled once — plang's own store as written, anything that
+        // crosses a copy of what it names: the variable changing afterwards changes nothing it holds
+        global::app.data.@this settled;
+        try { settled = await data.Settle(view ?? global::app.View.Out); }
+        catch (global::app.error.AppException exception) { return context.Error(exception.Error); }
+        var digest = await settled.Digest(view ?? settled.Type?.View ?? global::app.View.Out,
+            hash ?? (await context.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value, context);
+
+        // the machine's, never %NowUtc% and %GUID%, which a program can set
+        var now = System.DateTimeOffset.UtcNow;
+        var nonce = System.Guid.NewGuid().ToString();
+        var datetime = context.App.type.list[typeof(global::app.type.item.datetime.@this)];
+        var text = context.App.type.list[typeof(global::app.type.item.text.@this)];
+        var binary = context.App.type.list[typeof(global::app.type.item.binary.@this)];
+        // The signature is set on `settled` itself, which is the step's own Data when Settle answers it unchanged: no
+        // other run holds it, since each run's Data is its own, over its own copy of the step's value
+        // (type/property/this.cs, Data), and a variable set from another binds its own copy, so signing it in
+        // place changes nothing another run or variable reads.
+        try
+        {
+            settled.Signature = new global::app.type.item.signature.@this(
+                context.App.type.list["signature"].Kinded(signer.Name), settled,
+                new global::app.type.item.text.@this(signer.Name, text),
+                new global::app.type.item.text.@this(nonce, text),
+                new global::app.type.item.datetime.@this(now, datetime),
+                this, digest,
+                unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary), secret),
+                lasts is { } duration ? new global::app.type.item.datetime.@this(now.Add(duration.Value), datetime) : null,
+                contracts);
+            return settled;
+        }
+        // the key's math refuses a key that isn't one (NSec's own throw, which carries no Error)
+        catch (System.Exception ex)
+        {
+            return context.Error(global::app.error.ActionError.FromException(ex, "SigningError", 500));
+        }
+    }
+
+    /// <summary>What finds an identity: its public key, as text.</summary>
+    internal override System.Threading.Tasks.ValueTask<global::app.type.item.@this?> Key(global::app.actor.context.@this context)
+        => new(new global::app.type.item.text.@this(PublicKey, context.App.type.list[typeof(global::app.type.item.text.@this)]));
+
+    /// <summary>String context returns the public key — %MyIdentity% in a string gives the public key.</summary>
     public override string ToString() => PublicKey;
 
-    /// <summary>Whether this identity made <paramref name="signature"/>: the key it names is this one's, exactly (a key's
-    /// case is part of it, so never the case-blind text compare).</summary>
-    internal bool Made(global::app.type.item.signature.@this signature)
-        => string.Equals(PublicKey, signature.Identity.Clr<string>(), System.StringComparison.Ordinal);
-
-    /// <summary>This identity as a step may hold it: every member but its private key, which stays in its owner's
-    /// setting (signing reads it there; <c>identity.export</c> refuses until critical actions hand it out).</summary>
-    internal Identity Public() => new(Name, Type)
+    /// <summary>An identity in text is its public key, what it is: its name is whatever its app chose, and is reached by
+    /// navigation (<c>%MyIdentity.Name%</c>).</summary>
+    protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.item.text.Writer writer)
     {
-        PublicKey = PublicKey,
-        IsDefault = IsDefault,
-        IsArchived = IsArchived,
-        Created = Created,
+        writer.String(PublicKey);
+        return default;
+    }
+
+    /// <summary>Just above text (as tag is), so with a text on either side of <c>is</c> the identity drives: the text is
+    /// read as a public key.</summary>
+    public override int Rank => 120;
+
+    /// <summary>An identity is its public key: two are the same when their keys are, exactly (a key's case is part of it).
+    /// A text is read as a key (<see cref="Create(object?, global::app.type.@this)"/>); anything else is incomparable.</summary>
+    protected override System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(global::app.type.item.@this item,
+        global::app.actor.context.@this context)
+    {
+        if (Create(item, Type) is not { } identity) return new(global::app.data.Comparison.Incomparable);
+        if (Equals(identity)) return new(global::app.data.Comparison.Equal);
+        var order = string.CompareOrdinal(PublicKey, identity.PublicKey);
+        // two with no key are not the same identity, and neither comes first
+        return new(order < 0 ? global::app.data.Comparison.Less
+            : order > 0 ? global::app.data.Comparison.Greater
+            : global::app.data.Comparison.NotEqual);
+    }
+
+    /// <summary>Two identities are the same when their keys are, exactly; one with no key is the same as none.</summary>
+    public bool Equals(Identity? other)
+        => other is not null && PublicKey.Length > 0 && string.Equals(PublicKey, other.PublicKey, System.StringComparison.Ordinal);
+    public override bool Equals(object? obj) => Equals(obj as Identity);
+    public override int GetHashCode() => PublicKey.GetHashCode(System.StringComparison.Ordinal);
+    public static bool operator ==(Identity? a, Identity? b) => a is null ? b is null : a.Equals(b);
+    public static bool operator !=(Identity? a, Identity? b) => !(a == b);
+
+    /// <summary>An identity as <paramref name="raw"/> holds it: an identity itself, or a text read as its public key;
+    /// null for anything else.</summary>
+    public static Identity? Create(object? raw, global::app.type.@this type) => raw switch
+    {
+        Identity identity => identity,
+        global::app.type.item.text.@this text => new Identity(type) { PublicKey = text.ToString() },
+        string key => new Identity(type) { PublicKey = key },
+        _ => null,
     };
 }

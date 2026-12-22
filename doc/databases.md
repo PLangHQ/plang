@@ -2,7 +2,7 @@
 
 For someone writing a program. The question this page answers: can my goal use a database?
 
-This runtime has no database module. `PLang/app/module/` holds these modules: archive, assert, browser, build, cache, callback, channel, code, condition, crypto, debug, error, file, goal, http, identity, list, llm, loop, math, module, on, output, screen, setting, signing, snapshot, task, terminal, test, timer, ui, variable, window. There is no `db`. The folder `os/system/modules/db/` holds only `Builder/llm`, which belongs to the builder.
+This runtime has no database module. `PLang/app/module/` holds these modules: archive, assert, browser, build, cache, callback, channel, code, condition, crypto, debug, error, file, goal, http, identity, list, llm, loop, math, module, on, output, permission, screen, setting, signing, snapshot, task, terminal, test, timer, ui, variable, window. There is no `db`. The folder `os/system/modules/db/` holds only `Builder/llm`, which belongs to the builder.
 
 A program keeps data in files with the [file module](../os/system/modules/file/start.md), and keeps its own configuration with `save` on a setting (`os/system/modules/setting/save.description.md`).
 

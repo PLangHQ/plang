@@ -16,7 +16,7 @@ public class TakesTests : System.IAsyncDisposable
     public TakesTests()
     {
         System.IO.Directory.CreateDirectory(root);
-        app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        app = global::PLang.Tests.Parent.App(root).Testing();
     }
 
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
@@ -73,9 +73,7 @@ public class TakesTests : System.IAsyncDisposable
         var body = System.Text.Encoding.UTF8.GetBytes("Hello %name%!");
         await System.IO.File.WriteAllBytesAsync(System.IO.Path.Combine(root, "t.txt"), body);
         var address = server.MapStoredBody(body, "text/plain");
-        var grant = new global::app.type.item.permission.@this("User", Ctx.Url(address).Absolute,
-            global::app.type.item.permission.@this.AllVerbs, global::app.type.item.permission.Match.exact, Ctx.App.type.list[typeof(global::app.type.item.permission.@this)]);
-        await Ctx.Actor!.Permission.Add(new global::app.data.@this<global::app.type.item.permission.@this>("", grant, context: Ctx), persist: false);
+        await Ctx.App.Give(Ctx.Url(address));
         await Ctx.Variable.Set("name", "World");
 
         var aFile = Declared("file", template: new global::app.type.item.template.kind.plang.@this()).Make(PathValue.Resolve("t.txt", Ctx), Ctx);

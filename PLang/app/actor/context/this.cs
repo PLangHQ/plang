@@ -120,15 +120,26 @@ public sealed class @this : IDisposable
     public Setup? Setup { get; set; }
 
     /// <summary>
-    /// The in-memory settings that belong to this context (the <c>%!%</c> door). Born on first
-    /// access. Keys are the full tree path (e.g., "http.request.timeout"). A read walks
-    /// this → Parent → … → root; a goal-local setting shadows an app-level one.
+    /// The settings this context reads now (the <c>%!%</c> door): the layer the step running here named for its own run
+    /// (<see cref="global::app.call.@this.Layer"/>, which its frame finds), else this context's (<see cref="Base"/>).
+    /// Keys are the full tree path (e.g., "http.request.timeout"); a goal-local setting shadows an app-level one.
     /// </summary>
+    public global::app.actor.setting.@this Setting => call.Current?.Layer ?? Base;
+
     private global::app.actor.setting.@this? _setting;
-    // Scoped door: chains to the parent context's door, or (at a root context) to its actor's — so an
-    // in-memory read walks this → parents → the actor's → the system's → [Default].
-    public global::app.actor.setting.@this Setting
-        => _setting ?? System.Threading.LazyInitializer.EnsureInitialized(ref _setting, () => new(this, Parent?.Setting ?? Actor.Setting));
+    // This context's settings, the base a step's layer is laid over, made at the first ask: chained to the parent
+    // context's, or (at a root context) to its actor's — so an in-memory read walks this → parents → the actor's → the
+    // system's → [Default]; never to a step's layer, which is its frame's run's alone. The actor's own context's are the
+    // actor's: what it writes (the command line, written as the system) every actor over it reads.
+    private global::app.actor.setting.@this Base
+        => _setting ?? System.Threading.LazyInitializer.EnsureInitialized(ref _setting,
+            () => Parent?.Base is { } parent ? new(this, parent) : ReferenceEquals(this, Actor.Context) ? Actor.Setting : new(this, Actor.Setting));
+
+    /// <summary>The permissions given to this execution for its run alone (a <c>y</c>): in memory, gone with it, never
+    /// stored. A child reads through its parent's; a parent never sees a child's. Made at its first ask.</summary>
+    internal global::app.module.permission.list.@this Given
+        => _given ?? System.Threading.Interlocked.CompareExchange(ref _given, new(this), null) ?? _given;
+    private global::app.module.permission.list.@this? _given;
 
     /// <summary>The json reader this context reads with — it holds only the context, so one serves every read here:
     /// made at its first ask.</summary>
@@ -157,8 +168,8 @@ public sealed class @this : IDisposable
         var linkTo = parentToken ?? parent?.CancellationToken ?? app.ShutdownToken;
         _cts = CancellationTokenSource.CreateLinkedTokenSource(linkTo);
 
-        // a frame's values are the app's types
-        call = new(app.type.list, () => Setting);
+        // a frame's values are the app's types; what a push captures is this context's own settings, never a step's
+        call = new(app.type.list, () => Base);
     }
 
     // --- Value births ---

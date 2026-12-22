@@ -34,7 +34,12 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// <summary>Whether this setting is on — every setting node answers it, so any switch reads the same way
     /// (<c>%!signing.verify.setting.freshness.check.enabled%</c>) and can grow members without a rename. A node read
     /// as a bool is this; a bool written onto a node is this.</summary>
-    [Out, Store] public global::app.type.item.@bool.@this Enabled { get; set; } = true;
+    [Out, Store] public global::app.type.item.@bool.@this Enabled { get => Readable._enabled; set => _enabled = value; }
+    private global::app.type.item.@bool.@this _enabled = true;
+
+    /// <summary>This setting as it is read — what whether it is on and its rows answer from: itself. One whose saved
+    /// row was refused answers why instead (<see cref="refused"/>).</summary>
+    internal virtual @this Readable => this;
 
     /// <summary>Whether this setting is off — what <see cref="Enabled"/> is not.</summary>
     public global::app.type.item.@bool.@this Disabled => !Enabled.Value;
@@ -44,11 +49,11 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
 
     /// <summary>A setting is its own stored record read back into its class: a new one of the
     /// class the declaration names, each of its options taken from the record. A stored row of an older shape — not
-    /// this class's record — is <c>SettingsUnreadable</c>: pre-1.0 there is no reader for it, so it is fixed by
-    /// hand, deleted and set again.</summary>
+    /// this class's record — is <c>SettingsUnreadable</c>: pre-1.0 there is no reader for it, so the settings refuse
+    /// the row (<see cref="refused"/>). A setting is itself, opened as it says (<see cref="Opened"/>).</summary>
     public static @this? Create(object? raw, global::app.type.@this? type, global::app.data.@this data)
     {
-        if (raw is @this setting) return setting;
+        if (raw is @this setting) return setting.Opened(data);
         if (raw is global::app.type.item.dict.@this record
             && type?.ClrType is { IsAbstract: false } clr && typeof(@this).IsAssignableFrom(clr)
             && clr != typeof(@this))
@@ -81,25 +86,31 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         return null;
     }
 
-    // A stored row that doesn't read back into its class — named by its key, with how a person fixes it by hand.
+    // A stored row that doesn't read back into its class — named by its key; how it is set again is the settings' answer,
+    // which hold this as the cause.
     private static global::app.error.@this Unreadable(string key, global::app.error.@this? cause)
-        => new($"setting '{key}' was saved in an older shape and can't be read — delete it and set it again.",
+        => new($"setting '{key}' was saved in an older shape and can't be read",
             "SettingsUnreadable", 400) { list = cause is { } c ? new() { c } : new() };
 
 
     /// <summary>A structure — written through the reflection kind, its [Out] members.</summary>
     public override bool IsLeaf => false;
 
+    /// <summary>This setting opened as a setting by <paramref name="data"/>: itself. One whose saved row was refused
+    /// answers why instead (<see cref="refused"/>).</summary>
+    internal virtual @this? Opened(global::app.data.@this data) => this;
+
     /// <summary>One step down: an option of this class (<c>.os</c>), else what this setting answers next
     /// (<see cref="Next"/>).</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
     {
-        // a setting answers its own identity and teaching — its address and its option rows — beside its options
+        // a setting answers its own identity — its address and its type (whose word and description teach it) — beside
+        // its options
         if (key.Equals(nameof(Path), System.StringComparison.OrdinalIgnoreCase))
             return new global::app.data.@this(key, new global::app.type.item.text.@this(Path,
                 parent.Context.App.type.list[typeof(global::app.type.item.text.@this)]), parent: parent);
-        if (key.Equals(nameof(Rows), System.StringComparison.OrdinalIgnoreCase))
-            return new global::app.data.@this(key, Rows(parent.Context), parent: parent);
+        if (key.Equals(nameof(Type), System.StringComparison.OrdinalIgnoreCase))
+            return new global::app.data.@this(key, Type, parent: parent);
         if ((Property(key) ?? Switch(key)) is { } option)
             return new global::app.data.@this(key, option.GetValue(this), parent: parent);
         return await Next(parent, key);
@@ -112,52 +123,133 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
             : null;
 
     /// <summary>What a key that isn't one of this class's options names — an action's settings answer its
-    /// options (<c>%!llm.query.setting.cache%</c>); a class has nothing past its options.</summary>
+    /// options (<c>%!llm.query.setting.cache%</c>); a class has nothing past its options but what it takes beside
+    /// them (<see cref="IsOption"/>), so any other key is refused (<see cref="Unknown"/>).</summary>
     protected virtual System.Threading.Tasks.ValueTask<global::app.data.@this> Next(global::app.data.@this parent, string key)
+        => IsOption(key, parent.Context)
+            ? Option(parent, key)
+            : System.Threading.Tasks.ValueTask.FromResult(parent.Context.Error(Unknown(key, parent.Context)));
+
+    /// <summary>An option this setting takes beside its class's, as the asker's settings hold it: not set. A module's
+    /// settings read one an action of the module takes at the module's path.</summary>
+    internal virtual System.Threading.Tasks.ValueTask<global::app.data.@this> Option(global::app.data.@this parent, string key)
         => System.Threading.Tasks.ValueTask.FromResult(parent.Context.NotFound(key));
 
+    /// <summary>Whether <paramref name="key"/> is an option this setting takes (<see cref="Names"/>).</summary>
+    internal bool IsOption(string key, global::app.actor.context.@this context)
+        => Names(context).Contains(key, System.StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The names of the options this setting takes: its class's. An action's settings take the action's; a
+    /// module's, its class's and any its actions take — in the asker's app.</summary>
+    internal virtual IEnumerable<string> Names(global::app.actor.context.@this context) => Options.Select(option => option.Name);
+
+    /// <summary>What a read or write of a key that is no option of this setting answers: <c>SettingUnknown</c>, naming
+    /// the options it takes (<see cref="Names"/>) as a <c>%!path%</c> writes them (<c>model</c>) — a misspelled option
+    /// is never a value of its own.</summary>
+    internal global::app.error.@this Unknown(string key, global::app.actor.context.@this context)
+    {
+        var names = Names(context).Select(name => char.ToLowerInvariant(name[0]) + name[1..]).Distinct().ToList();
+        return new($"setting '{Path}' has no option '{key}' — " + (names.Count == 0 ? "it takes none" : "its options: " + string.Join(", ", names)),
+            "SettingUnknown", 400);
+    }
+
     /// <summary>What a step's write, save or remove of this setting is denied with, when its class is an actor's own
-    /// (<see cref="OwnAttribute"/>): only its owner's code writes its row — a grant is given when the actor is asked at
-    /// the gate, an identity changes through the identity actions. Null for any other setting.</summary>
+    /// (<see cref="OwnAttribute"/>): only its owner's code writes its row — a permission is given through `give permission`, an
+    /// identity changes through the identity actions. Null for any other setting.</summary>
     internal global::app.error.@this? Refusal => System.Attribute.IsDefined(GetType(), typeof(OwnAttribute))
-        ? new($"'{Path}' is the actor's own: no step writes, saves or removes it — a grant is given when the actor is asked at the gate; an identity changes through the identity actions.",
+        ? new($"'{Path}' is the actor's own: no step writes, saves or removes it — a permission is given through `give permission`; an identity changes through the identity actions.",
             "PermissionDenied", 403)
         : null;
 
     /// <summary>Whether a saved row of this setting signed by <paramref name="signature"/> is the app's own — signed by
-    /// one of the app's identities. A row signed by any other key (a store shipped with a cloned app) verifies against
-    /// the key it carries, and is not the app's.</summary>
+    /// one of the app's identities, in use or archived (archived means it no longer signs, not that it was never the
+    /// app's). A row signed by any other key (a store shipped with a cloned app) verifies against the key it carries, and
+    /// is not the app's.</summary>
     internal virtual async System.Threading.Tasks.ValueTask<bool> IsOwn(global::app.type.item.signature.@this signature,
         global::app.actor.context.@this context)
     {
         var (provider, missing) = context.App.Code.Get<global::app.module.identity.code.IIdentity>();
         if (provider == null) throw new global::app.error.AppException(missing!);
-        var identities = await provider.ListAsync(new global::app.module.identity.list(context));
-        if (!identities.Success) throw new global::app.error.AppException(identities.Error!);
-        foreach (var each in (await identities.Value())!.Items(context))
-            if (await each.Value<global::app.module.identity.Identity>() is { } identity
-                && string.Equals(identity.PublicKey, signature.Identity.ToString(), System.StringComparison.Ordinal)) return true;
-        return false;
+        var listed = await provider.List(context);
+        if (await listed.Value() is not { } identities) throw new global::app.error.AppException(listed.Error!);
+        return (await identities.Contains(signature.Identity, context)).Value
+               || (await identities.Archived.Contains(signature.Identity, context)).Value;
     }
+
+    /// <summary>Who signs this setting's saved row, when it has a signer of its own; none, the app's identity.</summary>
+    internal virtual global::app.module.identity.Identity? Signer(global::app.actor.context.@this context) => null;
+
+    /// <summary>The kind of hash this setting's saved row is signed with, when it says one itself; none, the app's
+    /// signing setting's.</summary>
+    internal virtual global::app.module.crypto.type.hash.kind.@this? Hashed => null;
 
     /// <summary>Writes an option for this run: the value lands in the writer's settings under this class's
     /// path (<c>set %!app.goal.list.setting.os% = true</c> → <c>app.goal.list.setting.os</c>), where the next read
-    /// builds it from. The answer is a copy with the option set; this instance — the one the settings handed out,
-    /// read-only — is unchanged. An actor's own setting is denied (<see cref="Refusal"/>).</summary>
+    /// builds it from. A setting is an address, not a value: its answer is where the rebuild stops, not the value
+    /// written — this setting, the same instance its parent's slot holds, so the parent's Data takes no new value
+    /// (<c>data.Set</c> rebinds only to another instance) and a write through a path ends there (the setting it was read
+    /// from holds it still). The option is checked on a copy first (<see cref="With"/>), so a value it can't take is
+    /// refused before this run holds it. An actor's own setting is denied (<see cref="Refusal"/>).</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex,
         object? value, global::app.actor.context.@this context)
     {
         if (Refusal is { } refused) return context.Error(refused);
-        if (Property(key) == null && Switch(key)?.SetMethod == null)
-            return context.Error(new global::app.error.@this($"setting '{Path}' has no option '{key}'", "NoOption", 404));
-        // onto a copy through the one convert walk (a choice from its text) — a value the option can't take is
-        // refused before this run holds it
+        var with = await With(key, value, context);
+        if (!with.Success) return with;
         var raw = value is global::app.data.@this given ? await given.Value() : value;
-        var set = Copy();
-        var applied = set.Apply(new Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase) { [key] = raw }, context);
-        if (!applied.Success) return context.Error(applied.Error!);
-        await Write(key, value, context);
-        return context.Ok(set);
+        if (Nested(key, raw, context) is not { } members) await Write(key, value, context);
+        else
+        {
+            var leaves = Leaves($"{Path}.{key}", members, new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]));
+            foreach (var leaf in leaves.Entries(context)) context.Setting.Set(leaf.Name, leaf);
+        }
+        return context.Ok(this);
+    }
+
+    /// <summary>This setting with <paramref name="key"/> set to <paramref name="value"/>: a copy, through the one convert
+    /// walk (a choice from its text) — nothing of this run is written. A key that is no option, or a value the option
+    /// can't take, is the error.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.data.@this> With(string key, object? value,
+        global::app.actor.context.@this context)
+    {
+        if (Property(key) == null && Switch(key)?.SetMethod == null) return context.Error(Unknown(key, context));
+        var raw = value is global::app.data.@this given ? await given.Value() : value;
+        var setting = Copy();
+        var applied = setting.Apply(new Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase) { [key] = Nested(key, raw, context) ?? raw }, context);
+        return applied.Success ? context.Ok(setting) : context.Error(applied.Error!);
+    }
+
+    // An option that holds members (debug's length, a setting of its own) takes a dict as them: the convert walk reads
+    // them as the CLR shape it descends, and each is kept at its own address; a dict option (an environment) is a value,
+    // and so is any other — null.
+    private IDictionary<string, object?>? Nested(string key, object? raw, global::app.actor.context.@this context)
+        => Property(key)?.PropertyType is { } type && (IsComposite(type) || typeof(@this).IsAssignableFrom(type))
+           && raw is global::app.type.item.dict.@this nested
+            ? nested.Clr(typeof(object), context) as IDictionary<string, object?>
+            : null;
+
+    /// <summary>Writes this setting whole for this run (<c>set %!app.test.setting% = {"format": "junit"}</c>): each entry of
+    /// <paramref name="value"/> is one of its options, written through <see cref="Set(string, bool, object?, global::app.actor.context.@this)"/>,
+    /// all or none — each is written first where nothing keeps it (a context of its own, let go), and the first refused
+    /// is the answer with nothing written. A value that holds no options is refused.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(object? value, global::app.actor.context.@this context)
+    {
+        var given = value is global::app.data.@this data ? await data.Value() : value;
+        if (given is not global::app.type.item.dict.@this options)
+            return context.Error(new global::app.error.@this(
+                $"'{Path}' is a setting: give it its options, {{\"option\": value}}, or name one ({Path}.<option>).",
+                "TypeConversionFailed", 400));
+        var entries = options.Entries(context).ToList();
+        using (var trial = context.Child(context.Actor!, context.CancellationToken))
+            foreach (var option in entries)
+                if (await Set(option.Name, false, option, trial) is { Success: false } refused) return context.Error(refused.Error!);
+        global::app.data.@this written = context.Ok(this);
+        foreach (var option in entries)
+        {
+            written = await Set(option.Name, false, option, context);
+            if (!written.Success) return written;
+        }
+        return written;
     }
 
     /// <summary>This run's value for <paramref name="key"/> under this setting's path, in the writer's
@@ -177,7 +269,21 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// absent. A key that is no option, or a value its option can't take, is the error.
     /// </summary>
     public global::app.data.@this Apply(IDictionary<string, object?> values, global::app.actor.context.@this context)
-        => Apply(this, values, context);
+    {
+        foreach (var key in values.Keys) (_named ??= new(System.StringComparer.OrdinalIgnoreCase)).Add(key);
+        return Apply(this, values, context);
+    }
+
+    /// <summary>The options this setting was given by name, each with its value, for <paramref name="context"/> — what its
+    /// record or its apply named, never one it holds only as its default: what a step's own layer lays over the settings
+    /// under it. Top-level keys only: a composite option named (or named into) is laid whole.</summary>
+    internal IEnumerable<global::app.data.@this> Named(global::app.actor.context.@this context)
+    {
+        foreach (var name in _named ?? [])
+            if (Property(name) is { } option)
+                yield return new global::app.data.@this(name, option.GetValue(this), context: context);
+    }
+    private HashSet<string>? _named;
 
     private global::app.data.@this Apply(object node, IDictionary<string, object?> values, global::app.actor.context.@this context)
     {
@@ -186,9 +292,8 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
             var prop = node.GetType().GetProperty(kvp.Key,
                 System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.IgnoreCase);
             if (prop?.SetMethod?.IsPublic != true)
-                return context.Error(new global::app.error.@this(
-                    $"Unknown setting '{kvp.Key}' on {(node is @this setting ? setting.Path : context.App.type.list[node.GetType()].Name)} — no public-settable property.",
-                    "UnknownSetting", 400));
+                return context.Error(node is @this setting ? setting.Unknown(kvp.Key, context) : new global::app.error.@this(
+                    $"setting '{context.App.type.list[node.GetType()].Name}' has no option '{kvp.Key}'", "SettingUnknown", 400));
 
             if (kvp.Value is IDictionary<string, object?> sub && IsComposite(prop.PropertyType))
             {
@@ -288,64 +393,16 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     internal System.Reflection.PropertyInfo? Property(string key)
         => Options.FirstOrDefault(o => string.Equals(o.Name, key, System.StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The paths this setting goes by: its own, and it without <c>app.</c> (<c>app.channel.setting</c>,
-    /// <c>channel.setting</c>).</summary>
-    public IEnumerable<string> Paths
-    {
-        get
-        {
-            const string app = "app.";
-            yield return Path;
-            if (Path.StartsWith(app, System.StringComparison.OrdinalIgnoreCase)) yield return Path[app.Length..];
-        }
-    }
+    /// <summary>The paths this setting goes by — its class's (<see cref="global::app.type.list.@this.Class.Paths"/>): its
+    /// own, it without <c>app.</c>, and a module's by its module's name alone.</summary>
+    public IEnumerable<string> Paths => Type.Facts(GetType()).Paths;
 
-    /// <summary>Takes <paramref name="value"/> at <paramref name="path"/> — a path this setting goes by, then an option
-    /// (<c>channel.setting.format</c>, <c>call.setting.diff.deep</c>), or its own alone with a dict of its options — onto a
-    /// copy of this setting, through the one convert walk. Answers where each value it sets is kept, by address
-    /// (<c>{"app.test.setting.timeout": "5s", "app.test.setting.parallel": 3}</c>), or the refusal: a path that isn't this
-    /// setting's, an option it doesn't have, a value its option can't take, or an actor's own setting
-    /// (<see cref="Refusal"/>).</summary>
-    public global::app.data.@this<global::app.type.item.dict.@this> Apply(string path, object? value, global::app.actor.context.@this context)
-    {
-        if (Refusal is { } refused) return context.Error<global::app.type.item.dict.@this>(refused);
-        foreach (var address in Paths)
-        {
-            var isOwnPath = string.Equals(path, address, System.StringComparison.OrdinalIgnoreCase);
-            if (!isOwnPath && !path.StartsWith(address + ".", System.StringComparison.OrdinalIgnoreCase)) continue;
-            // the setting's own path takes a dict of its options; an option's path takes its value
-            var options = isOwnPath ? value as IDictionary<string, object?> : Nested(path[(address.Length + 1)..], value);
-            if (options == null)
-                return context.Error<global::app.type.item.dict.@this>(new global::app.error.@this(
-                    $"'{path}' is the setting {Path}: give it its options, {{\"option\": value}}, or name one ({path}.<option>).",
-                    "TypeConversionFailed", 400));
-            // the options must fit, on a copy: this setting is read-only
-            var fits = Copy().Apply(options, context);
-            if (!fits.Success) return context.Error<global::app.type.item.dict.@this>(fits.Error!);
-            var values = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]);
-            Leaves(Path, options, values);
-            return context.Ok(values);
-        }
-        return context.Error<global::app.type.item.dict.@this>(new global::app.error.@this(
-            $"'{path}' is not a path of the setting {Path}.", "UnknownSetting", 400));
-    }
-
-    // Each leaf of options, at its address under address (diff.deep → app.call.setting.diff.deep), into values.
-    private void Leaves(string address, IDictionary<string, object?> options, global::app.type.item.dict.@this values)
+    // values with each leaf of options, at its address under address (diff.deep → app.call.setting.diff.deep).
+    private global::app.type.item.dict.@this Leaves(string address, IDictionary<string, object?> options, global::app.type.item.dict.@this values)
     {
         foreach (var (key, value) in options)
-            if (value is IDictionary<string, object?> nested) Leaves($"{address}.{key}", nested, values);
-            else values.Set($"{address}.{key}", value);
-    }
-
-    // An option path's value as the options it sets: format → {format: v}, diff.deep → {diff: {deep: v}}.
-    private IDictionary<string, object?> Nested(string option, object? value)
-    {
-        var names = option.Split('.');
-        IDictionary<string, object?> options = new Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase) { [names[^1]] = value };
-        for (var i = names.Length - 2; i >= 0; i--)
-            options = new Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase) { [names[i]] = options };
-        return options;
+            values = value is IDictionary<string, object?> nested ? Leaves($"{address}.{key}", nested, values) : values.Set($"{address}.{key}", value);
+        return values;
     }
 
     /// <summary>A copy of this setting, its own to change: every option as it is, an owned setting (a composite —
@@ -354,22 +411,40 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     internal @this Copy()
     {
         var copy = (@this)MemberwiseClone();
+        // what the copy is named with is its own from here on
+        copy._named = _named is null ? null : new(_named, System.StringComparer.OrdinalIgnoreCase);
         foreach (var option in Options)
             if (option.GetValue(this) is @this owned) option.SetValue(copy, owned.Copy());
         return copy;
     }
 
-    /// <summary>This class's options — the public settable properties it declares (the base's own
-    /// members are not options).</summary>
-    internal IEnumerable<System.Reflection.PropertyInfo> Options
+    /// <summary>This class's options — its class's (<see cref="global::app.type.list.@this.Class.Options"/>): the public
+    /// settable properties it declares (the base's own members are not options).</summary>
+    internal IEnumerable<System.Reflection.PropertyInfo> Options => Type.Facts(GetType()).Options;
+
+    /// <summary>This class of options as the builder is taught it, what its type's description says: each option by the
+    /// name a step writes, what it can be (a closed set's values, else its type's word) and its default, then what the
+    /// setting is — a module's from its module's teaching (<c>signing.setting</c>: <c>signing/setting.description.md</c>),
+    /// its options alone when there is none.</summary>
+    internal global::app.type.item.prose.@this Teaching(global::app.actor.context.@this context)
     {
-        get
+        var pieces = new List<object>();
+        foreach (var row in Rows(context))
         {
-            for (var t = GetType(); t != null && t != typeof(@this); t = t.BaseType)
-                foreach (var option in t.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance
-                             | System.Reflection.BindingFlags.DeclaredOnly))
-                    if (option.SetMethod?.IsPublic == true) yield return option;
+            if (pieces.Count > 0) pieces.Add(", ");
+            pieces.Add($"{row.Name}: {(row.Type.Values is { } values ? string.Join(" | ", values) : row.Type.Face)}");
+            if (row.Default is global::app.type.item.@this value) pieces.AddRange([" = ", value]);
         }
+        pieces.Add(".");
+        var text = context.App.type.list[typeof(global::app.type.item.text.@this)];
+        var options = new global::app.type.item.prose.@this(text, [.. pieces]);
+        const string module = "app.module.";
+        if (!Path.StartsWith(module, System.StringComparison.OrdinalIgnoreCase)) return options;
+        var rest = Path[module.Length..];
+        var dot = rest.IndexOf('.');
+        if (dot < 0 || context.App.module.Named(rest[..dot]) is not { } owner) return options;
+        var prose = new global::app.type.item.file.@this(owner.Folder.Combine($"{rest[(dot + 1)..]}.description.md"), context);
+        return new global::app.type.item.prose.@this(text, [.. pieces, " ", prose]).Or(options);
     }
 
     /// <summary>This setting's options as the builder teaches them — each by the name a <c>%!path%</c>
@@ -378,8 +453,9 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// decider prompt reads from what <c>step.Setting</c> holds — the value holds what it offers. Takes the asker's context, so the value need store none.</summary>
     public global::app.type.property.list.@this Rows(global::app.actor.context.@this context)
     {
+        var setting = Readable;
         var rows = new global::app.type.property.list.@this();
-        foreach (var option in Options)
+        foreach (var option in setting.Options)
         {
             var reflected = new global::app.type.property.@this(option, context.App.type.list);
             rows.Add(new global::app.type.property.@this
@@ -388,7 +464,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
                 Type = reflected.Type,
                 Nullable = reflected.Nullable,
                 Default = !option.IsDefined(typeof(global::app.SensitiveAttribute), inherit: true)
-                          && option.GetValue(this) is global::app.type.item.@this { IsNull: false } value ? value : null,
+                          && option.GetValue(setting) is global::app.type.item.@this { IsNull: false } value ? value : null,
             });
         }
         return rows;

@@ -1,0 +1,16 @@
+{
+  "tester": "tester",
+  "branch": "identity",
+  "timestamp": "2026-12-22T00:00:00Z",
+  "tested_version": "v18",
+  "test_run": {
+    "csharp": { "total": 6101, "passed": null, "failed": 1, "skipped": null },
+    "plang": { "total": 332, "passed": 331, "failed": 0, "skipped": 1 }
+  },
+  "coverage": { "changed_files_covered": null, "changed_files_total": null, "uncovered_files": [], "note": "not run" },
+  "findings": [
+    { "id": 1, "severity": "major", "type": "edge-case", "test_file": "PLang.Tests/Modules/App/Modules/permission/PermissionRequestTests.cs", "code_file": "os/system/permission/HandlePermissionDenied.goal", "issue": "A file path's control characters and U+202E reach the permission question raw", "impact": "The path's author decides what the person reads before answering", "suggestion": "Escape them where the question names the path; pin with a name holding ESC and CR" }
+  ],
+  "verdict": "approved",
+  "summary": "Suites as the brief states, v17's six pins in place; one finding handed to security."
+}

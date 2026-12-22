@@ -10,8 +10,8 @@ namespace PLang.Tests.Generator.Matrix.WithDefault;
 /// </summary>
 public class BindingOrderTests
 {
-    // The setting key the settings build for this fixture's option: {module}.{action}.{option}.
-    private const string Key = "matrix.withdefault.intwithdefault.setting.count";
+    // The setting key the settings build for this fixture's option: app.module.{module}.{action}.setting.{option}.
+    private const string Key = "app.module.matrix.withdefault.intwithdefault.setting.count";
 
     private static async Task<long?> Count(global::app.@this app,
         (string, object?)[]? step = null, (string, object?)[]? frozen = null)
@@ -23,27 +23,27 @@ public class BindingOrderTests
 
     [Test] public async Task Setting_BeatsAFrozenDefault()
     {
-        await using var app = new global::app.@this("/app").Testing();
+        await using var app = global::PLang.Tests.Root.App("/app").Testing();
         app.actor.list.User.Context.Setting.Set(Key, app.actor.list.User.Context.Ok(5L));
         await Assert.That(await Count(app, frozen: new[] { ("count", (object?)30L) })).IsEqualTo(5L);
     }
 
     [Test] public async Task StepValue_BeatsTheSetting()
     {
-        await using var app = new global::app.@this("/app").Testing();
+        await using var app = global::PLang.Tests.Root.App("/app").Testing();
         app.actor.list.User.Context.Setting.Set(Key, app.actor.list.User.Context.Ok(5L));
         await Assert.That(await Count(app, step: new[] { ("count", (object?)7L) })).IsEqualTo(7L);
     }
 
     [Test] public async Task FrozenDefault_BeatsTheClassDefault()
     {
-        await using var app = new global::app.@this("/app").Testing();
+        await using var app = global::PLang.Tests.Root.App("/app").Testing();
         await Assert.That(await Count(app, frozen: new[] { ("count", (object?)30L) })).IsEqualTo(30L);
     }
 
     [Test] public async Task ClassDefault_WhenNothingElseSays()
     {
-        await using var app = new global::app.@this("/app").Testing();
+        await using var app = global::PLang.Tests.Root.App("/app").Testing();
         await Assert.That(await Count(app)).IsEqualTo(42L);
     }
 }

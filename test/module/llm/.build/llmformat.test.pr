@@ -6,7 +6,8 @@
       "index": 0,
       "text": "[llm] system: 'Reply in JSON format only'\nuser: 'Return a JSON object with key \"color\" set to \"blue\"'\nformat: 'json'\nwrite to %result%",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "conversation"
               },
               "value": {}
-            },
-            {
-              "name": "temperature",
-              "type": {
-                "name": "number"
-              },
-              "value": 0
             },
             {
               "name": "limit",
@@ -121,7 +115,8 @@
       "index": 1,
       "text": "assert %result% is not null",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -151,9 +146,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/llm/LlmFormat.test.goal",
-  "prPath": "/module/llm/.build/llmformat.test.pr",
+  "file": "LlmFormat.test.goal",
   "hash": "75d00c5590657a6fecd3e83de6defac3841282136b64dab02c482e99cec2b459"
 }

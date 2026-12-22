@@ -6,7 +6,7 @@ namespace PLang.Tests.App.CollectionsAreData;
 /// </summary>
 public class ListNestingTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private global::app.type.item.list.@this Parsed(string json)
@@ -53,23 +53,24 @@ public class ListNestingTests : System.IAsyncDisposable
     }
 
     [Test]
-    public async Task AddingAList_Extends_WithoutCopying()
+    public async Task AddingAList_Extends_ALaterChangeToItIsntTheTargets()
     {
         var target = Parsed("[10,20,30]");
         var more = Parsed("[40,50]");
 
-        target.Add(more);
+        target = target.Add(more);
         await Assert.That(target.CountRaw).IsEqualTo(5);
 
-        // The extend reads the added list's elements in place — a later change to it shows through.
-        more.Add(new Data("", 60L, context: app.actor.list.User.Context));
-        await Assert.That(target.CountRaw).IsEqualTo(6);
+        // a list never changes: adding to `more` answers a new list, and the target holds the rows it joined
+        more = more.Add(new Data("", 60L, context: app.actor.list.User.Context));
+        await Assert.That(target.CountRaw).IsEqualTo(5);
+        await Assert.That(more.CountRaw).IsEqualTo(3);
     }
 
     [Test]
     public async Task Flatten_LiftsANestedElement()
     {
-        var app = new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "listnest-" + System.Guid.NewGuid().ToString("N")[..6]), global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "listnest-" + System.Guid.NewGuid().ToString("N")[..6])).Testing();
         var ctx = app.actor.list.User.Context;
         await ctx.Variable.Set("l", Parsed("[[1,2],3]"));
 
@@ -87,7 +88,7 @@ public class ListNestingTests : System.IAsyncDisposable
     [Test]
     public async Task Flatten_LiftsNestedListsAtAnyDepth()
     {
-        var app = new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "listnest-" + System.Guid.NewGuid().ToString("N")[..6]), global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "listnest-" + System.Guid.NewGuid().ToString("N")[..6])).Testing();
         var ctx = app.actor.list.User.Context;
         await ctx.Variable.Set("l", Parsed("[[1,[2,[3]]],4]"));
 

@@ -12,18 +12,18 @@ public sealed class Reader : global::app.type.reader.ITypeReader
 {
     public string Kind => global::app.type.reader.@this.AnyKind;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind,
-        global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
-        if (reader.Null()) return new global::app.type.item.@null.@this(ctx.Context.App.type.list[new global::app.type.@this("dict", kind), ctx.Context]);
+        var context = reader.Context;
+        if (reader.Null()) return new global::app.type.item.@null.@this(context.App.type.list[new global::app.type.@this("dict", kind), context]);
         reader.BeginObject();
-        var parser = ctx.Context.Json;
-        // An authored dict (ctx carries "plang") is born a template and re-resolves its `%ref%` string
-        // leaves on read — dict.@this.Value → Resolve. A runtime-ingest read (ctx.Template null) stays literal.
-        var dict = new global::app.type.item.dict.@this(ctx.Context.App.type.list[typeof(global::app.type.item.dict.@this)].Kinded(null, ctx.Template));
+        var parser = context.Json;
+        // An authored dict (the reader's source carries "plang") is born a template and re-resolves its `%ref%` string
+        // leaves on read — dict.@this.Value → Resolve. A runtime-ingest read (no source template) stays literal.
+        var dict = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)].Kinded(null, reader.Source?.Type.Template));
         while (reader.NextName(out var name))
-            dict.Set(name, parser.Entry(ref reader, ctx));
+            dict = dict.Set(name, parser.Entry(ref reader));
         reader.EndObject();
         return dict;
     }

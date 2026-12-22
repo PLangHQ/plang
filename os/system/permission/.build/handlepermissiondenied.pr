@@ -1,0 +1,1165 @@
+{
+  "name": "HandlePermissionDenied",
+  "comment": "Answers an app that was refused a place this app holds: it asks the user, and gives what they allow for the place as\nthe asker's gate refused it, signed with this app's key. y allows it for this run, a always, n refuses, and an answer\nin words says for how long, given once the user has said y to the length, or refuses.",
+  "step": [
+    {
+      "index": 0,
+      "text": "ask user 'Allow an app to %verb% \"%path%\"? The app in \"%folder%\" asks for it. y: for this run, a: always, n: no, or say for how long', write to %answer%",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "output",
+          "name": "ask",
+          "property": [
+            {
+              "name": "Question",
+              "type": {
+                "name": "text",
+                "template": "plang"
+              },
+              "value": "Allow an app to %verb% \"%path%\"? The app in \"%folder%\" asks for it. y: for this run, a: always, n: no, or say for how long",
+              "variable": [
+                {
+                  "text": "%verb%",
+                  "code": [
+                    {
+                      "variable": "verb"
+                    }
+                  ]
+                },
+                {
+                  "text": "%path%",
+                  "code": [
+                    {
+                      "variable": "path"
+                    }
+                  ]
+                },
+                {
+                  "text": "%folder%",
+                  "code": [
+                    {
+                      "variable": "folder"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "sensitive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%answer%",
+              "variable": [
+                {
+                  "text": "%answer%",
+                  "code": [
+                    {
+                      "variable": "answer"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "if %answer% is 'n', throw error key 'PermissionDenied', status 403, \"%verb% %path% was refused\"",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "condition",
+          "name": "if",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%answer%",
+              "variable": [
+                {
+                  "text": "%answer%",
+                  "code": [
+                    {
+                      "variable": "answer"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "n"
+            }
+          ],
+          "child": [
+            {
+              "index": 0,
+              "text": "error.throw(Message=\"%verb% %path% was refused\", Status=403, Key=\"PermissionDenied\")",
+              "line": {
+                "number": 6,
+                "indent": 0
+              },
+              "code": [
+                {
+                  "module": "error",
+                  "name": "throw",
+                  "property": [
+                    {
+                      "name": "Message",
+                      "type": {
+                        "name": "text",
+                        "template": "plang"
+                      },
+                      "value": "%verb% %path% was refused",
+                      "variable": [
+                        {
+                          "text": "%verb%",
+                          "code": [
+                            {
+                              "variable": "verb"
+                            }
+                          ]
+                        },
+                        {
+                          "text": "%path%",
+                          "code": [
+                            {
+                              "variable": "path"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Status",
+                      "type": {
+                        "name": "status"
+                      },
+                      "value": 403
+                    },
+                    {
+                      "name": "Key",
+                      "type": {
+                        "name": "text"
+                      },
+                      "value": "PermissionDenied"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "if %answer% is 'y', give %identity% permission to %verb% %path% for this run only, return it",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "condition",
+          "name": "if",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%answer%",
+              "variable": [
+                {
+                  "text": "%answer%",
+                  "code": [
+                    {
+                      "variable": "answer"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "y"
+            }
+          ],
+          "child": [
+            {
+              "index": 0,
+              "text": "permission.give(Identity=%identity%, Path=%path%, Verbs=[%verb%], Run=true); goal.return(Data=%!data%)",
+              "line": {
+                "number": 7,
+                "indent": 0
+              },
+              "code": [
+                {
+                  "module": "permission",
+                  "name": "give",
+                  "property": [
+                    {
+                      "name": "Identity",
+                      "type": {
+                        "name": "identity",
+                        "template": "plang"
+                      },
+                      "value": "%identity%",
+                      "variable": [
+                        {
+                          "text": "%identity%",
+                          "code": [
+                            {
+                              "variable": "identity"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Path",
+                      "type": {
+                        "name": "path",
+                        "template": "plang"
+                      },
+                      "value": "%path%",
+                      "variable": [
+                        {
+                          "text": "%path%",
+                          "code": [
+                            {
+                              "variable": "path"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Verbs",
+                      "type": {
+                        "name": "list",
+                        "template": "plang"
+                      },
+                      "value": ["%verb%"],
+                      "variable": [
+                        {
+                          "text": "%verb%",
+                          "code": [
+                            {
+                              "variable": "verb"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Run",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "module": "goal",
+                  "name": "return",
+                  "property": [
+                    {
+                      "name": "Data",
+                      "type": {
+                        "name": "item",
+                        "template": "plang"
+                      },
+                      "value": "%!data%",
+                      "variable": [
+                        {
+                          "text": "%!data%",
+                          "code": [
+                            {
+                              "variable": "!data"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "default": [
+                    {
+                      "name": "depth",
+                      "type": {
+                        "name": "number"
+                      },
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "if %answer% is 'a', give %identity% permission to %verb% %path%, return it",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "condition",
+          "name": "if",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%answer%",
+              "variable": [
+                {
+                  "text": "%answer%",
+                  "code": [
+                    {
+                      "variable": "answer"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "a"
+            }
+          ],
+          "child": [
+            {
+              "index": 0,
+              "text": "permission.give(Identity=%identity%, Path=%path%, Verbs=[%verb%]); goal.return(Data=%!data%)",
+              "line": {
+                "number": 8,
+                "indent": 0
+              },
+              "code": [
+                {
+                  "module": "permission",
+                  "name": "give",
+                  "property": [
+                    {
+                      "name": "Identity",
+                      "type": {
+                        "name": "identity",
+                        "template": "plang"
+                      },
+                      "value": "%identity%",
+                      "variable": [
+                        {
+                          "text": "%identity%",
+                          "code": [
+                            {
+                              "variable": "identity"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Path",
+                      "type": {
+                        "name": "path",
+                        "template": "plang"
+                      },
+                      "value": "%path%",
+                      "variable": [
+                        {
+                          "text": "%path%",
+                          "code": [
+                            {
+                              "variable": "path"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Verbs",
+                      "type": {
+                        "name": "list",
+                        "template": "plang"
+                      },
+                      "value": ["%verb%"],
+                      "variable": [
+                        {
+                          "text": "%verb%",
+                          "code": [
+                            {
+                              "variable": "verb"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "default": [
+                    {
+                      "name": "run",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": false
+                    }
+                  ]
+                },
+                {
+                  "module": "goal",
+                  "name": "return",
+                  "property": [
+                    {
+                      "name": "Data",
+                      "type": {
+                        "name": "item",
+                        "template": "plang"
+                      },
+                      "value": "%!data%",
+                      "variable": [
+                        {
+                          "text": "%!data%",
+                          "code": [
+                            {
+                              "variable": "!data"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "default": [
+                    {
+                      "name": "depth",
+                      "type": {
+                        "name": "number"
+                      },
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "ask llm \"How long is '%answer%'? Answer like 10m, 2h or 7d, or 'no' if it refuses or isn't a length of time.\", write to %time%",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "llm",
+          "name": "query",
+          "property": [
+            {
+              "name": "Message",
+              "type": {
+                "name": "list",
+                "kind": "message",
+                "template": "plang"
+              },
+              "value": [{"Role":"user","Content":"How long is '%answer%'? Answer like 10m, 2h or 7d, or 'no' if it refuses or isn't a length of time."}],
+              "variable": [
+                {
+                  "text": "%answer%",
+                  "code": [
+                    {
+                      "variable": "answer"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "conversation",
+              "type": {
+                "name": "conversation"
+              },
+              "value": {}
+            },
+            {
+              "name": "limit",
+              "type": {
+                "name": "limit"
+              },
+              "value": {
+                "token": 16000,
+                "tool": 10,
+                "retry": 0
+              }
+            },
+            {
+              "name": "cache",
+              "type": {
+                "name": "choice",
+                "kind": "cache"
+              },
+              "value": "use"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%time%",
+              "variable": [
+                {
+                  "text": "%time%",
+                  "code": [
+                    {
+                      "variable": "time"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "if %time% is 'no', throw error key 'PermissionDenied', status 403, \"%verb% %path% was refused\"",
+      "line": {
+        "number": 10,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "condition",
+          "name": "if",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%time%",
+              "variable": [
+                {
+                  "text": "%time%",
+                  "code": [
+                    {
+                      "variable": "time"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "no"
+            }
+          ],
+          "child": [
+            {
+              "index": 0,
+              "text": "error.throw(Message=\"%verb% %path% was refused\", Status=403, Key=\"PermissionDenied\")",
+              "line": {
+                "number": 10,
+                "indent": 0
+              },
+              "code": [
+                {
+                  "module": "error",
+                  "name": "throw",
+                  "property": [
+                    {
+                      "name": "Message",
+                      "type": {
+                        "name": "text",
+                        "template": "plang"
+                      },
+                      "value": "%verb% %path% was refused",
+                      "variable": [
+                        {
+                          "text": "%verb%",
+                          "code": [
+                            {
+                              "variable": "verb"
+                            }
+                          ]
+                        },
+                        {
+                          "text": "%path%",
+                          "code": [
+                            {
+                              "variable": "path"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Status",
+                      "type": {
+                        "name": "status"
+                      },
+                      "value": 403
+                    },
+                    {
+                      "name": "Key",
+                      "type": {
+                        "name": "text"
+                      },
+                      "value": "PermissionDenied"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "ask user \"Allow it for %time%? y or n\", write to %sure%",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "output",
+          "name": "ask",
+          "property": [
+            {
+              "name": "Question",
+              "type": {
+                "name": "text",
+                "template": "plang"
+              },
+              "value": "Allow it for %time%? y or n",
+              "variable": [
+                {
+                  "text": "%time%",
+                  "code": [
+                    {
+                      "variable": "time"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "sensitive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%sure%",
+              "variable": [
+                {
+                  "text": "%sure%",
+                  "code": [
+                    {
+                      "variable": "sure"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 6 uses variable.set, which the decider was not sure of (0.89)"
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "text": "if %sure% is not 'y', throw error key 'PermissionDenied', status 403, \"%verb% %path% was refused\"",
+      "line": {
+        "number": 12,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "condition",
+          "name": "if",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%sure%",
+              "variable": [
+                {
+                  "text": "%sure%",
+                  "code": [
+                    {
+                      "variable": "sure"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "!="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "y"
+            }
+          ],
+          "child": [
+            {
+              "index": 0,
+              "text": "error.throw(Message=\"%verb% %path% was refused\", Status=403, Key=\"PermissionDenied\")",
+              "line": {
+                "number": 12,
+                "indent": 0
+              },
+              "code": [
+                {
+                  "module": "error",
+                  "name": "throw",
+                  "property": [
+                    {
+                      "name": "Message",
+                      "type": {
+                        "name": "text",
+                        "template": "plang"
+                      },
+                      "value": "%verb% %path% was refused",
+                      "variable": [
+                        {
+                          "text": "%verb%",
+                          "code": [
+                            {
+                              "variable": "verb"
+                            }
+                          ]
+                        },
+                        {
+                          "text": "%path%",
+                          "code": [
+                            {
+                              "variable": "path"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Status",
+                      "type": {
+                        "name": "status"
+                      },
+                      "value": 403
+                    },
+                    {
+                      "name": "Key",
+                      "type": {
+                        "name": "text"
+                      },
+                      "value": "PermissionDenied"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "text": "give %identity% permission to %verb% %path%, expires in %time%, write to %given%",
+      "line": {
+        "number": 13,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "permission",
+          "name": "give",
+          "property": [
+            {
+              "name": "Identity",
+              "type": {
+                "name": "identity",
+                "template": "plang"
+              },
+              "value": "%identity%",
+              "variable": [
+                {
+                  "text": "%identity%",
+                  "code": [
+                    {
+                      "variable": "identity"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Path",
+              "type": {
+                "name": "path",
+                "template": "plang"
+              },
+              "value": "%path%",
+              "variable": [
+                {
+                  "text": "%path%",
+                  "code": [
+                    {
+                      "variable": "path"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Verbs",
+              "type": {
+                "name": "list",
+                "template": "plang"
+              },
+              "value": ["%verb%"],
+              "variable": [
+                {
+                  "text": "%verb%",
+                  "code": [
+                    {
+                      "variable": "verb"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Expires",
+              "type": {
+                "name": "duration",
+                "template": "plang"
+              },
+              "value": "%time%",
+              "variable": [
+                {
+                  "text": "%time%",
+                  "code": [
+                    {
+                      "variable": "time"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "run",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%given%",
+              "variable": [
+                {
+                  "text": "%given%",
+                  "code": [
+                    {
+                      "variable": "given"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "text": "return %given%",
+      "line": {
+        "number": 14,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "return",
+          "property": [
+            {
+              "name": "Data",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%given%",
+              "variable": [
+                {
+                  "text": "%given%",
+                  "code": [
+                    {
+                      "variable": "given"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "depth",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "HandlePermissionDenied.goal",
+  "hash": "bd011dc3f7b6a7f6e2a2b97d85c513e3d7d4761e6764f4dbbeac61b543f7aa96"
+}

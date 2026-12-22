@@ -195,9 +195,10 @@ public partial class @this
     // made (a step's events ask IsSystem each time it starts).
     private ReadOnlySpan<char> Where => (Path?.Raw ?? "").AsSpan().TrimStart("/\\");
 
-    // Whether it lives in the app's top folder named so, either separator after it.
+    // Whether it lives in the app's top folder named so, either separator after it. A path that starts with two separators
+    // is a location (//system/x: the machine's folder of that name), never in a folder of the app's.
     private bool Under(string folder)
-        => Where.StartsWith(folder, StringComparison.OrdinalIgnoreCase) && Where.Length > folder.Length
+        => !(Path?.Raw is [ '/' or '\\', '/' or '\\', .. ]) && Where.StartsWith(folder, StringComparison.OrdinalIgnoreCase) && Where.Length > folder.Length
            && Where[folder.Length] is '/' or '\\';
 
     /// <summary>The goal's tags — a build-birth fact stamped by <c>test.tag</c>'s Build hook (skip,
@@ -227,15 +228,6 @@ public partial class @this
             if (string.IsNullOrEmpty(path)) return null;
             return path.EndsWith(".goal", StringComparison.OrdinalIgnoreCase) ? path[..^5] : path;
         }
-    }
-
-    /// <summary>The name a call from <paramref name="caller"/> writes for this goal — its <see cref="Address"/>,
-    /// or null when the call keeps the name it was written with: a goal in the caller's own file (a child, or
-    /// the file's root) stays bare, it wins by rule and can't be shadowed.</summary>
-    public string? Reference(@this? caller)
-    {
-        if (Path is null) return caller?.Path is null ? null : Address;
-        return Path.Equals(caller?.Path) ? null : Address;
     }
 
     /// <summary>

@@ -275,6 +275,13 @@ public class @this : global::app.type.@this
         System.Threading.CancellationToken ct = default, global::app.type.item.template.kind.@this? template = null, global::app.type.item.path.@this? origin = null)
         => Decode(raw, context, View, name, ct, template, origin);
 
+    /// <summary>A reference to content in this format has just been read off its location: the error that refuses
+    /// it, or null to let it stand unread. Every format lets it stand; a format whose content carries its own proof
+    /// (plang's, its signature) looks.</summary>
+    public virtual global::System.Threading.Tasks.ValueTask<global::app.error.@this?> Check(
+        global::app.type.item.content.@this content, global::app.actor.context.@this context)
+        => new((global::app.error.@this?)null);
+
     /// <summary>The decode door, read as written for <paramref name="view"/>.</summary>
     public virtual async global::System.Threading.Tasks.Task<global::app.data.@this> Decode(byte[] raw,
         global::app.actor.context.@this context, global::app.View view, string name = "",
@@ -359,9 +366,9 @@ public class @this : global::app.type.@this
     /// <paramref name="kind"/> (list&lt;action&gt; → action) so a list reader loops the element's
     /// reader. This is the ONLY place a format is named — a format kind (json/…) overrides; a kind
     /// that is not a format has nothing to bridge and declines (null → the caller's Clr path). It reads
-    /// under <paramref name="ctx"/>, the read it is part of (its view: what the content was written for).</summary>
+    /// in <paramref name="view"/>, what the content was written for, for <paramref name="context"/>.</summary>
     public virtual object? Read(object obj, global::app.type.reader.ITypeReader reader, string? kind,
-                                global::app.type.reader.ReadContext ctx) => null;
+                                global::app.View view, global::app.actor.context.@this context) => null;
 
     public override string ToString() => Name;
 

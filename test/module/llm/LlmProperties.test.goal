@@ -2,7 +2,7 @@
 Start
 - [llm] system: 'You are a helpful assistant'
     user: 'Say hello'
-    temperature: 0.5
-    maxTokens: 50
+    temperature: 1
+    maxTokens: 2000
     write to %result%
 - assert %result% is not null

@@ -34,9 +34,9 @@ public class SharedGoalTests
     [Test]
     public async Task AChild_FindsItsParentsGoal()
     {
-        await using var parent = new global::app.@this(_dir, global::PLang.Tests.Parent.Actor).Testing();
+        await using var parent = global::PLang.Tests.Parent.App(_dir).Testing();
         var read = await Loaded(parent);
-        await using var child = new global::app.@this(_dir, parent.actor.list.User).Testing();
+        await using var child = parent.actor.list.User.Sub(_dir).Testing();
 
         await Assert.That(await Loaded(child)).IsSameReferenceAs(read);
     }
@@ -51,8 +51,8 @@ public class SharedGoalTests
     [Test]
     public async Task AGoalReadAfterTheSubAppLoadsCode_StaysItsOwn()
     {
-        await using var parent = new global::app.@this(_dir).Testing();
-        await using var child = new global::app.@this(_dir, parent.actor.list.User).Testing();
+        await using var parent = global::PLang.Tests.Root.App(_dir).Testing();
+        await using var child = parent.actor.list.User.Sub(_dir).Testing();
         await child.type.list.Add(typeof(GoalProbe), child.actor.list.System.Context).IsSuccess();
 
         var read = await Loaded(child);
@@ -64,8 +64,8 @@ public class SharedGoalTests
     [Test]
     public async Task ManySubAppsLoadingOneGoal_MakeOneRead()
     {
-        await using var parent = new global::app.@this(_dir).Testing();
-        var children = Enumerable.Range(0, 8).Select(_ => new global::app.@this(_dir, parent.actor.list.User).Testing()).ToList();
+        await using var parent = global::PLang.Tests.Root.App(_dir).Testing();
+        var children = Enumerable.Range(0, 8).Select(_ => parent.actor.list.User.Sub(_dir).Testing()).ToList();
         try
         {
             var goals = await Task.WhenAll(children.Select(child => Task.Run(() => Loaded(child))));
@@ -79,10 +79,10 @@ public class SharedGoalTests
     [Test]
     public async Task AGoalChangedOnDisk_IsReadAgain()
     {
-        await using var parent = new global::app.@this(_dir, global::PLang.Tests.Parent.Actor).Testing();
+        await using var parent = global::PLang.Tests.Parent.App(_dir).Testing();
         var before = await Loaded(parent);
         Built("""{"name":"Start","path":"/Start.goal","step":[],"child":[{"name":"Added","path":"/Start.goal","step":[]}]}""");
-        await using var child = new global::app.@this(_dir, parent.actor.list.User).Testing();
+        await using var child = parent.actor.list.User.Sub(_dir).Testing();
 
         var after = await Loaded(child);
 

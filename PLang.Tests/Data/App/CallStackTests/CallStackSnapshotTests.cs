@@ -5,7 +5,7 @@ namespace PLang.Tests.App.CallStackTests;
 public class CallStackSnapshotTests : System.IAsyncDisposable
 {
     // rooted where the apps its goals are put in are, so a goal's .pr is the one its own app's list holds
-    private readonly global::app.@this app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/test").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private (Goal goal, Step step, ActionEntity action) MakeFrame(
@@ -21,7 +21,7 @@ public class CallStackSnapshotTests : System.IAsyncDisposable
 
     private global::app.@this BuildAppWithGoals(params Goal[] goals)
     {
-        var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/test").Testing();
         foreach (var g in goals) app.goal.list.Add(g);
         return app;
     }
@@ -157,7 +157,7 @@ public class CallStackSnapshotTests : System.IAsyncDisposable
     {
         // two files each hold a goal named Show: the frame's goal is the one at its address
         var (g1, s1, a1) = MakeFrame("Show");
-        var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/test").Testing();
         var other = new Goal(app.type.list) { Name = "Show", Path = global::app.type.item.path.@this.Resolve("/other/Show.goal", app.actor.list.User.Context) };
         var otherStep = new Step(app.type.list) { Index = 0, Text = "step", Goal = other };
         otherStep.Code.Add(new ActionEntity(app.type.list) { Module = app.Module("test"), Name = "test", Step = otherStep });

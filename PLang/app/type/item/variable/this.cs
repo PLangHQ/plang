@@ -137,9 +137,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     // What the variable holds, its value touched (lazy content — a json list, a file's content — becomes what
     // it is), so a variable used as a list is its content; a failure or an ask is left as it is.
-    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Content(actor.context.@this context)
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Content(global::app.data.@this data)
     {
-        var data = await Start(context);
         if (data.Success && !data.Exits) await data.Value();
         return data;
     }
@@ -148,44 +147,57 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// its content, touched. A failure, an ask, or a value that isn't a TAs is the answer.</summary>
     public async System.Threading.Tasks.Task<global::app.data.@this> Use<TAs>(actor.context.@this context,
         System.Func<TAs, System.Threading.Tasks.Task<global::app.data.@this>> then)
-        => await (await Content(context)).Use(then);
+        => await (await Content(await Start(context))).Use(then);
 
-    /// <summary>What the variable holds, as a <typeparamref name="TAs"/>, changed in place by
-    /// <paramref name="then"/>, then written back (<see cref="Replace"/>) — for a bare name holding that very
-    /// instance there is nothing to write and nothing fires; a deeper variable (or a value that became a
-    /// new instance when touched) is written, so what is bound on the set runs AFTER the change is made: a
-    /// refusal there is the answer, but the change is already in the value. A failure, an ask, or a value
-    /// that isn't a TAs is the answer, nothing changed.</summary>
+    /// <summary>What the variable holds, as a <typeparamref name="TAs"/>, handed to <paramref name="then"/>, which
+    /// answers it changed — a new value, written back (<see cref="Replace"/>), so what is bound on the set runs AFTER
+    /// the change is made: a refusal there is the answer; or a program's structure changed in place, which the holder
+    /// holds already, so nothing is written back. A newer value written in between is changed in its turn, so no change is lost. A failure, an ask, or a
+    /// value that isn't a TAs is the answer, nothing changed.</summary>
     public async System.Threading.Tasks.Task<global::app.data.@this> Change<TAs>(actor.context.@this context,
         System.Func<TAs, System.Threading.Tasks.Task<global::app.data.@this>> then) where TAs : global::app.type.item.@this
     {
-        // changed in place, so what the root holds must be this context's own (a task's copy of its caller's), and the
-        // stack is handed what it holds before the change, which a history keeps as it was
-        var root = Code.Root.Name;
-        if (!root.StartsWith('!') && await context.Variable.Own(root) is { Success: true, IsInitialized: true } stored)
-            context.call.Record(context.Variable, root, await stored.Value());
-        var data = await Content(context);
-        return await data.Use<TAs>(async value =>
+        while (true)
         {
-            var changed = await then(value);
-            if (!changed.Success || changed.Exits) return changed;
-            var answer = await Replace(data, value, context);
-            return answer.Success && !answer.Handled ? changed : answer;
-        });
+            // the root's binding read once and the variable read from it, so what is changed and what the change is
+            // written over are of one moment
+            var held = await Code.Root.Start(null, context);
+            var data = await Content(await Code.Root.Read(held, context));
+            var newer = false;
+            var answer = await data.Use<TAs>(async value =>
+            {
+                // a change the value refuses where it has no answer to carry it (a second row under a key) is the answer
+                global::app.data.@this changed;
+                try { changed = await then(value); }
+                catch (global::app.error.AppException refused) { return context.Error(refused.Error); }
+                if (!changed.Success || changed.Exits) return changed;
+                // the change answers the new value (a program's structure answers itself, changed in place), and the
+                // variable is written to hold it in a binding of its own: the Data read still holds what it held
+                var next = await changed.Value();
+                // a program's structure changed in place is the one the holder holds already: nothing to write back
+                if (ReferenceEquals(next, value)) return changed;
+                var written = await Replace(held, next, context);
+                // the variable held a newer value than the one changed, so this change didn't land: the change is made
+                // again on what it holds then, however many landed in between
+                newer = written.Success && !written.Handled && !ReferenceEquals(written.Peek(), next);
+                return written.Success && !written.Handled ? changed : written;
+            });
+            if (!newer) return answer;
+        }
     }
 
-    /// <summary>Writes <paramref name="value"/> only if the variable still holds <paramref name="expected"/>
-    /// — the Data the caller read — so a newer value written in between is left alone and is the answer;
-    /// what is bound on the set answers too. A deeper variable's Data is born per read, so there it just
-    /// writes.</summary>
+    /// <summary>Writes <paramref name="value"/> only if the variable's root still holds <paramref name="expected"/> —
+    /// the binding the caller read the variable from — and answers what the variable holds then: the value written,
+    /// else the newer one, left alone; what is bound on the root's set answers too.</summary>
     public System.Threading.Tasks.ValueTask<global::app.data.@this> Replace(global::app.data.@this expected,
         global::app.type.item.@this value, actor.context.@this context)
         => Code.Replace(expected, value, context);
 
     /// <summary>What the variable holds, through that value's own door (a container deep-renders, a
-    /// template renders, a scalar answers itself). Loud: a variable that holds nothing throws — a
-    /// referenced value that isn't there is a bug at the reference. Boolean questions (conditions)
-    /// tolerate absence through their own path (condition.code.Default), never here. A chain of
+    /// template renders, a scalar answers itself) — the one read a value holding just this variable (a text, a
+    /// source) answers with. The asker's answer: a variable that holds nothing is VariableNotFound, a read that
+    /// answered an error is that error, each on <paramref name="data"/> with nothing held — never a success holding
+    /// nothing. Boolean questions (conditions) tolerate absence through their own path. A chain of
     /// references deeper than the memory allows is a cycle: the crash net for this door. Unreachable today —
     /// a set stores what a reference names, never the reference (data.Settle), so no stored chain exists — kept
     /// so a future binding that stores a reference fails as a plang error instead of overflowing the stack.</summary>
@@ -200,9 +212,24 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         try
         {
             var resolved = await Start(data.Context);
-            if (!resolved.IsInitialized)
-                throw new global::app.error.VariableNotFoundException(Name);
-            return await resolved.Value();
+            // a use never writes a failure on the holder: the binding is read through a Data of its own, so a read that
+            // fails (a file gone) fails this use and the variable reads again at its next; a read that succeeds is the
+            // binding's, what it came with and the value it narrowed to (data.Carry)
+            if (resolved.IsInitialized && resolved.Success)
+            {
+                var use = resolved.Copy(data.Context);
+                var value = await use.Value();
+                if (use.Success)
+                {
+                    resolved.Carry(use);
+                    return value;
+                }
+                resolved = use;
+            }
+            data.Fail(resolved.IsInitialized ? resolved.Error! : new global::app.error.@this(
+                $"Variable %{Name}% is not set, or is not reachable in the current context. Check that it was assigned before this point.",
+                "VariableNotFound", 404));
+            return data.Empty;
         }
         finally { resolving.Value--; }
     }

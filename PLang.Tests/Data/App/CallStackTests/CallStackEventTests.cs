@@ -8,7 +8,7 @@ namespace PLang.Tests.App.CallStackTests;
 // that item, which holds the binding.
 public class CallStackEventTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/test").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private (Goal goal, Step step, ActionEntity action) MakeFrame(string goalName)
@@ -23,7 +23,7 @@ public class CallStackEventTests : System.IAsyncDisposable
 
     private global::app.@this BuildAppWithGoals(params Goal[] goals)
     {
-        var built = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        var built = global::PLang.Tests.Parent.App("/test").Testing();
         foreach (var g in goals) built.goal.list.Add(g);
         return built;
     }
@@ -95,7 +95,7 @@ public class CallStackEventTests : System.IAsyncDisposable
     [Test]
     public async Task ARunSavedInsideABoundCall_ReadsItsEventAgain_AsTheResumedAppsOwn()
     {
-        await using var src = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        await using var src = global::PLang.Tests.Parent.App("/test").Testing().TestIdentity();
         var context = src.actor.list.User.Context;
         Program(src);
         await (await Named(src, "Bind").Start(context)).IsSuccess();
@@ -106,7 +106,7 @@ public class CallStackEventTests : System.IAsyncDisposable
         await Assert.That(System.Text.RegularExpressions.Regex.Replace(await snap!.Text(context), @"\s", ""))
             .Contains("\"event\":{\"type\":{\"name\":\"event\"},\"value\":{\"action\":");
 
-        await using var dst = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        await using var dst = global::PLang.Tests.Parent.App("/test").Testing().TestIdentity();
         Program(dst);
         var into = dst.actor.list.User.Context;
         await dst.Restore(snap!, into);
@@ -130,16 +130,16 @@ public class CallStackEventTests : System.IAsyncDisposable
     [Test]
     public async Task ARunSavedInsideAnInheritedEvent_ReadsItsEventBack_AsTheResumingSubAppsInherited()
     {
-        await using var maker = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing().TestIdentity();
+        await using var maker = global::PLang.Tests.Parent.App("/test").Testing().TestIdentity();
         Program(maker);
         await (await Named(maker, "Bind").Start(maker.actor.list.User.Context)).IsSuccess();
-        await using var sub = new global::app.@this(maker.filesystem.root.Absolute, maker.actor.list.User);
+        await using var sub = maker.actor.list.User.Sub(maker.filesystem.root.Absolute);
         var context = sub.actor.list.User.Context;
         await (await Named(maker, "Run").Start(context)).IsSuccess();
         var snap = await (await context.Variable.Get("snap")).Value() as global::app.snapshot.@this;
         await Assert.That(snap).IsNotNull();
 
-        await using var other = new global::app.@this(maker.filesystem.root.Absolute, maker.actor.list.User);
+        await using var other = maker.actor.list.User.Sub(maker.filesystem.root.Absolute);
         var into = other.actor.list.User.Context;
         await other.Restore(snap!, into);
 

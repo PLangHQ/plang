@@ -19,7 +19,7 @@ Join two conditions with `and` (both must hold) or `or` (either):
 
 ## Testing whether a file exists
 
-A path is true when it exists, so a condition can test one directly — `if '<file>' exists`, or a bare `if %path%`. It stats a local file, or sends an HTTP HEAD for a URL, behind the same consent prompt as any path access; a denied prompt reads as false.
+A path is true when it exists, so a condition can test one directly — `if '<file>' exists`, or a bare `if %path%`. It stats a local file, or sends an HTTP HEAD for a URL, behind the same permission check as any path access; a refused one reads as false.
 
 ```plang
 - if 'here.txt' exists, write out "here.txt is there"

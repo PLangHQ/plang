@@ -5,7 +5,7 @@ namespace PLang.Tests.App.Core;
 
 public class GoalTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this _app = new global::app.@this("/tmp/GoalTests-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/GoalTests-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     [Test]
@@ -73,7 +73,7 @@ public class GoalTests : System.IAsyncDisposable
         System.IO.Directory.CreateDirectory(root);
         try
         {
-            await using var other = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+            await using var other = global::PLang.Tests.Parent.App(root).Testing();
             var loaded = await other.goal.Load("/system/error/Show.goal");
 
             await loaded.IsSuccess();
@@ -89,6 +89,9 @@ public class GoalTests : System.IAsyncDisposable
     [Arguments("/Setup.goal", "Setup", false, true, false)]
     [Arguments("/test/a.test.goal", "A", false, false, true)]
     [Arguments("/Start.goal", "Start", false, false, false)]
+    // a location, not an address: the machine's folder of that name
+    [Arguments("//system/x.goal", "X", false, false, false)]
+    [Arguments("//setup/x.goal", "X", false, false, false)]
     public async Task AGoalIs_WhatItsPathSays(string path, string name, bool system, bool setup, bool test)
     {
         var goal = new Goal(_app.type.list) { Name = name, Path = global::app.type.item.path.@this.Resolve(path, _app.actor.list.User.Context) };
@@ -217,7 +220,7 @@ public class GoalCacheTests
     [Test]
     public async Task Merge_AFoldedBody_IsCachedLikeAnyStep()
     {
-        await using var _app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var _app = global::PLang.Tests.Parent.App("/app").Testing();
         var set = global::PLang.Tests.Shared.Make.Action(_app.actor.list.User.Context, "variable", "set", global::PLang.Tests.Shared.Make.Param(_app.actor.list.User.Context, "Name", "%x%", "variable"), ("Value", 1));
         var condition = global::PLang.Tests.Shared.Make.Action(_app.actor.list.User.Context, "condition", "if", ("Left", "%b%"));
         var body = new Step(_app.type.list) { Index = 1, Text = "set %x% = 1", Line = new() { Number = 5, Indent = 1 } };
@@ -246,7 +249,7 @@ public class GoalCacheTests
     [Test]
     public async Task Hash_CoversTheGoalsAndTheStepsComments()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var types = app.type.list;
         Goal Written(string? goalComment, string? stepComment) => new(types)
         {

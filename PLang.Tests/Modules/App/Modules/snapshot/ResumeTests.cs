@@ -5,18 +5,17 @@ public class ResumeTests
     // An app that signs for real, its identity the shared test keypair: a value it signs is one it may go on from.
     private static global::app.@this App()
     {
-        var app = new global::app.@this("/resume", global::PLang.Tests.Parent.Actor).TestIdentity();
-        app.test.list.Open(app.actor.list.User);
+        var app = global::PLang.Tests.Parent.App("/resume").TestIdentity();
+        app.Test().list.Open(app.actor.list.User);
         return app;
     }
 
     // %snap% holds value, signed by the app as a snapshot is: past the signature, what the resume reads is the value.
     private static async Task<global::app.goal.step.action.@this> Holding(global::app.actor.context.@this context, object value)
     {
-        var (signer, _) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
         // signed as a program signs it: in its own type's view, the one a verify re-hashes it in
-        var signed = await signer!.SignAsync(new global::app.module.signing.sign(context)
-            { Data = new global::app.data.@this("snap", value, context: context) });
+        var signed = await (await context.App.Identity()).Sign(
+            new global::app.data.@this("snap", value, context: context), null, null, null, context);
         await context.Variable.Set("snap", signed);
         return await context.Action("snapshot.resume(Snapshot=%snap%)");
     }
@@ -42,7 +41,7 @@ public class ResumeTests
         await using var app = App();
         var context = app.actor.list.User.Context;
         var dict = new global::app.type.item.dict.@this(app.type.list[typeof(global::app.type.item.dict.@this)]);
-        dict.Set(new global::app.data.@this("actor", "not a snapshot", context: context));
+        dict = dict.Set(new global::app.data.@this("actor", "not a snapshot", context: context));
 
         var result = await (await Holding(context, dict)).Start(context);
 

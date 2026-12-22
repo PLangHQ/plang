@@ -9,11 +9,10 @@ public sealed class Reader : global::app.type.reader.ITypeReader
 {
     public string Kind => global::app.type.reader.@this.AnyKind;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind,
-        global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
-        if (reader.Null()) return new global::app.type.item.@null.@this(ctx.Context.App.type.list[new global::app.type.@this("input", kind), ctx.Context]);
+        if (reader.Null()) return new global::app.type.item.@null.@this(reader.Context.App.type.list[new global::app.type.@this("input", kind), reader.Context]);
         reader.BeginObject();
         string? variant = null, what = null, button = null, name = null;
         int x = 0, y = 0, clicks = 0, dx = 0, dy = 0, mods = 0, vk = 0;
@@ -44,7 +43,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
             }
         }
         reader.EndObject();
-        var types = ctx.Context.App.type.list;
+        var types = reader.Context.App.type.list;
         var modifier = new modifier.list.@this(mods, types);
         return variant switch
         {

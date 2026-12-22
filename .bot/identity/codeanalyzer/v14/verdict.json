@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "v13 findings fixed and pinned (the once-only hand-off by mutation); notes: IsFinal is wider than a source for set s strict probe/store (untested) and for template containers in foreach; Held is per context, not per write" }

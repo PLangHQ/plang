@@ -32,7 +32,7 @@ public class RequestActionTests
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang_test_http_req_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new PLangEngine(_tempDir, global::PLang.Tests.Parent.Actor).Compact();
+        _app = global::PLang.Tests.Parent.App(_tempDir).Compact();
 
         _handler = new MockHttpMessageHandler();
         var provider = new Default(_handler) { Name = "test" };
@@ -228,8 +228,8 @@ public class RequestActionTests
     // Another app, signing for real, answers in plang: each Data it sends is one line. Returns its public key.
     private async Task<string> RemoteAnswers(params Func<global::app.actor.context.@this, global::app.data.@this>[] sent)
     {
-        await using var remote = new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang_remote_" + Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+        await using var remote = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang_remote_" + Guid.NewGuid().ToString("N")[..8]));
         var remoteCtx = remote.actor.list.User.Context;
         using var body = new System.IO.MemoryStream();
         foreach (var d in sent)
@@ -277,6 +277,62 @@ public class RequestActionTests
         await Assert.That((await result.Value())?.ToString()).IsEqualTo("hello");
         await Assert.That(result.Signature).IsNotNull();
         await Assert.That(result.Signature!.Identity.ToString()).IsEqualTo(remoteKey);
+    }
+
+    // A signed answer is checked where it arrives, without parsing it: a value the program never uses stays unparsed.
+    [Test]
+    public async Task ASignedResponse_NeverUsed_StaysUnparsed()
+    {
+        await RemoteAnswers(ctx => ctx.Ok(new Dictionary<string, object?> { ["total"] = 5L }));
+
+        var action = new request(Ctx) { Url = (global::app.type.item.text.@this)"https://api.example.com/order" };
+        var result = await new global::app.goal.step.action.composed.@this(action, Ctx).Start(Ctx);
+
+        await result.IsSuccess();
+        await Assert.That(result.Signature).IsNotNull();
+        await Assert.That(result.Peek() is global::app.type.item.source).IsTrue();
+    }
+
+    // A signed answer changed on the way is refused where it arrives: the request answers the refusal, and its status
+    // read answers the refusal too, never a 200 for forged content.
+    [Test]
+    public async Task ATamperedSignedResponse_AnswersTheRefusal_AndSoDoesItsStatus()
+    {
+        await RemoteAnswers(ctx => ctx.Ok("hello"));
+        var sent = _handler.Handler;
+        _handler.Handler = async request =>
+        {
+            var genuine = await (await sent(request)).Content.ReadAsStringAsync();
+            var content = new StringContent(genuine.Replace("hello", "HELLO"));
+            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/plang");
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+        };
+
+        var action = new request(Ctx) { Url = (global::app.type.item.text.@this)"https://api.example.com/hello" };
+        var result = await new global::app.goal.step.action.composed.@this(action, Ctx).Start(Ctx);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("DataHashMismatch");
+        await Ctx.Variable.Set("response", result);
+        var status = await new global::app.type.item.variable.@this("response!status", _app.type.list).Start(Ctx);
+        await status.IsFailure();
+        await Assert.That(status.Error!.Key).IsEqualTo("DataHashMismatch");
+    }
+
+    // A remote failure carries the response's facts, as it did before the check moved to where it arrives: its status
+    // and headers.
+    [Test]
+    public async Task ACarriedFailure_KeepsTheResponsesFacts()
+    {
+        await RemoteAnswers(ctx => ctx.Error(new global::app.error.@this("the disk is full", "DiskFull", 507)));
+
+        var action = new request(Ctx) { Url = (global::app.type.item.text.@this)"https://api.example.com/disk" };
+        var result = await new global::app.goal.step.action.composed.@this(action, Ctx).Start(Ctx);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("DiskFull");
+        await Assert.That(result.Properties.ContainsKey("Status")).IsTrue();
+        await Assert.That(result.Properties.ContainsKey("Headers")).IsTrue();
     }
 
     // A streamed line carrying a failure is that chunk's answer: the callback is handed it, failed.
@@ -424,7 +480,7 @@ public class RequestActionTests
     [Test]
     public async Task Get_RelativeUrlWithBaseUrl_CombinesCorrectly()
     {
-        _app.actor.list.System.Setting.Set("http.setting.BaseUrl", Ctx.Ok("https://api.example.com"));
+        _app.actor.list.System.Setting.Set("app.module.http.setting.BaseUrl", Ctx.Ok("https://api.example.com"));
 
         var action = new request(Ctx) { Url = (global::app.type.item.text.@this)"/users/1", Unsigned = (global::app.type.item.@bool.@this)true };
         var result = await new global::app.goal.step.action.composed.@this(action, Ctx).Start(Ctx);
@@ -459,7 +515,7 @@ public class RequestActionTests
     [Test]
     public async Task BuildAndStart_AgreeOnARelativeUrlWithABase()
     {
-        _app.actor.list.System.Setting.Set("http.setting.BaseUrl", Ctx.Ok("https://api.example.com/v1"));
+        _app.actor.list.System.Setting.Set("app.module.http.setting.BaseUrl", Ctx.Ok("https://api.example.com/v1"));
         // the build walk: the program action binds its handler (its settings read) and publishes Build's answer
         var program = Make.Action(Ctx, "http", "request", ("Url", "/api/x.json"), ("Unsigned", true));
         await Assert.That(await program.Build(Ctx)).IsNull();
@@ -492,10 +548,10 @@ public class RequestActionTests
         var result = await new global::app.goal.step.action.composed.@this(action, Ctx).Start(Ctx);
 
         await result.IsSuccess();
-        await Assert.That(((global::app.type.item.status.@this)(await result.Properties.Value("Status"))!).Code.ToInt32()).IsEqualTo(200);
-        await Assert.That(((global::app.type.item.status.@this)(await result.Properties.Value("Status"))!).Ok.Value).IsTrue();
-        await Assert.That(((await result.Properties.Value("Method")))?.ToString()).IsEqualTo("GET");
-        await Assert.That((await result.Properties.Value("Url"))!.ToString()).IsEqualTo("https://api.example.com/test");
+        await Assert.That(((global::app.type.item.status.@this)(await result.Opened("Status"))!).Code.ToInt32()).IsEqualTo(200);
+        await Assert.That(((global::app.type.item.status.@this)(await result.Opened("Status"))!).Ok.Value).IsTrue();
+        await Assert.That(((await result.Opened("Method")))?.ToString()).IsEqualTo("GET");
+        await Assert.That((await result.Opened("Url"))!.ToString()).IsEqualTo("https://api.example.com/test");
     }
 
     #endregion
@@ -824,7 +880,7 @@ public class RequestActionTests
     public async Task Get_DefaultAndStepHeaders_BothApplied()
     {
         var defaults = new Dictionary<string, object> { ["X-Api-Key"] = "default-key", ["X-Shared"] = "default" };
-        _app.actor.list.System.Setting.Set("http.setting.DefaultHeaders", Ctx.Ok(defaults));
+        _app.actor.list.System.Setting.Set("app.module.http.setting.DefaultHeaders", Ctx.Ok(defaults));
 
         var action = new request(Ctx) { Url = (global::app.type.item.text.@this)"https://api.example.com/merged",
             Header = new Dictionary<string, object> { ["X-Custom"] = "step-value", ["X-Shared"] = "overridden" }.ToDictData(Ctx),
@@ -867,7 +923,7 @@ public class RequestActionTests
     public async Task Get_OversizedResponse_ReturnsResponseTooLarge()
     {
         // Configure a tiny max response size
-        _app.actor.list.System.Setting.Set("http.setting.MaxResponseSize", Ctx.Ok(50L));
+        _app.actor.list.System.Setting.Set("app.module.http.setting.MaxResponseSize", Ctx.Ok(50L));
 
         // Return a response larger than 50 bytes
         _handler.Handler = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
@@ -886,7 +942,7 @@ public class RequestActionTests
     [Test]
     public async Task Get_OversizedBinaryResponse_ReturnsResponseTooLarge()
     {
-        _app.actor.list.System.Setting.Set("http.setting.MaxResponseSize", Ctx.Ok(50L));
+        _app.actor.list.System.Setting.Set("app.module.http.setting.MaxResponseSize", Ctx.Ok(50L));
 
         _handler.Handler = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
         {
@@ -906,7 +962,7 @@ public class RequestActionTests
     [Test]
     public async Task Get_WithinSizeLimit_Succeeds()
     {
-        _app.actor.list.System.Setting.Set("http.setting.MaxResponseSize", Ctx.Ok(1000L));
+        _app.actor.list.System.Setting.Set("app.module.http.setting.MaxResponseSize", Ctx.Ok(1000L));
 
         _handler.Handler = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
         {
@@ -923,7 +979,7 @@ public class RequestActionTests
     public async Task Stream_SSE_OversizedBuffer_StreamContinues()
     {
         // Configure a tiny SSE buffer (50 bytes)
-        _app.actor.list.System.Setting.Set("http.setting.MaxSSEBufferSize", Ctx.Ok(50L));
+        _app.actor.list.System.Setting.Set("app.module.http.setting.MaxSSEBufferSize", Ctx.Ok(50L));
 
         // SSE with one message that exceeds the buffer, followed by a normal-sized message
         var sseContent = "data: " + new string('x', 100) + "\n\ndata: ok\n\n";

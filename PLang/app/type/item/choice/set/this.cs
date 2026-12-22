@@ -21,14 +21,15 @@ public abstract class @this : global::app.type.kind.@this
     /// <summary>The closed set <paramref name="clr"/> is, a kind of the choice <paramref name="types"/> holds — chosen
     /// once, here, by its shape; null when it is no closed set (no enum members, no <c>Choices(context?)</c>, no kind
     /// family).</summary>
-    public static @this? For(System.Type clr, global::app.type.list.@this types)
-    {
-        var choice = types.Items().First(type => type.Names("choice"));
-        return clr.IsEnum ? new member.@this(clr, choice)
-             : family.@this.Is(clr) ? new family.@this(clr, choice, types)
-             : named.@this.Choices(clr) is { } choices ? new named.@this(clr, choices, choice)
-             : null;
-    }
+    public static @this? For(System.Type clr, global::app.type.list.@this types) => For(clr, types["choice"]);
+
+    /// <summary>The closed set <paramref name="clr"/> is, a kind of <paramref name="choice"/>, read through the list
+    /// that holds it; null when it is no closed set.</summary>
+    internal static @this? For(System.Type clr, global::app.type.@this choice)
+        => clr.IsEnum ? new member.@this(clr, choice)
+         : family.@this.Is(clr) ? new family.@this(clr, choice, choice.Types!)
+         : named.@this.Choices(clr) is { } choices ? new named.@this(clr, choices, choice)
+         : null;
 
     /// <summary>A choice from this set is <c>choice&lt;T&gt;</c> closed over the set.</summary>
     public override System.Type? Of(System.Type? type) => _form;

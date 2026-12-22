@@ -1,4 +1,4 @@
-using Verb = global::app.type.item.permission.Verb;
+using Verb = global::app.type.item.path.verb;
 
 namespace PLang.Tests.App.FileSystem.PermissionTests;
 
@@ -22,7 +22,7 @@ public class SubAppStoresShapesProbeTests : System.IAsyncDisposable
         System.IO.File.WriteAllText(System.IO.Path.Combine(maker, ".data", "setting", "data.sqlite"), "rows");
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker, "sub"));
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(maker, "nest"));
-        app = new global::app.@this(maker, global::PLang.Tests.Parent.Actor).TestSigning();
+        app = global::PLang.Tests.Parent.App(maker).TestSigning();
     }
 
     public async System.Threading.Tasks.ValueTask DisposeAsync()
@@ -41,7 +41,7 @@ public class SubAppStoresShapesProbeTests : System.IAsyncDisposable
     {
         try
         {
-            var sub = new global::app.@this(path, actor);
+            var sub = actor.Sub(path);
             born.Add(sub);
             return (sub, null);
         }
@@ -136,24 +136,12 @@ public class SubAppStoresShapesProbeTests : System.IAsyncDisposable
 
     // ── b) a case-differing name ───────────────────────────────────────────────
 
-    // On a case-sensitive disk `.Data` is another folder (taken, and it must not reach the real stores). On a
-    // case-insensitive disk it IS the stores, and must be refused. Either way: nothing born reaches the real stores.
+    // On a case-blind disk `.Data` is the stores; the name is refused on every disk, so an app that runs on one runs on
+    // the other.
     [Test]
     [Arguments(".Data")]
     [Arguments(".DATA")]
-    public async Task B_ACaseDifferingStoresName_IsEitherRefusedOrAnotherFolderThatReachesNothing(string name)
-    {
-        var caseInsensitive = System.IO.Directory.Exists(M(".DATA"));
-        var (sub, refused) = Birth(M(name));
-        if (caseInsensitive)
-        {
-            await Assert.That(sub).IsNull();
-            await Assert.That(refused!.Error.Key).IsEqualTo("OutsideItsMaker");
-            return;
-        }
-        await Assert.That(refused).IsNull();
-        await AssertNoReachIntoTheMakersStores(sub!);
-    }
+    public async Task B_ACaseDifferingStoresName_IsRefused(string name) => await AssertRefused(M(name));
 
     // ── c) lookalike names beside the stores ───────────────────────────────────
 
@@ -171,15 +159,9 @@ public class SubAppStoresShapesProbeTests : System.IAsyncDisposable
         await AssertNoReachIntoTheMakersStores(sub);
     }
 
-    // ".data " (a trailing space) is a lookalike where a name keeps its space; Windows drops it, so there it IS the
-    // stores' folder and is refused
-    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
-    public Task C_ATrailingSpaceLookalike_IsTaken()
-        => C_ALookalikeBesideTheStores_IsTaken_AndItsStoresAreItsOwn_AndItReachesNothingOfTheMakers(".data ");
-
-    [Test, RunOn(TUnit.Core.Enums.OS.Windows)]
-    public async Task C_ATrailingSpaceLookalike_OnWindows_IsTheStores_AndRefused()
-        => await Assert.That(Birth(M(".data ")).refused).IsNotNull();
+    // ".data " (a trailing space): Windows drops the space, so there it is the stores' folder; refused on every OS
+    [Test]
+    public async Task C_ATrailingSpaceLookalike_IsRefused() => await AssertRefused(M(".data "));
 
     // ── d) the stores reached through `..` ─────────────────────────────────────
 

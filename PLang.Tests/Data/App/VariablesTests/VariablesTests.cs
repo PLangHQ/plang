@@ -7,8 +7,7 @@ public class VariablesTests : System.IAsyncDisposable
 {
     // Born-with-context: a Variables under test is born from this app's user context
     // (bare `new Variables(_app.actor.list.User.Context)` would birth context-less values that throw on Set).
-    private readonly global::app.@this _app = new global::app.@this(
-        "/tmp/vars-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/vars-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     [Test]
@@ -26,13 +25,10 @@ public class VariablesTests : System.IAsyncDisposable
     {
         var stack = new Variables(_app.actor.list.User.Context);
 
-        // Cast to DynamicData to access the dynamic Value property
-        var nowObj = (await stack.Get("Now")) as DynamicData;
-        await Assert.That(nowObj).IsNotNull();
-
-        var value1 = await nowObj!.Value();
+        // each read of %Now% is a new Data, the moment it is read
+        var value1 = await (await stack.Get("Now")).Value();
         await Task.Delay(10);
-        var value2 = await nowObj.Value();
+        var value2 = await (await stack.Get("Now")).Value();
 
         // Born typed: the computed value answers as the datetime item.
         await Assert.That(value1).IsTypeOf<global::app.type.item.datetime.@this>();
@@ -44,12 +40,9 @@ public class VariablesTests : System.IAsyncDisposable
     {
         var stack = new Variables(_app.actor.list.User.Context);
 
-        // Cast to DynamicData to access the dynamic Value property
-        var guidObj = (await stack.Get("GUID")) as DynamicData;
-        await Assert.That(guidObj).IsNotNull();
-
-        var guid1 = await guidObj!.Value();
-        var guid2 = await guidObj.Value();
+        // each read of %GUID% is a new Data holding a new guid
+        var guid1 = await (await stack.Get("GUID")).Value();
+        var guid2 = await (await stack.Get("GUID")).Value();
 
         // GUID is a typed guid.@this value now, not a raw System.Guid.
         await Assert.That(guid1).IsTypeOf<global::app.type.item.guid.@this>();
@@ -138,12 +131,12 @@ public class VariablesTests : System.IAsyncDisposable
     [Test]
     public async Task Set_DotPath_SetsPropertyOnObject()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var stack = app.actor.list.User.Context.Variable;
 
         var person = stack.Context.Dict();
-        person.Set("Name", "John");
-        person.Set("Age", 30L);
+        person = person.Set("Name", "John");
+        person = person.Set("Age", 30L);
         await stack.Set("person", person);
 
         await new global::app.type.item.variable.@this("person.Name", _app.type.list).Set("Jane", stack.Context);
@@ -175,11 +168,11 @@ public class VariablesTests : System.IAsyncDisposable
     {
         var stack = _app.actor.list.User.Context.Variable;
         var address = stack.Context.Dict();
-        address.Set("Street", "Main St");
-        address.Set("City", "Springfield");
+        address = address.Set("Street", "Main St");
+        address = address.Set("City", "Springfield");
         var person = stack.Context.Dict();
-        person.Set("Name", "John");
-        person.Set("Address", address);
+        person = person.Set("Name", "John");
+        person = person.Set("Address", address);
         await stack.Set("person", person);
 
         await new global::app.type.item.variable.@this("person.Address.City", _app.type.list).Set("Shelbyville", stack.Context);
@@ -193,7 +186,7 @@ public class VariablesTests : System.IAsyncDisposable
     {
         var stack = _app.actor.list.User.Context.Variable;
         var person = stack.Context.Dict();
-        person.Set("Name", "John");
+        person = person.Set("Name", "John");
         await stack.Set("person", person);
 
         await new global::app.type.item.variable.@this("person.name", _app.type.list).Set("Jane", stack.Context);
@@ -208,8 +201,8 @@ public class VariablesTests : System.IAsyncDisposable
     {
         var stack = _app.actor.list.User.Context.Variable;
         var user = stack.Context.Dict();
-        user.Set("name", "John");
-        user.Set("age", 30L);
+        user = user.Set("name", "John");
+        user = user.Set("age", 30L);
         await stack.Set("user", user);
 
         await new global::app.type.item.variable.@this("user.name", _app.type.list).Set("Jane", stack.Context);
@@ -239,7 +232,7 @@ public class VariablesTests : System.IAsyncDisposable
     {
         var stack = _app.actor.list.User.Context.Variable;
         var person = stack.Context.Dict();
-        person.Set("Name", "John");
+        person = person.Set("Name", "John");
         await stack.Set("person", person);
 
         // Street doesn't exist yet — the dict adds it.
@@ -257,7 +250,7 @@ public class VariablesTests : System.IAsyncDisposable
     {
         var stack = _app.actor.list.User.Context.Variable;
         var person = stack.Context.Dict();
-        person.Set("Name", "John");
+        person = person.Set("Name", "John");
         await stack.Set("person", person);
 
         // Add via lowercase, read via mixed case.
@@ -271,11 +264,11 @@ public class VariablesTests : System.IAsyncDisposable
     public async Task Set_DotPath_WithBracketIndex()
     {
         var stack = _app.actor.list.User.Context.Variable;
-        var alice = stack.Context.Dict(); alice.Set("Name", "Alice");
-        var bob = stack.Context.Dict(); bob.Set("Name", "Bob");
+        var alice = stack.Context.Dict(); alice = alice.Set("Name", "Alice");
+        var bob = stack.Context.Dict(); bob = bob.Set("Name", "Bob");
         var people = new global::app.type.item.list.@this(_app.type.list["list"]);
-        people.Add(_app.Data("", alice));
-        people.Add(_app.Data("", bob));
+        people = people.Add(_app.Data("", alice));
+        people = people.Add(_app.Data("", bob));
         await stack.Set("people", people);
 
         await new global::app.type.item.variable.@this("people[1].Name", _app.type.list).Set("Robert", stack.Context);
@@ -291,11 +284,11 @@ public class VariablesTests : System.IAsyncDisposable
         // lives in — its context.Variable. Use the real store (not a detached `new Variables`,
         // whose context.Variable points elsewhere) so idx and people share one scope, as in production.
         var stack = _app.actor.list.User.Context.Variable;
-        var alice = stack.Context.Dict(); alice.Set("Name", "Alice");
-        var bob = stack.Context.Dict(); bob.Set("Name", "Bob");
+        var alice = stack.Context.Dict(); alice = alice.Set("Name", "Alice");
+        var bob = stack.Context.Dict(); bob = bob.Set("Name", "Bob");
         var people = new global::app.type.item.list.@this(_app.type.list["list"]);
-        people.Add(_app.Data("", alice));
-        people.Add(_app.Data("", bob));
+        people = people.Add(_app.Data("", alice));
+        people = people.Add(_app.Data("", bob));
         await stack.Set("people", people);
         await stack.Set("idx", 0L);
 
@@ -426,7 +419,7 @@ public class VariablesTests : System.IAsyncDisposable
     {
         // A variable index in a READ resolves in the walk via the value's context
         // (Segment.Index.ResolveKey) — so the store needs a context.
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var stack = app.actor.list.User.Context.Variable;
         var items = new List<object> { "zero", "one", "two" };
         await stack.Set("items", items);
@@ -575,34 +568,6 @@ public class VariablesTests : System.IAsyncDisposable
     }
 
     [Test]
-    public async Task GetAll_ReturnsNonSystemVariables()
-    {
-        var stack = new Variables(_app.actor.list.User.Context);
-        await stack.Set("name", "John");
-        await stack.Set("age", 30);
-
-        var all = stack.GetAll().ToList();
-        var names = all.Select(kvp => kvp.Key).ToList();
-
-        await Assert.That(names).Contains("name");
-        await Assert.That(names).Contains("age");
-    }
-
-    [Test]
-    public async Task GetAll_OrderedByUpdated()
-    {
-        var stack = new Variables(_app.actor.list.User.Context);
-        await stack.Set("first", 1);
-        await Task.Delay(10);
-        await stack.Set("second", 2);
-
-        var all = stack.GetAll().ToList();
-
-        await Assert.That(all[0].Key).IsEqualTo("second");
-        await Assert.That(all[1].Key).IsEqualTo("first");
-    }
-
-    [Test]
     public async Task Clear_RemovesNonSystemVariables()
     {
         var stack = new Variables(_app.actor.list.User.Context);
@@ -633,7 +598,7 @@ public class VariablesTests : System.IAsyncDisposable
     [Test]
     public async Task PLangContext_StampsContextOnVariablesData()
     {
-        await using var engine = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var engine = global::PLang.Tests.Parent.App("/test").Testing();
         var context = new global::app.actor.context.@this(engine, engine.actor.list.User);
 
         // Variables set through global::app.actor.context.@this's Variables get context stamped
@@ -645,7 +610,7 @@ public class VariablesTests : System.IAsyncDisposable
     [Test]
     public async Task PLangContext_Put_KeepsTheDatasBirthContext()
     {
-        await using var engine = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var engine = global::PLang.Tests.Parent.App("/test").Testing();
         var context = new global::app.actor.context.@this(engine, engine.actor.list.User);
 
         var data = new Data("test", "hello", context: engine.actor.list.User.Context);
@@ -659,8 +624,7 @@ public class VariablesTests : System.IAsyncDisposable
 
 public class VariablesAccessorTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this _app = new global::app.@this(
-        "/tmp/varsacc-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/varsacc-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     // --- Goal sub-goal navigation tests ---

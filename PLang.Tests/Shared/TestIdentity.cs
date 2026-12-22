@@ -33,27 +33,26 @@ public sealed class TestIdentity : global::app.module.identity.code.IIdentity
         return (kp!.PublicKey, kp.PrivateKey);
     }
 
-    private static Identity Shared(global::app.type.list.@this types) => new("default", types[typeof(Identity)])
+    private static Identity Shared(global::app.actor.context.@this context) => new("default",
+        context.Text(_keys.PrivateKey), context.App.type.list[typeof(Identity)])
     {
         PublicKey = _keys.PublicKey,
-        PrivateKey = _keys.PrivateKey,
-        IsDefault = true,
-        Created = System.DateTimeOffset.FromUnixTimeSeconds(0),
+        Created = new global::app.type.item.datetime.@this(System.DateTimeOffset.FromUnixTimeSeconds(0), context.App.type.list[typeof(global::app.type.item.datetime.@this)]),
     };
 
-    private static IdData Ok(global::app.module.IContext a) => a.Context.Ok<Identity>(Shared(a.Context.App.type.list));
+    private static IdData Ok(global::app.actor.context.@this context) => context.Ok<Identity>(Shared(context));
 
-    public Task<IdData> GetAsync(global::app.module.identity.Get action) => Task.FromResult(Ok(action));
-    public Task<IdData> GetOrCreateDefaultAsync(global::app.module.IContext action) => Task.FromResult(Ok(action));
-    public Task<IdData> CreateAsync(global::app.module.identity.Create action) => Task.FromResult(Ok(action));
-    public Task<IdData> ArchiveAsync(global::app.module.identity.Archive action) => Task.FromResult(Ok(action));
-    public Task<IdData> UnarchiveAsync(global::app.module.identity.Unarchive action) => Task.FromResult(Ok(action));
-    public Task<IdData> SetDefaultAsync(global::app.module.identity.SetDefault action) => Task.FromResult(Ok(action));
-    public Task<IdData> RenameAsync(global::app.module.identity.Rename action) => Task.FromResult(Ok(action));
-    public Task<IdData> ExportAsync(global::app.module.identity.Export action) => Task.FromResult(Ok(action));
+    public Task<IdData> Get(global::app.module.identity.Get action) => Task.FromResult(Ok(action.Context));
+    public Task<IdData> Default(global::app.actor.context.@this context) => Task.FromResult(Ok(context));
+    public Task<IdData> Create(global::app.module.identity.Create action) => Task.FromResult(Ok(action.Context));
+    public Task<IdData> Archive(global::app.module.identity.Archive action) => Task.FromResult(Ok(action.Context));
+    public Task<IdData> Unarchive(global::app.module.identity.Unarchive action) => Task.FromResult(Ok(action.Context));
+    public Task<IdData> SetDefault(global::app.module.identity.SetDefault action) => Task.FromResult(Ok(action.Context));
+    public Task<IdData> Rename(global::app.module.identity.Rename action) => Task.FromResult(Ok(action.Context));
+    public Task<IdData> Export(global::app.module.identity.Export action) => Task.FromResult(Ok(action.Context));
 
-    public Task<global::app.data.@this<global::app.type.item.list.@this<Identity>>> ListAsync(global::app.module.identity.list action)
-        => Task.FromResult(action.Context.Ok<global::app.type.item.list.@this<Identity>>(
-            new global::app.type.item.list.@this<Identity>(new global::app.data.@this[] { action.Context.Ok<Identity>(Shared(action.Context.App.type.list)) },
-                action.Context.App.type.list[typeof(global::app.type.item.list.@this<Identity>)])));
+    public Task<global::app.data.@this<global::app.module.identity.type.list>> List(global::app.actor.context.@this context)
+        => Task.FromResult(context.Ok(new global::app.module.identity.type.list(new global::app.data.@this[] { Ok(context) },
+            new global::app.type.item.list.@this<Identity>(context.App.type.list[typeof(global::app.type.item.list.@this<Identity>)]),
+            context.App.type.list[typeof(global::app.module.identity.type.list)])));
 }

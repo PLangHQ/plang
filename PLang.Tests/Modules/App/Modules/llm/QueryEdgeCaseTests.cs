@@ -23,7 +23,7 @@ public class QueryEdgeCaseTests
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang_test_llm_edge_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new global::app.@this(_tempDir, global::PLang.Tests.Parent.Actor).Testing();
+        _app = global::PLang.Tests.Parent.App(_tempDir).Testing();
         _handler = LlmTestHelper.SetupMockHttp(_app);
     }
 
@@ -95,7 +95,7 @@ public class QueryEdgeCaseTests
         await Assert.That(_handler.CallCount).IsEqualTo(3);
         await Assert.That(callIndex).IsEqualTo(3);
         // Loop exited via limit.tool — result carries metadata
-        await Assert.That((await result.Properties.Value("Truncated"))).IsEqualTo(true);
+        await Assert.That((await result.Opened("Truncated"))).IsEqualTo(true);
     }
 
     [Test]
@@ -153,7 +153,7 @@ public class QueryEdgeCaseTests
         var tempDir2 = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang_test_llm_noprov_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(tempDir2);
-        var engine2 = new global::app.@this(tempDir2, global::PLang.Tests.Parent.Actor).Testing();
+        var engine2 = global::PLang.Tests.Parent.App(tempDir2).Testing();
 
         try
         {

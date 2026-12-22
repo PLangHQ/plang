@@ -23,7 +23,7 @@ public class QueryCacheTests
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang_test_llm_cache_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new global::app.@this(_tempDir, global::PLang.Tests.Parent.Actor).Testing();
+        _app = global::PLang.Tests.Parent.App(_tempDir).Testing();
         _handler = LlmTestHelper.SetupMockHttp(_app);
     }
 
@@ -61,11 +61,38 @@ public class QueryCacheTests
 
         await result2.IsSuccess();
         await Assert.That(_handler.CallCount).IsEqualTo(1); // No additional HTTP call
-        await Assert.That((await result2.Properties.Value("Cached"))).IsEqualTo(true);
+        await Assert.That((await result2.Opened("Cached"))).IsEqualTo(true);
     }
 
     // Data from outside is never a template: an answer holding %name% comes back from the cache as the
     // same text the live call gave — never rendered against the scope that reads it.
+    // A query with no temperature and one with temperature 0 are two questions: the second is asked, never answered
+    // from the first's cache
+    [Test]
+    public async Task Query_NoTemperature_AndTemperatureZero_AreEachAsked()
+    {
+        _handler.Handler = _ => Task.FromResult(
+            LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse("answer")));
+
+        var none = LlmTestHelper.MakeQuery(Ctx, userText: "temperature apart");
+        await none.Attach(null, Ctx);
+        await (await none.Start()).IsSuccess();
+
+        var zero = new query(Ctx) { Message = new List<LlmMessage>
+            {
+                new LlmMessage { Role = "system", Content = "You are helpful" },
+                new LlmMessage { Role = "user", Content = "temperature apart" }
+            }.ToListData<LlmMessage>(Ctx),
+            Temperature = (global::app.type.item.number.@this)0.0
+        };
+        await zero.Attach(null, Ctx);
+        var answered = await zero.Start();
+
+        await answered.IsSuccess();
+        await Assert.That(_handler.CallCount).IsEqualTo(2);
+        await Assert.That((await answered.Opened("Cached"))).IsEqualTo(false);
+    }
+
     [Test]
     public async Task Query_CachedAnswerHoldingAVariable_StaysText()
     {
@@ -81,7 +108,7 @@ public class QueryCacheTests
         await again.Attach(null, Ctx);
         var cached = await again.Start();
 
-        await Assert.That((await cached.Properties.Value("Cached"))).IsEqualTo(true);
+        await Assert.That((await cached.Opened("Cached"))).IsEqualTo(true);
         await Assert.That(cached.Type?.Template).IsNull();
         await Assert.That((await cached.Value())?.ToString()).IsEqualTo(answer);
         await Assert.That((await fresh.Value())?.ToString()).IsEqualTo(answer);
@@ -214,11 +241,11 @@ public class QueryCacheTests
         await result2.IsSuccess();
         await Assert.That((await result2.Value())?.ToString()).IsEqualTo("preserved");
         // Verify metadata was restored from cache
-        await Assert.That((await result2.Properties.Value("Cached"))).IsEqualTo(true);
-        await Assert.That((await result2.Properties.Value("RawResponse"))?.ToString()).IsEqualTo("preserved");
-        await Assert.That((await result2.Properties.Value("Model"))?.ToString()).IsEqualTo("gpt-5.4-nano");
-        await Assert.That((await result2.Properties.Value("PromptTokens"))).IsNotNull();
-        await Assert.That((await result2.Properties.Value("CompletionTokens"))).IsNotNull();
+        await Assert.That((await result2.Opened("Cached"))).IsEqualTo(true);
+        await Assert.That((await result2.Opened("RawResponse"))?.ToString()).IsEqualTo("preserved");
+        await Assert.That((await result2.Opened("Model"))?.ToString()).IsEqualTo("gpt-6-luna");
+        await Assert.That((await result2.Opened("PromptTokens"))).IsNotNull();
+        await Assert.That((await result2.Opened("CompletionTokens"))).IsNotNull();
         // No additional HTTP call was made
         await Assert.That(_handler.CallCount).IsEqualTo(1);
     }

@@ -16,12 +16,17 @@ public partial class OnTimeout : IContext, IClause
 
     public Task<global::app.data.@this> Start() => Task.FromResult(Context.Ok());
 
-    public void Bind(global::app.goal.step.action.@this clause, global::app.goal.step.action.@this action, global::app.@event.on.@this on)
+    public global::app.@event.clause.@this? Event(global::app.goal.step.action.@this clause, global::app.type.item.@this item,
+        string name, global::app.@event.When when)
+        => !string.Equals(name, "start", StringComparison.OrdinalIgnoreCase) ? null
+         : when == global::app.@event.When.before
+            ? new(item, name, when, clause, (handler, _, result, context) => ((OnTimeout)handler).Begin(result, context))
+            : new(item, name, when, clause, (handler, _, result, context) => ((OnTimeout)handler).End(result, context));
+
+    public void Bind(global::app.goal.step.action.@this clause, global::app.@event.on.@this on)
     {
-        on.Add(new global::app.@event.clause.@this("start", global::app.@event.When.before,
-            clause, action, (handler, _, result, context) => ((OnTimeout)handler).Begin(result, context)));
-        on.Add(new global::app.@event.clause.@this("start", global::app.@event.When.after,
-            clause, action, (handler, _, result, context) => ((OnTimeout)handler).End(result, context)));
+        on.Add(Event(clause, on.item!, "start", global::app.@event.When.before)!);
+        on.Add(Event(clause, on.item!, "start", global::app.@event.When.after)!);
     }
 
     // This attempt's deadline, held on the action's frame from before its start to after it; its after takes it

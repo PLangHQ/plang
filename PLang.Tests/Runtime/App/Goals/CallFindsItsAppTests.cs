@@ -34,18 +34,18 @@ public class CallFindsItsAppTests
     // the platform binds `before each goal, call <meter>` in its Start, Meter calls Record; an uploaded sub app in a
     // folder of its own has its own Record: a goal of the sub app runs the platform's Meter, which calls the platform's
     // Record
-    private static async Task<string?> Metered(string meter)
+    private static async Task<string?> Metered(string meter, string record = "Record")
     {
         var root = Root();
-        await using var platform = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
-        await OnDisk(root, meter + ".goal", Calls("Record"));
+        await using var platform = global::PLang.Tests.Parent.App(root).Testing();
+        await OnDisk(root, meter + ".goal", Calls(record));
         await OnDisk(root, "/Record.goal", Records("platform"));
         await OnDisk(root, "/Start.goal", Make.Step("before each goal, call Meter", Make.Action(Built, "on", "event",
             ("Event", "%!app.type.goal.on.start%"), ("When", "before"), ("Action", Make.Call(Built, meter)))));
         await (await (await Load(platform, "/Start")).Start(platform.actor.list.User.Context)).IsSuccess();
 
         var uploaded = System.IO.Path.Combine(root, "uploaded");
-        await using var sub = new global::app.@this(uploaded, platform.actor.list.User).Testing();
+        await using var sub = platform.actor.list.User.Sub(uploaded).Testing();
         await OnDisk(uploaded, "/Record.goal", Records("uploaded"));
         await OnDisk(uploaded, "/Work.goal", Make.Step("set %worked% = yes",
             Make.Action(Built, "variable", "set", Make.Param(Built, "Name", "worked", "variable"), ("Value", "yes"))));
@@ -57,19 +57,20 @@ public class CallFindsItsAppTests
     [Test] public async Task APlatformsMeter_InAnUploadedSubApp_CallsThePlatformsRecord()
         => await Assert.That(await Metered("/Meter")).IsEqualTo("platform");
 
-    // the same with Meter in the platform's own system/ folder: an app's system/ copy is that app's, as any of its files
+    // the same with Meter in the platform's own system/ folder, naming the root's Record by its address: an app's system/
+    // copy is that app's, as any of its files
     [Test] public async Task APlatformsMeter_InItsOwnSystemFolder_StillCallsThePlatformsRecord()
-        => await Assert.That(await Metered("/system/platform/Meter")).IsEqualTo("platform");
+        => await Assert.That(await Metered("/system/platform/Meter", "/Record")).IsEqualTo("platform");
 
     // an os goal (read from the os's folder: no app's) calling /system/Record in a sub app finds the sub app's own system/
     // copy, never its maker's
     [Test] public async Task AnOsGoalsCall_InASubApp_FindsTheSubAppsOwnSystemCopy()
     {
         var root = Root();
-        await using var maker = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var maker = global::PLang.Tests.Parent.App(root).Testing();
         await OnDisk(root, "/system/Record.goal", Records("maker"));
         var uploaded = System.IO.Path.Combine(root, "uploaded");
-        await using var sub = new global::app.@this(uploaded, maker.actor.list.User).Testing();
+        await using var sub = maker.actor.list.User.Sub(uploaded).Testing();
         await OnDisk(uploaded, "/system/Record.goal", Records("uploaded"));
         var context = sub.actor.list.User.Context;
         // a goal of the os's, read from where the os keeps it
@@ -87,7 +88,7 @@ public class CallFindsItsAppTests
     [Test] public async Task AnAppsOwnSystemGoal_ReplacesTheOss()
     {
         var root = Root();
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing();
         await OnDisk(root, "/system/error/Show.goal", Records("app's own"));
         await OnDisk(root, "/Fail.goal", Calls("/system/error/Show"));
         var context = app.actor.list.User.Context;

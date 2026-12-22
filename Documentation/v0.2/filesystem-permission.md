@@ -1,231 +1,117 @@
-# Filesystem Permission System
+# Filesystem Permission
 
-The gate between PLang code and the host filesystem. Every file/directory
-operation runs `path.Authorize(verb)` before touching disk, and only an
-explicit user consent — or a previously-stored grant — lets the I/O
-proceed.
+The gate between PLang code and the host's files. Every path verb runs `path.Authorize(verb)` before any I/O (`PLang/app/type/item/path/this.Authorize.cs`). Access follows the app, never the actor, and the runtime asks nobody: the gate answers ok or `PermissionDenied`.
 
-This doc covers the **shape** of the system. For the OBP rationale behind
-the `Verb` variant design, see `good_to_know.md` § "OBP Variant Design".
+The user's side is in `docs/modules/permission.md` and `doc/files-and-permissions.md`.
 
-## What the prompts guard
-
-A permission prompt guards what a goal does **as the User actor**: the reads, writes and deletes outside the root that the User would otherwise make unasked. It does not guard against the app's own code. An app can choose to run a goal as the System actor (`call goal X` naming it), and it can wire its own channels, an input that answers the asks included (consent is asked of the actor's input channel, so replacing that channel redirects every ask). So running an app means trusting its code; the prompts protect the user from what the User actor would do unasked, not from the app itself.
-
-Consent comes from the actor's input channel only: never from a variable (`%!ask.answer%` is the stateless-resume sentinel and answers nothing here), and not from the `on.ask` event, which fires but does not answer.
-
-## Concepts
+## The gate
 
 ```
-app.filesystem.permission/
-├── this.cs                     -- PermissionRecord + Match enum
-├── verb/
-│   ├── this.cs                 -- Verb @this (composes Read/Write/Delete)
-│   ├── Read.cs                 -- record Read(bool Recursive, bool Metadata)
-│   ├── Write.cs                -- record Write(bool Create, bool Overwrite, bool Append, bool Mkdir)
-│   └── Delete.cs               -- record Delete(bool Recursive, bool Permanent)
-└── (Match: exact | glob)
-
-app.actor.permission/
-└── this.cs                     -- per-actor Find/Add/Revoke
-
-app.type.item.path/this.Authorize.cs -- the gate (Authorize, Standing, Request, Keep)
+1. Place: where the verb acts (see "Where a verb is judged"). A place the gate can't tell (its links loop, or run past 40) is LinkLoop (403), at every door.
+2. Standing(verb, place): in the app's folder, every verb; in the os folder, read and execute. Never in an app's stores. → Ok
+3. An app's stores → PermissionDenied (StoreDenied), never asked, never given
+4. named && AskedByOs → Ok (a step of a goal that ships with plang, naming the path itself)
+5. permission.check → Ok, or PermissionDenied carrying the path and the verb
 ```
 
-**PermissionRecord** — `(Actor, Path, Verb, Match)`. Identity is the
-three-tuple `(Actor + Path + Verb)`. `Match` decides how `Path` is
-interpreted: `exact` (the path as written) or `glob` (see "Grant patterns").
+Step 4 is the trust of what ships with plang, by the asking step's own goal (`this.Authorize.cs`, `AskedByOs`), never a goal further up the call. A path such a goal was handed (a parameter, a variable) is judged as any other; only the running app's anchors (`%!app.filesystem.root%`, `%!app.filesystem.os%`) may stand in what it names.
 
-**Verb** — always-present sub-options for Read/Write/Delete. A grant's
-`Verb.Covers(request.Verb)` answers "does this grant cover this request?"
-by per-sub-option boolean ≥. Defaulted to full capability so a hand-written
-`new Verb { Read = new Read() }` means "all of Read."
+Step 5 goes through the composed action, so `permission.check` is an ordinary action with its events around it. The path verbs call the gate; so do the terminal, browser, screen and file-channel doors that need a raw path (see `bans.md`, "System.IO").
 
-## Authorize flow
+## The permission
 
-`path.Authorize(verb)` is the single entry point. Every FS handler
-(`file.read`, `file.save`, `file.copy`, `file.move`, `file.delete`,
-`file.exists`, `file.list`) calls it before any I/O.
+`permission` is `{identity, verbs, run?}` (`module/permission/type/permission/this.cs`): who it is for, by public key, and what it allows. It is a property on the path's Data (`%x!permission%`), the path's value saying where, the Data's signature saying who gave it and until when. There is one `path.verb` choice: `read`, `write`, `delete`, `execute`.
 
+`permission.give` builds that Data and signs it with the giving app's System identity. Nothing stops an app signing for a place outside it; such a permission just counts for nothing (the signer must be the app the place is in). No permission is made or kept for an app's stores.
+
+## Where permissions live
+
+The asking app keeps them, in its own store (`module/permission/code/Default.cs`):
+
+| Home | Holds | Lifetime |
+|---|---|---|
+| `context.Given` (`permission/list/this.cs`) | the ones given `run` (a `y`) | the execution, in memory; a child context reads its parent's |
+| `permission.exact` | a path with no wildcard, one row per verb, keyed `<verb>!<path>` | stored |
+| `permission.glob` | a path with a wildcard, walked by every check | stored |
+
+The row is the Data as its giver signed it. A permission with no signature of its own is refused (`PermissionUnsigned`), never signed by the keeper.
+
+A check counts a permission only when all of these hold, asked at each use:
+
+- its signature is within its end now, by the machine's clock, never `%NowUtc%`, which a program can set;
+- its path covers the place (the same place, or a matching glob);
+- it names this app's identity and the verb;
+- it is signed by the System identity of the app the place is in (`app.App(place)`: the nearest app up the tree whose folder holds it, else the root);
+- its `run` matches where it is held: a `run` permission that reached the store counts for nothing there.
+
+A signature is checked by the read that brings it (hash and signer); a changed row does not count.
+
+## Asking
+
+A refusal becomes a question through an event, not inside the gate. `os/system/event/PermissionDenied.goal`:
+
+```plang
+- on error key 'PermissionDenied' in action permission.check, request permission for %!error%, then retry
 ```
-1. The actor is the caller's (context.Actor).
-2. Place: where the verb acts (see "Where a verb is judged"). A place the gate
-   can't tell (its links loop, or run past 40) → LinkLoop (403), for every door.
-3. Standing(verb) on the place:
-     in the root                      → Ok()   (app.filesystem.root, minus the os folder and the stores' folder)
-     actor.Permission.Find(place, verb) → Ok()  (a grant it holds covers)
-     in the stores' folder, no grant  → PermissionDenied, nobody is asked
-4. named && asked by os → Ok(), nothing stored  (a step of a goal that ships with plang, naming the path itself)
-5. Ask the actor's input:
-     "Allow {actor} to {verb} {abs}? (y/n/a)"
-     y → keep the grant on the place, in memory for the run
-     a → keep it persisted: signed as it crosses into the settings' store
-     n → Fail(PermissionDenied)
-     other → re-prompt with "Invalid answer '{x}'." prefix
-```
 
-The y/a split is what the user sees at the prompt; the actor's permission view
-(`actor.Permission`) keeps grants in **three homes**, behind one `Find`:
+`permission.request` hands the error to its own `Request`. A consent said no to, a store refusal, a path nobody is asked for (a wildcard, or a character that changes how the text around it shows) and an app in a folder that isn't legible all answer themselves. Otherwise the provider finds the app the place is in and runs its `/system/permission/HandlePermissionDenied` as that app's System, handed `%identity%` (the asker's public key alone), `%path%`, `%verb%` and `%folder%`. What it returns is kept in the asking app (`Keep`), and the failed action runs again.
 
-- **Standing** — what the actor's role stands on the app's folders (the os
-  folder, the stores' folder). In memory for the run, never asked, never
-  persisted; only a `Stand` replaces one, and no revoke reaches it.
-- **Once ("y")** — unsigned, in memory, until the app exits. Kept beside the
-  standing grants, never in their place: a "y" on a place a standing grant
-  covers adds a grant, it does not replace it.
-- **Persisted ("a")** — the actor's own permission setting
-  (`%!app.actor.permission.setting%`), one row holding all its saved grants,
-  signed whole when saved and verified whole when read (a tampered row reads as
-  no grants). Survives `new app()` on the same root.
+An app replaces either goal with a file of its own. The root reads `/system/` from the os folder only, so no file changes its handler: a top-of-drive `/system/` belongs to whoever can write there, not to an app.
 
-`Find` walks standing, once, then persisted. `Add(grant, persist)` routes by
-the user's answer and answers the save's result: an "always" whose save failed
-is not a yes. The path verbs return that failure, one-verb and move/copy doors
-alike, and do the I/O only after every grant is kept. The same `Path` twice
-overwrites in its own home.
+A missing handler is a 404, carried in the retry's `PermissionDenied`.
 
-Only "nobody could answer" is a no, answered as `PermissionDenied` holding the
-cause: a cancelled ask, an input whose stream closed or transport broke, or one
-that says it is unanswered. Any other failure inside the ask surfaces as its own
-error (through `Error.FromException`), never as `PermissionDenied`.
+## The app's stores — `.data/`
 
-## In-root short-circuit
+`.data/` holds an app's stores, its identities' keys among them. A step's file verbs are refused there, for any app's stores; plang's stores open their files through a kind of path only they hold (`path/file/store/`). A link anywhere from `.data` down is refused with `StoreDenied`, and no app is born in a folder named `.data` (`apps.md`). The name counts as a disk opens it: in any case, cut at a `:`, trailing dots and spaces dropped.
 
-`IsInRoot()` auto-grants any place under `app.filesystem.root` (`%!app.filesystem.root%`, the app's folder, what `/` is) **except** two folders. The os folder (`app.filesystem.os`, `%!app.filesystem.os%`, what ships with plang: the system goals, the type and module teaching) is outside it: what an actor may do there is its standing grants, so every actor reads and runs, and only the system writes. The stores' folder is outside it too (below). A goal under the os folder that names a path itself is trusted by its origin (`named`); a path it was handed is asked as any other.
+A move never carries a folder that holds a stores' folder, whether the stores are there yet or not.
 
-### The stores' folder — `.data/`
+The folder a store's database is in is its owner's alone: opening the store sets it to 0700 (`store/sqlite/this.cs`). The mode is on the folder, not the file, so it covers the `-wal` and `-shm` files. On Windows nothing is set.
 
-`<root>/.data/` holds the app's stores and each identity's key. It is the system's: the system reaches it through a standing grant, and any other actor holding no grant is refused, never asked. A move never carries a folder that holds its place, whether the stores are there yet or not.
+## Wildcards
 
-plang makes `.data/` on an app's first run. An app folder that arrives with one is used as it is, its identity and its settings included.
-
-The stores' folder is recognised case-blind, as a case-blind disk opens it (`.DATA` is `.data` there).
-
-The folder a store's database is in (the settings' is `.data/setting/`) is its owner's alone: opening the store sets that folder to 0700 (`store/sqlite/this.cs:109-114`), so a key saved in it is no other OS user's to read. The mode is on the folder, not the file, so it holds from the first byte and covers the `-wal` and `-shm` files beside the database; a folder made earlier is set on its next open. `.data/` itself and the database file keep the mode they were made with. On Windows nothing is set (a folder takes ACLs there). A mode does not survive git or a zip, so a copied app folder is set again when it is opened.
-
-## Grant patterns
-
-A grant is `exact` or `glob` (`permission/this.cs:97-160`). A grant with no wildcard is compared as a whole; a glob reads three wildcards:
+A path with a wildcard covers by glob (`path/Glob.cs`), for file paths and URLs alike:
 
 | Wildcard | Matches |
 |---|---|
 | `*` | any run within one part: it stops at a separator |
 | `**` | any run across parts |
-| `?` | one character of a part |
+| `?` | one character of a part (in a file path; a URL's `?` starts its query, which holds no wildcard) |
 
-A part ends at each of the OS's separators: `/` on Linux, `\` and `/` on Windows. So `/apps/*/file.txt` covers `/apps/a/file.txt` and not `/apps/a/b/file.txt`, and `https://api.example.com/*` covers `https://api.example.com/users` and not `https://api.example.com/users/1`.
+A part ends at each of the OS's separators. The literal text is compared as an exact permission is: a file ignores case where the disk does, a URL never does. A path a goal writes is the same on every OS, `/` between its parts.
 
-The literal text between wildcards is compared the way the exact grant is: a file grant ignores case where the disk does (Windows) and is exact elsewhere; a URL grant never ignores case, on any OS. A glob never folds case wider than the exact grant. The match is one forward pass over the pattern's pieces, so a pattern full of `*` does not slow down on a long path.
-
-A path a goal writes is the same on every OS: `/` between its parts. A Windows `\` in it reads as `/`, and a path the runtime hands back (`Parent`, `Combine`, a changed extension) never gains a `\`. The OS form, with the OS's own separator, is what the gate judges and what reaches the disk.
+A URL permission with a `*` also covers an address holding `%2F`, which many servers read as `/`.
 
 ## Where a verb is judged
 
-The gate judges a verb where the OS acts for it. The door that does the act names the place; the gate's inner `Authorize(verb, place, …)` takes it, and the question, the standing check and a yes's grant are all on that place.
+The gate judges a verb where the OS acts for it. The door that does the act names the place; the question and the permission are on that place.
 
 | Act | Place | Reads as |
 |---|---|---|
 | open: read, write, execute, list, stat | `Location` | where the OS lands for the path: each link followed, the last one too |
-| delete; a move's two ends | `Spot` | the entry itself: its folder's landing plus its own name, never followed — a link is removed or replaced, never what it leads to |
-| a copy's two ends | `Location` | the links are followed (a copy opens its source and writes through a link at its destination) |
+| delete; a move's two ends | `Spot` | the entry itself: its folder's landing plus its own name, never followed |
+| a copy's two ends | `Location` | links are followed (a copy opens its source and writes through a link at its destination) |
 
-The rest follows from that:
+- **A move's source is asked read and delete.** A rename takes the name away, and what the folder holds is reachable where it lands.
+- **A trailing separator names no other place.** `dl/` is the entry `dl`.
+- **Deleting a folder link removes the link alone.**
+- **A file is a tree of one.** A file copied or moved into an existing folder is judged as that one entry under the folder's landing.
+- **A link in a tree is an entry of its own.** A copy re-creates it, a delete removes it, a move renames it; nothing reads through it.
+- **Check all, then do.** A copy, a move or a recursive delete asks the gate about every entry it touches, both ends, before anything is touched. One refused entry refuses the whole verb. `list` leaves out the entries the gate refuses.
+- **The anchors are landed once.** `app.filesystem.root`, `.os` and the stores' folder are paths, each landed once and kept for the app. Containment is the path's `IsUnder`: the folder itself, or a location past a separator (`/root2` is not under `/root`).
+- **An unpacked link points inside its folder.** An archive unpack refuses a link whose target leaves the folder it was made in.
 
-- **A move's source is asked read and delete.** A rename takes the name away (delete), and what the folder holds is reachable where it lands (read). A yes keeps one grant on that place, holding both verbs.
-- **A grant is on the place asked about, for the verbs asked there.** A delete grant on a link never answers a read or write of its target. One grant per place: a place's grant replaces the one before on it.
-- **A trailing separator names no other place.** `dl/` is the entry `dl`; the string judged is the string handed to the OS (a root keeps its separator).
-- **Deleting a folder link removes the link alone.** It never recurses into the target.
-- **A file is a tree of one.** A file copied or moved into an existing folder is judged as that one entry under the folder's landing, by the same `Refusal` a folder's tree gets, before anything is touched. A move's destination that is anything else (a file, a link, nothing) is the entry itself, replaced.
-- **A link in a tree is an entry of its own.** A copy re-creates it as written, a delete removes it, a move renames it; nothing reads through it. A recursive delete asks the gate for every entry first, then removes each alone, children first.
-- **Ask once, check all, then do.** A copy, a move or a recursive delete asks the user once at the top (the answer covers all), and asks the gate about every entry it touches, both ends, before anything is touched. An entry the gate refuses refuses the whole verb, so there is no half-copy. `list` leaves out the entries the gate refuses.
-- **The anchors are landed once.** `app.filesystem.root`, `.os` and the stores' folder are paths, each landed once and kept for the app; the one containment question is the path's own `IsUnder`, which asks `root.Holds(location)` (`path/this.cs`): the folder itself, or a location past a separator (`/root2` is not under `/root`). A path still being resolved asks `Holds` too (`path/file/this.Validate.cs`), with the root's comparison, so the rule is one wherever it is asked.
-- **An unpacked link points inside its folder.** An archive unpack refuses a link whose target, read as the OS reads it, leaves the folder it was made in.
-- **A place that can't be told is refused.** Links that loop or run past 40 answer `LinkLoop` (403) at every door.
+## What the rules do not cover
 
-## Find — two-pass lookup
-
-`actor.Permission.Find(path, verb)` builds a synthetic `PermissionRecord`
-request and walks both homes:
-
-1. In-memory list (snapshot under `_lock`, verify outside the lock so
-   `VerifySignature` doesn't hold the actor lock).
-2. Sqlite via `SettingsStore.GetAll<Data<PermissionRecord>>("permission")`,
-   filtered client-side to `grant.Actor == _actor.Name`.
-
-For each candidate, `TryCover` runs `grant.Covers(request)` and then —
-if the grant has a signature — verifies it. Verification is cached in
-the `Data` instance's `Properties` bag under `permission.verified`, so
-repeat `Find` calls on the **same** `Data<PermissionRecord>` skip re-verify.
-Sqlite grants always re-verify because `SettingsStore.GetAll` yields a
-fresh `Data` per call.
-
-## Grant verification — a stored read
-
-A grant is read from plang's own store (`View.Store`), and the signature reader gives a signature its live window only
-when it is read off the wire. So a grant's signature is born with origin `stored` (`%x!signature.origin%`) and no window:
-
-| Step | What | For a grant |
-|---|---|---|
-| 1 | Expired (`%x!signature.expired%`) | only what its signer signed (`Expires == null` → permanent) |
-| 2 | Nonce replay | **not checked** — not a live read |
-| 3 | Contract check | yes |
-| 4 | Data-hash check | yes, in the Store view |
-| 5 | Ed25519 cryptographic signature | yes |
-
-A live read's window (`%!signing.setting.expiry%`, 5 minutes) would expire "always allow" after 5 minutes, and a
-persisted grant re-presents the same nonce on every read — that is not a replay. Neither applies, because what decides
-both is how the signature was read, born with it, not a flag a caller passes. Step 5 (the Ed25519 signature) is the core
-integrity gate; forgery still requires the actor's private key. A wire message read live gets the window and the nonce
-check: wire anti-replay is intact.
-
-Regression coverage:
-- `Scenario4_PersistedGrantSurvivesPast_WireFreshnessWindow` advances `NowUtc` past the live window and re-reads.
-- `Scenario4_PersistedGrantReVerified_NonceReplayDoesNotReprompt` reads twice with a stateless channel; each `Find`
-  re-deserializes the grant, so each read is a real verify.
-
-## Revoke
-
-`Revoke(record)` removes from in-memory by `(Actor + Path)` and from
-sqlite by `Path` key. Returns true if either home dropped a row.
-`Scenario5_RevokeReprompts` covers the round-trip: revoke + next read
-fires a fresh prompt.
-
-## Known follow-ups (non-blocking)
-
-These were called out by the reviewer chain and deferred deliberately.
-They are tracked in `coder/v6/result.md`.
-
-- **`RootComparison` thread-through.** `Path.cs:125,127` and
-  `PLangFileSystem.cs:254` still use raw `OrdinalIgnoreCase`. (auditor F-C)
-- **`Add` dedup-by-Path overwrites different-verb grants.** The class
-  doc claims `(Actor + Path + Verb)` identity, but `Add` dedups by
-  `Path` alone. Granting `Read` then `Write` on the same path drops the
-  `Read` grant. Either the doc or the dedup key needs to move; the
-  audit pass left it because no test pins it.
-- **Bundled-consent prompts in `copy`/`move`.** `MoveCopyBundledConsentTests`
-  exercises bundled consent on the v2 `Path` surface; the production
-  `copy.cs`/`move.cs` handlers still issue two prompts. (auditor F-5,
-  deferred with F-C/D/E.)
-- **`output.ask` is text-only**, which forces the awkward
-  `BuildRequest`/`SignAndStore` shape in `path.Authorize.cs` (the
-  permission is built twice — once to format the question, once to seal
-  on the answer). When `output.ask` grows structured options, the
-  permission becomes a first-class option, defined once. Tracked in
-  `Documentation/v0.2/todos.md`.
+They hold for plang's own steps. A program or DLL an app runs or loads from its own folder asks nothing and runs as the OS user, so it reads what that user reads, every app's `.data` included. A program held to a folder reads the `.data` in it.
 
 ## File map
 
 | What | Where |
 |---|---|
-| Authorize gate (the entry point) | `PLang/app/type/item/path/this.Authorize.cs` |
+| The gate | `PLang/app/type/item/path/this.Authorize.cs` |
 | Where a file verb acts (`Location`, `Spot`, the transfer walk) | `PLang/app/type/item/path/file/this.Operations.cs` |
-| PermissionRecord + Match | `PLang/app/filesystem/permission/this.cs` |
-| Verb (Read/Write/Delete) | `PLang/app/filesystem/permission/verb/` |
-| Per-actor Find/Add/Revoke | `PLang/app/actor/permission/this.cs` |
-| Permission denied error | `PLang/app/errors/PermissionDenied.cs` |
-| Ed25519 verify (5+3 step pipeline) | `PLang/app/modules/signing/` |
-| Tests | `PLang.Tests/App/FileSystem/Stage5MessagesEndToEndTests.cs` and siblings |
-
-For the wider type catalog see `app-tree.md` (Actor.Permission line).
-For OBP rationale on the Verb variant shape see `good_to_know.md`
-§ "OBP Variant Design".
+| `check`, `give`, `request` and the provider | `PLang/app/module/permission/` |
+| The refusals | `PLang/app/error/PermissionDenied.cs`, `StoreDenied.cs` |
+| The shipped goals | `os/system/event/PermissionDenied.goal`, `os/system/permission/HandlePermissionDenied.goal` |
+| Tests | `PLang.Tests/Modules/App/Modules/permission/`, `test/plan/identity/` |

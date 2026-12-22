@@ -4,15 +4,16 @@ namespace PLang.Tests.App.Types.PathTests;
 // writes it with its own math, never the OS's path functions (on Windows they write "\"). The OS form is the OS's.
 public class PlangFormTests
 {
-    private readonly global::app.@this _app = new global::app.@this("/tmp/plangform-" + System.Guid.NewGuid().ToString("N")[..8], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/plangform-" + System.Guid.NewGuid().ToString("N")[..8]).Testing();
     private global::app.actor.context.@this Ctx => _app.actor.list.User.Context;
     private global::app.type.item.path.@this File(string typed) => global::app.type.item.path.file.@this.Resolve(typed, Ctx);
 
     [Test] public async Task Combine_JoinsWithASlash()
         => await Assert.That(File("/data").Combine("a.txt").ToString()).IsEqualTo("/data/a.txt");
 
+    // a path typed from its goal's folder is born from the app's root (decision 124): no goal, so the root
     [Test] public async Task Combine_UnderTheGoalFolder_IsTheChild()
-        => await Assert.That(File(".").Combine("a.txt").ToString()).IsEqualTo("a.txt");
+        => await Assert.That(File(".").Combine("a.txt").ToString()).IsEqualTo("/a.txt");
 
     // a rooted child is under the path in both forms: they name the same place
     [Test] public async Task Combine_ARootedChild_IsUnderThePath_InBothForms()
@@ -28,7 +29,8 @@ public class PlangFormTests
     {
         await Assert.That(File("/data/sub/a.txt").Parent.ToString()).IsEqualTo("/data/sub");
         await Assert.That(File("/a.txt").Parent.ToString()).IsEqualTo("/");
-        await Assert.That(File("a.txt").Parent.ToString()).IsEqualTo(".");
+        // a path typed from its goal's folder is born from the app's root (decision 124)
+        await Assert.That(File("a.txt").Parent.ToString()).IsEqualTo("/");
     }
 
     [Test] public async Task WithExtension_ChangesTheLastPartsExtension()

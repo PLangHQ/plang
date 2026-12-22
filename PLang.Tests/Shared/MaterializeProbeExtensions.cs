@@ -12,7 +12,7 @@ public static class MaterializeProbeExtensions
 {
     public static int MaterializeCount(this global::app.data.@this d)
     {
-        if (d.RawUntouched) return 0;
+        if (d.Peek() is global::app.type.item.source) return 0;
         // Parsed values carry their unparsed form in the type history (the
         // source / the file the parse rebound away from); authored values have
         // no such prior and never parsed.

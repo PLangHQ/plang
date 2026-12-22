@@ -13,7 +13,7 @@ public class ShownTests : System.IAsyncDisposable
 {
     private const int W = 64, H = 48;
 
-    private readonly global::app.@this _app = new global::app.@this("/showntests", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/showntests").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     // screen.setting.max as an app has it by default

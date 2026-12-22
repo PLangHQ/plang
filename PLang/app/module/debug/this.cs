@@ -6,166 +6,133 @@ using app.@event;
 namespace app.module.debug;
 
 /// <summary>
-/// Provides debug output for PLang execution when !debug is passed on the command line.
-/// Registers events to dump step info, call stack, and memory stack to stderr.
+/// The app's debugger — <c>%!app.debug%</c>: null on a plain run, which binds nothing; made by the first write on it
+/// (<c>--debug</c>, or any of its settings written) and then on. It holds no context: the User actor's events take it
+/// in at their ask (<see cref="Events"/>), and each of its handlers reads debug's setting through the context of the
+/// event it runs for, so a setting written after it is made is the one shown. A debugger made for another holder is a
+/// new one.
 /// </summary>
-public sealed class @this
+public sealed class @this : global::app.type.item.@this, global::app.type.item.setting.ISetting<setting.@this>
 {
-    private readonly actor.context.@this _context;
+    /// <summary>Born holding its type, empty: nothing marked, nothing timed.</summary>
+    public @this(global::app.type.@this type) : base(type) { }
 
-    /// <summary>What debug shows (<c>%!debug%</c>), as its context's settings have it now — a read is a lookup in
-    /// their cache, built again only after a write. Activation reads the watched variables, the grep and the LLM
-    /// flags once.</summary>
-    public System.Threading.Tasks.ValueTask<setting.@this> Setting() => _context.Setting.Get<setting.@this>();
+    /// <summary>A new debugger: what one marks and times is its own app's alone.</summary>
+    public override global::app.type.item.@this Copy() => new @this(Type);
 
-    private Regex? _grep;
+    /// <summary>Whether the app debugs: made means wanted, so on until a write turns it off
+    /// (<c>--debug.enabled=false</c>).</summary>
+    [global::app.LlmBuilder, Out] public global::app.type.item.@bool.@this Enabled { get; set; } = true;
 
-    public @this(actor.context.@this context) => _context = context;
+    // What debug shows, as the asker's settings have it now: a lookup in their cache, built again only after a write.
+    private System.Threading.Tasks.ValueTask<setting.@this> Setting(actor.context.@this context)
+        => context.Setting.Get<setting.@this>();
 
     /// <summary>
-    /// C# diagnostic entrypoint. Writes <paramref name="message"/> to the "debug" channel.
-    /// Reached via <c>App.Debug?.Write(...)</c> — the nullable <c>?.</c> IS the gate:
-    /// Debug null in production drops the write; non-null under --debug writes it.
-    /// Use this instead of Console.WriteLine / System.IO.File.AppendAllText — the channel
-    /// is redirectable (stderr by default; users can re-Register "debug" to a file/goal sink).
+    /// C# diagnostic entrypoint. Writes <paramref name="message"/> to the "debug" channel of the asker's app.
+    /// Reached via <c>App.debug?.Write(...)</c>: the nullable <c>?.</c> is the gate, a run with no debugger drops
+    /// the write. The channel is redirectable (stderr by default; a program can register "debug" to a file).
     /// </summary>
-    public Task Write(object? message)
+    public Task Write(object? message, actor.context.@this context)
     {
-        // Debug surface routes via System actor's "error" channel (stderr equivalent), per actor.
-        var ch = _context.App.actor.list.System.Channel.Get(app.channel.list.@this.Debug)
-              ?? _context.App.actor.list.System.Channel.Get(app.channel.list.@this.Error);
+        // a debugger turned off shows nothing
+        if (!Enabled.Value) return Task.CompletedTask;
+        var system = context.App.actor.list.System;
+        var ch = system.Channel.Get(app.channel.list.@this.Debug) ?? system.Channel.Get(app.channel.list.@this.Error);
         if (ch == null) return Task.CompletedTask;
-        var data = message is app.data.@this d ? d : _context.App.actor.list.System.Context.Ok(message);
+        var data = message is app.data.@this d ? d : system.Context.Ok(message);
         return ch.WriteAsync(data);
     }
 
     /// <summary>
-    /// Activates debug tracing: watches the named variables through the User store's own events,
-    /// subscribes the LLM request/response hooks, compiles the grep regex, and registers the
-    /// step/goal(/action) event bindings. The config is debug's setting (<c>--debug.setting.…</c> is this run's
-    /// values for it, written before Debug is born); this does the side-effects only —
-    /// Debug is born, then activated. No config parsing or callstack cross-write lives here
-    /// (callstack config is its own flag, <c>--callstack</c>). A grep that isn't a regex is the caller's
-    /// error, answered (<c>InvalidPattern</c>) before anything is bound — never a quiet literal match.
+    /// The events <paramref name="user"/>'s events take in for this debugger, bound wide and once: a goal's, a step's
+    /// and an action's start, and a variable's set and remove, on their types. Each reads debug's setting at its event:
+    /// the goal and step it attaches at, the level, the variables watched. A goal named by its address is one of plang's
+    /// own, which a general event never runs in, so it is bound on its own items here, as the setting names it now: an
+    /// address written later binds at the next take-in, not before.
     /// </summary>
-    public async Task<global::app.error.@this?> Activate()
+    internal async Task<List<global::app.@event.@this>> Events(global::app.actor.@this user)
     {
-        var setting = await Setting();
-        if (setting.Grep?.ToString() is { Length: > 0 } grep)
-        {
-            try { _grep = new Regex(grep, RegexOptions.IgnoreCase); }
-            catch (ArgumentException ex)
-            {
-                return new global::app.error.@this($"--debug grep '{grep}' is not a valid regex: {ex.Message}", "InvalidPattern", 400)
-                    { Exception = ex };
-            }
-        }
+        var types = user.App.type.list;
+        var events = new List<global::app.@event.@this>();
+        Bind(events, user, types["goal"], [types["step"]], [types["action"]]);
+        events.Add(Watch(user, "set", (variable, result, context) => Set(variable, result, context)));
+        events.Add(Watch(user, "remove", (variable, _, context) => Remove(variable, context)));
 
-        // Debug watches user execution, so its bindings are the User actor's (where user goals run) — Debug itself is
-        // born with System's context. They are held by the User, as long as the app lives.
-        var user = _context.App.actor.list.User;
-
-        // the watched variables print each set and remove the User actor makes of them
-        await setting.Watch(user, this);
-
-        // Subscribe to granular LLM tracing — each Llm.* flag writes its own block to the debug channel, whose
-        // backing (stderr, a file) decides where it lands.
-        if (setting.Llm is { } llm && (llm.System == true || llm.User == true || llm.Response == true || llm.Schema == true))
-        {
-            if (_context.App.Code.Get<global::app.module.llm.code.ILlm>().Provider is { } provider)
-            {
-                provider.OnBeforeRequest += async (messages, schema) =>
-                {
-                    if (llm.System)
-                    {
-                        var sys = messages
-                            .Where(m => string.Equals(m.Role, "system", StringComparison.OrdinalIgnoreCase))
-                            .Select(m => m.Content ?? "(null)");
-                        await Show("LLM SYSTEM", sys);
-                    }
-                    if (llm.User)
-                    {
-                        var users = messages
-                            .Where(m => string.Equals(m.Role, "user", StringComparison.OrdinalIgnoreCase))
-                            .Select(m => m.Content ?? "(null)");
-                        await Show("LLM USER", users);
-                    }
-                    if (llm.Schema == true && !string.IsNullOrEmpty(schema))
-                    {
-                        await Show("LLM SCHEMA", new[] { schema });
-                    }
-                };
-                if (llm.Response)
-                {
-                    provider.OnAfterResponse += (rawResponse) =>
-                        Show("LLM RESPONSE", new[] { rawResponse ?? "(null)" });
-                }
-            }
-        }
-
-        // the step, goal (and action) types' on.start
-        var types = _context.App.type.list;
-        var index = setting.Step?.ToInt32();
-        // debug attaches where the goal named starts (no goal named is every goal), or at its step named, and follows
-        // what it calls
-
-        var actions = setting.Level.Value == global::app.module.debug.Level.Action;
-        await Bind(user, types["goal"], [types["step"]], actions ? [types["action"]] : [], index);
-
-        // A goal named by its address may be one of plang's own: it is looked up now and bound there, by name. (A goal is
-        // read when it is first called.)
-        if (setting.Address is { } address && await (await _context.App.goal.list.Find(address)).Value() is global::app.goal.@this named)
-            await Bind(user, named, named.Step.Items(), actions ? named.Step.Items().SelectMany(step => step.Code.Items()) : [], index);
-        return null;
+        if ((await Setting(user.Context)).Address is { } address
+            && await (await user.App.goal.list.Find(address)).Value() is global::app.goal.@this named)
+            Bind(events, user, named, named.Step.Items(), named.Step.Items().SelectMany(step => step.Code.Items()));
+        return events;
     }
 
-    // Debug's events on what starts, each on its owner: a goal's, a step's, an action's start — on their types (every
+    // Debug's events on what starts, each on its owner: a goal's, a step's, an action's start, on their types (every
     // goal, step and action) or on one goal's own (itself, its steps, their actions). The marks are bound before the
     // watchers, so a frame is marked before it is shown.
-    private async Task Bind(global::app.actor.@this user, global::app.type.item.@this goal,
-        IEnumerable<global::app.type.item.@this> steps, IEnumerable<global::app.type.item.@this> actions, int? index)
+    private void Bind(List<global::app.@event.@this> events, global::app.actor.@this user, global::app.type.item.@this goal,
+        IEnumerable<global::app.type.item.@this> steps, IEnumerable<global::app.type.item.@this> actions)
     {
-        // a start of an item of T on `owner`, handed to `handler` — when debugged, only where debug follows
-        ValueTask<global::app.@event.code.@this> On<T>(global::app.type.item.@this owner, When when, Func<T, actor.context.@this, Task<data.@this>> handler, bool debugged)
+        // a start of an item of T on `owner`, handed to `handler`: when debugged, only where debug follows
+        void On<T>(global::app.type.item.@this owner, When when, Func<T, actor.context.@this, Task<data.@this>> handler, bool debugged)
             where T : global::app.type.item.@this
-            => user.@event.Add(new global::app.@event.code.@this(owner, "start", when,
+            => events.Add(new global::app.@event.code.@this(owner, "start", when,
                 (item, _, context) => handler((T)item, context), user,
                 (item, context) => item is T && (!debugged || Debugged(context))));
 
-        await On<global::app.goal.@this>(goal, When.before, (each, context) => Attach(each, context, index), debugged: false);
+        On<global::app.goal.@this>(goal, When.before, Attach, debugged: false);
         foreach (var step in steps)
         {
-            if (index != null)
-                await On<global::app.goal.step.@this>(step, When.before, (each, context) => Attach(each, context, index.Value), debugged: false);
-            await On<global::app.goal.step.@this>(step, When.before, Before, debugged: true);
-            await On<global::app.goal.step.@this>(step, When.after, After, debugged: true);
+            On<global::app.goal.step.@this>(step, When.before, Attach, debugged: false);
+            On<global::app.goal.step.@this>(step, When.before, Before, debugged: true);
+            On<global::app.goal.step.@this>(step, When.after, After, debugged: true);
         }
-        await On<global::app.goal.@this>(goal, When.after, After, debugged: true);
+        On<global::app.goal.@this>(goal, When.after, After, debugged: true);
         foreach (var action in actions)
         {
-            await On<global::app.goal.step.action.@this>(action, When.before, Before, debugged: true);
-            await On<global::app.goal.step.action.@this>(action, When.after, After, debugged: true);
+            On<global::app.goal.step.action.@this>(action, When.before, Before, debugged: true);
+            On<global::app.goal.step.action.@this>(action, When.after, After, debugged: true);
         }
+    }
+
+    // A watch on every variable's `moment`: handed to `handler` when the variable is one debug's setting watches.
+    private global::app.@event.code.@this Watch(global::app.actor.@this user, string moment,
+        Func<global::app.type.item.variable.@this, data.@this, actor.context.@this, Task<data.@this>> handler)
+        => new(user.App.variable.type, moment, When.after, async (item, result, context) =>
+            item is global::app.type.item.variable.@this variable && await Watches(variable, context)
+                ? await handler(variable, result, context) : result, user, global::app.@event.code.@this.Always);
+
+    // Whether debug's setting watches `variable`: one of its names reads as it.
+    private async System.Threading.Tasks.ValueTask<bool> Watches(global::app.type.item.variable.@this variable, actor.context.@this context)
+    {
+        foreach (var name in (await Setting(context)).Variables.Items(context))
+            if (new global::app.type.item.variable.parser.@this(name.Peek()?.ToString() ?? "", context.App.type.list).Whole is { } watched
+                && watched.Equals(variable))
+                return true;
+        return false;
     }
 
     // The frames debug attached at — a named goal's own (or its step named), and each goal one of them calls — held
     // by frame: a frame that ends leaves on its own.
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<global::app.call.@this, @this> _marked = new();
 
+    // When each step debug shows began, by its frame: its time is shown when it ends.
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<global::app.call.@this, System.Runtime.CompilerServices.StrongBox<long>> _began = new();
+
     // A goal starting, in its own frame: marked when it is the goal named (and no step is), or when its caller's run
     // is marked — it is called from inside what debug follows.
-    private async Task<data.@this> Attach(global::app.goal.@this goal, actor.context.@this context, int? index)
+    private async Task<data.@this> Attach(global::app.goal.@this goal, actor.context.@this context)
     {
-        if (context.call.Current is { } frame
-            && (index == null && await Watches(goal) || frame.Caller?.Within.Any(caller => _marked.TryGetValue(caller, out _)) == true))
+        if (context.call.Current is not { } frame) return context.Ok();
+        var setting = await Setting(context);
+        if (setting.Step == null && setting.Matches(goal) || frame.Caller?.Within.Any(caller => _marked.TryGetValue(caller, out _)) == true)
             _marked.AddOrUpdate(frame, this);
         return context.Ok();
     }
 
     // A step starting, in its own frame: marked when it is the step named of the goal named.
-    private async Task<data.@this> Attach(global::app.goal.step.@this step, actor.context.@this context, int index)
+    private async Task<data.@this> Attach(global::app.goal.step.@this step, actor.context.@this context)
     {
-        if (step.Index == index && await Watches(step.Goal) && context.call.Current is { } frame)
+        var setting = await Setting(context);
+        if (setting.Step?.ToInt32() is { } index && step.Index == index && setting.Matches(step.Goal) && context.call.Current is { } frame)
             _marked.AddOrUpdate(frame, this);
         return context.Ok();
     }
@@ -173,10 +140,6 @@ public sealed class @this
     // Whether what runs now is debugged: its goal's run holds a mark.
     private bool Debugged(actor.context.@this context)
         => context.call.Current?.Within.Any(frame => _marked.TryGetValue(frame, out _)) == true;
-
-    // Whether <paramref name="goal"/> is a goal the setting names.
-    private async System.Threading.Tasks.ValueTask<bool> Watches(global::app.goal.@this? goal)
-        => (await Setting()).Matches(goal);
 
     /// <summary>A watched variable set: where it happened and the type it now holds. Answers a plain success — the watch
     /// never fails a program.</summary>
@@ -186,14 +149,14 @@ public sealed class @this
         sb.AppendLine($"=== WATCH [{variable.Name}] SET ===");
         sb.AppendLine($"  {Where(context)}");
         if (stored != null) sb.AppendLine($"  Type: {stored.Type.Name}");
-        await Write(sb.ToString());
+        await Write(sb.ToString(), context);
         return context.Ok();
     }
 
     /// <summary>A watched variable removed: where it happened.</summary>
     internal async Task<data.@this> Remove(global::app.type.item.variable.@this variable, actor.context.@this context)
     {
-        await Write($"=== WATCH [{variable.Name}] DELETED ==={Environment.NewLine}  {Where(context)}{Environment.NewLine}");
+        await Write($"=== WATCH [{variable.Name}] DELETED ==={Environment.NewLine}  {Where(context)}{Environment.NewLine}", context);
         return context.Ok();
     }
 
@@ -204,6 +167,7 @@ public sealed class @this
             : "outside any goal";
 
     // A step about to run, as debug shows it: its text, its actions as written, the calls it sits in, its variables.
+    // Its time starts here.
     private async Task<data.@this> Before(global::app.goal.step.@this step, actor.context.@this context)
     {
         var sb = new StringBuilder();
@@ -235,60 +199,83 @@ public sealed class @this
         await Variables(sb, step, context);
         sb.AppendLine("========================================");
 
-        await Show(sb);
+        await Show(sb, context);
+        if (context.call.Current is { } frame) _began.AddOrUpdate(frame, new(System.Diagnostics.Stopwatch.GetTimestamp()));
         return context.Ok();
     }
 
-    // A step that ran, as debug shows it: how long it took, its variables.
+    // A step that ran, as debug shows it: how long it took since its BEFORE was shown, its variables.
     private async Task<data.@this> After(global::app.goal.step.@this step, actor.context.@this context)
     {
         var sb = new StringBuilder();
 
-        // the after-binding runs inside the step's frame: its Duration is the step's time so far
-        var took = context.call.Current?.Duration is { } elapsed ? $" ({elapsed.Value.TotalMilliseconds:0.###} ms)" : "";
+        // the after-binding runs inside the step's frame, the one its BEFORE timed
+        var took = context.call.Current is { } frame && _began.TryGetValue(frame, out var began)
+            ? $" ({System.Diagnostics.Stopwatch.GetElapsedTime(began.Value).TotalMilliseconds:0.###} ms)" : "";
         sb.AppendLine($"=== DEBUG [AFTER]: Step {step.Label}{took} ===");
 
         await Variables(sb, step, context);
         sb.AppendLine("========================================");
 
-        await Show(sb);
+        await Show(sb, context);
         return context.Ok();
     }
 
-    /// <summary>
-    /// Writes a labeled LLM trace block (e.g. "LLM SYSTEM", "LLM RESPONSE") through
-    /// the same filter/truncate pipeline as the rest of debug output. Used by the
-    /// granular Llm.* flag handlers — each flag fires its own block independently.
-    /// </summary>
-    // internal for DebugTraceWriteTests (driving the LLM event lifecycle requires a real LLM call)
-    internal Task Show(string title, IEnumerable<string> chunks)
+    /// <summary>An LLM request about to go out, as debug's llm setting shows it (each part its own block): its system
+    /// messages, its user messages, its schema. Asked by the provider, with the asker's context.</summary>
+    internal async Task Request(List<LlmMessage> messages, string? schema, actor.context.@this context)
+    {
+        if (!Enabled.Value || (await Setting(context)).Llm is not { } llm) return;
+        if (llm.System)
+            await Show("LLM SYSTEM", messages.Where(m => string.Equals(m.Role, "system", StringComparison.OrdinalIgnoreCase))
+                .Select(m => m.Content ?? "(null)"), context);
+        if (llm.User)
+            await Show("LLM USER", messages.Where(m => string.Equals(m.Role, "user", StringComparison.OrdinalIgnoreCase))
+                .Select(m => m.Content ?? "(null)"), context);
+        if (llm.Schema == true && !string.IsNullOrEmpty(schema))
+            await Show("LLM SCHEMA", [schema], context);
+    }
+
+    /// <summary>An LLM response come back, shown when debug's llm setting asks for it. Asked by the provider, with the
+    /// asker's context.</summary>
+    internal async Task Response(string? response, actor.context.@this context)
+    {
+        if (Enabled.Value && (await Setting(context)).Llm is { } llm && llm.Response == true)
+            await Show("LLM RESPONSE", [response ?? "(null)"], context);
+    }
+
+    // A labeled LLM trace block ("LLM SYSTEM", "LLM RESPONSE"), through the same filter and cut as the rest of debug's
+    // output.
+    private Task Show(string title, IEnumerable<string> chunks, actor.context.@this context)
     {
         var sb = new StringBuilder();
         sb.AppendLine($"=== {title} ===");
         foreach (var chunk in chunks)
             sb.AppendLine(chunk);
         sb.AppendLine($"=== END {title} ===");
-        return Show(sb);
+        return Show(sb, context);
     }
 
-    // A block, as debug shows it: the lines its grep keeps, each cut to the length its setting allows, written.
-    private async Task Show(StringBuilder sb)
+    // A block, as debug shows it: the lines its grep keeps, each cut to the length its setting allows, written. A grep
+    // that isn't a regex keeps every line, and says so first.
+    private async Task Show(StringBuilder sb, actor.context.@this context)
     {
-        var maxLen = (await Setting()).Length.Max.ToInt32();
-        var grep = _grep;
+        var maxLen = (await Setting(context)).Length.Max.ToInt32();
+        var grep = await Grep(context);
         var output = sb.ToString();
 
         // Grep first on full content
-        if (grep != null)
+        if (grep.Success && grep.Clr<Regex>() is { } regex)
         {
             var filtered = new StringBuilder();
             foreach (var line in output.Split('\n'))
             {
-                if (grep.IsMatch(line))
+                if (regex.IsMatch(line))
                     filtered.AppendLine(line);
             }
             output = filtered.ToString();
         }
+        if (grep.Error is { } refused) output = refused.Message + Environment.NewLine + output;
 
         // Then truncate lines for display
         if (maxLen > 0)
@@ -303,41 +290,68 @@ public sealed class @this
             output = truncated.ToString();
         }
 
-        await Write(output);
+        await Write(output, context);
+    }
+
+    // A grep compiled from its text: the regex, or why the text is none.
+    private sealed record Compiled(string Text, Regex? Regex, global::app.error.@this? Refused);
+
+    // The grep last compiled, replaced whole: compiled again only when the setting names another text.
+    private Compiled? _grep;
+
+    /// <summary>The grep debug's setting names: the regex it compiles to, nothing when it names none, or the refusal
+    /// (InvalidPattern) when its text isn't a regex — never a quiet literal match. A start answers that refusal before
+    /// its run.</summary>
+    internal async System.Threading.Tasks.ValueTask<data.@this> Grep(actor.context.@this context)
+    {
+        if ((await Setting(context)).Grep?.ToString() is not { Length: > 0 } text) return context.Ok();
+        var compiled = System.Threading.Volatile.Read(ref _grep);
+        if (compiled?.Text != text)
+        {
+            try { compiled = new(text, new Regex(text, RegexOptions.IgnoreCase), null); }
+            catch (ArgumentException ex)
+            {
+                compiled = new(text, null, new global::app.error.@this($"--debug grep '{text}' is not a valid regex: {ex.Message}", "InvalidPattern", 400)
+                    { Exception = ex });
+            }
+            System.Threading.Volatile.Write(ref _grep, compiled);
+        }
+        return compiled.Refused is { } refused ? context.Error(refused) : new data.@this("grep", compiled.Regex, context: context);
     }
 
     // A goal that ran, as debug shows it.
     private async Task<data.@this> After(global::app.goal.@this goal, actor.context.@this context)
     {
-        await Write($"--- DEBUG: Goal '{goal.Name}' completed ---{Environment.NewLine}");
+        await Write($"--- DEBUG: Goal '{goal.Name}' completed ---{Environment.NewLine}", context);
         return context.Ok();
     }
 
-    // An action about to run, as debug shows it: where it is, its step's variables. One composed in C# holds no step.
+    // An action about to run, as debug shows it at its level `action`: where it is, its step's variables. One composed
+    // in C# holds no step.
     private async Task<data.@this> Before(global::app.goal.step.action.@this action, actor.context.@this context)
     {
-        if (action.Step is not { } step) return context.Ok();
+        if (action.Step is not { } step || (await Setting(context)).Level.Value != Level.Action) return context.Ok();
 
         var sb = new StringBuilder();
         sb.AppendLine($"  --- ACTION [BEFORE] in Step {step.Label} ---");
 
         await Variables(sb, step, context);
 
-        await Show(sb);
+        await Show(sb, context);
         return context.Ok();
     }
 
-    // An action that ran, as debug shows it: where it is, its step's variables.
+    // An action that ran, as debug shows it at its level `action`: where it is, its step's variables.
     private async Task<data.@this> After(global::app.goal.step.action.@this action, actor.context.@this context)
     {
-        if (action.Step is not { } step) return context.Ok();
+        if (action.Step is not { } step || (await Setting(context)).Level.Value != Level.Action) return context.Ok();
 
         var sb = new StringBuilder();
         sb.AppendLine($"  --- ACTION [AFTER] in Step {step.Label} ---");
 
         await Variables(sb, step, context);
 
-        await Show(sb);
+        await Show(sb, context);
         return context.Ok();
     }
 
@@ -353,7 +367,7 @@ public sealed class @this
                 if (p.Value is { } value)
                     foreach (var v in value.Variable)
                         if (named.Add(v.Code.Root.Name)) shown.Add(new global::app.type.item.variable.@this(v.Code.Root.Name, context.App!.type.list));
-        foreach (var name in (await Setting()).Variables.Items(context))
+        foreach (var name in (await Setting(context)).Variables.Items(context))
             if (new global::app.type.item.variable.parser.@this(name.Peek()?.ToString() ?? "", context.App.type.list).Whole is { } variable
                 && named.Add(variable.Name))
                 shown.Add(variable);

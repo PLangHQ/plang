@@ -4,7 +4,7 @@ namespace PLang.Tests.App.Tester;
 // private totals, and the goals no test reached. A goal is reached when a test's reach takes it in.
 public class GoalCoverageTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private global::app.actor.context.@this Ctx => app.actor.list.User.Context;
@@ -27,7 +27,7 @@ public class GoalCoverageTests : System.IAsyncDisposable
         coverage.Add(main);
         coverage.Add(used);
 
-        var text = coverage.Text(app.module.list, [main, used, lonely]).Replace("\r\n", "\n");
+        var text = coverage.Text(app.module, [main, used, lonely]).Replace("\r\n", "\n");
 
         await Assert.That(text).Contains("Goals reached:");
         await Assert.That(text).Contains("[x] /Main\n");
@@ -46,6 +46,21 @@ public class GoalCoverageTests : System.IAsyncDisposable
 
         run.Merge(child);
 
-        await Assert.That(run.Text(app.module.list, [main, used, lonely])).Contains("[x] /Main#Lonely");
+        await Assert.That(run.Text(app.module, [main, used, lonely])).Contains("[x] /Main#Lonely");
+    }
+
+    // a class to register as an action — the registry reads its attribute and interfaces only
+    private sealed class Probe;
+
+    // a sub app that adds an action to a module it shares lists that module's actions once: its layer's, read through
+    [Test] public async Task ASubAppsLayerModule_ListsItsActionsOnce()
+    {
+        await using var sub = app.actor.list.User.Sub("/app/sub").Testing();
+        sub.module.Register("variable", "probe", typeof(Probe));
+
+        var text = new global::app.test.Coverage().Text(sub.module, []).Replace("\r\n", "\n");
+
+        await Assert.That(text.Split('\n').Count(line => line.Trim() == "[ ] variable.set")).IsEqualTo(1);
+        await Assert.That(text).Contains("[ ] variable.probe");
     }
 }

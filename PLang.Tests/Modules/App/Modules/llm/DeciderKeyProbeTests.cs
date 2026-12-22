@@ -11,7 +11,7 @@ public class DeciderKeyProbeTests
 
     private static async Task<(global::app.@this app, MockHttpMessageHandler service, System.IO.MemoryStream written)> Setup(string status)
     {
-        var app = new global::app.@this("/tmp/dkp-" + System.Guid.NewGuid().ToString("N")[..8], global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/tmp/dkp-" + System.Guid.NewGuid().ToString("N")[..8]).Testing();
         var service = LlmTestHelper.SetupMockHttp(app);
         service.Handler = status == "ok"
             ? _ => Task.FromResult(LlmTestHelper.JsonResponse("""{"answers": {"s0": {"noul": 0.9}}, "usage": {"questions": 1}}"""))

@@ -1,6 +1,6 @@
 / Companion to TestReportMasksSensitiveVariables — same fixture, but with
 / format='junit' so the committed junit.xml snapshot can be eyeballed.
-/ Proves the JUnit XML path also masks [Sensitive] PrivateKey — BuildJUnit
+/ Proves the JUnit XML path also masks the [Sensitive] key — BuildJUnit
 / emits run.Error?.Message directly, so AssertionError.Message itself must
 / be sanitised (not just the structured JSON envelope).
 TestReportMasksSensitiveVariablesJunit
@@ -8,9 +8,10 @@ TestReportMasksSensitiveVariablesJunit
 - test.run tests %tests%, write to %results%
 - set %!app.test.setting.format% = 'junit'
 - test.report, write to %report%
-- assert %report!summaryFail% equals 1
+- read file '/module/test/report/_fixtures_sensitive/secret.txt', write to %secret%
+- assert %report!summaryFail% equals 2
 - assert %report!content% contains '<testsuites'
-- assert %report!content% contains 'privateKey'
 - assert %report!content% contains '****'
-- assert %report!content% contains 'publicKey'
+- assert %report!content% does not contain %secret%
+- assert %report!content% does not contain 'privateKey'
 - file.save path='snapshots/junit_sensitive_masked.xml', content=%report!content%

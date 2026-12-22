@@ -11,7 +11,7 @@ public class OnEventTests
     private global::app.@this _app = null!;
 
     [Before(Test)]
-    public void Setup() => _app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+    public void Setup() => _app = global::PLang.Tests.Parent.App("/test").Testing();
 
     [After(Test)]
     public async Task Cleanup() => await _app.DisposeAsync();
@@ -34,6 +34,39 @@ public class OnEventTests
         var goal = Make.Goal(Ctx, name, steps);
         _app.goal.list.Add(goal);
         return goal;
+    }
+
+    // An error event holding an on.error clause: an action failing with its key, which has no clause of its own, is
+    // recovered and runs again by itself; a failure with another key passes by, the action's error as it was.
+    [Test]
+    [Arguments("GoalNotFound", true)]
+    [Arguments("SomethingElse", false)]
+    public async Task AnErrorEvent_HoldingAClause_RecoversAndRunsTheActionAgain(string key, bool recovered)
+    {
+        Goal("Exists", Keep("ran", "yes"));
+        Goal("Fix", Make.Step("set %target% = Exists",
+            Make.Action(Ctx, "variable", "set", Make.Param(Ctx, "Name", "target", "variable"), ("Value", "Exists"))));
+        await Ctx.Variable.Set("target", "Missing");
+        var clause = Make.Action(Ctx, "on", "error", ("Key", key), ("Order", "GoalFirst"), ("RetryCount", 1),
+            Make.Recovery(Ctx, Make.Call(Ctx, "Fix")));
+        var bound = await Make.Action(Ctx, "on", "event", ("Event", "%!app.type.action.on.error%"), ("When", "before"),
+            ("Action", clause)).Start(Ctx);
+        await bound.IsSuccess();
+        await Assert.That(bound.Peek()).IsTypeOf<global::app.@event.clause.@this>();
+        var run = Goal("Run", Make.Step("call %target%", Make.Call(Ctx, "%target%")));
+
+        var result = await run.Start(Ctx);
+
+        if (recovered)
+        {
+            await result.IsSuccess();
+            await Assert.That((await Value("ran"))?.ToString()).IsEqualTo("yes");
+        }
+        else
+        {
+            await Assert.That(result.Error?.Key).IsEqualTo("GoalNotFound");
+            await Assert.That((await Ctx.Variable.Get("ran")).IsInitialized).IsFalse();
+        }
     }
 
     // A handler that keeps what it read: %name% = the value at %path%

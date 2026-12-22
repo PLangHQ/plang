@@ -7,7 +7,7 @@ public class ActorRunMemoryProbeTests
 {
     private static async Task<string?> Peek(string callerActor, string runsAs, bool callerInGoal)
     {
-        await using var app = new global::app.@this("/tmp/actorrunprobe", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/tmp/actorrunprobe").Testing();
         var caller = callerActor == "system" ? app.actor.list.System : app.actor.list.User;
         var ctx = caller.Context;
         var goal = Make.Goal(ctx, "Peek",

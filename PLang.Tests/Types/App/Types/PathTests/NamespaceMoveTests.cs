@@ -48,18 +48,20 @@ public class NamespaceMoveTests
         await Assert.That(pathType!.Name).IsEqualTo("this");
     }
 
-    [Test] public async Task PermissionType_LivesUnder_AppTypePermission()
+    [Test] public async Task PermissionType_IsThePermissionModules()
     {
-        // Permission is a fundamental type, not a path thing — it references a
-        // resource but is an authorization in its own right.
-        await Assert.That(AppAssembly.GetType("app.type.item.permission.this")).IsNotNull();
+        // A permission is to whom and which verbs, carried on a path (126): the permission module's own type, no core
+        // one, and the terminal holds a program by its lists of folders, with no type of its own (130).
+        await Assert.That(AppAssembly.GetType("app.module.permission.type.permission.this")).IsNotNull();
+        await Assert.That(AppAssembly.GetType("app.module.terminal.type.permission.this")).IsNull();
+        await Assert.That(AppAssembly.GetType("app.type.item.permission.this")).IsNull();
         await Assert.That(AppAssembly.GetType("app.type.item.path.permission.this")).IsNull();
     }
 
     [Test] public async Task Verb_IsAnEnum_NotSubRecords()
     {
         // The verb model collapsed to a single Verb enum; the grant holds a set.
-        var verb = AppAssembly.GetType("app.type.item.permission.Verb");
+        var verb = AppAssembly.GetType("app.type.item.path.verb");
         await Assert.That(verb).IsNotNull();
         await Assert.That(verb!.IsEnum).IsTrue();
         await Assert.That(AppAssembly.GetType("app.type.item.path.permission.verb.this")).IsNull();

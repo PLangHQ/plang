@@ -13,15 +13,14 @@ public sealed class Reader : global::app.type.reader.ITypeReader
 {
     public string Kind => global::app.type.reader.@this.AnyKind;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind,
-        global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
-        if (reader.Null()) return new global::app.type.item.@null.@this(ctx.Context.App.type.list[new global::app.type.@this("path", kind), ctx.Context]);
+        if (reader.Null()) return new global::app.type.item.@null.@this(reader.Context.App.type.list[new global::app.type.@this("path", kind), reader.Context]);
         string s = reader.String();
-        if (string.IsNullOrEmpty(s)) return new global::app.type.item.@null.@this(ctx.Context.App.type.list[new global::app.type.@this("path", kind), ctx.Context]);
-        // Born-with-context: the read context always carries the actor scope; a path resolves
+        if (string.IsNullOrEmpty(s)) return new global::app.type.item.@null.@this(reader.Context.App.type.list[new global::app.type.@this("path", kind), reader.Context]);
+        // Born-with-context: the reader always carries the actor scope; a path resolves
         // through the scheme registry with it (no context-less stub).
-        return global::app.type.item.path.@this.Resolve(s, ctx.Context);
+        return global::app.type.item.path.@this.Resolve(s, reader.Context);
     }
 }

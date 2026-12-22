@@ -11,19 +11,35 @@ internal interface @this
     /// <summary>The app's life: the code's own; an actor's, ending with the actor's.</summary>
     System.Threading.CancellationTokenSource Shutdown();
 
-    /// <summary>The app's disk, holding the folder at <paramref name="absolutePath"/> as what <c>/</c> is: the code's
-    /// app may be anywhere; a sub app is made in its maker's folder or under it, and anywhere else is refused.</summary>
-    global::app.type.item.path.file.filesystem.@this Filesystem(string absolutePath);
+    /// <summary>The app's disk, holding <paramref name="folder"/> as what <c>/</c> is, and its stores where this origin
+    /// says: the code's app may be anywhere, its stores where its maker put them; a sub app is made in its maker's folder
+    /// or under it (anywhere else is refused), its stores in its own folder's <c>.data</c>.</summary>
+    global::app.type.item.path.file.filesystem.@this Filesystem(global::app.type.item.path.file.@this folder);
 
     /// <summary>Whether the app's System and User are born with the console's standard channels (an input that reads as
-    /// EOF): the code, as the app it is made for was asked to be; an actor, always — a sub app is never the terminal's
-    /// owner, which wires its own.</summary>
+    /// EOF): the code, as the app it is made for was asked to be; an actor, never — a sub app's actors write and read
+    /// through its maker's channels (<see cref="Channel"/>).</summary>
     bool Console { get; }
 
-    /// <summary>Whether the app is testing from its birth, before any session of its own opens: the code, never; an
-    /// actor, when its own app is testing — so every app a testing app's actors make, a chain of them too, keeps its
-    /// stores in memory.</summary>
-    bool Testing { get; }
+    /// <summary>The channels the app's actors' channels are over: the code, none; an actor, its own — so the app started
+    /// under the terminal's owner reads what the user types, and what the app registers stays its own.</summary>
+    global::app.channel.list.@this? Channel { get; }
+
+    /// <summary>What the app's run is from its birth, before any setting of its own turns building or testing on: the
+    /// code, what its maker says (the command line's run: a build, a test run, else a run); an actor, its own app's — so
+    /// every app a testing app's actors make, a chain of them too, keeps its stores in memory, and every app a build makes
+    /// serves the build.</summary>
+    global::app.Mode Mode { get; }
+
+    /// <summary>The testing of the one test an app made from this origin runs in: the code, none; an actor, its app's
+    /// when that is one test's (the test's own app), else the one its app runs in — so every app made inside a test, a
+    /// chain of them too, finds the test that holds its in-memory stores, and an app under a run's root or a fixture
+    /// (a testing of many tests, or none) finds none.</summary>
+    global::app.test.node.@this? Test { get; }
+
+    /// <summary>The command line the process's root was born from, the same for every app under it: the code, its own
+    /// (an empty line, a run, for a root a host or a test makes); an actor, its own app's.</summary>
+    global::app.module.line.@this Line { get; }
 
     /// <summary>How deep the app is nested: the code's app is the first (0); an actor's, one under its own app.</summary>
     int Depth { get; }
@@ -44,8 +60,8 @@ internal interface @this
     /// (<c>Sub=none</c> keeps one in its own app), each taken in as the sub app's actor's own.</summary>
     System.Threading.Tasks.ValueTask<IEnumerable<global::app.@event.@this>> @event(global::app.actor.role.@this role);
 
-    /// <summary>The folders <paramref name="app"/> reads its system events from, in order: the code, the app's own
-    /// system/event/ then the os's; an actor, the sub app's own only (its maker's came with the events it took in), and
+    /// <summary>The folders <paramref name="app"/> reads its system events from, in order: the code, the
+    /// system/event/ of each folder the app's /system/ is (its own then the os's); an actor, the sub app's own only (its maker's came with the events it took in), and
     /// none for a sub app over its maker's folder.</summary>
     IEnumerable<global::app.type.item.path.@this> Events(global::app.@this app);
 
@@ -54,19 +70,12 @@ internal interface @this
     /// Null when it takes none.</summary>
     System.Threading.Tasks.Task<global::app.data.@this?> Goal(global::app.type.item.path.@this source, global::app.@this app);
 
-    /// <summary>Who <paramref name="app"/> is while its store holds no identity: the code, the one its System is making
-    /// now; an actor, the actor's.</summary>
-    global::app.module.identity.Identity? Identity(global::app.@this app);
-
-    /// <summary>A kind on a type below the app's layer: the code holds it on its own type; an actor refuses it — its
-    /// app's type isn't the sub app's to change. The refusal; null when the kind is held.</summary>
-    global::app.error.@this? Hold(global::app.type.kind.@this kind);
-
-    /// <summary>An action into a module below the app's layer: the code adds it to its own module; an actor refuses
-    /// it.</summary>
-    void Register(global::app.module.@this module, string action, System.Type type);
-
     /// <summary>A module below the app's layer taken out by <paramref name="context"/>: the code takes its own out (for
     /// the sub apps over it too), true or false as it held it; an actor answers its refusal.</summary>
     System.Threading.Tasks.ValueTask<global::app.data.@this<global::app.type.item.@bool.@this>> Remove(global::app.module.@this module, global::app.actor.context.@this context);
+
+    /// <summary>The app <paramref name="path"/> is in, asked of what <paramref name="app"/> is made from when the path is
+    /// outside <paramref name="app"/>'s folder: an actor asks its own app the same; the code answers <paramref name="app"/>,
+    /// the root, which holds whatever reaches it (another drive, a URL).</summary>
+    global::app.@this App(global::app.type.item.path.@this path, global::app.@this app);
 }

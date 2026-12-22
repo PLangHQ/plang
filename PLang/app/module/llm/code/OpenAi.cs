@@ -24,20 +24,14 @@ public sealed class OpenAi : ILlm
     public bool IsBuiltIn { get; set; }
     public string? Source { get; set; }
 
-    /// <summary>Fired before each LLM API call with resolved messages and the schema string (if any). Debug subscribes to this.</summary>
-    /// Each subscriber is awaited before the request goes out.
-    public event Func<List<LlmMessage>, string?, Task>? OnBeforeRequest;
-
-    /// <summary>Fired with the raw LLM response string after each successful API call. Debug subscribes to this.
-    /// Each subscriber is awaited before the result is built.</summary>
-    public event Func<string, Task>? OnAfterResponse;
-
     private const string CacheTable = "LlmCache";
 
     // USD per 1M tokens. Longest matching prefix wins; missing model → null cost.
-    // Prices as of 2026-05 — bump when OpenAI publishes a change.
+    // gpt-6-luna: OpenAI pricing page, 2026-12-21 (its prompt-cache writes have no column here). The gpt-5.4 rows: prices
+    // as of 2026-05. Bump when OpenAI publishes a change.
     private static readonly (string prefix, decimal input, decimal cached, decimal output)[] Pricing = new[]
     {
+        ("gpt-6-luna",   0.10m, 0.01m,   0.50m),
         ("gpt-5.4-nano", 0.20m, 0.02m,   1.25m),
         ("gpt-5.4-mini", 0.75m, 0.075m,  4.50m),
         ("gpt-5.4",      2.50m, 0.25m,  15.00m),
@@ -114,11 +108,13 @@ public sealed class OpenAi : ILlm
             // a conversation continues an llm answer — the response carries its messages; a value that carries none
             // continues nothing
             var previous = await continued.Follow(context);
-            if (await previous.Properties.Value("Messages") is not global::app.type.item.@this history)
+            var held = new global::app.data.@this("Messages", previous.Properties["Messages"], parent: previous);
+            if (!held.HasValue || await held.Value() is not global::app.type.item.@this history)
                 return context.Error(new global::app.error.@this(
                     $"a conversation continues an llm answer; %{previous.Name}% isn't one", "ConversationInvalid", 400));
             messages.InsertRange(0, history.Clr<List<LlmMessage>>() ?? new List<LlmMessage>());
-            schema ??= (await previous.Properties.Value("Schema"))?.ToString();
+            var said = new global::app.data.@this("Schema", previous.Properties["Schema"], parent: previous);
+            if (said.HasValue) schema ??= (await said.Value())?.ToString();
         }
 
         // Snapshot originals BEFORE format mutation
@@ -135,19 +131,24 @@ public sealed class OpenAi : ILlm
                 messages.Insert(0, new LlmMessage { Role = "system", Content = formatInstruction });
         }
 
-        if (OnBeforeRequest is { } before)
-            foreach (Func<List<LlmMessage>, string?, Task> hook in before.GetInvocationList())
-                await hook(messages, schema);
+        // the app's debugger, when the run debugs, shows the request before it goes out
+        await (context.App.debug?.Request(messages, schema, context) ?? Task.CompletedTask);
 
         // --- Cache check ---
-        // The cache decision reads only action.Cache — no build-mode sniff: a build that skips the cache says so in
-        // its own setting, which its steps hand to the query. Gating cacheKey also skips the write below (guarded by
-        // cacheKey != null), so skip is a full bypass: no read, no stale entry left behind.
+        // The cache is the query's to use, unless the app's build skips it: read at this ask, so a build's setting written
+        // in any order holds. Gating cacheKey also skips the write below (guarded by cacheKey != null), so skip is a full
+        // bypass: no read, no stale entry left behind.
         List<Tool>? goalTools = await ToolsOf(action);
+        // the step's temperature; none given, the request sends none and the model uses its own
+        var temperature = action.Temperature == null ? null : await action.Temperature.Value();
+        // the step's top-p, as its temperature: none given, none sent
+        var topP = action.TopP == null ? null : await action.TopP.Value();
         string? cacheKey = null;
-        if ((await action.Cache.Value())?.Value == global::app.module.cache.type.cache.use && goalTools == null)
+        var skipped = context.App.Mode.Value == global::app.Mode.Build
+            && (await context.Setting.Get<global::app.module.build.setting.@this>()).Cache.Value == global::app.module.cache.type.cache.skip;
+        if (!skipped && (await action.Cache.Value())?.Value == global::app.module.cache.type.cache.use && goalTools == null)
         {
-            cacheKey = ComputeCacheKey(messages, model, (await action.Temperature.Value())!.ToDouble(), schema, await FormatOf(action));
+            cacheKey = ComputeCacheKey(messages, model, temperature?.ToDouble(), schema, await FormatOf(action));
             var cached = await app.store.Get<global::app.type.item.@this>(CacheTable, cacheKey);
             // A missing key returns the null citizen (Ok(null) → Peek is null.this),
             // which is a real instance — test .IsNull, not a C# != null reference check.
@@ -190,13 +191,16 @@ public sealed class OpenAi : ILlm
             {
                 ["model"] = model,
                 ["messages"] = await ToApiMessages(messages, app, context),
-                ["temperature"] = (await action.Temperature.Value())!.ToDouble(),
-                ["max_completion_tokens"] = limit.Token.ToInt64()
+                ["temperature"] = temperature?.ToDouble(),
+                ["max_completion_tokens"] = limit.Token.ToInt64(),
+                ["top_p"] = topP?.ToDouble()
             };
-            if ((action.TopP == null ? null : await action.TopP.Value()) != null)
-                body["top_p"] = (await action.TopP.Value())!.ToDouble();
+            // Chat Completions takes tool calls only with reasoning_effort none, from GPT-5.4 on (OpenAI's migration guide)
             if (apiTools != null)
+            {
                 body["tools"] = apiTools;
+                body["reasoning_effort"] = "none";
+            }
             if ((action.OnStream == null ? null : await action.OnStream.Value()) != null)
                 body["stream"] = true;
 
@@ -247,7 +251,7 @@ public sealed class OpenAi : ILlm
                 else if (!unknownModelLogged)
                 {
                     unknownModelLogged = true;
-                    await (context.App.Debug?.Write($"llm.query: no pricing entry for model {model}, cost not computed") ?? Task.CompletedTask);
+                    await (context.App.debug?.Write($"llm.query: no pricing entry for model {model}, cost not computed", context) ?? Task.CompletedTask);
                 }
             }
 
@@ -363,11 +367,11 @@ public sealed class OpenAi : ILlm
             var extracted = ExtractResponse(rawResponse, effectiveFormat);
             var result = await Answer(rawResponse, effectiveFormat, context);
 
-            // --- JSON validation --- a json answer is used now (checked against the schema): a use opens it,
+            // --- JSON validation --- a json answer is used now (checked against the schema): its value is read,
             // parsing once; one that isn't json is the query's error.
             if (effectiveFormat == "json")
             {
-                await result.Open();
+                await result.Value();
                 if (!result.Success)
                     return context.Error(new ActionError(
                         "Response is not valid JSON", "JsonParseError", 400)
@@ -420,9 +424,7 @@ public sealed class OpenAi : ILlm
             originalMessages.Add(new LlmMessage { Role = "assistant", Content = rawResponse });
             var conversed = global::app.type.item.@this.Create(originalMessages, context);
 
-            if (OnAfterResponse is { } after)
-                foreach (Func<string, Task> hook in after.GetInvocationList())
-                    await hook(rawResponse);
+            await (context.App.debug?.Response(rawResponse, context) ?? Task.CompletedTask);
 
             // --- Cache store ---
             // Properties are [JsonIgnore] on Data, so store metadata as the value itself
@@ -457,7 +459,7 @@ public sealed class OpenAi : ILlm
             SetProp(result, "RawResponse", rawResponse);
             SetProp(result, "Model", model);
             SetProp(result, "Messages", conversed);
-            SetProp(result, "Temperature", (await action.Temperature.Value()));
+            SetProp(result, "Temperature", temperature);
             SetProp(result, "Limit", limit);
             SetProp(result, "Cached", false);
             SetProp(result, "PromptTokens", totalPromptTokens);
@@ -780,7 +782,7 @@ public sealed class OpenAi : ILlm
     // --- Caching ---
 
     private static string ComputeCacheKey(List<LlmMessage> messages, string model,
-        double temperature, string? schema, string? format)
+        double? temperature, string? schema, string? format)
     {
         var sb = new StringBuilder();
         foreach (var msg in messages)

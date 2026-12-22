@@ -12,11 +12,13 @@ namespace PLang.Tests;
 /// </summary>
 public static class DataAssertions
 {
-    /// <summary>Assert the Data succeeded; on failure show the error key + message.</summary>
+    /// <summary>Assert the Data succeeded; on failure show the error key + message, and the stack of the exception it
+    /// holds, so an exception caught into an error names its line.</summary>
     public static async Task IsSuccess(this global::app.data.@this data)
     {
+        var stack = data.Error?.Exception is { } ex ? $"\n{ex.GetType().Name}: {ex.StackTrace}" : "";
         await Assert.That(data.Success).IsTrue()
-            .Because($"Data failed: [{data.Error?.Key}] {data.Error?.Message}");
+            .Because($"Data failed: [{data.Error?.Key}] {data.Error?.Message}{stack}");
     }
 
     /// <summary>Assert the Data failed; on failure show the value that leaked through.</summary>

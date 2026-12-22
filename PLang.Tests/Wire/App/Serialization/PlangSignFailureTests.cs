@@ -7,7 +7,7 @@ namespace PLang.Tests.App.Serialization;
 // the Data is never written unsigned in its place.
 public class PlangSignFailureTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/tmp/PlangSignFail-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/tmp/PlangSignFail-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private global::app.actor.context.@this Ctx => app.actor.list.User.Context;
@@ -31,9 +31,7 @@ public class PlangSignFailureTests : System.IAsyncDisposable
         public bool IsBuiltIn { get; set; }
         public string? Source { get; set; }
         public (KeyPair? keys, global::app.error.@this? error) GenerateKeyPair() => (null, new global::app.error.ActionError("no keys", "KeyGenerationError", 500));
-        public global::app.type.item.binary.@this Sign(global::app.type.item.signature.@this unsigned, global::app.type.item.text.@this privateKey) => throw new global::app.error.AppException("Sign failed", "SigningError", 500);
-        public global::app.type.item.@bool.@this Verify(global::app.type.item.signature.@this signature) => throw new global::app.error.AppException("Verify failed", "SignatureInvalid", 400);
-        public Task<global::app.data.@this> SignAsync(sign action) => Task.FromResult(global::app.data.@this.FromError(new global::app.error.ActionError("Sign failed", "SigningError", 500), action.Context));
-        public Task<global::app.data.@this<global::app.type.item.@bool.@this>> VerifyAsync(verify action) => Task.FromResult(global::app.data.@this<global::app.type.item.@bool.@this>.FromError(new global::app.error.ActionError("Verify failed", "SignatureInvalid", 400), action.Context));
+        public global::app.type.item.binary.@this Sign(global::app.type.item.binary.@this bytes, global::app.type.item.text.@this secret) => throw new System.InvalidOperationException("Sign failed");
+        public bool Verify(global::app.type.item.binary.@this bytes, global::app.type.item.binary.@this signature, global::app.type.item.text.@this identity) => false;
     }
 }

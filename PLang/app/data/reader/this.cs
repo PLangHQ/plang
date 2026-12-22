@@ -9,8 +9,8 @@ namespace app.data.reader;
 /// The <c>@schema:data</c> reader — reads a Data wire object <c>{name, type, value,
 /// properties}</c> into a Data. The read counterpart of the Data writer: a value defers to a
 /// lazy <c>source</c> (captured raw off the reader, materialized through its type's reader on
-/// first touch), so this only assembles the envelope. Stateless — the per-read actor context +
-/// authored template ride on <see cref="ReadContext"/>, mirroring the type readers.
+/// first touch), so this only assembles the row. Stateless — the read's view, asker and source are the reader's,
+/// as for the type readers.
 /// </summary>
 public sealed class @this : global::app.data.schema.ISchemaReader
 {
@@ -22,21 +22,21 @@ public sealed class @this : global::app.data.schema.ISchemaReader
     // Bytes entry — a caller with the value's own verbatim bytes (a shape-layer host read
     // handing a param subtree) reads a Data without knowing this reader's format. json (the
     // format) is owned here, not leaked to the caller. The bytes are this reader's own encoding.
-    public Data Read(byte[] raw, global::app.type.reader.ReadContext ctx)
+    public Data Read(byte[] raw, global::app.View view, global::app.actor.context.@this context,
+        global::app.type.item.source? source = null)
     {
         var utf8 = new System.Text.Json.Utf8JsonReader(raw);
         utf8.Read();
         // Own the buffer so a wire slot's Slice() gets a verbatim span (not a JsonDocument
         // round-trip) on this host-carrier subtree entry too.
-        var reader = new global::app.type.item.kind.json.Reader(utf8, raw);
-        return Read(ref reader, ctx);
+        var reader = new global::app.type.item.kind.json.Reader(utf8, raw, view, context, source);
+        return Read(ref reader);
     }
 
-    /// <summary>The one read — the Data is born with the read's context.</summary>
-    public Data Read(ref global::app.type.item.kind.json.Reader reader,
-        global::app.type.reader.ReadContext ctx)
+    /// <summary>The one read — the Data is born with the reader's asker.</summary>
+    public Data Read(ref global::app.type.item.kind.json.Reader reader)
     {
-        var context = ctx.Context;
+        var context = reader.Context;
         string name = "";
         global::app.type.@this? typeRef = null;
         Properties? properties = null;
@@ -67,8 +67,8 @@ public sealed class @this : global::app.data.schema.ISchemaReader
                             + $"\"{reader.String()}\" (value slot '{(string.IsNullOrEmpty(name) ? "(unnamed)" : name)}').");
                     typeRef = reader.Null()
                         ? null
-                        : ctx.View.Reader(ctx.Context.App.type.list["type"], null, ctx.Context)
-                              .Read(ref reader, null, ctx)
+                        : reader.View.Reader(context.App.type.list["type"], null, context)
+                              .Read(ref reader, null)
                           as global::app.type.@this;
                     break;
                 case "value":
@@ -84,14 +84,14 @@ public sealed class @this : global::app.data.schema.ISchemaReader
                     raw = reader.Slice();
                     break;
                 case "variable":
-                    variables = new global::app.type.item.variable.serializer.Entry().Read(ref reader, ctx);
+                    variables = new global::app.type.item.variable.serializer.Entry().Read(ref reader);
                     break;
                 case "properties":
-                    properties = Properties.Read(ref reader, ctx);
+                    properties = Properties.Read(ref reader);
                     break;
                 case "property":
                     // the properties a program added to the value: the list reads itself
-                    property = global::app.type.item.property.list.@this.Read(ref reader, ctx);
+                    property = global::app.type.item.property.list.@this.Read(ref reader);
                     break;
                 default:
                     reader.Skip();
@@ -103,12 +103,15 @@ public sealed class @this : global::app.data.schema.ISchemaReader
         {
             // An authored row marked a template names its variables; one without the list is an older
             // .pr (rebuild), never parsed on load.
-            if (ctx.Template != null && typeRef!.Template != null && variables == null)
-                throw new global::app.error.PrFormatOutdatedException($"'{name}' is a template without its variable list", ctx.Origin);
+            if (reader.Source?.Type.Template != null && typeRef!.Template != null && variables == null)
+                throw new global::app.error.PrFormatOutdatedException($"'{name}' is a template without its variable list", reader.Source);
+            // The value as written is a source of its own: its row's type and variables, whose bytes these are the
+            // read's. Its slice is read with it as the source.
+            var slot = new global::app.type.item.source(raw, typeRef!, variables, reader.Source?.Origin, reader.Source?.IsBuilt ?? false);
             var utf8 = new System.Text.Json.Utf8JsonReader(raw);
             utf8.Read();
-            var json = new global::app.type.item.kind.json.Reader(utf8, raw);
-            value = typeRef!.Read(ref json, ctx with { Variable = variables });
+            var json = new global::app.type.item.kind.json.Reader(utf8, raw, reader.View, context, slot);
+            value = typeRef!.Read(ref json);
         }
         if (value != null)
         {

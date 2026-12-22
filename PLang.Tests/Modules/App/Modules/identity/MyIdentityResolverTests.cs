@@ -15,7 +15,7 @@ public class MyIdentityResolverTests
     {
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_test_myid_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new global::app.@this(_tempDir, global::PLang.Tests.Parent.Actor).TestSigning();
+        _app = global::PLang.Tests.Parent.App(_tempDir).TestSigning();
         (_app).TestIdentity();
     }
 
@@ -41,19 +41,15 @@ public class MyIdentityResolverTests
         var identity = (await data!.Value()) as Identity;
         await Assert.That(identity).IsNotNull();
         await Assert.That(identity!.Name).IsEqualTo("default");
-        await Assert.That(identity.IsDefault).IsTrue();
     }
 
     [Test]
     public async Task MyIdentity_DotNotation_Name()
     {
-        // DynamicData auto-creates on access
+        // a member read by name loads it
         var data = await _app.actor.list.System.Context.Variable.Get("MyIdentity");
-        await Assert.That(data).IsNotNull();
-
-        var identity = (await data!.Value()) as Identity;
-        await Assert.That(identity).IsNotNull();
-        await Assert.That(identity!.Name).IsEqualTo("default");
+        var name = await data!.Get("Name");
+        await Assert.That((await name!.Value())?.ToString()).IsEqualTo("default");
     }
 
     [Test]
@@ -83,7 +79,7 @@ public class MyIdentityResolverTests
     public async Task MyIdentity_UpdatedAfterSetDefault()
     {
         // the real identity provider (TestIdentity answers one fixed identity for every call)
-        await using var real = new global::app.@this(System.IO.Path.Combine(_tempDir, "real"), global::PLang.Tests.Parent.Actor).TestSigning().Consenting();
+        await using var real = global::PLang.Tests.Parent.App(System.IO.Path.Combine(_tempDir, "real")).TestSigning();
         var _app = real;
         var context = _app.actor.list.System.Context;
 
@@ -95,7 +91,7 @@ public class MyIdentityResolverTests
         await h2.Attach(null, context);
         await h2.Start();
 
-        // Verify %MyIdentity% is "first" — DynamicData re-evaluates on each access
+        // Verify %MyIdentity% is "first"
         var data1 = await _app.actor.list.System.Context.Variable.Get("MyIdentity");
         var id1 = (await data1!.Value()) as Identity;
         await Assert.That(id1!.Name).IsEqualTo("first");
@@ -105,9 +101,10 @@ public class MyIdentityResolverTests
         await setDefault.Attach(null, context);
         await setDefault.Start();
 
-        // %MyIdentity% should now be "second" — DynamicData lambda calls provider again
+        // %MyIdentity% now answers "second"; the identity it answered before is still "first"
         var data2 = await _app.actor.list.System.Context.Variable.Get("MyIdentity");
         var id2 = (await data2!.Value()) as Identity;
         await Assert.That(id2!.Name).IsEqualTo("second");
+        await Assert.That(id1.Name).IsEqualTo("first");
     }
 }

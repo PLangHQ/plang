@@ -21,6 +21,14 @@ file sealed class NonStringSecretCarrier
     [Sensitive] public byte[] Key { get; set; } = Array.Empty<byte>();
 }
 
+// A plain carrier of a [Sensitive] string beside plain ones — what a raw serializer and a dump see.
+file sealed class StringSecretCarrier
+{
+    [Out, Store] public string Name { get; set; } = "";
+    [Out, Store] public string PublicKey { get; set; } = "";
+    [Store, Sensitive] public string PrivateKey { get; set; } = "";
+}
+
 public class SensitivePropertyFilterTests
 {
     private string _tempDir = null!;
@@ -34,7 +42,7 @@ public class SensitivePropertyFilterTests
     {
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_test_sensitive_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new PLangEngine(_tempDir, global::PLang.Tests.Parent.Actor).Consenting();
+        _app = global::PLang.Tests.Parent.App(_tempDir);
     }
 
     [After(Test)]
@@ -52,33 +60,23 @@ public class SensitivePropertyFilterTests
     [Test]
     public async Task Sensitive_ExcludedFromJsonStreamSerializer()
     {
-        var identity = new Identity(_app.type.list[typeof(global::app.module.identity.Identity)])
+        // a setting whose key is [Out, Sensitive]: the wire writes its endpoint, never the key
+        var setting = new global::app.module.llm.decider.setting(_app.type.list[typeof(global::app.module.llm.decider.setting)])
         {
-            Name = "test",
-            PublicKey = "pubkey123",
-            PrivateKey = "secret456",
-            IsDefault = true,
-            IsArchived = false,
-            Created = DateTime.UtcNow
+            Key = "secret456",
+            Endpoint = "https://endpoint.test/pubkey123",
         };
 
-        var json = (await Json.Serialize(_app.Ok(identity), Ctx).Value())!.Clr<string>()!;
+        var json = (await Json.Serialize(_app.Ok(setting), Ctx).Value())!.Clr<string>()!;
 
         await Assert.That(json).Contains("pubkey123");
         await Assert.That(json).DoesNotContain("secret456");
-        await Assert.That(json).Contains("test");
     }
 
     [Test]
     public async Task Sensitive_IncludedInRawJsonSerializer()
     {
-        var identity = new Identity(_app.type.list[typeof(global::app.module.identity.Identity)])
-        {
-            Name = "test",
-            PublicKey = "pubkey123",
-            PrivateKey = "secret456",
-            IsDefault = true
-        };
+        var identity = new StringSecretCarrier { Name = "test", PublicKey = "pubkey123", PrivateKey = "secret456" };
 
         // Raw JsonSerializer (used by DataSource) has no global::app.type.format.filter.Sensitive
         var json = JsonSerializer.Serialize(identity);
@@ -105,13 +103,7 @@ public class SensitivePropertyFilterTests
     [Test]
     public async Task Sensitive_DiagnosticOutput_MasksValueAsAsterisks()
     {
-        var identity = new Identity(_app.type.list[typeof(global::app.module.identity.Identity)])
-        {
-            Name = "test",
-            PublicKey = "pubkey123",
-            PrivateKey = "secret456",
-            IsDefault = true
-        };
+        var identity = new StringSecretCarrier { Name = "test", PublicKey = "pubkey123", PrivateKey = "secret456" };
 
         var json = await global::app.type.item.@this.Create(identity, _app.actor.list.User.Context).Debug(_app.actor.list.User.Context);
 
@@ -127,7 +119,7 @@ public class SensitivePropertyFilterTests
     {
         var values = new Dictionary<string, object?>
         {
-            ["id"] = new Identity(_app.type.list[typeof(global::app.module.identity.Identity)]) { Name = "test", PublicKey = "pubkey123", PrivateKey = "secret456" },
+            ["id"] = new StringSecretCarrier { Name = "test", PublicKey = "pubkey123", PrivateKey = "secret456" },
         };
 
         var json = await global::app.type.item.@this.Create(values, _app.actor.list.User.Context).Debug(_app.actor.list.User.Context);
@@ -142,13 +134,7 @@ public class SensitivePropertyFilterTests
     [Test]
     public async Task Sensitive_CamelCaseIndented_KeepsSensitiveData()
     {
-        var identity = new Identity(_app.type.list[typeof(global::app.module.identity.Identity)])
-        {
-            Name = "test",
-            PublicKey = "pubkey123",
-            PrivateKey = "secret456",
-            IsDefault = true
-        };
+        var identity = new StringSecretCarrier { Name = "test", PublicKey = "pubkey123", PrivateKey = "secret456" };
 
         var json = JsonSerializer.Serialize(identity, global::app.Utils.Json.CamelCaseIndented);
 
@@ -195,24 +181,25 @@ public class SensitivePropertyFilterTests
     [Test]
     public async Task Sensitive_IdentityData_PrivateKeyExcluded()
     {
-        // End-to-end: create real identity, serialize, verify PrivateKey absent
+        // End-to-end: create real identity, serialize, verify its private key ([Store, Sensitive]) absent
         var create = new Create(_app.actor.list.System.Context) { Name = (global::app.type.item.text.@this)"e2e", Default = (global::app.type.item.@bool.@this)true };
         await create.Attach(null, _app.actor.list.System.Context);
         await (await create.Start()).IsSuccess();
-        // the identity whole, its key in it, as its owner holds it (a step's copy holds no key to leave out)
+        // the identity as its owner holds it, with its private key
         Identity? identity = null;
         foreach (var row in (await _app.actor.list.System.Setting.Get<global::app.module.identity.setting.@this>()).Identity.Items(Ctx))
             if ((await row.Value()) is Identity stored && stored.Name == "e2e") identity = stored;
-        await Assert.That(identity!.PrivateKey).IsNotEmpty();
+        var privateKey = identity!.Secret?.ToString() ?? "";
+        await Assert.That(privateKey).IsNotEmpty();
 
         var json = (await Json.Serialize(_app.Ok(identity), Ctx).Value())!.Clr<string>()!;
 
         // Deserialize back to check values — raw Contains() fails when base64 '+' is escaped to '\u002B'
         var deserialized = JsonSerializer.Deserialize<JsonElement>(json);
         await Assert.That(deserialized.GetProperty("publicKey").GetString()).IsEqualTo(identity!.PublicKey);
-        await Assert.That(json).DoesNotContain(identity.PrivateKey);
-        // Also check the escaped form of PrivateKey isn't present
-        var escapedPrivateKey = JsonSerializer.Serialize(identity.PrivateKey).Trim('"');
+        await Assert.That(json).DoesNotContain(privateKey);
+        // Also check the escaped form of the private key isn't present
+        var escapedPrivateKey = JsonSerializer.Serialize(privateKey).Trim('"');
         await Assert.That(json).DoesNotContain(escapedPrivateKey);
         await Assert.That(deserialized.GetProperty("name").GetString()).IsEqualTo("e2e");
     }

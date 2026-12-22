@@ -330,8 +330,7 @@ public abstract class View
         // The Data row a saved object is (the json serializer's own read, its value left unread); null for one that isn't.
         private global::app.data.@this? Row(System.Text.Json.JsonElement element, global::app.actor.context.@this context)
             => element.ValueKind != System.Text.Json.JsonValueKind.Object ? null
-                : context.Json.Typed(System.Text.Encoding.UTF8.GetBytes(element.GetRawText()),
-                    new global::app.type.reader.ReadContext(context) { View = this });
+                : context.Json.Typed(System.Text.Encoding.UTF8.GetBytes(element.GetRawText()), this);
 
         // Whether a type chooses what this view shows of it (any [Snapshot] member): read once per type.
         private readonly System.Collections.Concurrent.ConcurrentDictionary<System.Type, bool> _chooses = new();
@@ -374,20 +373,23 @@ public abstract class View
             {
                 var record = await Settle(data);
                 await writer.BeginRecord(record, layer);
-                await (await Open(record)).Output(writer);
+                await (await Open(record, writer)).Output(writer);
                 await writer.EndRecord(record);
             }
             finally { _depth.Value--; }
         }
 
         private protected override async System.Threading.Tasks.ValueTask Template(global::app.type.item.@this value, global::app.type.format.IWriter writer)
-            => await (await Open(await Settle(new global::app.data.@this("", value, context: writer.Context)))).Output(writer);
+            => await (await Open(await Settle(new global::app.data.@this("", value, context: writer.Context)), writer)).Output(writer);
 
-        // opens what the Data holds (a reference's content); a value that fails to open is the write's error
-        private async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Open(global::app.data.@this data)
+        // what the Data holds, opened to be written out (a reference's content sampled), never read: the value writes
+        // itself as it is; a value that fails to open is the write's error
+        private async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Open(global::app.data.@this data,
+            global::app.type.format.IWriter writer)
         {
-            var value = await data.Value();
             if (!data.Success) throw new global::app.error.AppException(data.Error!);
+            var value = data.Peek();
+            if (await value.Open(writer.Context) is { } error) throw new global::app.error.AppException(error);
             return value;
         }
 

@@ -37,11 +37,24 @@ public sealed class @this : global::app.type.item.@this
     public override bool Cacheable => false;
 
     /// <summary>The words it reads as now — its pieces joined, trimmed; no words is no value (null), so a template's
-    /// <c>{% if t.Description %}</c> is false for a type that says nothing.</summary>
+    /// <c>{% if t.Description %}</c> is false for a type that says nothing. A piece that can't be written as text fails
+    /// <paramref name="data"/> with its error, and the answer is absent.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Value(global::app.data.@this data)
-        => await Text(data.Context!) is { Length: > 0 } words
+    {
+        string words;
+        try
+        {
+            words = await Text(data.Context!);
+        }
+        catch (global::app.error.AppException ex)
+        {
+            data.Fail(ex.Error);
+            return data.Empty;
+        }
+        return words.Length > 0
             ? new global::app.type.item.text.@this(words, data.Context!.App.type.list[typeof(global::app.type.item.text.@this)])
             : data.Empty;
+    }
 
     /// <summary>The words it reads as now, for <paramref name="context"/>.</summary>
     internal async System.Threading.Tasks.ValueTask<string> Text(global::app.actor.context.@this context)
@@ -57,11 +70,21 @@ public sealed class @this : global::app.type.item.@this
             var read = new global::app.data.@this("", value, context: context);
             var item = await read.Value();
             if (!read.Success || item == null || item.IsNull) return "";
-            var text = (item is @this inner ? await inner.Text(context) : item.ToString() ?? "").Trim();
+            var text = (item is @this inner ? await inner.Text(context) : await Written(read, context)).Trim();
             if (text.Length == 0) return "";
             words.Append(text);
         }
         return words.ToString().Trim();
+    }
+
+    // a value as plang's text writes it (a duration 5m, a file its content), never its C# ToString; a value that can't be
+    // written so is the prose's failure, its error whole (the words are a string, so it travels as the exception)
+    private async System.Threading.Tasks.ValueTask<string> Written(global::app.data.@this read, global::app.actor.context.@this context)
+    {
+        using var stream = new System.IO.MemoryStream();
+        var answer = await context.App.type.list.Mime("text/plain").Encode(stream, read, context);
+        if (!answer.Success) throw new global::app.error.AppException(answer.Error!);
+        return System.Text.Encoding.UTF8.GetString(stream.ToArray());
     }
 
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)

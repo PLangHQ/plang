@@ -25,10 +25,16 @@ public partial class start : IContext, type.program.IProgram
     /// <summary>Folder the program runs in. Default: the app root.</summary>
     public partial data.@this<global::app.type.item.path.@this>? WorkingDirectory { get; init; }
 
-    /// <summary>What the program may touch — <c>[{path: "/src/os", verbs: ["read", "write"]}]</c>: the kernel holds it
-    /// to these folders and verbs, and nothing else. Each is first this app's to grant. Left out, the program runs free;
-    /// named, it never does (a %ref% holding none is refused). Not with Administrator.</summary>
-    public partial data.@this<global::app.type.item.list.@this<global::app.type.item.permission.@this>>? Permission { get; init; }
+    /// <summary>Folders the program may read (<c>["/videos"]</c>). With <see cref="Write"/> and <see cref="Delete"/>, the
+    /// kernel holds it to these folders and verbs, and nothing else; each is first this app's to grant. All left out, the
+    /// program runs free; any named, it never does (a %ref% holding none is refused). Not with Administrator.</summary>
+    public partial data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>? Read { get; init; }
+
+    /// <summary>Folders the program may write in: write, make, move and link (<c>["/out"]</c>).</summary>
+    public partial data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>? Write { get; init; }
+
+    /// <summary>Folders the program may remove from (<c>["/out"]</c>).</summary>
+    public partial data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>? Delete { get; init; }
 
     /// <summary>When true ("with a clean environment"), the program starts with none of plang's environment (its keys
     /// are there): only PATH and LANG, what <see cref="Keep"/> names and what <see cref="Environment"/> gives. The

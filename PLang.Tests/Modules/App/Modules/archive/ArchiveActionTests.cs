@@ -16,7 +16,7 @@ public class ArchiveActionTests : IDisposable
     public ArchiveActionTests()
     {
         _root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "plang_archive_" + Guid.NewGuid().ToString("N"))).FullName;
-        _app = new global::app.@this(_root, global::PLang.Tests.Parent.Actor).Testing();
+        _app = global::PLang.Tests.Parent.App(_root).Testing();
     }
 
     public void Dispose()
@@ -90,8 +90,8 @@ public class ArchiveActionTests : IDisposable
         var root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "plang_archive_signed_" + Guid.NewGuid().ToString("N"))).FullName;
         try
         {
-            await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor);
-            await app.test.list.Open();
+            await using var app = global::PLang.Tests.Parent.App(root);
+            await app.Test().list.Open();
             app.TestIdentity();
             var ctx = app.actor.list.User.Context;
             await ctx.Variable.Set("original", new global::app.data.@this("original", "The quick brown fox jumps over the lazy dog.",
@@ -129,7 +129,7 @@ public class ArchiveActionTests : IDisposable
 
         await restored.IsSuccess();
         await Assert.That((await restored.Value())?.ToString()).IsEqualTo("Hello");
-        await Assert.That((await restored.Properties.Value("metadata"))?.ToString()).IsEqualTo("some value");
+        await Assert.That((await restored.Opened("metadata"))?.ToString()).IsEqualTo("some value");
     }
 
     [Test]

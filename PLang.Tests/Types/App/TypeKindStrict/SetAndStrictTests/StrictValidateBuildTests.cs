@@ -9,7 +9,7 @@ public class StrictValidateBuildTests
     private global::app.@this _app = null!;
 
     [Before(Test)]
-    public void Setup() { _app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing(); }
+    public void Setup() { _app = global::PLang.Tests.Parent.App("/app").Testing(); }
 
     // Minimal 1×1 GIF87a + PNG byte fixtures.
     private static readonly byte[] GifBytes = new byte[]
@@ -88,7 +88,7 @@ public class StrictValidateBuildTests
     {
         var ctx = _app.actor.list.User.Context;
         var step = new global::app.goal.step.@this(_app.type.list) { Text = "set n strict" };
-        var read = await new global::app.goal.step.action.formal.Reader(step, _app.module.list)
+        var read = await new global::app.goal.step.action.formal.Reader(step, _app.module)
             .Read($"variable.set(Name=%n%, Value={value}, Type={type})", ctx);
         var line = (global::app.goal.step.action.list.@this)read.Peek()!;
 
@@ -106,7 +106,7 @@ public class StrictValidateBuildTests
     {
         var ctx = _app.actor.list.User.Context;
         var step = new global::app.goal.step.@this(_app.type.list) { Text = "set d" };
-        var read = await new global::app.goal.step.action.formal.Reader(step, _app.module.list)
+        var read = await new global::app.goal.step.action.formal.Reader(step, _app.module)
             .Read($"variable.set(Name=%d%, Value={value}, Type={type})", ctx);
         var line = (global::app.goal.step.action.list.@this)read.Peek()!;
 
@@ -123,7 +123,7 @@ public class StrictValidateBuildTests
     {
         var ctx = _app.actor.list.User.Context;
         var step = new global::app.goal.step.@this(_app.type.list) { Text = "set d" };
-        var read = await new global::app.goal.step.action.formal.Reader(step, _app.module.list)
+        var read = await new global::app.goal.step.action.formal.Reader(step, _app.module)
             .Read($"variable.set(Name=%d%, Value={value}, Type={type})", ctx);
         var line = (global::app.goal.step.action.list.@this)read.Peek()!;
 

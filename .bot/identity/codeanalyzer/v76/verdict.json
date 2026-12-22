@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "2b2affc29: golden diff against e7139d16b^ empty; all v75 probes hold; identity refused denied; Rows/Enabled/Options of a refused instance answer silently but no production path reaches them (nit)" }

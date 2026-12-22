@@ -6,7 +6,7 @@ namespace PLang.Tests.App.Serialization;
 /// </summary>
 public class FormalArgumentTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private global::app.actor.context.@this Ctx => app.actor.list.User.Context;
@@ -26,7 +26,7 @@ public class FormalArgumentTests : System.IAsyncDisposable
         var goal = FormalWriterTests.Goal(Ctx);
         var step = new global::app.goal.step.@this(app.type.list) { Goal = goal };
 
-        var read = await new global::app.goal.step.action.formal.Reader(step, app.module.list)
+        var read = await new global::app.goal.step.action.formal.Reader(step, app.module)
             .Read("goal.call(Name: goal = \"Send\", Parameter: list = [{to: item = %user.email%}, {subject: text = \"Hi\"}])", Ctx);
 
         await read.IsSuccess();
@@ -55,7 +55,7 @@ public class FormalArgumentTests : System.IAsyncDisposable
     {
         var step = new global::app.goal.step.@this(app.type.list) { Goal = FormalWriterTests.Goal(Ctx) };
 
-        var read = await new global::app.goal.step.action.formal.Reader(step, app.module.list)
+        var read = await new global::app.goal.step.action.formal.Reader(step, app.module)
             .Read($"llm.query(Message=\"hi\", Tool={tools})", Ctx);
 
         await read.IsSuccess();
@@ -74,7 +74,7 @@ public class FormalArgumentTests : System.IAsyncDisposable
     {
         var step = new global::app.goal.step.@this(app.type.list) { Goal = FormalWriterTests.Goal(Ctx) };
 
-        var read = await new global::app.goal.step.action.formal.Reader(step, app.module.list)
+        var read = await new global::app.goal.step.action.formal.Reader(step, app.module)
             .Read($"llm.query(Message=\"hi\", Tool={tools})", Ctx);
 
         await read.IsSuccess();

@@ -17,7 +17,7 @@ public class CallStackFramesTests
         return (goal, step, action);
     }
 
-    private static global::app.@this App() => new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+    private static global::app.@this App() => global::PLang.Tests.Parent.App("/test").Testing();
 
     [Test]
     public async Task TheStack_IsWrittenAsTheFrameItStoppedIn_WithItsCallers_NoTreeNoIds()
@@ -145,7 +145,7 @@ public class CallStackFramesTests
     public async Task AGoalKeptInWhatAProgramAdded_IsLoaded_InAnAppThatMustLoadIt()
     {
         var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-kept-" + System.Guid.NewGuid().ToString("N")[..8]);
-        await using var src = new global::app.@this(folder, global::PLang.Tests.Parent.Actor).Testing();
+        await using var src = global::PLang.Tests.Parent.App(folder).Testing();
         var (frameGoal, _, _) = MakeFrame(src, "FrameGoal");
         var (kept, _, _) = MakeFrame(src, "KeptGoal");
         var context = src.actor.list.User.Context;
@@ -160,7 +160,7 @@ public class CallStackFramesTests
         System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(pr)!);
         System.IO.File.WriteAllText(pr, await context.Pr(kept));
 
-        await using var dst = new global::app.@this(folder, global::PLang.Tests.Parent.Actor).Testing();
+        await using var dst = global::PLang.Tests.Parent.App(folder).Testing();
         MakeFrame(dst, "FrameGoal");
         var into = dst.actor.list.User.Context;
         await dst.Restore(await into.Snapshot(text), into);

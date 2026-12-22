@@ -20,7 +20,7 @@ public class RealPathGateReCheck3ProbeTests : System.IAsyncDisposable
         root = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-rc3-" + System.Guid.NewGuid().ToString("N")[..8])).FullName;
         outside = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-rc3-out-" + System.Guid.NewGuid().ToString("N")[..8])).FullName;
         System.IO.File.WriteAllText(System.IO.Path.Combine(outside, "secret.txt"), "outside");
-        app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).TestSigning();
+        app = global::PLang.Tests.Parent.App(root).TestSigning();
         user = app.actor.list.User.Context;
         channel = new Asking(user.Actor!.Channel, user);
         app.actor.list.User.Channel.Register(channel);
@@ -104,7 +104,7 @@ public class RealPathGateReCheck3ProbeTests : System.IAsyncDisposable
     }
 
     // a copy re-creates a link as written; the copy is not a read of what it leads to, but a later read through the
-    // copy is gated at USE (asked, and answered 'n' here)
+    // copy is gated at USE (refused, given nothing there)
     [Test] public async Task ALinkRecreatedByACopy_StaysGatedAtUse()
     {
         if (!Unix) return;
@@ -115,9 +115,8 @@ public class RealPathGateReCheck3ProbeTests : System.IAsyncDisposable
         await user.File(At("src")).CopyTo(user.File(At("dst")), overwrite: true, subfolder: true, user);
 
         await Assert.That(new System.IO.DirectoryInfo(At("dst", "l")).LinkTarget).IsNotNull();
-        var before = channel.Count;
         var read = await user.File(At("dst", "l", "secret.txt")).Read(user);
-        await Assert.That(read.Success).IsFalse();
-        await Assert.That(channel.Count).IsEqualTo(before + 1);
+        await Assert.That(read.Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(channel.Count).IsEqualTo(0);
     }
 }

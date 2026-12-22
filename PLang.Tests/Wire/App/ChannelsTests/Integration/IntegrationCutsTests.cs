@@ -9,7 +9,7 @@ public class IntegrationCutsTests
     [Test]
     public async Task Cut1_ConsoleBoot_ThroughWriteOut_ReachesStdout()
     {
-        await using var app = new global::app.@this("/tmp/cut1", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/tmp/cut1").Testing();
         var userOutput = new MemoryStream();
         var userError = new MemoryStream();
         var userInput = new MemoryStream();
@@ -19,7 +19,7 @@ public class IntegrationCutsTests
         { Mime = "text/plain" });
         app.actor.list.User.Channel.Register(new StreamChannel(app.actor.list.User.Channel, "input", userInput, ChannelDirection.Input, ownsStream: false)
         { Mime = "text/plain" });
-        global::app.@this.WireDefaultConsoleChannels(app.actor.list.System);
+        global::app.@this.WireConsoleChannels(app.actor.list.System, interactiveInput: true);
 
         // Direct write through the resolved Output channel — proves
         // Channels.Get(null) returns Output role channel and WriteAsync routes there.
@@ -41,7 +41,7 @@ public class IntegrationCutsTests
     [Test]
     public async Task Cut3_ChannelEvents_AbortPlusAuditMetric_AcrossTwoWrites()
     {
-        await using var app = new global::app.@this("/tmp/cut3", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/tmp/cut3").Testing();
         var auditCapture = new MemoryStream();
         var metricsCapture = new MemoryStream();
         var audit = new StreamChannel(app.actor.list.User.Channel, "audit.external", auditCapture, ChannelDirection.Output, ownsStream: false)

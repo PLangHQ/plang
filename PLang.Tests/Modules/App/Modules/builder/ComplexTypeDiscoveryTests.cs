@@ -20,8 +20,8 @@ public class ComplexTypeDiscoveryTests
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang_test_typediscovery_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new global::app.@this(_tempDir, global::PLang.Tests.Parent.Actor).Testing();
-        _app.Build = new global::app.module.build.@this(_app.actor.list.System.Context);
+        _app = global::PLang.Tests.Parent.App(_tempDir).Testing();
+        _app.Building();
     }
 
     private static string RenderEntry(global::app.type.@this e)

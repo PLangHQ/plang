@@ -1,0 +1,1 @@
+{"status":"pass","summary":"192/193/195/196/197: each condition red on its own pin by mutation; bench level (birth, request, plang test); one equivalent mutant (redundant base.Standing); nits only"}

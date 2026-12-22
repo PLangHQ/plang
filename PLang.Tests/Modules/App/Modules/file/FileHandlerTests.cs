@@ -16,7 +16,7 @@ public class FileHandlerTests : IDisposable
     {
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_test_" + Guid.NewGuid().ToString("N"));
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new global::app.@this(_tempDir).Testing();
+        _app = global::PLang.Tests.Root.App(_tempDir).Testing();
     }
 
     public void Dispose()
@@ -140,7 +140,7 @@ public class FileHandlerTests : IDisposable
         var before = await new Read(_app.actor.list.User.Context) { Path = MakePath("before.abcdata") }.Start();
 
         _app.type.list.Add([new global::app.type.kind.@this(
-            new global::app.Attributes.FormatAttribute("abc", "application/abcdata", ".abc", ".abcdata"), _app.type.list["binary"])]);
+            new global::app.Attributes.FormatAttribute("abc", "application/abcdata", ".abc", ".abcdata"), _app.type.list.Own("binary"))]);
         System.IO.File.WriteAllText(TempPath("after.abcdata"), "x");
         var after = await new Read(_app.actor.list.User.Context) { Path = MakePath("after.abcdata") }.Start();
 

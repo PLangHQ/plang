@@ -14,7 +14,7 @@ public class HttpPathTests
     {
         var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-http-" + System.Guid.NewGuid().ToString("N"));
         System.IO.Directory.CreateDirectory(dir);
-        var app = new global::app.@this(dir, global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App(dir).Testing();
         // Pre-grant http access so the Permission gate doesn't prompt during tests.
         return (app, app.actor.list.User.Context);
     }
@@ -22,12 +22,15 @@ public class HttpPathTests
     /// <summary>Pre-authorize an http URL so the verb under test isn't blocked by the gate.</summary>
     private static async Task Grant(global::app.@this app, global::app.actor.context.@this context, string url)
     {
-        var perm = new global::app.type.item.permission.@this(
-            "User", context.Url(url).Absolute,
-            global::app.type.item.permission.@this.AllVerbs,
-            global::app.type.item.permission.Match.exact,
-            app.type.list[typeof(global::app.type.item.permission.@this)]);
-        await context.Actor!.Permission.Add(new global::app.data.@this<global::app.type.item.permission.@this>("", perm, context: context), persist: true);
+        await context.App.Give(context.Url(url));
+    }
+
+    // a wildcard is never in the host: such a text is no URL
+    [Test] public async Task AStarInTheHost_IsNoUrl()
+    {
+        var (app, context) = MakeApp();
+        await using var _ = app;
+        await Assert.That(() => context.Url("https://*.a.com/x")).Throws<System.ArgumentException>();
     }
 
     [Test] public async Task Get_200_ReadText_ReturnsBody()

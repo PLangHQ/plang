@@ -9,7 +9,7 @@ public class StrictRunTests
     private global::app.@this _app = null!;
 
     [Before(Test)]
-    public void Setup() { _app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing(); }
+    public void Setup() { _app = global::PLang.Tests.Parent.App("/app").Testing(); }
 
     private static readonly byte[] GifBytes = new byte[]
     {
@@ -52,6 +52,69 @@ public class StrictRunTests
         var stored = await context.Variable.Get("img");
         await Assert.That(stored!.Type!.Name).IsEqualTo("image");
         await Assert.That(stored.Type.kind.Name).IsEqualTo("gif");
+    }
+
+    // a file read, unread, set as a strict png: its content is a gif, so the set refuses it
+    [Test] public async Task Run_StrictImagePngWithAGifFileRead_IsRefused()
+    {
+        var root = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-strictread-" + System.Guid.NewGuid().ToString("N")[..8])).FullName;
+        await using var app = global::PLang.Tests.Parent.App(root).Testing();
+        var context = app.actor.list.User.Context;
+        System.IO.File.WriteAllBytes(System.IO.Path.Combine(root, "photo.gif"), GifBytes);
+        var read = await context.File(System.IO.Path.Combine(root, "photo.gif")).Read(context);
+        await read.IsSuccess();
+        await context.Variable.Set("upload", read);
+        var action = global::PLang.Tests.Shared.Make.Action(context, "variable", "set",
+            global::PLang.Tests.Shared.Make.Param(context, "Name", "%img%", "variable"),
+            ("value", "%upload%"),
+            ("type", new global::app.type.@this("image", "png", true)));
+
+        var result = await action.Start(context);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("StrictKindMismatch");
+    }
+
+    // a dict set as a strict dict is the dict it was given: its type, its entries
+    [Test] public async Task Run_StrictDictWithADict_HoldsTheDict()
+    {
+        var context = _app.actor.list.User.Context;
+        await context.Variable.Set("cfg", new global::app.type.item.dict.@this(_app.type.list[typeof(global::app.type.item.dict.@this)])
+            .Set("a", global::app.type.item.@this.Create(1L, context)));
+        var action = global::PLang.Tests.Shared.Make.Action(context, "variable", "set",
+            global::PLang.Tests.Shared.Make.Param(context, "Name", "%x%", "variable"),
+            ("value", "%cfg%"),
+            ("type", new global::app.type.@this("dict", null, true)));
+
+        await (await action.Start(context)).IsSuccess();
+
+        var stored = await context.Variable.Get("x");
+        await Assert.That(stored!.Type!.Name).IsEqualTo("dict");
+        await Assert.That((await (await stored.Get("a")).Value())?.ToString()).IsEqualTo("1");
+    }
+
+    // a signed dict set as a strict dict is unchanged, so it keeps the signature that covers it, and that still verifies
+    [Test] public async Task Run_StrictDictWithASignedDict_KeepsItsSignature()
+    {
+        var context = _app.actor.list.User.Context;
+        await context.Variable.Set("cfg", new global::app.type.item.dict.@this(_app.type.list[typeof(global::app.type.item.dict.@this)])
+            .Set("a", global::app.type.item.@this.Create(1L, context)));
+        var signed = await (await context.Action("signing.sign(Data=%cfg%)")).Start(context);
+        await signed.IsSuccess();
+        await context.Variable.Set("cfg", signed);
+        var action = global::PLang.Tests.Shared.Make.Action(context, "variable", "set",
+            global::PLang.Tests.Shared.Make.Param(context, "Name", "%x%", "variable"),
+            ("value", "%cfg%"),
+            ("type", new global::app.type.@this("dict", null, true)));
+
+        await (await action.Start(context)).IsSuccess();
+
+        var stored = await context.Variable.Get("x");
+        await Assert.That(stored!.Signature).IsNotNull();
+        await Assert.That(ReferenceEquals(stored.Signature, signed.Signature)).IsTrue();
+        var verified = await (await context.Action("signing.verify(Data=%x%)")).Start(context);
+        await verified.IsSuccess();
+        await Assert.That(await verified.ToBooleanAsync()).IsTrue();
     }
 
     [Test] public async Task Run_NotStrict_StampsKindFromBuildHook_NoValidation()

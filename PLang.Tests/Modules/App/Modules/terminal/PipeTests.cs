@@ -19,7 +19,7 @@ public class PipeTests : IDisposable
     {
         _root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "plang_pipe_" + Guid.NewGuid().ToString("N"))).FullName;
         Directory.CreateDirectory(Path.Combine(_root, "granted"));
-        _app = new global::app.@this(_root, global::PLang.Tests.Parent.Actor).Testing();
+        _app = global::PLang.Tests.Parent.App(_root).Testing();
     }
 
     public void Dispose()
@@ -122,8 +122,9 @@ public class PipeTests : IDisposable
         var gone = false;
         for (var i = 0; i < 50 && !gone; i++)
         {
-            var stat = $"/proc/{grandchild}/stat";
-            gone = !File.Exists(stat) || File.ReadAllText(stat).Split(' ')[2] == "Z";
+            // a reaped process can vanish between any two looks: one that can't be read is gone
+            try { gone = File.ReadAllText($"/proc/{grandchild}/stat").Split(' ')[2] == "Z"; }
+            catch (IOException) { gone = true; }
             if (!gone) await Task.Delay(100);
         }
         await Assert.That(gone).IsTrue().Because("the program's own children end with it: it leads their group");
@@ -154,7 +155,7 @@ public class PipeTests : IDisposable
     /// <summary>terminal.open with Pipe: the program, its pipe a channel of its own.</summary>
     private async Task<global::app.module.terminal.type.process.@this> Open(string script, params (string, object?)[] more)
     {
-        Context.Actor!.Channel.Register(new CannedAnswerChannel(Context.Actor!.Channel, "a"));
+        await _app.GivePrograms();
         var parameters = new List<(string, object?)> { ("App", "//bin/sh"), ("Parameter", new List<object?> { "-c", script }), ("Pipe", true) };
         parameters.AddRange(more);
         var goal = Make.Goal(Context, "Open" + Guid.NewGuid().ToString("N")[..6],
@@ -183,7 +184,7 @@ public class PipeTests : IDisposable
         if (global::app.module.terminal.code.Sandbox.Unavailable() is { } why) Skip.Test(why);
         var outside = Path.Combine(Path.GetTempPath(), "plang_pipe_out_" + Guid.NewGuid().ToString("N"));
         var program = await Open($"(echo x > {outside}) 2>/dev/null && echo free >&4 || echo held >&4; printf '\\0' >&4; cat <&3 >&4",
-            ("Permission", new List<object?> { new Dictionary<string, object?> { ["path"] = "/granted", ["verbs"] = new List<object?> { "read" } } }));
+            ("Read", new List<object?> { "/granted" }));
         var pipe = program.pipe!;
         pipe.End = "\0";
         var said = await pipe.Read().WaitAsync(TimeSpan.FromSeconds(10));

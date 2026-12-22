@@ -16,8 +16,8 @@ public class ReadFailureTests
     // Malformed JSON, malformed iso8601 duration, etc. — each must produce
     // a typed Data error, not an uncaught exception.
     private static global::app.@this NewApp()
-        => new(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-readfail-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+        => global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-readfail-" + System.Guid.NewGuid().ToString("N")[..8]));
 
     [Test] public async Task Read_OfMalformedJson_ProducesError_NotThrow()
     {
@@ -31,17 +31,6 @@ public class ReadFailureTests
         await Assert.That(d.Error!.Message).Contains("bad"); // names the source
     }
 
-    // Registry-level "no entry" path: Of(...) returns null and the caller
-    // surfaces `TypeUnknown` (or whatever the chosen error key is). The
-    // dispatch itself does not throw; the caller chooses to convert null
-    // into a typed error.
-    [Test] public async Task Read_OfTypeUnknownToReader_ReturnsNullDelegate()
-    {
-        // Registry-level "no entry" path: Of(...) returns null; the dispatch
-        // itself does not throw. The caller turns null into a typed error.
-        var r = new global::app.origin.code(global::app.Wiring.none).type.Reader;
-        await Assert.That(r.Of("no-such-type", "json")).IsNull();
-    }
 
     // The end-to-end shape: a Read failure inside a courier (variable
     // memory rewriting a Data on its way through) reaches the leaf as a

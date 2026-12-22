@@ -11,7 +11,7 @@ public class Stage2_MechanicalTypings_Part2Tests
     private global::app.@this _app = null!;
 
     [Before(Test)]
-    public void Setup() => _app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    public void Setup() => _app = global::PLang.Tests.Parent.App("/app").Testing();
 
     [After(Test)]
     public async Task TearDown() { await _app.DisposeAsync(); }

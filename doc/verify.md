@@ -166,21 +166,21 @@ Scratch apps `tr1`–`tr4` built with the key from stdin. Local loggers on 127.0
 | # | Page | Claim | Check | Result |
 |---|---|---|---|---|
 | 118 | keys | a key marked sensitive is never printed (`PLang/app/module/llm/setting/this.cs:19-21`, `decider.setting.cs:20-23`) | a goal with `write out %!llm.decider.setting.key%` and `write out %!llm.setting.key%` built and printed both keys in full | **fail** (reported to the architect and plang-security) |
-| 119 | files-and-permissions | in the app's folder, reads and writes are not asked | reads of `person.json`, a save of `cached.txt` ran with no question | pass |
-| 120 | files-and-permissions | `//etc/hostname` is asked: `Allow User to read //etc/hostname, which is /etc/hostname? (y/n/a)` | ran `ReadOutside` with empty stdin | pass |
-| 121 | files-and-permissions | `n` gives `PermissionDenied`, handled by `on error` | ran with `n` | pass |
-| 122 | files-and-permissions | `y` allows and is asked again next run | write answered `y`, run again: asked, denied with empty stdin | pass |
-| 123 | files-and-permissions | `a` allows and is not asked next run | read answered `a`; next run no question | pass |
-| 124 | files-and-permissions | no one to answer gives `PermissionDenied` | ran with empty stdin | pass |
-| 125 | files-and-permissions | a grant for one place does not cover another | read `//etc/hostname` granted; write to `//tmp/plang-trust-out.txt` still asked | pass |
-| 126 | files-and-permissions | `read .data/setting/data.sqlite` is refused with no question | ran `ReadStore`: `refused: PermissionDenied`, no question printed | pass |
-| 127 | files-and-permissions | the os folder: every actor reads; a user's write or delete under it is a question with a warning, refused when no one can answer | `PLang/app/type/item/path/file/this.cs:71-78`; `OsFolderGrantTests.AUserWritingOrDeletingInTheOsFolder_IsRefused` (5/5 pass) covers the no-answer refusal | pass (read at that line, the asked case not run); "written only by the system" is the design doc's wording (`Documentation/v0.2/filesystem-permission.md:94`) |
-| 128 | files-and-permissions | grants have three homes; the saved one is signed; a tampered row reads as no grants | `Documentation/v0.2/filesystem-permission.md:67-79`; not run | unverified |
-| 129 | files-and-permissions | the prompt guards the User actor, not the app's code | `Documentation/v0.2/filesystem-permission.md:13` | pass (read in the design doc); not run |
-| 130 | files-and-permissions | the tests named pass: `test/app/permission` 2, `StoreStandingProbeTests` 3, `OsFolderGrantTests` 5, `StandingTests` 2, `RoleStandingProbeTests` 18, `PermissionAllowsTests` 8 | ran them | pass |
+| 119 | files-and-permissions | in the app's folder nothing is asked | `PLang/app/type/item/path/this.Authorize.cs` (`Standing`); `CheckOwnFolderTests` 13/13 | pass |
+| 120 | files-and-permissions | outside the folder the holding app asks: `Allow an app to read "…"? The app in "…" asks for it. y: for this run, a: always, n: no, or say for how long` | `os/system/permission/HandlePermissionDenied.goal`; `HandlePermissionDeniedTests` 40/40 | pass (C# tests; not typed at a terminal) |
+| 121 | files-and-permissions | `n` refuses with `PermissionDenied` | `HandlePermissionDeniedTests.No_RefusesWithPermissionDenied_AndGivesNothing` | pass |
+| 122 | files-and-permissions | `y` lasts for the run, `a` is stored, a length is shown and needs a `y` | the goal; `HandlePermissionDeniedTests` | pass |
+| 123 | files-and-permissions | with nobody to answer, nothing is given | `channel/type/stream/this.cs` (`NoAnswer` at end of input) | pass (read; not run) |
+| 124 | files-and-permissions | a permission is for one place and verb | `module/permission/code/Default.cs` (`Check`, `Counts`) | pass (read) |
+| 125 | files-and-permissions | a step's file actions are refused in any app's `.data` with `PermissionDenied` | `error/StoreDenied.cs`; `StoreDeniedTests` 17/17 | pass |
+| 126 | files-and-permissions | `.data` can't be a link; no app sits in a folder named `.data` | decisions 192; `actor/this.cs` (`OutsideItsMaker`) | pass (read) |
+| 127 | files-and-permissions | the os folder is read and run by every app | `this.Authorize.cs` (`Standing`) | pass (read) |
+| 128 | files-and-permissions | no step revokes a stored permission | `module/permission/` has `check`, `give`, `request` | pass (read) |
+| 129 | files-and-permissions | a program or DLL from the app's folder runs as the user with no question | decision 194 in `.bot/identity/architect/summary.md` | pass (read; not run) |
+| 130 | files-and-permissions | a program plang holds to a folder reads the `.data` in it; on Windows a folder every user can write lets them change plang | decisions 193 and 194, `.bot/identity/architect/review-brief.md` | unverified (not run) |
 | 131 | keys | the saved decider key is in `.data/setting/data.sqlite` in plain text | searched the file with the key file as the pattern (`grep -c -F -f`), 1 matching line in each of two apps; neither value displayed | pass |
 | 132 | keys | the store file is `-rw-r--r--`, in a folder that opens as `rwx------` | `ls -l .data/setting` (file 644); then a scratch app with `.data` 755, `.data/setting` 755, `data.sqlite` 644 opened with the current build: `stat -c %a` gave `.data` 755, `.data/setting` 700, `data.sqlite` 644; `store/sqlite/this.cs:109-114` | pass (Linux only; Windows sets nothing, not run) |
-| 133 | keys | the identity's private key is stored plain | not checked | unverified |
+| 133 | keys | the identity's private key is stored plain, in the settings store | `module/identity/setting/this.cs` (an `[Own]` setting), `identity/type/identity.cs` (`[Store, Sensitive] Secret`) | pass (read; the file not searched) |
 | 134 | keys | a run with no model key stops with `MissingLlmKey (401)` naming both ways | ran the finding-i app with `OPENAI_API_KEY` unset | pass |
 | 135 | what-leaves-the-machine | a run of built goals made 0 requests to the decider or model endpoint | ran `ReadOutside` with both endpoints pointed at loggers | pass |
 | 136 | what-leaves-the-machine | a build POSTs `model`, `questions`, `state` with `Authorization`, `Content-Type`, `Content-Length`, `Host` | logger entry for one build | pass |
@@ -194,10 +194,10 @@ Scratch apps `tr1`–`tr4` built with the key from stdin. Local loggers on 127.0
 | 144 | identity-and-signing | the 7 named signing tests pass (9 of 9 in `test/module/signing`) | ran them | pass |
 | 145 | identity-and-signing | `identity.export` refuses with `ExportWaitsForCriticalActions` | ran `ExportKey`: `export: ExportWaitsForCriticalActions` | pass; no test found |
 | 146 | code-from-elsewhere | a sub app is never made outside its maker's folder or in its maker's stores: `OutsideItsMaker (400)` | `PLang/app/actor/this.cs:177-184`; `SubAppRootTests` 4/4 | pass |
-| 147 | code-from-elsewhere | a sub app never owns the terminal | `PLang/app/actor/this.cs:188-190` | pass (read) |
+| 147 | code-from-elsewhere | a sub app needs a permission outside its folder, and its maker can act through it by writing into it | decisions 193 and 9 in `.bot/identity/architect/summary.md`; `this.Authorize.cs` | pass (read) |
 | 148 | code-from-elsewhere | a sub app writes no shared object | `Documentation/v0.2/apps.md`; guard `SharedEntryWritesTests` not run | unverified |
 | 149 | what-plang-does-not-guarantee | the platform of all runs is Linux | the machine | pass |
-| 150 | what-plang-does-not-guarantee | revoking an `a` grant from a goal | not run | unverified |
+| 150 | what-plang-does-not-guarantee | an app's text reaches a shared terminal as written | `.bot/identity/security/v1` finding 3 | pass (security's run to a shared stream; not a real terminal) |
 
 ## Cold reader, run 3 (a fresh agent given only doc/, the trust pages)
 
@@ -205,9 +205,9 @@ Six questions answered from the pages and three checks run (1 build): a read out
 
 | # | Page | Claim | Check | Result |
 |---|---|---|---|---|
-| 151 | files-and-permissions | outside read with no answer, `.data` read, `identity.export` as in rows 120, 124, 126, 145 | agent's three checks | pass |
+| 151 | identity-and-signing | `identity.export` as in row 145 | agent's check | pass |
 | 152 | first-goal | a build prints only the lines listed | the agent saw `{"action":"file.read","key":"PermissionDenied",…}` at build time | **fail** (page now describes the diagnostic lines; cause untraced) |
-| 153 | identity-and-signing | the page said identities live in `.data/data.sqlite` | the agent noted the keys page says `.data/setting/data.sqlite`; two files exist and which holds the identity was not checked | **fail** (page now says so) |
+| 153 | identity-and-signing | the page said identities live in `.data/data.sqlite` | an identity is a setting, so it is in `.data/setting/data.sqlite` (row 133) | **fail** (page corrected) |
 | 154 | code-from-elsewhere | what a reviewer should look for | the agent found no list | page now has a list of what these runs touched; the list is not complete |
 
 ## Programmer pages, set 2 (testing, settings, modules)
@@ -232,10 +232,10 @@ Scratch apps `ts1` (tests) and `st1` (settings), built with the key from stdin. 
 | 168 | settings | `%!llm.setting.cache%` reads `use`; `set` to `skip` lasts for the run only | st1 `Start`, run twice | pass |
 | 169 | settings | `save %!build.setting%` keeps it for the next run; `remove` restores the default | st1 `Keep`, `Show`, `Drop`, `Show` | pass |
 | 170 | settings | the saved row is in `.data/setting/data.sqlite` | the file exists in st1; the row's table not read | pass for the location of the store; unverified for the row |
-| 171 | settings | `--llm.setting.cache=skip` sets it for that run | `plang Start --llm.setting.cache=skip` printed `cache: skip` | pass |
+| 171 | settings | `--module.llm.setting.cache=skip` sets it for that run | `StartTests.AModulesSetting_IsReadThroughTheRegistry` (60/60) | pass (C# test) |
 | 172 | settings | a `--build.setting…` flag switches the build mode on | `plang Show --build.setting.cache=use` printed `Building path:` and ran a build | pass |
-| 173 | settings | the refusals: `ArgumentRefused` (`--debug=Start`, second goal, setting path as the goal), `UnknownSetting`, `ChoiceInvalid` | ran each, output as quoted | pass |
-| 174 | settings | `Documentation/v0.2/cli-changes.md` uses `--build.setting.cache=none` | `none` is `ChoiceInvalid`; valid `use`, `skip` | **fail** in that doc (sent to plang-docs); not on the page |
+| 173 | settings | the refusals: `UnknownSetting` for a path nothing answers, `ArgumentRefused` for a bad value, a mode word given a value, a second goal, a path without `--` | ran each in an empty folder, output as quoted | pass; `--debug=Start`'s own message is unreadable (reported) |
+| 174 | settings | `--llm.setting.cache=skip`, without `module`, is refused | ran: `UnknownSetting`, `'llm' is no member of app` | pass |
 | 175 | settings | precedence of a flag over a saved row | the run that tried it ran a build instead | unverified |
 | 176 | modules | `PLang/app/module/` holds the 34 folders listed (and the table has 34 rows) | `ls PLang/app/module` | pass |
 | 177 | modules | each listed module but `cache` has `os/system/modules/<m>/module.description.md` | looped over them | pass |

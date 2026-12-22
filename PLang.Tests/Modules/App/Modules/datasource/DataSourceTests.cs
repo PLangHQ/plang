@@ -16,7 +16,7 @@ public class DataSourceTests
     {
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_test_ds_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new global::app.@this(_tempDir).TestSigning();
+        _app = global::PLang.Tests.Root.App(_tempDir).TestSigning();
     }
 
     [After(Test)]
@@ -36,7 +36,7 @@ public class DataSourceTests
     [Test]
     public async Task AppDispose_DisposesItsStore()
     {
-        var app = new global::app.@this(_tempDir).Testing();
+        var app = global::PLang.Tests.Root.App(_tempDir).Testing();
         var store = app.store;
         await store.Set("probe", "k", new Data("k", "held", context: app.actor.list.System.Context));
         await Assert.That((await (await store.Get<global::app.type.item.@this>("probe", "k")).Value())?.ToString()).IsEqualTo("held");
@@ -146,14 +146,13 @@ public class DataSourceTests
         await ds.Set("settings", "Key1", new Data("Key1", "Value1", context: _app.actor.list.System.Context!));
         await ds.Set("settings", "Key2", new Data("Key2", "Value2", context: _app.actor.list.System.Context!));
         var file = global::app.type.item.path.@this.Resolve("/.db/test.sqlite", _app.actor.list.System.Context!).Absolute;
-        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={file}"))
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={file};Pooling=False"))
         {
             connection.Open();
             using var write = connection.CreateCommand();
             write.CommandText = "UPDATE [settings] SET data = '{not json' WHERE key = 'Key2'";
             write.ExecuteNonQuery();
         }
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 
         var result = await ds.GetAll<global::app.type.item.@this>("settings");
 
@@ -214,20 +213,32 @@ public class DataSourceTests
         await Assert.That((await encryptionResult.Value())?.ToString()).IsEqualTo("EncryptionValue");
     }
 
-    // --- SanitizeTableName tests (indirect via public API) ---
+    // --- Table names: kept as given, quoted ---
 
+    // a name that reads as SQL is a name: one table, nothing else run, the rows of the other table untouched
     [Test]
-    public async Task Set_TableNameWithSpecialChars_StripsNonAlphanumeric()
+    public async Task ATableNameHoldingSql_IsOneTable_NotSql()
     {
         using var ds = await CreateDataSource();
-        // Special chars should be stripped, leaving "settingsDROPTABLEsettings"
-        var result = await ds.Set("settings; DROP TABLE settings", "Key", new Data("Key", "Value", context: _app.actor.list.System.Context!));
-        await result.IsSuccess();
+        await (await ds.Set("settings", "Key", new Data("Key", "Kept", context: _app.actor.list.System.Context!))).IsSuccess();
+        foreach (var name in new[] { "settings; DROP TABLE settings", "a\"b", "a]b", "a\"; DROP TABLE settings; --" })
+        {
+            await (await ds.Set(name, "Key", new Data("Key", name, context: _app.actor.list.System.Context!))).IsSuccess();
+            await Assert.That((await (await ds.Get<global::app.type.item.@this>(name, "Key")).Value())?.ToString()).IsEqualTo(name);
+        }
+        await Assert.That((await (await ds.Get<global::app.type.item.@this>("settings", "Key")).Value())?.ToString()).IsEqualTo("Kept");
+    }
 
-        // Should be retrievable using the same dirty name (sanitized identically)
-        var getResult = await ds.Get<global::app.type.item.@this>("settings; DROP TABLE settings", "Key");
-        await getResult.IsSuccess();
-        await Assert.That((await getResult.Value())?.ToString()).IsEqualTo("Value");
+    // two names that differ by a character the old store stripped are two tables
+    [Test]
+    public async Task TwoNames_DifferingOnlyByAStrippableCharacter_AreTwoTables()
+    {
+        using var ds = await CreateDataSource();
+        await ds.Set("setting.a-b", "Key", new Data("Key", "dash", context: _app.actor.list.System.Context!));
+        await ds.Set("setting.ab", "Key", new Data("Key", "plain", context: _app.actor.list.System.Context!));
+        await Assert.That((await (await ds.Get<global::app.type.item.@this>("setting.a-b", "Key")).Value())?.ToString()).IsEqualTo("dash");
+        await Assert.That((await (await ds.Get<global::app.type.item.@this>("setting.ab", "Key")).Value())?.ToString()).IsEqualTo("plain");
+        await Assert.That((await ds.Get<global::app.type.item.@this>("settings", "Key")).Peek() is null or { IsNull: true }).IsTrue();
     }
 
     [Test]
@@ -241,25 +252,22 @@ public class DataSourceTests
         await Assert.That((await getResult.Value())?.ToString()).IsEqualTo("Value");
     }
 
+    // an empty name is no table: refused, nothing kept
     [Test]
-    public async Task Set_EmptyTableName_FallsBackToDefault()
+    public async Task AnEmptyTableName_IsRefused()
     {
         using var ds = await CreateDataSource();
-        // All chars stripped → empty → "default_table"
-        var result = await ds.Set("!!!", "Key", new Data("Key", "Value", context: _app.actor.list.System.Context!));
-        await result.IsSuccess();
-
-        var getResult = await ds.Get<global::app.type.item.@this>("!!!", "Key");
-        await Assert.That((await getResult.Value())?.ToString()).IsEqualTo("Value");
+        var result = await ds.Set("", "Key", new Data("Key", "Value", context: _app.actor.list.System.Context!));
+        await Assert.That(result.Error?.Key).IsEqualTo("TableNameEmpty");
     }
 
+    // SQLite folds the case of a name's ASCII letters: two names differing only in that case are one table
     [Test]
-    public async Task Set_MixedCaseTableName_NormalizesToLowercase()
+    public async Task Set_MixedCaseTableName_IsOneTable()
     {
         using var ds = await CreateDataSource();
         await ds.Set("Settings", "Key", new Data("Key", "Value1", context: _app.actor.list.System.Context!));
 
-        // Same name in different case should hit the same table
         var getResult = await ds.Get<global::app.type.item.@this>("settings", "Key");
         await Assert.That((await getResult.Value())?.ToString()).IsEqualTo("Value1");
     }
@@ -394,8 +402,8 @@ public class DataSourceTests
     [Test]
     public async Task App_UsesInMemory_WhenTestingEnabled()
     {
-        await using var engine = new global::app.@this(_tempDir).TestSigning();
-        await engine.test.list.Open();
+        await using var engine = global::PLang.Tests.Root.App(_tempDir).TestSigning();
+        await engine.Test().list.Open();
 
         // app.store is in-memory under Testing — no .data directory created.
         var ds = engine.store;
@@ -413,7 +421,7 @@ public class DataSourceTests
     [Test]
     public async Task App_UsesFileBacked_ByDefault()
     {
-        await using var engine = new global::app.@this(_tempDir).TestSigning();
+        await using var engine = global::PLang.Tests.Root.App(_tempDir).TestSigning();
         // Testing not enabled → file-backed .data/data.sqlite.
 
         var ds = engine.store;

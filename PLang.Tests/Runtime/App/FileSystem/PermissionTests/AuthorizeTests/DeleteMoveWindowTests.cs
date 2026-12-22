@@ -18,7 +18,7 @@ public class DeleteMoveWindowTests : System.IAsyncDisposable
     {
         root = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-window-" + System.Guid.NewGuid().ToString("N")[..8])).FullName;
         outside = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-window-out-" + System.Guid.NewGuid().ToString("N")[..8]);
-        app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).TestSigning();
+        app = global::PLang.Tests.Parent.App(root).TestSigning();
         user = app.actor.list.User.Context;
         app.actor.list.User.Channel.Register(new Granting(user.Actor!.Channel, user));
     }
@@ -44,7 +44,7 @@ public class DeleteMoveWindowTests : System.IAsyncDisposable
     private sealed class Late : global::app.type.item.path.file.filesystem.@this
     {
         private readonly string _late;
-        public Late(string root, string late) : base(root) => _late = late;
+        public Late(global::app.type.item.path.file.filesystem.@this disk, string late) : base(disk) => _late = late;
         public override IEnumerable<global::app.type.item.path.file.@this> List(global::app.type.item.path.file.@this folder, string pattern, bool recursive)
             => base.List(folder, pattern, recursive).Where(entry => entry.Absolute != _late);
     }
@@ -56,7 +56,7 @@ public class DeleteMoveWindowTests : System.IAsyncDisposable
         System.IO.Directory.CreateDirectory(At("gone", "sub"));
         System.IO.File.WriteAllText(At("gone", "a.txt"), "a");
         System.IO.File.WriteAllText(At("gone", "sub", "late.txt"), "late");
-        var ctx = new global::app.actor.context.@this(app, app.actor.list.User, parent: user, filesystem: new Late(root, At("gone", "sub", "late.txt")));
+        var ctx = new global::app.actor.context.@this(app, app.actor.list.User, parent: user, filesystem: new Late(app.filesystem, At("gone", "sub", "late.txt")));
 
         var deleted = await ctx.File(At("gone")).Delete(true, ctx);
         await deleted.IsFailure();
@@ -68,11 +68,11 @@ public class DeleteMoveWindowTests : System.IAsyncDisposable
     [Test] public async Task MovingTheRoot_BeforeItsStoresAreMade_IsRefused()
     {
         System.IO.File.WriteAllText(At("a.txt"), "a");
-        var ctx = new global::app.actor.context.@this(app, app.actor.list.User, parent: user, filesystem: new Late(root, At(".data")));
+        var ctx = new global::app.actor.context.@this(app, app.actor.list.User, parent: user, filesystem: new Late(app.filesystem, At(".data")));
 
         var moved = await ctx.File(root).MoveTo(ctx.File(outside), overwrite: false, ctx);
         await moved.IsFailure();
-        await Assert.That(moved.Error!.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(moved.Error!.Key).IsEqualTo("StoresNotMoved");
         await Assert.That(System.IO.File.Exists(At("a.txt"))).IsTrue();
         await Assert.That(System.IO.Directory.Exists(outside)).IsFalse();
     }

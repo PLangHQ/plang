@@ -9,7 +9,7 @@ using Limit = global::app.module.llm.type.limit.@this;
 /// </summary>
 public class ItemReaderTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this _app = new global::app.@this("/tmp/item-reader-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/item-reader-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     private global::app.actor.context.@this Ctx => _app.actor.list.User.Context;
@@ -88,9 +88,9 @@ public class ItemReaderTests : System.IAsyncDisposable
         var bytes = System.Text.Encoding.UTF8.GetBytes("[{\"role\":\"user\",\"content\":\"hi\"}]");
         var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
         utf8.Read();
-        var json = new global::app.type.item.kind.json.Reader(utf8, bytes);
+        var json = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Out, Ctx);
         var list = _app.type.list.Reader.Reader("list", "message", Ctx)
-            .Read(ref json, "message", new global::app.type.reader.ReadContext(Ctx)) as global::app.type.item.list.@this;
+            .Read(ref json, "message") as global::app.type.item.list.@this;
 
         await Assert.That(list).IsNotNull();
         var element = list!.Items(Ctx).Single().Peek() as global::app.module.llm.type.message.@this;
@@ -108,8 +108,8 @@ public class ItemReaderTests : System.IAsyncDisposable
         var bytes = System.Text.Encoding.UTF8.GetBytes("{\"token\":500,\"tool\":3}");
         var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
         utf8.Read();
-        var json = new global::app.type.item.kind.json.Reader(utf8, bytes);
-        var viaJson = reader.Read(ref json, null, new global::app.type.reader.ReadContext(Ctx)) as Limit;
+        var json = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Out, Ctx);
+        var viaJson = reader.Read(ref json, null) as Limit;
 
         await Assert.That(viaTokens).IsNotNull();
         await Assert.That(viaJson).IsNotNull();

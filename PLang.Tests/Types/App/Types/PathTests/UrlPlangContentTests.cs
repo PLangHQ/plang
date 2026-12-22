@@ -11,7 +11,7 @@ public class UrlPlangContentTests
         var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-urlplang-" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(root);
         // real signing — the no-crypto test signer verifies anything, and verifying is what's under test
-        var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor);
+        var app = global::PLang.Tests.Parent.App(root);
         (app).TestIdentity();
         return (app, root);
     }
@@ -20,9 +20,7 @@ public class UrlPlangContentTests
     {
         var ctx = app.actor.list.User.Context;
         // the actor may read the url — the consent gate isn't what's under test
-        var grant = new global::app.type.item.permission.@this("User", ctx.Url(url).Absolute,
-            global::app.type.item.permission.@this.AllVerbs, global::app.type.item.permission.Match.exact, ctx.App.type.list[typeof(global::app.type.item.permission.@this)]);
-        await ctx.Actor!.Permission.Add(new global::app.data.@this<global::app.type.item.permission.@this>("", grant, context: ctx), persist: true);
+        await ctx.App.Give(ctx.Url(url));
         var data = new global::app.data.@this("fetched",
             new global::app.type.item.url.@this(global::app.type.item.path.@this.Resolve(url, ctx)!, ctx), context: ctx);
         await data.Value();

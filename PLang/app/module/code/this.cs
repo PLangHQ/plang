@@ -297,6 +297,7 @@ public sealed partial class @this : IAsyncDisposable
         Ship<ISigning>(table, ed25519);
         Ship<IKey>(table, ed25519);
         Ship<IIdentity>(table, new(() => new global::app.module.identity.code.Default()));
+        Ship<global::app.module.permission.code.IPermission>(table, new(() => new global::app.module.permission.code.Default()));
         Ship<ICrypto>(table, new(() => new global::app.module.crypto.code.Default()));
         Ship<global::app.module.math.code.IMath>(table, new(() => new global::app.module.math.code.Default()));
         Ship<global::app.module.http.code.IHttp>(table, new(() => new global::app.module.http.code.Default()));

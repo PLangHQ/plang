@@ -10,7 +10,7 @@ public class DebugAttachTests
     [Before(Test)]
     public void Setup()
     {
-        _app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        _app = global::PLang.Tests.Parent.App("/test").Testing();
         _app.actor.list.System.Channel.Register(global::app.channel.type.stream.@this.Memory(_app.actor.list.System.Channel, global::app.channel.list.@this.Error));
         _capture = (global::app.channel.type.stream.@this)_app.actor.list.System.Channel.Get(global::app.channel.list.@this.Error)!;
     }
@@ -28,8 +28,7 @@ public class DebugAttachTests
     private async Task Debugging(Dictionary<string, object?> setting)
     {
         await _app.actor.list.System.Setting.Flag("debug.setting", setting, _app.actor.list.System.Context);
-        _app.Debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
-        await _app.Debug.Activate();
+        _app.debug = new global::app.module.debug.@this(_app.type.list[typeof(global::app.module.debug.@this)]);
     }
 
     // A goal of formal steps, one line each, added to the app's goals.
@@ -40,7 +39,7 @@ public class DebugAttachTests
         foreach (var text in lines)
         {
             var step = new global::app.goal.step.@this(_app.type.list) { Text = text };
-            var read = await new global::app.goal.step.action.formal.Reader(step, _app.module.list).Read(text, ctx);
+            var read = await new global::app.goal.step.action.formal.Reader(step, _app.module).Read(text, ctx);
             steps.Add(Make.Step(text, ((global::app.goal.step.action.list.@this)read.Peek()!).Items().ToArray()));
         }
         var goal = await RealGoalLoad.ViaChannel(_app, Make.Goal(ctx, name, steps.ToArray()));
@@ -71,7 +70,7 @@ public class DebugAttachTests
     {
         var ctx = _app.actor.list.User.Context;
         var step = new global::app.goal.step.@this(_app.type.list) { Text = "variable.set(Name=%s%, Value=1)" };
-        var read = await new global::app.goal.step.action.formal.Reader(step, _app.module.list).Read(step.Text, ctx);
+        var read = await new global::app.goal.step.action.formal.Reader(step, _app.module).Read(step.Text, ctx);
         var sys = await RealGoalLoad.ViaChannel(_app, Make.Goal(ctx, "Sys", "/system/Sys.goal",
             Make.Step(step.Text, ((global::app.goal.step.action.list.@this)read.Peek()!).Items().ToArray())));
         _app.goal.list.Add(sys);

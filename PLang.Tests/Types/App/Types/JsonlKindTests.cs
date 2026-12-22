@@ -8,7 +8,7 @@ namespace PLang.Tests.App.Types;
 public class JsonlKindTests
 {
     private static global::app.@this App() =>
-        new global::app.@this("/tmp/jsonl-" + System.Guid.NewGuid().ToString("N")[..8], global::PLang.Tests.Parent.Actor).Testing();
+        global::PLang.Tests.Parent.App("/tmp/jsonl-" + System.Guid.NewGuid().ToString("N")[..8]).Testing();
 
     private static async Task<list?> Read(global::app.@this app, string characters)
     {
@@ -155,7 +155,7 @@ public class JsonlKindTests
         await Assert.That(stream.Length).IsEqualTo(0L);
     }
 
-    // characters pasted as json that are no json are refused, never written broken
+    // characters that are no json are refused when their value is asked: the parse says why
     [Test]
     public async Task ContentThatIsNoJson_IsRefused()
     {
@@ -163,10 +163,24 @@ public class JsonlKindTests
         var context = app.actor.list.User.Context;
         var json = await app.type.list.Mime("application/json")
             .Decode(System.Text.Encoding.UTF8.GetBytes("{not json"), context, "doc");
+
+        await json.Value();
+
+        await json.IsFailure();
+        await Assert.That(json.Error!.Key).IsEqualTo("MaterializeFailed");
+    }
+
+    // characters pasted as json that are no json are refused, never written broken
+    [Test]
+    public async Task ContentThatIsNoJson_IsNeverWrittenBroken()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        var json = await app.type.list.Mime("application/json")
+            .Decode(System.Text.Encoding.UTF8.GetBytes("{not json"), context, "doc");
         using var stream = new System.IO.MemoryStream();
 
-        var encoded = await app.type.list.Mime("application/json")
-            .Encode(stream, new global::app.data.@this("", (await json.Value())!, context: context), context);
+        var encoded = await app.type.list.Mime("application/json").Encode(stream, json, context);
 
         await encoded.IsFailure();
         await Assert.That(encoded.Error!.Key).IsEqualTo("JsonSerializeError");

@@ -19,7 +19,7 @@ public class OptionQuestionTests : System.IAsyncDisposable
         System.IO.File.WriteAllText(System.IO.Path.Combine(notes, "read.notes.md"),
             "Path — the file to read\n" +
             "Template — the kind of template the text is · ask: does the step fill the file's variables from memory (load vars)?\n");
-        _app = new global::app.@this(_root).Testing().Building();
+        _app = global::PLang.Tests.Root.App(_root).Testing().Building();
     }
 
     public async System.Threading.Tasks.ValueTask DisposeAsync()
@@ -61,11 +61,16 @@ public class OptionQuestionTests : System.IAsyncDisposable
 
     [Test]
     public async Task AChosenValue_EntersTheStartingLine()
-        => await Assert.That((await Pick(0.99, "plang")).Formal).Contains("file.read(Path, Template=\"plang\")");
+        => await Assert.That((await Pick(0.99, "plang")).Formal).Contains("file.read(Path, Template=\"plang\", Type?, Signature?)");
 
+    // none chooses no value: the option stays an optional slot the writer leaves out unless the step names it
     [Test]
     public async Task None_LeavesTheOptionOut()
-        => await Assert.That((await Pick(0.99, "none")).Formal).DoesNotContain("Template");
+    {
+        var formal = (await Pick(0.99, "none")).Formal;
+        await Assert.That(formal).Contains("file.read(Path, Template?, Type?, Signature?)");
+        await Assert.That(formal).DoesNotContain("Template=");
+    }
 
     // a module stage 2 asks the action of: its actions' options are asked beside "which action" (crypto.hash's
     // Algorithm is never a common action — it is reached this way)
@@ -99,7 +104,7 @@ public class OptionQuestionTests : System.IAsyncDisposable
             [$"s0_{action}"] = new Dictionary<string, object?> { ["type"] = "noul", ["noul"] = 0.99 },
             [$"s0_@option.{action}.{option}"] = new Dictionary<string, object?> { ["choice"] = chosen, ["confidence"] = 0.9 },
         }, Ctx), [], Ctx);
-        var read = await new global::app.goal.step.action.formal.Reader(step, _app.module.list).Read(code, Ctx);
+        var read = await new global::app.goal.step.action.formal.Reader(step, _app.module).Read(code, Ctx);
         await read.IsSuccess();
 
         var (refusals, _) = await step.Pick.Agree((global::app.goal.step.action.list.@this)read.Peek()!, Ctx);

@@ -7,10 +7,10 @@ public class LiteralStandardFormTests
 {
     private static async Task<string> TypeOf(string line, string prop)
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
         var step = new global::app.goal.step.@this(app.type.list) { Text = line };
-        var read = await new global::app.goal.step.action.formal.Reader(step, app.module.list).Read(line, ctx);
+        var read = await new global::app.goal.step.action.formal.Reader(step, app.module).Read(line, ctx);
         await read.IsSuccess();
         var action = ((global::app.goal.step.action.list.@this)read.Peek()!).Items().Single();
         return action[prop]!.Type.Name;

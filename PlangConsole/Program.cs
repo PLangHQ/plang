@@ -15,7 +15,14 @@ Console.CancelKeyPress += (_, e) =>
 };
 
 var executor = new Executor(Path.GetFullPath(Environment.CurrentDirectory));
-var result = executor.Start(args, cts.Token).GetAwaiter().GetResult();
+global::app.data.@this result;
+try { result = executor.Start(args, cts.Token).GetAwaiter().GetResult(); }
+// a run refused before there is an app to answer it
+catch (global::app.error.AppException refused)
+{
+	Console.Error.WriteLine(refused.Error.ToString());
+	return 1;
+}
 // Process-boundary last resort (the permitted Console.* exception): a failed run the app could not
 // show (the error show itself failed, or the app never started) must surface here, or it exits
 // silently and nothing reports why. A shown failure is not printed twice.

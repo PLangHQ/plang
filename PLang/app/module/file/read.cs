@@ -20,14 +20,27 @@ public partial class Read : IContext
     /// that type through its own birth (<c>as text</c> → the characters, a plain <c>text</c>), beating the extension.</summary>
     public partial data.@this<global::app.type.@this>? Type { get; init; }
 
+    /// <summary>How a signature the content carries is judged at this read (<c>ignore nonce</c>): the options the step
+    /// names, laid over the signing setting for this read alone; none, the signing setting as it stands.</summary>
+    public partial data.@this<global::app.module.signing.setting.@this>? Signature { get; init; }
+
     // The step forced an `as <type>` — a truthy Type slot. Read by Start (what it lands) and Build (what a
     // capturing step takes).
     private async Task<bool> Typed() => Type is not null && await Type.ToBooleanAsync();
 
+    // A Signature the step names is laid on this read's own frame while the read runs (its context reads it there, a goal
+    // an event starts inside does not), and is gone when the read answers: what the read lands holds the step's context.
+    // With no frame to hold it (an action composed in C# with no stack) the read judges as the settings stand.
+    public async Task<data.@this> Start()
+    {
+        if (Signature is not { IsInitialized: true } || Context.call.Current is not { } frame) return await Land();
+        return await Signature.Use(setting => frame.Lay(new global::app.actor.setting.@this(Context, Context.Setting, setting), Land));
+    }
+
     // No Type given: a Template is opened once and its kind handed to the read, else the read lands a reference the
     // extension types. A Type given reads the bytes now and the declared type makes itself from them through its own
     // birth (as text → the characters), the file its origin — so the value landed is that type, not a file reference.
-    public async Task<data.@this> Start()
+    private async Task<data.@this> Land()
     {
         var typed = await Typed();
         return await Path.Use(async path => typed

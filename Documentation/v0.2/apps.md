@@ -4,18 +4,22 @@ How an app is made, what a sub app reads from the app that made it, and what a r
 
 ## An app is made from an origin
 
-Every app is made from one origin (`app/origin/this.cs:9`, an internal interface), which answers each part the app asks for once: its shutdown, its folder, what its type list and module registry lie over, its goals, its System's identity, and whether it may add below its layer (`Shutdown`, `Filesystem`, `type`, `Module`, `Goal`, `Identity`, `Hold`, `Register`, `Remove`).
+Every app is made from one origin (`app/origin/this.cs`, an internal interface), which answers each part the app asks for once: its shutdown, its folder, its console and channels, its mode and command line, its type list, module registry, code and events, its goals, taking a module out, and which app holds a path (`App(path)`).
 
-- **The code** (`origin/code.cs:8`) is the bottom. The public constructor (`app/this.cs:299`) hands it with a `Wiring` (`app/Wiring.cs`): `console`, the default, is born with the console's standard channels (input a non-blocking EOF sink), `none` is born with none and the caller wires them. The command line's app is made with `Wiring.none` and binds real stdin. Its lists hold what the code's classes give; it has no goals.
-- **An actor** answers as an origin itself (`actor/this.cs:14`, members at `:166–216`). The internal door (`app/this.cs:306`, `new app.@this(path, actor)`) hands the calling actor, and the new app reads its lists live from that actor's app.
+- **The code** (`origin/code.cs`) is the bottom: what the root app is made from. Its lists hold what the code's classes give; it has no goals, and `App(path)` answers the root itself.
+- **An actor** answers as an origin itself (`actor/this.cs`). The one birth method (`app/this.cs:331`, `new app.@this(path, origin)`) hands the calling actor, and the new app reads its lists live from that actor's app. A sub app's actors take their parent actor's channels.
 
-An app's type list, module registry and goal list are **layers over its origin's** (`type/list/Registry.cs:77` `Under`, `module/this.cs`, `goal/list/this.cs:70`), read through and never copied, so `text` is one object in every app made from the same code. What the origin loads after the sub app is made is the sub app's too. What a sub app loads goes into its own rows. A kind added to a type its origin holds, and an action added to its origin's module, are refused naming the type or module (`TypesShared` at `type/list/Registry.cs:234`, `ModuleShared` at `actor/this.cs:214`), until a kind lookup starts from the asker's app. A sub app taking out a module its origin holds is refused the same way (`ModuleShared`, `actor/this.cs:218`), as an answer, not a throw: `module.Remove` answers `data<bool>` (`module/this.cs:174`), true when it is taken out, false when the app held it no longer.
+An app's type list, module registry and goal list are **layers over its origin's** (`type/list/Registry.cs` `Under`, `module/this.cs`, `goal/list/this.cs`), read through and never copied, so `text` is one object in every app made from the same code. What the origin loads after the sub app is made is the sub app's too. What a sub app loads goes into its own rows: the first kind it adds to a type it shares makes its own layer of that type, and the first action it adds to a shared module makes its own layer of the module; the shared one is never written. A sub app taking out a module its origin holds is refused (`ModuleShared`), as an answer, not a throw: `module.Remove` answers `data<bool>`, true when it is taken out, false when the app held it no longer.
 
 The code's facts (choice sets, action properties, setting paths and defaults) are read once per code (`type/list/Code.cs`). They are the type list's own and private; no static holds them.
 
 ## Where a sub app lives, and who it tests as
 
-A sub app is made in its maker's folder or under it (`actor/this.cs:177`) and never in its maker's stores folder (`:181`); either breach answers `OutsideItsMaker` (400) at birth, with nothing left behind. A sub app rooted in its maker's stores folder would read the maker's keys as its own.
+A sub app is made in its maker's folder or under it and never in a folder named `.data` or under one, whichever app's it is (`actor/this.cs`, `Filesystem`); either breach answers `OutsideItsMaker` (400) at birth, with nothing left behind. `.data` is plang's own name: each app keeps its stores in the `.data` of its folder, so an app rooted in one would hold another app's keys as its own files. The name counts as a disk opens it, the same on every OS: in any case, cut at a `:`, its trailing dots and spaces dropped.
+
+The root's stores are in `plang/.data/root/.data` in the user's app data folder. That place is itself under a `.data`, so no app is ever made there, and an app at `plang` in the app data folder has stores and a key of its own. With no app data folder the run is refused (`NoAppDataFolder`).
+
+plang's stores open only where they are written. A link anywhere from `.data` down (the folder, `setting` in it, the database, or a file sqlite keeps beside it) is refused with `StoreDenied`; a link above the app's folder is followed.
 
 A sub app of a testing app tests from birth (`actor/this.cs:192` `Testing`, read by `app/this.cs:241`), so its stores stay in memory whatever it reads before its session opens. A sub app of an app that is not testing is untouched.
 
@@ -36,7 +40,7 @@ A part is made at its first use, never at birth. The doors are the same shape ea
 
 - Channels, console wiring and a stream's read-ahead: `channel/list/this.cs` `Rows`; the console is wired at the actor's channels' first use.
 - The code registry's tables and built-ins: `module/code/this.cs` `Rows`. A memory's system variables, each made on first ask: `type/item/variable/list/this.cs` `Rows`, `type/item/variable/list/system.cs`.
-- An actor's task list and permission view: first ask. An actor is born with its role (`actor/role/`), which stands its grants at the view's first ask.
+- An actor's task list: first ask. An actor is born with its role (`actor/role/`).
 - The store's file: `store/sqlite/this.cs` `Database` is blank or connected; a store nothing wrote answers empty without opening SQLite.
 - A value's kept list and properties bag: made when a program adds a member (`HasProperties`, internal).
 - What is made once and kept goes through `LazyInitializer`; a fact stays `??=`.

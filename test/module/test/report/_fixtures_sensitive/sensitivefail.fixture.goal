@@ -1,8 +1,7 @@
-/ Fails an assertion where %MyIdentity% (which carries a [Sensitive] PrivateKey)
-/ is the Actual value. Drives Identity into both AssertionError.Actual and the
-/ captured Variables snapshot — the outer test verifies test.report masks the
-/ PrivateKey as '******' before writing. %MyIdentity% is a reserved DynamicData
-/ that lazily get-or-creates the default identity, so the fixture is idempotent
-/ across runs (no "already exists" error).
+/ Fails an assertion whose Actual is the decider's setting, holding a [Sensitive] key the
+/ fixture sets. The outer test verifies test.report masks the key as '****' before writing.
+/ The key is read from secret.txt, so no step's text holds it.
 SensitiveFail
-- assert %MyIdentity% equals 'will-not-match'
+- read file '/module/test/report/_fixtures_sensitive/secret.txt', write to %secret%
+- set %!llm.decider.setting.key% = %secret%
+- assert %!llm.decider.setting% equals 'will-not-match'

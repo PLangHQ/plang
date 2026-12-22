@@ -8,7 +8,7 @@ namespace PLang.Tests.App.LazyDeserialize.NumberTowerTests;
 /// wrong token, never read as a number of nothing.
 public class JsonReaderTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this _app = new global::app.@this("/tmp/jsonreadertests-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/jsonreadertests-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     // the number type's reader at the one token the json holds: what it reads, or what it was refused with
@@ -17,8 +17,8 @@ public class JsonReaderTests : System.IAsyncDisposable
         var bytes = System.Text.Encoding.UTF8.GetBytes(json);
         var tokens = new System.Text.Json.Utf8JsonReader(bytes);
         tokens.Read();
-        var reader = new global::app.type.item.kind.json.Reader(tokens, bytes);
-        try { return (new global::app.type.item.number.serializer.Reader().Read(ref reader, null, new global::app.type.reader.ReadContext(_app.actor.list.User.Context)), null); }
+        var reader = new global::app.type.item.kind.json.Reader(tokens, bytes, global::app.View.Out, _app.actor.list.User.Context);
+        try { return (new global::app.type.item.number.serializer.Reader().Read(ref reader, null), null); }
         catch (System.Exception ex) { return (null, ex); }
     }
 

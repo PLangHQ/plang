@@ -16,16 +16,16 @@ public class ChoiceOrdinalTokenReadTests
         var bytes = System.Text.Encoding.UTF8.GetBytes(json);
         var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
         utf8.Read();
-        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes);
+        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Store, context);
         var reflection = (global::app.type.item.kind.reflection.@this)app.type.list["item"].kind["*"]!;
         // the box's members are what plang's store keeps, so it is read as the store wrote it
-        return (Box)reflection.Read(ref reader, typeof(Box), new global::app.type.reader.ReadContext(context) { View = global::app.View.Store })!;
+        return (Box)reflection.Read(ref reader, typeof(Box))!;
     }
 
     [Test]
     public async Task AChoiceWrittenByItsValue_ReadsAsItsMember()
     {
-        await using var app = new global::app.@this(System.IO.Path.GetTempPath(), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.GetTempPath()).Testing();
 
         var box = Read(app, "{\"level\": 1}");
 
@@ -35,7 +35,7 @@ public class ChoiceOrdinalTokenReadTests
     [Test]
     public async Task AChoiceWrittenByItsName_ReadsAsItsMember()
     {
-        await using var app = new global::app.@this(System.IO.Path.GetTempPath(), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.GetTempPath()).Testing();
 
         var box = Read(app, "{\"level\": \"Action\"}");
 

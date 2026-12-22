@@ -20,7 +20,25 @@ public struct Reader : IReader
 {
     private readonly object _value;
 
-    public Reader(object value) => _value = value;
+    /// <summary>A reader over <paramref name="value"/>, made for this read: the view it was written for, its asker, and
+    /// what it reads (null: nothing known).</summary>
+    public Reader(object value, global::app.View view, global::app.actor.context.@this context,
+        global::app.type.item.source? source = null)
+    {
+        _value = value;
+        View = view;
+        Context = context;
+        Source = source;
+    }
+
+    /// <inheritdoc/>
+    public global::app.View View { get; }
+
+    /// <inheritdoc/>
+    public global::app.actor.context.@this Context { get; }
+
+    /// <inheritdoc/>
+    public global::app.type.item.source? Source { get; }
 
 
     public TokenKind Peek() => _value switch

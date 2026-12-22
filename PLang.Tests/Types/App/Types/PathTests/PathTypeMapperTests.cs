@@ -17,7 +17,7 @@ public class PathTypeMapperTests
     {
         var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-tm-" + System.Guid.NewGuid().ToString("N"));
         System.IO.Directory.CreateDirectory(dir);
-        var app = new global::app.@this(dir, global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App(dir).Testing();
         return (app, app.actor.list.User.Context);
     }
 
@@ -64,8 +64,8 @@ public class PathTypeMapperTests
         var (value, error) = Build("rel.txt", context);
         await Assert.That(error).IsNull();
         var fp = (FilePath)value!;
-        // Relative resolution preserves Raw and produces an absolute path.
-        await Assert.That(fp.Raw).IsEqualTo("rel.txt");
+        // a path typed from its goal's folder is born from the app's root (decision 124): no goal, so the root
+        await Assert.That(fp.Raw).IsEqualTo("/rel.txt");
         await Assert.That(System.IO.Path.IsPathRooted(fp.Absolute)).IsTrue();
     }
 

@@ -6,7 +6,8 @@
       "index": 0,
       "text": "render template \"/system/builder/llm/templates/properties.template\", write to %propertiesUserMsg%",
       "line": {
-        "number": 12
+        "number": 12,
+        "indent": 0
       },
       "code": [
         {
@@ -78,7 +79,8 @@
       "index": 1,
       "text": "render template \"/system/builder/llm/Properties.llm\", write to %propertiesSystemMsg%",
       "line": {
-        "number": 13
+        "number": 13,
+        "indent": 0
       },
       "code": [
         {
@@ -150,7 +152,8 @@
       "index": 2,
       "text": "set %messages% = [{\"Role\":\"system\", \"Content\":\"%propertiesSystemMsg%\"}, {\"Role\":\"user\", \"Content\":\"%propertiesUserMsg%\"}]",
       "line": {
-        "number": 14
+        "number": 14,
+        "indent": 0
       },
       "code": [
         {
@@ -215,9 +218,10 @@
     },
     {
       "index": 3,
-      "text": "llm.query Message=%messages%, Model=\"gpt-5.4-nano\", cache=%!build.setting.cache%, write to %answer%",
+      "text": "llm.query Message=%messages%, Model=\"gpt-6-luna\", Temperature=1, cache=%!build.setting.cache%, write to %answer%",
       "line": {
-        "number": 16
+        "number": 16,
+        "indent": 0
       },
       "code": [
         {
@@ -248,7 +252,14 @@
               "type": {
                 "name": "text"
               },
-              "value": "gpt-5.4-nano"
+              "value": "gpt-6-luna"
+            },
+            {
+              "name": "Temperature",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
             },
             {
               "name": "Cache",
@@ -283,13 +294,6 @@
                 "name": "conversation"
               },
               "value": {}
-            },
-            {
-              "name": "temperature",
-              "type": {
-                "name": "number"
-              },
-              "value": 0
             },
             {
               "name": "limit",
@@ -360,7 +364,8 @@
       "index": 4,
       "text": "goal.call(Name=\"/system/builder/EmitBuildEvent\", Parameter=[{kind: \"goal-properties\"}, {goal: %goal%}])",
       "line": {
-        "number": 18
+        "number": 18,
+        "indent": 0
       },
       "code": [
         {
@@ -386,8 +391,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "Properties.goal",
-  "hash": "c0fb2506438e024d5bd4832a7a7b038bdfcfcafcd551d169eab45cb93ef1d573"
+  "hash": "25043e1339ee7579e8ca64233df9e12c131a3969e3a6ffb3be6db890feb81690"
 }

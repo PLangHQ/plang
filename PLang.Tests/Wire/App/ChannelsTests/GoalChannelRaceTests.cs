@@ -38,7 +38,7 @@ public class GoalChannelRaceTests
     [Test]
     public async Task EachWrite_IsAnsweredByItsOwnMessage()
     {
-        await using var app = new global::app.@this("/tmp/goalrace-a", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/tmp/goalrace-a").Testing();
         var runs = await Twenty(app, await Shown(app));
         var wrong = runs.Where(run => run.Answered != run.Wrote).Select(run => $"{run.Wrote}→{run.Answered}").ToList();
         await Assert.That(wrong).IsEmpty().Because($"{wrong.Count} of 20 writes were answered with another's message: {string.Join(", ", wrong)}");
@@ -47,7 +47,7 @@ public class GoalChannelRaceTests
     [Test]
     public async Task EachWrite_SetsItsOwnWritersVariables()
     {
-        await using var app = new global::app.@this("/tmp/goalrace-b", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/tmp/goalrace-b").Testing();
         var runs = await Twenty(app, await Shown(app));
         var wrong = runs.Where(run => run.Seen != run.Wrote).Select(run => $"{run.Wrote}→{run.Seen ?? "nothing"}").ToList();
         await Assert.That(wrong).IsEmpty().Because($"{wrong.Count} of 20 writers' %seen% was another's: {string.Join(", ", wrong)}");

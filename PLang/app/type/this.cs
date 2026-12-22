@@ -30,10 +30,10 @@ namespace app.type;
 // namespace ("type"); behavior defaults from the item base.
 [global::app.Attributes.PlangType("type")]
 public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.ILoad<@this>,
-    item.IList<@this, list.@this>
+    item.IList<@this, list.@this>, item.setting.ISetting<item.setting.@this>
 {
     /// <summary>The types' list — the app's types, with the lookups by other keys.</summary>
-    public static list.@this List(global::app.@this app) => new(app.origin);
+    public static list.@this List(global::app.@this app) => new(app.origin.type);
 
     /// <summary>Writes the type's identity — <c>{name, kind?, strict?, template?}</c>: what a type is written as in json
     /// and plang (a Data's and a property row's type slot, a type held as a value). A nested kind is written as its own
@@ -68,7 +68,12 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
 
     /// <summary>The word a type goes by with its kind (<c>text</c>, <c>list&lt;path&gt;</c>): what text writes, and what a
     /// formal row names its type by (<c>Path: path = …</c>).</summary>
-    internal virtual string Face => kind.IsEmpty ? Name : $"{Name}<{kind.Name}>";
+    internal virtual string Face => Family.Word ?? (kind.IsEmpty ? Name : $"{Name}<{kind.Name}>");
+
+    // The word a class of options goes by where a step names it (signing.setting), its Name staying its identity: its
+    // class's facts answer it when asked (they keep it). Null for any other type, and for a type not born from its
+    // class's facts.
+    private string? Word => _list != null && ClrType is { } clr ? _list.code[clr].Word : null;
 
     /// <summary>The name the type goes by — the word its class declares (<c>text</c>), else its
     /// <see cref="Namespace"/>. What the wire, a <c>.pr</c> slot and the prompts write.</summary>
@@ -170,31 +175,34 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// <summary>This type's empty value — what a value of it holds before anything is in it: the value
     /// class's own parameterless construction (an empty list or dict, 0, "", false). A type with none
     /// (a goal, an item, a host) answers its typed null: still null, still this type.</summary>
-    public item.@this Empty(global::app.actor.context.@this context) => _empty is { } empty ? empty() : First();
+    public item.@this Empty(global::app.actor.context.@this context) => _empty is { } empty ? empty(context) : First(context);
 
     // The first empty value this type is asked for: how it makes one is found here, once, and kept (the captures live
     // in this method, so a later ask makes nothing to answer).
-    private item.@this First()
+    private item.@this First(global::app.actor.context.@this context)
     {
         var clr = ClrType;
         const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance
             | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
-        // a value class born holding its type is handed this one (an empty list<goal> holds {list, goal})
+        // a value class born holding its type is handed this one (an empty list<goal> holds {list, goal}); one that is
+        // the app's (its tests) is handed the asker too, whose app it is
         _empty = clr == null || !typeof(item.@this).IsAssignableFrom(clr) || clr.IsAbstract || clr.ContainsGenericParameters
-            ? () => new item.@null.@this(this)
-            : clr.GetConstructor(any, [typeof(@this)]) is { } typed ? () => (item.@this)typed.Invoke([this])
-            : clr.GetConstructor(any, System.Type.EmptyTypes) is { } ctor ? () => (item.@this)ctor.Invoke(null)
-            : () => new item.@null.@this(this);
+            ? _ => new item.@null.@this(this)
+            : clr.GetConstructor(any, [typeof(@this)]) is { } typed ? _ => (item.@this)typed.Invoke([this])
+            : clr.GetConstructor(any, [typeof(@this), typeof(global::app.actor.context.@this)]) is { } asked
+                ? asker => (item.@this)asked.Invoke([this, asker])
+            : clr.GetConstructor(any, System.Type.EmptyTypes) is { } ctor ? _ => (item.@this)ctor.Invoke(null)
+            : _ => new item.@null.@this(this);
         // an empty value no holder's change can reach (its Copy is itself — a null, 0, "") is one value, its type's
         // own: the app's null is one per app; a container's empty is made fresh for each holder
-        var first = _empty();
-        if (ReferenceEquals(first.Copy(), first)) _empty = () => first;
+        var first = _empty(context);
+        if (ReferenceEquals(first.Copy(), first)) _empty = _ => first;
         return first;
     }
 
     // How this type makes its empty value — its class's constructor, found once (every value-less Data asks); for an
     // empty value that can be shared, that one value.
-    private System.Func<item.@this>? _empty;
+    private System.Func<global::app.actor.context.@this, item.@this>? _empty;
 
 
     /// <summary>
@@ -354,9 +362,8 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
             } is { } name)
         {
             // a value made here is the running program's: read in Out, the view a run's values live in
-            var reader = new global::app.type.format.value.Reader(name);
-            var read = new global::app.type.reader.ReadContext(context);
-            return read.View.Reader(this, null, context).Read(ref reader, null, read);
+            var reader = new global::app.type.format.value.Reader(name, global::app.View.Out, context);
+            return reader.View.Reader(this, null, context).Read(ref reader, null);
         }
 
         // A raw this bare type owns (text ← string, binary ← byte[]) has nothing to read: no kind to
@@ -438,11 +445,12 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// the parse stays at first touch. The one place a slice is made (a re-declared slice comes back here).
     /// The capture build beside the content <see cref="Make(object?, actor.context.@this?)"/> build —
     /// same verb, the capture's knowledge as an argument, never a format name. Not a birth.
-    /// <paramref name="pr"/>: the slice is the build's own bytes, a <c>.pr</c> (its read granted it). <paramref name="view"/>:
+    /// <paramref name="built"/>: the slice is the build's own bytes, a <c>.pr</c> (its read granted it). <paramref name="view"/>:
     /// what the bytes were written for, the view the slice is read in.</summary>
     internal item.wire.@this Make(string slice, global::app.type.item.wire.kind.plang.@this reader, global::app.View view,
-        IReadOnlyList<global::app.type.item.variable.@this>? variable = null, bool pr = false)
-        => Template != null ? new item.wire.template(slice, this, reader, view, variable ?? [], pr) : new item.wire.@this(slice, this, reader, view, built: pr);
+        IReadOnlyList<global::app.type.item.variable.@this>? variable = null, bool built = false)
+        => Template != null ? new item.wire.template(slice, this, reader, view, variable ?? [], built)
+            : new item.wire.@this(slice, this, reader, view, built: built);
 
     /// <summary>Reads a value slot of this type off the reader — the one door for a
     /// <c>{name, type, value}</c> row's value, a Data's or an action property's. The slot is exactly
@@ -450,36 +458,38 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// build), never because of what it holds. A type whose values are STRUCTURE (a snapshot, a variable name, an
     /// error) is read eagerly through its own reader when the value stands in a form that reader reads; anything else
     /// (a snapshot slot holding <c>%snap%</c>) takes the content door like any other slot — a template its row's
-    /// variables, every other slot a lazy wire over its verbatim bytes.</summary>
-    public item.@this Read(ref global::app.type.item.kind.json.Reader reader,
-        global::app.type.reader.ReadContext ctx)
+    /// variables, every other slot a lazy wire over its verbatim bytes. The row's variables and whose bytes these are
+    /// are the reader's source's.</summary>
+    public item.@this Read(ref global::app.type.item.kind.json.Reader reader)
     {
         // Which types are structure is the TYPE's declaration (ITypeReader.IsEager), never a list of names; which
         // forms it reads is the reader's own (ITypeReader.Reads). The reader is the one the read's view reads it by.
-        if (ctx.View.Reader(this, null, ctx.Context) is { IsEager: true } eager && eager.Reads(reader.Peek()))
-            return eager.Read(ref reader, null, ctx);
+        if (reader.View.Reader(this, null, reader.Context) is { IsEager: true } eager && eager.Reads(reader.Peek()))
+            return eager.Read(ref reader, null);
 
         // The slot is captured in plang's own format — the wire type's plang kind, which reads it on first touch.
-        var transport = ctx.Context.App.type.list.Plang;
+        var transport = reader.Context.App.type.list.Plang;
+        var variable = reader.Source?.Variable;
+        var built = reader.Source?.IsBuilt ?? false;
 
         // A null slot is a typed absence now, as a birth's null is — under `item`, the null type's own.
-        if (reader.Null()) return Make(null, ctx.Context);
+        if (reader.Null()) return Make(null, reader.Context);
 
         if (reader.Peek() == global::app.type.format.TokenKind.String)
         {
             var slice = System.Text.Encoding.UTF8.GetString(reader.Slice());
             // A template (its row's marker) takes the content door, with the variables its row's list says
             // it holds — when the read is the build's own (the source decides); the kind-parse stays lazy on
-            // the content source. A literal string under any other type rides the wire (strict,
+            // the content source. A literal string under any other type rides the wire as one written text (strict,
             // byte-identical). A name was read above, by its own eager reader.
             return Template != null
-                ? kind.Make(JsonSerializer.Deserialize<string>(slice)!, this, null, ctx.Variable, ctx.IsBuilt)
-                : Make(slice, transport, ctx.View, pr: ctx.IsBuilt);
+                ? kind.Make(JsonSerializer.Deserialize<string>(slice)!, this, null, variable, built)
+                : new item.wire.text(slice, this, transport, reader.View, built);
         }
         // EVERY other slot is a wire: a VERBATIM Slice with the capturing transport named at the
         // mint site, holding the view it was read in. Face validation is free — the type's own pull IS the validator
         // on first touch. A container is a template only by its own row's marker, holding its row's variables.
-        return Make(System.Text.Encoding.UTF8.GetString(reader.Slice()), transport, ctx.View, ctx.Variable, ctx.IsBuilt);
+        return Make(System.Text.Encoding.UTF8.GetString(reader.Slice()), transport, reader.View, variable, built);
     }
 
     // The birth build — THIS type makes itself from a value, as it declares (its kind, its template), for the
@@ -704,7 +714,9 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     protected virtual IReadOnlyList<string>? OwnValues => null;
     protected virtual IReadOnlyList<string>? OwnAlias => null;
     protected virtual bool? OwnInternal => null;
-    protected virtual item.prose.@this? OwnDescription(actor.context.@this context) => null;
+    // a class of options says its options, then what it is (the settings' own value of it, at its defaults)
+    protected virtual item.prose.@this? OwnDescription(actor.context.@this context)
+        => Family.Word != null && ClrType is { } clr ? context.Setting.Default(Facts(clr).Path)?.Teaching(context) : null;
     protected virtual item.prose.@this? OwnExample(actor.context.@this context) => null;
 
     /// <summary>Enum values — the kind's own when it is a set of options (a choice's), else the family's.
@@ -863,6 +875,13 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
         Internal = facts.Internal;
         if (_list != null) _offer = facts.Offer;
     }
+
+    /// <summary>The type <paramref name="types"/> holds as its own over <paramref name="under"/>, a type of a list below
+    /// it: the same name and class, its facts read through <paramref name="types"/>, its kinds its own, a kind it holds
+    /// none of read through to the type of its name the lists below answer at that read (a layer one of them made later
+    /// included).</summary>
+    internal @this(@this under, list.@this types) : this(under.Name, under.ClrType!, types)
+        => _kind = new global::app.type.kind.empty.@this(this, () => (global::app.type.kind.empty.@this?)types.Below(Name)?.kind);
 
     // The list this type is in — its facts name their property types through it; null for a type that is its
     // identity alone.

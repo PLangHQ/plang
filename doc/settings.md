@@ -50,33 +50,35 @@ The actions: `os/system/modules/setting/save.description.md` and `remove.descrip
 
 ## From the command line
 
-A flag is a setting's path: `--<path>=<value>` sets `%!<path>%` for that run.
+A flag is a path on the app: `--<path>=<value>` writes it for that run, as `set %!app.<path>% = <value>` would. A module's setting is reached through `module`:
 
 ```bash
-plang Start --llm.setting.cache=skip
+plang Start --module.llm.setting.cache=skip
 ```
 
-printed `cache: skip` on the first line, where a plain `plang Start` printed `cache: use`. Several options at once are a dict at the setting's path: `--debug.setting={"goal":"Start","step":3}`.
+Other paths on the app need no `module`: `--build.setting.cache=skip`, `--test.setting.parallel=1`, `--channel.setting.format=plang`. Several options at once are a dict at the setting's path: `--debug.setting={"goal":"Start","step":3}`.
 
-A flag that names one of the mode words' settings (`--build.setting…`, `--test.setting…`, `--debug.setting…`) also switches that mode on. `plang Show --build.setting.cache=use` ran a build, not the goal `Show`.
+`--debug`, `--build` and `--test` switch a mode on, and so does a flag that sets something on one (`--debug.setting.goal=Start`). `plang Show --build.setting.cache=use` runs a build, not the goal `Show`.
 
 ## What the command line refuses
 
 The line is refused with `ArgumentRefused`, or an `UnknownSetting` or `ChoiceInvalid` error, and nothing runs:
 
 ```
-[ArgumentRefused] '--debug=Start' gives --debug a value it takes none of: it is on (--debug) or off (--debug=false). To debug one goal, --debug.setting.goal=Start.
-[UnknownSetting] 'nosuch.setting.x' names no setting — a setting's path is its owner's and then .setting (channel.setting.format).
-[ChoiceInvalid] 'bogus' is not a cache option. Valid: use, skip
+[UnknownSetting] '--nosuch.setting.x' names nothing on the app: 'nosuch' is no member of app. The command line sets what exists.
+[ArgumentRefused] '--module.llm.setting.cache=bogus' can't be written: 'bogus' is not a cache option. Valid: use, skip
+[ArgumentRefused] '--test=math' can't be written: test is on or off (--test, --test=false) or its members (--test.<member>=…).
 [ArgumentRefused] 'Show' is a second goal: the line names one goal, 'Start'. A value is Show=…, a setting --Show=….
-[ArgumentRefused] 'llm.setting.cache' is no goal: a setting is written --llm.setting.cache=…, a value llm.setting.cache=….
+[ArgumentRefused] 'module.llm.setting.cache' is no goal: a setting is written --module.llm.setting.cache=…, a value module.llm.setting.cache=….
 ```
 
-- A value given to a mode word (`--debug=Start`) is refused.
-- A path no setting has is `UnknownSetting`.
-- A value outside a closed set is `ChoiceInvalid`, naming the valid values.
+- A value given to a mode word (`--debug=Start`) is refused: to debug one goal, `--debug.setting.goal=Start`.
+- A path nothing on the app answers is `UnknownSetting`.
+- A value outside a closed set is refused, naming the valid values.
 - A second bare argument is a second goal and is refused.
 - A setting's path written without `--` is refused as a goal.
+
+To run some tests only, hand the test list where they are: `plang --test --test.list=module/math`.
 
 ## Not tried
 

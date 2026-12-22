@@ -500,7 +500,7 @@ See `snapshots.md` for what takes part, the call stack's frames and the resume.
 
 A callback is a signed snapshot (`snapshots.md`): where this run was paused and how to land back there. A pending `output.ask` carries one (`module/output/ask.cs`), and an error's `%!error.callback%` holds the run as it stood where the error happened (`error/this.cs:150`).
 
-The public verb is `- start %callback%` (`callback.start`, `module/callback/start.cs`). It goes on through the one resume door, `snapshot.resume`, so a callback is checked as every resume is: unsigned (`SnapshotUnsigned`), changed since it was signed (`SnapshotSignatureInvalid`) or another app's (`SnapshotNotTheApps`), it is refused before anything is restored.
+The public verb is `- start %callback%` (`callback.start`, `module/callback/start.cs`). It goes on through the one resume door, `snapshot.resume`, so a callback is checked as every resume is: unsigned (`SnapshotUnsigned`), past its end (`Expired`) or another app's (`SnapshotNotTheApps`), it is refused before anything is restored; one changed since it was signed never gets past its read.
 
 A pending ask resumes by pre-binding the answer under the sentinel `%!ask.answer%` and re-running the goal, so the second call to `output.ask` answers with it. An error's callback goes on from where the error happened, in a sub app.
 

@@ -1,0 +1,12 @@
+/ In a local run the user acts for nobody: %Identity% is none, so `if %Identity% is %MyIdentity%` is false; and
+/ %MyIdentity% read twice is the same identity.
+Start
+- set %same% = false
+- if %Identity% is %MyIdentity%, call Same
+- assert %same% is false, "a local run's user acts for nobody: %Identity% is not %MyIdentity%"
+- set %first% = %MyIdentity%
+- set %second% = %MyIdentity%
+- assert %first% equals %second%, "the same identity read twice is the same identity"
+
+Same
+- set %same% = true

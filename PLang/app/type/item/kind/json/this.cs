@@ -3,8 +3,8 @@ using System.Text.Json;
 namespace app.type.item.kind.json;
 
 /// <summary>
-/// The json kind — a value of kind json rests as its raw bytes until a use opens it: its
-/// untyped materialize answers an unread <c>{item, json}</c> source (<see cref="Load"/>), and a use parses it
+/// The json kind — a value of kind json rests as its raw bytes until its value is asked: its
+/// untyped materialize answers an unread <c>{item, json}</c> source (<see cref="Load"/>), and its value parses it
 /// once into a plang value through <see cref="Parse"/> (an object into a dict, an array into a list, a scalar
 /// into its native) — no <c>JsonElement</c> carrier, no navigator.
 /// </summary>
@@ -23,10 +23,9 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
     /// <summary>A test run's report in json: the run's tests, written as json.</summary>
     public override string? Report => "results.json";
 
-    // json RESTS: its untyped materialize does NOT parse — an unread {item, json} answers itself, so a courier
-    // (content.Value, a variable set, passing a value on, a url's or a render's result) carries it unread. Only a USE
-    // opens it: navigation, enumeration, `is`, a typed ask each parse once (through Parse) and narrow. The json
-    // content IS the rest: the source materialize sees a source come back and answers itself.
+    // json RESTS: its untyped materialize does NOT parse — it answers an unread {item, json}, so what carries it
+    // (a variable set, passing a value on, a write) carries it unread. Asked for its value, the source parses it once
+    // through Parse and the Data keeps what it parses to; a write never asks, so unread it writes its characters.
     public override System.Threading.Tasks.ValueTask<global::app.data.@this?> Load(
         object raw, global::app.actor.context.@this ctx)
         // The content carries THIS kind as the format its raw is in — the object the raw was decoded by, so a
@@ -78,8 +77,8 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
         if (string.IsNullOrEmpty(s)) return global::app.type.item.@this.Create(null, ctx);    // empty → the null value (NOT a decline)
         // json parses itself into a plang value: an object into a dict, an array into
         // a list, each read through its own type's reader over the json token stream — no JsonElement carrier,
-        // no navigator. A scalar root IS its native value (`42` a number). Verify:false — ingested content is
-        // unsigned, like every nested/ingest read.
+        // no navigator. A scalar root IS its native value (`42` a number). A signature layer inside is handed on
+        // with its Data, unverified, as every read hands it on.
         var bytes = System.Text.Encoding.UTF8.GetBytes(s);
         // json content is one value: anything after it means the characters are no json (JsonException, as any
         // malformed json), never a value with the rest dropped
@@ -90,12 +89,11 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
             throw new JsonException($"json content is one value; '{whole.TokenType}' follows it at byte {whole.TokenStartIndex}.");
         var utf8 = new Utf8JsonReader(bytes);
         utf8.Read();
-        var reader = new global::app.type.item.kind.json.Reader(utf8);
-        var read = new global::app.type.reader.ReadContext(ctx, Verify: false);
+        var reader = new global::app.type.item.kind.json.Reader(utf8, global::app.View.Out, ctx);
         switch (reader.Peek())
         {
-            case global::app.type.format.TokenKind.Object: return new global::app.type.item.dict.serializer.Reader().Read(ref reader, null, read);
-            case global::app.type.format.TokenKind.Array:  return new global::app.type.item.list.serializer.Reader().Read(ref reader, null, read);
+            case global::app.type.format.TokenKind.Object: return new global::app.type.item.dict.serializer.Reader().Read(ref reader, null);
+            case global::app.type.format.TokenKind.Array:  return new global::app.type.item.list.serializer.Reader().Read(ref reader, null);
             case global::app.type.format.TokenKind.String: return global::app.type.item.@this.Create(reader.String(), ctx);
             case global::app.type.format.TokenKind.Number: return global::app.type.item.@this.Create(reader.Number(), ctx);
             case global::app.type.format.TokenKind.Bool:   return global::app.type.item.@this.Create(reader.Bool(), ctx);
@@ -113,17 +111,16 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
 
     // The format→type read: json bridges its content into a json stream and drives the declared
     // type's OWN reader (the same reader a .pr uses — so a nested goal.call param rides @schema:data
-    // and dispatches), handing it the element kind. Verify:false — ingested content is unsigned, like
-    // every nested/ingest read.
+    // and dispatches), handing it the element kind.
     public override object? Read(object obj, global::app.type.reader.ITypeReader reader, string? kind,
-                                 global::app.type.reader.ReadContext ctx)
+                                 global::app.View view, global::app.actor.context.@this context)
     {
         try
         {
             var utf8 = new Utf8JsonReader(System.Text.Encoding.UTF8.GetBytes(((JsonElement)obj).GetRawText()));
             utf8.Read();
-            var stream = new global::app.type.item.kind.json.Reader(utf8);
-            return reader.Read(ref stream, kind, ctx with { Verify = false });
+            var stream = new global::app.type.item.kind.json.Reader(utf8, view, context);
+            return reader.Read(ref stream, kind);
         }
         catch (JsonException shape) { throw Unread(shape, kind ?? reader.GetType().Name); }
     }

@@ -14,7 +14,7 @@ public class MissingDeciderKeyTests
 
     private static (global::app.@this App, System.IO.MemoryStream Written, MockHttpMessageHandler Service) Asking(string? typed)
     {
-        var app = new global::app.@this("/tmp/deciderkey-" + System.Guid.NewGuid().ToString("N")[..8], global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/tmp/deciderkey-" + System.Guid.NewGuid().ToString("N")[..8]).Testing();
         var service = LlmTestHelper.SetupMockHttp(app);
         service.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse("""{"answers": {"s0": {"noul": 0.9}}, "usage": {"questions": 1}}"""));
         var written = new System.IO.MemoryStream();
@@ -73,13 +73,13 @@ public class MissingDeciderKeyTests
         var (app, _, service) = Asking(null);
         await using var _app = app;
         var ctx = app.actor.list.User.Context;
-        ctx.Setting.Set("llm.decider.setting.key", "");
+        ctx.Setting.Set("app.module.llm.decider.setting.key", "");
 
         var decided = await Decided(ctx);
 
         await decided.IsFailure();
         await Assert.That(decided.Error!.Key).IsEqualTo("MissingDeciderKey");
-        await Assert.That(decided.Error.Message).Contains("%!llm.decider.setting.key%");
+        await Assert.That(decided.Error.Message).Contains("%!app.module.llm.decider.setting.key%");
         await Assert.That(decided.Error.Message).Contains("TYPESAFE_API_KEY");
         // why no one could be asked rides whole, as the cause
         await Assert.That(decided.Error.list.Select(cause => cause.Key)).Contains("ChannelEof");
@@ -92,7 +92,7 @@ public class MissingDeciderKeyTests
         var (app, written, service) = Asking(null);
         await using var _app = app;
         var ctx = app.actor.list.User.Context;
-        ctx.Setting.Set("llm.decider.setting.key", "held-key");
+        ctx.Setting.Set("app.module.llm.decider.setting.key", "held-key");
 
         var decided = await Decided(ctx);
 

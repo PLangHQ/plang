@@ -33,7 +33,7 @@ public class SubOwnEventsProbeTests
         string checkOn = "%!app.type.goal.on.start%")
     {
         var root = Root();
-        await using var platform = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var platform = global::PLang.Tests.Parent.App(root).Testing();
         await OnDisk(root, "/Check.goal", Make.Step("throw", Make.Action(Built, "error", "throw", ("Message", "denied by the platform"), ("Key", "Denied"))));
         await OnDisk(root, "/Start.goal", Make.Step("before each goal, call Check", Make.Action(Built, "on", "event",
             ("Event", checkOn), ("When", "before"), ("Action", Make.Call(Built, "/Check")))));
@@ -45,7 +45,7 @@ public class SubOwnEventsProbeTests
         if (subEvent != null)
             await OnDisk(uploaded, asSystemEvent ? "/system/event/Own.goal" : ownAt, Make.Step("bind", Make.Action(Built, "on", "event",
                 ("Event", subEvent), ("When", subWhen!), ("Action", Make.Call(Built, "/Swallow")))));
-        await using var sub = new global::app.@this(uploaded, platform.actor.list.User).Testing();
+        await using var sub = platform.actor.list.User.Sub(uploaded).Testing();
         var context = sub.actor.list.User.Context;
         if (subEvent != null && !asSystemEvent) await (await Load(sub, ownAt.Replace(".goal", ""))).Start(context);
         var ran = await (await Load(sub, "/Work")).Start(context);
@@ -112,7 +112,7 @@ public class SubOwnEventsProbeTests
     [Test] public async Task B5_ASubsOwnChecksFailure_IsTakenByItsOwnOnErrorEvent()
     {
         var root = Root();
-        await using var platform = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var platform = global::PLang.Tests.Parent.App(root).Testing();
         var uploaded = System.IO.Path.Combine(root, "uploaded");
         await OnDisk(uploaded, "/Check.goal", Make.Step("throw", Make.Action(Built, "error", "throw", ("Message", "denied by the upload"), ("Key", "Denied"))));
         await OnDisk(uploaded, "/Swallow.goal", Sets("swallowed", "yes"));
@@ -122,7 +122,7 @@ public class SubOwnEventsProbeTests
                 ("Event", "%!app.type.action.on.error%"), ("When", "before"), ("Action", Make.Call(Built, "/Swallow")))),
             Make.Step("before /Wor*, call Check", Make.Action(Built, "on", "event",
                 ("Event", "%!app.goal[\"/Wor*\"].on.start%"), ("When", "before"), ("Action", Make.Call(Built, "/Check")))));
-        await using var sub = new global::app.@this(uploaded, platform.actor.list.User).Testing();
+        await using var sub = platform.actor.list.User.Sub(uploaded).Testing();
         var context = sub.actor.list.User.Context;
         await (await (await Load(sub, "/Own")).Start(context)).IsSuccess();
 
@@ -137,7 +137,7 @@ public class SubOwnEventsProbeTests
     [Test] public async Task E_AnUploadsGoalUnderItsSystemFolder_IsStillCheckedByTheMakersEachGoalEvent()
     {
         var root = Root();
-        await using var platform = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var platform = global::PLang.Tests.Parent.App(root).Testing();
         await OnDisk(root, "/Check.goal", Make.Step("throw", Make.Action(Built, "error", "throw", ("Message", "denied by the platform"), ("Key", "Denied"))));
         await OnDisk(root, "/Start.goal", Make.Step("before each goal, call Check", Make.Action(Built, "on", "event",
             ("Event", "%!app.type.goal.on.start%"), ("When", "before"), ("Action", Make.Call(Built, "/Check")))));
@@ -145,7 +145,7 @@ public class SubOwnEventsProbeTests
         var uploaded = System.IO.Path.Combine(root, "uploaded");
         await OnDisk(uploaded, "/Work.goal", Sets("worked", "yes"));
         await OnDisk(uploaded, "/system/Work.goal", Sets("workedUnderSystem", "yes"));
-        await using var sub = new global::app.@this(uploaded, platform.actor.list.User).Testing();
+        await using var sub = platform.actor.list.User.Sub(uploaded).Testing();
         var context = sub.actor.list.User.Context;
 
         var plain = await (await Load(sub, "/Work")).Start(context);

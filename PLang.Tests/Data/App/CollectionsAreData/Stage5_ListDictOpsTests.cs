@@ -13,11 +13,11 @@ namespace PLang.Tests.App.CollectionsAreData;
 public class Stage5_ListDictOpsTests
 {
     private global::app.@this _app = null!;
-    [Before(Test)] public void Setup() => _app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    [Before(Test)] public void Setup() => _app = global::PLang.Tests.Parent.App("/app").Testing();
     [After(Test)] public async Task TearDown() { await _app.DisposeAsync(); }
     private global::app.actor.context.@this Ctx() => _app.actor.list.User.Context;
     private Data D(object? v) => _app.Data("", v);
-    private DictV Person(string field, object? val) { var d = Ctx().Dict(); d.Set(_app.Data(field, val)); return d; }
+    private DictV Person(string field, object? val) { var d = Ctx().Dict(); d = d.Set(_app.Data(field, val)); return d; }
     private global::app.type.item.text.@this Text(string s) => Ctx().Text(s);
     private global::app.type.item.@bool.@this Desc(bool b) => Ctx().Bool(b);
 
@@ -26,9 +26,9 @@ public class Stage5_ListDictOpsTests
     {
         var ctx = Ctx();
         var users = new ListV(_app.type.list["list"]);
-        users.Add(_app.Data("", Person("age", 25L)));
-        users.Add(_app.Data("", Person("age", 15L)));
-        users.Add(_app.Data("", Person("age", 40L)));
+        users = users.Add(_app.Data("", Person("age", 25L)));
+        users = users.Add(_app.Data("", Person("age", 15L)));
+        users = users.Add(_app.Data("", Person("age", 40L)));
 
         var result = await users.Where(Text("age"), new Op(">"), D(20L), ctx);
         await result.IsSuccess();
@@ -65,9 +65,9 @@ public class Stage5_ListDictOpsTests
     {
         var ctx = Ctx();
         var people = new ListV(_app.type.list["list"]);
-        people.Add(_app.Data("", Person("age", 30L)));
-        people.Add(_app.Data("", Person("age", 10L)));
-        people.Add(_app.Data("", Person("age", 20L)));
+        people = people.Add(_app.Data("", Person("age", 30L)));
+        people = people.Add(_app.Data("", Person("age", 10L)));
+        people = people.Add(_app.Data("", Person("age", 20L)));
 
         var result = await people.Sort(Text("age"), Desc(false), ctx);
         await result.IsSuccess();
@@ -84,8 +84,8 @@ public class Stage5_ListDictOpsTests
         // a thrown exception would escape the `on error` handler pipeline).
         var ctx = Ctx();
         var dicts = new ListV(_app.type.list["list"]);
-        dicts.Add(_app.Data("", Person("city", "Reyk")));
-        dicts.Add(_app.Data("", Person("city", "Oslo")));
+        dicts = dicts.Add(_app.Data("", Person("city", "Reyk")));
+        dicts = dicts.Add(_app.Data("", Person("city", "Oslo")));
         var result = await dicts.Sort(null, Desc(false), ctx);
         await result.IsFailure();
         await Assert.That(result.Error!.Message).Contains("order");
@@ -96,9 +96,9 @@ public class Stage5_ListDictOpsTests
     {
         var ctx = Ctx();
         var values = new ListV(_app.type.list["list"]);
-        values.Add(_app.Data("", Person("city", "Reyk")));
-        values.Add(_app.Data("", Person("city", "Reyk")));   // structurally equal
-        values.Add(_app.Data("", Person("city", "Oslo")));
+        values = values.Add(_app.Data("", Person("city", "Reyk")));
+        values = values.Add(_app.Data("", Person("city", "Reyk")));   // structurally equal
+        values = values.Add(_app.Data("", Person("city", "Oslo")));
         var result = await values.Unique(ctx);
         await result.IsSuccess();
         await Assert.That((await result.Value()) as ListV).IsNotNull();
@@ -110,9 +110,9 @@ public class Stage5_ListDictOpsTests
     {
         var ctx = Ctx();
         var people = new ListV(_app.type.list["list"]);
-        people.Add(_app.Data("", Person("city", "Reyk")));
-        people.Add(_app.Data("", Person("city", "Oslo")));
-        people.Add(_app.Data("", Person("city", "Reyk")));
+        people = people.Add(_app.Data("", Person("city", "Reyk")));
+        people = people.Add(_app.Data("", Person("city", "Oslo")));
+        people = people.Add(_app.Data("", Person("city", "Reyk")));
         // each group's items as-is — the navigable bucket (list.query's group-then-order orders here instead)
         var result = await people.Group(Text("city"), b => System.Threading.Tasks.Task.FromResult(_app.Data("", b)), ctx);
         await result.IsSuccess();

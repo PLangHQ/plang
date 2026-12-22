@@ -105,7 +105,7 @@ internal sealed class Shown
         var pixels = parts.Sum(part => (long)part.W * part.H);
         if (!Bitmap.Fits(pixels, max))
             throw new global::app.error.AppException(new global::app.error.@this(
-                $"Not an image: a frame's {parts.Length} rectangles claim {pixels} pixels together, more than screen.setting.max ({max}) holds; raise it with --screen.setting.max=1GiB",
+                $"Not an image: a frame's {parts.Length} rectangles claim {pixels} pixels together, more than %!app.module[\"screen\"].setting.max% ({max}) holds; raise it with --module.screen.setting.max=1GiB",
                 "BadFrame", 400));
         var decoded = new byte[]?[parts.Length];
         var rented = new bool[parts.Length];
@@ -141,7 +141,7 @@ internal sealed class Shown
     private static void Bound(Part part, global::app.type.item.size.@this max)
     {
         var why = !Bitmap.Fits(part.W, part.H, max)
-            ? $"a rectangle claims {part.W}×{part.H}, more pixels than screen.setting.max ({max}) holds; raise it with --screen.setting.max=1GiB"
+            ? $"a rectangle claims {part.W}×{part.H}, more pixels than %!app.module[\"screen\"].setting.max% ({max}) holds; raise it with --module.screen.setting.max=1GiB"
             : !part.IsVideo && !Bitmap.Encodes(part.W, part.H, part.Bytes.Length)
                 ? $"a rectangle claims {part.W}×{part.H}, more pixels than its {part.Bytes.Length} bytes of QOI can hold"
                 : null;

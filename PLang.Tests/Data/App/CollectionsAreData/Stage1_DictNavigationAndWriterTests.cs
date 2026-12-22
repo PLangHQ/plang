@@ -8,12 +8,12 @@ namespace PLang.Tests.App.CollectionsAreData;
 // json objects to dict (not raw Dictionary<string,object?>).
 public class Stage1_DictNavigationAndWriterTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/tmp/Stage1DictNav-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/tmp/Stage1DictNav-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private static global::app.@this NewApp()
-        => new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-dictnav-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing();
+        => global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-dictnav-" + System.Guid.NewGuid().ToString("N")[..8])).Testing();
 
     // (ReadingIntoAJsonObject_ParsesIt retired — text-of-kind-json is gone (773); a json object is {item, json},
     //  covered by JsonLazyNavigationTests.)
@@ -25,8 +25,8 @@ public class Stage1_DictNavigationAndWriterTests : System.IAsyncDisposable
         // is `d.Get(key)`. The three-arm shape dispatch (IDictionary / generic IDictionary<,>
         // / JsonObject) and the reflection fallback are gone for the dict case (C).
         var u = app.actor.list.User.Context.Dict();
-        u.Set(app.Data("name", "a"));
-        u.Set(app.Data("age", 30L));
+        u = u.Set(app.Data("name", "a"));
+        u = u.Set(app.Data("age", 30L));
         var data = app.Data("u", u);
 
         // Navigation is the value's own job now (dict.Navigate via GetChild) — no navigator.

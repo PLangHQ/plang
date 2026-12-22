@@ -1,8 +1,9 @@
 namespace app.module.build.setting;
 
 /// <summary>
-/// The build module's own settings — <c>%!build.setting.cache%</c>, <c>%!build.setting.files%</c>: what the builder reads.
-/// <c>--build.setting.…</c> is this run's values for them.
+/// The build module's own settings — <c>%!app.build.setting.cache%</c>, <c>%!app.build.setting.files%</c>, the build
+/// module's (<c>%!app.module["build"].setting%</c>): what the builder reads. <c>--build.setting.…</c> is this run's
+/// values for them (and, the build made by that write, turns it on).
 /// </summary>
 public sealed class @this : global::app.type.item.setting.module.@this
 {

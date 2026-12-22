@@ -53,12 +53,13 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     {
         try
         {
+            // A goal's .pr is the build's own bytes, read off its file: the one source that grants its templates every
+            // variable they list (the build, reading its own answer, is the other).
+            var pr = new global::app.type.item.source(raw, context.App.type.list["goal"], origin: origin, built: true);
             var utf8 = new System.Text.Json.Utf8JsonReader(raw);
             utf8.Read();
-            var json = new global::app.type.item.kind.json.Reader(utf8, raw);
-            // A goal's .pr is the build's own bytes: the one reader that grants their templates every variable
-            // they list (the build, reading its own answer, is the other).
-            var goal = new serializer.Reader().Read(ref json, null, new global::app.type.reader.ReadContext(context, Origin: origin, IsBuilt: true));
+            var json = new global::app.type.item.kind.json.Reader(utf8, raw, global::app.View.Out, context, pr);
+            var goal = new serializer.Reader().Read(ref json, null);
             return System.Threading.Tasks.Task.FromResult(new global::app.data.@this(name, goal, context: context));
         }
         catch (global::app.error.AppException refused)

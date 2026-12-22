@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "K1 efcbd9850: a write after signing keeps the layer on every path (member, !prop, copy shares the bag) — safe only while K3 still re-verifies; ask-identity-then-Sign repeated at 4 sites; key never touches the signature; fixtures match; --debug is the helper only" }

@@ -22,8 +22,8 @@
 // last heap count; 0 = none), BENCH_MAKER (bindings the maker holds), BENCH_NOTEST, BENCH_LOAD, BENCH_TICKS. One line
 // on stdout per run, `key=value` pairs, which run.sh reads.
 //
-// root: an app as the command line makes it (`new app.@this(path)`). child: made through the door by the User of
-// one server-like app made once (`new app.@this(path, actor)`) — a request app in a server.
+// root: an app as the Executor makes one (`new app.@this(folder, new origin.code(wiring, store))`). child: made by the
+// User of one server-like app made once, as app.start makes one (`new app.@this(path, actor)`) — a request app in a server.
 var setting = new Bench.setting.@this(args);
 if (Bench.mode.list.@this.Find(setting) is not { } mode)
 {

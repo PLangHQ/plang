@@ -1,0 +1,179 @@
+# Build record
+
+Is what the builder builds what the step says? One row per build checked, appended and never edited. Every build the
+builder bot makes is checked against its goal, its `.pr` read step by step — no special runs, only the builds already made.
+
+| Column | Meaning |
+|---|---|
+| date | the day of the build |
+| branch | the branch the tree was on |
+| commit | the commit the tree stood on (`+` means uncommitted edits to `os/system/`, named in `what`) |
+| goal | the goal built, with a short name for a probe goal |
+| steps | the steps judged (a build may judge only the steps it was made to measure; `what` says which) |
+| wrong | steps whose `.pr` does not do what the step says: an action missing, extra or wrong; a property missing, extra or with the wrong value |
+| caught | the wrong ones the build itself refused and rebuilt |
+| silent | the wrong ones that built cleanly and are still wrong (`wrong − caught`) |
+| what | per silent step, what is wrong, briefly (`[4] Signature left out`) |
+
+A step I am unsure of is marked `?` with a word on why, never a guess, and is not counted in `wrong`. A measure's 5 builds
+of one goal are 5 rows.
+
+| date | branch | commit | goal | steps | wrong | caught | silent | what |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-21 | identity | 97eb67a9f+ | m2 (2 steps: ignore-nonce read, plain read) | 2 | 0 | 0 | 0 | measure 3 run 1; ? [0],[1] `variable.set` carries `Type={file, plang}` the step did not say (the build's result typing) |
+| 2026-12-21 | identity | 97eb67a9f+ | m2 | 2 | 0 | 0 | 0 | measure 3 run 2; same ? |
+| 2026-12-21 | identity | 97eb67a9f+ | m2 | 2 | 0 | 0 | 0 | measure 3 run 3; same ? |
+| 2026-12-21 | identity | 97eb67a9f+ | m2 | 2 | 0 | 0 | 0 | measure 3 run 4; same ? |
+| 2026-12-21 | identity | 97eb67a9f+ | m2 | 2 | 0 | 0 | 0 | measure 3 run 5; same ? |
+| 2026-12-21 | identity | 97eb67a9f+ | m4 (4 steps: save, 2 ignore-nonce reads, plain read) | 4 | 2 | 0 | 2 | measure 3 run 1; [1] and [2] Signature left out; same ? Type on the reads |
+| 2026-12-21 | identity | 97eb67a9f+ | m4 | 4 | 2 | 0 | 2 | measure 3 run 2; [1],[2] Signature left out |
+| 2026-12-21 | identity | 97eb67a9f+ | m4 | 4 | 2 | 0 | 2 | measure 3 run 3; [1],[2] Signature left out |
+| 2026-12-21 | identity | 97eb67a9f+ | m4 | 4 | 2 | 0 | 2 | measure 3 run 4; [1],[2] Signature left out |
+| 2026-12-21 | identity | 97eb67a9f+ | m4 | 4 | 2 | 0 | 2 | measure 3 run 5; [1],[2] Signature left out |
+| 2026-12-21 | identity | 97eb67a9f+ | m10 (the IgnoreNonce test goal, 10 steps) | 10 | 2 | 0 | 2 | measure 3 run 1; [2],[4] Signature left out; steps [0],[1],[3],[5],[6],[8],[9] read right on run 5's `.pr`, the other runs not read beyond the Signature steps |
+| 2026-12-21 | identity | 97eb67a9f+ | m10 | 10 | 2 | 0 | 2 | measure 3 run 2; [2],[4] Signature left out |
+| 2026-12-21 | identity | 97eb67a9f+ | m10 | 10 | 2 | 0 | 2 | measure 3 run 3; [2],[4] Signature left out |
+| 2026-12-21 | identity | 97eb67a9f+ | m10 | 10 | 2 | 0 | 2 | measure 3 run 4; [2],[4] Signature left out |
+| 2026-12-21 | identity | 97eb67a9f+ | m10 | 10 | 2 | 0 | 2 | measure 3 run 5; [2],[4] Signature left out |
+| 2026-12-21 | identity | 97eb67a9f+ | WeeklyReport (8-goal regression set, step [6] `if %files% is a list` only) | 1 | 1 | 0 | 1 | with the 184 rule, run 1: Operator and Right left out |
+| 2026-12-21 | identity | 97eb67a9f+ | WeeklyReport | 1 | 1 | 0 | 1 | with the 184 rule, run 2: Operator and Right left out |
+| 2026-12-21 | identity | 97eb67a9f+ | WeeklyReport | 1 | 0 | 0 | 0 | with the 184 rule, run 3: `Operator=is, Right=list` |
+| 2026-12-21 | identity | 97eb67a9f+ | WeeklyReport | 1 | 1 | 0 | 1 | with the 184 rule, run 4: `Operator=isnotempty` (wrong operator, Right left out) |
+| 2026-12-21 | identity | 97eb67a9f+ | WeeklyReport | 1 | 1 | 0 | 1 | with the 184 rule, run 5: Operator and Right left out |
+| 2026-12-21 | identity | 97eb67a9f | WeeklyReport | 1 | 1 | 0 | 1 | without the 184 rule, run 1: Operator and Right left out |
+| 2026-12-21 | identity | 97eb67a9f | WeeklyReport | 1 | 1 | 0 | 1 | without the rule, run 2: Operator and Right left out |
+| 2026-12-21 | identity | 97eb67a9f | WeeklyReport | 1 | 0 | 0 | 0 | without the rule, run 3: right |
+| 2026-12-21 | identity | 97eb67a9f | WeeklyReport | 1 | 0 | 0 | 0 | without the rule, run 4: right |
+| 2026-12-21 | identity | 97eb67a9f | WeeklyReport | 1 | 0 | 0 | 0 | without the rule, run 5: right |
+| 2026-12-21 | identity | b1350e288+ | m2, arm B (no `=> formal:` line) | 2 | 0 | 0 | 0 | measure 4B run 1; Signature right; the write-to variable.set and Path hold; same ? Type |
+| 2026-12-21 | identity | b1350e288+ | m2, arm B | 2 | 0 | 0 | 0 | 4B run 2 |
+| 2026-12-21 | identity | b1350e288+ | m2, arm B | 2 | 0 | 0 | 0 | 4B run 3 |
+| 2026-12-21 | identity | b1350e288+ | m2, arm B | 2 | 0 | 0 | 0 | 4B run 4 |
+| 2026-12-21 | identity | b1350e288+ | m2, arm B | 2 | 0 | 0 | 0 | 4B run 5 |
+| 2026-12-21 | identity | b1350e288+ | m4, arm B | 4 | 0 | 0 | 0 | 4B run 1; both ignore steps have Signature |
+| 2026-12-21 | identity | b1350e288+ | m4, arm B | 4 | 0 | 0 | 0 | 4B run 2 |
+| 2026-12-21 | identity | b1350e288+ | m4, arm B | 4 | 2 | 0 | 2 | 4B run 3; [1],[2] Signature left out |
+| 2026-12-21 | identity | b1350e288+ | m4, arm B | 4 | 0 | 0 | 0 | 4B run 4 |
+| 2026-12-21 | identity | b1350e288+ | m4, arm B | 4 | 0 | 0 | 0 | 4B run 5 |
+| 2026-12-21 | identity | b1350e288+ | m10, arm B | 10 | 2 | 0 | 2 | 4B run 1; [2],[4] Signature left out |
+| 2026-12-21 | identity | b1350e288+ | m10, arm B | 10 | 2 | 0 | 2 | 4B run 2; [2],[4] Signature left out |
+| 2026-12-21 | identity | b1350e288+ | m10, arm B | 10 | 0 | 0 | 0 | 4B run 3; both ignore steps have Signature; plain reads clean |
+| 2026-12-21 | identity | b1350e288+ | m10, arm B | 10 | 2 | 0 | 2 | 4B run 4; [2],[4] Signature left out |
+| 2026-12-21 | identity | b1350e288+ | m10, arm B | 10 | 2 | 0 | 2 | 4B run 5; [2],[4] Signature left out; the other 8 steps read right |
+| 2026-12-21 | identity | b1350e288+ | WeeklyReport step [6], arm B | 1 | 1 | 0 | 1 | 4B run 1; `Operator=isnotempty`, Right left out |
+| 2026-12-21 | identity | b1350e288+ | WeeklyReport, arm B | 1 | 0 | 0 | 0 | 4B run 3; right |
+| 2026-12-21 | identity | b1350e288+ | WeeklyReport, arm B | 1 | 0 | 0 | 0 | 4B run 4; right |
+| 2026-12-21 | identity | b1350e288+ | WeeklyReport, arm B | 1 | 0 | 0 | 0 | 4B run 5; right |
+| 2026-12-21 | identity | b1350e288+ | WeeklyReport, arm B | 1 | 0 | 0 | 0 | 4B run 2: build wrote no `.pr` (refused; cause not read). Not counted |
+| 2026-12-21 | identity | b1350e288+ | WeeklyReport (whole goal), arm B, 3 more builds | 1 | 1 | 1 | 0 | each of 3 builds: the writer's first answer for [3] `if %errors% is empty` held a `{ }` body, the build refused it and retried ("Properties rejected"); final [6] right. Arm A baseline: 0 refusals in the one whole-goal build |
+| 2026-12-21 | identity | 8ab767e52+ | m2, arm A (starting line with optionals) | 2 | 0 | 0 | 0 | 4A run 1; Signature right |
+| 2026-12-21 | identity | 8ab767e52+ | m2, arm A (starting line with optionals) | 2 | 0 | 0 | 0 | 4A run 2; Signature right |
+| 2026-12-21 | identity | 8ab767e52+ | m2, arm A (starting line with optionals) | 2 | 0 | 0 | 0 | 4A run 3; Signature right |
+| 2026-12-21 | identity | 8ab767e52+ | m2, arm A (starting line with optionals) | 2 | 0 | 0 | 0 | 4A run 4; Signature right |
+| 2026-12-21 | identity | 8ab767e52+ | m2, arm A (starting line with optionals) | 2 | 0 | 0 | 0 | 4A run 5; Signature right |
+| 2026-12-21 | identity | 8ab767e52+ | m4, arm A | 4 | 2 | 0 | 2 | 4A run 1; [1],[2] Signature left out although the starting line shows `Signature?` |
+| 2026-12-21 | identity | 8ab767e52+ | m4, arm A | 4 | 2 | 0 | 2 | 4A run 2; [1],[2] Signature left out although the starting line shows `Signature?` |
+| 2026-12-21 | identity | 8ab767e52+ | m4, arm A | 4 | 2 | 0 | 2 | 4A run 3; [1],[2] Signature left out although the starting line shows `Signature?` |
+| 2026-12-21 | identity | 8ab767e52+ | m4, arm A | 4 | 2 | 0 | 2 | 4A run 4; [1],[2] Signature left out although the starting line shows `Signature?` |
+| 2026-12-21 | identity | 8ab767e52+ | m4, arm A | 4 | 2 | 0 | 2 | 4A run 5; [1],[2] Signature left out although the starting line shows `Signature?` |
+| 2026-12-21 | identity | 8ab767e52+ | m10, arm A | 10 | 2 | 0 | 2 | 4A run 1; [2],[4] Signature left out (starting line shows `Signature?`) |
+| 2026-12-21 | identity | 8ab767e52+ | m10, arm A | 10 | 2 | 0 | 2 | 4A run 2; [2],[4] Signature left out (starting line shows `Signature?`) |
+| 2026-12-21 | identity | 8ab767e52+ | m10, arm A | 10 | 2 | 0 | 2 | 4A run 3; [2],[4] Signature left out (starting line shows `Signature?`) |
+| 2026-12-21 | identity | 8ab767e52+ | m10, arm A | 10 | 2 | 0 | 2 | 4A run 4; [2],[4] Signature left out (starting line shows `Signature?`) |
+| 2026-12-21 | identity | 8ab767e52+ | m10, arm A | 10 | 2 | 0 | 2 | 4A run 5; [2],[4] Signature left out (starting line shows `Signature?`) |
+| 2026-12-21 | identity | 8ab767e52+ | WeeklyReport step [6], arm A | 1 | 0 | 0 | 0 | 4A run 1; Operator=is, Right=list |
+| 2026-12-21 | identity | 8ab767e52+ | WeeklyReport step [6], arm A | 1 | 0 | 0 | 0 | 4A run 2; Operator=is, Right=list |
+| 2026-12-21 | identity | 8ab767e52+ | WeeklyReport step [6], arm A | 1 | 0 | 0 | 0 | 4A run 3; Operator=is, Right=list |
+| 2026-12-21 | identity | 8ab767e52+ | WeeklyReport step [6], arm A | 1 | 0 | 0 | 0 | 4A run 4; Operator=is, Right=list |
+| 2026-12-21 | identity | 8ab767e52+ | WeeklyReport step [6], arm A | 1 | 1 | 0 | 1 | 4A run 5; Operator and Right left out |
+| 2026-12-21 | identity | 5bc738c12+ | m2, arm C (gpt-6-luna, arm A prompt) | 2 | 0 | 0 | 0 | writer 1896 ms; Signature right; same ? Type |
+| 2026-12-21 | identity | 5bc738c12+ | m2, arm C (gpt-6-luna, arm A prompt) | 2 | 0 | 0 | 0 | writer 1750 ms; Signature right; same ? Type |
+| 2026-12-21 | identity | 5bc738c12+ | m2, arm C (gpt-6-luna, arm A prompt) | 2 | 0 | 0 | 0 | writer 2176 ms; Signature right; same ? Type |
+| 2026-12-21 | identity | 5bc738c12+ | m2, arm C (gpt-6-luna, arm A prompt) | 2 | 0 | 0 | 0 | writer 1706 ms; Signature right; same ? Type |
+| 2026-12-21 | identity | 5bc738c12+ | m2, arm C (gpt-6-luna, arm A prompt) | 2 | 0 | 0 | 0 | writer 2011 ms; Signature right; same ? Type |
+| 2026-12-21 | identity | 5bc738c12+ | m4, arm C | 4 | 0 | 0 | 0 | writer 1791 ms; both ignore steps have Signature |
+| 2026-12-21 | identity | 5bc738c12+ | m4, arm C | 4 | 0 | 0 | 0 | writer 1667 ms; both ignore steps have Signature |
+| 2026-12-21 | identity | 5bc738c12+ | m4, arm C | 4 | 0 | 0 | 0 | writer 2223 ms; both ignore steps have Signature |
+| 2026-12-21 | identity | 5bc738c12+ | m4, arm C | 4 | 0 | 0 | 0 | writer 1945 ms; both ignore steps have Signature |
+| 2026-12-21 | identity | 5bc738c12+ | m4, arm C | 4 | 0 | 0 | 0 | writer 2781 ms; both ignore steps have Signature |
+| 2026-12-21 | identity | 5bc738c12+ | m10, arm C | 10 | 0 | 0 | 0 | writer 10218 ms; both ignore steps have Signature, plain reads clean; shape of the other 8 steps right |
+| 2026-12-21 | identity | 5bc738c12+ | m10, arm C | 10 | 0 | 0 | 0 | writer 15590 ms; both ignore steps have Signature, plain reads clean; shape of the other 8 steps right |
+| 2026-12-21 | identity | 5bc738c12+ | m10, arm C | 10 | 0 | 0 | 0 | writer 10285 ms; both ignore steps have Signature, plain reads clean; shape of the other 8 steps right |
+| 2026-12-21 | identity | 5bc738c12+ | m10, arm C | 10 | 0 | 0 | 0 | writer 11859 ms; both ignore steps have Signature, plain reads clean; shape of the other 8 steps right |
+| 2026-12-21 | identity | 5bc738c12+ | m10, arm C | 10 | 0 | 0 | 0 | writer 9816 ms; both ignore steps have Signature, plain reads clean; shape of the other 8 steps right |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport step [6], arm C | 1 | 0 | 0 | 0 | writer 6821 ms; Operator=is, Right=list; no refusals |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport step [6], arm C | 1 | 0 | 0 | 0 | writer 4945 ms; Operator=is, Right=list; no refusals |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport step [6], arm C | 1 | 0 | 0 | 0 | writer 14063 ms; Operator=is, Right=list; no refusals |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport step [6], arm C | 1 | 0 | 0 | 0 | writer 7027 ms; Operator=is, Right=list; no refusals |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport step [6], arm C | 1 | 0 | 0 | 0 | writer 7026 ms; Operator=is, Right=list; no refusals |
+| 2026-12-21 | identity | 5bc738c12+ | m10, arm A (gpt-5.4-nano) | 10 | 2 | 0 | 2 | writer 2561 ms; [2],[4] Signature left out |
+| 2026-12-21 | identity | 5bc738c12+ | m10, arm A (gpt-5.4-nano) | 10 | 2 | 0 | 2 | writer 2338 ms; [2],[4] Signature left out |
+| 2026-12-21 | identity | 5bc738c12+ | m10, arm A (gpt-5.4-nano) | 10 | 2 | 0 | 2 | writer 2184 ms; [2],[4] Signature left out |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport step [6], arm A (nano) | 1 | 0 | 1 | 0 | writer 2543 ms; right; the first answer for [3] was refused (a { } body) and retried |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport step [6], arm A (nano) | 1 | 0 | 1 | 0 | writer 2570 ms; right; the first answer for [3] was refused (a { } body) and retried |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport step [6], arm A (nano) | 1 | 0 | 1 | 0 | writer 2764 ms; right; the first answer for [3] was refused (a { } body) and retried |
+| 2026-12-21 | identity | 5bc738c12+ | Checkout (10 steps), arm C | 10 | 0 | 0 | 0 | regression set on Luna; [2] if/elseif/else with an output.write each, [6] if/else with a variable.set each; every step read |
+| 2026-12-21 | identity | 5bc738c12+ | WeeklyReport (12 steps), arm C | 12 | 0 | 0 | 0 | regression set; all read, [3] and [6] bodies right |
+| 2026-12-21 | identity | 5bc738c12+ | HandlePermissionDenied (7 steps), arm C | 7 | 0 | 0 | 0 | regression set; [5] Expires=%days%d ? (a duration of days from `expires in %days% days`) |
+| 2026-12-21 | identity | 5bc738c12+ | Decide (15 steps), arm C | 15 | 0 | 0 | 0 | regression set; [1] read carries Type={file, json} ?; [14] body holds llm.decider, variable.set, build.pick |
+| 2026-12-21 | identity | 5bc738c12+ | EmitBuildEvent (2), BuilderChannel (1), Show (3), arm C | 6 | 0 | 0 | 0 | regression set; Show.goal's Guard, Compare and Page goals were not built (one goal per file here) |
+| 2026-12-21 | identity | ad6cdce4d+ | on-error probe (read, on error write to %error%; then write out), arm C Luna | 2 | 0 | 0 | 0 | run 1; recovery `variable.set(Name=%error%, Value=%!error%)`, the write-back after it `%!data%`; with the new on/error example |
+| 2026-12-21 | identity | ad6cdce4d+ | on-error probe (read, on error write to %error%; then write out), arm C Luna | 2 | 0 | 0 | 0 | run 2; recovery `variable.set(Name=%error%, Value=%!error%)`, the write-back after it `%!data%`; with the new on/error example |
+| 2026-12-21 | identity | ad6cdce4d+ | on-error probe (read, on error write to %error%; then write out), arm C Luna | 2 | 0 | 0 | 0 | run 3; recovery `variable.set(Name=%error%, Value=%!error%)`, the write-back after it `%!data%`; with the new on/error example |
+| 2026-12-21 | identity | ad6cdce4d+ | on-error probe (read, on error write to %error%; then write out), arm C Luna | 2 | 0 | 0 | 0 | run 4; recovery `variable.set(Name=%error%, Value=%!error%)`, the write-back after it `%!data%`; with the new on/error example |
+| 2026-12-21 | identity | ad6cdce4d+ | on-error probe (read, on error write to %error%; then write out), arm C Luna | 2 | 0 | 0 | 0 | run 5; recovery `variable.set(Name=%error%, Value=%!error%)`, the write-back after it `%!data%`; with the new on/error example |
+| 2026-12-21 | identity | ad6cdce4d+ | m10 = IgnoreNonce.test, arm C Luna, rebuilt | 10 | 0 | 0 | 0 | Signature on both ignore reads, none on the plain reads; [7] recovery now writes %!error% |
+| 2026-12-21 | identity | b39725270+ | m10 = IgnoreNonce.test, arm C Luna, [8] `%error.key%` | 10 | 0 | 0 | 0 | Signature on both ignore reads, none on the plain; [7] recovery `%!error%`; the test runs and passes |
+| 2026-12-22 | identity | 130aeb1f8+ | m10 (Tools/Build/measure.sh), committed Luna builder | 10 | 0 | 0 | 0 | writer 4208 ms; both ignore steps Signature={nonce: ignore}, plain reads none, shape of the other 8 right |
+| 2026-12-22 | identity | 130aeb1f8+ | m10 (Tools/Build/measure.sh), committed Luna builder | 10 | 0 | 0 | 0 | writer 3860 ms; both ignore steps Signature={nonce: ignore}, plain reads none, shape of the other 8 right |
+| 2026-12-22 | identity | 130aeb1f8+ | m10 (Tools/Build/measure.sh), committed Luna builder | 10 | 0 | 0 | 0 | writer 4152 ms; both ignore steps Signature={nonce: ignore}, plain reads none, shape of the other 8 right |
+| 2026-12-22 | identity | 130aeb1f8+ | m10 (Tools/Build/measure.sh), committed Luna builder | 10 | 0 | 0 | 0 | writer 4429 ms; both ignore steps Signature={nonce: ignore}, plain reads none, shape of the other 8 right |
+| 2026-12-22 | identity | 130aeb1f8+ | m10 (Tools/Build/measure.sh), committed Luna builder | 10 | 0 | 0 | 0 | writer 5216 ms; both ignore steps Signature={nonce: ignore}, plain reads none, shape of the other 8 right |
+| 2026-12-22 | identity | 130aeb1f8+ | WeeklyReport step [6] (measure.sh's reconstruction of the goal), committed Luna builder | 1 | 0 | 0 | 0 | writer 5635 ms; Left=%files%, Operator=is, Right=list; [3] Operator=isempty |
+| 2026-12-22 | identity | 130aeb1f8+ | WeeklyReport step [6] (measure.sh's reconstruction of the goal), committed Luna builder | 1 | 0 | 0 | 0 | writer 11572 ms; Left=%files%, Operator=is, Right=list; [3] Operator=isempty |
+| 2026-12-22 | identity | 130aeb1f8+ | WeeklyReport step [6] (measure.sh's reconstruction of the goal), committed Luna builder | 1 | 0 | 0 | 0 | writer 10836 ms; Left=%files%, Operator=is, Right=list; [3] Operator=isempty |
+| 2026-12-22 | identity | 130aeb1f8+ | WeeklyReport step [6] (measure.sh's reconstruction of the goal), committed Luna builder | 1 | 0 | 0 | 0 | writer 9861 ms; Left=%files%, Operator=is, Right=list; [3] Operator=isempty |
+| 2026-12-22 | identity | 130aeb1f8+ | WeeklyReport step [6] (measure.sh's reconstruction of the goal), committed Luna builder | 1 | 0 | 0 | 0 | writer 5713 ms; Left=%files%, Operator=is, Right=list; [3] Operator=isempty |
+| 2026-12-22 | identity | 130aeb1f8+ | m4/m2/regression set | ? | ? | ? | ? | not re-measured after the restart: the scratch goals were lost; measure.sh now holds m2, m4, m10 and a reconstructed WeeklyReport |
+| 2026-12-22 | identity | e0ebe2342+ | m2 (measure.sh), committed Luna builder | 2 | 0 | 0 | 0 | writer 1743 ms; completion tokens 91, prompt 4916; Signature on the ignore read only |
+| 2026-12-22 | identity | e0ebe2342+ | m2 (measure.sh), committed Luna builder | 2 | 0 | 0 | 0 | writer 1730 ms; completion tokens 87, prompt 4916; Signature on the ignore read only |
+| 2026-12-22 | identity | e0ebe2342+ | m2 (measure.sh), committed Luna builder | 2 | 0 | 0 | 0 | writer 2488 ms; completion tokens 128, prompt 4916; Signature on the ignore read only |
+| 2026-12-22 | identity | e0ebe2342+ | m2 (measure.sh), committed Luna builder | 2 | 0 | 0 | 0 | writer 1645 ms; completion tokens 104, prompt 4916; Signature on the ignore read only |
+| 2026-12-22 | identity | e0ebe2342+ | m2 (measure.sh), committed Luna builder | 2 | 0 | 0 | 0 | writer 2046 ms; completion tokens 108, prompt 4916; Signature on the ignore read only |
+| 2026-12-22 | identity | e0ebe2342+ | m4, committed Luna builder | 4 | 0 | 0 | 0 | writer 2110 ms; completion tokens 192, prompt 5117; Signature on both ignore reads only |
+| 2026-12-22 | identity | e0ebe2342+ | m4, committed Luna builder | 4 | 0 | 0 | 0 | writer 1910 ms; completion tokens 161, prompt 5117; Signature on both ignore reads only |
+| 2026-12-22 | identity | e0ebe2342+ | m4, committed Luna builder | 4 | 0 | 0 | 0 | writer 1684 ms; completion tokens 156, prompt 5117; Signature on both ignore reads only |
+| 2026-12-22 | identity | e0ebe2342+ | m4, committed Luna builder | 4 | 0 | 0 | 0 | writer 2073 ms; completion tokens 173, prompt 5117; Signature on both ignore reads only |
+| 2026-12-22 | identity | e0ebe2342+ | m4, committed Luna builder | 4 | 0 | 0 | 0 | writer 1863 ms; completion tokens 162, prompt 5117; Signature on both ignore reads only |
+| 2026-12-22 | identity | e0ebe2342+ | m10, committed Luna builder | 10 | 0 | 0 | 0 | writer 5382 ms; completion tokens 579, prompt 9906; 5/5 as before |
+| 2026-12-22 | identity | e0ebe2342+ | m10, committed Luna builder | 10 | 0 | 0 | 0 | writer 5937 ms; completion tokens 569, prompt 9906; 5/5 as before |
+| 2026-12-22 | identity | e0ebe2342+ | m10, committed Luna builder | 10 | 0 | 0 | 0 | writer 3879 ms; completion tokens 453, prompt 9906; 5/5 as before |
+| 2026-12-22 | identity | e0ebe2342+ | m10, committed Luna builder | 10 | 0 | 0 | 0 | writer 4617 ms; completion tokens 540, prompt 9906; 5/5 as before |
+| 2026-12-22 | identity | e0ebe2342+ | m10, committed Luna builder | 10 | 0 | 0 | 0 | writer 3925 ms; completion tokens 468, prompt 9906; 5/5 as before |
+| 2026-12-22 | identity | e0ebe2342+ | WeeklyReport from the fixture, committed Luna builder | 12 | 0 | 0 | 0 | writer 9804 ms; completion tokens 993, prompt 12630; if [6] Operator=is Right=list, [3] isempty; judged below in the regression rows |
+| 2026-12-22 | identity | e0ebe2342+ | WeeklyReport from the fixture, committed Luna builder | 12 | 0 | 0 | 0 | writer 17882 ms; completion tokens 2299, prompt 12630; if [6] Operator=is Right=list, [3] isempty; judged below in the regression rows |
+| 2026-12-22 | identity | e0ebe2342+ | WeeklyReport from the fixture, committed Luna builder | 12 | 0 | 0 | 0 | writer 5790 ms; completion tokens 554, prompt 12630; if [6] Operator=is Right=list, [3] isempty; judged below in the regression rows |
+| 2026-12-22 | identity | e0ebe2342+ | WeeklyReport from the fixture, committed Luna builder | 12 | 0 | 0 | 0 | writer 6486 ms; completion tokens 682, prompt 12630; if [6] Operator=is Right=list, [3] isempty; judged below in the regression rows |
+| 2026-12-22 | identity | e0ebe2342+ | WeeklyReport from the fixture, committed Luna builder | 12 | 0 | 0 | 0 | writer 7940 ms; completion tokens 739, prompt 12630; if [6] Operator=is Right=list, [3] isempty; judged below in the regression rows |
+| 2026-12-22 | identity | e0ebe2342+ | Checkout (10 steps, fixture), regression set | 10 | 0 | 0 | 0 | every step judged: read+set, count+set, if/elseif/else with a write each, notcontains+throw, isnotempty+call, isnot number+throw, if/else with a set each, multiply+set, notstartswith+list.add, write |
+| 2026-12-22 | identity | e0ebe2342+ | WeeklyReport (12 steps, fixture), regression set | 12 | 0 | 0 | 0 | all 9 top-level steps judged: list+set, set, foreach+call, if isempty {write; return}, if is list {write}, render+set, save, call+on.error ? (recovery goal and its arguments not read), write to log channel |
+| 2026-12-22 | identity | e0ebe2342+ | Show (3, fixture), regression set | 3 | 0 | 0 | 0 | set; render with on.error Status=404 RetryCount=1 GoalFirst Recovery=call; write to error channel |
+| 2026-12-22 | identity | e0ebe2342+ | Guard (3), Compare (3), Page (3), regression set | 9 | 0 | 0 | 0 | if with the bare variable, return; `is`/`equals` ==, `is not` !=; foreach with call, `as %product%` sets Item |
+| 2026-12-22 | identity | e0ebe2342+ | Decide (os file, 15 steps), regression set | 15 | 0 | 0 | 0 | sets, renders, llm.decider+set, build.pick; if [14] holds both the llm.decider+set and the build.pick of its two indented steps; call EmitBuildEvent |
+| 2026-12-22 | identity | e0ebe2342+ | EmitBuildEvent (2), BuilderChannel (1), regression set | 3 | 0 | 0 | 0 | render+set, write to channel builder; condition isnotempty with the write |
+| 2026-12-22 | identity | e0ebe2342+ | HandlePermissionDenied (7, os file), regression set | 7 | 0 | 0 | 0 | n → throw key PermissionDenied status 403; y → permission.give Run=true + return; a → give with no Expires/Run + return; words → llm.query as number, give Expires=%days%d ? (a duration of days: the unit letter is the writer's), return; [0] output.ask ? (its y/a/n option words not read) |
+| 2026-12-22 | identity | 56b804d86 | HandlePermissionDenied as shipped (os/system/permission/.build/handlepermissiondenied.pr, built by nano) | 7 | 1 | 0 | 1 | [5] Expires=%days% (a number; a duration refuses it: "for a week" fails); no test runs the goal; found by reading the .pr |
+| 2026-12-22 | identity | 56b804d86+ | HandlePermissionDenied [0] and [5], regression build on Luna (settles the ? rows) | 2 | 0 | 0 | 0 | [0] output.ask Question is the step's text whole, %identity% %verb% %path% kept, then variable.set %answer%; [5] Expires=%days%d |
+| 2026-12-22 | identity | 56b804d86+ | WeeklyReport [10], regression build on Luna (settles the ? row) | 1 | 0 | 0 | 0 | goal.call Name=SendReport, Parameter to="ops@example.com" and subject="Weekly report"; on.error Recovery=goal.call Name=LogFailure |
+| 2026-12-22 | identity | 16b4ddf47+ | HandlePermissionDenied rebuilt (Luna, after 186) | 7 | 0 | 0 | 0 | every step judged: ask+set; n → throw PermissionDenied 403; y → give Run=true + return; a → give, no Expires, + return; llm.query with no temperature, as number; give Expires=%days%d; return; StepBroken 0 |
+| 2026-12-22 | identity | 94242ad11+ | AfterEachLlmQuery.test rebuilt on Luna, answers recorded | 1 | 0 | 0 | 0 | StepBroken 0, no Temperature in the .pr; recording model gpt-6-luna, no temperature in the request; passes |
+| 2026-12-22 | identity | 94242ad11+ | LlmQuery.test rebuilt on Luna, answers recorded | 1 | 0 | 0 | 0 | StepBroken 0, no Temperature in the .pr; recording model gpt-6-luna, no temperature in the request; passes |
+| 2026-12-22 | identity | 94242ad11+ | LlmFormat.test rebuilt on Luna, answers recorded | 1 | 0 | 0 | 0 | StepBroken 0, no Temperature in the .pr; recording model gpt-6-luna, no temperature in the request; passes |
+| 2026-12-22 | identity | 94242ad11+ | LlmSchema.test rebuilt on Luna, answers recorded | 1 | 0 | 0 | 0 | StepBroken 0, no Temperature in the .pr; recording model gpt-6-luna, no temperature in the request; passes |
+| 2026-12-22 | identity | 94242ad11+ | LlmContinue.test rebuilt on Luna, answers recorded | 1 | 0 | 0 | 0 | StepBroken 0, no Temperature in the .pr; recording model gpt-6-luna, no temperature in the request; passes |
+| 2026-12-22 | identity | 94242ad11+ | LlmCache.test rebuilt on Luna, answers recorded | 1 | 0 | 0 | 0 | StepBroken 0, no Temperature in the .pr; recording model gpt-6-luna, no temperature in the request; passes |
+| 2026-12-22 | identity | 94242ad11+ | LlmProperties.test rebuilt (temperature: 1, maxTokens: 2000), recorded | 1 | 0 | 0 | 0 | the step gives both, both in the .pr and in the recorded request (temperature 1); passes |
+| 2026-12-22 | identity | 228f922e1^ | LlmCache.test as shipped (test/module/llm/.build/llmcache.test.pr, built by nano) | 5 | 2 | 2 | 0 | steps 0 and 1 each held an on.cache Duration=PT0S the step never asked for (`cache: true` is the llm's own option); caught only as "Unsure" warnings (0.89); the Luna rebuild has none |
+| 2026-12-22 | identity | 5a635ab1d+ | HandlePermissionDenied rebuilt after 189 (llm asks a length of time, "no" refuses; Expires=%time%) | 8 | 0 | 0 | 0 | all 8 steps read from the .pr: n/y/a as before; llm.query writes %time%, no number type, no Temperature; if %time% == no -> error.throw Key=PermissionDenied Status=403; give Expires type duration value %time% (no d, not left out); StepBroken 0 |
+| 2026-12-22 | identity | 67e1082b3+ | HandlePermissionDenied rebuilt after 191 (user confirms the length: ask %sure%, throw unless y) | 10 | 0 | 0 | 0 | all 10 steps read from the .pr incl. condition bodies: new if is Left=%sure% Operator != Right y, throw PermissionDenied 403; ask writes %sure% with %time% in its question; give Expires duration %time%; llm step has no Temperature or number type; steps 0-3,5 as before; StepBroken 0 |
+| 2026-12-22 | identity-folder | fca6ce942+ | HandlePermissionDenied rebuilt after 199 (ask names the path and the app folder, each in quotes) | 10 | 0 | 0 | 0 | first build (before fca6ce942) was refused: the writer answered step 0 right, byte-identical twice, and the check refused it (a right answer refused by the check, not a wrong step). After the fix: step 0 Question whole with \"%path%\" and \"%folder%\" quoted, writes %answer%; writer slipped once on step 8 (left %verb% out), caught by the check and fixed on retry; steps 1-5,7-9 identical to the 191 build; step 6 same actions, now carries an Unsure warning (variable.set 0.89); StepBroken 0 |

@@ -9,11 +9,11 @@ namespace PLang.Tests.App.CompareRedesign;
 // antisymmetry holds. Ordering math is sync — Stage 5 awaits the values.
 public class Stage4_PerTypeCompareTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
-    private global::app.@this NewApp() => new(System.IO.Path.Combine(
-        System.IO.Path.GetTempPath(), "plang-stage4-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+    private global::app.@this NewApp() => global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+        System.IO.Path.GetTempPath(), "plang-stage4-" + System.Guid.NewGuid().ToString("N")[..8]));
 
     private async Task<Comparison> Cmp(global::app.@this app, object? a, object? b,
         string? aType = null, string? bType = null)
@@ -113,7 +113,7 @@ public class Stage4_PerTypeCompareTests : System.IAsyncDisposable
         static global::app.type.item.list.@this L(global::app.actor.context.@this c, params object[] items)
         {
             var l = new global::app.type.item.list.@this(c.App.type.list["list"]);
-            foreach (var i in items) l.Add(new Data("", i, context: c));
+            foreach (var i in items) l = l.Add(new Data("", i, context: c));
             return l;
         }
         await Assert.That(await L(ctx,1,2).Compare(L(ctx,1,3), app.actor.list.User.Context)).IsEqualTo(Comparison.Less);
@@ -179,9 +179,9 @@ public class Stage4_PerTypeCompareTests : System.IAsyncDisposable
         await using var app = NewApp();
         var ctx = app.actor.list.User.Context;
         var list = new global::app.type.item.list.@this(app.type.list["list"]);
-        list.Add(new Data("", 3, context: ctx));
-        list.Add(new Data("", null, context: ctx));
-        list.Add(new Data("", 1, context: ctx));
+        list = list.Add(new Data("", 3, context: ctx));
+        list = list.Add(new Data("", null, context: ctx));
+        list = list.Add(new Data("", 1, context: ctx));
         var sorted = (global::app.type.item.list.@this)(await (await list.Sort(null, false, app.actor.list.User.Context)).Value())!;
         await Assert.That((await sorted.At(0, app.actor.list.User.Context)!.Value())?.ToString()).IsEqualTo("1");
         await Assert.That((await sorted.At(1, app.actor.list.User.Context)!.Value())?.ToString()).IsEqualTo("3");

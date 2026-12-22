@@ -11,7 +11,7 @@ public class SetTests
     [Before(Test)]
     public void Setup()
     {
-        _app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        _app = global::PLang.Tests.Parent.App("/app").Testing();
     }
 
     [Test]
@@ -80,7 +80,7 @@ public class SetTests
     public async Task SetDefault_OnASetting_KeepsItsValue()
     {
         var context = _app.actor.list.User.Context;
-        _app.actor.list.System.Setting.Set("build.setting.cache", _app.actor.list.System.Context.Ok("skip"));
+        _app.actor.list.System.Setting.Set("app.module.build.setting.cache", _app.actor.list.System.Context.Ok("skip"));
 
         var action = global::PLang.Tests.Shared.Make.Action(context, "variable", "set", global::PLang.Tests.Shared.Make.Param(context, "Name", "%!build.setting.cache%", "variable"), ("value", "use"), ("default", true));
         var result = await action.Start(context);
@@ -132,7 +132,7 @@ public class SetTests
 
         await result.IsSuccess();
         await Assert.That(ReferenceEquals(result.Peek(), unread)).IsTrue();
-        await Assert.That(result.RawUntouched).IsTrue();
+        await Assert.That(result.Peek() is global::app.type.item.source).IsTrue();
         await Assert.That(births).IsEmpty();
     }
 

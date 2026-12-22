@@ -1,1 +1,1 @@
-Goals: call another goal (`call X`, on its own or as the body of an if/foreach/on-error clause) and return from the current goal
+Goals: call another goal (`call X`, on its own or as the body of an if/foreach/on-error clause) and return from the current goal. A step that starts with `call` is this module whatever the goal's path reads like: the folders of `call /a/loop/foreach/X` or `call /a/ui/render/Y` name where the goal is filed, never an action to run

@@ -18,18 +18,13 @@ public class Stage3_PathDemolitionTests
     {
         var dir = Path.Combine(Path.GetTempPath(), "plang_st3pd_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
-        var app = new global::app.@this(dir, global::PLang.Tests.Parent.Actor).TestSigning();
+        var app = global::PLang.Tests.Parent.App(dir).TestSigning();
         return (app, app.actor.list.User.Context, dir);
     }
 
     private static async Task Grant(global::app.actor.context.@this context, string url)
     {
-        var perm = new global::app.type.item.permission.@this(
-            "User", context.Url(url).Absolute,
-            global::app.type.item.permission.@this.AllVerbs,
-            global::app.type.item.permission.Match.exact,
-            context.App.type.list[typeof(global::app.type.item.permission.@this)]);
-        await context.Actor!.Permission.Add(new global::app.data.@this<global::app.type.item.permission.@this>("", perm, context: context), persist: true);
+        await context.App.Give(context.Url(url));
     }
 
     private static async Task<Data> Read(global::app.actor.context.@this context, global::app.type.item.path.@this p)
@@ -73,7 +68,7 @@ public class Stage3_PathDemolitionTests
     public async Task PathWrite_EmitsPrivateLocation_AsTyped()
     {
         // path.Write(IWriter) emits the as-typed location string verbatim
-        await using var pathApp = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var pathApp = global::PLang.Tests.Parent.App("/test").Testing();
         foreach (var loc in new[] { "//file.txt", "/file.txt", "test/try.txt", "c:/my/path.txt" })
         {
             var p = new global::app.type.item.path.file.@this(loc, pathApp.actor.list.User.Context.App.type.list[new global::app.type.@this("path", "file"), pathApp.actor.list.User.Context]) { Raw = loc };
@@ -90,7 +85,7 @@ public class Stage3_PathDemolitionTests
     public async Task PathToString_LocationOnly_NeverContentFirst()
     {
         // ToString returns the location string only; Content is gone entirely
-        await using var pathApp = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var pathApp = global::PLang.Tests.Parent.App("/test").Testing();
         var p = new global::app.type.item.path.file.@this("/some/file.json", pathApp.actor.list.User.Context.App.type.list[new global::app.type.@this("path", "file"), pathApp.actor.list.User.Context]) { Raw = "/some/file.json" };
         await Assert.That(p.ToString()).IsEqualTo("/some/file.json");
     }
@@ -272,7 +267,7 @@ public class Stage3_PathDemolitionTests
     public async Task PathWriteOut_LocationOnly_NotContent()
     {
         // a `path` value has one face — it writes itself as the location string
-        await using var pathApp = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var pathApp = global::PLang.Tests.Parent.App("/test").Testing();
         var p = new global::app.type.item.path.file.@this("docs/readme.md", pathApp.actor.list.User.Context.App.type.list[new global::app.type.@this("path", "file"), pathApp.actor.list.User.Context]) { Raw = "docs/readme.md" };
         using var ms = new MemoryStream();
         using var jw = new Utf8JsonWriter(ms);

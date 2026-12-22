@@ -19,13 +19,15 @@ public sealed partial class @this
         return new(new data.@this(key, _app, parent: parent));
     }
 
-    /// <summary>A child write — its app, replaced; a snapshot holds nothing else.</summary>
-    public override System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex, object? value, global::app.actor.context.@this context)
+    /// <summary>A child write — its app, replaced (an edit made through it is a new app, which a write through a path
+    /// hands up as the Data holding it); a snapshot holds nothing else.</summary>
+    public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex, object? value, global::app.actor.context.@this context)
     {
-        if (!string.Equals(key, "app", System.StringComparison.OrdinalIgnoreCase) || value is not global::app.type.item.@this app)
-            return new(context.Error(new global::app.error.@this(
-                $"a snapshot holds its app, not '{key}'", "SnapshotHoldsTheApp", 400)));
+        var given = value is global::app.data.@this data ? await data.Value() : value;
+        if (!string.Equals(key, "app", System.StringComparison.OrdinalIgnoreCase) || given is not global::app.type.item.@this app)
+            return context.Error(new global::app.error.@this(
+                $"a snapshot holds its app, not '{key}'", "SnapshotHoldsTheApp", 400));
         _app = app;
-        return new(context.Ok(this));
+        return context.Ok(this);
     }
 }

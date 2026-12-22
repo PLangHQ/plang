@@ -9,9 +9,10 @@ namespace app.module.snapshot;
 /// serializer). Read stays dumb; the type-driven rebuild is pulled here by
 /// declaring the type.
 ///
-/// <para>A run goes on only from a snapshot this app signed, as it was saved: one with no signature, one whose
-/// signature doesn't verify (a changed value, a moved view), or one signed by an identity that is not one of the app's
-/// own (another app's, or an archived one) is refused before anything is restored.</para>
+/// <para>A run goes on only from a snapshot this app signed, as it was saved: one whose signature doesn't verify (a
+/// changed value, a moved view) never got past its read; one with no signature, one whose signature is past its end now,
+/// or one signed by an identity that is not one of the app's own (another app's, or an archived one), is refused here
+/// before anything is restored.</para>
 ///
 /// <para>Every resume comes through here (<c>start %callback%</c> too), so every one is checked. The run goes on in an
 /// app of its own, a sub app of the asker's (<see cref="global::app.snapshot.@this.Resume"/>), from the captured
@@ -46,28 +47,24 @@ public partial class resume : IContext
     private async Task<data.@this?> Refusal()
     {
         // what the step gives, as it is now: a %variable% is the signed Data it holds
-        if ((await Snapshot.Follow(Context))?.Signature is not { } signature)
+        var snapshot = await Snapshot.Follow(Context);
+        if (snapshot?.Signature is not { } signature)
             return Context.Error(new global::app.error.@this(
                 $"%{Snapshot.Name}% is not signed: a run goes on only from a snapshot this app saved (`save snapshot`), kept in a .plang file or a db row",
                 "SnapshotUnsigned", 403));
-
-        var verified = await new global::app.goal.step.action.composed.@this(
-            new global::app.module.signing.verify(Context) { Data = Snapshot }, Context).Start(Context);
-        if (!verified.Success)
+        // its end is asked now: a snapshot held in memory sits there past its read
+        if ((await signature.Expired(Context)).Value)
             return Context.Error(new global::app.error.@this(
-                $"%{Snapshot.Name}%'s signature doesn't hold: it was changed after it was signed. A change made on purpose is signed again",
-                "SnapshotSignatureInvalid", 403) { list = verified.Error is { } why ? [why] : [] });
+                $"%{Snapshot.Name}%'s signature has expired: a run goes on only from a snapshot whose signature is still good",
+                "Expired", 403));
 
         var (identities, missing) = Context.App.Code.Get<global::app.module.identity.code.IIdentity>();
         if (identities == null) return Context.Error(missing!);
-        // the app's identities: the one it signs as now (a sub app's is who made it, stored nowhere of its own) and every
-        // other it holds that isn't archived (a rotated default still opens what it signed)
-        var signing = await identities.GetOrCreateDefaultAsync(new global::app.module.identity.Get(Context));
-        if (await signing.Value() is not { } current) return signing;
-        if (current.Made(signature)) return null;
-        var listed = await identities.ListAsync(new global::app.module.identity.list(Context));
+        // the app's identities in use: the one it signs as now, and every other (a rotated default still opens what it
+        // signed); an archived one's snapshot goes on nowhere
+        var listed = await identities.List(Context);
         if (await listed.Value() is not { } list) return listed;
-        if (list.Items().Any(identity => identity.Made(signature))) return null;
+        if ((await list.Contains(signature.Identity, Context)).Value) return null;
         return Context.Error(new global::app.error.@this(
             $"%{Snapshot.Name}% was signed by '{signature.Identity}', which is none of this app's identities: a snapshot goes on only in the app that saved it",
             "SnapshotNotTheApps", 403));

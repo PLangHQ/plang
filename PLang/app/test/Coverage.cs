@@ -145,15 +145,14 @@ public sealed class Coverage
     /// private totals and the goals no test reached; then each condition site's branches (its declared
     /// chain, else what was observed) marked hit or missed, with the totals and the branches no test took.
     /// </summary>
-    public string Text(global::app.type.item.list.@this<global::app.module.@this> modules,
-        IReadOnlyList<global::app.goal.@this> goals)
+    public string Text(global::app.module.@this modules, IReadOnlyList<global::app.goal.@this> goals)
     {
         var sb = new System.Text.StringBuilder();
         sb.AppendLine();
         sb.AppendLine("Module.action coverage:");
         var observed = ModuleActions.ToHashSet();
         var universeCount = 0;
-        foreach (var module in modules.Items().OrderBy(m => m.Name))
+        foreach (var module in modules.Modules.OrderBy(m => m.Name))
         {
             foreach (var action in module.ActionNames.OrderBy(a => a))
             {

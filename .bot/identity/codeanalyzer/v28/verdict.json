@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "11280c836: Names answers a tuple, item.Set reads inside the base write because setting is not a listed member; path= losing to a named goal is pinned but silent (Ingi to say); 111 itself, trial writes and aliases are sound" }

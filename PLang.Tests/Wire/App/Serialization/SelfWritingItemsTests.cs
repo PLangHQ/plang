@@ -5,7 +5,7 @@ namespace PLang.Tests.App.Serialization;
 // object, an error its flat error shape.
 public class SelfWritingItemsTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this _app = new global::app.@this("/tmp/selfwrite-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing().Compact();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/selfwrite-" + System.Guid.NewGuid().ToString("N")[..6]).Testing().Compact();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     private global::app.actor.context.@this Ctx => _app.actor.list.User.Context;
@@ -29,9 +29,14 @@ public class SelfWritingItemsTests : System.IAsyncDisposable
         await Assert.That(await Json(new global::app.type.item.url.@this(httpPath, Ctx))).IsEqualTo("\"https://example.com/x/y.json\"");
         await Assert.That(await Json(new global::app.module.crypto.type.hash.@this(new byte[] { 1, 2, 3 }, (global::app.module.crypto.type.hash.kind.sha256.@this)Ctx.App.type.list[typeof(global::app.module.crypto.type.hash.@this)].kind["sha256"]!))).IsEqualTo("\"AQID\"");
         await Assert.That(await Json(new global::app.type.code.@this("x = 1", "python", Ctx.App.type.list[typeof(global::app.type.code.@this)]))).IsEqualTo("\"x = 1\"");
-        await Assert.That(await Json(new global::app.type.item.permission.@this("user", "/docs/*",
-                new HashSet<global::app.type.item.permission.Verb> { global::app.type.item.permission.Verb.read }, global::app.type.item.permission.Match.glob, Ctx.App.type.list[typeof(global::app.type.item.permission.@this)])))
-            .IsEqualTo("{\"actor\":\"user\",\"path\":\"/docs/*\",\"match\":\"glob\",\"verbs\":[\"read\"]}");
+        var identity = (global::app.module.identity.Identity)(await (await Ctx.App.actor.list.System.Identity(Ctx.App.actor.list.System.Context)).Value())!;
+        await Assert.That(await Json(new global::app.module.permission.type.permission.@this(identity,
+                new HashSet<global::app.type.item.path.verb> { global::app.type.item.path.verb.read }, false, Ctx.App.type.list[typeof(global::app.module.permission.type.permission.@this)])))
+            .IsEqualTo("{\"identity\":\"" + identity.PublicKey + "\",\"verbs\":[\"read\"]}");
+        // a permission for the run alone says so in its form; one for good writes none
+        await Assert.That(await Json(new global::app.module.permission.type.permission.@this(identity,
+                new HashSet<global::app.type.item.path.verb> { global::app.type.item.path.verb.read }, true, Ctx.App.type.list[typeof(global::app.module.permission.type.permission.@this)])))
+            .IsEqualTo("{\"identity\":\"" + identity.PublicKey + "\",\"verbs\":[\"read\"],\"run\":true}");
         var hops = global::app.type.item.variable.@this.Resolve("%a.b%", Ctx).Code.Items().ToList();
         await Assert.That(await Json(hops[0])).IsEqualTo("{\"variable\":\"a\"}");
         await Assert.That(await Json(hops[1])).IsEqualTo("{\"property\":\"b\"}");

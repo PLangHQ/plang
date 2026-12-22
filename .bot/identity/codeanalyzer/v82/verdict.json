@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "9ddacb446: resume.cs line 56 (snapshot.Value()) has no guarding pin — dropping it keeps all 42 ArrivedSignatureTests green; the other four HASHes PASS" }

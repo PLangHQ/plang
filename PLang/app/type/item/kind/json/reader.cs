@@ -25,8 +25,36 @@ public ref struct Reader : IReader
     // DOM. Null when STJ drives the read (nested Data): RawValue() falls back to DOM there.
     private readonly byte[]? _buffer;
 
-    public Reader(Utf8JsonReader r) => _r = r;
-    public Reader(Utf8JsonReader r, byte[]? buffer) { _r = r; _buffer = buffer; }
+    /// <summary>A reader over <paramref name="r"/>, made for this read: the view its bytes were written for, its asker,
+    /// and what it reads (null: nothing known).</summary>
+    public Reader(Utf8JsonReader r, global::app.View view, global::app.actor.context.@this context,
+        global::app.type.item.source? source = null)
+        : this(r, null, view, context, source) { }
+
+    /// <summary>A reader over <paramref name="buffer"/>, whose bytes it owns, so a structured value's sub-tree is sliced
+    /// straight off them.</summary>
+    public Reader(Utf8JsonReader r, byte[]? buffer, global::app.View view, global::app.actor.context.@this context,
+        global::app.type.item.source? source = null)
+    {
+        _r = r;
+        _buffer = buffer;
+        View = view;
+        Context = context;
+        Source = source;
+    }
+
+    /// <inheritdoc/>
+    public global::app.View View { get; }
+
+    /// <inheritdoc/>
+    public global::app.actor.context.@this Context { get; }
+
+    /// <inheritdoc/>
+    public global::app.type.item.source? Source { get; }
+
+    /// <summary>The location the whole content was read off (a file, a url); null for a message. A signature read here
+    /// arrives from it. It says nothing of whose the bytes are: that is <see cref="Source"/>'s.</summary>
+    internal global::app.type.item.path.@this? Location { get; init; }
 
     /// <summary>
     /// The embedded reader, by ref — to copy the advanced position back into the

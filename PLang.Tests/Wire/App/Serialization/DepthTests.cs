@@ -4,7 +4,7 @@ namespace PLang.Tests.App.Serialization;
 // written, by its depth, never written for a reader to fail on (or a peer to overflow a stack with).
 public class DepthTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     // A list holding a list … levels deep, a number at the bottom.
@@ -26,7 +26,7 @@ public class DepthTests : System.IAsyncDisposable
         var back = await json.Decode(bytes.ToArray(), context, "x");
 
         await back.IsSuccess();
-        await Assert.That((await back.Open())).IsNotNull();
+        await Assert.That((await back.Value())).IsNotNull();
         await back.IsSuccess();
     }
 

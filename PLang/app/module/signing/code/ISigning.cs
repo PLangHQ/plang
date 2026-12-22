@@ -3,24 +3,19 @@ using app.module.code;
 namespace app.module.signing.code;
 
 /// <summary>
-/// Provider that owns the full signing/verification pipeline.
-/// Default: Ed25519. Swappable for cloud KMS, hardware tokens, etc.
+/// A signing algorithm's math. Default: Ed25519. Swappable for another algorithm; who signs is an identity, which holds
+/// its key and asks this for the math alone.
 /// </summary>
 public interface ISigning : IKey
 {
-    /// <summary>Full signing pipeline: get identity, hash, build object, sign.</summary>
-    Task<data.@this> SignAsync(sign action);
+    /// <summary>The signature over <paramref name="bytes"/> by the private key <paramref name="secret"/> — the math alone:
+    /// what is signed and by whom is the identity's.</summary>
+    global::app.type.item.binary.@this Sign(global::app.type.item.binary.@this bytes, global::app.type.item.text.@this secret);
 
-    /// <summary>Full verification pipeline: type check, timeout, nonce, contracts, hash, verify.</summary>
-    Task<data.@this<global::app.type.item.@bool.@this>> VerifyAsync(verify action);
-
-    /// <summary>Low-level crypto primitive: signs the unsigned signature's canonical bytes with the
-    /// private key, returns the signature bytes. No context (shared provider) — throws on failure;
-    /// the [Code] boundary wraps. Takes the signature whole; decomposes only at the NSec call.</summary>
-    global::app.type.item.binary.@this Sign(global::app.type.item.signature.@this unsigned, global::app.type.item.text.@this privateKey);
-
-    /// <summary>Low-level crypto primitive: true if the signature verifies against its own identity.
-    /// Throws on bad key/signature input; the [Code] boundary maps false → SignatureInvalid. Takes
-    /// the signature whole — Identity is the public key, ToSigningBytes the payload.</summary>
-    global::app.type.item.@bool.@this Verify(global::app.type.item.signature.@this signature);
+    /// <summary>Whether <paramref name="signature"/> is the key <paramref name="identity"/>'s signature over
+    /// <paramref name="bytes"/> — the math alone: what was signed, when, and whether it still holds are the signature's.
+    /// A key or signature that isn't one of this algorithm's is no signature (false). The answer is the algorithm's own,
+    /// as its library gives it: the math holds no context to make a plang value with.</summary>
+    bool Verify(global::app.type.item.binary.@this bytes, global::app.type.item.binary.@this signature,
+        global::app.type.item.text.@this identity);
 }

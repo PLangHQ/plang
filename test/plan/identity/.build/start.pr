@@ -1,0 +1,485 @@
+{
+  "name": "Start",
+  "comment": "identity: each app answers for itself in a tree of apps. Every app has its own key, only the System signs, an actor\nholds the identity its start set, and access to a path is signed by the app the path is in. This goal is the plan's\nindex and its proof: each comment a behaviour, the step under it runs its test. The text is start.md.\nThe wording is high level; the coder rewrites each test in plang that builds, keeping what it proves.\nThe stages run in the order 1, 2, 7, 3, 6, 4, 5.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call Stage1",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Stage1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call Stage2",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Stage2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call Stage7",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Stage7"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "call Stage3",
+      "line": {
+        "number": 10,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Stage3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "call Stage6",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Stage6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "call Stage4",
+      "line": {
+        "number": 12,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Stage4"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "call Stage5",
+      "line": {
+        "number": 13,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Stage5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "text": "call Stage10",
+      "line": {
+        "number": 14,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Stage10"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Stage1",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/identity/app/variable/system/IdentityIsNoneLocally",
+          "line": {
+            "number": 19,
+            "indent": 0
+          },
+          "comment": "in a local run %Identity% is none, so `if %Identity% is %MyIdentity%` is false; %MyIdentity% read twice is the\nsame identity",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/identity/app/variable/system/IdentityIsNoneLocally"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "4f968e02b631ec7e3c4a2c9f2a0a6635a929578d9ead397bc26c63d699ecc1d5"
+    },
+    {
+      "name": "Stage2",
+      "visibility": "Private"
+    },
+    {
+      "name": "Stage7",
+      "visibility": "Private"
+    },
+    {
+      "name": "Stage3",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/identity/module/app/start/RunAppStartsASubApp",
+          "line": {
+            "number": 73,
+            "indent": 0
+          },
+          "comment": "`plang` started in a folder runs that folder's Start as a sub app of the root app, and its %MyIdentity% is its\nown — C# test through the Executor\nthe root app's key is read from settings, kept by default in the user's app data folder, and only when the root\nfirst signs — C# test (settings in memory)\nthe command line's flags and variables reach the requested app, not the root — C# test\nthe app started under the root owns the terminal: its `ask user` reads what the user types — C# test\n`- run app '/myapp', goal=Start` runs that app as a sub app, its identity its own — plang test",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/identity/module/app/start/RunAppStartsASubApp"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "bbcc526f435938d33fe623563b39fe08260e40d45307a95f86dff3731503d140"
+    },
+    {
+      "name": "Stage6",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/identity/app/variable/ValueSaysWhoSignedIt",
+          "line": {
+            "number": 77,
+            "indent": 0
+          },
+          "comment": "a value the app signed says who signed it: `if %x!signature.identity% is %MyIdentity%` is true",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/identity/app/variable/ValueSaysWhoSignedIt"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "b97a7e0c16b1b7675662bcd83d408cf73685e3c6a82317a9d51adbd6bb20844e"
+    },
+    {
+      "name": "Stage4",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/identity/app/type/path/OwnFolderNeedsNoAccess",
+          "line": {
+            "number": 86,
+            "indent": 0
+          },
+          "comment": "a step writes and reads its own folder, as the System and as the User, and nothing asks — plang test",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/identity/app/type/path/OwnFolderNeedsNoAccess"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /plan/identity/app/type/path/OutsidePermissionDenied",
+          "line": {
+            "number": 91,
+            "indent": 0
+          },
+          "comment": "a step reading its own .data/system.sqlite by a file verb, as the System or the User, gets PermissionDenied; the\napp's stores still open their files there — C# test (after stage 4 without 71, the read is a yes)\na read outside the app's folder, with no permission held and no PermissionDenied event, fails with\nPermissionDenied and asks nobody",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/identity/app/type/path/OutsidePermissionDenied"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /plan/identity/module/permission/CheckPermission",
+          "line": {
+            "number": 93,
+            "indent": 0
+          },
+          "comment": "`check permission to /x for write` answers PermissionDenied, and ok once a permission is given — plang test",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/identity/module/permission/CheckPermission"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "e833da5b9b0abaf7628346899e01a377bcc100fb47cdf1c0b0b43b4a960c03d9"
+    },
+    {
+      "name": "Stage5",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/identity/module/permission/request/Yes",
+          "line": {
+            "number": 112,
+            "indent": 0
+          },
+          "comment": "the gate's refusal reads its path and verb in a recovery (%!error.path%, %!error.verb%) — C# test\n`request permission for %!error%` takes the error whole: the gate's refusal asks the app its path is in; a refusal\nthat names no path (a consent said no to), and an error of another kind with the same key, stand — C# test\nB reads /etc/passwd: the request passes A (not its holder) and reaches the root, whose handler decides — C# test\nHandlePermissionDenied missing: the read fails with PermissionDenied, the 404 in its list — C# test\nB (a sub app A made) reads a file in A's folder: the os event requests permission, A's own\nsystem/permission/HandlePermissionDenied.goal gives for this run, and the read runs again by itself; B's step names\nno retry. \"y\" counts this run and not after a new app: B run again is asked again",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/identity/module/permission/request/Yes"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /plan/identity/module/permission/request/Always",
+          "line": {
+            "number": 114,
+            "indent": 0
+          },
+          "comment": "the same, A's handler giving with no end: \"a\" survives a new app, so B run again reads it asking nobody",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/identity/module/permission/request/Always"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /plan/identity/module/permission/request/No",
+          "line": {
+            "number": 116,
+            "indent": 0
+          },
+          "comment": "the same, A's handler refusing: the refusal it throws is B's read's error, and nothing is retried",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/identity/module/permission/request/No"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "bb6738a83f207170cc7807385f57cda990d1f585cfb57ba4323dfe596ca46f87"
+    },
+    {
+      "name": "Stage10",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/identity/app/variable/AValueIsAValue",
+          "line": {
+            "number": 121,
+            "indent": 0
+          },
+          "comment": "a value is a value: a variable set from another holds its own copy, so a write through one never changes the other;\na signed value keeps the value its signature covers; a step's literal is never changed by a run",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/identity/app/variable/AValueIsAValue"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "d895296f32c936c59b895354809cf0e3eccd6171dfa64bac00eee50323444227"
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "fe78bee0d5973655f788c41edb4930011dd56d00ec274919f3ba9f63a2481f80"
+}

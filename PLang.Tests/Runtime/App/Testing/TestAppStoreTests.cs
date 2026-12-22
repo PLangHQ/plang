@@ -13,9 +13,9 @@ public class TestAppStoreTests
         System.IO.Directory.CreateDirectory(root);
         try
         {
-            await using var runner = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
-            await using var app = new global::app.@this(root, runner.actor.list.User);
-            await using var sub = new global::app.@this(root, app.actor.list.User);
+            await using var runner = global::PLang.Tests.Parent.App(root).Testing();
+            await using var app = runner.actor.list.User.Sub(root);
+            await using var sub = app.actor.list.User.Sub(root);
 
             await Assert.That(app.Mode.Value).IsEqualTo(global::app.Mode.Test);
             await Assert.That(sub.Mode.Value).IsEqualTo(global::app.Mode.Test);
@@ -33,10 +33,10 @@ public class TestAppStoreTests
         System.IO.Directory.CreateDirectory(root);
         try
         {
-            await using var runner = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
-            await using var app = new global::app.@this(root, runner.actor.list.User);
+            await using var runner = global::PLang.Tests.Parent.App(root).Testing();
+            await using var app = runner.actor.list.User.Sub(root);
             var context = app.actor.list.User.Context;
-            await app.test.list.Open();
+            await app.Test().list.Open();
             var setting = await context.Setting.Get<global::app.test.setting.@this>();
             await (await context.Setting.Save(setting.Copy())).IsSuccess();
 
@@ -57,14 +57,14 @@ public class TestAppStoreTests
         System.IO.Directory.CreateDirectory(root);
         try
         {
-            await using var runner = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+            await using var runner = global::PLang.Tests.Parent.App(root).Testing();
             // the runner's sequence: the test's app made over the runner's actor …
-            await using var app = new global::app.@this(root, runner.actor.list.User);
+            await using var app = runner.actor.list.User.Sub(root);
             var context = app.actor.list.User.Context;
             // … something reads a setting before the session opens …
             var setting = await context.Setting.Get<global::app.test.setting.@this>();
             // … then the session opens, and the test writes a setting
-            await app.test.list.Open();
+            await app.Test().list.Open();
             await (await context.Setting.Save(setting.Copy())).IsSuccess();
 
             var stores = System.IO.Path.Combine(root, global::app.store.@this.Folder);

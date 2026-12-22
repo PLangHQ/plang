@@ -1,0 +1,17 @@
+Test: Create_DefaultTrue_BecomesDefault (Modules suite, run under mutation M5: identity compare dropped in permission Allows)
+The log was overwritten by the rerun; this is the part that had been printed, and it stops at table.Run.
+
+Expected to be true, because Data failed: [SettingsError] Object reference not set to an instance of an object.
+System.NullReferenceException: Object reference not set to an instance of an object.
+   at Microsoft.Data.Sqlite.SqliteConnection.Deactivate()
+   at Microsoft.Data.Sqlite.SqliteConnectionInternal.Deactivate()
+   at Microsoft.Data.Sqlite.SqliteConnectionPool.Return(SqliteConnectionInternal connection)
+   at Microsoft.Data.Sqlite.SqliteConnectionInternal.Close()
+   at Microsoft.Data.Sqlite.SqliteConnection.Close()
+   at Microsoft.Data.Sqlite.SqliteConnection.Dispose(Boolean disposing)
+   at System.ComponentModel.Component.Dispose()
+   at app.store.sqlite.this.Wal(String connectionString) in PLang/app/store/sqlite/this.cs:line 172
+   at app.store.sqlite.this.Wal(String connectionString) in PLang/app/store/sqlite/this.cs:line 163
+   at app.store.sqlite.this.Open() in PLang/app/store/sqlite/this.cs:line 135
+   at app.store.sqlite.this.table.Make() in PLang/app/store/sqlite/this.cs:line 287
+   at app.store.sqlite.this.table.Run[TData](String key, String text, Func`2 failed, Func`2 statement) in PLang/app/store/sqlite/this.cs:line 367

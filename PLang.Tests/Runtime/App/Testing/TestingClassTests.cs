@@ -16,26 +16,26 @@ public class TestingClassTests
     [Before(Test)]
     public void Setup()
     {
-        _app = new global::app.@this("/test").Testing();
+        _app = global::PLang.Tests.Root.App("/test").Testing();
     }
 
-    // A plain App is not testing: no session is open until a run opens one.
+    // A plain App is not testing: it holds no testing until a write makes one.
     [Test]
-    public async Task NewInstance_IsEnabled_FalseByDefault()
+    public async Task APlainApp_HoldsNoTesting()
     {
-        await using var plain = new global::app.@this("/test");
-        await Assert.That(plain.test.list.Session == null).IsTrue();
+        await using var plain = global::PLang.Tests.Root.App("/test");
+        await Assert.That(plain.test).IsNull();
         await Assert.That(plain.Mode.Value).IsEqualTo(global::app.Mode.Run);
     }
 
-    // Opening a run's session makes the App testing; closing it ends that.
+    // Testing is its enabled: made, it is on; written off, the app runs.
     [Test]
-    public async Task OpenAndClose_TheSession_IsTheTestingState()
+    public async Task TheTestingsEnabled_IsTheTestingState()
     {
-        await using var plain = new global::app.@this("/test");
-        await plain.test.list.Open();
+        await using var plain = global::PLang.Tests.Root.App("/test");
+        await plain.Test().list.Open();
         await Assert.That(plain.Mode.Value).IsEqualTo(global::app.Mode.Test);
-        await plain.test.list.Close();
+        plain.test!.Enabled = false;
         await Assert.That(plain.Mode.Value).IsEqualTo(global::app.Mode.Run);
     }
 
@@ -66,9 +66,9 @@ public class TestingClassTests
     [Test]
     public async Task TestSession_IsCurrent_AndTakesTheWrites()
     {
-        await using var plain = new global::app.@this("/test");
+        await using var plain = global::PLang.Tests.Root.App("/test");
         var test = new global::app.test.@this(_app.type.list) { Goal = new global::app.goal.@this(_app.type.list) { Name = "Start" } };
-        var session = await plain.test.list.Open(test);
+        var session = await plain.Test().list.Open(test);
 
         await Assert.That(global::app.test.@this.Current(plain.actor.list.User.Context)).IsSameReferenceAs(test);
         await plain.actor.list.User.Channel[global::app.channel.list.@this.Output].WriteText("hello");
@@ -159,7 +159,7 @@ public class TestingClassTests
     }
 
     // Unknown config keys are rejected — the setting walk is strict (same as --app/--build/
-    // --callstack): a key with no public-settable property surfaces an UnknownSetting error.
+    // --callstack): a key with no public-settable property surfaces a SettingUnknown error.
     [Test]
     public async Task Configure_FromJson_UnknownKey_Rejected()
     {
@@ -226,11 +226,11 @@ public class TestingClassTests
         var context = _app.actor.list.User.Context;
         var setting = new global::app.test.setting.@this(_app.type.list[typeof(global::app.test.setting.@this)]);
         setting.Apply(new Dictionary<string, object?>(), context);
-        setting.Include.Add(context.Text("fast"));
-        var slow = new global::app.test.@this(_app.type.list) { Goal = TaggedGoal("slow") };
-        slow.Tags.Add(new global::app.type.item.tag.@this("slow", _app.type.list[typeof(global::app.type.item.tag.@this)]));
-        var fast = new global::app.test.@this(_app.type.list) { Goal = TaggedGoal("fast") };
-        fast.Tags.Add(new global::app.type.item.tag.@this("fast", _app.type.list[typeof(global::app.type.item.tag.@this)]));
+        setting.Include = new global::app.type.item.list.@this<global::app.type.item.text.@this>(
+            new global::app.type.item.@this[] { context.Text("fast") }, setting.Include.Type);
+        // each test carries its goal's tag, as a test made from its goal does
+        var slow = await global::app.test.@this.From(TaggedGoal("slow"), context);
+        var fast = await global::app.test.@this.From(TaggedGoal("fast"), context);
 
         await Assert.That(setting.Exclusion(slow, context)?.ToString()).IsEqualTo("no include match");
         await Assert.That(setting.Exclusion(fast, context)).IsNull();

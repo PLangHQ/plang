@@ -106,8 +106,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
     // keep the property default). A collection host (List<action>) reads as an
     // array of its element; List<Data> props hand their bytes to the @schema:data reader
     // (%var%-born / template / signing byte-identical).
-    public object? Read<TReader>(ref TReader reader, global::System.Type target,
-        global::app.type.reader.ReadContext ctx)
+    public object? Read<TReader>(ref TReader reader, global::System.Type target)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
         if (reader.Null()) return null;
@@ -123,7 +122,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
             var listType = typeof(global::System.Collections.Generic.List<>).MakeGenericType(element);
             var inner = (global::System.Collections.IList)global::System.Activator.CreateInstance(listType)!;
             reader.BeginArray();
-            while (reader.NextElement()) inner.Add(Value(ref reader, element, ctx));
+            while (reader.NextElement()) inner.Add(Value(ref reader, element));
             reader.EndArray();
 
             if (target.IsInstanceOfType(inner)) return inner;   // List<T> / IList<T> / IReadOnlyList<T> target — the list IS it
@@ -142,14 +141,14 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
         var host = global::System.Activator.CreateInstance(target)!;
         var byName = new global::System.Collections.Generic.Dictionary<string, global::System.Reflection.PropertyInfo>(
             global::System.StringComparer.OrdinalIgnoreCase);
-        foreach (var entry in Tagged.PropertiesFor(target, ctx.View))
+        foreach (var entry in Tagged.PropertiesFor(target, reader.View))
             byName[entry.WireName] = entry.Property;
 
         reader.BeginObject();
         while (reader.NextName(out var name))
         {
             if (byName.TryGetValue(name, out var prop) && prop.CanWrite)
-                prop.SetValue(host, Value(ref reader, prop.PropertyType, ctx), System.Reflection.BindingFlags.DoNotWrapExceptions, null, null, null);
+                prop.SetValue(host, Value(ref reader, prop.PropertyType), System.Reflection.BindingFlags.DoNotWrapExceptions, null, null, null);
             else
                 reader.Skip();
         }
@@ -239,8 +238,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
     }
 
     // Read one value AS its declared CLR type off the reader.
-    private object? Value<TReader>(ref TReader reader, global::System.Type type,
-        global::app.type.reader.ReadContext ctx)
+    private object? Value<TReader>(ref TReader reader, global::System.Type type)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
         var t = global::System.Nullable.GetUnderlyingType(type) ?? type;
@@ -259,25 +257,24 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
         // reads one from a record — never reflect-constructed as a host below.
         if (typeof(global::app.type.item.@this).IsAssignableFrom(t))
         {
-            var entity = ctx.Context.App.type.list[t];
+            var entity = reader.Context.App.type.list[t];
             var kind = entity.kind.IsEmpty ? null : entity.kind.Name;
-            return ctx.View.Reader(entity, kind, ctx.Context).Read(ref reader, kind, ctx);
+            return reader.View.Reader(entity, kind, reader.Context).Read(ref reader, kind);
         }
 
         // List<Data> (Parameters / Defaults) — each element a {name,type,value} through the
         // @schema:data reader over its own verbatim bytes (sign-identical to the byte path).
-        if (IsListOfData(t)) return Rows(ref reader, t, ctx);
+        if (IsListOfData(t)) return Rows(ref reader, t);
 
         // A nested object/collection host → recurse the same walk.
-        if (Element(t) != null || t.IsClass) return Read(ref reader, t, ctx);
+        if (Element(t) != null || t.IsClass) return Read(ref reader, t);
 
         // Scalar fallback: raw slot lowered to the target.
-        var raw = ctx.Context.Json.Entry(ref reader, ctx);
+        var raw = reader.Context.Json.Entry(ref reader);
         return raw is global::app.type.item.@this iv ? iv.Clr(t) : raw;
     }
 
-    private object? Rows<TReader>(ref TReader reader,
-        global::System.Type listType, global::app.type.reader.ReadContext ctx)
+    private object? Rows<TReader>(ref TReader reader, global::System.Type listType)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
         var dataReader = new global::app.data.reader.@this();
@@ -288,13 +285,13 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
         {
             var node = (global::app.type.item.list.@this)global::System.Activator.CreateInstance(listType)!;
             reader.BeginArray();
-            while (reader.NextElement()) node.AddRaw(dataReader.Read(reader.RawValue(), ctx));
+            while (reader.NextElement()) node = node.AddRaw(dataReader.Read(reader.RawValue(), reader.View, reader.Context, reader.Source));
             reader.EndArray();
             return node;
         }
         var list = (global::System.Collections.IList)global::System.Activator.CreateInstance(listType)!;
         reader.BeginArray();
-        while (reader.NextElement()) list.Add(dataReader.Read(reader.RawValue(), ctx));
+        while (reader.NextElement()) list.Add(dataReader.Read(reader.RawValue(), reader.View, reader.Context, reader.Source));
         reader.EndArray();
         return list;
     }

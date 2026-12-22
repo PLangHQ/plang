@@ -1,0 +1,4 @@
+/ B reads A's file, outside its own folder: the gate refuses, the os event asks A, and the read is retried.
+Start
+- read file '../secret.txt', write to %content%
+- return %content%

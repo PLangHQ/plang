@@ -7,7 +7,7 @@ public class DiscoverOrderTests
     private static async Task<List<string>> Discovered(int parallel)
     {
         var root = System.IO.Path.Combine(global::PLang.Tests.Shared.Fixture.Root(), "test");
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing();
         var user = app.actor.list.User.Context;
         await (await user.Setting.Flag("app.test.setting", new Dictionary<string, object?> { ["parallel"] = parallel }, user)).IsSuccess();
 

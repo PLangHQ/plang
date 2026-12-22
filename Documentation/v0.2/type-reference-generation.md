@@ -280,6 +280,13 @@ A size read from text keeps the standard its suffix names — `95.4 MiB` is IEC,
 ## Comparing and testing
 
 A size compares and sorts by its exact bytes, whatever unit each was written in, so `100 MB` and `95.4 MiB` order correctly against each other. A size of zero bytes is falsy, so `if %size%` asks "is there anything".
+
+## setting
+How a size is written: `standard` is the standard a size made from a bare count is written in, `iec` (powers of 1024: 95.4 MiB, the default) or `si` (powers of 1000: 100 MB).
+
+`%!app.type.size.setting.standard%`
+
+**Returns:** a `app.type.item.size.setting`.
 ```
 
 ## Golden output — dict
@@ -571,6 +578,13 @@ The whole span measured in milliseconds.
 `%elapsed.milliseconds%`
 
 **Returns:** a number.
+
+## setting
+How a duration is written: `standard` is the form a span with no form of its own is made in, `short` (1m23.456s, the default), `iso` (PT1M23.456S) or `dotnet` (00:01:23.4560000).
+
+`%!app.type.duration.setting.standard%`
+
+**Returns:** a `app.type.item.duration.setting`.
 ```
 
 ## Golden output — path

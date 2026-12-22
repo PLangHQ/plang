@@ -20,7 +20,7 @@ public class AsTIdentityTests
     private global::app.@this _app = null!;
 
     [Before(Test)]
-    public void Setup() => _app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    public void Setup() => _app = global::PLang.Tests.Parent.App("/app").Testing();
 
     [After(Test)]
     public async Task TearDown() { await _app.DisposeAsync(); }
@@ -50,7 +50,7 @@ public class AsTIdentityTests
         source.Properties.Set("meta", "abc");
         var result = source.As<global::app.type.item.number.@this>(await source.Value<global::app.type.item.number.@this>());
         await Assert.That(ReferenceEquals(source.Properties, result.Properties)).IsTrue();
-        await Assert.That(((await result.Properties.Value("meta")))?.ToString()).IsEqualTo("abc");
+        await Assert.That(((await result.Opened("meta")))?.ToString()).IsEqualTo("abc");
     }
 
     // Rule 2 — variance fast path. Data<number>.Value<item>() (to the base item type) produces
@@ -79,7 +79,7 @@ public class AsTIdentityTests
         var wrapped = source.As<global::app.type.item.list.@this>(await source.Value<global::app.type.item.list.@this>());
         await Assert.That(ReferenceEquals(source.Properties, wrapped.Properties)).IsTrue();
         source.Properties.Set("annot", "via-source");
-        await Assert.That(((await wrapped.Properties.Value("annot")))?.ToString()).IsEqualTo("via-source");
+        await Assert.That(((await wrapped.Opened("annot")))?.ToString()).IsEqualTo("via-source");
     }
 
 
@@ -97,7 +97,7 @@ public class AsTIdentityTests
         await Assert.That(ReferenceEquals(source, wrapped)).IsFalse();
         await Assert.That((await wrapped.Value())?.ToString()).IsEqualTo("42");
         await Assert.That(ReferenceEquals(source.Properties, wrapped.Properties)).IsTrue();
-        await Assert.That(((await wrapped.Properties.Value("note")))?.ToString()).IsEqualTo("hello");
+        await Assert.That(((await wrapped.Opened("note")))?.ToString()).IsEqualTo("hello");
     }
 
     // Conversion failure path. The typed ask on a value that can't convert to T
@@ -147,10 +147,10 @@ public class AsTIdentityTests
         await Assert.That(ReferenceEquals(paramData, canonical)).IsTrue();
     }
 
-    // A full-match %var% follows to the LIVE variable Data: mutations through it are visible
-    // through Variables.Get.
+    // A full-match %var% follows to the variable's own Data; the list it holds never changes: an add answers a new
+    // list, and the variable still holds the one it held.
     [Test]
-    public async Task AsT_PlainDataTarget_VarReference_ReturnsLiveVariableData()
+    public async Task AsT_PlainDataTarget_VarReference_ReturnsTheVariablesData_ItsListUnchangedByAnAdd()
     {
         var context = _app.actor.list.User.Context;
         var live = new global::app.data.@this("products", global::PLang.Tests.Shared.Make.List(new List<object?> { "a", "b" }, context), context: context);
@@ -160,10 +160,10 @@ public class AsTIdentityTests
         var canonical = await paramData.Follow(context);
 
         await Assert.That(ReferenceEquals(canonical, live)).IsTrue();
-        // Mutation propagates: appending via live's value is visible through Variables.Get.
-        ((global::app.type.item.list.@this)(await canonical.Value())!).Add(_app.Data("", "c"));
+        var grown = ((global::app.type.item.list.@this)(await canonical.Value())!).Add(_app.Data("", "c"));
         var stored = (global::app.type.item.list.@this)(await (await context.Variable.Get("products")).Value())!;
-        await Assert.That(stored.Count).IsEqualTo(3);
+        await Assert.That(grown.CountRaw).IsEqualTo(3);
+        await Assert.That(stored.CountRaw).IsEqualTo(2);
     }
 
     // A template list's value door resolves the %var% references its elements hold.
@@ -246,7 +246,7 @@ public class AsTIdentityTests
     public async Task AsT_PlainDataTarget_DictWithInfraVar_Resolves()
     {
         var context = _app.actor.list.User.Context;
-        context.Variable.Set(new global::app.data.DynamicData("!error", asker => asker.Ok("boom"), context));
+        await context.Variable.Set(new global::app.data.DynamicData("!error", asker => asker.Ok("boom"), context));
         var raw = new Dictionary<string, object?> { ["message"] = "%!error%" };
         var paramData = TemplateStamp.Container("trace.buildError", raw, context);
 

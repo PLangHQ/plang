@@ -7,7 +7,7 @@ public class AppSnapshotTests
     {
         // The app is the root part (its property; its mode is how it was started, not stored); each part under it is at
         // its member path from the app.
-        var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/test").Testing();
         await app.actor.list.User.Context.Variable.Set("x", 1);
         await app.actor.list.System.Context.Variable.Set("y", 2);
         var snap = (await app.Snapshot(app.actor.list.User.Context).Saved());
@@ -24,7 +24,7 @@ public class AppSnapshotTests
     public async Task App_Snapshot_InsideATask_IsRefused()
     {
         // a task's context is no member of anything the app writes: its variables and frames would be missing
-        var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/test").Testing();
         var user = app.actor.list.User;
         using var task = user.Context.Child(user, CancellationToken.None);
 
@@ -37,24 +37,24 @@ public class AppSnapshotTests
     [Test]
     public async Task App_Restore_DispatchesEachSubtree_ToMatchingThisRestore()
     {
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing();
+        var src = global::PLang.Tests.Parent.App("/src").Testing();
         await src.actor.list.User.Context.Variable.Set("x", 1);
-        src.Build = new global::app.module.build.@this(src.actor.list.System.Context);   // building — Mode is Build
+        src.Building();   // building — Mode is Build
 
         var snap = (await src.Snapshot(src.actor.list.User.Context).Saved());
 
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();   // testing — and it stays so
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing();   // testing — and it stays so
         await dst.Restore(snap, dst.actor.list.User.Context);
 
         await Assert.That((await (await dst.actor.list.User.Context.Variable.Get("x")).Value())?.ToString()).IsEqualTo("1");
-        await Assert.That(dst.Build == null).IsTrue();
+        await Assert.That(dst.build == null).IsTrue();
         await Assert.That(dst.test.list.Session != null).IsTrue();
     }
 
     [Test]
     public async Task App_Snapshot_OmitsReconstructOnBuildSubsystems()
     {
-        var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/test").Testing();
         var snap = (await app.Snapshot(app.actor.list.User.Context).Saved());
 
         // a member the snapshot view doesn't show (goals, tests, errors, …) is never written
@@ -65,10 +65,10 @@ public class AppSnapshotTests
     [Test]
     public async Task App_Cache_NotInSnapshot_FreshAppHasEmptyCache()
     {
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing();
+        var src = global::PLang.Tests.Parent.App("/src").Testing();
         var snap = (await src.Snapshot(src.actor.list.User.Context).Saved());
 
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing();
         await dst.Restore(snap, dst.actor.list.User.Context);
 
         await Assert.That(dst.Cache).IsTypeOf<global::app.module.cache.Memory>();

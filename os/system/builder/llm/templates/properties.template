@@ -100,7 +100,7 @@ Types
 
 Settings
 {%- endif %}
-- %!{{ c.Path }}%({% for p in c.Rows %}{{ p.Name }}: {{ p.Type }}{% if p.HasDefault %} = {{ p.Default | text }}{% endif %}{% unless forloop.last %}, {% endunless %}{% endfor %})
+- %!{{ c.Type }}% — {{ c.Type.Description }}
 {%- assign named = named | append: c.Path | append: "|" -%}
 {%- endunless -%}
 {%- endfor -%}

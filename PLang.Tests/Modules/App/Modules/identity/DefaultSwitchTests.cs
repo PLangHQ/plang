@@ -11,7 +11,7 @@ public class DefaultSwitchTests
             "plang-default-switch-" + Guid.NewGuid().ToString("N")[..8])).FullName;
         try
         {
-            await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Consenting();
+            await using var app = global::PLang.Tests.Parent.App(root);
             return await then(app);
         }
         finally { System.IO.Directory.Delete(root, recursive: true); }
@@ -23,9 +23,10 @@ public class DefaultSwitchTests
     private static async Task<string?> MyIdentityName(global::app.actor.context.@this ctx)
         => (await (await new global::app.type.item.variable.@this("MyIdentity.Name", ctx.App.type.list).Start(ctx)).Value())?.ToString();
 
-    private static async Task<int> Defaults(global::app.@this app)
-        => (await app.actor.list.System.Setting.Get<global::app.module.identity.setting.@this>()).Identity
-            .Items(app.actor.list.System.Context).Count(row => row.Peek() is global::app.module.identity.Identity { IsDefault: true });
+    // the name of the first identity in use: the default, the one the app signs as
+    private static async Task<string?> First(global::app.@this app)
+        => ((await app.actor.list.System.Setting.Get<global::app.module.identity.setting.@this>()).Identity
+            .Items(app.actor.list.System.Context).First().Peek() as global::app.module.identity.Identity)?.Name;
 
     [Test] public async Task SetDefault_MovesTheDefault_AndLeavesExactlyOne() => await InApp(async app =>
     {
@@ -37,7 +38,7 @@ public class DefaultSwitchTests
         await Run(ctx, "setDefault", ("Name", "TestSwitchB"));
 
         await Assert.That(await MyIdentityName(ctx)).IsEqualTo("TestSwitchB");
-        await Assert.That(await Defaults(app)).IsEqualTo(1);
+        await Assert.That(await First(app)).IsEqualTo("TestSwitchB");
         return true;
     });
 
@@ -51,17 +52,17 @@ public class DefaultSwitchTests
         await Run(ctx, "archive", ("Name", "TestArcNonDefB"), ("Force", true));
 
         await Assert.That(await MyIdentityName(ctx)).IsEqualTo("TestArcNonDefA");
-        await Assert.That(await Defaults(app)).IsEqualTo(1);
+        await Assert.That(await First(app)).IsEqualTo("TestArcNonDefA");
         return true;
     });
 
-    // %MyIdentity.IsDefault% reads true off the default identity, by dot navigation
-    [Test] public async Task MyIdentity_IsDefault_ReadsTrue() => await InApp(async app =>
+    // %MyIdentity.Name% reads the new default's name off it, by dot navigation
+    [Test] public async Task MyIdentity_Name_ReadsTheNewDefault() => await InApp(async app =>
     {
         var ctx = app.actor.list.User.Context;
         await Run(ctx, "create", ("Name", "TestDotNav"), ("Default", true));
-        var isDefault = await (await new global::app.type.item.variable.@this("MyIdentity.IsDefault", ctx.App.type.list).Start(ctx)).Value();
-        await Assert.That(isDefault?.ToString()).IsEqualTo("true");
+        var name = await (await new global::app.type.item.variable.@this("MyIdentity.Name", ctx.App.type.list).Start(ctx)).Value();
+        await Assert.That(name?.ToString()).IsEqualTo("TestDotNav");
         return true;
     });
 
@@ -73,7 +74,7 @@ public class DefaultSwitchTests
         await Run(ctx, "create", ("Name", "TestSwitchA"), ("Default", true));
 
         await Assert.That(await MyIdentityName(ctx)).IsEqualTo("TestSwitchA");
-        await Assert.That(await Defaults(app)).IsEqualTo(1);
+        await Assert.That(await First(app)).IsEqualTo("TestSwitchA");
         return true;
     });
 }

@@ -19,7 +19,7 @@ public class LinkSpotTests : System.IAsyncDisposable
         root = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-le-" + System.Guid.NewGuid().ToString("N")[..8])).FullName;
         outside = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-le-out-" + System.Guid.NewGuid().ToString("N")[..8])).FullName;
         System.IO.File.WriteAllText(System.IO.Path.Combine(outside, "secret.txt"), "outside");
-        app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).TestSigning();
+        app = global::PLang.Tests.Parent.App(root).TestSigning();
         user = app.actor.list.User.Context;
         channel = new Asking(user.Actor!.Channel, user);
         app.actor.list.User.Channel.Register(channel);
@@ -53,10 +53,20 @@ public class LinkSpotTests : System.IAsyncDisposable
     private static bool Unix => !System.OperatingSystem.IsWindows();
     private static bool IsLink(string path) => new System.IO.FileInfo(path).LinkTarget != null;
 
+    // refused by the gate, for verb at place, nobody asked
+    private async Task Refused(global::app.data.@this answer, global::app.type.item.path.verb verb, string place)
+    {
+        var denied = (global::app.error.PermissionDenied)answer.Error!;
+        await Assert.That(denied.Verb).IsEqualTo(verb);
+        await Assert.That(denied.Path!.Absolute).IsEqualTo(place);
+        await Assert.That(channel.Questions.Count).IsEqualTo(0);
+    }
+
     // ---- delete: the entry -------------------------------------------------------------------------------------------
 
-    // /outside/lnk -> <root>/in.txt: deleting it unlinks an entry outside the root — asked, never judged where it leads
-    [Test] public async Task AnOutsideLinkIntoTheRoot_Deleted_IsAsked()
+    // /outside/lnk -> <root>/in.txt: deleting it unlinks an entry outside the root — refused there, never judged where it
+    // leads
+    [Test] public async Task AnOutsideLinkIntoTheRoot_Deleted_IsRefused()
     {
         if (!Unix) return;
         System.IO.File.WriteAllText(At("in.txt"), "in");
@@ -64,8 +74,7 @@ public class LinkSpotTests : System.IAsyncDisposable
 
         var deleted = await user.File(Out("lnk")).Delete(user);
 
-        await deleted.IsFailure();
-        await Assert.That(channel.Questions.Count).IsEqualTo(1);
+        await Refused(deleted, global::app.type.item.path.verb.delete, Out("lnk"));
         await Assert.That(IsLink(Out("lnk"))).IsTrue();
     }
 
@@ -83,22 +92,18 @@ public class LinkSpotTests : System.IAsyncDisposable
         await Assert.That(System.IO.File.ReadAllText(Out("secret.txt"))).IsEqualTo("outside");
     }
 
-    // a delete's yes is on the link — the place the question names — and for delete alone: it never answers a read of it
-    [Test] public async Task ADeletesGrant_IsOnTheLink_AndNeverAnswersAReadOfIt()
+    // a delete access is on the link — the entry the delete acts on — and for delete alone: it never answers a read of it
+    [Test] public async Task ADeleteAccess_IsOnTheLink_AndNeverAnswersAReadOfIt()
     {
         if (!Unix) return;
         System.IO.File.CreateSymbolicLink(Out("lnk"), Out("secret.txt"));
-        channel.Answer = "a";
+        await app.Give(user.File(Out("lnk")), global::app.type.item.path.verb.delete);
         await (await user.File(Out("lnk")).Delete(user)).IsSuccess();
         await Assert.That(System.IO.File.ReadAllText(Out("secret.txt"))).IsEqualTo("outside");
 
-        // the link made again: a read of it is asked, on where it lands
+        // the link made again: a read of it is judged where it lands, which was given nothing
         System.IO.File.CreateSymbolicLink(Out("lnk"), Out("secret.txt"));
-        channel.Answer = "n";
-        await (await user.File(Out("lnk")).Read(user)).IsFailure();
-
-        await Assert.That(channel.Questions.Count).IsEqualTo(2);
-        await Assert.That(channel.Questions[0]).Contains("delete " + Out("lnk") + "?");
+        await Refused(await user.File(Out("lnk")).Read(user), global::app.type.item.path.verb.read, Out("secret.txt"));
     }
 
     // <root>/dl -> /outside (a folder): deleting it unlinks it — never what is under where it leads
@@ -146,8 +151,8 @@ public class LinkSpotTests : System.IAsyncDisposable
 
     // ---- move: a rename's ends ----------------------------------------------------------------------------------------
 
-    // /outside/lnk -> <root>/in.txt, moved into the root: the rename takes an entry outside away — asked
-    [Test] public async Task AnOutsideLinkIntoTheRoot_Moved_IsAsked()
+    // /outside/lnk -> <root>/in.txt, moved into the root: the rename takes an entry outside away — refused
+    [Test] public async Task AnOutsideLinkIntoTheRoot_Moved_IsRefused()
     {
         if (!Unix) return;
         System.IO.File.WriteAllText(At("in.txt"), "in");
@@ -155,8 +160,8 @@ public class LinkSpotTests : System.IAsyncDisposable
 
         var moved = await user.File(Out("lnk")).MoveTo(user.File(At("moved")), overwrite: true, user);
 
-        await moved.IsFailure();
-        await Assert.That(channel.Questions.Count).IsEqualTo(1);
+        await Assert.That(moved.Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(channel.Questions.Count).IsEqualTo(0);
         await Assert.That(IsLink(Out("lnk"))).IsTrue();
     }
 
@@ -178,20 +183,18 @@ public class LinkSpotTests : System.IAsyncDisposable
         await Assert.That(System.IO.File.ReadAllText(Out("target.txt"))).IsEqualTo("original");
     }
 
-    // a read grant alone never removes a file by moving it: the move's source is asked delete too
-    [Test] public async Task AMovesSource_WithOnlyAReadGrant_IsAskedDelete()
+    // a read access alone never removes a file by moving it: the move's source is refused delete
+    [Test] public async Task AMovesSource_WithOnlyAReadAccess_IsRefusedDelete()
     {
-        var grant = new global::app.type.item.permission.@this("User", Out("secret.txt"),
-            new HashSet<global::app.type.item.permission.Verb> { global::app.type.item.permission.Verb.read },
-            global::app.type.item.permission.Match.exact, app.type.list[typeof(global::app.type.item.permission.@this)]);
-        await user.Actor!.Permission.Add(new global::app.data.@this<global::app.type.item.permission.@this>("", grant, context: user), persist: false);
+        await app.Give(user.File(Out("secret.txt")), global::app.type.item.path.verb.read);
 
         var moved = await user.File(Out("secret.txt")).MoveTo(user.File(At("taken.txt")), overwrite: true, user);
 
         await moved.IsFailure();
-        await Assert.That(channel.Questions.Count).IsEqualTo(1);
-        await Assert.That(channel.Questions[0]).Contains("delete " + Out("secret.txt"));
-        await Assert.That(channel.Questions[0]).DoesNotContain("read ");
+        var denied = (global::app.error.PermissionDenied)moved.Error!;
+        await Assert.That(denied.Verb).IsEqualTo(global::app.type.item.path.verb.delete);
+        await Assert.That(denied.Path!.Absolute).IsEqualTo(Out("secret.txt"));
+        await Assert.That(channel.Questions.Count).IsEqualTo(0);
         await Assert.That(System.IO.File.Exists(Out("secret.txt"))).IsTrue();
     }
 }

@@ -16,5 +16,5 @@ public partial class Rename : IContext
     [Code]
     public partial IIdentity Identity { get; }
 
-    public async Task<data.@this<Identity>> Start() => await Identity.RenameAsync(this);
+    public async Task<data.@this<Identity>> Start() => await Identity.Rename(this);
 }

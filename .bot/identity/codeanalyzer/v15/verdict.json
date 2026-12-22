@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "104: only EnumerateItems changed, is source restored and marked temporary, laziness pinned by mutation, no reliance on v13 file foreach" }

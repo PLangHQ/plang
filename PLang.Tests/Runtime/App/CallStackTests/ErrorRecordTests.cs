@@ -8,7 +8,7 @@ namespace PLang.Tests.App.CallStackTests;
 /// </summary>
 public class ErrorRecordTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this _app = new global::app.@this("/tmp/errrec-" + System.Guid.NewGuid().ToString("N")[..8], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/errrec-" + System.Guid.NewGuid().ToString("N")[..8]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     private async Task<global::app.error.@this> Recorded()
@@ -25,7 +25,7 @@ public class ErrorRecordTests : System.IAsyncDisposable
     [Test]
     public async Task Record_UnderDebug_CapturesTheVariablesWhole()
     {
-        _app.Debug = new global::app.module.debug.@this(_app.actor.list.System.Context);
+        _app.debug = new global::app.module.debug.@this(_app.type.list[typeof(global::app.module.debug.@this)]);
 
         var error = await Recorded();
 

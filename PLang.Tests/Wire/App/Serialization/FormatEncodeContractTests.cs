@@ -4,7 +4,7 @@ namespace PLang.Tests.App.Serialization;
 // was asked to write — never just its value.
 public class FormatEncodeContractTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/tmp/FormatEncodeContractTests-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Root.App("/tmp/FormatEncodeContractTests-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     [Test]
@@ -22,7 +22,7 @@ public class FormatEncodeContractTests : System.IAsyncDisposable
     {
         global::app.data.@this? last = null;
         app.type.list.Add([new global::app.type.kind.@this(
-            new global::app.Attributes.FormatAttribute("xprobe", "application/x-probe", ".xprobe"), app.type.list["binary"],
+            new global::app.Attributes.FormatAttribute("xprobe", "application/x-probe", ".xprobe"), app.type.list.Own("binary"),
             (stream, data, context, view, encoding, ct) => { last = data; return Task.FromResult(context.Ok()); })]);
 
         var ch = new global::app.channel.type.stream.@this(app.actor.list.User.Channel,

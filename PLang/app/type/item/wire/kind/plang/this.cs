@@ -9,9 +9,9 @@ namespace app.type.item.wire.kind.plang;
 /// <para>Encode signs a Data that crosses without a signature (with the asker's actor), then writes it in the
 /// schema writer — a signature layer writes its own <c>@schema:&lt;kind&gt;</c> envelope, a plain Data the
 /// <c>@schema:data</c> layer. Decode reads the whole Data back and verifies any signature it meets: a bad,
-/// expired or wrong-key signature fails the read. The Out view enforces freshness and replay; the Store
-/// view (plang's own files and store) skips the freshness window — at-rest artefacts present the same nonce
-/// by design. Sensitive values are not stripped here: plang's store rides this format to keep an identity.</para>
+/// expired or wrong-key signature fails the read. The Out view counts a nonce once, and gives a message a window; a file
+/// has none. The Store view (plang's own store) has neither: what is kept there presents the same nonce by design.
+/// Sensitive values are not stripped here: plang's store rides this format to keep an identity.</para>
 ///
 /// <para>The format also reads a value slot a <c>.pr</c> captured still encoded (<see cref="Read"/>).</para>
 /// </summary>
@@ -33,16 +33,17 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         try
         {
             // Sign-if-missing at the I/O boundary: a Data crossing in a real actor scope rides in ONE signature
-            // layer; skipped with no actor (an internal write) or when it holds one already — a Data changed after
-            // signing goes out with the layer it holds and is refused where it arrives, never re-signed here.
+            // layer; skipped with no actor (an internal write) or when it holds one already — a Data its owner signed
+            // goes out with the layer it holds (changed after signing, it is refused where it arrives), never re-signed
+            // here. What the wire signs is this write, not the Data it carries: a copy is signed, so the Data stays
+            // unsigned, a later read of it changes no layer, and each send signs afresh, with its own nonce.
             if (context.Actor != null && data.Signature == null)
             {
-                // signed through the signer itself, so the view it names — the one being written, handed whole — is the
-                // one it hashes in: the verifier, re-hashing the wire-reconstructed bag in the same view, gets matching
-                // bytes (a step's run carries only what a step can give, and no step gives a view)
-                var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
-                if (signer == null) return context.Error(missing!);
-                var signed = await signer.SignAsync(new global::app.module.signing.sign(context) { Data = data, View = view });
+                // signed by the identity the app signs as now, in the view being written: the verifier, re-hashing the
+                // wire-reconstructed bag in the same view, gets matching bytes
+                var copy = data.Copy();
+                var signed = await (await context.App.actor.list.System.Identity(context))
+                    .Use(identity => identity.Sign(copy, view, null, null, context));
                 // A Data that should cross signed and couldn't be is the write's failure — never sent unsigned. A failed
                 // result signs as itself, so what tells is the signature it holds.
                 if (signed.Signature == null) return signed;
@@ -67,9 +68,10 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         }
     }
 
-    /// <summary>The whole Data the bytes are — reconstructed, its signature verified; between actors (Out) a Data
-    /// without a signature is refused. A Data carries its own facts, so a <paramref name="template"/> and an
-    /// <paramref name="origin"/> ask nothing of it.</summary>
+    /// <summary>The whole Data the bytes are — reconstructed, holding the signature it arrived in, checked before it is
+    /// answered; between actors (Out) a Data without a signature is refused. A Data carries its own facts, so a
+    /// <paramref name="template"/> asks nothing of it; the <paramref name="origin"/> says how long its signature is good
+    /// when its signer named no end.</summary>
     public override async System.Threading.Tasks.Task<global::app.data.@this> Decode(byte[] raw,
         global::app.actor.context.@this context, global::app.View view, string name = "",
         System.Threading.CancellationToken ct = default, global::app.type.item.template.kind.@this? template = null, global::app.type.item.path.@this? origin = null)
@@ -77,27 +79,17 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         try
         {
             if (raw.Length == 0) return context.Ok();
-            // The container IS a Data — the reconstruction itself, never an Ok around it.
-            // a signature read live is good for the signing setting's window: read here, where the read can wait for it
-            var window = view == global::app.View.Store ? null
-                : (await context.Setting.Get<global::app.module.signing.setting.@this>()).Expiry;
-            var read = new global::app.data.Wire(view, context: context, deferVerify: true, window: window).ReadBuffered(raw);
+            // The container IS a Data — the reconstruction itself, never an Ok around it, holding the signature it
+            // arrived in.
+            var read = new global::app.data.Wire(view, context: context) { Location = origin }.ReadBuffered(raw);
             if (read == null) return context.Ok();
+            // The signature the read set is checked here, before the read answers: its hash, its signer, its time and,
+            // arrived from another actor, its nonce. One that doesn't hold is the read's failure, and nothing is bound.
+            if (read.Signature is { } signature && await signature.Check(read) is { } refused) return context.Error(refused);
 
-            // Deferred verify: the sync reader answered the Data holding the signature it arrived in (it can't
-            // await inside a ref-struct reader); verify it now, awaited. A failed verify answers a fresh error,
-            // so a Data this answers holds only a signer it verified.
-            if (read.Signature != null)
-            {
-                var verified = await new global::app.goal.step.action.composed.@this(
-                    new global::app.module.signing.verify(context) { Data = read }, context).Start(context);
-                if (!verified.Success)
-                    return context.Error(verified.Error ?? new global::app.error.ServiceError(
-                        "Signature verification failed", "SignatureInvalid", 400));
-            }
             // Between actors (the Out view) a Data rides signed — this format signs every one it writes — so
             // content that arrives without a signature is refused. plang's own store (Store) keeps what it wrote.
-            else if (view == global::app.View.Out)
+            if (view == global::app.View.Out && read.Signature == null)
                 return context.Error(new global::app.error.ServiceError(
                     "plang content arrived unsigned — between actors a Data rides signed", "UnsignedPlang", 403));
             // between actors a Data's name is no part of what crosses (not written, not signed): it is named by its
@@ -116,19 +108,26 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         }
     }
 
+    /// <summary>plang content proves itself at its read: its bytes are decoded once (the signature checked), the
+    /// value left unopened, and a refusal is the read's error.</summary>
+    public override async System.Threading.Tasks.ValueTask<global::app.error.@this?> Check(
+        global::app.type.item.content.@this content, global::app.actor.context.@this context)
+        => (await content.Decoded(context)).Error;
+
     /// <summary>
     /// A value slot a <c>.pr</c> captured still encoded, read into its plang type: the bytes are this format's
     /// json, so the type pulls itself off a json reader over them — the door a lazy wire materializes through.
     /// </summary>
-    public global::app.type.item.@this Read(global::app.type.item.source source, global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read(global::app.type.item.source source, global::app.View view,
+        global::app.actor.context.@this context)
     {
         var type = source.Type;
         var kind = type.kind.IsEmpty ? null : type.kind.Name;
-        var typeReader = ctx.View.Reader(type, kind, ctx.Context);
+        var typeReader = view.Reader(type, kind, context);
         byte[] bytes = source.Raw as byte[] ?? System.Text.Encoding.UTF8.GetBytes(source.Raw.ToString() ?? "");
         var utf8 = new Utf8JsonReader(bytes);
         utf8.Read();
-        var reader = new global::app.type.item.kind.json.Reader(utf8);
-        return typeReader.Read(ref reader, kind, ctx);
+        var reader = new global::app.type.item.kind.json.Reader(utf8, view, context, source);
+        return typeReader.Read(ref reader, kind);
     }
 }

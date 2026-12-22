@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "stage 11 trial: bytes in band, held flat, pins reproduce; walk audit has findings (Slot(int) twice, Locate/Held.Count/Shown walks, Reverse O(n) possible, Grows second answer, Remove drops its answer); times owed" }

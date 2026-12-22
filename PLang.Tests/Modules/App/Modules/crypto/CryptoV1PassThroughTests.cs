@@ -5,8 +5,8 @@ namespace PLang.Tests.App.Modules.crypto;
 public class CryptoV1PassThroughTests
 {
     private static global::app.@this NewApp() =>
-        new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-crypto-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+        global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-crypto-" + System.Guid.NewGuid().ToString("N")[..8]));
 
     [Test]
     public async Task CryptoEncrypt_V1_ReturnsInputUnchanged()

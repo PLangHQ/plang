@@ -1,92 +1,173 @@
 using TUnit.Core;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
-using Grant = global::app.type.item.permission.@this;
-using Verb = global::app.type.item.permission.Verb;
 
 namespace PLang.Tests.Runtime.App.Settings;
 
-/// An actor's own setting (its grants, its identities) is read from its row only when the row is signed — as its owner's
-/// code saves it. A row written below plang without its signature (the store's file edited) is refused on read, in the
-/// Store view too: never a grant nobody asked for.
-public class OwnRowSignatureTests : System.IAsyncDisposable
+/// An actor's own setting (its identities) is read from its row only when the row is signed — as its owner's code saves
+/// it. A row written below plang without its signature (the store's file edited) is refused on read, in the Store view
+/// too: never an identity nobody made.
+public class OwnRowSignatureTests
 {
-    private readonly string root;
-    private readonly string secret;
-
-    public OwnRowSignatureTests()
-    {
-        root = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-ownrow-" + System.Guid.NewGuid().ToString("N")[..8])).FullName;
-        var outside = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-ownrow-out-" + System.Guid.NewGuid().ToString("N")[..8])).FullName;
-        secret = System.IO.Path.Combine(outside, "secret.txt");
-        System.IO.File.WriteAllText(secret, "outside");
-    }
-
-    public System.Threading.Tasks.ValueTask DisposeAsync() => default;
+    private readonly string root = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-ownrow-" + System.Guid.NewGuid().ToString("N")[..8])).FullName;
 
     private string Store => System.IO.Path.Combine(root, ".data", "setting", "data.sqlite");
-    private const string Row = "user!app.actor.permission.setting";
+    private const string Address = "app.module.identity.setting";
 
-    // the user's persisted grant on the secret file, saved by its owner's door (signed), in a first run
-    private async Task Granted()
+    // the app's identity, made and saved by its owner's door (signed), in a first run
+    private async Task<string> Made()
     {
-        await using var first = new global::app.@this(root).TestIdentity();
-        var user = first.actor.list.User;
-        await user.Permission.Add(new global::app.data.@this<Grant>("", Grant.Request(user, secret, Verb.read), context: user.Context), persist: true);
-        await Assert.That(await user.Permission.Find(user.Context.File(secret), Verb.read)).IsNotNull();
+        await using var first = global::PLang.Tests.Root.App(root);
+        return (await first.Identity()).PublicKey;
     }
 
     // the row's signature layer taken off below plang: its data layer written in its place
     private void Unsigned()
     {
-        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Store}"))
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Store};Pooling=False"))
         {
             connection.Open();
             var read = connection.CreateCommand();
-            read.CommandText = "SELECT data FROM [settings] WHERE key = @key";
-            read.Parameters.AddWithValue("@key", Row);
+            read.CommandText = "SELECT data FROM \"setting.system\" WHERE key = @key";
+            read.Parameters.AddWithValue("@key", Address);
             var wire = System.Text.Json.Nodes.JsonNode.Parse((string)read.ExecuteScalar()!)!.AsObject();
             var layer = wire["@schema"]?.GetValue<string>() == "signature" ? wire["value"]!.ToJsonString() : wire.ToJsonString();
             var write = connection.CreateCommand();
-            write.CommandText = "UPDATE [settings] SET data = @data WHERE key = @key";
-            write.Parameters.AddWithValue("@key", Row);
+            write.CommandText = "UPDATE \"setting.system\" SET data = @data WHERE key = @key";
+            write.Parameters.AddWithValue("@key", Address);
             write.Parameters.AddWithValue("@data", layer);
             write.ExecuteNonQuery();
         }
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
     }
+
+    // what a setting holds, read: a setting whose row was refused answers why, for any option it is asked
+    private static async Task<global::app.data.@this> Opened(global::app.data.@this read)
+        => await read.Peek().Get(read, "enabled");
 
     [Test] public async Task ASignedOwnRow_IsReadBack()
     {
-        await Granted();
-        await using var next = new global::app.@this(root).TestIdentity();
-        var user = next.actor.list.User;
-        await Assert.That(await user.Permission.Find(user.Context.File(secret), Verb.read)).IsNotNull();
-    }
-
-    // the app's own identity provider: the first run makes the identity, its row signed by the key it brings, and the
-    // grant's row by it — the next run reads both as the app's
-    [Test] public async Task TheAppsOwnIdentity_SignsItsRows_ReadBackOnTheNextRun()
-    {
-        await using (var first = new global::app.@this(root))
-        {
-            var user = first.actor.list.User;
-            await user.Permission.Add(new global::app.data.@this<Grant>("", Grant.Request(user, secret, Verb.read), context: user.Context), persist: true);
-        }
-        await using var next = new global::app.@this(root);
-        var again = next.actor.list.User;
-        await Assert.That(await again.Permission.Find(again.Context.File(secret), Verb.read)).IsNotNull();
+        var made = await Made();
+        await using var next = global::PLang.Tests.Root.App(root);
+        await Assert.That((await next.Identity()).PublicKey).IsEqualTo(made);
     }
 
     [Test] public async Task AnOwnRowWithoutItsSignature_IsRefusedOnRead()
     {
-        await Granted();
+        await Made();
         Unsigned();
-        await using var next = new global::app.@this(root).TestIdentity();
-        var user = next.actor.list.User;
-
-        var read = await user.Setting.Get("app.actor.permission.setting");
+        await using var next = global::PLang.Tests.Root.App(root);
+        var read = await Opened(await next.actor.list.System.Setting.Get(Address));
         await read.IsFailure();
         await Assert.That(read.Error!.Key).IsEqualTo("SettingUnsigned");
+        await Assert.That(read.Error.Message).Contains("An app's own identity can't be replaced by a step");
+        await Assert.That(read.Error.Message).Contains($"move the app's settings store ({next.filesystem.store.Combine("setting").Combine("data.sqlite")}) aside and run again, and a new identity is made");
+    }
+
+    // the row changed below plang inside its signature layer (its signature kept): one string of its value altered
+    private void Tampered()
+    {
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Store};Pooling=False"))
+        {
+            connection.Open();
+            var read = connection.CreateCommand();
+            read.CommandText = "SELECT data FROM \"setting.system\" WHERE key = @key";
+            read.Parameters.AddWithValue("@key", Address);
+            var wire = System.Text.Json.Nodes.JsonNode.Parse((string)read.ExecuteScalar()!)!.AsObject();
+            static bool Alter(System.Text.Json.Nodes.JsonNode? node)
+            {
+                switch (node)
+                {
+                    case System.Text.Json.Nodes.JsonObject o:
+                        foreach (var (key, child) in o.ToList())
+                        {
+                            if (key == "@schema" || key == "type") continue;
+                            if (child is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<string>(out var text)) { o[key] = text + "x"; return true; }
+                            if (Alter(child)) return true;
+                        }
+                        return false;
+                    case System.Text.Json.Nodes.JsonArray a:
+                        foreach (var child in a) if (Alter(child)) return true;
+                        return false;
+                    default: return false;
+                }
+            }
+            if (!Alter(wire["value"]!["value"])) throw new System.Exception("nothing to alter in the row");
+            var write = connection.CreateCommand();
+            write.CommandText = "UPDATE \"setting.system\" SET data = @data WHERE key = @key";
+            write.Parameters.AddWithValue("@key", Address);
+            write.Parameters.AddWithValue("@data", wire.ToJsonString());
+            write.ExecuteNonQuery();
+        }
+    }
+
+    // an own row changed after it was signed is refused on read: the setting verifies its row before it trusts its signer
+    [Test] public async Task AnOwnRowChangedAfterSigning_IsRefusedOnRead()
+    {
+        await Made();
+        Tampered();
+        await using var next = global::PLang.Tests.Root.App(root);
+        var read = await Opened(await next.actor.list.System.Setting.Get(Address));
+        await read.IsFailure();
+        await Assert.That(read.Error!.Key).IsEqualTo("SettingSignatureInvalid");
+        await Assert.That(read.Error.Message).Contains("An app's own identity can't be replaced by a step");
+        await Assert.That(read.Error.Message).Contains($"move the app's settings store ({next.filesystem.store.Combine("setting").Combine("data.sqlite")}) aside and run again, and a new identity is made");
+    }
+
+    private const string Llm = "app.module.llm.setting";
+
+    // a row put below plang at another setting's key: the row at `from` copied over (or into) the one at `to`
+    private void Moved(string from, string to)
+    {
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Store};Pooling=False"))
+        {
+            connection.Open();
+            var copy = connection.CreateCommand();
+            copy.CommandText = "INSERT INTO \"setting.system\" (key, data) SELECT @to, data FROM \"setting.system\" WHERE key = @from "
+                + "ON CONFLICT(key) DO UPDATE SET data = excluded.data";
+            copy.Parameters.AddWithValue("@from", from);
+            copy.Parameters.AddWithValue("@to", to);
+            if (copy.ExecuteNonQuery() != 1) throw new System.Exception($"no row at {from}");
+        }
+    }
+
+    // the app's identity and an llm setting, each saved by its owner's door, in a first run
+    private async Task MadeWithLlm()
+    {
+        await using var first = global::PLang.Tests.Root.App(root);
+        await first.Identity();
+        var settings = first.actor.list.System.Setting;
+        await (await settings.Save(settings.Default(Llm)!)).IsSuccess();
+    }
+
+    private static async Task IsUnreadable(global::app.data.@this read, string address)
+    {
+        await read.IsFailure();
+        await Assert.That(read.Error!.Key).IsEqualTo("SettingsUnreadable");
+        await Assert.That(read.Error.Message).Contains(address);
+        await Assert.That(read.Error.list.Single().Key).IsEqualTo("TypeMismatch");
+    }
+
+    // a reader never answers another type: the identity's signed row at the llm setting's key is no llm setting
+    [Test] public async Task TheIdentityRow_AtTheLlmKey_IsUnreadableThere()
+    {
+        await MadeWithLlm();
+        Moved(Address, Llm);
+        await using var next = global::PLang.Tests.Root.App(root);
+        var read = await Opened(await next.actor.list.System.Setting.Get(Llm));
+        await IsUnreadable(read, Llm);
+        await Assert.That(read.Error!.Message).Contains("Set it again: a step `set %!app.module.llm.setting.<option>% = …`");
+        await Assert.That(read.Error.Message).DoesNotContain("identity can't be replaced");
+    }
+
+    // and the llm setting's row at the identity's key is no identity setting: refused before its signature is asked
+    [Test] public async Task TheLlmRow_AtTheIdentityKey_IsUnreadableThere()
+    {
+        await MadeWithLlm();
+        Moved(Llm, Address);
+        await using var next = global::PLang.Tests.Root.App(root);
+        var read = await Opened(await next.actor.list.System.Setting.Get(Address));
+        await IsUnreadable(read, Address);
+        await Assert.That(read.Error!.Message).Contains("An app's own identity can't be replaced by a step");
+        await Assert.That(read.Error.Message).DoesNotContain("Set it again");
     }
 }

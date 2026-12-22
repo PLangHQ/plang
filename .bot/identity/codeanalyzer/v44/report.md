@@ -1,0 +1,22 @@
+# codeanalyzer v44 — c94800c36: the program owns its fence; the Sandbox answers as a Data (boy scout on 130)
+
+Verdict: **NEEDS WORK** (one pin that proves nothing here; one lifecycle note). Sweep: Modules baseline red only; `plang --test` 325/324/0/0 stale/1 skipped. Tree clean.
+
+## Security — the skipped pins
+- **This machine can't hold a program either:** `/sys/kernel/security/lsm` is absent (WSL2 6.18), `Landlock.Version()` < 3, so `Sandbox.Unavailable()` is set and `Kernel()` skips. `PermissionTests` here: 19 total, 0 failed, **9 skipped** (every `Kernel()` test). So no machine this branch has seen runs them (two machines, same answer; the coder's too).
+- **The 9 that never ran:** `WithFolders_WritesAndReadsOnlyWhereTheySay`, `ReadOnly_ReadsButNeverWrites`, `AnEmptyList_HoldsTheProgramToItsBase`, `UnderLoad_OnlyTheHeldProgramsAreHeld…`, `Git_InitAddCommitFetchMoveLink…`, `Write_NeverDeletes_DeleteDoes`, `AHeldProgram_GetsNoneOfPlangsEnvironment…`, `ReadOffAPr_TheFoldersKeepTheirPathsAndVerbs`, `OneFolderNotInAList_IsAListOfOne`.
+- **Refusals proved without the kernel (they run):** glob, empty folder, link (Take refuses before the kernel is asked: `AGlob_IsRefused`, `AnEmptyFolder_IsRefused`, `AFolderThroughALink_IsRefused`), execute not a list, `%ref%` holding none / unset / empty (`FoldersThatComeBackEmpty…`, `NamedFoldersHoldingNone…`, `UnsetFolders…`).
+- **A refusal that matters, proved only by a skipped or empty pin:**
+  1. **`AFolderTheAppMayNotGrant_IsRefused_AndTheProgramNeverStarts` proves nothing on a kernel that can't hold.** It runs (not `Kernel()`-guarded) and asserts only `IsFailure()` and no file written. Here `Hold` returns `PermissionNotEnforced` *before* any `Authorize`, so it passes without the gate being asked. The per-verb `Authorize` (the heart of 130's security) is reached only on a Landlock machine, where the unguarded pin does ask it, but it never asserts the key. Fix: assert `PermissionDenied` (whatever the gate answers) and guard it with `Kernel()` (or split the order so the gate is asked first on any kernel).
+  2. **`AnEmptyList_HoldsTheProgramToItsBase` (named-but-empty list holds, never free)** is a skipped pin. Here a named empty list sets `Held` → `Hold` → `PermissionNotEnforced`: safe, but the "held to its base, not free" claim is shown on no machine. Rule it under the same fix: an `Held`-only pin that doesn't need the kernel (assert the start is refused or held, not run free, on an unavailable kernel by its `PermissionNotEnforced`).
+  3. Everything kernel-side (a verb gives only its own rights, `Write` never deletes, the environment is scrubbed) was never observed on this branch since 130. Needs one run on a Landlock machine before 130 closes.
+
+## Order
+Bad-folder refusals (`PermissionInvalid`) now come from `Take`, before `Locate`: previously from `Of`, after `Locate`. No refusal is lost: each of glob/empty/link/ref-none is still returned, only a start with both a missing program and a bad folder now answers the folder first. `Hold` keeps Unavailable-then-Authorize. `Held` is set once any list is named (even empty), so an empty or ref-held list never runs free. ✔
+
+## Lifecycle, by pattern
+- `new Sandbox(context)` → three caller-made `Take(verb, list)` → `Hold(program)` is a **split lifecycle in small**: the Sandbox is born empty, filled by its caller, finished by a second call, and `Held` is a flag the caller reads between them. The table verb ↔ list (`(Verb.read, asked.Read)…`) now lives in `program.Start` as three lines. Pattern: *a birth fact, not a search* / *one question, one answer, on the element*: the Sandbox born from the step (`new Sandbox(asked, context)`, walking its own `Read`/`Write`/`Delete` through `IProgram`) answers `Held` from what it was born with, and `Hold(program)` is the only other call; `Take` goes private, the caller's three lines and the flag-between-calls vanish. A call to `Take` after `Hold` is also possible today and does nothing (`_program` already set): a state that can't be misused once born whole.
+- Minor: `Rule`'s `Verbs` is a `HashSet<Verb>` public to every reader and `Rights` re-aggregates per call; fine, but a `[Flags]` choice would be a value, not a set.
+
+## Standing
+No other change; surface untouched (internal types). The 9-skipped state is the item to carry: the 130 review (v42) read the pins as green; it did not know they were skipped here. That review's PASS on the kernel claims stands on the code reading and on the refusals above only.

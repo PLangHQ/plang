@@ -4,162 +4,10 @@
   "step": [
     {
       "index": 0,
-      "text": "set default %path% = '.'",
+      "text": "test.start tests %!app.test.list%",
       "line": {
-        "number": 4
-      },
-      "code": [
-        {
-          "module": "variable",
-          "name": "set",
-          "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%path%",
-              "variable": [
-                {
-                  "text": "%path%",
-                  "code": [
-                    {
-                      "variable": "path"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "."
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "path"
-            },
-            {
-              "name": "Default",
-              "type": {
-                "name": "bool"
-              },
-              "value": true
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 1,
-      "text": "test.discover tests in %path% recursive, write to %tests%",
-      "line": {
-        "number": 5
-      },
-      "code": [
-        {
-          "module": "test",
-          "name": "discover",
-          "property": [
-            {
-              "name": "Path",
-              "type": {
-                "name": "path",
-                "template": "plang"
-              },
-              "value": "%path%",
-              "variable": [
-                {
-                  "text": "%path%",
-                  "code": [
-                    {
-                      "variable": "path"
-                    }
-                  ]
-                }
-              ]
-            }
-          ],
-          "default": [
-            {
-              "name": "pattern",
-              "type": {
-                "name": "text"
-              },
-              "value": "*.test.goal"
-            },
-            {
-              "name": "subfolder",
-              "type": {
-                "name": "choice",
-                "kind": "subfolder"
-              },
-              "value": "include"
-            }
-          ]
-        },
-        {
-          "module": "variable",
-          "name": "set",
-          "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%tests%",
-              "variable": [
-                {
-                  "text": "%tests%",
-                  "code": [
-                    {
-                      "variable": "tests"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%!data%",
-              "variable": [
-                {
-                  "text": "%!data%",
-                  "code": [
-                    {
-                      "variable": "!data"
-                    }
-                  ]
-                }
-              ]
-            }
-          ],
-          "default": [
-            {
-              "name": "default",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 2,
-      "text": "test.start tests %tests%",
-      "line": {
-        "number": 6
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -173,13 +21,19 @@
                 "kind": "test",
                 "template": "plang"
               },
-              "value": "%tests%",
+              "value": "%!app.test.list%",
               "variable": [
                 {
-                  "text": "%tests%",
+                  "text": "%!app.test.list%",
                   "code": [
                     {
-                      "variable": "tests"
+                      "variable": "!app"
+                    },
+                    {
+                      "property": "test"
+                    },
+                    {
+                      "property": "list"
                     }
                   ]
                 }
@@ -190,10 +44,11 @@
       ]
     },
     {
-      "index": 3,
+      "index": 1,
       "text": "test.report",
       "line": {
-        "number": 7
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -204,9 +59,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/system/test.goal",
-  "prPath": "/system/.build/test.pr",
-  "hash": "2a0089465daefedf3717cc5dcd54cc9af29f1b290f1be230c79bfa1aeb4c1ac8"
+  "file": "test.goal",
+  "hash": "f4912ebf40065eaa91252c894efd5a98f1e3970bd2f7863dc40364b125e546ff"
 }

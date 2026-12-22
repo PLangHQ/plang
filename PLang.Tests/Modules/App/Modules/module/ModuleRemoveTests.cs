@@ -13,7 +13,7 @@ public class ModuleRemoveTests
     [Before(Test)]
     public void Setup()
     {
-        _app = new global::app.@this("/app").Testing();
+        _app = global::PLang.Tests.Root.App("/app").Testing();
     }
 
     [After(Test)]
@@ -75,7 +75,7 @@ public class ModuleRemoveTests
     [Test]
     public async Task AModuleOfTheMaker_IsRefused_AndStays()
     {
-        await using var sub = new global::app.@this("/app/sub", _app.actor.list.User).Testing();
+        await using var sub = _app.actor.list.User.Sub("/app/sub").Testing();
         var module = sub.module.Named("variable") ?? _app.module.Named("variable");
 
         var refused = await module!.Remove(sub.actor.list.System.Context);

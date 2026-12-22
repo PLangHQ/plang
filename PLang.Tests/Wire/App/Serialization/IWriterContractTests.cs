@@ -11,8 +11,7 @@ namespace PLang.Tests.App.Serialization;
 public class IWriterContractTests : System.IAsyncDisposable
 {
     // Born-with-context: serialized records are born from this app's user context.
-    private readonly global::app.@this app = new global::app.@this(
-        "/tmp/iwriter-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/tmp/iwriter-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private static (Utf8JsonWriter jw, MemoryStream ms) MakeWriter()

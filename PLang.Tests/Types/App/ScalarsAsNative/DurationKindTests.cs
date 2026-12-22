@@ -7,7 +7,7 @@ namespace PLang.Tests.App.ScalarsAsNative;
 // short; a kind asked for converts it.
 public class DurationKindTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private global::app.actor.context.@this Ctx => app.actor.list.User.Context;
@@ -79,11 +79,35 @@ public class DurationKindTests : System.IAsyncDisposable
     public async Task AShortText_ReadsEachOfItsUnits(string text, double seconds)
         => await Assert.That(Duration.Resolve(text, Ctx)!.Value).IsEqualTo(System.TimeSpan.FromSeconds(seconds));
 
+    // a length longer than a span holds, a unit's or its parts' sum, in either standard a user types: refused as any
+    // text that is no duration, never thrown
+    [Test]
+    [Arguments("99999999d")]
+    [Arguments("P99999999D")]
+    [Arguments("10000000d 10000000d")]
+    [Arguments("P10000000DT240000000H")]
+    public async Task ALengthLongerThanASpanHolds_IsRefused(string text)
+    {
+        var carrier = new global::app.data.@this("d", context: Ctx);
+
+        var duration = Duration.Create(text, null, carrier);
+
+        await Assert.That(duration).IsNull();
+        await Assert.That(carrier.Error?.Key).IsEqualTo("DurationParseFailed");
+    }
+
+    // the longest a span holds still reads: what fits is never refused
+    [Test]
+    [Arguments("10000000d")]
+    [Arguments("P10000000D")]
+    public async Task ALengthThatFits_Reads(string text)
+        => await Assert.That(Duration.Resolve(text, Ctx)!.Value).IsEqualTo(System.TimeSpan.FromDays(10000000));
+
     // a span with no form of its own is made in the standard the setting names
     [Test]
     public async Task TheSetting_NamesTheStandardOfASpanWithNoForm()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var context = app.actor.list.User.Context;
         var set = await new global::app.type.item.variable.parser.@this("%!app.type.duration.setting.standard%", context.App.type.list).Variable.Single()
             .Set(context.Ok(context.Text("iso")), context);

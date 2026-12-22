@@ -6,14 +6,14 @@ namespace PLang.Tests.App.Serialization;
 // re-pins them through the Accept tests.
 public class FormalReaderTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private Task<global::app.data.@this> Read(string formal, out global::app.goal.step.@this step)
     {
         var goal = FormalWriterTests.Goal(app.actor.list.User.Context);
         step = new global::app.goal.step.@this(app.type.list) { Goal = goal };
-        return new global::app.goal.step.action.formal.Reader(step, app.actor.list.User.Context.App.module.list).Read(formal, app.actor.list.User.Context);
+        return new global::app.goal.step.action.formal.Reader(step, app.actor.list.User.Context.App.module).Read(formal, app.actor.list.User.Context);
     }
 
     private async Task<string> Written(global::app.data.@this read)
@@ -182,15 +182,22 @@ public class FormalReaderTests : System.IAsyncDisposable
         await Assert.That(writer.ToString()).Contains("group").And.Contains("name");
     }
 
+    // the app's public key, as a permission's written identity
+    private async Task<string> Key()
+    {
+        var system = app.actor.list.System;
+        return ((global::app.module.identity.Identity)(await (await system.Identity(system.Context)).Value())!).PublicKey;
+    }
+
     // a permission written as its dict, read back through a real .pr and then as a permission, keeps its members
     [Test]
     public async Task APermissionsLiteralMembers_RideThePr()
     {
-        var value = await Slot("variable.set(Name=%p%, Value={actor: \"u\", path: \"/granted\", verbs: [\"write\"]})", "Value");
+        var value = await Slot($"variable.set(Name=%p%, Value={{identity: \"{await Key()}\", verbs: [\"write\"]}})", "Value");
 
-        var grant = await global::app.data.@this<global::app.type.item.permission.@this>.From(value).Value();
+        var grant = await global::app.data.@this<global::app.module.permission.type.permission.@this>.From(value).Value();
 
-        await Assert.That(grant!.Path.ToString()).IsEqualTo("/granted");
+        await Assert.That(grant!.Identity.PublicKey).IsEqualTo(await Key());
         await Assert.That(grant.Verbs.Count).IsEqualTo(1);
     }
 
@@ -198,12 +205,12 @@ public class FormalReaderTests : System.IAsyncDisposable
     [Test]
     public async Task PermissionsLiteralMembers_RideThePr_AsAList()
     {
-        var value = await Slot("variable.set(Name=%p%, Value=[{actor: \"u\", path: \"/granted\", verbs: [\"write\"]}])", "Value");
+        var value = await Slot($"variable.set(Name=%p%, Value=[{{identity: \"{await Key()}\", verbs: [\"write\"]}}])", "Value");
 
-        var grants = await global::app.data.@this<global::app.type.item.list.@this<global::app.type.item.permission.@this>>.From(value).Value();
-        var grant = await grants!.Rows(app.actor.list.User.Context).Single().Value<global::app.type.item.permission.@this>();
+        var grants = await global::app.data.@this<global::app.type.item.list.@this<global::app.module.permission.type.permission.@this>>.From(value).Value();
+        var grant = await grants!.Rows(app.actor.list.User.Context).Single().Value<global::app.module.permission.type.permission.@this>();
 
-        await Assert.That(grant!.Path.ToString()).IsEqualTo("/granted");
+        await Assert.That(grant!.Identity.PublicKey).IsEqualTo(await Key());
         await Assert.That(grant.Verbs.Count).IsEqualTo(1);
     }
 
@@ -213,16 +220,16 @@ public class FormalReaderTests : System.IAsyncDisposable
     public async Task PermissionsMadeFromClr_RideThePr_AsAList()
     {
         var ctx = app.actor.list.User.Context;
-        var may = new List<object?> { new Dictionary<string, object?> { ["path"] = "/granted", ["verbs"] = new List<object?> { "write" } } };
+        var may = new List<object?> { new Dictionary<string, object?> { ["identity"] = await Key(), ["verbs"] = new List<object?> { "write" } } };
         var goal = await global::PLang.Tests.Shared.RealGoalLoad.ViaChannel(app, global::PLang.Tests.Shared.Make.Goal(ctx, "G", "/g.goal",
             global::PLang.Tests.Shared.Make.Step("slot", global::PLang.Tests.Shared.Make.Action(ctx, "variable", "set",
                 global::PLang.Tests.Shared.Make.Param(ctx, "Name", "p", "variable"), ("Value", may)))));
         var value = goal.Step[0].Code[0].Property["Value"]!.Data(ctx);
 
-        var grants = await global::app.data.@this<global::app.type.item.list.@this<global::app.type.item.permission.@this>>.From(value).Value();
-        var grant = await grants!.Rows(ctx).Single().Value<global::app.type.item.permission.@this>();
+        var grants = await global::app.data.@this<global::app.type.item.list.@this<global::app.module.permission.type.permission.@this>>.From(value).Value();
+        var grant = await grants!.Rows(ctx).Single().Value<global::app.module.permission.type.permission.@this>();
 
-        await Assert.That(grant!.Path.ToString()).IsEqualTo("/granted");
+        await Assert.That(grant!.Identity.PublicKey).IsEqualTo(await Key());
         await Assert.That(grant.Verbs.Count).IsEqualTo(1);
     }
 
@@ -415,13 +422,101 @@ public class FormalReaderTests : System.IAsyncDisposable
         await Assert.That(read.Error!.Message).Contains("is a clause of the action before it");
     }
 
+    // A clause held as an action's value stands in no chain: on.event holds it whole, to bind on a moment
+    [Test]
+    public async Task AClause_HeldAsAValue_ReadsAndBuilds()
+    {
+        var read = await Read("on.event(Event=%!app.type.action.on.error%, When=\"before\", Action=on.error(Key=\"PermissionDenied\", "
+            + "RetryCount=1, Order=\"GoalFirst\", Recovery=[permission.request(Error=%!error%)]))", out _);
+
+        await read.IsSuccess();
+        var actions = (global::app.goal.step.action.list.@this)read.Peek()!;
+        await Assert.That(actions.CountRaw).IsEqualTo(1);
+        await Assert.That(await actions.Build(app.actor.list.User.Context)).IsNull();
+    }
+
+    // A slot that starts what it holds (a callback) is not one a clause can stand in: it has no action before it there,
+    // so it would run on nothing — refused at build, naming the slot
+    [Test]
+    public async Task AClause_AloneInASlotThatDoesNotBind_IsRefusedAtBuild()
+    {
+        var read = await Read("http.request(Url=\"https://example.com\", OnStream=on.error(Ignore=true))", out _);
+
+        await read.IsSuccess();
+        var built = await ((global::app.goal.step.action.list.@this)read.Peek()!).Build(app.actor.list.User.Context);
+        var refused = Causes(built).FirstOrDefault(e => e.Key == "ClauseOnNothing");
+        await Assert.That(refused).IsNotNull();
+        await Assert.That(refused!.Message).Contains("`on.error` held in `http.request.OnStream` runs on nothing");
+    }
+
+    // an action that belongs to none before it (a goal call) stands alone in a callback slot as it always has
+    [Test]
+    public async Task ACall_AloneInASlotThatDoesNotBind_Builds()
+    {
+        var read = await Read("http.request(Url=\"https://example.com\", OnStream=goal.call(Name=\"Chunk\"))", out _);
+
+        await read.IsSuccess();
+        var built = await ((global::app.goal.step.action.list.@this)read.Peek()!).Build(app.actor.list.User.Context);
+        await Assert.That(Causes(built).Any(e => e.Key == "ClauseOnNothing")).IsFalse();
+    }
+
+    // which slot binds is its catalog property's fact, read off its class: on.event's Action, and no callback slot
+    [Test]
+    public async Task OnEventsAction_Binds_ACallbackSlotDoesNot()
+    {
+        await Assert.That(app.Module("on")["event"]!.Property["Action"]!.Binds).IsTrue();
+        await Assert.That(app.Module("http")["request"]!.Property["OnStream"]!.Binds).IsFalse();
+    }
+
+    // a link of a Recovery's chain builds as every held action does: what it refuses is carried up
+    [Test]
+    public async Task ARecoverysActionThatFailsItsBuild_IsCarriedUp()
+    {
+        var read = await Read("file.read(Path=\"a.txt\"); on.error(Recovery=[http.request(Url=\"https://example.com\", OnStream=on.error(Ignore=true))])", out _);
+
+        await read.IsSuccess();
+        var built = await ((global::app.goal.step.action.list.@this)read.Peek()!).Build(app.actor.list.User.Context);
+        await Assert.That(Causes(built).Any(e => e.Key == "ClauseOnNothing")).IsTrue();
+    }
+
+    // every error a build answered, its causes' causes included
+    private static IEnumerable<global::app.error.@this> Causes(global::app.error.@this? error)
+        => error == null ? [] : new[] { error }.Concat(error.list.SelectMany(Causes));
+
+    [Test]
+    public async Task ARecovery_RunningTheActionItIsAClauseOf_IsRefusedAtBuild()
+    {
+        var read = await Read("file.read(Path=\"a.txt\"); on.error(Recovery=[file.read(Path=\"a.txt\")])", out _);
+
+        await read.IsSuccess();
+        var built = await ((global::app.goal.step.action.list.@this)read.Peek()!).Build(app.actor.list.User.Context);
+        await Assert.That(built?.list.Any(e => e.Key == "RecoveryIsTheAction")).IsTrue();
+    }
+
+    [Test]
+    public async Task ARecovery_HoldingAClauseAfterItsAction_Reads()
+    {
+        var read = await Read("file.read(Path=\"a.txt\"); on.error(Recovery=[file.read(Path=\"b.txt\"), on.error(Ignore=true)])", out _);
+
+        await read.IsSuccess();
+    }
+
+    [Test]
+    public async Task ARecovery_LeadingWithAClause_IsRefused()
+    {
+        var read = await Read("file.read(Path=\"a.txt\"); on.error(Recovery=[on.error(Ignore=true)])", out _);
+
+        await read.IsFailure();
+        await Assert.That(read.Error!.Message).Contains("is a clause of the action before it");
+    }
+
     [Test]
     public async Task ABodyStep_IsWrittenOnItsParentsLine()
     {
         var goal = FormalWriterTests.Goal(app.actor.list.User.Context);
         var step = new global::app.goal.step.@this(app.type.list) { Goal = goal, Line = new() { Number = 12, Indent = 1 } };
 
-        var read = await new global::app.goal.step.action.formal.Reader(step, app.actor.list.User.Context.App.module.list).Read(
+        var read = await new global::app.goal.step.action.formal.Reader(step, app.actor.list.User.Context.App.module).Read(
             "condition.if(Left=%n%, Operator=\"<\", Right=5) { goal.return() }", app.actor.list.User.Context);
 
         await read.IsSuccess();
@@ -500,6 +595,59 @@ public class FormalReaderTests : System.IAsyncDisposable
         await Assert.That(string.Join("\n", differ)).IsEqualTo("");
     }
 
+    // A step's path in its .pr is what the developer wrote (decision 125): the build reads `a.txt` for a goal in
+    // /goals while its own goal runs elsewhere, and writes `a.txt`, never a form from either folder. The path is born
+    // when the step runs, under its goal: /goals/a.txt.
+    [Test]
+    public async Task AStepsPath_IsKeptAsWritten_AndBornUnderItsGoalWhenItRuns()
+    {
+        var context = app.actor.list.User.Context;
+        var goal = global::app.goal.@this.Parse("Probe\n- read a.txt\n", global::app.type.item.path.@this.Resolve("/goals/probe.goal", context), context)!;
+        var builder = global::app.goal.@this.Parse("Build\n- build it\n", global::app.type.item.path.@this.Resolve("/builder/build.goal", context), context)!;
+
+        global::app.goal.step.action.@this action;
+        string pr;
+        await using (var building = context.call.Push(builder, await context.call.Setting()))
+        {
+            var step = new global::app.goal.step.@this(app.type.list) { Goal = goal };
+            var read = await new global::app.goal.step.action.formal.Reader(step, app.module).Read("file.read(Path=\"a.txt\")", context);
+            await read.IsSuccess();
+            action = ((global::app.goal.step.action.list.@this)read.Peek()!).Items().Single();
+            using var bytes = new System.IO.MemoryStream();
+            await using (var utf8 = new System.Text.Json.Utf8JsonWriter(bytes))
+                await action.Output(new global::app.type.item.wire.kind.plang.Writer(utf8, global::app.View.Store, context));
+            pr = System.Text.Encoding.UTF8.GetString(bytes.ToArray());
+        }
+        await Assert.That(pr).Contains("\"a.txt\"");
+        await Assert.That(pr).DoesNotContain("/a.txt");
+
+        await using var running = context.call.Push(goal, await context.call.Setting());
+        var path = await action["Path"]!.Data(context).As<global::app.type.item.path.@this>().Value();
+        await Assert.That(path!.ToString()).IsEqualTo("/goals/a.txt");
+    }
+
+    // A list's paths are what the developer wrote too: each element read through its type's own door, as a path alone
+    // in a slot is, so formal writes them as written; when the step runs each is born under its goal.
+    [Test, Skip("waits on the proposal for Slice() on IReader: the list reader hands a bare element to its type's own door with the reader it has")]
+    public async Task AListsPaths_AreKeptAsWritten_AndBornUnderTheirGoalWhenItRuns()
+    {
+        const string input = "variable.set(Name: variable = %x%, Value: list<path> = [\"a.txt\", \"b/c.txt\"])";
+        await Assert.That(await Reread(input)).IsEqualTo(input);
+
+        var context = app.actor.list.User.Context;
+        var goal = global::app.goal.@this.Parse("Probe\n- set x\n", global::app.type.item.path.@this.Resolve("/goals/probe.goal", context), context)!;
+        var step = new global::app.goal.step.@this(app.type.list) { Goal = goal };
+        var read = await new global::app.goal.step.action.formal.Reader(step, app.module).Read(input, context);
+        await read.IsSuccess();
+        var action = ((global::app.goal.step.action.list.@this)read.Peek()!).Items().Single();
+
+        await using var running = context.call.Push(goal, await context.call.Setting());
+        var list = await action["Value"]!.Data(context).As<global::app.type.item.list.@this>().Value();
+        var born = new List<string>();
+        foreach (var entry in list!.Items(context)) born.Add((await entry.As<global::app.type.item.path.@this>().Value())!.ToString());
+        await Assert.That(born).IsEquivalentTo(new[] { "/goals/a.txt", "/goals/b/c.txt" });
+    }
+
     // Re-pins formal_errors.json's messages and formal_bare.json's formal from C#: run by hand after an intended change
     // to the reader, then review the diff.
     [Test, Explicit]
@@ -538,7 +686,7 @@ public class FormalReaderTests : System.IAsyncDisposable
         var read = await Read("file.read(Pth=\"x\")", out _);
         await Assert.That(read.Success).IsFalse();
         await Assert.That(read.Error!.Key).IsEqualTo("FormalInvalid");
-        await Assert.That(read.Error.FixSuggestion).IsEqualTo("`file.read` has no property `Pth` (it has Path, Template, Type)");
+        await Assert.That(read.Error.FixSuggestion).IsEqualTo("`file.read` has no property `Pth` (it has Path, Template, Type, Signature)");
     }
 
     [Test]

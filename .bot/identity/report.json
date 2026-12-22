@@ -1,0 +1,1426 @@
+{
+  "branch": "identity",
+  "sessions": [
+    {
+      "id": "6f0d2a8e-3c41-4b7e-9a25-1d8e7c0b5f19",
+      "bot": "architect",
+      "timestamp_start": "2026-11-21T00:00:00Z",
+      "timestamp_end": "2026-12-17T23:00:00Z",
+      "intent": "Write up the identity design talked through with Ingi (2026-11-21 to 12-17) as a plan, and draft the expected code for Ingi to see",
+      "before": {
+        "assumptions": "The design is settled in text (Ingi, 2026-12-17); nothing goes to the coder until Ingi says so",
+        "risk": "Stage 4 removes the per-actor grant system and about 300 C# tests that pin it; the root app's folder on Windows is open"
+      },
+      "plan": ".bot/identity/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/identity/architect/summary.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Decisions 1-30 with Ingi's words; 3, 4 (scheduled), 13 and 15 replaced"
+        },
+        {
+          "paths": [
+            ".bot/identity/architect/plan/start.md",
+            ".bot/identity/architect/plan/start.goal"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "Six stages; demolition from an inventory of today's identity, permission and signing call sites; four questions left open for Ingi"
+        },
+        {
+          "paths": [
+            ".bot/identity/architect/expected.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "Expected C# per stage for Ingi only, never for the coder; each member quoted from a file read or marked NEW"
+        }
+      ],
+      "after": {
+        "status": "plan written, waiting for Ingi's review and the open questions",
+        "health": "no production code changed",
+        "notes": "Next: Ingi reads expected.md; open question 1 (the root app's folder) first"
+      }
+    },
+    {
+      "id": "77b0c0fe-110d-4dd6-81da-9058c781d58c",
+      "bot": "coder",
+      "timestamp_start": "2026-12-17T12:00:00Z",
+      "timestamp_end": "2026-12-17T20:00:00Z",
+      "intent": "Build stage 1 of the identity plan: the Identity answers for itself",
+      "before": {
+        "assumptions": "start.md at 6645fc18c holds stage 1's verdicts; expected.md is not the coder's",
+        "risk": "the private key's own row and the selected identity loading itself are new shapes; about 30 test files pin removed members"
+      },
+      "plan": ".bot/identity/coder/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "identity module",
+            "actor",
+            "system variables",
+            "signing module"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "stage 1: identity compares by key, key in its own row, selected identity loads itself, system variable classes, signer handed the identity"
+        },
+        {
+          "paths": [
+            "tests"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "7 new tests; about 30 files migrated; surface re-pinned for 47 and 69"
+        }
+      ],
+      "after": {
+        "status": "stage 1 built, waiting for the codeanalyzer",
+        "health": "C# green but the baseline red; plang 2 report-masking reds and 1 unbuilt test (no decider key)",
+        "notes": "see summary.md"
+      }
+    },
+    {
+      "id": "b3e1c7d2-5a64-4f08-9c1e-72d0a4f6e815",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-17T20:10:00Z",
+      "timestamp_end": "2026-12-17T20:50:00Z",
+      "intent": "Review identity stage 1 (787ca56b3)",
+      "before": {
+        "assumptions": "plan at eedc10217",
+        "risk": "identity load on the birth path; plang tests asserting the old private key"
+      },
+      "plan": ".bot/identity/codeanalyzer/v1/report.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/identity/codeanalyzer/v1/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "FAIL: 2 plang tests red, plang proof unbuilt; structural findings 1-9; bench flat"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "C# sweep only the baseline red; ptest 2 fail 1 stale",
+        "notes": "not committed: the architect's LIMITS say no commits on identity"
+      }
+    },
+    {
+      "id": "2250a671-7d52-407a-a9b4-5a3ccf7a2931",
+      "bot": "coder",
+      "timestamp_start": "2026-12-17T20:40:00Z",
+      "timestamp_end": "2026-12-17T23:30:00Z",
+      "intent": "Fix the codeanalyzer's stage 1 findings and build Ingi's rulings 77 and 78",
+      "before": {
+        "assumptions": "the selected identity can load through its async doors with the asker's context",
+        "risk": "sub apps loading a maker's identity; tests that read an unloaded identity"
+      },
+      "plan": ".bot/identity/coder/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/identity",
+            "PLang/app/actor",
+            "PLang/app/origin",
+            "PLang/app/type/item/variable/list/system"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "77 load once through async doors; 78 first identity is the default; compare by key; names once"
+        },
+        {
+          "paths": [
+            "PLang.Tests",
+            "test/module/test/report"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "three new tests; sub-app tests assert written views; masking tests mask the decider key"
+        }
+      ],
+      "after": {
+        "status": "C# green but the baseline red; plang 0 fail, 3 stale",
+        "health": "plang goals unbuilt: no store holds the decider key",
+        "notes": "see summary.md"
+      }
+    },
+    {
+      "id": "c7a4e1b9-2d58-4e63-8b0f-5a91d3c6e742",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-17T21:00:00Z",
+      "timestamp_end": "2026-12-17T21:50:00Z",
+      "intent": "Re-review identity stage 1 (1aef05afa, f7492eb87)",
+      "before": {
+        "assumptions": "v1 report fixed per 77 and 78",
+        "risk": "deadlock in the one-time load; masking tests vacuous"
+      },
+      "plan": ".bot/identity/codeanalyzer/v2/report.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/this.cs",
+            "PLang/app/View.cs"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "announced mutations of the masking path, reverted: the masking tests fail when the key leaks"
+        },
+        {
+          "paths": [
+            ".bot/identity/codeanalyzer/v2/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "PASS: v1 blocking closed; swallowed Key error in origin.Identity and a bool fork remain, non-blocking"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "health": "plang 323 pass 0 fail 0 stale; C# only the baseline red; bench flat",
+        "notes": "next: tester"
+      }
+    },
+    {
+      "id": "5e2b9c41-7a3d-4f80-9d16-c84e0a2f7b53",
+      "bot": "coder",
+      "timestamp_start": "2026-12-17T22:10:00Z",
+      "timestamp_end": "2026-12-18T00:20:00Z",
+      "intent": "identity stage 2: each app's key is in its folder's store (49); the handoff replaced by Identity.Take (79)",
+      "before": {
+        "assumptions": "stage 1 tip 29eed1f55 is the baseline",
+        "risk": "removing the handoff deadlocks a first run's signed save"
+      },
+      "plan": ".bot/identity/coder/v3/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/origin/this.cs",
+            "PLang/app/origin/code.cs",
+            "PLang/app/actor/this.cs",
+            "PLang/app/module/snapshot/resume.cs"
+          ],
+          "type": "delete",
+          "category": "code",
+          "confidence": "high",
+          "context": "origin.Identity and the sub app's maker's-key stopgap removed"
+        },
+        {
+          "paths": [
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/module/identity/code/Default.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Identity.Take (79); Load's first task set atomically; Default.Key reads a stored key row as text"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Runtime/App/Identity/SubAppFullPassProbeTests.cs",
+            "PLang.Tests/Runtime/App/FileSystem/PermissionTests/SameRootSubAppProbeTests.cs",
+            "PLang.Tests/Runtime/App/Events/SubNoneSnapshotProbeTests.cs",
+            "PLang.Tests/Data/App/Core/ChildSystemTests.cs",
+            "PLang.Tests/Modules/App/Modules/identity/IdentityErrorPathTests.cs",
+            "PLang.Tests/Shared/Parent.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "sub app tests rewritten for 49; stage 2's tests; the restart key read; the first save's failure and parallel first asks"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "C# only the baseline red; plang 323 pass 0 fail 0 stale",
+        "notes": "next: codeanalyzer"
+      }
+    },
+    {
+      "id": "d1f8a3c5-7b26-4a94-9e0d-3c5b8a1f6e27",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-17T22:00:00Z",
+      "timestamp_end": "2026-12-17T22:40:00Z",
+      "intent": "Review identity stage 2 (42f67bf86)",
+      "before": {
+        "assumptions": "79's Take; the maker's-key stopgap removed",
+        "risk": "load race; cross-app compare; failed first save"
+      },
+      "plan": ".bot/identity/codeanalyzer/v3/report.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/identity/codeanalyzer/v3/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "PASS; four non-blocking; views on questions 2 and 3"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "health": "plang 323 pass 0 fail 0 stale; bench flat",
+        "notes": "next: tester"
+      }
+    },
+    {
+      "id": "f487068d-8423-437a-aad6-ab92167edbd1",
+      "bot": "coder",
+      "timestamp_start": "2026-12-17T20:00:00Z",
+      "timestamp_end": "2026-12-17T23:12:55Z",
+      "intent": "Build identity decisions 81-83 (84 dropped by 85)",
+      "before": {
+        "assumptions": "the identity code's Default is the one answer; the key moves back onto the identity",
+        "risk": "first-run re-entrancy, a key leaking through a view"
+      },
+      "plan": ".bot/identity/coder/v4/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/identity/type/self.cs",
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/module/identity/code/Default.cs",
+            "PLang/app/module/identity/code/IIdentity.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "pointer Self; Secret on the identity; copy-on-change; one save"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/setting/this.cs",
+            "PLang/app/module/identity/setting/this.cs",
+            "PLang/app/actor/setting/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Signer virtual; Save signs each row in View.Store"
+        },
+        {
+          "paths": [
+            "PLang/app/module/identity/serializer/Reader.cs",
+            "PLang/app/data/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "root-cause fixes: reader skipped secret; DynamicData.Copy dropped its signature"
+        },
+        {
+          "paths": [
+            "PLang/app/module/identity/key/setting/this.cs"
+          ],
+          "type": "delete",
+          "category": "code",
+          "confidence": "high",
+          "context": "decision 83"
+        },
+        {
+          "paths": [
+            "PLang.Tests/"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "tests rewritten for 81-83, new stage 1/2 tests, surface re-pinned"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "C# sweep: only the baseline red ATeachingFileThatCantBeRead; plang 324/323/0 fail/1 skipped",
+        "notes": "84 dropped by 85; the identity's hand reader is kept (Created is a CLR DateTimeOffset)"
+      }
+    },
+    {
+      "id": "e2b9d4f6-1c37-4d85-a0e8-6f3b7c9d2a14",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-17T22:50:00Z",
+      "timestamp_end": "2026-12-17T23:40:00Z",
+      "intent": "Review identity 81-83 (+85), commit 9e9bfb3f2",
+      "before": {
+        "assumptions": "the pointer Self asks the identity code at each use; the key back on Identity",
+        "risk": "speed of the signing path; a signed pointer; the key reachable by name"
+      },
+      "plan": ".bot/identity/codeanalyzer/v4/report.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/identity/codeanalyzer/v4/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "PASS with findings: signed pointer fails verify after set default; times outside bands; one-door lookup repeated; probes: a step cannot read .secret"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "health": "plang 323 pass 0 fail 0 stale; C# only the baseline red; bench times up, bytes flat",
+        "notes": "next: tester"
+      }
+    },
+    {
+      "id": "b7ed3269-f1c3-4b6f-a11e-7204186afe89",
+      "bot": "coder",
+      "timestamp_start": "2026-12-18T00:30:00Z",
+      "timestamp_end": "2026-12-18T01:09:03Z",
+      "intent": "Identity 87, 89, 90, the v4 review fixes, and 88's red test (86 built then dropped)",
+      "before": {
+        "assumptions": "%MyIdentity% asked at the read; the signer works out who signs",
+        "risk": "a failed read stuck on a shared Data; signing loading path-backed values"
+      },
+      "plan": ".bot/identity/coder/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/variable/list/this.cs",
+            "PLang/app/type/item/variable/list/system/this.cs",
+            "PLang/app/actor/this.cs",
+            "PLang/app/actor/role/"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "89: asked identity variables, actor.Identity(context)"
+        },
+        {
+          "paths": [
+            "PLang/app/module/identity/type/self.cs",
+            "PLang/app/type/item/variable/list/system/myidentity.cs",
+            "PLang/app/type/item/variable/list/system/identity.cs",
+            "PLang/app/module/identity/serializer/Reader.cs"
+          ],
+          "type": "delete",
+          "category": "code",
+          "confidence": "high",
+          "context": "89 and the review's reader fix"
+        },
+        {
+          "paths": [
+            "PLang/app/module/signing/",
+            "PLang/app/this.Snapshot.cs",
+            "PLang/app/type/item/wire/kind/plang/this.cs",
+            "PLang/app/type/item/setting/this.cs",
+            "PLang/app/actor/setting/this.cs",
+            "PLang/app/module/identity/"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "87 and Created as datetime"
+        },
+        {
+          "paths": [
+            "PLang/Executor.cs",
+            "PLang/app/test/list/this.cs",
+            "test/plan/identity/"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "90"
+        },
+        {
+          "paths": [
+            "PLang.Tests/",
+            "TestFixtures/"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "tests per decisions; 88 red test; fixture dlls rebuilt"
+        },
+        {
+          "paths": [
+            "test/.data/setting/data.sqlite"
+          ],
+          "type": "delete",
+          "category": "config",
+          "confidence": "high",
+          "context": "local pre-83 store, per decision c (untracked)"
+        }
+      ],
+      "after": {
+        "status": "done, 88 test red by design",
+        "health": "gate: only the baseline red and 88's; plang 324/323/0 fail/0 stale/1 skipped",
+        "notes": "open: GetAll and Fluid, orphan-row crash, 88's fix"
+      }
+    },
+    {
+      "id": "7e0f79f3-d47b-4c0c-bdef-1b3c1b34ee51",
+      "bot": "coder",
+      "timestamp_start": "2026-12-18T03:00:00Z",
+      "timestamp_end": "2026-12-18T01:37:48Z",
+      "intent": "v5 review fixes (Fluid lazy model, one door for system variables, Ed25519, fixtures) and decision 93 (GetAll goes); stage 8 traced",
+      "before": {
+        "assumptions": "Fluid can ask a name at its read",
+        "risk": "Fluid's Undefined skips member paths"
+      },
+      "plan": ".bot/identity/coder/v6/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/ui/code/Fluid.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Memory model, asked per name; Undefined probed and rejected"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/variable/list/system/",
+            "PLang/app/type/item/variable/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "one class per system variable, one door; GetAll removed (93)"
+        },
+        {
+          "paths": [
+            "PLang/app/module/signing/code/Ed25519.cs",
+            "PLang/app/type/item/computed.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "review 3 and nit"
+        },
+        {
+          "paths": [
+            "PLang.Tests/"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "two render tests; GetAll tests removed or moved to Get/.list; surface re-pinned"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "gate as at 24c1987cf: baseline red + 88's red; plang 324/323/0",
+        "notes": "stage 8 traced, not built"
+      }
+    },
+    {
+      "id": "3d517fbd-6976-4733-8e83-96afe123c384",
+      "bot": "coder",
+      "timestamp_start": "2026-12-18T10:00:00Z",
+      "timestamp_end": "2026-12-18T14:30:00Z",
+      "intent": "Stage 7 (decisions 70, 74-76): an app owns the kinds and actions it adds, in its own layer of the type or module",
+      "before": {
+        "assumptions": "each app's type list and module registry are already layers; the new piece is a layer per element",
+        "risk": "the locked type list (Own) and walks meeting a layered name twice"
+      },
+      "plan": ".bot/identity/coder/v7/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/list/Registry.cs",
+            "PLang/app/type/list/this.cs",
+            "PLang/app/type/this.cs",
+            "PLang/app/type/kind/empty/this.cs",
+            "PLang/app/type/item/choice/set/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Own makes a layer type in the names; the Types walk resolves through Named; Hold/Holds/_origin go; Guard by Equals"
+        },
+        {
+          "paths": [
+            "PLang/app/module/this.cs",
+            "PLang/app/goal/step/action/formal/reader.cs",
+            "PLang/app/goal/step/list/this.cs",
+            "PLang/app/goal/step/pick/list/this.cs",
+            "PLang/app/module/build/code/Default.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "module _under read-through, Of makes the layer, Named nearest, Modules walk; the formal reader takes the registry"
+        },
+        {
+          "paths": [
+            "PLang/app/origin/this.cs",
+            "PLang/app/origin/code.cs",
+            "PLang/app/actor/this.cs"
+          ],
+          "type": "delete",
+          "category": "code",
+          "confidence": "high",
+          "context": "origin.Hold and origin.Register removed (75); Remove stays"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Runtime/App/SubApp/LayerTests.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "11 layer tests incl. a byte pin and a held-memory pin, each proven red by mutation; golden re-pinned with Own (75)"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "gate green but the baseline Modules red; plang --test 324/323/0 fail, 1 skipped",
+        "notes": "%!app.module.list% shows a module layer and its under: open with the type-list hold"
+      }
+    },
+    {
+      "id": "851ae9a0-8721-49fa-94d7-678427a1e56c",
+      "bot": "coder",
+      "timestamp_start": "2026-12-18T15:00:00Z",
+      "timestamp_end": "2026-12-18T17:00:00Z",
+      "intent": "Stage 7, the codeanalyzer v16 fixes: the module layer as a name, the resolved type walk, For without a hidden order",
+      "before": {
+        "assumptions": "the type side holds; the module side should take its shape",
+        "risk": "a fix that makes naming eager (For calling Own)"
+      },
+      "plan": ".bot/identity/coder/v8/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/this.cs",
+            "PLang/app/test/Coverage.cs",
+            "PLang/app/test/report/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "module layer recorded in _named with no row; Named own then under; Modules resolves rows; Drop takes a layer from the names"
+        },
+        {
+          "paths": [
+            "PLang/app/type/list/Registry.cs",
+            "PLang/app/type/item/choice/set/this.cs",
+            "PLang/app/type/item/choice/set/family/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "internal Types with a no-layer fast path; internal For(clr, choice); the family reads Types but a sub app's family kinds stay unseen (open)"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Runtime/App/Testing/GoalCoverageTests.cs",
+            "PLang.Tests/Runtime/App/SubApp/LayerTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "the coverage lists a layer module's actions once (red by mutation); one variable row"
+        }
+      ],
+      "after": {
+        "status": "done but finding 2",
+        "health": "gate green but the baseline Modules red; plang --test 324/323/0 fail, 1 skipped",
+        "notes": "finding 2 needs a design answer: family sets are enlisted on the code's list"
+      }
+    },
+    {
+      "id": "17ef4950-16fb-4358-84a3-d7a7f5d1602a",
+      "bot": "coder",
+      "timestamp_start": "2026-12-18T17:00:00Z",
+      "timestamp_end": "2026-12-18T23:00:00Z",
+      "intent": "Decision 105, then stage 3: one birth method, channels over the maker's, the command line as app.start run by a root",
+      "before": {
+        "assumptions": "the trace (v9/trace.md) and the architect's answers hold",
+        "risk": "the Executor's behaviour change reaching every plang run"
+      },
+      "plan": ".bot/identity/coder/v9/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/list/Registry.cs",
+            "PLang/app/module/this.cs",
+            "PLang/app/type/item/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "105: the plang-visible lists and At(index) read the resolved layers"
+        },
+        {
+          "paths": [
+            "PLang/app/this.cs",
+            "PLang/app/origin/code.cs",
+            "PLang/app/actor/this.cs",
+            "PLang/app/type/item/path/file/filesystem/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "50/53/54: one birth method, the folder a path, the disk born (folder, store)"
+        },
+        {
+          "paths": [
+            "PLang/app/channel/list/this.cs",
+            "PLang/app/actor/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "51: a channel list over the maker actor's"
+        },
+        {
+          "paths": [
+            "PLang/app/module/start.cs",
+            "PLang/Executor.cs",
+            "PLang/app/start/this.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "medium",
+          "context": "14/52/106: app.start, the Executor's root, the parsed line folded into the action"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Shared/Root.cs",
+            "PLang.Tests/Shared/Line.cs",
+            "PLang.Tests/Runtime/App/SubApp/ChannelLayerTests.cs",
+            "PLang.Tests/Data/App/Core/StartTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "test helpers for the one birth method; tests for 51 and app.start"
+        }
+      ],
+      "after": {
+        "status": "stage 3 built",
+        "health": "gate green but the baseline Modules red and two flakes; plang --test 324/323/0, 1 skipped",
+        "notes": "Path is data<path> (ICreate); start.Modes is static; root opens its settings store in app data"
+      }
+    },
+    {
+      "id": "a07ace77-f247-4f82-94b6-9677bfaeaa06",
+      "bot": "coder",
+      "timestamp_start": "2026-12-19T09:00:00Z",
+      "timestamp_end": "2026-12-19T18:00:00Z",
+      "intent": "Decisions 107, 109, 110: the command line writes each path on the app through the set door; debug/build/test made by their first write, on by enabled; module settings under app.module.",
+      "before": {
+        "assumptions": "the set door and write-in door can carry every line path",
+        "risk": "setting addresses moved; saved rows under old names are lost"
+      },
+      "plan": ".bot/identity/coder/v10/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/start.cs",
+            "PLang/app/this.cs",
+            "PLang/app/test/node/this.cs",
+            "PLang/app/module/build/this.cs",
+            "PLang/app/module/debug/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "line writes paths; enabled; Mode from enabled; Start routes"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/setting/this.cs",
+            "PLang/app/type/item/setting/module/this.cs",
+            "PLang/app/type/item/this.cs",
+            "PLang/app/actor/context/this.cs",
+            "PLang/app/goal/step/this.Scope.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "settings written whole and by member; module addresses; actor root context shares actor settings"
+        },
+        {
+          "paths": [
+            "PLang/app/module/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "read-through closure only for a layer; -13,158 B root birth"
+        },
+        {
+          "paths": [
+            "os/system/test.goal"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "default path '/' (architect ruling A); .pr rebuild pending decider key"
+        },
+        {
+          "paths": [
+            "PLang.Tests"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "addresses moved; routing tests via Mode/Line.Goal; pins re-pinned under 109/110"
+        }
+      ],
+      "after": {
+        "status": "C# sweep green (baseline red only), analyzers clean",
+        "health": "plang --test gate waits on test.goal rebuild",
+        "notes": "OPEN with Ingi: unknown line path becomes an app property"
+      }
+    },
+    {
+      "id": "6c67ef55-242f-491d-b032-dabe0f226b7d",
+      "bot": "coder",
+      "timestamp_start": "2026-12-19T09:00:00Z",
+      "timestamp_end": "2026-12-19T22:00:00Z",
+      "intent": "Stage 4: access by the app tree, with decisions 117, 118, 121",
+      "before": {
+        "assumptions": "stage 4 plan, decisions 115-121 as they came",
+        "risk": "locked core: path surface, store, settings"
+      },
+      "plan": ".bot/identity/coder/v12/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/access/",
+            "PLang/app/type/item/path/this.Authorize.cs",
+            "PLang/app/type/item/path/file/this.Operations.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "access module, gate; each access its own row keyed verb!place (118)"
+        },
+        {
+          "paths": [
+            "PLang/app/store/sqlite/this.cs",
+            "PLang/app/actor/setting/this.cs",
+            "PLang/app/actor/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "121: GetAll answers rows as saved; settings table per actor keyed by path; actor.Row/Address gone"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/permission/",
+            "PLang/app/actor/permission/",
+            "PLang/app/error/PermissionDenied.cs"
+          ],
+          "type": "delete",
+          "category": "code",
+          "confidence": "high",
+          "context": "demolition per start.md 102-112"
+        },
+        {
+          "paths": [
+            "PLang/app/module/terminal/type/permission/this.cs",
+            "PLang/app/type/item/path/verb.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "terminal's own type; decision 117"
+        },
+        {
+          "paths": [
+            "PLang.Tests/",
+            "test/plan/identity/",
+            "test/app/permission/"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "tests onto Giving.Give/Keep; probes of the consent flow deleted; new pins"
+        }
+      ],
+      "after": {
+        "status": "committed",
+        "health": "C# green except baseline red; plang no regression, 3 new goals unbuilt (decider key)",
+        "notes": "115 serializer work dropped; no locked serializer change"
+      }
+    },
+    {
+      "id": "999066c5-4bc5-4d13-a3c3-29f2b0620de7",
+      "bot": "coder",
+      "timestamp_start": "2026-12-19T22:30:00Z",
+      "timestamp_end": "2026-12-20T01:30:00Z",
+      "intent": "Decisions 122-124: an access's path written as the path writes itself; a path's text fixed at birth; // the filesystem's root",
+      "before": {
+        "assumptions": "the form rule can live once on the filesystem, which holds root and os",
+        "risk": "the written form moves for every goal-relative path"
+      },
+      "plan": ".bot/identity/coder/summary.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/path/file/filesystem/this.cs",
+            "PLang/app/type/item/path/file/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Relative rule once on the filesystem; landings born in plang form; //x canonical /x; goal-relative born from root"
+        },
+        {
+          "paths": [
+            "PLang/app/module/access/give.cs",
+            "PLang/app/module/access/type/access/this.cs",
+            "PLang/app/module/access/code/Default.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "give keeps the handed path; access writes/reads its path as a path; key by the path's form in the asking app"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Shared/Giving.cs",
+            "PLang.Tests/Modules/App/Modules/access/AccessCheckTests.cs",
+            "PLang.Tests/Types/App/Types/PathTests/RelativeFormTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "pins for 123/124; old pins moved naming their decision; formal_bare golden held"
+        }
+      ],
+      "after": {
+        "status": "committed",
+        "health": "C# green except baseline teaching red and the held formal_bare golden; plang 324/325 pass, 1 skipped",
+        "notes": "links in a given path's folders are no longer resolved by give"
+      }
+    },
+    {
+      "id": "262a60bd-7105-4a02-834e-faad11a37508",
+      "bot": "coder",
+      "timestamp_start": "2026-12-20T01:30:00Z",
+      "timestamp_end": "2026-12-20T05:00:00Z",
+      "intent": "Decisions 125/127: a step's path in its .pr is what the developer wrote; wire.text writes formal as written",
+      "before": {
+        "assumptions": "the formal writer births a step's literal by decoding its wire in the writer's context",
+        "risk": "surface change on the locked core"
+      },
+      "plan": ".bot/identity/coder/summary.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/wire/text.cs",
+            "PLang/app/type/item/wire/this.cs",
+            "PLang/app/type/this.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "wire.text: a kind of wire decided at birth for a string token; formal writes it as written; base RawText shape check gone. List case parked (needs IReader.Slice())."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/App/Serialization/FormalReaderTests.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "pins for 125; list pin Skip naming the Slice() proposal; surface re-pinned naming 127"
+        }
+      ],
+      "after": {
+        "status": "committed",
+        "health": "C# green except the baseline teaching red; plang 324/325 pass, 1 skipped",
+        "notes": "next: decision 126 as its own stage"
+      }
+    },
+    {
+      "id": "ee332460-18c8-421d-95a3-196fdfe5d3eb",
+      "bot": "coder",
+      "timestamp_start": "2026-12-19T17:00:00Z",
+      "timestamp_end": "2026-12-19T19:40:00Z",
+      "intent": "Stage 9: a path owns its permission (126, 129); access module becomes permission",
+      "before": {
+        "assumptions": "permission rides as a Data property, signed with the path",
+        "risk": "terminal already owns plang type 'permission'"
+      },
+      "plan": ".bot/identity/coder/v13/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/permission/",
+            "PLang/app/type/item/path/this.cs",
+            "PLang/app/type/item/path/this.Authorize.cs",
+            "PLang/app/module/code/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "access -> permission; {identity, verbs}; Covers on path; keep refuses unsigned; give signs in Store view through the signer"
+        },
+        {
+          "paths": [
+            "PLang/app/data/Properties.cs",
+            "PLang/app/type/item/wire/kind/plang/writer.cs",
+            "PLang/app/module/variable/set.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "ruled option 1: non-leaf property is its own @schema layer and reads back as itself"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/permission/PermissionCheckTests.cs",
+            "PLang.Tests/Wire/App/Serialization/PropertyLayerTests.cs",
+            "PLang.Tests/Shared/Giving.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt",
+            "PLang.Tests/Wire/App/Decider/pick_golden.json"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "pins rewritten + new; surface re-pinned under 126/129; decider fixture re-pinned for the teaching rename"
+        },
+        {
+          "paths": [
+            "os/system/modules/permission/",
+            "test/plan/identity/module/permission/CheckPermission.test.goal",
+            "test/plan/identity/start.goal"
+          ],
+          "type": "move",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "teaching reworded; goal waits on builder bot"
+        }
+      ],
+      "after": {
+        "status": "done; terminal question open with Ingi",
+        "health": "C# green except baseline ATeachingFileThatCantBeRead; plang 323 pass, 1 stale (CheckPermission, waits on builder)",
+        "notes": "see coder/summary.md"
+      }
+    },
+    {
+      "id": "1a63a113-d304-4458-8682-016c397f3ac8",
+      "bot": "coder",
+      "timestamp_start": "2026-12-19T00:00:00Z",
+      "timestamp_end": "2026-12-19T23:48:33.864439+00:00",
+      "intent": "Stage 5: /system handles PermissionDenied: on.event holds an on.error clause (63), request permission (60,61), y held on the asker's context (135)",
+      "before": {
+        "assumptions": "stage 9 landed; locked-core additions only by ruling",
+        "risk": "the clause event, the run's mode and the line touch every run"
+      },
+      "plan": ".bot/identity/coder/v14/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/goal/step/action/this.cs",
+            "PLang/app/goal/step/action/clause/this.cs",
+            "PLang/app/event/clause/this.cs",
+            "PLang/app/module/IClause.cs",
+            "PLang/app/module/on/event.cs",
+            "PLang/app/module/on/error.cs",
+            "PLang/app/module/on/cache.cs",
+            "PLang/app/module/on/timeout.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "63: action.Event virtual; clause override; IClause.Bind loses action"
+        },
+        {
+          "paths": [
+            "PLang/app/actor/context/this.cs",
+            "PLang/app/module/permission/list/this.cs",
+            "PLang/app/module/permission/code/Default.cs",
+            "PLang/app/module/permission/code/IPermission.cs",
+            "PLang/app/module/permission/check.cs",
+            "PLang/app/module/permission/give.cs",
+            "PLang/app/module/permission/request.cs",
+            "PLang/app/module/permission/type/permission/this.cs",
+            "PLang/app/module/signing/verify.cs",
+            "PLang/app/module/signing/code/Ed25519.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "135 context.Given; Run + guard; request; Check through the signer's door in Store (131 for the verifier)"
+        },
+        {
+          "paths": [
+            "PLang/app/module/line/this.cs",
+            "PLang/Executor.cs",
+            "PLang/app/origin/this.cs",
+            "PLang/app/origin/code.cs",
+            "PLang/app/actor/this.cs",
+            "PLang/app/this.cs",
+            "PLang/app/module/start.cs",
+            "PLang/app/module/terminal/type/program/this.cs",
+            "PLang/app/event/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "(b)+(i)+(A): the line's Mode is the root's birth fact; test runs wire no interactive input; a build passes over unbuilt system events"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/permission/PermissionCheckTests.cs",
+            "PLang.Tests/Modules/App/Modules/permission/PermissionRequestTests.cs",
+            "PLang.Tests/Modules/App/Modules/event/OnEventTests.cs",
+            "PLang.Tests/Runtime/App/Events/SystemEventsTests.cs",
+            "PLang.Tests/Data/App/Core/StartTests.cs",
+            "PLang.Tests/Wire/App/Serialization/SelfWritingItemsTests.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt",
+            "PLang.Tests/Wire/App/Decider/pick_golden.json"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "pins; surface and decider re-pinned"
+        },
+        {
+          "paths": [
+            ".bot/identity/coder/v14/stage10/"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "the two /system goals unshipped until stage 10: the handler's answer comes back renamed and Store hashes the name"
+        }
+      ],
+      "after": {
+        "status": "stage 5 C# done; goals wait for stage 10",
+        "health": "see gate",
+        "notes": "request pin skipped until stage 10"
+      }
+    },
+    {
+      "id": "6f1c2e8a-4b7d-4e0a-9c3f-2d5b8a1e7c90",
+      "bot": "coder",
+      "timestamp_start": "2026-12-20T22:00:00Z",
+      "timestamp_end": "2026-12-21T06:30:00Z",
+      "intent": "Close app stores to every other app and to the permission flow, make in-place path writes run once, and answer the architect's traces",
+      "before": {
+        "assumptions": "the gate's standing and the permission module were the only doors to a store place",
+        "risk": "over-refusing a legitimate place under a folder named .data"
+      },
+      "plan": ".bot/identity/coder/v15/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/path/this.Authorize.cs",
+            "PLang/app/type/item/path/file/this.cs",
+            "PLang/app/type/item/path/file/store/this.cs",
+            "PLang/app/type/item/path/file/this.Operations.cs",
+            "PLang/app/error/StoreDenied.cs",
+            "PLang/app/error/PermissionDenied.cs",
+            "PLang/app/module/permission/give.cs",
+            "PLang/app/module/permission/code/Default.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "one door at the top of Authorize; IsStore slices past the asker's root and the os folder"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/permission/StoreDeniedTests.cs",
+            "PLang.Tests/Modules/App/Modules/permission/PermissionCheckTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "11 pins, each red under its mutation"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/variable/code/Hop.cs",
+            "PLang/app/type/item/variable/code/this.cs",
+            "PLang/app/data/this.cs",
+            "PLang.Tests/Runtime/App/Data/APathChangeTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "D2: Landed copy deleted, Rebind carries + Changed, Copy keeps IsInitialized; pins incl. the signature one"
+        },
+        {
+          "paths": [
+            "PLang/Executor.cs",
+            "PLang/app/this.cs",
+            "PLang/app/store/sqlite/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "medium",
+          "context": "traces: --test never reads stdin; test stores are new per app (Always/Yes); sweep flakes not reproduced"
+        }
+      ],
+      "after": {
+        "status": "all items committed and pushed; idle until Ingi answers 1-5",
+        "health": "C# green but the known ATeachingFile red; plang only K5 Always",
+        "notes": "os slice unpinned by ruling"
+      }
+    },
+    {
+      "id": "4d063d47-8721-4cbc-b765-a2268732b2cf",
+      "bot": "coder",
+      "timestamp_start": "2026-12-21T13:10:00Z",
+      "timestamp_end": "2026-12-21T18:00:00Z",
+      "intent": "Measure request bytes on 176; build 178 (169 ignore nonce), 179 (E [Binds]), 180 (test stores shared per folder within a test)",
+      "before": {
+        "assumptions": "shapes approved by the architect before each build",
+        "risk": "settings door on every read; shared in-memory stores across tests"
+      },
+      "plan": ".bot/identity/coder/v16/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/file/read.cs",
+            "PLang/app/call/this.cs",
+            "PLang/app/actor/context/this.cs",
+            "PLang/app/actor/setting/this.cs",
+            "PLang/app/type/item/setting/this.cs",
+            "PLang/app/module/signing/setting/this.cs",
+            "PLang/app/module/signing/type/nonce.cs",
+            "PLang/app/type/item/signature/this.cs",
+            "PLang.Tests/Modules/App/Modules/signing/ReadIgnoreNonceTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "169: step signing options on the read frame (218e0ac01)"
+        },
+        {
+          "paths": [
+            "PLang/app/module/Attributes.cs",
+            "PLang/app/module/on/event.cs",
+            "PLang/app/type/property/this.cs",
+            "PLang/app/goal/step/action/this.Build.cs",
+            "PLang.Tests/Wire/App/Serialization/FormalReaderTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "E: [Binds], ClauseOnNothing (37f3ccaf3)"
+        },
+        {
+          "paths": [
+            "PLang/app/origin/this.cs",
+            "PLang/app/actor/this.cs",
+            "PLang/app/test/node/this.cs",
+            "PLang/app/store/sqlite/this.cs",
+            "PLang/app/this.cs",
+            "PLang.Tests/Runtime/App/Settings/InMemoryStoreTests.cs",
+            "PLang.Tests/Shared/Testing.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "180: a test holds its in-memory databases; only one test node counts (13b59160e)"
+        }
+      ],
+      "after": {
+        "status": "169, E, 180 committed and pushed",
+        "health": "gates clean but the 2 known reds; 180 gated 4x",
+        "notes": "Offers for file.read.Signature held for Ingi"
+      }
+    },
+    {
+      "id": "52aff55c-cdaf-4385-bc67-ad1d9b970103",
+      "bot": "tester",
+      "timestamp_start": "2026-12-22T17:41:04.967521+00:00",
+      "intent": "Test the identity branch: permission path, too-wide-access pins, decisions 178-191",
+      "before": {
+        "assumptions": "state at 7f759f32b per the architect's brief; one known red",
+        "risk": "pins that stay green when access is too wide"
+      },
+      "plan": ".bot/identity/tester/v17/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/identity/tester/v17/result.md"
+          ],
+          "type": "review",
+          "category": "test"
+        }
+      ],
+      "timestamp_end": "2026-12-22T19:27:34.121832+00:00",
+      "after": {
+        "status": "needs-fixes",
+        "notes": "v17: six unpinned permission conditions"
+      }
+    },
+    {
+      "id": "e1851fc7-3a83-4c82-9ebe-52f56fae42a0",
+      "bot": "coder",
+      "timestamp_end": "2026-12-22T19:18:40.263170+00:00",
+      "intent": "Build decisions 192, 193, 195-197 and close the permission findings of the tester and security",
+      "before": {
+        "assumptions": "191 built and reviewed; one known red",
+        "risk": "a permission that gives more than was asked for"
+      },
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/path/file/store/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "192: stores in .data (56ec85c61)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/path/file/this.Validate.cs",
+            "PLang/app/type/item/path/file/filesystem/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "193: an app at the top of a drive (2ae10e569, a2048dee2, 5c9f46176)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/choice/set/member/this.cs",
+            "PLang/app/module/permission/give.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a choice is one option; the verb bug (9027555c7)"
+        },
+        {
+          "paths": [
+            "PLang/app/error/PermissionDenied.cs",
+            "PLang/app/type/item/path/Glob.cs",
+            "PLang/app/type/item/path/http/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "195: no question for a wildcard (a9fad6c6e)"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "197: the re-pin of filesystem's parameter (6b83b79b2)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/path/http/this.cs",
+            "PLang/app/module/permission/code/Default.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "196: asked for as judged and kept (074eef93d)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/path/this.cs",
+            "PLang/app/type/item/path/file/this.cs",
+            "PLang/app/type/item/path/http/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "security's three, IsUnder (9ccc6a5c4, 3640856aa)"
+        }
+      ],
+      "after": {
+        "status": "merged to identity",
+        "health": "full gate on 3640856aa: the known red, and NavigableFactsTests, fixed after it by one line in the test",
+        "notes": "timestamp_start not recorded; no plan.md: each decision came as its own message"
+      }
+    },
+    {
+      "id": "8e10d7a2-f445-4b76-8a0b-215972ef7201",
+      "bot": "tester",
+      "timestamp_start": "2026-12-22T19:27:34.121832+00:00",
+      "timestamp_end": "2026-12-22T19:27:34.121832+00:00",
+      "intent": "Re-test identity at bfedd22e3",
+      "before": {
+        "assumptions": "counts per the brief"
+      },
+      "actions": [
+        {
+          "paths": [
+            ".bot/identity/tester/v18/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "full gate and black-box probes"
+        }
+      ],
+      "after": {
+        "status": "approved",
+        "notes": "one finding for security: control characters in the permission question"
+      }
+    },
+    {
+      "id": "3b7a1f64-9c2e-4d55-8f10-6a4e2d9b7c31",
+      "bot": "security",
+      "timestamp_start": "2026-12-22T19:36:00Z",
+      "timestamp_end": "2026-12-22T20:00:00Z",
+      "intent": "Security round on identity at d86952c04",
+      "before": {
+        "assumptions": "192-198 as ruled; 194 settled; 199 and 200 not yet in code",
+        "risk": "Access the holder didn't sign for"
+      },
+      "actions": [
+        {
+          "paths": [
+            ".bot/identity/security/v1/result.md",
+            ".bot/identity/security/v1/verdict.json",
+            ".bot/identity/security-report.json",
+            "PLang.Tests/Modules/App/Modules/permission/SecurityIdentityProbeTests.cs"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "9 probes on security-identity; no production change, no mutation"
+        }
+      ],
+      "after": {
+        "status": "needs-fix",
+        "notes": "FAIL: an expired permission revives when the app sets %NowUtc% (High)"
+      }
+    },
+    {
+      "id": "1998192e-cb3f-4d8c-b463-1aa0fbafa8b9",
+      "bot": "docs",
+      "timestamp_start": "2026-12-22T17:45:00Z",
+      "timestamp_end": "2026-12-22T22:12:00Z",
+      "intent": "Document what the identity branch does, apply the CLAUDE.md proposals, then merge into runtime2 when the architect sends the last hash",
+      "before": { "assumptions": "All reviews passed; docs are the last stage", "risk": "Decision 205 is documented ahead of its code" },
+      "plan": ".bot/identity/docs/v16/plan.md",
+      "actions": [
+        { "paths": ["doc/", "docs/modules/"], "type": "modify", "category": "doc", "confidence": "high", "context": "user docs: permission page, trust pages, settings, signing, identity, llm, verify rows" },
+        { "paths": ["Documentation/v0.2/", "PLang/app/type/item/source.code.md"], "type": "modify", "category": "doc", "confidence": "medium", "context": "developer docs brought to the code; filesystem-permission.md rewritten" },
+        { "paths": ["CLAUDE.md"], "type": "modify", "category": "config", "confidence": "high", "context": "four proposals applied; values never change; stale signing and permission wording" }
+      ],
+      "after": { "status": "pass", "notes": "Merge waits for plang-builder's teaching edits and identity-file (decision 205)" }
+    }
+  ]
+}

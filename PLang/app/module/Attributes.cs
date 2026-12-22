@@ -67,3 +67,11 @@ public sealed class IsNotNullAttribute : Attribute { }
 /// </summary>
 [AttributeUsage(AttributeTargets.Property, AllowMultiple = false)]
 public sealed class WholeAttribute : Attribute { }
+
+/// <summary>
+/// Marks a slot whose action is bound on a moment, not started where it is held (<c>on.event</c>'s Action): a clause
+/// held there runs on the moment's action. Any other slot starts what it holds, so a clause standing alone there runs
+/// on nothing and is refused at build.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property, AllowMultiple = false)]
+public sealed class BindsAttribute : Attribute { }

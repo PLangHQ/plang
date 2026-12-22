@@ -15,8 +15,8 @@ namespace PLang.Tests.App.LazyDeserialize.OneBoundaryTests;
 public class TableTypeTests
 {
     private static global::app.@this NewApp()
-        => new(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-table-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+        => global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-table-" + System.Guid.NewGuid().ToString("N")[..8]));
 
     private const string Csv = "name,age\nAda,36\nGrace,40\n";
 
@@ -24,14 +24,13 @@ public class TableTypeTests
     [Test] public async Task TableType_Exists_AtAppTypeTable()
         => await Assert.That(typeof(table)).IsNotNull();
 
-    // app/type/table/serializer/csv.cs declares a static `Read` that
-    // discovery indexes; the registry exposes the entry as `(table, csv)`.
-    // No wildcard `Default` reader: an unknown kind (xlsx) must fall through
-    // to raw-bytes passthrough, not a wildcard parse that would fail.
+    // app/type/table/serializer/Reader.cs is the token reader discovery indexes at `(table, csv)`; a csv kind is
+    // table's. No wildcard reader: an unknown kind (xlsx) has none.
     [Test] public async Task TableReader_Discovered_ForCsvKind()
     {
-        var r = new global::app.origin.code(global::app.Wiring.none).type.Reader;
-        await Assert.That(r.Of("table", "csv")).IsNotNull();
+        var r = global::PLang.Tests.Root.Code(global::app.Wiring.none).type.Reader;
+        await Assert.That(r.TypeOf("csv")).IsEqualTo("table");
+        await Assert.That(r.TypeOf("xlsx")).IsNull();
     }
 
     // A `table` of a kind that has no reader of its own (xlsx) is read as a record (decision
@@ -44,8 +43,6 @@ public class TableTypeTests
     {
         await using var app = NewApp();
         var ctx = app.actor.list.User.Context;
-        await Assert.That(ctx.App.type.list.Reader.Of("table", "xlsx")).IsNull();
-
         byte[] bytes = { 0x50, 0x4B, 0x03, 0x04 }; // PK.. zip header (xlsx is a zip)
         var d = global::PLang.Tests.Shared.Make.FromRaw(bytes, ctx.App.type.list[new type("table", "xlsx"), ctx], ctx, "sheet");
         await d.Value();
@@ -58,8 +55,7 @@ public class TableTypeTests
     [Test] public async Task Table_AdvertisesGridShape_RowsColumnsHeaders()
     {
         await using var app = NewApp();
-        var t = (table)global::app.type.table.serializer.csv.Read(Csv, "csv",
-            new global::app.type.reader.ReadContext(app.actor.list.User.Context))!;
+        var t = (table)global::app.type.table.serializer.csv.Read(Csv, "csv", app.actor.list.User.Context)!;
         await Assert.That(t.Headers.Count).IsEqualTo(2);
         await Assert.That(t.Rows.Count).IsEqualTo(2);
         await Assert.That(t.Headers[0]).IsEqualTo("name");
@@ -110,8 +106,7 @@ public class TableTypeTests
     [Test] public async Task TableNavigation_IsByRowAndColumn_NotByKey()
     {
         await using var app = NewApp();
-        var t = (table)global::app.type.table.serializer.csv.Read(Csv, "csv",
-            new global::app.type.reader.ReadContext(app.actor.list.User.Context))!;
+        var t = (table)global::app.type.table.serializer.csv.Read(Csv, "csv", app.actor.list.User.Context)!;
         await Assert.That(t.Rows[0]["name"]).IsEqualTo((object?)"Ada");
         await Assert.That(t.Rows[1]["age"]).IsEqualTo((object?)"40");
     }

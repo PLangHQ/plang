@@ -6,7 +6,8 @@ namespace app.goal.step.action;
 // item faces are the boundary layer only. The action writes itself (Output) and reads itself back
 // (serializer/Reader.cs).
 [global::app.Attributes.PlangType("action"), global::app.Attributes.Kinds]
-public partial class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
+public partial class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>,
+    global::app.type.item.setting.ISetting<global::app.type.item.setting.action.@this>
 {
     /// <summary>An action passes through; anything else is declined. The one way in is its reader
     /// (<c>serializer/Reader.cs</c>) — the .pr wire, a held callback and a nested modifier chain all
@@ -23,18 +24,18 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// <summary>A structure, never a single-token leaf — drives the serializer's structure branch.</summary>
     public override bool IsLeaf => false;
 
-    /// <summary>This action's settings — <c>%!llm.decider.setting%</c>, <c>%!llm.query.setting%</c>: its own class when
-    /// it has one, else its options as the catalog has them. None once its module was taken out of the app
-    /// (module.Remove empties it): no catalog holds it then.</summary>
+    /// <summary>This action's settings — <c>%!app.module["llm"].decider.setting%</c>: its own class when it has one, else
+    /// its options as the catalog has them. None once its module was taken out of the app (module.Remove empties it): no
+    /// catalog holds it then.</summary>
     protected override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Setting(global::app.data.@this parent)
         // its own class, as the asker's settings build it; else its options, read and written through them
         => Module[Name] is { } catalog
             ? await parent.Context.Setting.Get(Address, () => new global::app.type.item.setting.action.@this(catalog))
             : null;
 
-    /// <summary>Where this action's settings are kept — its module's name, its own, then <c>.setting</c>
-    /// (<c>llm.query.setting</c>).</summary>
-    internal string Address => $"{Module.Name}.{Name}.setting";
+    /// <summary>Where this action's settings are kept — its module's, its own name, then <c>.setting</c>
+    /// (<c>app.module.llm.query.setting</c>).</summary>
+    internal string Address => $"app.module.{Module.Name}.{Name}.setting";
 
     /// <summary>The action writes ITSELF — the bare shape it owns, in every view:
     /// <c>{module, name, property, default?, child?}</c>. Its module is a reference, written by name,

@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "K3.2 029cb8766: a locally signed Data shares its item with the unsigned original so a later write to the original keeps the layer and names the signer (verify OK); text/json Encode write an unchecked arrivals content; settings Check is a second door" }

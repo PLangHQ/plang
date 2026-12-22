@@ -1,7 +1,7 @@
 [
   {
     "request": {
-      "model": "gpt-5.4-nano",
+      "model": "gpt-6-luna",
       "messages": [
         {
           "role": "system",
@@ -12,20 +12,20 @@
           "content": "Say hello"
         }
       ],
-      "temperature": 0.5,
-      "max_completion_tokens": 50
+      "temperature": 1,
+      "max_completion_tokens": 2000
     },
     "response": {
-      "id": "chatcmpl-Ecv6PSIjExZLqpTc4CFf5owMfYlKh",
+      "id": "chatcmpl-Exvh5adamdU0wch9oJeavhIv2t6TU",
       "object": "chat.completion",
-      "created": 1792944673,
-      "model": "gpt-5.4-nano-2026-03-17",
+      "created": 1797951835,
+      "model": "gpt-6-luna",
       "choices": [
         {
           "index": 0,
           "message": {
             "role": "assistant",
-            "content": "Hello! \uD83D\uDC4B How can I help you today?",
+            "content": "Hello!",
             "refusal": null,
             "annotations": []
           },
@@ -34,14 +34,15 @@
       ],
       "usage": {
         "prompt_tokens": 17,
-        "completion_tokens": 14,
-        "total_tokens": 31,
+        "completion_tokens": 16,
+        "total_tokens": 33,
         "prompt_tokens_details": {
           "cached_tokens": 0,
+          "cache_write_tokens": 0,
           "audio_tokens": 0
         },
         "completion_tokens_details": {
-          "reasoning_tokens": 0,
+          "reasoning_tokens": 5,
           "audio_tokens": 0,
           "accepted_prediction_tokens": 0,
           "rejected_prediction_tokens": 0

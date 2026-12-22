@@ -7,7 +7,7 @@ public class NullUnderItemTests
     [Test]
     public async Task ANullUnderItem_IsTheNullType()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
 
         await Assert.That(app.type.list["item"].Make(null, ctx).Type.Name).IsEqualTo("null");
@@ -16,7 +16,7 @@ public class NullUnderItemTests
     [Test]
     public async Task ANullUnderADeclaration_KeepsIt()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
 
         var value = app.type.list["path"].Make(null, ctx);
@@ -29,11 +29,11 @@ public class NullUnderItemTests
     [Test]
     public async Task SetToNull_ThroughThePr_ItsTypeIsNull()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
         const string line = "variable.set(Name=%x%, Value=null)";
         var step = new global::app.goal.step.@this(app.type.list) { Text = line };
-        var read = await new global::app.goal.step.action.formal.Reader(step, app.module.list).Read(line, ctx);
+        var read = await new global::app.goal.step.action.formal.Reader(step, app.module).Read(line, ctx);
         await read.IsSuccess();
         var goal = await RealGoalLoad.ViaChannel(app, Make.Goal(ctx, "Start",
             Make.Step(line, ((global::app.goal.step.action.list.@this)read.Peek()!).Items().ToArray())));
@@ -47,7 +47,7 @@ public class NullUnderItemTests
     [Test]
     public async Task SetToNull_ItsTypeIsNull()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
 
         await (await Make.Action(ctx, "variable", "set", Make.Param(ctx, "Name", "%x%", "variable"), ("Value", null)).Start(ctx)).IsSuccess();

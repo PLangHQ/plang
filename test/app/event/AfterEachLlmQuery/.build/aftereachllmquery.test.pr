@@ -15,13 +15,6 @@
           "name": "set",
           "property": [
             {
-              "name": "Value",
-              "type": {
-                "name": "number"
-              },
-              "value": 0
-            },
-            {
               "name": "Name",
               "type": {
                 "name": "variable"
@@ -37,6 +30,13 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
             }
           ],
           "default": [
@@ -167,13 +167,6 @@
               "value": {}
             },
             {
-              "name": "temperature",
-              "type": {
-                "name": "number"
-              },
-              "value": 0
-            },
-            {
               "name": "limit",
               "type": {
                 "name": "limit"
@@ -199,6 +192,23 @@
           "name": "set",
           "property": [
             {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%first%",
+              "variable": [
+                {
+                  "text": "%first%",
+                  "code": [
+                    {
+                      "variable": "first"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
               "name": "Value",
               "type": {
                 "name": "item",
@@ -211,23 +221,6 @@
                   "code": [
                     {
                       "variable": "!data"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%first%",
-              "variable": [
-                {
-                  "text": "%first%",
-                  "code": [
-                    {
-                      "variable": "first"
                     }
                   ]
                 }
@@ -276,13 +269,6 @@
               "value": {}
             },
             {
-              "name": "temperature",
-              "type": {
-                "name": "number"
-              },
-              "value": 0
-            },
-            {
               "name": "limit",
               "type": {
                 "name": "limit"
@@ -308,6 +294,23 @@
           "name": "set",
           "property": [
             {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%second%",
+              "variable": [
+                {
+                  "text": "%second%",
+                  "code": [
+                    {
+                      "variable": "second"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
               "name": "Value",
               "type": {
                 "name": "item",
@@ -320,23 +323,6 @@
                   "code": [
                     {
                       "variable": "!data"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%second%",
-              "variable": [
-                {
-                  "text": "%second%",
-                  "code": [
-                    {
-                      "variable": "second"
                     }
                   ]
                 }
@@ -471,23 +457,6 @@
               "name": "set",
               "property": [
                 {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%count%",
-                  "variable": [
-                    {
-                      "text": "%count%",
-                      "code": [
-                        {
-                          "variable": "count"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
                   "name": "Value",
                   "type": {
                     "name": "item",
@@ -504,6 +473,23 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%count%",
+                  "variable": [
+                    {
+                      "text": "%count%",
+                      "code": [
+                        {
+                          "variable": "count"
+                        }
+                      ]
+                    }
+                  ]
                 }
               ],
               "default": [
@@ -515,12 +501,6 @@
                   "value": false
                 }
               ]
-            }
-          ],
-          "warning": [
-            {
-              "key": "Unsure",
-              "message": "step 0 uses math.add, which the decider was not sure of (0.98)"
             }
           ]
         }

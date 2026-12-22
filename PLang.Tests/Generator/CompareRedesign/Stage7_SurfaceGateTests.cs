@@ -123,11 +123,11 @@ public class Stage7_SurfaceGateTests
     [Test]
     public async Task DictKeys_ReturnsListOfText_NotIEnumerableString()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         var d = ctx.Dict();
-        d.Set(new Data("name", "a", context: ctx));
-        d.Set(new Data("age", 30L, context: ctx));
+        d = d.Set(new Data("name", "a", context: ctx));
+        d = d.Set(new Data("age", 30L, context: ctx));
         object keys = d.Key(ctx).list(ctx);
         await Assert.That(keys).IsTypeOf<global::app.type.item.list.@this<global::app.type.item.text.@this>>();
         var names = ((global::app.type.item.list.@this<global::app.type.item.text.@this>)keys)
@@ -138,11 +138,11 @@ public class Stage7_SurfaceGateTests
     [Test]
     public async Task ListCount_ReturnsNumber_NotInt()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         var l = new global::app.type.item.list.@this(app.type.list["list"]);
-        l.Add(new Data("", 1, context: ctx));
-        l.Add(new Data("", 2, context: ctx));
+        l = l.Add(new Data("", 1, context: ctx));
+        l = l.Add(new Data("", 2, context: ctx));
         object count = l.Count;
         await Assert.That(count).IsTypeOf<global::app.type.item.number.@this>();
         await Assert.That(count.ToString()).IsEqualTo("2");
@@ -155,7 +155,7 @@ public class Stage7_SurfaceGateTests
     {
         var root = Path.Combine(Path.GetTempPath(), "plang_st7size_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
-        await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(root).Testing();
         var context = app.actor.list.User.Context;
         var tmp = Path.Combine(root, "size.txt");
         File.WriteAllText(tmp, "12345");

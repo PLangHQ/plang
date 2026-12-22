@@ -9,7 +9,7 @@ namespace PLang.Tests.App.Types;
 /// </summary>
 public class InputTypeTests : IAsyncDisposable
 {
-    private readonly global::app.@this _app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing().Compact();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/app").Testing().Compact();
     public async ValueTask DisposeAsync() => await _app.DisposeAsync();
     private global::app.actor.context.@this Context => _app.actor.list.User.Context;
     private global::app.type.list.@this Types => _app.type.list;
@@ -27,8 +27,8 @@ public class InputTypeTests : IAsyncDisposable
         var bytes = System.Text.Encoding.UTF8.GetBytes(line);
         var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
         utf8.Read();
-        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes);
-        return Context.App.type.list.Reader.Reader(type, null, Context).Read(ref reader, null, new global::app.type.reader.ReadContext(Context));
+        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Out, Context);
+        return Context.App.type.list.Reader.Reader(type, null, Context).Read(ref reader, null);
     }
 
     private sealed class Seen : Input.ITarget

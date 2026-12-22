@@ -1,6 +1,6 @@
 {
   "name": "Start",
-  "comment": "A signed value is the Data it signed, holding its signature: changing its content after\nsigning fails verify as a hash mismatch, not as any other refusal.",
+  "comment": "A signed value is the Data it signed, holding its signature: changing its content after\nsigning drops the signature, and verify names it unsigned.",
   "step": [
     {
       "index": 0,
@@ -36,7 +36,7 @@
               "type": {
                 "name": "dict"
               },
-              "value": {"k":"message","v":"as signed"}
+              "value": {"message":"as signed"}
             }
           ],
           "default": [
@@ -132,12 +132,6 @@
               "value": false
             }
           ]
-        }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 3 uses variable.set, which the decider was not sure of (0.87)"
         }
       ]
     },
@@ -266,7 +260,7 @@
     },
     {
       "index": 4,
-      "text": "assert %errorKey% equals \"DataHashMismatch\", \"content changed after signing should fail verification\"",
+      "text": "assert %errorKey% equals \"NoSignature\", \"content changed after signing should fail verification\"",
       "line": {
         "number": 8,
         "indent": 0
@@ -281,7 +275,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "DataHashMismatch"
+              "value": "NoSignature"
             },
             {
               "name": "Actual",
@@ -387,5 +381,5 @@
   ],
   "visibility": "Public",
   "file": "ContentChangedAfterSigningFailsVerify.test.goal",
-  "hash": "7fc7008468046660588729da1e7cc26b996ad6d57ad1be4d4502a2600a46f7b3"
+  "hash": "c83ec27f72878d0ecb3a42181be49dbabff60f13e881b12d78282b0868f1a74a"
 }

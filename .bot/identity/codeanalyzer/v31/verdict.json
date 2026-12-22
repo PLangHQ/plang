@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "113/112: design holds; but --test.list=<missing path> is a NullReferenceException 500, PrLoadTests pins test.goal at 4 steps (now 2, red), --test.list written twice silently keeps the last, node literal list routing, defaults restated in Find, property.Write typed-list fix unpinned (mutation: no test fails)" }

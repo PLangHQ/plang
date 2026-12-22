@@ -1,1 +1,1 @@
-What may be done where: a path (a glob matches many) and the verbs allowed on it — read, write, delete, execute.
+A permission on a path, carried on the path's Data (`%x!permission%`): to whom (an app's identity) and which verbs — read, write, delete, execute. Made by `give permission`, signed by the app the path is in.

@@ -10,7 +10,7 @@ public class FileUrlTests : System.IAsyncDisposable
         "plang-fileurl-" + System.Guid.NewGuid().ToString("N")[..8]);
     private readonly global::app.@this _app;
 
-    public FileUrlTests() => _app = new global::app.@this(_root, global::PLang.Tests.Parent.Actor).Testing();
+    public FileUrlTests() => _app = global::PLang.Tests.Parent.App(_root).Testing();
 
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 

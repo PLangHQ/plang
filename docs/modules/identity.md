@@ -1,6 +1,8 @@
 # Identity Module
 
-Manage Ed25519 cryptographic identities. Each identity has a name, public/private key pair, and can be set as the default. The default identity is available as `%MyIdentity%` in all PLang code.
+Manage Ed25519 identities. Each app has its own, kept in the `.data` of its folder: a sub app in its own folder has its own key. An identity has a name and a key pair; the one the app signs as is the default, and is `%MyIdentity%`.
+
+An identity is what its public key is. Two with the same key are the same, whatever their names, and written as text it is the public key.
 
 ## Actions
 
@@ -18,7 +20,8 @@ Create a new identity with an Ed25519 key pair.
 | Name | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
 | Name | string | no | "default" | Identity name |
-| SetAsDefault | bool | no | false | Make this the default identity |
+| Default | bool | no | false | Make this the default identity |
+| Provider | string | no | — | The key provider to use |
 
 Names are case-insensitive and must be unique (including archived identities).
 
@@ -42,12 +45,10 @@ Get an identity by name, or the default identity.
 | Property | Description |
 |----------|-------------|
 | `name` | Identity name |
-| `publicKey` | Ed25519 public key (base64) |
-| `isDefault` | Whether this is the default identity |
-| `isArchived` | Whether this identity is archived |
+| `publicKey` | Ed25519 public key (URL-safe base64) |
 | `created` | Creation timestamp |
 
-In string context (`%identity%`), returns the public key.
+In string context (`%identity%`), returns the public key. The private key is not reachable from a step.
 
 ### list
 
@@ -140,7 +141,9 @@ Answers the refusal; `%exported%` is not set.
 
 ## %MyIdentity%
 
-The `%MyIdentity%` variable is always available and points to the default identity. It re-evaluates on every access, so changes via `setDefault` or `rename` are reflected immediately.
+`%MyIdentity%` is the app's default identity. It is answered at each read, so a `set default identity` or a rename shows at the next one. A variable set from it (`set %me% = %MyIdentity%`) keeps the identity it was.
+
+`%Identity%` is whoever asked: the signer of a request. A run started at the console has none, so `if %Identity% is %MyIdentity%` is false there.
 
 ```plang
 Start

@@ -20,5 +20,5 @@ public partial class Archive : IContext
     [Code]
     public partial IIdentity Identity { get; }
 
-    public async Task<data.@this<Identity>> Start() => await Identity.ArchiveAsync(this);
+    public async Task<data.@this<Identity>> Start() => await Identity.Archive(this);
 }

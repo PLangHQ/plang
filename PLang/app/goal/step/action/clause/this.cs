@@ -24,6 +24,16 @@ public class @this : global::app.goal.step.action.@this
         before?.Take((global::app.module.IClause)Module.Create(Name, Module.App.actor.list.System.Context)!, this);
     }
 
+    /// <summary>Held by an <c>on.event</c> step, a clause runs on <paramref name="item"/>'s moment as it runs on its own
+    /// action's: its kind answers the event it runs on at <paramref name="name"/>, <paramref name="when"/>, held by
+    /// <paramref name="binder"/> for <paramref name="actor"/>. A moment this kind of clause doesn't answer
+    /// (<c>on.error</c> held on a start) is refused, thrown to the step.</summary>
+    internal override global::app.@event.@this Event(global::app.type.item.@this item, string name, global::app.@event.When when,
+        global::app.goal.step.action.@this binder, global::app.actor.@this actor, global::app.@event.Sub sub)
+        => ((global::app.module.IClause)Module.Create(Name, actor.Context)!).Event(this, item, name, when)?.Bound(binder, actor, sub)
+           ?? throw new global::app.error.AppException(new global::app.error.@this(
+               $"{Module.Name}.{Name} runs on no {when} {name}: it can't be held on that moment", "ClauseNoEvent", 400));
+
     /// <summary>A clause belongs to the step action before it, and so does what follows it.</summary>
     internal override bool Belongs(global::app.goal.step.action.@this? before) => true;
 
@@ -34,7 +44,7 @@ public class @this : global::app.goal.step.action.@this
 
     /// <summary>A recovery that runs the very action it is a clause of is a retry, not a recovery.</summary>
     internal override global::app.error.@this? Refuse(global::app.goal.step.action.@this? before)
-        => before != null && Action.Any(before.Same)
+        => before != null && Action.Any(held => before.Same(held.Action))
             ? new global::app.error.@this(
                 $"the Recovery of {Module}.{Name} runs {before.Module}.{before.Name}, the action it is " +
                 "a clause of — Recovery holds what the step runs on error", "RecoveryIsTheAction", 400)

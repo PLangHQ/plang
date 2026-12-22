@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "788faee4c+44ffa6404: lost-error fix at the readers, unset stays VariableNotFound; v31 2,3,5,6,7 fixed; NotFound for a bad test path; note: three copies of one block, not one door" }

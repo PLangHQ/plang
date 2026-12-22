@@ -4,7 +4,7 @@ namespace PLang.Tests.App.SnapshotTests;
 
 public class ProvidersSnapshotTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     // A provider registered in-process: no DLL brought it.
@@ -24,18 +24,13 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
     private static readonly string TypeProviderDll = Fixture("TypeProvider");
     private static readonly string TestProviderDll = Fixture("TestProvider");
 
-    // The DLL at its OS location, with a one-time Execute (and Read) grant for the user on it: a DLL outside the app's
-    // root is asked for otherwise.
+    // The DLL at its OS location, the app given access to read and run it: a DLL outside the app's folder is refused
+    // otherwise.
     private static async Task<global::app.type.item.path.@this> Granted(global::app.@this app, string dll)
     {
         var context = app.actor.list.User.Context;
         var path = global::app.type.item.path.@this.Resolve(new System.Uri(dll).AbsoluteUri, context);
-        var permission = new global::app.type.item.permission.@this(
-            Actor: app.actor.list.User.Name, Path: path.Location(context.Filesystem).Absolute,
-            Verbs: new HashSet<global::app.type.item.permission.Verb> { global::app.type.item.permission.Verb.read, global::app.type.item.permission.Verb.execute },
-            Match: global::app.type.item.permission.Match.exact, app.type.list[typeof(global::app.type.item.permission.@this)]);
-        await app.actor.list.User.Permission.Add(
-            new global::app.data.@this<global::app.type.item.permission.@this>("", permission, context: context), persist: false);
+        await app.Give(path.Location(context.Filesystem)!, global::app.type.item.path.verb.read, global::app.type.item.path.verb.execute);
         return path;
     }
 
@@ -50,12 +45,12 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
     [Test]
     public async Task Code_ThroughText_ADllThatBroughtOnlyTypes_IsLoadedAgain()
     {
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing();
+        var src = global::PLang.Tests.Parent.App("/src").Testing();
         var context = src.actor.list.User.Context;
         await Load(src, TypeProviderDll);
         var text = await src.Snapshot(context).Saved().Text(context);
 
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing();
         var into = dst.actor.list.User.Context;
         await Granted(dst, TypeProviderDll);
         await Assert.That(dst.type.list.Contains("money")).IsFalse();
@@ -67,7 +62,7 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
     [Test]
     public async Task Code_ThroughText_ADllAddedAsModules_IsAddedAgainTheSameWay()
     {
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing();
+        var src = global::PLang.Tests.Parent.App("/src").Testing();
         var context = src.actor.list.User.Context;
         var added = await new global::app.module.module.Add(context)
         {
@@ -77,7 +72,7 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
         await added.IsSuccess();
         var text = await src.Snapshot(context).Saved().Text(context);
 
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing();
         var into = dst.actor.list.User.Context;
         await Granted(dst, TypeProviderDll);
         var snap = await into.Snapshot(text);
@@ -93,8 +88,9 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
     {
         // the DLL's provider is taken in again before the defaults are applied — a default naming it then finds it. Plain
         // apps: a test app's own signing mock answers to the fixture provider's name.
+        // two folders, one app: a snapshot goes on only in the app (by name) that saved it
         var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-dll-" + System.Guid.NewGuid().ToString("N")[..8]);
-        await using var src = new global::app.@this(root + "-src");
+        await using var src = global::PLang.Tests.Root.App(System.IO.Path.Combine(root, "src", "app"));
         src.TestIdentity();
         var context = src.actor.list.User.Context;
         await Load(src, TestProviderDll);
@@ -106,7 +102,7 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
         await Assert.That(await (await snap.Node("app.code.default")).Text("signing", context)).IsEqualTo("test-signing");
 
         var text = await snap.Text(context);
-        await using var dst = new global::app.@this(root + "-dst");
+        await using var dst = global::PLang.Tests.Root.App(System.IO.Path.Combine(root, "dst", "app"));
         dst.TestIdentity();
         var into = dst.actor.list.User.Context;
         await Granted(dst, TestProviderDll);
@@ -123,14 +119,15 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
     [Test]
     public async Task ADllTheRunLoaded_ComesBackInAFreshApp_AndItsProviderAnswers()
     {
+        // two folders, one app: a snapshot goes on only in the app (by name) that saved it
         var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-dll-" + System.Guid.NewGuid().ToString("N")[..8]);
-        await using var src = new global::app.@this(root + "-src");
+        await using var src = global::PLang.Tests.Root.App(System.IO.Path.Combine(root, "src", "app"));
         src.TestIdentity();
         var context = src.actor.list.User.Context;
         await Load(src, TestProviderDll);
         var text = await src.Snapshot(context).Saved().Text(context);
 
-        await using var dst = new global::app.@this(root + "-dst");
+        await using var dst = global::PLang.Tests.Root.App(System.IO.Path.Combine(root, "dst", "app"));
         dst.TestIdentity();
         var into = dst.actor.list.User.Context;
         await Granted(dst, TestProviderDll);
@@ -146,7 +143,7 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
     [Test]
     public async Task ADllTheRunAdded_ComesBackInAFreshApp_AndWhatItBroughtAnswers()
     {
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing();
+        var src = global::PLang.Tests.Parent.App("/src").Testing();
         var context = src.actor.list.User.Context;
         await (await new global::app.module.module.Add(context)
         {
@@ -155,7 +152,7 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
         }.Start()).IsSuccess();
         var text = await src.Snapshot(context).Saved().Text(context);
 
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing();
         var into = dst.actor.list.User.Context;
         await Granted(dst, TypeProviderDll);
         await Assert.That(dst.type.list.Contains("money")).IsFalse();
@@ -168,12 +165,12 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
     public async Task Code_Start_ADllThatWontLoad_IsTheAnswer()
     {
         // no silent fallback to the system defaults
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing();
+        var src = global::PLang.Tests.Parent.App("/src").Testing();
         var context = src.actor.list.User.Context;
         await Load(src, TypeProviderDll);
         var text = (await src.Snapshot(context).Saved().Text(context)).Replace("TypeProvider.dll", "ghost-provider.dll");
 
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing();
         var into = dst.actor.list.User.Context;
         var started = await (await into.Snapshot(text)).Start(dst, into);
 
@@ -185,12 +182,12 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
     public async Task Code_Start_ADllRecordThatDoesntRead_IsTheAnswer()
     {
         // a record with no source would otherwise be dropped, and the run would come back without its DLL
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing();
+        var src = global::PLang.Tests.Parent.App("/src").Testing();
         var context = src.actor.list.User.Context;
         await Load(src, TypeProviderDll);
         var text = (await src.Snapshot(context).Saved().Text(context)).Replace("\"source\"", "\"elsewhere\"");
 
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing();
         var into = dst.actor.list.User.Context;
         var started = await (await into.Snapshot(text)).Start(dst, into);
 
@@ -201,7 +198,7 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
     [Test]
     public async Task Code_Start_AProviderRegisteredInProcess_AnswersItCantComeBack()
     {
-        var src = new global::app.@this("/src", global::PLang.Tests.Parent.Actor).Testing();
+        var src = global::PLang.Tests.Parent.App("/src").Testing();
         src.Code.Register(typeof(global::app.data.code.IGrep), new CustomGrep());
         var snap = (await src.Snapshot(src.actor.list.User.Context).Saved());
 
@@ -209,7 +206,7 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
         var names = await (await snap.Node("app.code.provider")).Rows("grep", src.actor.list.User.Context);
         await Assert.That((await names.Single().Value())?.ToString()).IsEqualTo("custom");
 
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing();
         var started = await snap.Start(dst, dst.actor.list.User.Context);
 
         await Assert.That(started.Success).IsFalse();
@@ -219,7 +216,7 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
     [Test]
     public async Task Providers_Restore_AnswersTheChoicesError_ForAKindTheRuntimeDoesntDeclare()
     {
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing();
         var into = dst.actor.list.User.Context;
         var snap = await into.Snapshot("{\"app\": {\"code\": {\"default\": {\"nosuchkind\": \"ghost\"}}}}");
         var started = await snap.Start(dst, into);
@@ -232,7 +229,7 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
     public async Task Providers_Restore_HardErrors_OnUnresolvableDefaultSelectionName()
     {
         // the default-selection name doesn't match any registered provider → a hard error
-        var dst = new global::app.@this("/dst", global::PLang.Tests.Parent.Actor).Testing();
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing();
         var into = dst.actor.list.User.Context;
         var snap = await into.Snapshot("{\"app\": {\"code\": {\"default\": {\"grep\": \"phantom\"}}}}");
         var started = await snap.Start(dst, into);
@@ -244,7 +241,7 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
     public async Task Providers_BuiltInRegistrations_NotInSnapshot()
     {
         // what a fresh app's registry holds is made again by it — nothing of it is stored
-        var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/test").Testing();
         var snap = (await app.Snapshot(app.actor.list.User.Context).Saved());
 
         await Assert.That((await snap.Node("app.code.provider")).CountRaw).IsEqualTo(0);

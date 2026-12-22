@@ -24,7 +24,7 @@ public class @this<T, L> : @this
 {
     // The app the concept is born with — used only for the app's own work (its list, reading its own files
     // as the system), never in place of an asker's context.
-    private readonly global::app.@this _app;
+    private protected readonly global::app.@this _app;
     // the list, once made, and the gate that makes it once
     private L? _list;
     private bool _made;
@@ -96,20 +96,16 @@ public class @this<T, L> : @this
     public override async System.Threading.Tasks.ValueTask<data.@this> Get(data.@this parent, string key, bool isIndex)
         => isIndex ? await Named(parent, key) : await Get(parent, key);
 
-    /// <summary>The node's own members for <paramref name="key"/> — <c>list</c> as the asker sees it, the concept's
-    /// <c>setting</c>, its <c>type</c>; null when the key is none of them.</summary>
-    private protected async System.Threading.Tasks.ValueTask<data.@this?> Own(data.@this parent, string key)
+    /// <summary>The node's own members for <paramref name="key"/> — <c>list</c> as the asker sees it, its <c>type</c>;
+    /// null when the key is none of them. A node whose concept has settings names them itself (the testing node's
+    /// <c>ISetting&lt;test.setting&gt;</c>), a member its type lists.</summary>
+    private protected System.Threading.Tasks.ValueTask<data.@this?> Own(data.@this parent, string key)
     {
         if (string.Equals(key, "list", System.StringComparison.OrdinalIgnoreCase))
-            return new data.@this(key, Of(parent.Context), parent: parent);
-        // the concept's own settings (%!app.test.setting%), as the asker's settings build them: the class its element
-        // names (test: IConcept<test.setting>), a fact of the class as the code that made the concept's type read it
-        if (string.Equals(key, "setting", System.StringComparison.OrdinalIgnoreCase)
-            && type.Facts(typeof(T)).Setting is { } @class)
-            return await parent.Context.Setting.Get(@class) ?? parent.Context.NotFound(key);
+            return new(new data.@this(key, Of(parent.Context), parent: parent));
         if (string.Equals(key, "type", System.StringComparison.OrdinalIgnoreCase))
-            return new data.@this(key, type, parent: parent);
-        return null;
+            return new(new data.@this(key, type, parent: parent));
+        return new((data.@this?)null);
     }
 
     // One X by name: selected the way its slots are (a goal from the calling goal), else found in the list the

@@ -4,29 +4,26 @@ using Data = global::app.data.@this;
 
 /// <summary>
 /// The <c>@schema:signature</c> reader — an attestation layer wrapping inner data. STREAMS the
-/// layer's fields off the reader and reads the inner <c>value</c> through the data reader, then
-/// AUTO-VERIFIES on read (runs the verify action — a bad/expired/wrong-key signature fails the
-/// read) and peels to the verified inner data. The verify is View-gated: a Store read skips the
-/// wire-freshness + nonce-replay window (at-rest artifacts re-present the same nonce by design;
-/// their own Expires is the time bound), a transport (Out) read keeps it.
-///
-/// <para>Sync-over-async verify — the security boundary the Wire owns, now dispatched like any
-/// other <c>@schema</c>. <c>options</c> only feeds the inner data read's goal.call TEMP.</para>
+/// layer's fields off the reader and reads the inner <c>value</c> through the data reader, and
+/// answers that inner Data holding the layer. It verifies nothing: the read is sync, so the async door that
+/// started it (plang's Decode) checks the signature it set before answering.
 /// </summary>
 public sealed class signature : ISchemaReader
 {
     public string Schema => global::app.type.item.signature.@this.WireSchemaSignature;
 
-    public Data Read(ref global::app.type.item.kind.json.Reader reader,
-        global::app.type.reader.ReadContext ctx)
+    public Data Read(ref global::app.type.item.kind.json.Reader reader)
     {
-        var context = ctx.Context;
+        var context = reader.Context;
 
         // Stream the layer's fields off the reader (no FromWire/DOM). The inner `value` IS a
         // Data — it reads through the data reader (recurse), so the verify re-hashes the same
         // reconstruction the writer produced.
         var text = context.App.type.list[typeof(global::app.type.item.text.@this)];
-        global::app.type.item.text.@this algorithm = new("ed25519", text), nonce = new("", text), identity = new("", text);
+        global::app.type.item.text.@this algorithm = new("ed25519", text), nonce = new("", text);
+        // the signer, read as a key (someone else's: it holds no private key)
+        var identityType = context.App.type.list[typeof(global::app.module.identity.Identity)];
+        var identity = new global::app.module.identity.Identity(identityType);
         System.DateTimeOffset created = default;
         System.DateTimeOffset? expires = null;
         // the hash's kind is what the layer says — none said, the signature is refused below, never a kind guessed
@@ -49,7 +46,7 @@ public sealed class signature : ISchemaReader
                 case "nonce": nonce = new(reader.String(), text); break;
                 case "created": created = reader.DateTimeOffset(); break;
                 case "expires": expires = reader.Null() ? null : reader.DateTimeOffset(); break;
-                case "identity": identity = new(reader.String(), text); break;
+                case "identity": identity = global::app.module.identity.Identity.Create(new global::app.type.item.text.@this(reader.String(), text), identityType)!; break;
                 case "contracts":
                 {
                     reader.BeginArray();
@@ -73,7 +70,7 @@ public sealed class signature : ISchemaReader
                     break;
                 }
                 case "signature": sig = new(global::app.type.item.signature.@this.SafeBase64(reader.String()), binary); break;
-                case "value": inner = new global::app.data.reader.@this().Read(ref reader, ctx); break;
+                case "value": inner = new global::app.data.reader.@this().Read(ref reader); break;
                 default: reader.Skip(); break;
             }
         }
@@ -90,11 +87,10 @@ public sealed class signature : ISchemaReader
             throw new global::app.error.DeclinedException(new global::app.error.@this(
                 $"a signature's hash is of a kind there is none of: '{hashAlgo}'", "SignatureInvalid", 400));
 
-        // A signature read live off the wire is good for the signing setting's window after it was made; one read
-        // from plang's own store keeps only what its signer signed, and covers the value's stored form. A value whose
-        // own type is written in a view of its own (a snapshot, its type inside the signed hash) is at rest wherever it
-        // is carried; any other is judged by where it is read.
-        var stored = ctx.View == global::app.View.Store || inner.Type?.View != null;
+        // The signature arrives by this read, in the view it is read in and from where its content was read: from another
+        // actor (Out), a callback included, it arrives once, and when its signer named no expiry a message is good for the
+        // signing setting's window, a file for good; from plang's own store it keeps what its signer signed and covers the
+        // value's stored form.
         var datetime = context.App.type.list[typeof(global::app.type.item.datetime.@this)];
         var layer = new global::app.type.item.signature.@this(
             context.App.type.list["signature"].Kinded(algorithm.ToString()),
@@ -102,29 +98,11 @@ public sealed class signature : ISchemaReader
             new global::app.module.crypto.type.hash.@this(hashValue, hashKind,
                 context.App.type.list["hash"].Kinded(hashKind.Name)), sig,
             expires is { } ex ? new global::app.type.item.datetime.@this(ex, datetime) : null, contracts,
-            stored ? global::app.type.item.signature.Origin.Stored : global::app.type.item.signature.Origin.Live,
-            stored ? null : ctx.Window);
+            new global::app.type.item.signature.@this.Arrival(reader.View, reader.Location));
 
-        // The OUTER read verifies the signature; a NESTED reconstruction (ctx.Verify == false) peels
-        // without verifying — the inner Data is already covered by the outer signature, and an inner
-        // layer has no actor of its own to verify against, so its claimed signer is not the Data's.
-        if (!ctx.Verify) return layer.Value;
-
-        // The Data answered is born holding the layer it arrived in — its signer known.
-        var peeled = layer.Value.Copy(layer);
-
-        // Async caller (plang's Decode) verifies after the sync read — a `ref`-struct reader can't
-        // `await`, and sync-waiting here starves the threadpool under parallel reads. It answers a
-        // fresh error when the verify fails, so this Data never escapes unverified.
-        if (ctx.DeferVerify) return peeled;
-
-        var verifyAction = new global::app.module.signing.verify(context) { Data = peeled };
-        var verifyResult = new global::app.goal.step.action.composed.@this(verifyAction, context)
-            .Start(context)
-            .GetAwaiter().GetResult();
-        if (!verifyResult.Success)
-            return context.Error(verifyResult.Error
-                ?? new global::app.error.ServiceError("Signature verification failed", "SignatureInvalid", 400));
-        return peeled;
+        // The read stays sync: the Data born in this read holds the layer it arrived in, which the door that started the
+        // read checks before it answers.
+        inner.Signature = layer;
+        return inner;
     }
 }

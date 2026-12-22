@@ -6,7 +6,7 @@ using Data = app.data.@this;
 using FilePath = app.type.item.path.file.@this;
 using Sandbox = app.module.terminal.code.Sandbox;
 using Text = app.type.item.text.@this;
-using Verb = app.type.item.permission.Verb;
+using Verb = app.type.item.path.verb;
 
 namespace app.module.terminal.type.program;
 
@@ -42,24 +42,15 @@ public sealed partial class @this(IProgram asked)
     internal async Task<Data?> Prepare()
     {
         var context = asked.Context;
-        var permission = asked.Permission;
-        // what the step wrote, before it is read: a %ref% names permissions even when it holds none
-        var named = permission?.Peek() is { } item and not global::app.type.item.@null.@this ? item : null;
-        var given = permission == null ? null : await permission.Value();
-        // permissions named but not read (one that is no permission, a %ref% holding none) stop the start — a step that
-        // gives a program permissions never runs it free; to run free, the step leaves Permission out
-        if (permission != null && (!permission.Success || permission.Error != null))
-            return permission.Error != null ? context.Error(permission.Error) : permission;
-        if (given == null && named != null)
-            return context.Error(new ActionError(
-                $"The step gives the program permissions, but {named} holds none — leave Permission out to run it free.", "PermissionInvalid", 400));
-        if (await Locate(sandbox: given != null) is { } failed) return failed;
+        // the folders the step gives the program, each verb its own list: any named holds the program, none runs it free
+        var fence = new Sandbox(asked);
+        if (await Locate(sandbox: fence.Held) is { } failed) return failed;
         // a start trusted by its origin runs by the terminal's defaults, none of the actor's settings
         Setting = Trusted ? new(context.App.type.list[typeof(setting.@this)]) : await context.Setting.Get<setting.@this>();
-        if (given == null) return null;
-        var (sandbox, refused) = await Sandbox.Of(given.Rows(context), File!, context);
-        Sandbox = sandbox;
-        return sandbox == null ? refused : null;
+        if (!fence.Held) return null;
+        if (await fence.Hold(File!) is { Success: false } refused) return refused;
+        Sandbox = fence;
+        return null;
     }
 
     private async Task<Data?> Locate(bool sandbox)
@@ -89,8 +80,8 @@ public sealed partial class @this(IProgram asked)
                 {
                     named = false;
                     // said, so an os goal that asks because of a setting isn't a mystery
-                    if (context.App.Debug is { } debug)
-                        await debug.Write($"terminal: a setting gives {asking.Module}.{asking.Name} its {option.Name}, so the start is the actor's and asked");
+                    if (context.App.debug is { } debug)
+                        await debug.Write($"terminal: a setting gives {asking.Module}.{asking.Name} its {option.Name}, so the start is the actor's and asked", context);
                     break;
                 }
 
@@ -130,7 +121,7 @@ public sealed partial class @this(IProgram asked)
             foreach (var (key, value) in Sandbox.Environment) info.Environment[key] = value;
             foreach (var variable in names)
                 if (variables.TryGetValue(variable, out var value) && value != null) info.Environment[variable] = value;
-                else if (context.App.Debug is { } debug) await debug.Write($"{program.Name}: plang has no {variable} to keep");
+                else if (context.App.debug is { } debug) await debug.Write($"{program.Name}: plang has no {variable} to keep", context);
         }
         // a start trusted by its origin (an os goal naming it all) takes nothing of the actor's settings that changes what
         // runs: the settings are the actor's, a user program sets them, and an LD_PRELOAD there would run the user's code
@@ -168,18 +159,30 @@ public sealed partial class @this(IProgram asked)
     /// its own (<c>--channel.setting.format=plang</c>, with or without <c>app.</c>, or the setting's dict).</summary>
     internal async Task<bool> IsPlang(Context context)
     {
-        // what each flag of the child's line sets, read by the setting it names (as the child reads its own line), nothing
-        // written; a flag that is no setting (a mode word), or one its setting refuses, is the child's to refuse when it
-        // starts, not this read's — so each argument (whole, as the program is handed it) is a start of its own, and the
-        // last that sets the channel's format says which
-        var address = context.Setting.Address(typeof(global::app.channel.setting.@this), "format");
-        global::app.data.@this? format = null;
+        // the child's line, its channel's setting written as the child writes it (through the set door, %!app.channel.setting%)
+        // in a context of its own that is let go, so nothing reaches this app; a write it refuses, or any other flag, is the
+        // child's to answer when it starts — so each argument (whole, as the program is handed it) is a line of its own, and
+        // the last that writes the channel's format says which
+        const string channel = "channel.setting";
+        using var child = context.Child(context.Actor!, context.CancellationToken);
+        var written = false;
         foreach (var argument in Info!.ArgumentList)
-            if (await global::app.start.@this.Parse([argument]).Values(context.Setting, context) is { Success: true } values
-                && (await values.Value())!.Get(address, context) is { } value)
-                format = value;
-        return format != null && context.App.type.list[typeof(global::app.channel.format.@this)].Make(format.Peek(), format)
-            is global::app.channel.format.@this { IsPlang: true };
+        {
+            global::app.module.line.@this line;
+            try { line = new global::app.module.line.@this([argument]); }
+            catch (global::app.error.AppException) { continue; }
+            var setting = line.Setting(context);
+            foreach (var name in setting.KeyNames)
+            {
+                var path = name.StartsWith("app.", StringComparison.OrdinalIgnoreCase) ? name[4..] : name;
+                if (!path.StartsWith(channel, StringComparison.OrdinalIgnoreCase)) continue;
+                if (new global::app.type.item.variable.parser.@this($"%!app.{path}%", context.App.type.list).Whole is { } variable
+                    && (await variable.Set(setting.Get(name, child)!, child)).Success)
+                    written = true;
+            }
+        }
+        // a line that writes none leaves the child's format its own default, which this app's settings don't say
+        return written && (await child.Setting.Get<global::app.channel.setting.@this>()).Format is { IsPlang: true };
     }
 
     public override string ToString() => File?.Absolute ?? asked.App.Peek()?.ToString() ?? "a program";

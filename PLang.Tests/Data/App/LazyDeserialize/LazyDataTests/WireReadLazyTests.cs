@@ -13,7 +13,7 @@ namespace PLang.Tests.App.LazyDeserialize.LazyDataTests;
 // parse is dropped. Signing recanonicalizes (no "verify on raw").
 public class WireReadLazyTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private data RoundTrip(data d)
@@ -30,7 +30,7 @@ public class WireReadLazyTests : System.IAsyncDisposable
         var d = global::PLang.Tests.Shared.Make.FromRaw("{\"a\":1}", new global::app.type.@this("item", "json"), app.actor.list.User.Context);
         d.Name = "cfg";
         var back = RoundTrip(d);
-        await Assert.That(back.HasRaw).IsTrue();
+        await Assert.That(back.Peek() is global::app.type.item.source).IsTrue();
         await Assert.That(back.MaterializeCount()).IsEqualTo(0);
         await Assert.That(back.Type.Name).IsEqualTo("item");
     }
@@ -44,7 +44,7 @@ public class WireReadLazyTests : System.IAsyncDisposable
         // typed {item, json} — read defers it, no throw.
         const string wire = "{\"name\":\"x\",\"type\":{\"name\":\"item\",\"kind\":\"json\"},\"value\":\"{not json\"}";
         var back = Plang.Stored(wire, Ctx);
-        await Assert.That(back.HasRaw).IsTrue();
+        await Assert.That(back.Peek() is global::app.type.item.source).IsTrue();
         await Assert.That(back.MaterializeCount()).IsEqualTo(0);
     }
 
@@ -55,7 +55,7 @@ public class WireReadLazyTests : System.IAsyncDisposable
         // The wire carries {number, kind:int}; the read honors a value's kind when
         // a Context is present (the realistic runtime path — the context-less
         // fallback can't resolve a kind and lifts the bare JSON number as long).
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
         var plang = ctx.Format("application/plang");
         var d = app.Ok(5);                 // number / int derived

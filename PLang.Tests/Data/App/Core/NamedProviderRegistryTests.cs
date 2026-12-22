@@ -25,7 +25,7 @@ public class NamedProviderRegistryTests
     {
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_test_registry_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new PLangEngine(_tempDir, global::PLang.Tests.Parent.Actor);
+        _app = global::PLang.Tests.Parent.App(_tempDir);
     }
 
     [After(Test)]
@@ -60,7 +60,7 @@ public class NamedProviderRegistryTests
     {
         var provider = new MockSigningProvider("maker-only");
         _app.Code.Register<ISigning>(provider);
-        await using var sub = new PLangEngine(_tempDir, _app.actor.list.User);
+        await using var sub = _app.actor.list.User.Sub(_tempDir);
 
         var (found, error) = sub.Code.Get<ISigning>("maker-only");
 
@@ -72,7 +72,7 @@ public class NamedProviderRegistryTests
     [Test]
     public async Task ASubAppsProvider_IsNotSeenByItsMaker()
     {
-        await using var sub = new PLangEngine(_tempDir, _app.actor.list.User);
+        await using var sub = _app.actor.list.User.Sub(_tempDir);
         await sub.Code.Register<ISigning>(new MockSigningProvider("sub-only")).IsSuccess();
 
         await Assert.That(sub.Code.Get<ISigning>("sub-only").Error).IsNull();
@@ -85,7 +85,7 @@ public class NamedProviderRegistryTests
     {
         _app.Code.Register<ISigning>(new MockSigningProvider("maker-only"));
         var before = ((global::app.module.code.ICode)_app.Code.Get<ISigning>().Provider!).Name;
-        await using var sub = new PLangEngine(_tempDir, _app.actor.list.User);
+        await using var sub = _app.actor.list.User.Sub(_tempDir);
 
         await sub.Code.SetDefault<ISigning>("maker-only").IsSuccess();
 
@@ -430,10 +430,8 @@ public class NamedProviderRegistryTests
         public MockSigningProvider(string name) { Name = name; }
 
         public (KeyPair? keys, global::app.error.@this? error) GenerateKeyPair() => (new KeyPair("mockPub", "mockPriv"), null);
-        public global::app.type.item.binary.@this Sign(global::app.type.item.signature.@this unsigned, global::app.type.item.text.@this privateKey) => new global::app.type.item.binary.@this(new byte[64], unsigned.Signature.Type);
-        public global::app.type.item.@bool.@this Verify(global::app.type.item.signature.@this signature) => global::app.type.item.@bool.@this.True;
-        public Task<global::app.data.@this> SignAsync(sign action) => Task.FromResult(action.Context.Ok());
-        public Task<global::app.data.@this<global::app.type.item.@bool.@this>> VerifyAsync(verify action) => Task.FromResult(action.Context.Ok<global::app.type.item.@bool.@this>(true));
+        public global::app.type.item.binary.@this Sign(global::app.type.item.binary.@this bytes, global::app.type.item.text.@this secret) => bytes;
+        public bool Verify(global::app.type.item.binary.@this bytes, global::app.type.item.binary.@this signature, global::app.type.item.text.@this identity) => true;
     }
 
     private class MockKeyProvider(string name) : IKey

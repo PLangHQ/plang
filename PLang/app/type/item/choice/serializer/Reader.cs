@@ -15,12 +15,11 @@ public sealed class Reader<T> : global::app.type.reader.ITypeReader where T : no
     public Reader(string kind) { _kind = kind; }
     public string Kind => _kind;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind,
-        global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
-        if (reader.Null()) return new global::app.type.item.@null.@this(ctx.Context.App.type.list[new global::app.type.@this("choice", kind), ctx.Context]);
+        if (reader.Null()) return new global::app.type.item.@null.@this(reader.Context.App.type.list[new global::app.type.@this("choice", kind), reader.Context]);
         return global::app.type.item.choice.@this<T>.Read(ref reader,
-            ctx.Context.App.type.list[typeof(global::app.type.item.choice.@this<T>)]);
+            reader.Context.App.type.list[typeof(global::app.type.item.choice.@this<T>)]);
     }
 }

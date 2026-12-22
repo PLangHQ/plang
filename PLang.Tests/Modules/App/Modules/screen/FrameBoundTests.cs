@@ -44,13 +44,13 @@ public class FrameBoundTests
     public async Task ABlankPng_ThatClaims8000x8000_IsRefusedAsBadFrame_AtTheDefaultMax()
     {
         var png = BlankPng(8000, 8000);
-        await using var app = new global::app.@this("/probe", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/probe").Testing();
         var max = (await app.actor.list.User.Context.Setting.Get<global::app.module.screen.setting.@this>()).Max;
 
         var refused = Assert.Throws<global::app.error.AppException>(() => _ = new global::app.module.screen.type.screen.code.Bitmap(png, max));
 
         await Assert.That(png.Length).IsLessThan(1_000_000);
         await Assert.That(refused!.Error.Key).IsEqualTo("BadFrame");
-        await Assert.That(refused.Error.Message).Contains("screen.setting.max");
+        await Assert.That(refused.Error.Message).Contains("--module.screen.setting.max");
     }
 }

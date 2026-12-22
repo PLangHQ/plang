@@ -31,15 +31,15 @@ public class ActorSettingsStoreTests
     {
         // Build mode → on-disk data.sqlite — survives App lifetime so
         // LLM cache and other persistent system data live across builds.
-        await using (var engine = new global::app.@this(_testDir, global::PLang.Tests.Parent.Actor).TestSigning())
+        await using (var engine = global::PLang.Tests.Parent.App(_testDir).TestSigning())
         {
-            engine.Build = new global::app.module.build.@this(engine.actor.list.System.Context);
+            engine.Building();
             await engine.store.Set("LlmCache", "testkey", engine.actor.list.User.Context.Ok("cached_response"));
         }
 
-        await using (var engine2 = new global::app.@this(_testDir, global::PLang.Tests.Parent.Actor).TestSigning())
+        await using (var engine2 = global::PLang.Tests.Parent.App(_testDir).TestSigning())
         {
-            engine2.Build = new global::app.module.build.@this(engine2.actor.list.System.Context);
+            engine2.Building();
             var result = await engine2.store.Get<global::app.type.item.@this>("LlmCache", "testkey");
             await Assert.That((await result.Value())).IsNotNull();
             await Assert.That((await result.Value())!.ToString()).IsEqualTo("cached_response");
@@ -52,15 +52,15 @@ public class ActorSettingsStoreTests
         // During testing, the store is in-memory scoped by App.Id so per-test
         // Apps never share state. SQLite's shared-cache merges in-memory dbs
         // with identical DataSource names, so the App.Id scoping is load-bearing.
-        await using (var engine = new global::app.@this(_testDir, global::PLang.Tests.Parent.Actor).TestSigning())
+        await using (var engine = global::PLang.Tests.Parent.App(_testDir).TestSigning())
         {
-            await engine.test.list.Open();
+            await engine.Test().list.Open();
             await engine.store.Set("LlmCache", "testkey", engine.actor.list.User.Context.Ok("cached_response"));
         }
 
-        await using (var engine2 = new global::app.@this(_testDir, global::PLang.Tests.Parent.Actor).TestSigning())
+        await using (var engine2 = global::PLang.Tests.Parent.App(_testDir).TestSigning())
         {
-            await engine2.test.list.Open();
+            await engine2.Test().list.Open();
             var result = await engine2.store.Get<global::app.type.item.@this>("LlmCache", "testkey");
             // A missing key yields an empty value (the plang null/absent citizen),
             // never C# null — assert emptiness the plang way, not TUnit IsNull.
@@ -72,13 +72,14 @@ public class ActorSettingsStoreTests
     public async Task SettingsStore_Identity_RoundTripsViaGetOfIdentity()
     {
         // The seam every module author uses: store an Identity, read it back typed.
-        // The store persists the Store view (incl. [Sensitive] PrivateKey) and hands
-        // back a Data<Identity> face; the typed lift (.Value()) reconstructs the item.
-        await using var engine = new global::app.@this(_testDir, global::PLang.Tests.Parent.Actor).TestSigning();
-        await engine.test.list.Open();
+        // The store persists the Store view and hands back a Data<Identity> face; the typed lift (.Value())
+        // reconstructs the item, its private key ([Store, Sensitive]) with it.
+        await using var engine = global::PLang.Tests.Parent.App(_testDir).TestSigning();
+        await engine.Test().list.Open();
 
-        var original = new global::app.module.identity.Identity("work", engine.type.list[typeof(global::app.module.identity.Identity)])
-            { PublicKey = "pub-abc", PrivateKey = "priv-xyz", IsDefault = true };
+        var context = engine.actor.list.User.Context;
+        var original = new global::app.module.identity.Identity("work", context.Text("priv-xyz"),
+            engine.type.list[typeof(global::app.module.identity.Identity)]) { PublicKey = "pub-abc" };
         await engine.store.Set("identity", "work",
             new Data("work", original, context: engine.actor.list.User.Context));
 
@@ -88,7 +89,7 @@ public class ActorSettingsStoreTests
         await Assert.That((object?)loaded).IsNotNull();
         await Assert.That(loaded!.Name).IsEqualTo("work");
         await Assert.That(loaded.PublicKey).IsEqualTo("pub-abc");
-        await Assert.That(loaded.PrivateKey).IsEqualTo("priv-xyz");
-        await Assert.That(loaded.IsDefault).IsTrue();
+        // the store keeps the identity's private key with it
+        await Assert.That(loaded.Secret?.ToString()).IsEqualTo("priv-xyz");
     }
 }

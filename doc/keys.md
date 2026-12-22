@@ -14,15 +14,15 @@ In the app's settings store, `.data/setting/data.sqlite`, under the app's folder
 
 - A search of that file for the saved decider key found it, in plain text. It is not encrypted there. (Checked by searching the file for the key from the file it came from, without displaying either.)
 - The file's mode on Linux was `rw-r--r--`, but the folder it is in, `.data/setting/`, is `rwx------`: opening the store sets it (`PLang/app/store/sqlite/this.cs:109-114`), and a folder made by an earlier version is set the next time the app opens. Another user of the machine cannot reach the file through that folder. `.data/` itself stayed `rwxr-xr-x`. The file's own mode is not what protects it. Run: an old app folder (`.data` 755, `.data/setting` 755, `data.sqlite` 644) opened with this build ended with `.data/setting` at 700 and the rest unchanged. On Windows nothing is set, and a mode is lost when the folder is copied through git or a zip.
-- Another actor inside the app is refused reads of `.data/` (see [files and permissions](files-and-permissions.md)). The operating system's file permissions are what stop another user of the machine.
+- A step's file actions are refused in `.data/`, whoever runs them (see [files and permissions](files-and-permissions.md)). The operating system's file permissions are what stop another user of the machine. A program or DLL an app ships runs as you, so it reads the file.
 
-Whether the identity's private key is stored the same way was not checked.
+An identity is kept as a setting, so its private key is in the same store, unencrypted.
 
 ## What is printed
 
 A key declared sensitive in the source is documented as never shown (`PLang/app/module/llm/setting/this.cs:19-21` and `PLang/app/module/llm/decider.setting.cs:20-23`). In practice, a goal that writes a key variable with `write out` built, ran, and printed that key in full to the output. Read an app's goals before you run it, and look for any step that writes a key variable. This is recorded as a failure of the "never shown" claim in [verify.md](verify.md). It is with the security owners to assess.
 
-What does not print, as seen: the build's own output, the permission questions, and error messages did not contain a key in any run for these pages.
+What does not print, as seen: the build's own output, and error messages did not contain a key in any run for these pages.
 
 ## What is sent with a key
 

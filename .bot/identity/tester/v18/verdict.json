@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "Counts as the brief, v17's six closed; one finding for security: control characters in a file path reach the permission question raw" }

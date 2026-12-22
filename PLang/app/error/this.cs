@@ -202,7 +202,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
 
     /// <summary>Whether this error keeps the variables as they are when it is recorded — an error keeps them
     /// under <c>--debug</c> only; an assertion always does (its report shows them).</summary>
-    protected internal virtual bool Keeps(actor.context.@this context) => context.App.Debug != null;
+    protected internal virtual bool Keeps(actor.context.@this context) => context.App.debug?.Enabled.Value == true;
 
     /// <summary>
     /// The execution context where this error occurred. Used by verbose debug to dump variables.

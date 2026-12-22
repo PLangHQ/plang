@@ -10,7 +10,7 @@ public class BuildInGoalFrameTests
         var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_frame_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(root, "sub"));
         await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(root, "sub", "data.json"), "{\"a\":1}");
-        await using var app = new global::app.@this(root, wiring: global::app.Wiring.none).Testing().Building();
+        await using var app = global::PLang.Tests.Root.App(root, wiring: global::app.Wiring.none).Testing().Building();
         var context = app.actor.list.User.Context;
         var warned = new MemoryStream();
         app.actor.list.User.Channel.Register(new global::app.channel.type.stream.@this(app.actor.list.User.Channel, "builder", warned,
@@ -33,7 +33,7 @@ public class BuildInGoalFrameTests
     {
         var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_written_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(root);
-        await using var app = new global::app.@this(root, wiring: global::app.Wiring.none).Testing().Building();
+        await using var app = global::PLang.Tests.Root.App(root, wiring: global::app.Wiring.none).Testing().Building();
         var context = app.actor.list.User.Context;
         var warned = new MemoryStream();
         app.actor.list.User.Channel.Register(new global::app.channel.type.stream.@this(app.actor.list.User.Channel, "builder", warned,
@@ -61,7 +61,7 @@ public class BuildInGoalFrameTests
         await Assert.That((await goal.Step.Read("", context))?.Message).IsNull();
 
         var note = context.File(System.IO.Path.Combine(root, "note.txt"));
-        await Assert.That(app.Build!.Files.IsFile(note)).IsTrue();
+        await Assert.That(app.build!.Files(app.actor.list.System.Context).IsFile(note)).IsTrue();
         await Assert.That(System.IO.File.Exists(note.Absolute)).IsFalse();
     }
 
@@ -72,7 +72,7 @@ public class BuildInGoalFrameTests
         var (app, root, warned) = Building("plang_mock_");
         await using var _app = app;
         var context = app.actor.list.User.Context;
-        app.Build!.Files.Add(context.File(System.IO.Path.Combine(root, "mock.txt")));
+        app.build!.Files(app.actor.list.System.Context).Add(context.File(System.IO.Path.Combine(root, "mock.txt")));
 
         var goal = global::app.goal.@this.Parse("Start\n- file.read(Path=\"mock.txt\")\n",
             global::app.type.item.path.@this.Resolve("/Start.goal", context), context)!;
@@ -107,7 +107,7 @@ public class BuildInGoalFrameTests
     {
         var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), prefix + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(root);
-        var app = new global::app.@this(root, wiring: global::app.Wiring.none).Testing().Building();
+        var app = global::PLang.Tests.Root.App(root, wiring: global::app.Wiring.none).Testing().Building();
         var warned = new MemoryStream();
         app.actor.list.User.Channel.Register(new global::app.channel.type.stream.@this(app.actor.list.User.Channel, "builder", warned,
             global::app.channel.ChannelDirection.Output, ownsStream: false) { Mime = "application/json" });

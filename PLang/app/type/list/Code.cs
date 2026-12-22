@@ -55,16 +55,19 @@ public sealed partial class @this
         private System.Type? _setting;
         private bool _settingRead;
 
-        /// <summary>The class of the concept's own settings, when the class names one (<c>IConcept&lt;test.setting&gt;</c>);
-        /// null when it names none. Worked out the first time it is asked, once per code.</summary>
+        /// <summary>The class of this class's settings, as it names it (<c>goal.list : ISetting&lt;goal.list.setting&gt;</c>,
+        /// <c>module : ISetting&lt;setting.module&gt;</c>): the most derived one, when a subclass names its own beside its
+        /// base's (the json kind's beside a kind's); null when it names none. Worked out the first time it is asked, once
+        /// per code.</summary>
         internal System.Type? Setting
         {
             get
             {
                 if (System.Threading.Volatile.Read(ref _settingRead)) return _setting;
-                _setting = _clr.GetInterfaces()
-                    .FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(global::app.type.item.setting.IConcept<>))
-                    ?.GetGenericArguments()[0];
+                var named = _clr.GetInterfaces()
+                    .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(global::app.type.item.setting.ISetting<>))
+                    .Select(i => i.GetGenericArguments()[0]).ToList();
+                _setting = named.FirstOrDefault(setting => named.All(other => other.IsAssignableFrom(setting)));
                 System.Threading.Volatile.Write(ref _settingRead, true);
                 return _setting;
             }
@@ -72,10 +75,10 @@ public sealed partial class @this
 
         private string? _path;
 
-        /// <summary>For a class of options, the path it is read by: its namespace — a module's read from the module
-        /// (<c>app.module.llm.setting</c> is <c>llm.setting</c>), a type's where types are (<c>app.type.item.size.setting</c>
-        /// is <c>app.type.size.setting</c>), a class declared inside what it configures through its owner
-        /// (<c>app.module.llm.decider.setting</c> is <c>llm.decider.setting</c>). Worked out once per code.</summary>
+        /// <summary>For a class of options, the path it is read by: its namespace — a module's through the registry
+        /// (<c>app.module.llm.setting</c>, <c>%!app.module["llm"].setting%</c>), a type's where types are
+        /// (<c>app.type.item.size.setting</c> is <c>app.type.size.setting</c>), a class declared inside what it configures
+        /// through its owner (<c>app.module.llm.decider.setting</c>). Worked out once per code.</summary>
         internal string Path
         {
             get
@@ -83,11 +86,54 @@ public sealed partial class @this
                 if (_path != null) return _path;
                 // where the class is declared, then that as it is read
                 var path = _clr is { DeclaringType: { } owner } ? $"{_clr.Namespace}.{owner.Name}.{_clr.Name}" : _clr.Namespace!;
-                const string module = "app.module.", at = "app.type.item.";
-                return _path = path.StartsWith(module) ? path[module.Length..]
-                    : path.StartsWith(at) ? "app.type." + path[at.Length..]
-                    : path;
+                const string at = "app.type.item.";
+                return _path = path.StartsWith(at) ? "app.type." + path[at.Length..] : path;
             }
+        }
+
+        /// <summary>For a class of options, the paths it is read by: its <see cref="Path"/>, it without <c>app.</c>
+        /// (<c>app.channel.setting</c>, <c>channel.setting</c>), and a module's by its module's name alone
+        /// (<c>app.module.llm.setting</c>, <c>llm.setting</c>: <c>%!llm%</c> reads the module llm) — the last the
+        /// shortest.</summary>
+        internal IReadOnlyList<string> Paths => _paths ??= Read();
+        private IReadOnlyList<string>? _paths;
+
+        // the class's path, then each shorter way it is read
+        private IReadOnlyList<string> Read()
+        {
+            const string app = "app.";
+            const string module = "app.module.";
+            var paths = new List<string> { Path };
+            if (Path.StartsWith(app, StringComparison.OrdinalIgnoreCase)) paths.Add(Path[app.Length..]);
+            if (Path.StartsWith(module, StringComparison.OrdinalIgnoreCase)) paths.Add(Path[module.Length..]);
+            return paths;
+        }
+
+        /// <summary>The word a class of options goes by where a step names it — its shortest path
+        /// (<c>signing.setting</c>, <c>goal.list.setting</c>); null for a class that is no class of options.</summary>
+        internal string? Word => typeof(global::app.type.item.setting.@this).IsAssignableFrom(_clr)
+            && _clr != typeof(global::app.type.item.setting.@this) ? Paths[^1] : null;
+
+        /// <summary>For a class of options, its options: the public settable properties it and its bases above the setting
+        /// declare (the setting's own members are not options), read once per code; none for any other class. An option
+        /// named as what a setting answers before its options (its <c>Path</c>, its <c>Type</c>) could never be read: such
+        /// a class is refused here, the first time its options are read.</summary>
+        internal IReadOnlyList<PropertyInfo> Options => _options ??= Declared();
+        private PropertyInfo[]? _options;
+
+        // The options the class declares, each checked against what a setting answers first
+        private PropertyInfo[] Declared()
+        {
+            if (!typeof(global::app.type.item.setting.@this).IsAssignableFrom(_clr)) return [];
+            var options = new List<PropertyInfo>();
+            for (var declaring = _clr; declaring != null && declaring != typeof(global::app.type.item.setting.@this); declaring = declaring.BaseType)
+                options.AddRange(declaring.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                    .Where(option => option.SetMethod?.IsPublic == true));
+            if (options.FirstOrDefault(option => option.Name.Equals(nameof(global::app.type.item.setting.@this.Path), StringComparison.OrdinalIgnoreCase)
+                    || option.Name.Equals(nameof(global::app.type.item.setting.@this.Type), StringComparison.OrdinalIgnoreCase)) is { } shadowed)
+                throw new InvalidOperationException(
+                    $"{_clr.FullName}.{shadowed.Name}: a setting answers its own {shadowed.Name} before its options, so an option of that name could never be read — name it otherwise");
+            return [.. options];
         }
 
         private (PropertyInfo Member, global::app.module.DefaultAttribute? Declared, ConstructorInfo? Empty)[]? _defaults;
@@ -135,9 +181,6 @@ public sealed partial class @this
         /// <summary>The token readers it ships under a serializer folder: the type they read, the kind each names.</summary>
         internal IReadOnlyList<Token> Tokens { get; }
 
-        /// <summary>The whole-payload readers it ships under a serializer folder, by the type and kind they read.</summary>
-        internal IReadOnlyList<Payload> Payloads { get; }
-
         internal Library(Assembly assembly)
         {
             Classes = assembly.GetTypes();
@@ -167,7 +210,7 @@ public sealed partial class @this
                 .Select(t => Owner(t) is { } owner ? new KindClass(t, owner) : null).OfType<KindClass>().ToList();
             // a Mark is asked of every class (a value: nothing made for one with none), kept for one that has one
             Marks = Classes.Select(t => new Mark(t)).Where(mark => mark.Codec != null || mark.List || mark.Choice).ToList();
-            (Tokens, Payloads) = Readers(assembly);
+            Tokens = Readers(assembly);
 
             // the type a kind class is a kind of: the T of the kind<T> it derives from, by its name; none for a class
             // that is no kind<T>
@@ -192,11 +235,10 @@ public sealed partial class @this
         // name its type goes by (its word, else its namespace): a module's serializer folder reads the one type the
         // module declares by its word ([PlangType("ask")] in app.module.output); a folder with no such type registers
         // under its last segment.
-        private (List<Token>, List<Payload>) Readers(Assembly assembly)
+        private List<Token> Readers(Assembly assembly)
         {
             var classes = Classes;
             var typed = new List<Token>();
-            var read = new List<Payload>();
             // the word each namespace declares its one item type by ([PlangType]); none when it declares none, or more
             var words = classes.Where(t => t.Namespace != null && typeof(global::app.type.item.@this).IsAssignableFrom(t))
                 .GroupBy(t => t.Namespace!)
@@ -214,30 +256,12 @@ public sealed partial class @this
                     ?? head[(lastDot + 1)..].TrimStart('@');
 
                 // The typed (ITypeReader) pull reader — an instance class whose own Kind names the (type, kind) variant.
-                // A type may ship both (its wire read and its content decode).
                 if (!type.IsAbstract && !type.IsGenericTypeDefinition
                     && typeof(global::app.type.reader.ITypeReader).IsAssignableFrom(type)
                     && type.GetConstructor(System.Type.EmptyTypes) is { } ctor)
-                {
                     typed.Add(new Token(typeName, ctor));
-                    continue;
-                }
-
-                if (!type.IsAbstract || !type.IsSealed) continue; // static class
-
-                // file/class name maps to kind/format token; "Default" → wildcard.
-                var kind = type.Name.Equals("Default", StringComparison.Ordinal)
-                    ? global::app.type.reader.@this.AnyKind
-                    : type.Name.ToLowerInvariant();
-
-                // READ — static Read(object raw, string? kind, ReadContext).
-                var method = type.GetMethod("Read", BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy);
-                if (method is not null
-                    && method.GetParameters() is { Length: 3 } parameters
-                    && parameters[2].ParameterType == typeof(global::app.type.reader.ReadContext))
-                    read.Add(new Payload(typeName, kind, method));
             }
-            return (typed, read);
+            return typed;
         }
     }
 
@@ -261,33 +285,6 @@ public sealed partial class @this
         public void Deconstruct(out string name, out global::app.type.reader.ITypeReader reader) => (name, reader) = (Name, Reader);
     }
 
-    /// <summary>A whole-payload reader a serializer folder ships — its static Read, by the type and kind it reads, as a
-    /// delegate. Reflection wraps a thrown exception in TargetInvocationException; it is unwrapped so callers
-    /// (source.Value's parse-failure catch) see the real JsonException/FormatException and author their own error.</summary>
-    internal sealed class Payload
-    {
-        internal string Name { get; }
-        internal string Kind { get; }
-        internal global::app.type.reader.@this.Read Read { get; }
-
-        internal Payload(string name, string kind, MethodInfo method)
-        {
-            Name = name;
-            Kind = kind;
-            Read = (raw, k, ctx) =>
-            {
-                try { return method.Invoke(null, new object?[] { raw, k, ctx }); }
-                catch (TargetInvocationException tie) when (tie.InnerException != null)
-                {
-                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(tie.InnerException).Throw();
-                    throw; // unreachable — Throw() always rethrows
-                }
-            };
-        }
-
-        public void Deconstruct(out string name, out string kind, out global::app.type.reader.@this.Read read)
-            => (name, kind, read) = (Name, Kind, Read);
-    }
 
     /// <summary>A class the second pass marks: each format it declares (written by its own encode, read by its own
     /// decode when it has one), whether it is the list (whose element kinds are made as a list names its element),

@@ -40,7 +40,8 @@ public sealed class @this : global::app.type.item.content.@this, global::app.typ
     protected override async System.Threading.Tasks.ValueTask<global::app.type.kind.@this> Format(
         global::app.data.@this read, global::app.actor.context.@this context)
     {
-        var contentType = await read.Properties.Get<string>("contentType");
+        var said = new global::app.data.@this("contentType", read.Properties["contentType"], parent: read);
+        var contentType = said.HasValue ? (await said.Value())?.ToString() : null;
         var mime = !string.IsNullOrEmpty(contentType) ? contentType
             : Path.Extension.IsTruthy() ? Path.Mime(context).ToString()
             : "text/plain";

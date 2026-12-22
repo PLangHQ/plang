@@ -1,0 +1,10 @@
+/ The holder: B, a sub app in its folder, reads A's file and A refuses; the refusal A throws is B's read's error.
+Start
+- set %refused% = false
+- run app '/plan/identity/module/permission/request/no/A/B', goal=Start, write to %content%, on error call Refused
+- assert %refused% is true, "B's read stays refused when A refuses"
+
+Refused
+- assert %!error.Key% equals "PermissionDenied"
+- assert %!error.Message% contains "was refused"
+- set %refused% = true

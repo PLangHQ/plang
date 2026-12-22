@@ -11,7 +11,7 @@ public class StackDepthTests
     [Test]
     public async Task ARunawayRecursion_OnASmallStack_AnswersTheOverflow()
     {
-        await using var app = new global::app.@this("/tmp/stack-" + System.Guid.NewGuid().ToString("N")[..8], global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/tmp/stack-" + System.Guid.NewGuid().ToString("N")[..8]).Testing();
         var context = app.actor.list.User.Context;
         var goal = await global::PLang.Tests.Shared.RealGoalLoad.ViaChannel(app, Make.Goal(context, "Again", "/Again.goal",
             Make.Step("call Again", Make.Action(context, "goal", "call", ("Name", "Again")))));

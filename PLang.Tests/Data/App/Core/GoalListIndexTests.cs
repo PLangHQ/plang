@@ -7,7 +7,7 @@ public class GoalListIndexTests
     [Test]
     public async Task AnAdd_CostsTheSame_HoweverManyGoalsTheListHolds()
     {
-        await using var app = new global::app.@this("/goal-index", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/goal-index").Testing();
         var context = app.actor.list.System.Context;
         var goals = Enumerable.Range(0, 400).Select(i => Make.Goal(context, "G" + i, $"/g{i}/Start.goal")).ToArray();
         foreach (var goal in goals) _ = goal.Pr; // each goal's .pr worked out before the count
@@ -29,7 +29,7 @@ public class GoalListIndexTests
     [Test]
     public async Task AGoalReadAgain_TakesThePlaceOfTheOneHeld()
     {
-        await using var app = new global::app.@this("/goal-index", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/goal-index").Testing();
         var context = app.actor.list.System.Context;
         var first = Make.Goal(context, "Start", "/g/Start.goal");
         var again = Make.Goal(context, "Start", "/g/Start.goal");
@@ -46,7 +46,7 @@ public class GoalListIndexTests
     [Test]
     public async Task AGoalTakenOutByAnyDoor_IsNoLongerHeldForItsPr()
     {
-        await using var app = new global::app.@this("/goal-index", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/goal-index").Testing();
         var context = app.actor.list.System.Context;
         var goal = Make.Goal(context, "Start", "/g/Start.goal");
         app.goal.list.Add(goal);
@@ -62,7 +62,7 @@ public class GoalListIndexTests
     [Test]
     public async Task AGoalBesideTheCaller_AddedAfterAFind_StillBeatsANewerFarOne()
     {
-        await using var app = new global::app.@this("/goal-index", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/goal-index").Testing();
         var parent = global::PLang.Tests.Parent.Actor.Context;
         var caller = Make.Goal(parent, "Caller", "/near/Caller.goal");
         app.goal.list.Add(caller);

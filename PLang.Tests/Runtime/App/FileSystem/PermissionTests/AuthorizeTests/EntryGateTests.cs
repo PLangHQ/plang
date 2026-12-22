@@ -22,7 +22,7 @@ public class EntryGateTests : System.IAsyncDisposable
         System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(key)!);
         System.IO.File.WriteAllText(key, "the identity's private key");
         System.IO.File.WriteAllText(System.IO.Path.Combine(root, "a.txt"), "a");
-        app = new global::app.@this(root, global::PLang.Tests.Parent.Actor).TestSigning();
+        app = global::PLang.Tests.Parent.App(root).TestSigning();
         user = app.actor.list.User.Context;
         channel = new Asking(user.Actor!.Channel, user);
         app.actor.list.User.Channel.Register(channel);
@@ -68,7 +68,7 @@ public class EntryGateTests : System.IAsyncDisposable
 
     [Test] public async Task MovingTheRoot_IsRefused_NothingMoved()
     {
-        await Refused(await user.File(root).MoveTo(user.File(At("x")), overwrite: false, user));
+        await Assert.That((await user.File(root).MoveTo(user.File(At("x")), overwrite: false, user)).Error?.Key).IsEqualTo("StoresNotMoved");
         await Assert.That(System.IO.File.Exists(At("a.txt"))).IsTrue();
         await Assert.That(System.IO.Directory.Exists(At("x"))).IsFalse();
         await StoresUntouched();
@@ -99,15 +99,16 @@ public class EntryGateTests : System.IAsyncDisposable
         await Assert.That(System.IO.Directory.Exists(At("snap"))).IsFalse();
     }
 
-    [Test] public async Task AFolderFromOutsideTheRoot_CopiedAfterOneAnswer_IsAskedOnce()
+    [Test] public async Task AFolderFromOutsideTheRoot_GivenRead_IsCopiedWhole()
     {
         var foreign = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-foreign-" + System.Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(foreign, "sub"));
         System.IO.File.WriteAllText(System.IO.Path.Combine(foreign, "y.txt"), "y");
         System.IO.File.WriteAllText(System.IO.Path.Combine(foreign, "sub", "x.txt"), "x");
 
+        await app.Give(user.File(foreign), global::app.type.item.path.verb.read);
         await (await user.File(foreign).CopyTo(user.File(At("in")), overwrite: true, subfolder: true, user)).IsSuccess();
-        await Assert.That(channel.Count).IsEqualTo(1);
+        await Assert.That(channel.Count).IsEqualTo(0);
         await Assert.That(System.IO.File.ReadAllText(At("in", "sub", "x.txt"))).IsEqualTo("x");
         await Assert.That(System.IO.File.ReadAllText(At("in", "y.txt"))).IsEqualTo("y");
     }

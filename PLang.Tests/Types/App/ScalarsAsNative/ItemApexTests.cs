@@ -14,7 +14,7 @@ namespace PLang.Tests.App.ScalarsAsNative;
 // keeps no order it can't honor.
 public class ItemApexTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     [Test]
@@ -58,8 +58,8 @@ public class ItemApexTests : System.IAsyncDisposable
     {
         // dict stays equality-only under `item` — equal dicts answer Equal (order 0),
         // UNEQUAL dicts answer NotEqual, which has no order: the boundary errors.
-        var d1 = app.actor.list.User.Context.Dict(); d1.Set("a", 1);
-        var d2 = app.actor.list.User.Context.Dict(); d2.Set("a", 2);
+        var d1 = app.actor.list.User.Context.Dict(); d1 = d1.Set("a", 1);
+        var d2 = app.actor.list.User.Context.Dict(); d2 = d2.Set("a", 2);
         var ctx = app.actor.list.User.Context;
         await Assert.That(() => CompareTestOps.OrdD(new Data("a", d1, context: ctx), new Data("b", d2, context: ctx)))
             .Throws<global::app.data.IncomparableException>();
@@ -76,7 +76,7 @@ public class ItemApexTests : System.IAsyncDisposable
         Item emptyList = new PList(app.type.list["list"]);
         Item five = ((Number)(5));
         var fullDict = app.actor.list.User.Context.Dict();
-        fullDict.Set(new Data("k", "v", context: app.actor.list.User.Context));
+        fullDict = fullDict.Set(new Data("k", "v", context: app.actor.list.User.Context));
         Item nonEmptyDict = fullDict;
 
         await Assert.That(emptyDict.IsTruthy()).IsFalse();

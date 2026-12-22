@@ -53,22 +53,30 @@ public sealed class Variable : Hop
     // the ! names a run binds as it goes — never there before it runs
     private static readonly string[] Bound = ["!data", "!event", "!buildData"];
 
-    /// <summary>What the name holds, then the steps after it — the first of them stepping on the variable's own
-    /// binding.</summary>
+    /// <summary>What the name holds — <paramref name="previous"/> when handed one, the binding read at a moment the
+    /// asker keeps — then the steps after it, the first of them stepping on that binding.</summary>
     internal override async System.Threading.Tasks.ValueTask<global::app.data.@this> Read(
         global::app.data.@this? previous, global::app.actor.context.@this context)
     {
-        var binding = await Start(null, context);
+        var binding = previous ?? await Start(null, context);
         return Next is null || !binding.Success || !binding.IsInitialized ? binding : await Next.Read(binding, context);
     }
 
-    /// <summary>The variable rebinds to <paramref name="value"/>; with steps after it, the next writes on the binding it
-    /// says it writes on.</summary>
+    /// <summary>Writes <paramref name="value"/> onto <paramref name="parent"/>, a binding of the write's own: the value
+    /// itself at the root, else through the steps after it. With none, the variable rebinds to the value, or — with
+    /// steps after it — the next writes on the binding it says it writes on (an app's member takes the write where it
+    /// stands).</summary>
     internal override async System.Threading.Tasks.ValueTask<global::app.data.@this> Write(
         global::app.data.@this? parent, object? value, global::app.actor.context.@this context, bool binding = false)
-        => Next is null
-            ? await Set(null, value, context)
-            : await Next.Write(await Next.Binding(this, context), value, context, binding: true);
+    {
+        if (parent is null)
+            return Next is null
+                ? await Set(null, value, context)
+                : await Next.Write(await Next.Binding(this, context), value, context, binding: true);
+        if (Next is not null) return await Next.Write(parent, value, context, binding: true);
+        parent.SetValue(value);
+        return parent;
+    }
 
     /// <summary>The variable rebinds to <paramref name="value"/>.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(

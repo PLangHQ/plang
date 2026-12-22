@@ -107,9 +107,8 @@ public abstract class @this : global::app.type.item.@this, global::app.type.item
         if (type == null) return null;
         var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
         utf8.Read();
-        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes);
-        var read = new global::app.type.reader.ReadContext(context);
-        return read.View.Reader(context.App.type.list[type], null, context).Read(ref reader, null, read);
+        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Out, context);
+        return reader.View.Reader(context.App.type.list[type], null, context).Read(ref reader, null);
     }
 
     public override string ToString() => $"screen '{_title}' {_width}x{_height}{(IsClosed ? ", closed" : "")}";

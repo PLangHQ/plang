@@ -24,13 +24,11 @@ public static class SnapshotSaveExtensions
     public static async Task<global::app.data.@this> Resumed(this global::app.snapshot.@this snapshot,
         global::app.actor.context.@this context, bool parallel = false)
     {
-        var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
-        if (signer == null) return context.Error(missing!);
-        var signed = await signer.SignAsync(new global::app.module.signing.sign(context)
-        {
-            Data = new global::app.data.@this("snapshot", snapshot, context: context),
-            View = global::app.View.Snapshot,
-        });
+        // as the identity the app signs as now, the identity code's answer
+        var asked = await context.App.actor.list.System.Identity(context);
+        if (await asked.Value() is not global::app.module.identity.Identity identity) return asked;
+        var signed = await identity.Sign(new global::app.data.@this("snapshot", snapshot, context: context),
+            global::app.View.Snapshot, null, null, context);
         if (!signed.Success) return signed;
         await context.Variable.Set("resumed", signed);
         return await (await context.Action(parallel ? "snapshot.resume(Snapshot=%resumed%, Parallel=true)" : "snapshot.resume(Snapshot=%resumed%)")).Start(context);

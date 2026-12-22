@@ -14,12 +14,12 @@ namespace PLang.Tests.App.LazyDeserialize.ReaderRegistryTests;
 // the real FromRaw → source → reader path.
 public class TemporalReaderTests
 {
-    private static global::app.@this NewApp() => new(System.IO.Path.Combine(
-        System.IO.Path.GetTempPath(), "plang-temporal-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+    private static global::app.@this NewApp() => global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+        System.IO.Path.GetTempPath(), "plang-temporal-" + System.Guid.NewGuid().ToString("N")[..8]));
 
     [Test] public async Task Typed_DateDatetimeTime_AreRegistered()
     {
-        var r = new global::app.origin.code(global::app.Wiring.none).type.Reader;
+        var r = global::PLang.Tests.Root.Code(global::app.Wiring.none).type.Reader;
         await Assert.That(r.Typed("date", null, null)).IsNotNull();
         await Assert.That(r.Typed("datetime", null, null)).IsNotNull();
         await Assert.That(r.Typed("time", null, null)).IsNotNull();

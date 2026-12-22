@@ -29,13 +29,12 @@ public sealed class Reader : global::app.type.reader.ITypeReader
     /// holding it, then its own scalars are filled as they arrive off the stream. That ordering is
     /// the whole reason the step's read-time scalars are `internal set` rather than `init`.
     /// A null element is consumed and answered as the null citizen; the caller drops it.</summary>
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind,
-        global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
-        if (reader.Null()) return new global::app.type.item.@null.@this(ctx.Context.App.type.list[new global::app.type.@this("step", kind), ctx.Context]);
+        if (reader.Null()) return new global::app.type.item.@null.@this(reader.Context.App.type.list[new global::app.type.@this("step", kind), reader.Context]);
 
-        var step = new global::app.goal.step.@this(ctx.Context.App.type.list) { Goal = _goal, List = _list };   // shell first — children hold it
+        var step = new global::app.goal.step.@this(reader.Context.App.type.list) { Goal = _goal, List = _list };   // shell first — children hold it
         var action = new global::app.goal.step.action.serializer.Reader(step);
 
         reader.BeginObject();
@@ -53,7 +52,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                         {
                             case "number": number = (int)reader.Long(); break;
                             case "indent": indent = (int)reader.Long(); break;
-                            default: throw new global::app.error.PrFormatOutdatedException($"line key '{field}' isn't in this .pr format", ctx.Origin);
+                            default: throw new global::app.error.PrFormatOutdatedException($"line key '{field}' isn't in this .pr format", reader.Source);
                         }
                     reader.EndObject();
                     step.Line = new global::app.goal.step.line.@this { Number = number, Indent = indent };
@@ -62,7 +61,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                 case "code":
                     reader.BeginArray();
                     while (reader.NextElement())
-                        if (action.Read(ref reader, null, ctx) is global::app.goal.step.action.@this a)
+                        if (action.Read(ref reader, null) is global::app.goal.step.action.@this a)
                             step.Code.Add(a);
                     reader.EndArray();
                     // the code is in: each clause attaches to the action before it
@@ -83,19 +82,19 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                             {
                                 case "key": key = reader.String(); break;
                                 case "message": message = reader.String(); break;
-                                default: throw new global::app.error.PrFormatOutdatedException($"warning key '{field}' isn't in this .pr format", ctx.Origin);
+                                default: throw new global::app.error.PrFormatOutdatedException($"warning key '{field}' isn't in this .pr format", reader.Source);
                             }
                         reader.EndObject();
-                        step.Warning.Add(new global::app.warning.@this(ctx.Context.App.type.list) { Key = key, Message = message });
+                        step.Warning.Add(new global::app.warning.@this(reader.Context.App.type.list) { Key = key, Message = message });
                     }
                     reader.EndArray();
                     break;
                 // a step the build could not fix: its error, read by the error's own reader
                 case "error":
-                    step.Error = new global::app.error.serializer.Reader().Read(ref reader, null, ctx) as global::app.error.@this;
+                    step.Error = new global::app.error.serializer.Reader().Read(ref reader, null) as global::app.error.@this;
                     break;
                 // Every key the step writes is read above; an unknown one means another builder wrote it.
-                default: throw new global::app.error.PrFormatOutdatedException($"step key '{name}' isn't in this .pr format", ctx.Origin);
+                default: throw new global::app.error.PrFormatOutdatedException($"step key '{name}' isn't in this .pr format", reader.Source);
             }
         }
         reader.EndObject();

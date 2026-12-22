@@ -8,7 +8,7 @@ namespace app.test.list;
 /// and whether one is running: the app is testing while a <see cref="Session"/> is open. How a run runs is
 /// test's setting (<c>%!app.test.setting%</c>), read where it's needed.
 /// </summary>
-public sealed class @this : global::app.type.item.list.@this<global::app.test.@this>
+public sealed class @this : global::app.type.item.list.structure<global::app.test.@this>
 {
     private readonly global::app.@this _app;
 
@@ -44,7 +44,8 @@ public sealed class @this : global::app.type.item.list.@this<global::app.test.@t
         if (actor == global::app.actor.Name.user) return session;
         var name = session.Name;
         session = Open(_app.actor.list[actor], test);
-        if (channel != null) await user.Channel.Set(channel);
+        // its own: a channel by that name read through the channels under it (its maker's) was never the user's to give back
+        if (channel != null && ReferenceEquals(channel.Channels, user.Channel)) await user.Channel.Set(channel);
         else await user.Channel.Remove(name, user.Context);
         return session;
     }
@@ -71,12 +72,60 @@ public sealed class @this : global::app.type.item.list.@this<global::app.test.@t
     /// <summary>The App this run belongs to — reporters read its version for drift.</summary>
     internal global::app.@this App => _app;
 
+    // What's tested, as written (each a path from the app's root); null: the whole app. And the finding of its tests,
+    // made by the first read; the two agree under one lock (a write after the find has begun is refused).
+    private System.Collections.Generic.List<global::app.type.item.path.@this>? _given;
+    private Task<data.@this>? _found;
+    private readonly object _finding = new();
+
+    /// <summary>Hands the list what's tested — <c>--test.list=["module/math","module/list"]</c>,
+    /// <c>--test={"list":…}</c>: paths, one or a list, text or path, each made a path from the app's root as it is
+    /// written (<c>module/math</c> is <c>/module/math</c> wherever it is read). Nothing is found here: the first read
+    /// finds the tests under them. Refused once they are found: what was tested is what the run holds.</summary>
+    public async System.Threading.Tasks.ValueTask<data.@this> Set(object? value, actor.context.@this context)
+    {
+        var root = _app.actor.list.System.Context;
+        var given = value is data.@this data ? await data.Value() : value;
+        var paths = new System.Collections.Generic.List<global::app.type.item.path.@this>();
+        if (given is not null)
+            foreach (var row in ((global::app.type.item.list.@this)root.App.type.list[typeof(global::app.type.item.list.@this<global::app.type.item.path.@this>)]
+                         .Make(given, root)).Items(root))
+            {
+                if (!row.Success) return row;
+                paths.Add((await row.Value<global::app.type.item.path.@this>())!);
+            }
+        lock (_finding)
+        {
+            if (_found is not null)
+                return context.Error(new global::app.error.@this(
+                    "what's tested is named before its tests are found; they already are", "AlreadyFound", 400));
+            _given = paths;
+        }
+        return context.Ok(this);
+    }
+
+    /// <summary>The tests under what's tested, found once, by the first asker: a file is that test, a folder every test
+    /// under it, in the order named; given nothing, every test in the app. A path that can't be listed is the answer.</summary>
+    public Task<data.@this> Find()
+    {
+        lock (_finding) return _found ??= Found(_given ?? [_app.filesystem.root]);
+
+        async Task<data.@this> Found(System.Collections.Generic.IEnumerable<global::app.type.item.path.@this> roots)
+        {
+            var found = await Discover(roots, null, null, _app.actor.list.System.Context);
+            if (!found.Success) return found;
+            if (await found.Value() is global::app.type.item.list.@this<global::app.test.@this> tests)
+                foreach (var test in tests.Items()) Add(test);
+            return found;
+        }
+    }
+
     /// <summary>
     /// Runs the tests <paramref name="given"/> holds, as many at once as test's setting says (≤ 0: one per
     /// processor), each running itself in an App of its own — the file is the App boundary. A test that isn't
     /// Ready is recorded, not run. A test's failure is its outcome, never the run's: the others run on.
-    /// Answers the tests, each carrying its outcome; each is added to this list and its coverage merged
-    /// into this run's.
+    /// Answers the tests, each carrying its outcome, its coverage merged into this run's; tests found elsewhere (a
+    /// goal's own discovery) join this list, in the order given.
     /// </summary>
     public async Task<global::app.type.item.list.@this<global::app.test.@this>> Start(
         global::app.type.item.list.@this<global::app.test.@this> given, actor.context.@this context)
@@ -94,30 +143,39 @@ public sealed class @this : global::app.type.item.list.@this<global::app.test.@t
             try { await Run(test, context); }
             finally { semaphore.Release(); }
         }));
+        if (!ReferenceEquals(given, this))
+            foreach (var test in tests) Add(test);
         return executed;
     }
 
     /// <summary>
-    /// The tests under <paramref name="root"/>: every file matching <paramref name="pattern"/> (its subfolders'
-    /// too unless <paramref name="subfolder"/> skips them), listed through the path's gate — an out-of-root root
-    /// is a prompt or a denial, never a silent empty list. A file whose built goal is fresh becomes its test as a
-    /// run takes it; one that isn't (no .pr, a stale or refused .pr) is a Stale test naming why. A pattern or
-    /// a choice that didn't resolve is its own answer.
+    /// The tests under each of <paramref name="roots"/>, in order: every file matching <paramref name="pattern"/>
+    /// (its subfolders' too unless <paramref name="subfolder"/> skips them), listed through the path's gate — an
+    /// out-of-root root is a prompt or a denial, never a silent empty list, and one that can't be listed is NotFound,
+    /// naming it. A file whose built goal is fresh becomes its test as a run takes it; one that isn't (no .pr, a stale
+    /// or refused .pr) is a Stale test naming why. No pattern is a test's (<c>*.test.goal</c>), no choice finds the
+    /// subfolders' too; a pattern or a choice that didn't resolve is its own answer.
     /// </summary>
-    public Task<data.@this> Discover(global::app.type.item.path.@this root,
-        data.@this<global::app.type.item.text.@this> pattern,
-        data.@this<global::app.type.item.choice.@this<global::app.type.item.path.subfolder>> subfolder,
+    public async Task<data.@this> Discover(System.Collections.Generic.IEnumerable<global::app.type.item.path.@this> roots,
+        data.@this<global::app.type.item.text.@this>? pattern,
+        data.@this<global::app.type.item.choice.@this<global::app.type.item.path.subfolder>>? subfolder,
         actor.context.@this context)
-        => pattern.Use(match => subfolder.Use(async under =>
-        {
-            var listed = await root.List(match.ToString(), under.Value == global::app.type.item.path.subfolder.include, context);
-            if (!listed.Success) return listed;
+    {
+            var match = pattern is null ? "*.test.goal" : (await pattern.Value())?.ToString();
+            if (pattern is { Success: false }) return pattern;
+            var include = subfolder is null || (await subfolder.Value())?.Value == global::app.type.item.path.subfolder.include;
+            if (subfolder is { Success: false }) return subfolder;
             var files = new List<global::app.type.item.path.file.@this>();
-            if (await listed.Value() is global::app.type.item.list.@this list)
-                foreach (var row in list.Items(context))
-                    // .test.goal files resolve only under the file scheme; another scheme is skipped
-                    if (await row.Value<global::app.type.item.path.@this>() is global::app.type.item.path.file.@this file)
-                        files.Add(file);
+            foreach (var root in roots)
+            {
+                var listed = await root.List(match ?? "*.test.goal", include, context);
+                if (!listed.Success) return listed;
+                if (await listed.Value() is global::app.type.item.list.@this list)
+                    foreach (var row in list.Items(context))
+                        // .test.goal files resolve only under the file scheme; another scheme is skipped
+                        if (await row.Value<global::app.type.item.path.@this>() is global::app.type.item.path.file.@this file)
+                            files.Add(file);
+            }
             // each file made its test as many at once as a run runs tests (each writes nothing shared), the tests
             // kept in the listing's order
             using var gate = new SemaphoreSlim((await context.Setting.Get<global::app.test.setting.@this>()).Width);
@@ -130,7 +188,7 @@ public sealed class @this : global::app.type.item.list.@this<global::app.test.@t
             return (data.@this)context.Ok<global::app.type.item.list.@this<global::app.test.@this>>(
                 new global::app.type.item.list.@this<global::app.test.@this>(tests.ToList(),
                     context.App.type.list[typeof(global::app.type.item.list.@this<global::app.test.@this>)]));
-        }));
+    }
 
     // The test a .test.goal file is: its goal read first (even with no .pr the source names the test), then
     // its built .pr — fresh (the same hash) is the test as a run takes it; anything else is Stale, saying why.
@@ -182,12 +240,13 @@ public sealed class @this : global::app.type.item.list.@this<global::app.test.@t
         foreach (var goal in test.Reach) Report.Coverage.Add(goal);
         if (test.Status == Status.Ready)
         {
-            await using var app = new global::app.@this(_app.filesystem.root.Absolute, context.Actor!);
-            await app.test.list.Open(test);
+            await using var app = new global::app.@this(_app.filesystem.root, context.Actor!);
+            var testing = (global::app.test.node.@this)app.type.list[typeof(global::app.test.node.@this)].Empty(app.actor.list.System.Context);
+            app.test = testing;
+            await testing.list.Open(test);
             await test.Start(app, context);
-            Report.Coverage.Merge(app.test.list.Report.Coverage);
+            Report.Coverage.Merge(testing.list.Report.Coverage);
         }
-        Add(test);
     }
 
 }

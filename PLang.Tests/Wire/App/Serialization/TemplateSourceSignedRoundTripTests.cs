@@ -13,8 +13,8 @@ public class TemplateSourceSignedRoundTripTests
         var root = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_tsrc_" + Guid.NewGuid().ToString("N"))).FullName;
         try
         {
-            await using var app = new global::app.@this(root, global::PLang.Tests.Parent.Actor);
-            await app.test.list.Open();
+            await using var app = global::PLang.Tests.Parent.App(root);
+            await app.Test().list.Open();
             app.TestIdentity();
             var ctx = app.actor.list.User.Context;
             await ctx.Variable.Set("original", new global::app.data.@this("original", "The quick brown fox",

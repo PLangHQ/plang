@@ -4,7 +4,7 @@ namespace PLang.Tests.App.Types;
 // Each test pins a way the old extension/MIME tables answered wrong.
 public class FormatKindTests
 {
-    private static global::app.@this NewApp() => new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+    private static global::app.@this NewApp() => global::PLang.Tests.Parent.App("/test").Testing();
 
     [Test] public async Task MimeWithParameters_IsTheMediaType()
     {
@@ -44,11 +44,10 @@ public class FormatKindTests
 
     [Test] public async Task AMimeTakenByAnotherFormat_IsRefusedAtRegistration()
     {
-        // One format per MIME — the answer can't depend on the order the types came in. Asked of an app made from the
-        // code, which holds its types (a sub app refuses any kind on a type its maker shares, as TypesShared).
-        await using var app = new global::app.@this("/test", wiring: global::app.Wiring.none).Testing();
+        // One format per MIME — the answer can't depend on the order the types came in, the kinds under a layer included.
+        await using var app = global::PLang.Tests.Root.App("/test", wiring: global::app.Wiring.none).Testing();
         var refused = await Assert.That(() => app.type.list.Add([new global::app.type.kind.@this(
-                new global::app.Attributes.FormatAttribute("plaintext", "text/plain", ".plaintext"), app.type.list["binary"])]))
+                new global::app.Attributes.FormatAttribute("plaintext", "text/plain", ".plaintext"), app.type.list.Own("binary"))]))
             .Throws<global::app.error.AppException>();
         await Assert.That(refused!.Error.Key).IsEqualTo("TypeLoadCollision");
     }

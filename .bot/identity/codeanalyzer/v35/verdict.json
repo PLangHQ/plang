@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "stage 6 09a48f9a0: signature holds its Identity; probe shows no view (out/store/debug, incl. holders and the Identity itself) writes the private key; wire read holds no secret; readers compare by key; golden = 66/83/34" }

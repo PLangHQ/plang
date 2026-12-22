@@ -12,16 +12,15 @@ public class HostTokenReadViewTests
     [Test]
     public async Task AHostReadInTheSnapshotView_TakesItsSnapshotMembers()
     {
-        await using var app = new global::app.@this(System.IO.Path.GetTempPath(), global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.GetTempPath()).Testing();
         var context = app.actor.list.User.Context;
         var bytes = System.Text.Encoding.UTF8.GetBytes("{\"place\": \"here\"}");
         var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
         utf8.Read();
-        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes);
+        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Snapshot, context);
         var reflection = (global::app.type.item.kind.reflection.@this)app.type.list["item"].kind["*"]!;
 
-        var frame = (Frame)reflection.Read(ref reader, typeof(Frame),
-            new global::app.type.reader.ReadContext(context) { View = global::app.View.Snapshot })!;
+        var frame = (Frame)reflection.Read(ref reader, typeof(Frame))!;
 
         await Assert.That(frame.Place).IsEqualTo("here");
     }

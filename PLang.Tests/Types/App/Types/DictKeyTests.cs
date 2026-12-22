@@ -4,7 +4,7 @@ namespace PLang.Tests.App.Types;
 // holds its dict — a key set after it was read is in it.
 public class DictKeyTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private global::app.actor.context.@this Context => app.actor.list.User.Context;
@@ -15,8 +15,8 @@ public class DictKeyTests : System.IAsyncDisposable
     private async Task<global::app.type.item.dict.@this> Person()
     {
         var person = new global::app.type.item.dict.@this(Context.App.type.list["dict"]);
-        person.Set(new global::app.data.@this("name", "Ada", context: Context));
-        person.Set(new global::app.data.@this("age", 36L, context: Context));
+        person = person.Set(new global::app.data.@this("name", "Ada", context: Context));
+        person = person.Set(new global::app.data.@this("age", 36L, context: Context));
         await Context.Variable.Set(new global::app.data.@this("person", person, context: Context));
         return person;
     }
@@ -46,12 +46,15 @@ public class DictKeyTests : System.IAsyncDisposable
         await Assert.That(keys!.Items(Context).Select(k => k.Peek().ToString()).ToList()).IsEquivalentTo(new[] { "name", "age" });
     }
 
-    [Test] public async Task Key_HoldsItsDict_AKeySetLaterIsInIt()
+    [Test] public async Task Key_IsOfItsDict_AKeySetLaterIsTheNewDicts()
     {
         var person = await Person();
         var key = person.Key(Context);
-        person.Set(new global::app.data.@this("city", "London", context: Context));
+        var moved = person.Set(new global::app.data.@this("city", "London", context: Context));
+        // a dict never changes: the key made of it holds its keys; the dict the set answers has the new one
         await Assert.That(key.list(Context).Items(Context).Select(k => k.Peek().ToString()).ToList())
+            .IsEquivalentTo(new[] { "name", "age" });
+        await Assert.That(moved.Key(Context).list(Context).Items(Context).Select(k => k.Peek().ToString()).ToList())
             .IsEquivalentTo(new[] { "name", "age", "city" });
     }
 

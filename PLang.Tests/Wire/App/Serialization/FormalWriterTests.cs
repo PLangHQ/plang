@@ -5,7 +5,7 @@ namespace PLang.Tests.App.Serialization;
 // it through AcceptTheFixture.
 public class FormalWriterTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     internal static System.Text.Json.JsonElement[] Golden()
@@ -33,9 +33,10 @@ public class FormalWriterTests : System.IAsyncDisposable
         var bytes = System.Text.Encoding.UTF8.GetBytes(json);
         var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
         utf8.Read();
-        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes);
+        var pr = new global::app.type.item.source(bytes, context.App.type.list["goal"], built: true);
+        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Out, context, pr);
         return (global::app.goal.step.@this)new global::app.goal.step.serializer.Reader(goal, goal.Step)
-            .Read(ref reader, null, new global::app.type.reader.ReadContext(context, new global::app.type.item.template.kind.plang.@this(), IsBuilt: true));
+            .Read(ref reader, null);
     }
 
     internal static async Task<string> Formal(global::app.goal.step.@this step, global::app.actor.context.@this context)

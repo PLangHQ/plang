@@ -12,22 +12,37 @@ public class SignatureExpiryTests
         var plang = ctx.Format("application/plang");
         var wire = (await plang.Serialize(new global::app.data.@this("x", value, context: ctx), ctx).Value())!.Clr<string>()!;
         var back = plang.Deserialize(wire, ctx);
+        // opened, as a use does: the open checks the arrival, which reads the window
+        await back.Value();
         await back.IsSuccess();
         return back.Signature!;
     }
 
-    [Test] public async Task LiveRead_ExpiresTheSettingsWindowAfterCreated()
+    // why a value signed ago earlier is refused when it is read off the wire; null when it arrives
+    private static async Task<string?> Refusal(global::app.@this app, TimeSpan ago)
     {
-        await using var app = new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-sigexp-" + Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing();
+        var ctx = app.actor.list.User.Context;
+        var plang = ctx.Format("application/plang");
+        var signed = await (await app.Identity()).Sign(new global::app.data.@this("x", "sent", context: ctx), null, null, null, ctx);
+        await signed.IsSuccess();
+        using var wire = new System.IO.MemoryStream();
+        await (await plang.Encode(wire, signed.Earlier(ago), ctx, global::app.View.Out)).IsSuccess();
+        return (await plang.Decode(wire.ToArray(), ctx, global::app.View.Out)).Error?.Key;
+    }
+
+    // A live read whose signer named no expiry has none of its own; the setting's window after Created ends it.
+    [Test] public async Task LiveRead_EndsTheSettingsWindowAfterCreated()
+    {
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-sigexp-" + Guid.NewGuid().ToString("N")[..8])).Testing();
         var ctx = app.actor.list.User.Context;
 
-        var layer = await ReadBack(app, "first");
-        await Assert.That(layer.Origin.Value).IsEqualTo(global::app.type.item.signature.Origin.Live);
-        await Assert.That(layer.Expires!.Value).IsEqualTo(layer.Created.Value + TimeSpan.FromMinutes(5));
+        await Assert.That((await ReadBack(app, "first")).Expires).IsNull();
+        await Assert.That(await Refusal(app, TimeSpan.FromMinutes(4))).IsNull();
+        await Assert.That(await Refusal(app, TimeSpan.FromMinutes(6))).IsEqualTo("Expired");
 
-        ctx.Setting.Set("signing.setting.expiry", ctx.Ok(ctx.Duration(TimeSpan.FromMinutes(1))));
-        var shorter = await ReadBack(app, "second");
-        await Assert.That(shorter.Expires!.Value).IsEqualTo(shorter.Created.Value + TimeSpan.FromMinutes(1));
+        ctx.Setting.Set("app.module.signing.setting.expiry", ctx.Ok(ctx.Duration(TimeSpan.FromMinutes(1))));
+        await Assert.That(await Refusal(app, TimeSpan.FromSeconds(20))).IsNull();
+        await Assert.That(await Refusal(app, TimeSpan.FromMinutes(2))).IsEqualTo("Expired");
     }
 }

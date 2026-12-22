@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "130 terminal fence: each (path,verb) still passes Authorize alone, rights per verb only, execute unreachable, globs/links/empty/ref-none refused; given type and IWriter.Given() confirmed producerless; notes: three copies of Read/Write/Delete, tuples" }

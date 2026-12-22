@@ -1,0 +1,19 @@
+// Finding 2's test, red with family reading the resolved walk (Types): kept out of the suite until the family set
+// question is decided. Goes in PLang.Tests/Runtime/App/SubApp/LayerTests.cs.
+
+    /// <summary>A size standard a plugin adds: a kind of size.</summary>
+    private sealed class Jedec(global::app.type.@this owner) : global::app.type.kind.@this<global::app.type.item.size.@this>("jedec", owner);
+
+    [Test]
+    public async Task APluginKindOnASharedType_IsOfferedInItsFamily()
+    {
+        await using var maker = Root();
+        await using var sub = Sub(maker, "sub");
+
+        sub.type.list.Add([new Jedec(sub.type.list.Own("size"))]);
+
+        var standard = sub.type.list[typeof(global::app.type.item.choice.@this<global::app.type.kind.@this<global::app.type.item.size.@this>>)];
+        await Assert.That(standard.Values!).Contains("jedec");
+        var shared = maker.type.list[typeof(global::app.type.item.choice.@this<global::app.type.kind.@this<global::app.type.item.size.@this>>)];
+        await Assert.That(shared.Values!).DoesNotContain("jedec");
+    }

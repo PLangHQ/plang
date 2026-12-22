@@ -9,8 +9,8 @@ namespace PLang.Tests.App.Serialization;
 
 public class PropertiesWireShapeTests
 {
-    private static global::app.@this NewApp() => new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-        "plang-prop-" + Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing();
+    private static global::app.@this NewApp() => global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+        "plang-prop-" + Guid.NewGuid().ToString("N")[..8])).Testing();
 
     private static (global::app.type.kind.@this plang, global::app.data.@this data, Action dispose)
         SeedData(string name = "thing", object? value = null)
@@ -59,32 +59,32 @@ public class PropertiesWireShapeTests
     [Test] public async Task Properties_RoundTrip_StringPrimitive()
     {
         var back = await RoundTrip("hello");
-        await Assert.That(((await back.Properties.Value("k")))?.ToString()).IsEqualTo("hello");
+        await Assert.That(((await back.Opened("k")))?.ToString()).IsEqualTo("hello");
     }
 
     [Test] public async Task Properties_RoundTrip_IntPrimitive()
     {
         var back = await RoundTrip(42);
-        await Assert.That(Convert.ToInt64((await back.Properties.Value("k")))).IsEqualTo(42L);
+        await Assert.That(Convert.ToInt64((await back.Opened("k")))).IsEqualTo(42L);
     }
 
     [Test] public async Task Properties_RoundTrip_LongPrimitive()
     {
         var back = await RoundTrip(123456789012L);
-        await Assert.That((await back.Properties.Value("k"))).IsEqualTo(123456789012L);
+        await Assert.That((await back.Opened("k"))).IsEqualTo(123456789012L);
     }
 
     [Test] public async Task Properties_RoundTrip_DoublePrimitive()
     {
         var back = await RoundTrip(3.14);
         // JSON 3.14 deserialises to decimal in our reader path; coerce for equality.
-        await Assert.That(Convert.ToDouble((await back.Properties.Value("k")))).IsEqualTo(3.14);
+        await Assert.That(Convert.ToDouble((await back.Opened("k")))).IsEqualTo(3.14);
     }
 
     [Test] public async Task Properties_RoundTrip_BoolPrimitive()
     {
         var back = await RoundTrip(true);
-        await Assert.That((await back.Properties.Value("k"))).IsEqualTo(true);
+        await Assert.That((await back.Opened("k"))).IsEqualTo(true);
     }
 
     [Test] public async Task Properties_RoundTrip_DateTimePrimitive()
@@ -92,16 +92,16 @@ public class PropertiesWireShapeTests
         var dt = new DateTime(2026, 5, 27, 12, 0, 0, DateTimeKind.Utc);
         var back = await RoundTrip(dt);
         // DateTime serialises to ISO 8601 string; read-back is a string. Coerce.
-        await Assert.That(DateTime.Parse((await back.Properties.Value("k"))!.ToString()!).ToUniversalTime()).IsEqualTo(dt);
+        await Assert.That(DateTime.Parse((await back.Opened("k"))!.ToString()!).ToUniversalTime()).IsEqualTo(dt);
     }
 
     // A datetime property signed for the wire verifies when it is read back as text: the digest hashes the characters the
     // wire writes, the same whether the value is held as a datetime or as the text read back. On the real signer.
     [Test] public async Task Properties_RoundTrip_DateTimePrimitive_VerifiesOnTheRealSigner()
     {
-        await using var app = new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
-            "plang-prop-" + Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
-        app.test.list.Open(app.actor.list.User);
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "plang-prop-" + Guid.NewGuid().ToString("N")[..8]));
+        app.Test().list.Open(app.actor.list.User);
         app.Code.Register<global::app.module.identity.code.IIdentity>(new global::PLang.Tests.Shared.TestIdentity { IsBuiltIn = true });
         app.Code.SetDefault<global::app.module.identity.code.IIdentity>("test-identity");
         var context = app.actor.list.User.Context;
@@ -113,7 +113,7 @@ public class PropertiesWireShapeTests
         var back = plang.Deserialize(wire, context);
 
         await Assert.That(back.Error?.Key).IsNull();
-        await Assert.That((await back.Properties.Value("k"))?.ToString()).Contains("2026-05-27T12:00:00");
+        await Assert.That((await back.Opened("k"))?.ToString()).Contains("2026-05-27T12:00:00");
     }
 
     [Test] public async Task Properties_RoundTrip_ByteArrayPrimitive()
@@ -121,7 +121,7 @@ public class PropertiesWireShapeTests
         var bytes = new byte[] { 1, 2, 3, 4 };
         var back = await RoundTrip(bytes);
         // byte[] serialises to base64 string on the wire; read-back is the string.
-        await Assert.That((await back.Properties.Value("k"))).IsEqualTo(Convert.ToBase64String(bytes));
+        await Assert.That((await back.Opened("k"))).IsEqualTo(Convert.ToBase64String(bytes));
     }
 
     [Test] public async Task Properties_RoundTrip_NestedDictOfPrimitives()
@@ -129,7 +129,7 @@ public class PropertiesWireShapeTests
         var dict = new Dictionary<string, object?> { ["cost"] = 100L, ["model"] = "claude" };
         var back = await RoundTrip(dict);
         // the dict comes back as the dict it was written as, its entries keeping their types
-        var roundDict = (await back.Properties.Value("k")) as global::app.type.item.dict.@this;
+        var roundDict = (await back.Opened("k")) as global::app.type.item.dict.@this;
         await Assert.That(roundDict).IsNotNull();
         var cost = await roundDict!.Get("cost", back.Context!)!.Value();
         await Assert.That(cost is global::app.type.item.number.@this).IsTrue();
@@ -142,7 +142,7 @@ public class PropertiesWireShapeTests
         var list = new List<object?> { 1L, 2L, "three" };
         var back = await RoundTrip(list);
         // the list comes back as the list it was written as, its elements keeping their types
-        var roundList = (await back.Properties.Value("k")) as global::app.type.item.list.@this;
+        var roundList = (await back.Opened("k")) as global::app.type.item.list.@this;
         await Assert.That(roundList).IsNotNull();
         await Assert.That(roundList!.Count.ToString()).IsEqualTo("3");
         await Assert.That((await roundList.At(2L, back.Context!).Value())?.ToString()).IsEqualTo("three");
@@ -197,7 +197,7 @@ public class PropertiesWireShapeTests
             d.Properties["value"] = "stays-in-properties-scope";
             var wire = (await plang.Serialize(d, d.Context).Value())!.Clr<string>()!;
             var back = plang.Deserialize(wire, d.Context);
-            await Assert.That(((await back.Properties.Value("value")))?.ToString()).IsEqualTo("stays-in-properties-scope");
+            await Assert.That(((await back.Opened("value")))?.ToString()).IsEqualTo("stays-in-properties-scope");
         }
         finally { dispose(); }
     }
@@ -210,7 +210,7 @@ public class PropertiesWireShapeTests
             d.Properties["signature"] = "not-the-outer-sig";
             var wire = (await plang.Serialize(d, d.Context).Value())!.Clr<string>()!;
             var back = plang.Deserialize(wire, d.Context);
-            await Assert.That(((await back.Properties.Value("signature")))?.ToString()).IsEqualTo("not-the-outer-sig");
+            await Assert.That(((await back.Opened("signature")))?.ToString()).IsEqualTo("not-the-outer-sig");
         }
         finally { dispose(); }
     }
@@ -223,7 +223,7 @@ public class PropertiesWireShapeTests
             d.Properties["name"] = "metadata-name";
             var wire = (await plang.Serialize(d, d.Context).Value())!.Clr<string>()!;
             var back = plang.Deserialize(wire, d.Context);
-            await Assert.That(((await back.Properties.Value("name")))?.ToString()).IsEqualTo("metadata-name");
+            await Assert.That(((await back.Opened("name")))?.ToString()).IsEqualTo("metadata-name");
         }
         finally { dispose(); }
     }
@@ -232,14 +232,14 @@ public class PropertiesWireShapeTests
     {
         var back = await RoundTrip(42);
         // JSON has no distinct int type — TryGetInt64 wins, so we get long on read.
-        await Assert.That((await back.Properties.Value("k"))).IsTypeOf<long>();
+        await Assert.That((await back.Opened("k"))).IsTypeOf<long>();
     }
 
-    // Properties ride inside the signed value: real signing refuses a tampered Properties value on read.
+    // Properties ride inside the signed value: real signing refuses a tampered Properties value at its first open.
     [Test] public async Task OuterSignature_AfterPropertiesValueTamper_FailsVerify()
     {
-        await using var app = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-propwire-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).TestIdentity();
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-propwire-" + System.Guid.NewGuid().ToString("N")[..8])).TestIdentity();
         var ctx = app.actor.list.User.Context;
         var plang = ctx.Format("application/plang");
         var d = new global::app.data.@this("thing", "v", context: ctx);
@@ -248,9 +248,12 @@ public class PropertiesWireShapeTests
         var tampered = wire.Replace("\"cost\":100", "\"cost\":999");
         await Assert.That(tampered).IsNotEqualTo(wire);
         // the same Data signed again (its own nonce) reads back untampered
-        await plang.Deserialize((await plang.Serialize(d, ctx).Value())!.Clr<string>()!, ctx).IsSuccess();
+        var again = plang.Deserialize((await plang.Serialize(d, ctx).Value())!.Clr<string>()!, ctx);
+        await again.Value();
+        await again.IsSuccess();
 
         var back = plang.Deserialize(tampered, ctx);
+        await back.Value();
 
         await back.IsFailure();
         await Assert.That(back.Error!.Key).IsEqualTo("DataHashMismatch");

@@ -14,8 +14,8 @@ public class SchemaTests
     [Before(Test)]
     public void Setup()
     {
-        _app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
-        _app.Build = new global::app.module.build.@this(_app.actor.list.System.Context);
+        _app = global::PLang.Tests.Parent.App("/test").Testing();
+        _app.Building();
     }
 
     [After(Test)]

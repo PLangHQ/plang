@@ -22,7 +22,7 @@ public class TypeLookupTests
 
     private static async Task Second(System.Type @class)
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var types = app.type.list;
 
         var first = types[@class];
@@ -35,7 +35,7 @@ public class TypeLookupTests
     [Test]
     public async Task ALookup_AfterATypeComesIn_NamesTheClassAgain()
     {
-        await using var app = new global::app.@this("/test", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var types = app.type.list;
         var before = types[typeof(Later)];
 

@@ -5,7 +5,8 @@
       "index": 0,
       "text": "output.ask(Question=\"TypeSafe key for the decider?\")",
       "line": {
-        "number": 2
+        "number": 2,
+        "indent": 0
       },
       "code": [
         {
@@ -34,9 +35,10 @@
     },
     {
       "index": 1,
-      "text": "variable.set(Name=%!llm.decider.setting.key%, Value=%!data%)",
+      "text": "variable.set(Name=%!app.module.llm.decider.setting.key%, Value=%!data%)",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -48,13 +50,19 @@
               "type": {
                 "name": "variable"
               },
-              "value": "%!llm.decider.setting.key%",
+              "value": "%!app.module.llm.decider.setting.key%",
               "variable": [
                 {
-                  "text": "%!llm.decider.setting.key%",
+                  "text": "%!app.module.llm.decider.setting.key%",
                   "code": [
                     {
-                      "variable": "!llm"
+                      "variable": "!app"
+                    },
+                    {
+                      "property": "module"
+                    },
+                    {
+                      "property": "llm"
                     },
                     {
                       "property": "decider"
@@ -102,9 +110,10 @@
     },
     {
       "index": 2,
-      "text": "setting.save(Setting=%!llm.decider.setting%)",
+      "text": "setting.save(Setting=%!app.module.llm.decider.setting%)",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -117,13 +126,19 @@
                 "name": "setting",
                 "template": "plang"
               },
-              "value": "%!llm.decider.setting%",
+              "value": "%!app.module.llm.decider.setting%",
               "variable": [
                 {
-                  "text": "%!llm.decider.setting%",
+                  "text": "%!app.module.llm.decider.setting%",
                   "code": [
                     {
-                      "variable": "!llm"
+                      "variable": "!app"
+                    },
+                    {
+                      "property": "module"
+                    },
+                    {
+                      "property": "llm"
                     },
                     {
                       "property": "decider"
@@ -140,9 +155,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/SetDeciderKey.goal",
-  "prPath": "/.build/setdeciderkey.pr",
-  "hash": "b2db79a06588cd50690689f5eac366a89a5f4f1433e6a666d583b8290e8ec68e"
+  "file": "SetDeciderKey.goal",
+  "hash": "a9edc8ae839bdda4775557a05ebd3843ed07be464e96136fd12ae716aa3a8612"
 }

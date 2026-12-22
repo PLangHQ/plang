@@ -1,0 +1,301 @@
+{
+  "name": "HandlePermissionDenied",
+  "comment": "A's own answer to a refusal of a place in its folder: the first ask is given with no end, without asking anyone; it\nleaves a mark, and a second ask is refused.",
+  "step": [
+    {
+      "index": 0,
+      "text": "if file '/workspace/answered.txt' exists, call AskedAgain",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "exists",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/workspace/answered.txt"
+            }
+          ]
+        },
+        {
+          "module": "condition",
+          "name": "if",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "child": [
+            {
+              "index": 0,
+              "text": "goal.call(Name=\"AskedAgain\")",
+              "line": {
+                "number": 4,
+                "indent": 0
+              },
+              "code": [
+                {
+                  "module": "goal",
+                  "name": "call",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "goal"
+                      },
+                      "value": "AskedAgain"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 0 uses condition.if, which the decider was not sure of (0.88)"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "write \"answered\" to file '/workspace/answered.txt'",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "save",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/workspace/answered.txt"
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "answered"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "give %identity% permission to %verb% %path%, return it",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "permission",
+          "name": "give",
+          "property": [
+            {
+              "name": "Identity",
+              "type": {
+                "name": "identity",
+                "template": "plang"
+              },
+              "value": "%identity%",
+              "variable": [
+                {
+                  "text": "%identity%",
+                  "code": [
+                    {
+                      "variable": "identity"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Path",
+              "type": {
+                "name": "path",
+                "template": "plang"
+              },
+              "value": "%path%",
+              "variable": [
+                {
+                  "text": "%path%",
+                  "code": [
+                    {
+                      "variable": "path"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Verbs",
+              "type": {
+                "name": "list",
+                "template": "plang"
+              },
+              "value": "%verb%",
+              "variable": [
+                {
+                  "text": "%verb%",
+                  "code": [
+                    {
+                      "variable": "verb"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "run",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "goal",
+          "name": "return",
+          "property": [
+            {
+              "name": "Data",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "depth",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 2 uses goal.return, which the decider was not sure of (0.89)"
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "AskedAgain",
+      "comment": "The second ask: refused.",
+      "step": [
+        {
+          "index": 0,
+          "text": "throw error key 'PermissionDenied', status 403, \"%verb% %path% was asked again\"",
+          "line": {
+            "number": 10,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "error",
+              "name": "throw",
+              "property": [
+                {
+                  "name": "Message",
+                  "type": {
+                    "name": "text",
+                    "template": "plang"
+                  },
+                  "value": "%verb% %path% was asked again",
+                  "variable": [
+                    {
+                      "text": "%verb%",
+                      "code": [
+                        {
+                          "variable": "verb"
+                        }
+                      ]
+                    },
+                    {
+                      "text": "%path%",
+                      "code": [
+                        {
+                          "variable": "path"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Status",
+                  "type": {
+                    "name": "status"
+                  },
+                  "value": {"code":403,"text":"Forbidden"}
+                },
+                {
+                  "name": "Key",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "PermissionDenied"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "3d9ff10e2cfd82761ac20640791c5fd0caf70c991185f065de040f9fbe606d15"
+    }
+  ],
+  "visibility": "Public",
+  "file": "HandlePermissionDenied.goal",
+  "hash": "357f26ee6db49d57f7edd363541f23d807fdd2fbdcd4b245324b0922bf82563d"
+}

@@ -3,9 +3,7 @@ using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using FilePath = global::app.type.item.path.file.@this;
 using HttpPath = global::app.type.item.path.http.@this;
-using PermissionRecord = global::app.type.item.permission.@this;
-using MatchMode = global::app.type.item.permission.Match;
-using Verb = global::app.type.item.permission.Verb;
+using Verb = global::app.type.item.path.verb;
 
 namespace PLang.Tests.App.Types.PathTests;
 
@@ -18,7 +16,7 @@ public class AbsoluteCanonicalFormTests
     {
         var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-abs-" + System.Guid.NewGuid().ToString("N"));
         System.IO.Directory.CreateDirectory(dir);
-        var app = new global::app.@this(dir, global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App(dir).Testing();
         return (app, app.actor.list.User.Context);
     }
 
@@ -89,26 +87,19 @@ public class AbsoluteCanonicalFormTests
         await Assert.That(p.Absolute).IsEqualTo("https://example.com/foo");
     }
 
-    [Test] public async Task Permission_FilePathGrant_DoesNotMatch_HttpPathRequest()
+    // what a path covers, as a permission on it covers it: a file never covers a url of the same name
+    [Test] public async Task APathOnAFile_DoesNotCover_AUrl()
     {
         var (_, context) = MakeApp();
-        var filePath = FilePath.Resolve("/home/data.json", context);
-        var httpPath = context.Url("https://api.example.com/data.json");
+        var path = FilePath.Resolve("/home/data.json", context);
 
-        var grant = new PermissionRecord("User", filePath.Absolute, global::app.type.item.permission.@this.AllVerbs, MatchMode.exact, context.App.type.list[typeof(PermissionRecord)]);
-        var request = new PermissionRecord("User", httpPath.Absolute, new System.Collections.Generic.HashSet<global::app.type.item.permission.Verb> { global::app.type.item.permission.Verb.read }, MatchMode.exact, context.App.type.list[typeof(PermissionRecord)]);
-
-        await Assert.That(grant.Allows(request)).IsFalse();
+        await Assert.That(path.Covers(context.Url("https://api.example.com/data.json"))).IsFalse();
     }
 
-    [Test] public async Task Permission_HttpPathGlobGrant_MatchesUrlUnderHost()
+    [Test] public async Task AGlobOnAHost_CoversAUrlUnderIt()
     {
         var (_, context) = MakeApp();
-        var request = context.Url("https://api.example.com/users");
 
-        var grant = new PermissionRecord("User", "https://api.example.com/*", global::app.type.item.permission.@this.AllVerbs, MatchMode.glob, context.App.type.list[typeof(PermissionRecord)]);
-        var req = new PermissionRecord("User", request.Absolute, new System.Collections.Generic.HashSet<global::app.type.item.permission.Verb> { global::app.type.item.permission.Verb.read }, MatchMode.exact, context.App.type.list[typeof(PermissionRecord)]);
-
-        await Assert.That(grant.Allows(req)).IsTrue();
+        await Assert.That(context.Url("https://api.example.com/*").Covers(context.Url("https://api.example.com/users"))).IsTrue();
     }
 }

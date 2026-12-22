@@ -16,7 +16,7 @@ public class KindWalkWriteProbeTests
     [Arguments("name", "evil")]
     public async Task AGoal_CannotRewriteAKindsFacts(string member, string value)
     {
-        await using var app = new global::app.@this("/tmp/kwp-" + System.Guid.NewGuid().ToString("N")[..8], global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/tmp/kwp-" + System.Guid.NewGuid().ToString("N")[..8]).Testing();
         var context = app.actor.list.User.Context;
         var json = (global::app.type.item.kind.json.@this)app.type.list["item"].kind["json"]!;
         var mime = string.Join(",", json.Mime); var ext = string.Join(",", json.Extension);

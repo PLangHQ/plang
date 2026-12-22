@@ -6,7 +6,7 @@ Before you, a decider (a separate model) read each step and scored the actions i
 
 - the step, as the programmer wrote it;
 - after `=> decider:`, the decider's actions with their scores: 0.90 or more is certain; below that is marked (possible). (write to) marks the variable.set of a `write to %x%`, already filled in. (possible, popular) is its best guess on a step it was unsure of. An action picked through its module shows how sure the decider was of the module itself: `file.delete 0.99 (module file 0.56, variable 0.36)`. The action's score is its certainty within that module; when the module itself is unsure (below 0.90), the step's words and the actions' notes decide which module's action the step uses — even over the starting line;
-- after `=> formal:`, your starting line: the certain actions, each property still to fill shown by its name alone — `Path` in `file.read(Path)`. There is no `=> formal:` when nothing is certain.
+- after `=> formal:`, your starting line: the certain actions, each property still to fill shown by its name alone — `Path` in `file.read(Path, Type?)`; a name with `?` is optional: give it only when the step's words give its value, else drop it. There is no `=> formal:` when nothing is certain.
 
 A step ending in `=> cached` is already built: don't answer it; it is there for the steps around it.
 
@@ -20,8 +20,10 @@ brackets, and a step's actions are separated by ; — for a goal of two steps:
   [1] output.write(Data=%content%)
 
 An action is  module.name(Name=value, Name=value)  with only the properties the step gives a value. A step's `=> formal:` line is your starting point: it names the certain
-actions and only their required properties. Write each name standing alone as Name=value, and add every other property the
-step gives a value (a condition's Left, an optional setting the step names).
+actions, their required properties and their optional ones (`Name?`). Write each name standing alone as Name=value, drop every `Name?` the step's words do not give a value, and add every other property the
+step gives a value (a condition's Left, an optional setting the step names). A step's words can give an optional property its value
+without naming it (`… , in verbose mode` sets an optional flag whose notes say so): read each listed action's properties, their
+types and its notes, and give every one the step's words set. A property no word of the step sets stays out.
 
 A value is written as the step writes it:
   "text"        a quoted text; %variables% inside it stay as written
@@ -32,7 +34,7 @@ A value is written as the step writes it:
   %x!type.name% a fact of the variable itself, not its content (its type, its path, …) — still one variable: copy it whole, every character up to its closing %
   %!…%          a value read from the app itself: %!app.module.file% is the file module as a value, %!llm.setting.cache% the llm setting's cache option. The words inside %…% are its name, never what the step does
   [a, b]        a list
-  {k: v}        a dict
+  {name: "Ann", age: 5}   a dict: each key written as the step writes it, then its value (`{"total": 5}` → `{total: 5}`)
   "%a%/.run"    a value that is TEXT around a %variable% is a quoted text — in a dict or list too: `{X: "%a%/.run"}`, `{Auth: "Bearer %key%"}`, never unquoted `{X: %a%/.run}` (the parser needs the quotes). A bare `%a%` alone stays unquoted: `{X: %a%}`
   "=="          a choice: one of the options listed for it, quoted
   goal.call(Name="X")   an action, where a property holds one
@@ -60,6 +62,7 @@ Common steps, and their formal:
   call SendMail to=%email%, subject="Hi"          goal.call(Name="SendMail", Parameter=[{to: %email%}, {subject: "Hi"}])
   foreach %orders%, call Ship order=%item%        loop.foreach(Collection=%orders%); goal.call(Name="Ship", Parameter=[{order: %item%}])
   save %report% to file 'report.txt'              file.save(Path="report.txt", Value=%report%)
+  read 'a.txt', return it                         file.read(Path="a.txt"); goal.return(Data=%!data%)
   if %age% >= 18, call Adult                      condition.if(Left=%age%, Operator=">=", Right=18) { goal.call(Name="Adult") }
   get https://example.com/rates, write to %rates% http.request(Url="https://example.com/rates"); variable.set(Name=%rates%, Value=%!data%)
   render "page.html", title=%title%, write to %html%

@@ -89,10 +89,10 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     /// </summary>
     [global::app.LlmBuilder]
     public async System.Threading.Tasks.ValueTask<global::app.type.item.text.@this> Name(global::app.actor.context.@this context)
-        => (await context.Setting.Get<global::app.setting.@this>()).Name ?? _folder;
+        => (await context.Setting.Get<global::app.setting.@this>()).Name ?? _folder.Name.ToString();
 
-    // The app's folder's name — what the app goes by until a setting names it.
-    private readonly string _folder;
+    // The app's folder, as its maker named it: its name is what the app goes by until a setting names it.
+    private readonly global::app.type.item.path.file.@this _folder;
 
     /// <summary>
     /// When the app was first created — its identity's, else this run's start (an app with no identity yet is
@@ -142,6 +142,11 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         await context.Actor!.@event.Loaded();
         return context.Actor!.@event;
     }
+
+    /// <summary>The channels of <paramref name="context"/>'s actor — <c>%!app.channel%</c> answers as its asker, as
+    /// <c>%!app.event%</c> does: <c>%!app.channel.setting.format%</c> is that actor's channels' format.</summary>
+    [global::app.LlmBuilder]
+    public global::app.channel.list.@this channel(global::app.actor.context.@this context) => context.Actor!.Channel;
 
     /// <summary>
     /// When the app was started.
@@ -193,6 +198,12 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     [global::app.LlmBuilder, System.Text.Json.Serialization.JsonIgnore]
     public global::app.type.item.path.file.filesystem.@this filesystem { get; }
 
+    /// <summary>The app <paramref name="path"/> is in: this one when it is in its folder (its stores included), else the
+    /// app its origin answers, up to the root, which answers for whatever reaches it (another drive, a URL). Each app
+    /// answers for its own folder, the nearest first.</summary>
+    internal global::app.@this App(global::app.type.item.path.@this path)
+        => path.IsUnder(filesystem.root).Value ? this : origin.App(path, this);
+
     /// <summary>
     /// The step cache, in memory, made at its first ask (on.cache, the signing nonce): an app that never caches pays for
     /// none.
@@ -211,18 +222,19 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     private readonly Lazy<global::app.store.@this> _store;
 
     /// <summary>
-    /// Debug mode controller. null = off; non-null = on (born under --debug).
-    /// Presence is the enable signal — there is no IsEnabled.
+    /// The app's debugger — <c>%!app.debug%</c>: null on a plain run; there when the run debugs, its setting at
+    /// <c>%!app.debug.setting%</c>. Presence is the enable signal — there is no IsEnabled.
     /// </summary>
-    public Debug? Debug { get; set; }
+    [global::app.LlmBuilder]
+    public Debug? debug { get; set; }
 
     /// <summary>
-    /// The app's tests — <c>%!app.test%</c>, the one the asker is running: its <c>list</c> is the run's tests (with
-    /// the run's setting, report and session), <c>Get(address)</c> is one test as a result, <c>current</c> the test
-    /// the asker is running. The app is testing while the list's session is open.
+    /// The app's testing — <c>%!app.test%</c>: null on a plain run, made by the first write on it and then on. Its
+    /// <c>list</c> is the run's tests (with the run's setting, report and session), <c>Get(address)</c> is one test as a
+    /// result, <c>current</c> the test the asker is running.
     /// </summary>
     [global::app.LlmBuilder, global::app.Out]
-    public global::app.type.node.current.@this<global::app.test.@this, global::app.test.list.@this> test { get; }
+    public global::app.test.node.@this? test { get; set; }
 
     /// <summary>
     /// The app's errors — <c>%!app.error%</c>, the one in play: <c>current</c> is the error in play (the asker's call
@@ -247,19 +259,22 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     public global::app.type.node.@this<global::app.shortcut.@this, global::app.shortcut.list.@this> shortcut { get; }
 
     /// <summary>
-    /// Build mode controller. null = off; non-null = on (born under --build).
-    /// When present, actors use in-memory datasources.
+    /// The app's build — <c>%!app.build%</c>: null on a run; there when the run builds, which is then what the app
+    /// starts. When present, actors use in-memory datasources.
     /// </summary>
     [global::app.LlmBuilder]
-    public global::app.module.build.@this? Build { get; internal set; }
+    public global::app.module.build.@this? build { get; set; }
 
-    /// <summary>What this App is doing — derived from what it holds: building when it has a Build,
-    /// testing while its test session is open or while the app that made it is testing, otherwise running. Not a stored field, so there is no
-    /// second truth; the App branches on this, never on the presence itself.</summary>
+    /// <summary>What this App is doing — derived from what it holds: building when its build is on, testing when its
+    /// testing is on, otherwise what it was born in, its origin's (the command line's run for a root; the app that made
+    /// it for a sub app). Not a stored field, so there is no second truth. Test here means the app is in a test run (its
+    /// stores in memory, its signing a test's), which an app made by a testing one is too; whether the app runs the
+    /// test runner or the builder itself is a different question, its own <c>test.enabled</c> or <c>build</c>, which
+    /// only <see cref="Start"/> asks.</summary>
     public global::app.type.item.choice.@this<global::app.Mode> Mode
-        => Build != null ? global::app.Mode.Build
-         : test.list.Session != null || origin.Testing ? global::app.Mode.Test
-         : global::app.Mode.Run;
+        => build is { Enabled.Value: true } ? global::app.Mode.Build
+         : test is { Enabled.Value: true } ? global::app.Mode.Test
+         : origin.Mode;
 
     /// <summary>
     /// The type system — <c>%!app.type%</c>: its <c>list</c> is the app's types (the lookups by name, C# class,
@@ -281,12 +296,11 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     [global::app.LlmBuilder, global::app.Out, global::app.Snapshot]
     public global::app.type.node.current.@this<global::app.actor.@this, global::app.actor.list.@this> actor { get; }
 
-    // The types a step and an action start through, and a channel writes, reads and asks through — the type
-    // list's own entries, held because every start and every channel write reaches their events and a walk of
-    // the list copies it. Not a second store: a type's name can't be registered twice, so these can't drift.
+    // The types a step and an action start through — the type list's own entries, held because every start reaches
+    // their events and a walk of the list copies it. Not a second store: a type's name can't be registered twice, so
+    // these can't drift.
     internal global::app.type.@this step { get; }
     internal global::app.type.@this action { get; }
-    internal global::app.type.@this channel { get; }
 
     /// <summary>
     /// Flat per-call Service collection. Each Service is one outbound call's I/O
@@ -310,23 +324,15 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     /// </summary>
     public keepalive.@this KeepAlive { get; } = new();
 
-    /// <summary>An app made from the code: a new code of its own, under its layers.</summary>
-    /// <param name="wiring">What its System and User are born wired to: the console's standard channels (the default),
-    /// wired when each first uses its channels, their input a non-blocking EOF sink — a prompt fails fast with ChannelEof
-    /// instead of reading the shared process stdin (which deadlocks under parallel tests); a caller that wants to answer
-    /// registers its own input/ask channel. Or none: the one interactive owner, the CLI (Executor), is made so and calls
-    /// WireDefaultConsoleChannels to bind real stdin.</param>
-    public @this(string absolutePath,
-        string? environment = null,
-        Wiring wiring = Wiring.console)
-        : this(absolutePath, new global::app.origin.code(wiring), environment) { }
-
-    /// <summary>An app made by <paramref name="actor"/>, the actor that calls: its folder is its own, and its lists are
-    /// layers over the caller's app's. Its life ends with its caller's; it is who its caller is.</summary>
-    internal @this(string absolutePath, global::app.actor.@this actor) : this(absolutePath, actor, null) { }
-
-    private @this(string absolutePath, global::app.origin.@this origin, string? environment)
+    /// <summary>The app whose folder is <paramref name="folder"/>, made from <paramref name="origin"/>: the code (a root
+    /// app, its stores where its maker says, wired as its maker says) or an actor (a sub app, made in that actor's app's
+    /// folder or under it, its life ending with the actor's). Each of its lists is a layer over what its origin answers.
+    /// An app lives in a folder on the disk: a path that is no disk path (a url) is refused (NotAFolder).</summary>
+    internal @this(global::app.type.item.path.@this path, global::app.origin.@this origin)
     {
+        if (path is not global::app.type.item.path.file.@this folder)
+            throw new global::app.error.AppException(new global::app.error.@this(
+                $"an app lives in a folder on the disk: {path} is not one", "NotAFolder", 400));
         this.origin = origin;
         Depth = origin.Depth;
         if (Depth > MaxDepth)
@@ -335,12 +341,10 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
                 "AppTooDeep", 508));
         // the app's disk, holding the app's folder as what / is — first, as its origin answers it: a folder a sub app
         // may not be made in is refused before anything of the app is made
-        filesystem = origin.Filesystem(absolutePath);
+        filesystem = origin.Filesystem(folder);
         _shutdownCts = origin.Shutdown();
         Id = Guid.NewGuid().ToString("N")[..12];
-        var trimmed = absolutePath.TrimEnd('/', '\\');
-        var lastSep = trimmed.LastIndexOfAny(['/', '\\']);
-        _folder = lastSep >= 0 ? trimmed[(lastSep + 1)..] : trimmed;
+        _folder = folder;
 
         // The types come first: every value is born holding its type from this list, the actors' contexts too — a
         // layer over the types the origin answers.
@@ -364,45 +368,24 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         // the actions, a layer of its own over the ones the origin answers
         module = new(this, origin.Module(this));
         goal = new(this);
-        test = new(this);
         error = new(this);
         variable = new(this);
         shortcut = new(this);
         step = type.list["step"];
         action = type.list["action"];
-        channel = type.list["channel"];
 
         // The store: where it lives is decided when it opens — in memory while testing, a database the store names
-        // itself (no two apps share one, whatever id they load), else its file.
-        // an environment given at construction is this run's value of the app's setting
-        if (environment != null)
-        {
-            var setting = actor.list.System.Setting;
-            _ = setting.Set(setting.Address(typeof(global::app.setting.@this), "environment"),
-                new global::app.type.item.text.@this(environment, type.list[typeof(global::app.type.item.text.@this)]));
-        }
-
+        // itself (no two apps share one, whatever id they load), else its file in the app's stores' folder.
         _store = new(() =>
         {
             var (provider, error) = Code.Get<global::app.store.code.IStore>();
             if (provider == null) throw new global::app.error.AppException(error!);
-            return provider.Open(global::app.type.item.path.@this.Resolve("/" + global::app.store.@this.Folder + "/data.sqlite", actor.list.System.Context),
+            return provider.Open(filesystem.store.Combine("data.sqlite"),
                 Mode.Value == global::app.Mode.Test,
                 actor.list.System.Context);
         });
 
     }
-
-    /// <summary>
-    /// Wires the console standard streams onto the given actor's Channels under
-    /// the well-known names ("output", "error", "input"), with real interactive
-    /// stdin as the input source. The interactive CLI (Executor) calls this for
-    /// System and User after constructing the App with Wiring.none.
-    /// Non-interactive constructions (tests, embedded, the test runner's child
-    /// app) are made with Wiring.console, whose input is an EOF sink.
-    /// </summary>
-    public static void WireDefaultConsoleChannels(global::app.actor.@this actor)
-        => WireConsoleChannels(actor, interactiveInput: true);
 
     /// <summary>
     /// Wires output/error to the console standard streams. The input channel
@@ -446,9 +429,9 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         try
         {
             var decoded = await context.App.type.list.Mime("application/json").Decode(raw, context, "app.pr");
-            // app.pr rests as an {item, json} source; reading the identity is a USE, so it opens through
-            // the use door — json parses the bytes into the dict the app's [Store] face reads back from.
-            if (await decoded.Open() is not global::app.type.item.dict.@this identity || !decoded.Success)
+            // app.pr rests as an {item, json} source; reading the identity needs its content, so its value is
+            // read — json parses the bytes into the dict the app's [Store] face reads back from.
+            if (await decoded.Value() is not global::app.type.item.dict.@this identity || !decoded.Success)
                 return Unreadable(decoded.Error ?? new global::app.error.@this("it holds no json object", "NotAnObject", 400));
             ((global::app.type.item.kind.reflection.@this)type.list["item"].kind["*"]!).Read(identity, this, context);
             _stored = true;
@@ -486,12 +469,13 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
     }
 
     /// <summary>
-    /// Bootstrap: loads app identity, resolves the goal file, runs it — and shows a failed run once,
-    /// through <c>/system/error/Show</c>. Building is routed to the PLang builder (system/builder/).
+    /// Bootstrap: loads app identity, runs what the app holds to run — its build when it has one, the test runner on
+    /// <paramref name="goal"/> when it is testing, else the goal <paramref name="goal"/> names (Start when none) — and
+    /// shows a failed run once, through <c>/system/error/Show</c>.
     /// </summary>
-    public async Task<data.@this> Start()
+    public async Task<data.@this> Start(global::app.type.item.text.@this? goal = null)
     {
-        var result = await Launch();
+        var result = await Launch(goal);
         await Settle();
         return result.Success ? result : await Show(result);
     }
@@ -517,7 +501,7 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         var loaded = await goal.Load("/system/error/Show.goal");
         if (!loaded.Success || await loaded.Value() is not Goal show)
         {
-            await (Debug?.Write($"error show: /system/error/Show could not load — {loaded.Error}") ?? Task.CompletedTask);
+            await (debug?.Write($"error show: /system/error/Show could not load — {loaded.Error}", context) ?? Task.CompletedTask);
             return failed;
         }
 
@@ -525,11 +509,11 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         await using (context.call.Push(new[] { new data.@this("error", error, context: context) }, await context.call.Setting()))
             shown = await show.Start(context);
         if (shown.Success) failed.Properties.Set("shown", true);
-        else await (Debug?.Write($"error show: /system/error/Show failed — {shown.Error}") ?? Task.CompletedTask);
+        else await (debug?.Write($"error show: /system/error/Show failed — {shown.Error}", context) ?? Task.CompletedTask);
         return failed;
     }
 
-    private async Task<data.@this> Launch()
+    private async Task<data.@this> Launch(global::app.type.item.text.@this? named)
     {
         var identity = await Load();
         if (!identity.Success) return identity;
@@ -550,27 +534,27 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         // Execution flows the actor via its context — there is no global "current actor".
         var context = actor.list.System.Context;
 
-        // Build → PLang builder (runs as User — user is building their code).
-        if (Mode.Value == global::app.Mode.Build) return await Build!.Start();
+        // an app whose build is on runs it: the PLang builder (an app made while a build runs serves it, and runs its goal)
+        if (build is { Enabled.Value: true } building) return await building.Start(context);
 
-        // Resolve goal file
-        var goalFile = await (await context.Variable.Get("goalFile")).Clr<string?>(null);
-        if (string.IsNullOrEmpty(goalFile))
-            return context.Error(new global::app.error.ServiceError(
-                "No goal file specified. Use: plang <goalfile>", "NoGoalFile", 400));
-
-        // The goal file is loaded through the goal collection, which registers what it loads.
-        var loaded = await this.goal.Load(goalFile);
+        // the goal it runs: its own testing on, the test runner (what it tests is the testing's path), its session opened
+        // first; else the .goal named, Start when none (an app made by a testing one runs its goal, testing as its maker
+        // is). Loaded through the goal collection, which registers what it loads.
+        var user = actor.list.User.Context;
+        var name = named?.ToString();
+        var testing = test?.Enabled.Value == true;
+        if (testing && test!.list.Session is null) await test.list.Open();
+        var source = testing ? "/system/test.goal" : "/" + (name ?? "Start").TrimStart('/', '\\');
+        if (!source.EndsWith(".goal", StringComparison.OrdinalIgnoreCase)) source += ".goal";
+        var loaded = await this.goal.Load(source);
         if (!loaded.Success) return loaded;
-
         var goal = ((await loaded.Value()) as Goal)!;
 
         // User code executes under the User actor's context — the app starts running through its on.start: a
         // before that fails or cancels is the answer and the goal doesn't start; every after runs on the result.
-        var user = actor.list.User.Context;
         var on = await actor.list.User.@event.On(this);
         var answer = await on.before.Start(this, user);
-        var result = answer is { Success: false } or { Handled: true } ? answer : await goal.Start(user);
+        var result = answer is { Success: false } or { Handled: true } ? answer : await goal.Start(user, null);
         return await on.after.Start(this, result, user);
     }
 
@@ -591,6 +575,8 @@ public sealed partial class @this : global::app.type.item.@this, IAsyncDisposabl
         await KeepAlive.DisposeAsync();
         // The store lets its database go; one never asked for holds nothing.
         if (_store.IsValueCreated) _store.Value.Dispose();
+        // Its testing ends with it: the databases its apps kept in memory go.
+        test?.Dispose();
         // The step cache lets its entries and their expiry timers go; one never asked for holds nothing.
         if (_cache.IsValueCreated) _cache.Value.Dispose();
     }

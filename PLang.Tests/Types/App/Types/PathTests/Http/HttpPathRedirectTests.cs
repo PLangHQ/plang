@@ -2,9 +2,7 @@ using System.Text.Json;
 using HttpPath = global::app.type.item.path.http.@this;
 using AppEngine = global::app.@this;
 using Ctx = global::app.actor.context.@this;
-using PathPermission = global::app.type.item.permission.@this;
-using PermVerb = global::app.type.item.permission.Verb;
-using PermMatch = global::app.type.item.permission.Match;
+using PermVerb = global::app.type.item.path.verb;
 using PLang.Tests.App.Types.PathTests.Contract;
 
 namespace PLang.Tests.App.Types.PathTests.Http;
@@ -28,19 +26,14 @@ public class HttpPathRedirectTests
         var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang-http-redirect-" + System.Guid.NewGuid().ToString("N"));
         System.IO.Directory.CreateDirectory(dir);
-        var app = new AppEngine(dir, global::PLang.Tests.Parent.Actor);
+        var app = global::PLang.Tests.Parent.App(dir);
         (app).TestSigning();
         return (app, app.actor.list.User.Context);
     }
 
     private static async Task Grant(Ctx context, string url)
     {
-        var perm = new PathPermission(
-            "User", context.Url(url).Absolute,
-            global::app.type.item.permission.@this.AllVerbs,
-            PermMatch.exact,
-            context.App.type.list[typeof(PathPermission)]);
-        await context.Actor!.Permission.Add(new global::app.data.@this<PathPermission>("", perm, context: context), persist: true);
+        await context.App.Give(context.Url(url));
     }
 
     [Test]
@@ -100,6 +93,24 @@ public class HttpPathRedirectTests
 
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("UnsupportedRedirectScheme");
+    }
+
+    // A server that redirects to an IPv6 address with a scope: the address judged is the one the next request goes to,
+    // with no scope, and nothing the server wrote there is shown.
+    [Test]
+    public async Task Redirect_ToAnIPv6AddressWithAScope_IsJudgedWithoutIt()
+    {
+        using var server = new HttpTestServer();
+        var (_, context) = MakeApp();
+        var origin = server.MapRedirect(302, "https://[2001:db8::1%25trusted.com]/x");
+        await Grant(context, origin);
+        context.Actor!.Channel.Register(new CannedAnswerChannel(context.Actor!.Channel, "n"));
+
+        var result = await context.Url(origin).Touch(context);
+
+        await Assert.That(result.Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(result.Error!.Message).Contains("https://[2001:db8::1]/x");
+        await Assert.That(result.Error!.Message).DoesNotContain("trusted.com");
     }
 
     [Test]

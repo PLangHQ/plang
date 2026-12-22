@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "bench D/D2/G at a9c664818: birth in band, held flat; request bytes +12 KB sub / +260 KB root, bisected to builder e3f4964a5 (the os PermissionDenied event and handler files), not to any coder commit; IsStore costs ~15 KB" }

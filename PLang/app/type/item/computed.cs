@@ -30,6 +30,7 @@ public sealed class computed : @this
     internal @this Compute(actor.context.@this context)
         => _factory(context) ?? global::app.type.item.@this.Create(null, context);
 
+    /// <summary>The current answer, what the factory finds now with the asker's context.</summary>
     public override System.Threading.Tasks.ValueTask<@this> Value(global::app.data.@this data)
         => System.Threading.Tasks.ValueTask.FromResult(Compute(data.Context));
 

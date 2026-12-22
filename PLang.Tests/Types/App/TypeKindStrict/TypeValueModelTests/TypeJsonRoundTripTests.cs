@@ -8,7 +8,7 @@ namespace PLang.Tests.App.TypeKindStrict.TypeValueModelTests;
 // `type` slot is read through.
 public class TypeJsonRoundTripTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this _app = new global::app.@this("/tmp/typejson-" + System.Guid.NewGuid().ToString("N")[..8], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/typejson-" + System.Guid.NewGuid().ToString("N")[..8]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     private global::app.type.@this Read(string json)
@@ -17,9 +17,9 @@ public class TypeJsonRoundTripTests : System.IAsyncDisposable
         var bytes = System.Text.Encoding.UTF8.GetBytes(json);
         var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
         utf8.Read();
-        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes);
+        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Out, ctx);
         return (global::app.type.@this)ctx.App.type.list.Reader.Reader("type", null, ctx)
-            .Read(ref reader, null, new global::app.type.reader.ReadContext(ctx));
+            .Read(ref reader, null);
     }
 
     [Test] public async Task Deserialize_JustName_Works()

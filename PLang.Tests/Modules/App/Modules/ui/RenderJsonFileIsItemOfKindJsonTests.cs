@@ -16,7 +16,7 @@ public class RenderJsonFileIsItemOfKindJsonTests : IDisposable
     {
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_render_itemjson_" + Guid.NewGuid().ToString("N"));
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new global::app.@this(_tempDir, global::PLang.Tests.Parent.Actor).TestSigning();
+        _app = global::PLang.Tests.Parent.App(_tempDir).TestSigning();
         _provider = new global::app.module.ui.code.Fluid();
     }
 
@@ -45,7 +45,8 @@ public class RenderJsonFileIsItemOfKindJsonTests : IDisposable
         var inline = await _provider.Render(new Render(context) { Template = (global::app.type.item.text.@this)"{\"deep\": \"{{ model }}\"}", IsFile = (global::app.type.item.@bool.@this)false });
 
         await file.IsSuccess();
-        await Assert.That((await file.Value())?.ToString()).IsEqualTo("{\"deep\": \"m-1\"}");
+        // what the render holds before a use: its characters as rendered, unread
+        await Assert.That(file.Peek()?.ToString()).IsEqualTo("{\"deep\": \"m-1\"}");
         await Assert.That(file.Type.Name).IsEqualTo("item");
         await Assert.That(file.Type.kind.Name).IsEqualTo("json");
         await Assert.That(inline.Type.kind.IsEmpty).IsTrue();

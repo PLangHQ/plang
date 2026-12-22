@@ -8,7 +8,7 @@ namespace PLang.Tests.App.Types;
 public class JsonlInjectionProbeTests
 {
     private static global::app.@this App() =>
-        new global::app.@this("/tmp/jsonlp-" + System.Guid.NewGuid().ToString("N")[..8], global::PLang.Tests.Parent.Actor).Testing();
+        global::PLang.Tests.Parent.App("/tmp/jsonlp-" + System.Guid.NewGuid().ToString("N")[..8]).Testing();
 
     private static async Task<(bool ok, string text)> Encode(global::app.@this app, global::app.type.item.@this value)
     {

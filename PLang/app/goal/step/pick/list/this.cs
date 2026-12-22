@@ -147,7 +147,7 @@ public sealed class @this
         foreach (var a in actions)
         {
             yield return a;
-            foreach (var h in Every(a.Action)) yield return h;
+            foreach (var h in Every(a.Action.Select(held => held.Action))) yield return h;
             foreach (var child in a.Child.Items())
                 foreach (var c in Every(child.Code.Items())) yield return c;
         }
@@ -172,7 +172,7 @@ public sealed class @this
         // A cached step is already built, and a step written in formal is its code: the decider is
         // asked nothing about either.
         if (_step.IsCached || _step.IsFormal) return;
-        _modules = context.App.module.list.Items().ToDictionary(m => m.Name, StringComparer.OrdinalIgnoreCase);
+        _modules = context.App.module.Modules.ToDictionary(m => m.Name, StringComparer.OrdinalIgnoreCase);
         var prefix = Key("");
         foreach (var entry in answer.Entries(context))
         {
@@ -197,7 +197,7 @@ public sealed class @this
         IsUnsure = Unsure(context);
         _listed = await Listing(context);
         Formal = await Prefill(context);
-        Known = await Code(context.App.module.list, context);
+        Known = await Code(context.App.module, context);
     }
 
     // ---------------------------------------------------------------- the answer against the picks
@@ -264,7 +264,7 @@ public sealed class @this
     {
         foreach (var a in actions)
         {
-            foreach (var action in a.Action)
+            foreach (var (_, action) in a.Action)
             {
                 yield return $"{action.Module.Name}.{action.Name}";
                 foreach (var name in Held([action])) yield return name;
@@ -334,7 +334,7 @@ public sealed class @this
     // The known code, written in formal and read the way an answer is read. A line that doesn't read
     // knows nothing.
     private async Task<global::app.goal.step.action.list.@this> Code(
-        global::app.type.item.list.@this<global::app.module.@this> modules, global::app.actor.context.@this context)
+        global::app.module.@this modules, global::app.actor.context.@this context)
     {
         var certain = _listed.Where(l => l.Mark == listed.Mark.Certain).Select(l => Catalog(l.Name, context))
             .Where(a => a != null).Select(a => a!).ToList();
@@ -361,20 +361,22 @@ public sealed class @this
         if (line.Count == 0) return new(_step.Code.Type);
         var read = await new global::app.goal.step.action.formal.Reader(_step, modules).Read(string.Join("; ", line), context);
         if (read.Success) return (global::app.goal.step.action.list.@this)read.Peek()!;
-        await (context.App.Debug?.Write($"build.pick: step {_step.Index}'s known code does not read: {read.Error?.Message}") ?? Task.CompletedTask);
+        await (context.App.debug?.Write($"build.pick: step {_step.Index}'s known code does not read: {read.Error?.Message}", context) ?? Task.CompletedTask);
         return new(_step.Code.Type);
     }
 
     // One action as the pre-fill starts it: its required properties by name alone — a slot still to fill, nothing
     // the LLM could copy as a value — then each option the decider chose a value of (`Template=plang`; "none" leaves
-    // it out). Any other optional property gets no slot — it is the LLM's to add when the step names it (a Recovery,
-    // a Parameter, a RetryCount), as the examples teach.
+    // it out), then each other optional property by name, marked `?` as the action's signature marks it (`Type?`,
+    // `Signature?`): the LLM's to write when the step names it, else to leave out.
     private async Task<string> Call(global::app.goal.step.action.@this action, global::app.actor.context.@this context)
     {
         var chosen = await Chosen(action, context);
-        // a required property the decider chose a value of is written with it, not as a slot still to fill
-        var given = action.Property.Where(p => p.Required && chosen.All(c => c.Property != p))
-            .Select(p => p.Name).Concat(chosen.Select(c => c.Written));
+        // a property the decider chose a value of is written with it, not as a slot still to fill
+        var open = action.Property.Where(p => chosen.All(c => c.Property != p)).ToList();
+        var given = open.Where(p => p.Required).Select(p => p.Name)
+            .Concat(chosen.Select(c => c.Written))
+            .Concat(open.Where(p => !p.Required).Select(p => $"{p.Name}?"));
         return $"{action.Module.Name}.{action.Name}({string.Join(", ", given)})";
     }
 

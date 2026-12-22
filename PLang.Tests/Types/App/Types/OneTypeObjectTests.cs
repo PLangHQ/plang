@@ -4,7 +4,7 @@ namespace PLang.Tests.App.Types;
 // once, and the two makers of types (the root and the type list) answer their own type.
 public class OneTypeObjectTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     // Each concept's entry is its plain type, the one its node holds; the node is no type.
@@ -50,8 +50,8 @@ public class OneTypeObjectTests : System.IAsyncDisposable
         var bytes = System.Text.Encoding.UTF8.GetBytes("null");
         var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
         utf8.Read();
-        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes);
-        var read = app.type.list.Reader.Reader("guid", null, context).Read(ref reader, null, new global::app.type.reader.ReadContext(context));
+        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Out, context);
+        var read = app.type.list.Reader.Reader("guid", null, context).Read(ref reader, null);
         await Assert.That(read.IsNull).IsTrue();
         await Assert.That(ReferenceEquals(read.Type, app.type.list["guid"])).IsTrue();
     }

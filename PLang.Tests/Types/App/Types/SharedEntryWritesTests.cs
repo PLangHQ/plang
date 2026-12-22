@@ -8,13 +8,13 @@ public class SharedEntryWritesTests
     [Test]
     public async Task RequestsThroughOneParent_LeaveNoHistoryOnASharedTypeEntry()
     {
-        await using var parent = new global::app.@this("/parent").Testing();
+        await using var parent = global::PLang.Tests.Root.App("/parent").Testing();
         var types = parent.type.list;
         var entry = types["bool"];
 
         for (var i = 0; i < 5; i++)
         {
-            await using var request = new global::app.@this("/parent/request", parent.actor.list.User).Testing();
+            await using var request = parent.actor.list.User.Sub("/parent/request").Testing();
             var ctx = request.actor.list.User.Context;
             // a value written as a type's name, read as a .pr slice is: a source the type's reader opens
             var slice = Make.FromRaw("bool", request.type.list["type"], ctx);

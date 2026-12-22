@@ -8,7 +8,7 @@ public class RequestAppsLeaveNothingBehindTests
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static async Task<(System.WeakReference app, System.WeakReference cache)> Request()
     {
-        var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         var set = global::PLang.Tests.Shared.Make.Action(ctx, "variable", "set",
             global::PLang.Tests.Shared.Make.Param(ctx, "Name", "%answer%", "variable"), ("Value", "kept for a minute"));
@@ -18,7 +18,7 @@ public class RequestAppsLeaveNothingBehindTests
             global::PLang.Tests.Shared.Make.Step("set %answer%, cache for a minute", set, cached));
 
         await (await goal.Start(ctx)).IsSuccess();
-        await Assert.That(await app.Cache.GetAsync("request")).IsNotNull();
+        await Assert.That(await app.Cache.GetAsync("step:key:request")).IsNotNull();
 
         await app.DisposeAsync();
         return (new System.WeakReference(app), new System.WeakReference(app.Cache));

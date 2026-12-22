@@ -200,7 +200,13 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     public virtual async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex, object? value,
         global::app.actor.context.@this context)
     {
-        if (!isIndex && Listed(key, context) is { } member) return await member.Write(this, value, context);
+        var member = isIndex ? null : Listed(key, context);
+        // a member of a setting's type (its settings) is written whole: each option through the setting's own write, the
+        // owner unchanged
+        if (member is not null && typeof(setting.@this).IsAssignableFrom(member.Type.ClrType)
+            && (await member.Read(this, new global::app.data.@this(key, this, context: context))).Peek() is setting.@this settings)
+            return await settings.Set(value, context) is { Success: false } refused ? refused : context.Ok(this);
+        if (member is not null) return await member.Write(this, value, context);
         if (!isIndex && this is property.IOwner owner)
         {
             owner.property.Add(key, value as global::app.data.@this ?? new global::app.data.@this(key, value, context: context));
@@ -229,7 +235,7 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     {
         if (!string.Equals(key, "on", System.StringComparison.OrdinalIgnoreCase)) return null;
         var on = await parent.Context.Actor!.@event.On(this);
-        return parent.Context.App.type.list.Kind(on.GetType()).Data(parent.Name, on, parent, parent.Context);
+        return parent.Context.App.type.list.Kind(on.GetType()).Data(key, on, parent, parent.Context);
     }
 
 
@@ -244,7 +250,7 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
 
     // The member named key of what this value is — its own class's list, the one its type's offer is made of. A name is
     // read ignoring its case, so two members it names is the error naming both, never one picked over the other.
-    private global::app.type.property.@this? Listed(string key, global::app.actor.context.@this context)
+    private protected global::app.type.property.@this? Listed(string key, global::app.actor.context.@this context)
     {
         var named = context.App.type.list.Member(GetType())
             .Where(member => string.Equals(member.Name, key, System.StringComparison.OrdinalIgnoreCase)).ToList();
@@ -265,6 +271,11 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     protected virtual async System.Threading.Tasks.ValueTask<global::app.data.@this?> Setting(global::app.data.@this parent)
         => await parent.Context.Setting.Get(GetType());
 
+    /// <summary>The member <c>setting</c> the type list lists on an owner that has settings: what
+    /// <see cref="Setting(global::app.data.@this)"/> answers for the asker.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.data.@this?> Settings(global::app.actor.context.@this context)
+        => await Setting(new global::app.data.@this("setting", this, context: context));
+
     /// <summary>The child at <paramref name="key"/>, where <paramref name="isIndex"/> tells a position
     /// (<c>[0]</c>) from a member (<c>.name</c>) — the read twin of <see cref="Set"/>. A value that
     /// answers both the same way is navigated by key; a host with both faces (a sequence: element
@@ -275,10 +286,20 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
 
     /// <summary>The child at <paramref name="key"/> a write further in goes into — what <see cref="Get(global::app.data.@this, string, bool)"/>
     /// answers, for a value whose children are its own. A container whose rows are made at their read keeps the row
-    /// it makes, so the write lands in the container.</summary>
-    public virtual System.Threading.Tasks.ValueTask<global::app.data.@this> Child(
+    /// it makes, so the write lands in the container.
+    /// A member that holds nothing is made here, empty, from its own type (a dict, a debugger), and written, so the write
+    /// further in has a place to land; a member of a type with no empty value, or one a program can't set, is answered
+    /// as it is (the write's refusal says why).</summary>
+    public virtual async System.Threading.Tasks.ValueTask<global::app.data.@this> Child(
         global::app.data.@this parent, string key, bool isIndex)
-        => Get(parent, key, isIndex);
+    {
+        var child = await Get(parent, key, isIndex);
+        if (isIndex || !child.Success || child.Peek() is not (null or @null.@this)) return child;
+        if (Listed(key, parent.Context) is not { } member || member.Type.Empty(parent.Context) is not { } empty || empty is @null.@this)
+            return child;
+        var made = await Set(key, isIndex, empty, parent.Context);
+        return made.Success ? await Get(parent, key, isIndex) : made;
+    }
 
     /// <summary>
     /// Iteration as <c>(key, value)</c> pairs — the value owns how it iterates,
@@ -603,22 +624,19 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// refuses — answering on <paramref name="data"/> itself. A value refuses nothing: the birth goes on.</summary>
     public virtual bool Refuses(global::app.type.@this asked, global::app.data.@this data) => false;
 
-    /// <summary>This value, given by <paramref name="carrier"/>, goes into <paramref name="into"/> at
+    /// <summary><paramref name="into"/> with this value, given by <paramref name="carrier"/>, at
     /// <paramref name="at"/> (a position in it, else the end) — as one element, a copy of the carrier pointing at the
     /// value's current instance and keeping what the value can't hold (its signature, its properties, the members kept
     /// beside it). A list goes in as its elements instead.</summary>
-    internal virtual void Enroll(global::app.type.item.list.@this into, global::app.data.@this carrier,
+    internal virtual global::app.type.item.list.@this Enroll(global::app.type.item.list.@this into, global::app.data.@this carrier,
         global::app.type.item.number.@this at, global::app.actor.context.@this context)
         => into.Place(carrier.Copy(context), at);
 
-    /// <summary>This value, given by <paramref name="carrier"/>, spread into <paramref name="into"/> — itself, as
+    /// <summary><paramref name="into"/> with this value, given by <paramref name="carrier"/>, spread in — itself, as
     /// one element. A list spreads its elements, however deep.</summary>
-    internal virtual System.Threading.Tasks.ValueTask Spread(global::app.type.item.list.@this into,
+    internal virtual System.Threading.Tasks.ValueTask<global::app.type.item.list.@this> Spread(global::app.type.item.list.@this into,
         global::app.data.@this carrier, global::app.actor.context.@this context)
-    {
-        into.Add(carrier);
-        return System.Threading.Tasks.ValueTask.CompletedTask;
-    }
+        => new(into.Add(carrier));
 
     /// <summary>
     /// Synchronous truthiness — each type's own answer, and emptiness is its negation (<c>isempty</c> is
@@ -663,8 +681,8 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     internal virtual object? Read(global::app.type.reader.ITypeReader reader, string? kind,
                                   global::app.actor.context.@this context, global::app.View view)
     {
-        var tokens = new global::app.type.format.item.Reader(this, context);
-        return reader.Read(ref tokens, kind, new global::app.type.reader.ReadContext(context) { View = view });
+        var tokens = new global::app.type.format.item.Reader(this, view, context);
+        return reader.Read(ref tokens, kind);
     }
 
     /// <summary>

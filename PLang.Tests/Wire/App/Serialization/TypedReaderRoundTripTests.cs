@@ -10,7 +10,7 @@ namespace PLang.Tests.App.Serialization;
 //    sign → deserialize → the typed path borns the value).
 public class TypedReaderRoundTripTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private global::app.type.item.@this ReadScalar(
@@ -19,8 +19,8 @@ public class TypedReaderRoundTripTests : System.IAsyncDisposable
         var bytes = System.Text.Encoding.UTF8.GetBytes(json);
         var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
         utf8.Read();   // position on the value token
-        var jr = new global::app.type.item.kind.json.Reader(utf8);
-        return typeReader.Read(ref jr, kind, new global::app.type.reader.ReadContext(app.actor.list.User.Context));
+        var jr = new global::app.type.item.kind.json.Reader(utf8, global::app.View.Out, app.actor.list.User.Context);
+        return typeReader.Read(ref jr, kind);
     }
 
     [Test] public async Task Bool_True_Isolated()
@@ -135,8 +135,8 @@ public class TypedReaderRoundTripTests : System.IAsyncDisposable
     // The typed bool reader borns the value off the single pass on read.
     [Test] public async Task Bool_FullRoundTrip_ThroughWire()
     {
-        var app = new global::app.@this(System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "plang-typedread-" + Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "plang-typedread-" + Guid.NewGuid().ToString("N")[..8])).Testing();
         await using (app)
         {
             var plang = app.actor.list.User.Context.Format("application/plang");

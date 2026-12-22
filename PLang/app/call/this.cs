@@ -287,6 +287,25 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// frame's timing and diff, whether it stays among its caller's children, how many of them are kept.</summary>
     internal global::app.call.setting.@this Setting { get; private set; } = null!;
 
+    /// <summary>The settings a step named for its run alone (<c>read file 'x.plang', ignore nonce</c>), laid over its
+    /// context's, that this frame runs under: its own, else its caller's, up to the nearest goal frame (an event's goal
+    /// runs without it). Null where no step named any.</summary>
+    internal global::app.actor.setting.@this? Layer => _layer ?? (IsGoal ? null : Caller?.Layer);
+
+    // the settings laid on this frame for its own run; null when none are, and once its run is over
+    private global::app.actor.setting.@this? _layer;
+
+    /// <summary>What <paramref name="run"/> answers with <paramref name="layer"/> laid on this frame while it runs; the
+    /// frame holds what it held before when the run ends, however it ends.</summary>
+    internal async System.Threading.Tasks.Task<data.@this> Lay(global::app.actor.setting.@this layer,
+        System.Func<System.Threading.Tasks.Task<data.@this>> run)
+    {
+        var outer = _layer;
+        _layer = layer;
+        try { return await run(); }
+        finally { _layer = outer; }
+    }
+
     /// <summary>The frame a write to <paramref name="name"/> lands in: this one when it was born with the name, else
     /// the nearest caller that was; null when none was — the write goes to its context's memory.</summary>
     internal virtual @this? Keeper(string name) => _arguments.Contains(name) ? this : Caller?.Keeper(name);
@@ -368,7 +387,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     {
         lock (_tagging)
             foreach (var entry in tags.Entries(context))
-                Tags.Set(entry);
+                Tags = Tags.Set(entry);
     }
 
     /// <summary>

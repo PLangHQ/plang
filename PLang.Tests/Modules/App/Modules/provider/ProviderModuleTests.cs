@@ -23,7 +23,7 @@ public class ProviderModuleTests
     {
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_test_provider_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new PLangEngine(_tempDir);
+        _app = global::PLang.Tests.Root.App(_tempDir);
         (_app).TestIdentity();
     }
 
@@ -57,30 +57,12 @@ public class ProviderModuleTests
         => global::app.type.item.path.@this.Resolve(new System.Uri(location).AbsoluteUri, Ctx);
 
     /// <summary>
-    /// Pre-grant Execute (+ Read) on a fixture DLL path. The fixture DLLs
-    /// live outside the per-test App root, so AuthGate would prompt
-    /// without an explicit grant.
+    /// The app given access to read and run a fixture DLL: the fixture DLLs live outside the per-test app's folder, so
+    /// the gate refuses them otherwise. The access is on the place the gate reads the path at, where the OS lands for it.
     /// </summary>
     private async Task GrantExecute(string dllPath)
-    {
-        // Use the exact resolved path so the grant's Path key matches the
-        // canonical-form path that AuthGate compares against.
-        var resolved = OsPath(dllPath);
-        var verbs = new HashSet<global::app.type.item.permission.Verb>
-        {
-            global::app.type.item.permission.Verb.read,
-            global::app.type.item.permission.Verb.execute,
-        };
-        var permission = new global::app.type.item.permission.@this(
-            Actor: _app.actor.list.System.Name,
-            // the grant's key is the place the gate reads the path at, where the OS lands for it
-            Path: resolved.Location(Ctx.Filesystem).Absolute,
-            Verbs: verbs,
-            Match: global::app.type.item.permission.Match.exact,
-            _app.type.list[typeof(global::app.type.item.permission.@this)]);
-        var data = new global::app.data.@this<global::app.type.item.permission.@this>("", permission, context: Ctx);
-        await _app.actor.list.System.Permission.Add(data, persist: true);
-    }
+        => await _app.Give(OsPath(dllPath).Location(Ctx.Filesystem)!,
+            global::app.type.item.path.verb.read, global::app.type.item.path.verb.execute);
 
     #region Load
 
@@ -367,9 +349,7 @@ public class ProviderModuleTests
         public MockSigningProvider(string name) { Name = name; }
 
         public (KeyPair? keys, global::app.error.@this? error) GenerateKeyPair() => (new KeyPair("mockPub", "mockPriv"), null);
-        public global::app.type.item.binary.@this Sign(global::app.type.item.signature.@this unsigned, global::app.type.item.text.@this privateKey) => new global::app.type.item.binary.@this(new byte[64], unsigned.Signature.Type);
-        public global::app.type.item.@bool.@this Verify(global::app.type.item.signature.@this signature) => global::app.type.item.@bool.@this.True;
-        public Task<global::app.data.@this> SignAsync(sign action) => Task.FromResult(action.Context.Ok());
-        public Task<global::app.data.@this<global::app.type.item.@bool.@this>> VerifyAsync(verify action) => Task.FromResult(action.Context.Ok<global::app.type.item.@bool.@this>(true));
+        public global::app.type.item.binary.@this Sign(global::app.type.item.binary.@this bytes, global::app.type.item.text.@this secret) => bytes;
+        public bool Verify(global::app.type.item.binary.@this bytes, global::app.type.item.binary.@this signature, global::app.type.item.text.@this identity) => true;
     }
 }

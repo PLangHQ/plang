@@ -1,0 +1,178 @@
+using Verb = global::app.type.item.path.verb;
+using Path = global::app.type.item.path.@this;
+using Default = global::app.module.permission.code.Default;
+
+namespace PLang.Tests.App.Modules.permission;
+
+// tester's throwaway probes: prints what each does, asserts nothing
+public class TesterProbeTests
+{
+    private const string Log = "/tmp/claude-0/s/439009745962/scratchpad/probe.log";
+    private string _dir = null!;
+
+    [Before(Test)]
+    public void Setup()
+    {
+        _dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_tprobe_" + Guid.NewGuid().ToString("N")[..8]);
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_dir, "app", "sub"));
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_dir, "outside"));
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_dir, "outside", "a.txt"), "a");
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_dir, "outside", "b.txt"), "b");
+    }
+
+    private static readonly object Gate = new();
+    private static void Say(string line)
+    {
+        lock (Gate) System.IO.File.AppendAllText(Log, line.Replace("\r", "<CR>").Replace("\n", "<LF>").Replace("\u001b", "<ESC>").Replace("\u202e", "<RLO>") + "\n");
+    }
+
+    private static MemoryStream Answers(global::app.@this root, string answer)
+    {
+        var channels = root.actor.list.System.Channel;
+        channels.Register(new global::app.channel.type.stream.@this(channels, "input",
+            new MemoryStream(System.Text.Encoding.UTF8.GetBytes(answer)),
+            global::app.channel.ChannelDirection.Input, ownsStream: true) { Mime = "text/plain" });
+        var shown = new MemoryStream();
+        channels.Register(new global::app.channel.type.stream.@this(channels, global::app.channel.list.@this.Output, shown,
+            global::app.channel.ChannelDirection.Output, ownsStream: false) { Mime = "text/plain" });
+        return shown;
+    }
+
+    private static string Text(MemoryStream shown) => System.Text.Encoding.UTF8.GetString(shown.ToArray());
+
+    private static async Task<global::app.data.@this> Checked(Path place, global::app.actor.context.@this context, Verb verb = Verb.read)
+        => await new Default().Check(new global::app.module.permission.check(context)
+        {
+            Path = context.Ok(place),
+            Verb = context.Ok(new global::app.type.item.choice.@this<Verb>(verb, context.App.type.list[typeof(global::app.type.item.choice.@this<Verb>)])),
+        });
+
+    private static async Task<global::app.data.@this> Requested(global::app.data.@this refused, global::app.actor.context.@this context)
+    {
+        var request = new global::app.module.permission.request(context)
+        {
+            Error = new global::app.data.@this<global::app.error.@this>("error", refused.Error!, context: context),
+        };
+        return await new global::app.goal.step.action.composed.@this(request, context).Start(context);
+    }
+
+    private static string Short(global::app.data.@this d) => d.Success ? "OK" : $"{d.Error!.Key}: {d.Error.Message}";
+
+    // one ask: what is refused, what the person is shown
+    private async Task Ask(string label, Func<global::app.actor.context.@this, Path> typed, string answer = "n\n")
+    {
+        try
+        {
+            await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+            await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+            var shown = Answers(root, answer);
+            using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+            var place = typed(run);
+            var refused = await Checked(place, run);
+            var path = (refused.Error as global::app.error.PermissionDenied)?.Path;
+            var requested = refused.Success ? null : await Requested(refused, run);
+            Say($"[{label}] absolute={place.Absolute}\n  refusal={Short(refused)} path={path}\n  shown={Text(shown)}\n  request={(requested is null ? "-" : Short(requested))}");
+        }
+        catch (Exception ex) { Say($"[{label}] THREW {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    [Test]
+    public async Task Urls()
+    {
+        foreach (var typed in new[]
+                 {
+                     "https://evil.com\\@trusted.com/x", "https://trusted.com%40evil.com/x", "https://evil.com#@trusted.com/x",
+                     "https://evil.com?@trusted.com/x", "https://\uff54rusted.com/x", "HTTPS://Trusted.com.EVIL.com./x",
+                     "https://a.com/x\u202etxt.exe", "https://a.com/x y. Allow it? y", "https://a.com/x\nAllow /safe? y",
+                     "https://a.com/x?q=\nAllow /safe? y", "https://a.com/x#\nAllow /safe? y", "https://[2001:db8::1%25trusted.com]/x",
+                     "https://a.com/*", "https://a.com/**", "https://*.a.com/x", "https://a.com/x?id=*",
+                 })
+            await Ask(typed, run => Path.Resolve(typed, run));
+    }
+
+    [Test]
+    public async Task Files()
+    {
+        var outside = "/" + System.IO.Path.Combine(_dir, "outside");
+        foreach (var (label, name) in new[]
+                 {
+                     ("newline", "x\nAllow it for /safe? y"), ("cr", "secret\rharmless"), ("esc", "secret\u001b[2K\rok"),
+                     ("rlo", "a\u202etxt.exe"), ("star", "*"), ("twostar", "**"), ("q", "a?.txt"), ("dotdot", "d/../a.txt"),
+                 })
+            await Ask("file " + label, run => Path.Resolve(outside + "/" + name, run));
+    }
+
+    // "a" on one run; the next run is a new root and sub app on the same folders, with nobody to answer
+    [Test]
+    public async Task Always()
+    {
+        var app = System.IO.Path.Combine(_dir, "app");
+        var file = "/" + System.IO.Path.Combine(_dir, "outside", "a.txt");
+        const string url = "https://a.com/x?b=2&a=1";
+        foreach (var typed in new[] { file, url })
+        {
+            await using var root = global::PLang.Tests.Root.App(app);
+            await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(app, "sub"));
+            var shown = Answers(root, "a\n");
+            using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+            Say($"[always first] {typed}: request={Short(await Requested(await Checked(Path.Resolve(typed, run), run), run))}");
+        }
+        {
+            await using var root = global::PLang.Tests.Root.App(app);
+            await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(app, "sub"));
+            var shown = Answers(root, "");
+            using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+            foreach (var typed in new[] { file, url, "https://a.com:443/x?a=1&b=2", file.Replace("a.txt", "b.txt"), "https://a.com/x?a=1&b=3", "https://a.com/x", "http://a.com/x?a=1&b=2" })
+                Say($"[next run] read {typed}: {Short(await Checked(Path.Resolve(typed, run), run))}");
+            Say($"[next run] write file: {Short(await Checked(Path.Resolve(file, run), run, Verb.write))}");
+            Say($"[next run] write url: {Short(await Checked(Path.Resolve(url, run), run, Verb.write))}");
+            Say($"[next run] gate file bytes: {Short(await run.File(System.IO.Path.Combine(_dir, "outside", "a.txt")).Bytes(run))}");
+        }
+    }
+
+    // an app whose .data is a link: asked, answered "a", nothing to keep it in
+    [Test]
+    public async Task LinkedData()
+    {
+        var app = System.IO.Path.Combine(_dir, "app");
+        var sub_ = System.IO.Path.Combine(app, "sub");
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_dir, "elsewhere"));
+        System.IO.Directory.CreateSymbolicLink(System.IO.Path.Combine(sub_, ".data"), System.IO.Path.Combine(_dir, "elsewhere"));
+        try
+        {
+            await using var root = global::PLang.Tests.Root.App(app);
+            await using var sub = root.actor.list.User.Sub(sub_);
+            var context = sub.actor.list.System.Context;
+            Say($"[linked] read .data: {Short(await context.File(System.IO.Path.Combine(sub_, ".data", "x")).Bytes(context))}");
+            Say($"[linked] read link target: {Short(await context.File(System.IO.Path.Combine(_dir, "elsewhere", "x")).Bytes(context))}");
+            var shown = Answers(root, "a\n");
+            using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+            var refused = await Checked(Path.Resolve("/" + System.IO.Path.Combine(_dir, "outside", "a.txt"), run), run);
+            Say($"[linked] check: {Short(refused)}");
+            if (!refused.Success) Say($"[linked] request: {Short(await Requested(refused, run))}\n  shown={Text(shown)}");
+            Say($"[linked] elsewhere holds: {string.Join(",", System.IO.Directory.EnumerateFileSystemEntries(System.IO.Path.Combine(_dir, "elsewhere"), "*", System.IO.SearchOption.AllDirectories))}");
+        }
+        catch (Exception ex) { Say($"[linked] THREW {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    // an app started in /: the drive is its folder; the root's stores, another app's stores and .data stay closed
+    [Test]
+    public async Task AtTheTop()
+    {
+        var type = new global::app.type.@this("path", typeof(global::app.type.item.path.file.@this), "file");
+        var home = System.IO.Path.Combine(_dir, "home");
+        System.IO.Directory.CreateDirectory(home);
+        await using var root = new global::app.@this(new global::app.type.item.path.file.@this("/", type),
+            new global::app.origin.code(global::app.Wiring.none, new global::app.type.item.path.file.@this(home, type), new global::app.module.line.@this([])));
+        await root.actor.list.System.Identity(root.actor.list.System.Context);
+        await using var app = root.actor.list.User.Sub("/");
+        var context = app.actor.list.User.Context;
+        var key = System.IO.Path.Combine(home, ".data", "setting", "data.sqlite");
+        Say($"[top] key exists={System.IO.File.Exists(key)}");
+        Say($"[top] read root key: {Short(await context.File(key).Bytes(context))}");
+        Say($"[top] read root key .DATA.: {Short(await context.File(System.IO.Path.Combine(home, ".DATA.", "setting", "data.sqlite")).Bytes(context))}");
+        System.IO.File.CreateSymbolicLink(System.IO.Path.Combine(_dir, "shortway"), key);
+        Say($"[top] read root key by link: {Short(await context.File(System.IO.Path.Combine(_dir, "shortway")).Bytes(context))}");
+        Say($"[top] read /etc/hostname: {Short(await context.File("/etc/hostname").Bytes(context))}");
+    }
+}

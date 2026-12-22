@@ -10,12 +10,12 @@ public class BuildTemplateStampTests
 {
     private static global::app.data.@this Row(global::app.@this app, string json)
         => new global::app.data.reader.@this().Read(System.Text.Encoding.UTF8.GetBytes(json),
-            new global::app.type.reader.ReadContext(app.actor.list.User.Context));
+            global::app.View.Out, app.actor.list.User.Context);
 
     [Test]
     public async Task MarkedRow_ReadsAsTemplatePlang()
     {
-        var app = new global::app.@this("/t", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/t").Testing();
         var row = Row(app, """{"name":"Message","type":{"name":"text","template":"plang"},"value":"hello %name%"}""");
         await Assert.That(row.Type?.Template?.Name).IsEqualTo("plang");
     }
@@ -24,7 +24,7 @@ public class BuildTemplateStampTests
     [Test]
     public async Task UnmarkedRowHoldingAVariable_StaysText()
     {
-        var app = new global::app.@this("/t", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/t").Testing();
         var row = Row(app, """{"name":"Message","type":{"name":"text"},"value":"hello %name%"}""");
         await Assert.That(row.Type?.Template).IsNull();
         await Assert.That((await row.Value())?.ToString()).IsEqualTo("hello %name%");
@@ -33,7 +33,7 @@ public class BuildTemplateStampTests
     [Test]
     public async Task LiteralParam_StaysUnflagged()
     {
-        var app = new global::app.@this("/t", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/t").Testing();
         var row = Row(app, """{"name":"Message","type":{"name":"text"},"value":"hello world"}""");
         await Assert.That(row.Type?.Template).IsNull();
     }
@@ -41,7 +41,7 @@ public class BuildTemplateStampTests
     [Test]
     public async Task MarkedEmbeddedRef_ReadsAsTemplatePlang()
     {
-        var app = new global::app.@this("/t", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/t").Testing();
         var row = Row(app, """{"name":"Message","type":{"name":"text","template":"plang"},"value":"count is %n% today"}""");
         await Assert.That(row.Type?.Template?.Name).IsEqualTo("plang");
     }
@@ -49,7 +49,7 @@ public class BuildTemplateStampTests
     [Test]
     public async Task UntypedRow_IsRefused_NamingTheProperty()
     {
-        var app = new global::app.@this("/t", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/t").Testing();
         var refused = Assert.Throws<System.Text.Json.JsonException>(() =>
             Row(app, """{"name":"Path","value":"notes.txt"}"""));
         await Assert.That(refused!.Message).Contains("property 'Path' has no type");

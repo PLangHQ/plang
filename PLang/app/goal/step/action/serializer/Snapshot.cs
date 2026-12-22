@@ -17,10 +17,10 @@ public sealed class Snapshot : global::app.type.reader.ITypeReader
     /// <summary>An action's key is an object.</summary>
     public bool Reads(global::app.type.format.TokenKind token) => token == global::app.type.format.TokenKind.Object;
 
-    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind, global::app.type.reader.ReadContext ctx)
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
-        var context = ctx.Context;
+        var context = reader.Context;
         var types = context.App.type.list;
         global::app.goal.step.@this? step = null;
         global::app.module.@this? module = null;
@@ -31,11 +31,11 @@ public sealed class Snapshot : global::app.type.reader.ITypeReader
             switch (member)
             {
                 case "step":
-                    step = ctx.View.Reader(types[typeof(global::app.goal.step.@this)], null, context).Read(ref reader, null, ctx)
+                    step = reader.View.Reader(types[typeof(global::app.goal.step.@this)], null, context).Read(ref reader, null)
                         as global::app.goal.step.@this;
                     break;
                 case "module":
-                    module = ctx.View.Reader(types[typeof(global::app.module.@this)], null, context).Read(ref reader, null, ctx)
+                    module = reader.View.Reader(types[typeof(global::app.module.@this)], null, context).Read(ref reader, null)
                         as global::app.module.@this;
                     break;
                 case "index": index = reader.Int(); break;

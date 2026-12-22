@@ -34,7 +34,7 @@ public class DotDotTraversalRegressionTests
         System.IO.Directory.CreateDirectory(dir);
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(dir, "subdir"));
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(dir, "subdir", ".build"));
-        var app = new global::app.@this(dir, global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App(dir).Testing();
         return (app, app.actor.list.User.Context, dir);
     }
 

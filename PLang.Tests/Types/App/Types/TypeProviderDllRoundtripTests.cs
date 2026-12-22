@@ -8,7 +8,7 @@ namespace PLang.Tests.App.Types;
 
 public class TypeProviderDllRoundtripTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
 
     private static readonly string FixtureDll = System.IO.Path.GetFullPath(
@@ -20,7 +20,7 @@ public class TypeProviderDllRoundtripTests : System.IAsyncDisposable
     [Test] public async Task LoadDll_Money_RegistersType_WritesExpectedWireString()
     {
         var asm = LoadFixture();
-        var types = new global::app.origin.code(global::app.Wiring.none).type;
+        var types = global::PLang.Tests.Root.Code(global::app.Wiring.none).type;
         var result = types.Add(asm, app.actor.list.User.Context);
 
         await Assert.That(result.Success).IsTrue();

@@ -1,0 +1,25 @@
+{
+  "reviewer": "docs",
+  "branch": "identity",
+  "timestamp": "2026-12-22T22:12:00Z",
+  "reviewed_version": "v16",
+  "summary": "User and developer docs brought to what the branch does, a permission module page added, CLAUDE.md updated. Teaching edits are listed for plang-builder. Decision 205 is documented ahead of its code.",
+  "stats": { "gaps_found": 3, "gaps_filled": 1, "docs_updated": 27, "docs_created": 1 },
+  "changes": [
+    { "id": 1, "type": "architecture-doc", "action": "created", "file": "docs/modules/permission.md", "description": "The permission module for a PLang developer" },
+    { "id": 2, "type": "architecture-doc", "action": "updated", "file": "Documentation/v0.2/filesystem-permission.md", "description": "Rewritten from the gate and the permission module" },
+    { "id": 3, "type": "consistency", "action": "updated", "file": "CLAUDE.md", "description": "Four proposals, values never change, stale wording" }
+  ],
+  "findings": [
+    { "id": 1, "severity": "minor", "category": "stale-doc", "file": "os/system/modules/", "issue": "Teaching still says y/n/a and lacks Expired at resume", "resolution": "flagged-for-coder", "detail": "Five edits sent to the architect for plang-builder" },
+    { "id": 2, "severity": "minor", "category": "bad-error-message", "file": "PLang/app", "issue": "plang --debug=Start answers a message that names no fix", "resolution": "flagged-for-coder", "detail": "In the backlog" },
+    { "id": 3, "severity": "minor", "category": "missing-doc", "file": "PLang/app/module/llm/code/OpenAi.cs", "issue": "OnStream is never called", "resolution": "filled", "detail": "llm.md says so; the code is in the backlog" }
+  ],
+  "claude_md_proposals": [
+    { "from_bot": "architect", "target": "/CLAUDE.md", "decision": "applied", "reason": "No Async in a name" },
+    { "from_bot": "architect", "target": "/CLAUDE.md", "decision": "applied", "reason": "Command-line settings, decisions 109 and 110" },
+    { "from_bot": "architect", "target": "/CLAUDE.md", "decision": "applied", "reason": "--test.list, decision 113, run" },
+    { "from_bot": "architect", "target": "/CLAUDE.md", "decision": "applied", "reason": "A test runs as close to a real run as it can, decision 180" }
+  ],
+  "character_proposals": []
+}

@@ -21,8 +21,8 @@ public class Stage4_ChannelResolutionTests
     [Test]
     public async Task ChannelsGet_Output_ReturnsChannelNamedOutput()
     {
-        var app = new global::app.@this("/tmp/s4a", global::PLang.Tests.Parent.Actor).Testing();
-        global::app.@this.WireDefaultConsoleChannels(app.actor.list.User);
+        var app = global::PLang.Tests.Parent.App("/tmp/s4a").Testing();
+        global::app.@this.WireConsoleChannels(app.actor.list.User, interactiveInput: true);
         var ch = app.actor.list.User.Channel.Get(global::app.channel.list.@this.Output);
         await Assert.That(ch).IsNotNull();
         await Assert.That(ch!.Name).IsEqualTo("output");
@@ -31,7 +31,7 @@ public class Stage4_ChannelResolutionTests
     [Test]
     public async Task ChannelsGet_NamedChannel_ReturnsThatChannel()
     {
-        var app = new global::app.@this("/tmp/s4b", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/tmp/s4b").Testing();
         var logger = StreamChannel.Memory(app.actor.list.User.Channel, "logger");
         app.actor.list.User.Channel.Register(logger);
         var ch = app.actor.list.User.Channel.Get("logger");
@@ -41,7 +41,7 @@ public class Stage4_ChannelResolutionTests
     [Test]
     public async Task ChannelsGet_UnknownName_ReturnsNull()
     {
-        var app = new global::app.@this("/tmp/s4c", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/tmp/s4c").Testing();
         var ch = app.actor.list.User.Channel.Get("dbg");
         await Assert.That(ch).IsNull();
     }
@@ -49,7 +49,7 @@ public class Stage4_ChannelResolutionTests
     [Test]
     public async Task WriteRun_NoChannelSlot_WritesToDefaultOutput()
     {
-        var app = new global::app.@this("/tmp/s4d", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/tmp/s4d").Testing();
         var captured = new MemoryStream();
         app.actor.list.User.Channel.Register(new StreamChannel(app.actor.list.User.Channel, "output", captured, ChannelDirection.Output, ownsStream: false)
         { Mime = "text/plain" });
@@ -67,7 +67,7 @@ public class Stage4_ChannelResolutionTests
     [Test]
     public async Task WriteRun_WithChannelSlot_WritesToThatChannel()
     {
-        var app = new global::app.@this("/tmp/s4e", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/tmp/s4e").Testing();
         var loggerCapture = new MemoryStream();
         app.actor.list.User.Channel.Register(new StreamChannel(app.actor.list.User.Channel, "logger", loggerCapture, ChannelDirection.Output, ownsStream: false)
         { Mime = "text/plain" });
@@ -85,7 +85,7 @@ public class Stage4_ChannelResolutionTests
     public async Task Write_PassesFullDataEnvelope_NotJustValue()
     {
         // Plan rule 7: relay don't repackage. Channel.WriteAsync receives full Data.
-        var app = new global::app.@this("/tmp/s4f", global::PLang.Tests.Parent.Actor).Testing();
+        var app = global::PLang.Tests.Parent.App("/tmp/s4f").Testing();
         var probe = new EnvelopeProbeChannel(app.actor.list.User.Channel, app.actor.list.User.Context);
         app.actor.list.User.Channel.Register(probe);
 

@@ -77,20 +77,24 @@ public partial class @this
     /// <summary>
     /// The signature this Data arrived in — who signed it, read as <c>%x!signature.identity%</c>. Null for a
     /// Data born here. Never written by <see cref="Output"/>: a forwarded Data does not carry its old signer,
-    /// and a re-sign does not hash it. plang's format answers only a Data whose signature it verified.
+    /// and a re-sign does not hash it. The read that brought it checked it before it answered; a change to the Data
+    /// drops it.
     /// </summary>
     [JsonIgnore]
     [LlmIgnore]
-    public global::app.type.item.signature.@this? Signature { get => _signature; private protected init => _signature = value; }
+    public global::app.type.item.signature.@this? Signature { get => _signature; internal set => _signature = value; }
     private global::app.type.item.signature.@this? _signature;
 
-    /// <summary>This binding takes what its content's read came with, as its value is taken: the layer the read was
-    /// verified in, its properties and what a program added to it. Asked only by content opening (the read and its
-    /// layer arrive together); a read that came with nothing leaves the binding as it is.</summary>
+    /// <summary>This binding takes what a read of its value came with: the read's result (a read that succeeds clears the
+    /// last read's failure), the layer it was verified in, its properties, what a program added to it, and the value it
+    /// narrowed to, by the rule its own open keeps one (<see cref="Value()"/>). Asked by content opening (the read and its
+    /// layer arrive together) and by a variable's use, which reads its binding through a Data of its own.</summary>
     internal void Carry(@this read)
     {
+        Error = read.Error;
         if (read.Signature is { } signature) _signature = signature;
         if (read.Carried is { } carried) Attachment = carried;
+        Keep(read._item);
     }
 
     /// <summary>Where this Data sits under its parents (<c>config.items[0]</c>) — its navigation's own bookkeeping,
@@ -355,49 +359,32 @@ public partial class @this
     /// <summary>
     /// THE value door — "I am going to use this value, give it to me ready."
     /// The type does everything (loads, parses, renders — it may answer as a
-    /// DIFFERENT type: file → dict); Data keeps the answer only when the type
-    /// itself allows (<see cref="global::app.type.item.@this.Cacheable"/> —
-    /// parse kept, render never); that one assignment IS the narrow. A failure
-    /// surfaces as <see cref="Error"/>, never a throw into a courier.
+    /// DIFFERENT type: file → dict); Data keeps the answer only when the read
+    /// succeeded and the type itself allows (<see cref="global::app.type.item.@this.Cacheable"/> —
+    /// parse kept, render never); that one assignment IS the narrow. A failed read
+    /// keeps nothing: the value stays what it was, and the failure stays on <see cref="Error"/>.
+    /// A Data that has failed gives nothing: its empty value (its app's null), nothing loaded —
+    /// what it holds is never used, and is never handed to a caller that does not ask
+    /// <see cref="Success"/>.
     /// <para><b>Await once</b> per call site — no store-and-await-twice.</para>
     /// </summary>
     public virtual async ValueTask<global::app.type.item.@this> Value()
     {
+        if (!Success) return Empty;
         // No catch here — a load/parse/render failure propagates LOUD (stack
         // intact, exception never lost). The seams that own a consumed error
         // channel catch narrowly: the typed ask (slot error surfaced by the
         // pre-Run guard) and navigation (MaterializeFailed to the developer).
         var answer = await _item.Value(this);
-        if (!ReferenceEquals(answer, _item) && _item.Cacheable)
-            _item = answer;
+        Keep(answer);
         return answer;
     }
 
-    /// <summary>
-    /// A USE opens the value — the door a navigation, an enumeration or a typed ask reaches instead of
-    /// <see cref="Value"/>. A resting source (an unread <c>{item, json}</c>) parses once through its kind
-    /// and this Data narrows to the parsed list/dict, the source riding as history (so it
-    /// parses once, never again). A value that is not a resting source answers exactly as <see cref="Value"/>
-    /// does — nothing narrows. A bad parse answers <c>MaterializeFailed</c> on this Data (never a throw to a
-    /// courier); the use sees <see cref="Success"/> false and surfaces it. A courier never calls this — it
-    /// keeps the resting source unread through <see cref="Value"/>.
-    /// </summary>
-    internal async ValueTask<global::app.type.item.@this> Open()
+    // What a read answered, kept as this binding's value when the read succeeded and the item allows (a parse kept, a
+    // render never) — one rule, whether the read was this binding's own or a use's over it
+    private void Keep(global::app.type.item.@this? answer)
     {
-        var value = await Value();
-        if (!Success || _context is null || value is not global::app.type.item.source rest) return value;
-        try
-        {
-            if (rest.Parse(_context) is not { } parsed) return value;
-            parsed.history.Add(rest);               // the source rides the parsed value's history
-            if (rest.Cacheable) _item = parsed;     // narrow — the next use reads the parsed value
-            return parsed;
-        }
-        catch (System.Exception ex) when (ex is System.Text.Json.JsonException or System.FormatException or System.InvalidOperationException or System.NotSupportedException)
-        {
-            Fail(rest.Unread(ex, this));
-            return value;
-        }
+        if (Success && answer != null && !ReferenceEquals(answer, _item) && _item.Cacheable) _item = answer;
     }
 
     /// <summary>
@@ -418,10 +405,12 @@ public partial class @this
 
     /// <summary>
     /// Replaces the value — the write side of the door. The new value lifts to
-    /// its typed instance at this seam.
+    /// its typed instance at this seam. A signature it held covers the value it no longer holds, so it goes, and the
+    /// Data names no signer for what it never signed.
     /// </summary>
     public virtual void SetValue(object? value)
     {
+        Changed();
         _item = global::app.type.item.@this.Create(_context.Json.Parse(value), _context);
         Updated = System.DateTime.UtcNow;
         IsInitialized = true;
@@ -489,19 +478,8 @@ public partial class @this
         return await then(value);
     }
 
-    /// <summary>True when this Data is source-backed (holds an undecoded form held verbatim).</summary>
-    internal bool HasRaw => _item is global::app.type.item.source;
-
     /// <summary>The undecoded source form, or null for an authored/parsed value. Internal — never on the wire.</summary>
     internal object? Raw => (_item as global::app.type.item.source)?.Raw;
-
-    /// <summary>
-    /// True when this Data is source-backed and has NOT been parsed or mutated —
-    /// the verbatim-passthrough condition. Its raw source form can serialize back
-    /// out untouched, with no parse-then-reserialize. (A parse rebinds the
-    /// instance away from the source, so source-typed means untouched.)
-    /// </summary>
-    internal bool RawUntouched => _item is global::app.type.item.source;
 
     /// <summary>
     /// Updates the instance without triggering Value setter side effects (no unwrap,
@@ -560,11 +538,13 @@ public partial class @this
         // that holds nothing enumerates the carrier itself.
         var value = await Follow(_context);
         var walked = value.IsInitialized ? value : this;
-        // Content not yet read (a {item, kind: json} holding its raw) is parsed first: the read yields the
-        // real list/dict and the value narrows to it, so foreach walks its elements — not the
-        // one unread source. A value already walkable (the list/dict a %var% names) keeps its door shut.
+        // Content not yet read (a {item, kind: json} holding its raw, a template container still a wire slice) is read
+        // first: its value is the real list/dict, so foreach walks its elements — not the one unread source. A list or
+        // dict already read is walked as it is, each element read when the loop reaches it. Temporary: a type check in
+        // data, until the backlog's "each type's foreach is async" (.bot/architect/backlog.md) lets the value answer
+        // its own walk.
         if (walked._item is global::app.type.item.source)
-            return (await walked.Open()).EnumerateItems(_context);
+            return (await walked.Value()).EnumerateItems(_context);
         return walked._item.EnumerateItems(_context);
     }
 
@@ -602,17 +582,14 @@ public partial class @this
         // deep-renders, and the resolved value's own type then converts to T.
         if (T.IsName && Peek() is T name)
             return T.Create(name, null, this);
+        // a Data that holds plang's null (set, holding nothing) is no T: nothing is made from it, nothing declined —
+        // whoever needs a value says so (Use: ValueRequired). An unset one, or one that reads to null, is asked as before.
+        // Read before the open, which rebinds this Data to what it opened to
+        var held = IsInitialized && Peek().IsNull;
         var value = await Value();
         // a read that failed has said why — nothing is made from it
         if (!Success) return null;
-        // A value already a T is held as it is. A value MADE into T from an unread source opens that source
-        // first — a typed ask is a USE, so json parses it once and the Data narrows — then T builds
-        // from what it opened. "Already T, or made into T", not which T it is.
-        if (value is not T && value is global::app.type.item.source)
-        {
-            value = await Open();
-            if (!Success) return null;
-        }
+        if (held && value.IsNull && value is not T) return null;
         // a type selected by key answers the one the value names (a goal by its name), as this Data's asker sees it;
         // one it names but can't hand (a goal not built) says why; a key naming none goes on to the type's birth
         if (T.IsSelected && value is not T && Context != null && await T.Select(value, Context) is { IsInitialized: true } chosen)
@@ -677,10 +654,10 @@ public partial class @this
     /// <c>Less</c> means <c>this &lt; other</c>. Null policy is <c>@null</c>'s own
     /// behavior (it outranks every value, so its <c>Order</c> answers <c>%x% == null</c>).
     /// </summary>
-    // Comparing is a USE: both operands open (a resting json source parses once and narrows, 805), so the
-    // compare ranks the real values, not an unread source. A value that doesn't rest opens exactly as Value.
+    // Comparing needs the content: both operands are read (a json source parses once and the Data keeps it), so the
+    // compare ranks the real values, not an unread source.
     public async ValueTask<Comparison> Compare(@this other)
-        => await (await Open()).Compare(await other.Open(), _context);
+        => await (await Value()).Compare(await other.Value(), _context);
 
     /// <summary>
     /// What is in memory now, asked its truthiness — sync, no read. The value answers (empty text, zero,
@@ -734,15 +711,14 @@ public partial class @this
     /// Data over the caller's argument, so the callee binds it in its own scope and never writes the original.</summary>
     public @this Copy(actor.context.@this context) => Copy(Name, context);
 
-    /// <summary>The copy born holding the signature it arrived in — the read that peeled
-    /// <paramref name="signature"/> answers this Data, its signer known.</summary>
-    public @this Copy(global::app.type.item.signature.@this signature) => Copy(Name, _context, signature);
-
-    private protected virtual @this Copy(string name, actor.context.@this? context,
-        global::app.type.item.signature.@this? signature = null)
+    private protected virtual @this Copy(string name, actor.context.@this? context)
     {
-        var copy = new @this(name, _item, context: context) { Attachment = Carried?.Copy(), Signature = signature };
+        // the copy holds the same value: a value never changes, so a change through one holder makes a new value there and
+        // never reaches the value another holder's signature covers
+        var copy = new @this(name, _item, Parent, context) { Attachment = Carried?.Copy() };
         copy.Take(this);
+        // a miss copied is still a miss, never a present null
+        copy.IsInitialized = IsInitialized;
         return copy;
     }
 
@@ -994,8 +970,7 @@ public class DynamicData : @this
 
     /// <summary>A copy captures the current answer — `set %start% = %Now%` holds the moment of the
     /// set, not a live cell. Computed with the copy's context (the asker's).</summary>
-    private protected override @this Copy(string name, actor.context.@this? context,
-        global::app.type.item.signature.@this? signature = null)
+    private protected override @this Copy(string name, actor.context.@this? context)
     {
         var ctx = context ?? Context;
         return new @this(name, _cell.Compute(ctx), context: ctx) { Attachment = Carried?.Copy() };

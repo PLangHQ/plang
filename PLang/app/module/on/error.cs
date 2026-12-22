@@ -47,9 +47,13 @@ public partial class OnError : IContext, IClause, IAction
         return null;
     }
 
-    public void Bind(Action clause, Action action, global::app.@event.on.@this on)
-        => on.Add(new global::app.@event.clause.@this("error", global::app.@event.When.before,
-            clause, action, (handler, a, failed, context) => ((OnError)handler).Catch(a, failed, context)));
+    public global::app.@event.clause.@this? Event(Action clause, global::app.type.item.@this item, string name, global::app.@event.When when)
+        => string.Equals(name, "error", StringComparison.OrdinalIgnoreCase) && when == global::app.@event.When.before
+            ? new(item, name, when, clause, (handler, action, failed, context) => ((OnError)handler).Catch(action, failed, context))
+            : null;
+
+    public void Bind(Action clause, global::app.@event.on.@this on)
+        => on.Add(Event(clause, on.item!, "error", global::app.@event.When.before)!);
 
     /// <summary>This clause's answer to <paramref name="action"/>'s failure: the failure itself, handed back, when
     /// its filters don't match (the next clause gets its turn); otherwise its own answer — ordered by Order — of
@@ -113,8 +117,8 @@ public partial class OnError : IContext, IClause, IAction
         if (await Ignore.ToBooleanAsync())
         {
             if (erroredCall != null) erroredCall.Handled = true;
-            await (context.App.Debug?.Write(
-                $"on.error: ignored error {failed.Error?.Key}: {failed.Error?.Message}") ?? Task.CompletedTask);
+            await (context.App.debug?.Write(
+                $"on.error: ignored error {failed.Error?.Key}: {failed.Error?.Message}", context) ?? Task.CompletedTask);
             return context.Ok();
         }
 

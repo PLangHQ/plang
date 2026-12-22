@@ -6,17 +6,27 @@ namespace PLang.Tests.App.Serialization;
 // holeless string never carries the stamp (HasVariable stays correct).
 public class TemplateStampOnReadTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await app.DisposeAsync();
+
+    // What an authored read reads: the build's own bytes, its type marked with the mode, holding every variable it
+    // lists. A runtime-ingest read (no mode) reads no source.
+    private global::app.type.item.source? Authored(byte[] bytes, string json, string type, global::app.type.item.template.kind.@this? mode)
+    {
+        if (mode == null) return null;
+        var types = app.actor.list.User.Context.App.type.list;
+        return new global::app.type.item.source(bytes, types[new global::app.type.@this(type, template: mode), app.actor.list.User.Context],
+            new global::app.type.item.variable.parser.@this(json, types).Variable, built: true);
+    }
 
     private global::app.type.item.text.@this ReadText(string json, global::app.type.item.template.kind.@this? mode)
     {
         var bytes = System.Text.Encoding.UTF8.GetBytes(json);
         var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
         utf8.Read();
-        var jr = new global::app.type.item.kind.json.Reader(utf8);
+        var jr = new global::app.type.item.kind.json.Reader(utf8, global::app.View.Out, app.actor.list.User.Context, Authored(bytes, json, "text", mode));
         return (global::app.type.item.text.@this)new global::app.type.item.text.serializer.Reader()
-            .Read(ref jr, null, new global::app.type.reader.ReadContext(app.actor.list.User.Context, mode));
+            .Read(ref jr, null);
     }
 
     [Test] public async Task AuthoredMode_StampsRefText()
@@ -41,9 +51,9 @@ public class TemplateStampOnReadTests : System.IAsyncDisposable
         var bytes = System.Text.Encoding.UTF8.GetBytes(json);
         var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
         utf8.Read();
-        var jr = new global::app.type.item.kind.json.Reader(utf8);
+        var jr = new global::app.type.item.kind.json.Reader(utf8, global::app.View.Out, app.actor.list.User.Context, Authored(bytes, json, "list", mode));
         return (global::app.type.item.list.@this)new global::app.type.item.list.serializer.Reader()
-            .Read(ref jr, null, new global::app.type.reader.ReadContext(app.actor.list.User.Context, mode));
+            .Read(ref jr, null);
     }
 
     // A templated string slot in an authored container rides as a stamped item;

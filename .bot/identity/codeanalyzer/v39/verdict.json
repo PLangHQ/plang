@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "599107bb3 wire.text: no other read of a wire by its shape (Validate.cs:217 reads writer output, not a wire); signed relay byte-identical (probe), a re-cased escape is refused DataHashMismatch; golden = 127" }

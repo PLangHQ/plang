@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "stage 5: held/stored permission rule sound and pinned (Run==held, verify first); line.Mode disagrees with the app for --test=\"false\"/null (Test root, stores in memory) and test.setting.x=false; clause held through a throwaway on; build pass-over keys on the live Mode (unprobed); bench owed" }

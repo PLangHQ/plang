@@ -9,14 +9,14 @@ public class GoalReaderTests
         var raw = System.Text.Encoding.UTF8.GetBytes(json);
         var utf8 = new System.Text.Json.Utf8JsonReader(raw);
         utf8.Read();
-        var reader = new global::app.type.item.kind.json.Reader(utf8, raw);
-        return new global::app.goal.serializer.Reader().Read(ref reader, null, new global::app.type.reader.ReadContext(ctx));
+        var reader = new global::app.type.item.kind.json.Reader(utf8, raw, global::app.View.Out, ctx);
+        return new global::app.goal.serializer.Reader().Read(ref reader, null);
     }
 
     [Test]
     public async Task AString_IsTheGoalsName_NeverParsed()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
 
         var named = Read("\"Show\"", ctx);
@@ -30,7 +30,7 @@ public class GoalReaderTests
     [Test]
     public async Task AnObject_IsAGoalWrittenWhole()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
 
         var goal = Read("{\"name\":\"Start\",\"step\":[]}", ctx);
@@ -42,7 +42,7 @@ public class GoalReaderTests
     [Test]
     public async Task APrFile_DecodesIntoAGoal_ThroughGoalsOwnFormat()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         var pr = await ctx.Pr(new global::app.goal.@this(app.type.list) { Name = "Start", Path = global::app.type.item.path.@this.Resolve("/Start.goal", ctx) });
 

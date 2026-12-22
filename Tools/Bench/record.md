@@ -56,6 +56,11 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-21 |  | a9c664818 (DD2G-a9c664818) | 2.99 | 0.16 ms, 52 KB | 13.81 ms, 2178 KB | 1.14 ms, 249 KB | 24.33 ms, 3934 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-20 |  | c39d37d0c (v77-B2-identity-immutable) | 2.68 | 0.16 ms, 52 KB | 14.64 ms, 2180 KB | 1.15 ms, 235 KB | 27.74 ms, 3673 KB | 1.6 → 2.1 → 2.1 → 2.1 → 1.9 | 0.1 → 2.1 → 2.1 → 2.1 → 1.1 | 6.1 s (320 pass, 0 fail) | 53.7 s (red: Modules) | 25.5 s | 10.1 s |
+| 2026-12-20 |  | b60c9e301 (v77-A2-identity) | 20.20 | 0.15 ms, 51 KB | 13.42 ms, 2178 KB | 1.05 ms, 236 KB | 23.24 ms, 3606 KB | 1.6 → 2.1 → 2.1 → 2.1 → 1.9 | 0.1 → 2.0 → 2.1 → 2.1 → 1.1 | 7.6 s (320 pass, 0 fail) | 85.4 s (red: Modules) | 42.7 s | 12.5 s |
+| 2026-12-20 |  | c7f3df741 (v77-B-identity-immutable) | 10.92 | 0.16 ms, 52 KB | 13.32 ms, 2184 KB | 1.08 ms, 237 KB | 22.82 ms, 3666 KB | 1.6 → 2.1 → 2.1 → 2.1 → 1.9 | 0.1 → 2.1 → 2.1 → 2.0 → 1.1 | 7.0 s (320 pass, 0 fail) | 66.5 s (red: Modules) | 41.6 s | 21.2 s |
+| 2026-12-20 |  | 57c559f77 (v77-A-identity) | 34.96 | 0.26 ms, 51 KB | 14.72 ms, 2163 KB | 1.08 ms, 236 KB | 39.68 ms, 3603 KB | 1.6 → 2.1 → 2.1 → 2.1 → 1.9 | 0.1 → 2.0 → 2.1 → 2.1 → 1.1 | 6.0 s (320 pass, 0 fail) | 62.6 s (red: Modules) | 50.2 s | 24.8 s |
 | 2026-10-30 | call-cost | 615f8a5b2 (call-cost-615f8a5b2) | 7.06 | 0.14 ms, 54 KB | 14.98 ms, 2179 KB | 1.17 ms, 238 KB | 21.20 ms, 3597 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
 | 2026-10-30 | call-cost | 9a96736d1 (call-cost-stage4) | 7.58 | 0.13 ms, 54 KB | 14.15 ms, 2203 KB | 1.00 ms, 246 KB | 20.79 ms, 3647 KB | 1.5 → 2.0 → 2.0 → 2.1 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
 | 2026-10-30 | call-cost | b274f0406 (call-cost-stage3) | 5.70 | 0.13 ms, 54 KB | 14.42 ms, 2194 KB | 1.05 ms, 284 KB | 21.29 ms, 3713 KB | 1.5 → 2.1 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |

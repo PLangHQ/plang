@@ -8,7 +8,7 @@ namespace PLang.Tests.App.Modules.condition;
 public class DefaultEvaluatorTests : System.IAsyncDisposable
 {
     private readonly Default _eval = new();
-    private readonly global::app.@this _app = new global::app.@this("/tmp/defeval-" + System.Guid.NewGuid().ToString("N")[..6], global::PLang.Tests.Parent.Actor).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/defeval-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
 
     private Data D(object? value) => value == null ? new Data("", context: _app.actor.list.User.Context) : _app.actor.list.User.Context.Ok(value);
@@ -191,7 +191,7 @@ public class DefaultEvaluatorTests : System.IAsyncDisposable
 
     [Test] public async Task ZeroDigits_IsExact()
     {
-        var set = _app.actor.list.User.Setting.Set("math.setting.equal.digits", _app.actor.list.User.Context.Ok(0));
+        var set = _app.actor.list.User.Setting.Set("app.module.math.setting.equal.digits", _app.actor.list.User.Context.Ok(0));
         await set.IsSuccess();
         await Assert.That(IsFalse(await EvalIf(Sum, "==", global::app.type.item.number.@this.Parse("0.3")))).IsTrue();
     }

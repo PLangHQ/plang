@@ -1,8 +1,8 @@
 namespace app.module.debug.setting;
 
 /// <summary>
-/// What <c>--debug</c> shows — <c>%!debug%</c>; <c>--debug.setting.…</c> is this run's values for it (and alone
-/// switches debug on).
+/// What the debugger shows — <c>%!app.debug.setting%</c>, the debug module's (<c>%!app.module["debug"].setting%</c>);
+/// <c>--debug.setting.…</c> is this run's values for it (and, the debugger made by that write, turns it on).
 /// </summary>
 public sealed class @this : global::app.type.item.setting.module.@this
 {
@@ -43,24 +43,6 @@ public sealed class @this : global::app.type.item.setting.module.@this
     /// <summary>The variables to watch, by name. A watched variable prints at every step and logs each time
     /// it is created, changed or deleted. <c>--debug.setting.variables=["trace","goal"]</c></summary>
     [Out, Store] public global::app.type.item.list.@this<global::app.type.item.text.@this> Variables { get; set; }
-
-    /// <summary>Each watched variable watched while <paramref name="actor"/> runs: after it is set and after it is
-    /// removed, <paramref name="debug"/> prints it. Each is bound on the variable its name reads as, the event's item;
-    /// nothing watched binds nothing.</summary>
-    internal async System.Threading.Tasks.Task Watch(global::app.actor.@this actor, global::app.module.debug.@this debug)
-    {
-        foreach (var name in Variables.Items(actor.Context))
-        {
-            if (new global::app.type.item.variable.parser.@this(name.Peek()?.ToString() ?? "", actor.App.type.list).Whole is not { } watched)
-                continue;
-            await actor.@event.Add(new global::app.@event.code.@this(watched, "set", global::app.@event.When.after,
-                (item, result, context) => debug.Set((global::app.type.item.variable.@this)item, result, context),
-                actor, global::app.@event.code.@this.Always));
-            await actor.@event.Add(new global::app.@event.code.@this(watched, "remove", global::app.@event.When.after,
-                (item, _, context) => debug.Remove((global::app.type.item.variable.@this)item, context),
-                actor, global::app.@event.code.@this.Always));
-        }
-    }
 
     /// <summary>How long a line runs before it is cut (<c>length.max</c>, default 500).</summary>
     [Out, Store] public length.@this Length { get; set; }

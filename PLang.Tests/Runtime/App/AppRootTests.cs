@@ -21,8 +21,8 @@ public class AppRootTests
         }
     }
 
-    // a test's app is rooted at its runner's folder (test.list makes it so): a file there is read without asking; a
-    // file outside it is asked for
+    // a test's app is rooted at its runner's folder (test.list makes it so): a file there is read; a file outside it is
+    // refused, nobody asked
     [Test] public async Task AnAppRootedAtTheRunnersFolder_TreatsItAsInRoot()
     {
         var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-approot-" + System.Guid.NewGuid().ToString("N")[..8]);
@@ -33,15 +33,16 @@ public class AppRootTests
         System.IO.File.WriteAllText(System.IO.Path.Combine(outside, "out.txt"), "out");
         try
         {
-            await using var runner = new global::app.@this(root, global::PLang.Tests.Parent.Actor).Testing();
-            await using var app = new global::app.@this(runner.filesystem.root.Absolute, global::PLang.Tests.Parent.Actor).Testing();
+            await using var runner = global::PLang.Tests.Parent.App(root).Testing();
+            await using var app = global::PLang.Tests.Parent.App(runner.filesystem.root.Absolute).Testing();
             var ch = new AskCountingChannel(app.actor.list.User.Channel, app.actor.list.User.Context);
             app.actor.list.User.Channel.Register(ch);
 
             await (await app.actor.list.User.Context.File(System.IO.Path.Combine(root, "in.txt")).Touch(app.actor.list.User.Context)).IsSuccess();
             await Assert.That(ch.AskCount).IsEqualTo(0);
-            await app.actor.list.User.Context.File(System.IO.Path.Combine(outside, "out.txt")).Touch(app.actor.list.User.Context);
-            await Assert.That(ch.AskCount).IsGreaterThan(0);
+            var refused = await app.actor.list.User.Context.File(System.IO.Path.Combine(outside, "out.txt")).Touch(app.actor.list.User.Context);
+            await Assert.That(refused.Error?.Key).IsEqualTo("PermissionDenied");
+            await Assert.That(ch.AskCount).IsEqualTo(0);
         }
         finally
         {
@@ -52,7 +53,7 @@ public class AppRootTests
 
     [Test] public async Task TheAppsParent_IsTheLink()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
 
         var parent = await new global::app.type.item.variable.@this("!app.parent", ctx.App.type.list).Start(ctx);
@@ -70,7 +71,7 @@ public class AppRootTests
     // naming both, under any spelling
     [Test] public async Task WritingAMemberTwoMembersMatch_IsTheErrorNamingBoth()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         var item = new CasedItem();
 
@@ -94,7 +95,7 @@ public class AppRootTests
     // the error naming both, under any spelling
     [Test] public async Task TwoMarkedMembersDifferingOnlyByCase_AreTheErrorNamingBoth()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         var held = new global::app.data.@this("rows", new CasedList(app.type.list["list"]), context: ctx);
 
@@ -115,7 +116,7 @@ public class AppRootTests
 
     [Test] public async Task TwoMembersDifferingOnlyByCase_AreTheErrorNamingBoth()
     {
-        await using var app = new global::app.@this("/app", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
         var ctx = app.actor.list.User.Context;
         var held = new global::app.data.@this("cased", new global::app.type.clr.@this(new Cased(), ctx), context: ctx);
 

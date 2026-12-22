@@ -24,7 +24,7 @@ public class SignActionTests
     {
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang_test_sign_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new PLangEngine(_tempDir, global::PLang.Tests.Parent.Actor);
+        _app = global::PLang.Tests.Parent.App(_tempDir);
         (_app).TestIdentity();
     }
 
@@ -191,9 +191,11 @@ public class SignActionTests
         var result = await SignData("test");
         await result.IsSuccess();
 
-        var sd = Layer(result);
-        var provider = new Ed25519();
-        await Assert.That(provider.Verify(sd).Value).IsTrue();
+        await Assert.That(Layer(result)).IsNotNull();
+        var layer = Layer(result)!;
+        var text = _app.type.list[typeof(global::app.type.item.text.@this)];
+        await Assert.That(new Ed25519().Verify(new global::app.type.item.binary.@this(layer.ToSigningBytes(), layer.Signature.Type),
+            layer.Signature, new global::app.type.item.text.@this(layer.Identity.PublicKey, text))).IsTrue();
     }
 
     #endregion
@@ -242,7 +244,7 @@ public class SignActionTests
         // An app with no identity yet — signing must create one, and its key generation fails
         var root = System.IO.Path.Combine(_tempDir, "no-identity");
         System.IO.Directory.CreateDirectory(root);
-        await using var bare = new PLangEngine(root);
+        await using var bare = global::PLang.Tests.Root.App(root);
         bare.Code.Register<IKey>(new ThrowingKeyProvider());
         bare.Code.SetDefault<IKey>("throwing-key");
 
@@ -285,10 +287,8 @@ public class SignActionTests
         public MockSigningProvider(string name) { Name = name; }
 
         public (KeyPair? keys, global::app.error.@this? error) GenerateKeyPair() => _inner.GenerateKeyPair();
-        public global::app.type.item.binary.@this Sign(global::app.type.item.signature.@this unsigned, global::app.type.item.text.@this privateKey) => _inner.Sign(unsigned, privateKey);
-        public global::app.type.item.@bool.@this Verify(global::app.type.item.signature.@this signature) => _inner.Verify(signature);
-        public async Task<global::app.data.@this> SignAsync(sign action) { SignCalled = true; return await _inner.SignAsync(action); }
-        public Task<global::app.data.@this<global::app.type.item.@bool.@this>> VerifyAsync(verify action) => _inner.VerifyAsync(action);
+        public global::app.type.item.binary.@this Sign(global::app.type.item.binary.@this bytes, global::app.type.item.text.@this secret) { SignCalled = true; return _inner.Sign(bytes, secret); }
+        public bool Verify(global::app.type.item.binary.@this bytes, global::app.type.item.binary.@this signature, global::app.type.item.text.@this identity) => _inner.Verify(bytes, signature, identity);
     }
 
     private class ThrowingSigningProvider : ISigning
@@ -299,10 +299,8 @@ public class SignActionTests
 
         public string? Source { get; set; }
         public (KeyPair? keys, global::app.error.@this? error) GenerateKeyPair() => (null, new ActionError("Key generation failed", "KeyGenerationError", 500));
-        public global::app.type.item.binary.@this Sign(global::app.type.item.signature.@this unsigned, global::app.type.item.text.@this privateKey) => throw new global::app.error.AppException("Sign failed", "SigningError", 500);
-        public global::app.type.item.@bool.@this Verify(global::app.type.item.signature.@this signature) => throw new global::app.error.AppException("Verify failed", "SignatureInvalid", 400);
-        public Task<global::app.data.@this> SignAsync(sign action) => Task.FromResult(global::app.data.@this.FromError(new ActionError("Sign failed", "SigningError", 500), action.Context));
-        public Task<global::app.data.@this<global::app.type.item.@bool.@this>> VerifyAsync(verify action) => Task.FromResult(global::app.data.@this<global::app.type.item.@bool.@this>.FromError(new ActionError("Verify failed", "SignatureInvalid", 400), action.Context));
+        public global::app.type.item.binary.@this Sign(global::app.type.item.binary.@this bytes, global::app.type.item.text.@this secret) => throw new System.InvalidOperationException("Sign failed");
+        public bool Verify(global::app.type.item.binary.@this bytes, global::app.type.item.binary.@this signature, global::app.type.item.text.@this identity) => false;
     }
 
     private class ThrowingKeyProvider : IKey

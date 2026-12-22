@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "bench d1af0830b vs 8229c1640 (A B A B, load ~2.8): birth bytes identical, root request +44 KB (inside band), held flat, times in noise; sub birth +0.05 ms to watch" }

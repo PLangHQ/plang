@@ -11,6 +11,10 @@ public partial class start : IContext
     [IsNotNull]
     public partial data.@this<global::app.type.item.list.@this<global::app.test.@this>> Tests { get; init; }
 
+    // tests that couldn't be found (a path that can't be listed) are the answer, as their refusal
     public async Task<data.@this<global::app.type.item.list.@this<global::app.test.@this>>> Start()
-        => Context.Ok(await Context.App.test.list.Start((await Tests.Value())!, Context));
+        => Context.App.test is { } testing
+            ? data.@this<global::app.type.item.list.@this<global::app.test.@this>>.From(
+                await Tests.Use(async tests => (data.@this)Context.Ok(await testing.list.Start(tests, Context))))
+            : Context.Error<global::app.type.item.list.@this<global::app.test.@this>>(new NotTesting());
 }

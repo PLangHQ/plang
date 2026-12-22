@@ -10,8 +10,8 @@ namespace PLang.Tests.App.CompareRedesign;
 // (`contains`/`in`/`indexof`/`unique`) matches only on `Equal`, never errors.
 public class Stage6_ConsumersTests
 {
-    private static global::app.@this NewApp() => new(System.IO.Path.Combine(
-        System.IO.Path.GetTempPath(), "plang-stage6-" + System.Guid.NewGuid().ToString("N")[..8]), global::PLang.Tests.Parent.Actor);
+    private static global::app.@this NewApp() => global::PLang.Tests.Parent.App(System.IO.Path.Combine(
+        System.IO.Path.GetTempPath(), "plang-stage6-" + System.Guid.NewGuid().ToString("N")[..8]));
 
     private static Data D(global::app.@this app, object? v, string typeName)
         => new("x", v, app.actor.list.User.Context.App.type.list[typeName], context: app.actor.list.User.Context);
@@ -118,7 +118,7 @@ public class Stage6_ConsumersTests
 
             var files = new global::app.type.item.list.@this(ctx.App.type.list["list"]);
             foreach (var name in new[] { "big.txt", "tiny.txt", "mid.txt" })
-                files.Add(new Data(name, ctx.File(System.IO.Path.Combine(dir, name)), context: ctx));
+                files = files.Add(new Data(name, ctx.File(System.IO.Path.Combine(dir, name)), context: ctx));
 
             var sorted = (global::app.type.item.list.@this)(await (await files.Sort((global::app.type.item.text.@this)"size", false, app.actor.list.User.Context)).Value())!;
 
@@ -152,7 +152,7 @@ public class Stage6_ConsumersTests
         var ctx = app.actor.list.User.Context;
         var dict = global::PLang.Tests.Shared.Make.Dict(new Dictionary<string, object?> { ["a"] = 1 }, ctx);
         var list = new global::app.type.item.list.@this(ctx.App.type.list["list"]);
-        list.Add(new Data("", dict, context: ctx));
+        list = list.Add(new Data("", dict, context: ctx));
         var holder = new Data("l", list, context: ctx);
         // membership never errors: the Incomparable element pair is just "not this one"
         var op = new Operator("contains");
@@ -166,7 +166,7 @@ public class Stage6_ConsumersTests
         var ctx = app.actor.list.User.Context;
         var dict = global::PLang.Tests.Shared.Make.Dict(new Dictionary<string, object?> { ["a"] = 1 }, ctx);
         var list = new global::app.type.item.list.@this(ctx.App.type.list["list"]);
-        list.Add(new Data("", dict, context: ctx));
+        list = list.Add(new Data("", dict, context: ctx));
         await ctx.Variable.Set("items", list);
         var result = await new global::app.goal.step.action.composed.@this(new global::app.module.list.IndexOf(ctx) { ListName = new global::app.data.@this<global::app.type.item.variable.@this>("", new global::app.type.item.variable.@this("items", ctx.App.type.list), context: ctx),
             Value = D(app, 99, "number"),
@@ -183,9 +183,9 @@ public class Stage6_ConsumersTests
         // a mixed list (dict + number) dedups without error — Incomparable pairs never match
         var dict = global::PLang.Tests.Shared.Make.Dict(new Dictionary<string, object?> { ["a"] = 1 }, ctx);
         var list = new global::app.type.item.list.@this(ctx.App.type.list["list"]);
-        list.Add(new Data("", dict, context: ctx));
-        list.Add(new Data("", 5, context: ctx));
-        list.Add(new Data("", 5, context: ctx));
+        list = list.Add(new Data("", dict, context: ctx));
+        list = list.Add(new Data("", 5, context: ctx));
+        list = list.Add(new Data("", 5, context: ctx));
         var result = await list.Unique(ctx);   // the Unique door (list.unique action replaced by list.query)
         await result.IsSuccess();
     }

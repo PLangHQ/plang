@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "ea952d8d5: guard-open mutation red; carry-drop only caught by one snapshot test; Value(asker) is a second door on locked data (decision for Ingi); guard can open the slot instead" }

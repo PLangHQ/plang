@@ -8,7 +8,7 @@ public class ChannelOwnershipProbeTests
     [Test]
     public async Task AChannelBornOfSystem_IsRefusedByTheUsersChannels_Register()
     {
-        await using var app = new global::app.@this("/chownprobe", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/chownprobe").Testing();
         var born = global::app.channel.type.stream.@this.Memory(app.actor.list.System.Channel, "ownprobe", global::app.channel.ChannelDirection.Input);
         await Assert.That(() => { app.actor.list.User.Channel.Register(born); return Task.CompletedTask; }).Throws<System.InvalidOperationException>();
         await Assert.That(app.actor.list.User.Channel.Get("ownprobe")).IsNull();
@@ -17,7 +17,7 @@ public class ChannelOwnershipProbeTests
     [Test]
     public async Task AChannelBornOfSystem_IsRefusedByTheUsersChannels_Set()
     {
-        await using var app = new global::app.@this("/chownprobe2", global::PLang.Tests.Parent.Actor).Testing();
+        await using var app = global::PLang.Tests.Parent.App("/chownprobe2").Testing();
         var born = global::app.channel.type.stream.@this.Memory(app.actor.list.System.Channel, "input", global::app.channel.ChannelDirection.Input);
         var before = app.actor.list.User.Channel.Get("input");
         await Assert.That(async () => await app.actor.list.User.Channel.Set(born)).Throws<System.InvalidOperationException>();

@@ -13,19 +13,29 @@ using TokenKind = global::app.type.format.TokenKind;
 /// </summary>
 public struct Reader : IReader
 {
-    private readonly global::app.actor.context.@this _context;
     // the value the cursor is on; the container itself once its end is reached
     private global::app.type.item.@this _at;
     // the containers open around the cursor, innermost on top
     private readonly System.Collections.Generic.Stack<Open> _open;
 
-    /// <summary>A reader over <paramref name="value"/>, its members read for <paramref name="context"/>.</summary>
-    public Reader(global::app.type.item.@this value, global::app.actor.context.@this context)
+    /// <summary>A reader over <paramref name="value"/>, its members read for <paramref name="context"/>, in
+    /// <paramref name="view"/>. A value in hand is no source as written.</summary>
+    public Reader(global::app.type.item.@this value, global::app.View view, global::app.actor.context.@this context)
     {
         _at = value;
-        _context = context;
+        View = view;
+        Context = context;
         _open = new();
     }
+
+    /// <inheritdoc/>
+    public global::app.View View { get; }
+
+    /// <inheritdoc/>
+    public global::app.actor.context.@this Context { get; }
+
+    /// <inheritdoc/>
+    public global::app.type.item.source? Source => null;
 
     // a container the cursor is inside: it, and where its items are
     private sealed class Open(global::app.type.item.@this container,
@@ -38,7 +48,7 @@ public struct Reader : IReader
     public TokenKind Peek() => _at.IsLeaf ? Leaf.Peek() : _at.IsSequence ? TokenKind.Array : TokenKind.Object;
 
     // a leaf's token is its raw face's: the scalar reader reads it
-    private value.Reader Leaf => new(_at.Backing!);
+    private value.Reader Leaf => new(_at.Backing!, View, Context);
 
     public bool Null() => _at.IsLeaf && Leaf.Null();
     public bool Bool() => Leaf.Bool();
@@ -74,7 +84,7 @@ public struct Reader : IReader
     public byte[] RawValue() => throw new global::app.error.AppException(new global::app.error.@this(
         "a plang value has no raw bytes — it reads as tokens", "NotTokens", 400));
 
-    private void Enter() => _open.Push(new Open(_at, _at.EnumerateItems(_context).GetEnumerator()));
+    private void Enter() => _open.Push(new Open(_at, _at.EnumerateItems(Context).GetEnumerator()));
 
     private bool Next(out string key)
     {
@@ -89,7 +99,7 @@ public struct Reader : IReader
         key = name.Peek().ToString() ?? "";
         // a value still unread (a slice, a source) is read as what it is, in this reader's context: its tokens are the
         // value's, never its bytes'; one that reads as itself stays a leaf
-        _at = value.Peek() is global::app.type.item.source unread ? unread.Read(_context) : value.Peek();
+        _at = value.Peek() is global::app.type.item.source unread ? unread.Read(Context) : value.Peek();
         if (ReferenceEquals(_at, open.Container))
             throw new global::app.error.AppException(new global::app.error.@this(
                 $"a {open.Container.Type.Name} reads as tokens only as a value, a list or a dict — it holds no members of its own",

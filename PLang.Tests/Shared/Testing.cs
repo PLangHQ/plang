@@ -2,25 +2,39 @@ namespace PLang.Tests;
 
 /// <summary>
 /// A test's app, composed only from production doors — nothing a program's app can't do, and no state of its
-/// own. <see cref="Testing"/> opens a test session on the user actor (test's setting's default; a test app is born
-/// with no other — test mode, the store in memory,
-/// scoped by the app's id) and swaps in the no-crypto signing mock through the code door; a test that exercises
-/// real crypto leaves it out.
+/// own. <see cref="Testing"/> writes the app's testing on (<c>--test</c>: test mode, the store in memory, scoped by
+/// the app's id), opens its session on the user actor (test's setting's default) and swaps in the no-crypto signing
+/// mock through the code door; a test that exercises real crypto leaves it out.
 /// </summary>
 public static class AppTesting
 {
-    /// <summary>This app as a test runs it: a test session open, signing through the no-crypto mock.</summary>
+    /// <summary>This app as a test runs it: testing on (as <c>%!app.test.enabled%</c> = true writes it), its session
+    /// open, signing through the no-crypto mock.</summary>
     public static global::app.@this Testing(this global::app.@this app)
     {
-        app.test.list.Open(app.actor.list.User);
+        app.Test().list.Open(app.actor.list.User);
         return app.TestSigning();
     }
 
-    /// <summary>This app building, as <c>plang build</c> starts it: born with its Build — the goals' steps are
-    /// checked over its files (<c>app.Build.Files</c>), where a test adds a mock.</summary>
+    /// <summary>This app as one test's own app, as the run makes it (<c>test.list.Run</c>): its testing made, its session
+    /// opened holding that test — so the apps made inside it on one folder share its stores in memory, as on disk.</summary>
+    public static async System.Threading.Tasks.Task<global::app.@this> OneTest(this global::app.@this app)
+    {
+        var testing = app.Test();
+        var test = new global::app.test.@this(app.type.list) { Goal = Make.Goal(app.actor.list.User.Context, "Start") };
+        await testing.list.Open(test);
+        return app.TestSigning();
+    }
+
+    /// <summary>This app's testing, made on when it has none — what a write on <c>%!app.test%</c> makes.</summary>
+    public static global::app.test.node.@this Test(this global::app.@this app)
+        => app.test ??= (global::app.test.node.@this)app.type.list[typeof(global::app.test.node.@this)].Empty(app.actor.list.System.Context);
+
+    /// <summary>This app building, as <c>plang build</c> starts it: its build on, and the goals' steps are checked over
+    /// its files (<c>app.build.Files(context)</c>), where a test adds a mock.</summary>
     public static global::app.@this Building(this global::app.@this app)
     {
-        app.Build = new global::app.module.build.@this(app.actor.list.System.Context);
+        app.build = new global::app.module.build.@this(app.type.list[typeof(global::app.module.build.@this)]);
         return app;
     }
 
@@ -30,14 +44,6 @@ public static class AppTesting
     /// signing per Data dominates wall-clock and, run massively in parallel, makes suites look hung. The mock
     /// replaces both ISigning and IKey (keygen); IsBuiltIn keeps it out of the Code snapshot.
     /// </summary>
-    public static global::app.@this Consenting(this global::app.@this app)
-    {
-        // every actor's input answers yes: the consent a change to the app's identities (or an exported key) asks for
-        foreach (var actor in new[] { app.actor.list.System, app.actor.list.User })
-            actor.Channel.Register(new global::PLang.Tests.App.Types.PathTests.Contract.CannedAnswerChannel(actor.Channel, "y"));
-        return app;
-    }
-
     public static global::app.@this TestSigning(this global::app.@this app)
     {
         var provider = new global::PLang.Tests.Shared.TestSigning { IsBuiltIn = true };
@@ -68,7 +74,7 @@ public static class AppTesting
     public static async System.Threading.Tasks.Task<global::app.goal.step.action.@this> Action(this global::app.actor.context.@this context, string formal)
     {
         var step = new global::app.goal.step.@this(context.App.type.list) { Text = formal };
-        var read = await new global::app.goal.step.action.formal.Reader(step, context.App.module.list).Read(formal, context);
+        var read = await new global::app.goal.step.action.formal.Reader(step, context.App.module).Read(formal, context);
         if (!read.Success) throw new System.InvalidOperationException($"'{formal}' does not read: {read.Error!.Message}");
         return ((global::app.goal.step.action.list.@this)read.Peek())[0];
     }

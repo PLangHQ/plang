@@ -135,7 +135,7 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
 
     /// <summary>The same location written from the root of the asker's app — <c>%p.relative%</c>, a path, so it chains
     /// (<c>%config!path.relative%</c>). The root is the asker's, so it is derived per ask, never kept. A location with
-    /// no place under a root (a url) is written as it is.</summary>
+    /// no place under a root (a url) is written in its own one form.</summary>
     [LlmBuilder] public virtual @this Relative(actor.context.@this context) => this;
 
     /// <summary>The location's extension, without its dot (<c>json</c>) — <c>%p.extension%</c>; empty for a folder.</summary>
@@ -166,11 +166,55 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     /// typed query that replaces consumer-side <c>Relative.StartsWith</c>
     /// string math. Same root-comparison rule the permission gate uses.
     /// </summary>
-    public global::app.type.item.@bool.@this IsUnder(@this root) => IsUnder(root, RootComparison);
+    public global::app.type.item.@bool.@this IsUnder(@this root) => root.Holds(Absolute, root.Comparison);
 
-    // Containment by comparison: the root's rule, or case-blind where a folder is held in any case (the stores'
-    // folder, as a case-blind disk opens it).
-    private protected bool IsUnder(@this root, StringComparison comparison) => root.Holds(Absolute, comparison);
+    /// <summary>How two paths of this scheme compare: as written, unless the scheme's places are named otherwise (a file's,
+    /// as the OS's disk names it).</summary>
+    internal virtual StringComparison Comparison => StringComparison.Ordinal;
+
+    /// <summary>This path's glob when its text holds a wildcard (<c>*</c>, <c>?</c>), else null; made on the first
+    /// ask.</summary>
+    internal virtual Glob? Glob => _glob ??= Absolute.IndexOfAny(['*', '?']) < 0 ? null : new Glob(Absolute, Comparison);
+    private Glob? _glob;
+
+    /// <summary>Whether a person reads this path's text as it is, in quotes: it holds no character that changes how the text
+    /// around it shows (a control or format character, a line's or paragraph's end, half a surrogate pair), and no
+    /// <c>"</c>, which ends the quotes, so what follows it reads as the question's own words.</summary>
+    internal bool IsLegible
+    {
+        get
+        {
+            var text = ToString();
+            for (int at = 0; at < text.Length;)
+            {
+                if (!System.Text.Rune.TryGetRuneAt(text, at, out var character) || character.Value == '"'
+                    || System.Text.Rune.GetUnicodeCategory(character) is System.Globalization.UnicodeCategory.Control
+                        or System.Globalization.UnicodeCategory.Format or System.Globalization.UnicodeCategory.LineSeparator
+                        or System.Globalization.UnicodeCategory.ParagraphSeparator)
+                    return false;
+                at += character.Utf16SequenceLength;
+            }
+            return true;
+        }
+    }
+
+    /// <summary>Why nobody is asked for a permission on this path; null when a person can be. A yes gives the one place
+    /// that was refused, and gives it as the person read it: a path with a wildcard is many places, and one that isn't
+    /// legible shows as another than it is.</summary>
+    internal string? Unasked
+        => Glob is not null ? "a path with a wildcard is never asked for"
+            : !IsLegible ? "a path holding a \" or a character that changes how the text around it shows is never asked for"
+            : null;
+
+    /// <summary>How long after it was made a signature read off this location is good when its signer named no end: a
+    /// message's window, as <paramref name="setting"/> says, unless what is kept at the location stays good; no duration
+    /// when nothing ends it.</summary>
+    internal virtual global::app.data.@this<global::app.type.item.duration.@this> Window(
+        global::app.module.signing.setting.@this setting, actor.context.@this context) => setting.Window(context);
+
+    /// <summary>Whether this path covers <paramref name="other"/>: its glob matches it when it holds a wildcard, else it is
+    /// the same place.</summary>
+    internal bool Covers(@this other) => Glob is { } glob ? glob.Matches(other) : Equals(other);
 
     /// <summary>The one containment rule: whether this folder holds <paramref name="location"/>, an absolute location
     /// — the folder itself, or one under it past a separator (<c>/root2</c> is not under <c>/root</c>). Asked of a
@@ -243,17 +287,15 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     }
 
 
-    // Path equality follows RootComparison — the same case-sensitivity rule
-    // Relative/IsUnder/ValidatePath use, so they can't drift apart. Hard-coding
-    // OrdinalIgnoreCase here would make /srv/x and /SRV/x — distinct files on
-    // Linux — compare equal and hash-collide.
+    // Two paths are one when they name one place, by their scheme's comparison: /srv/x and /SRV/x are two files on
+    // Linux and one on Windows, and two URLs that differ in case are two everywhere.
     public override bool Equals(object? obj) => obj switch
     {
-        @this other => string.Equals(Absolute, other.Absolute, RootComparison),
-        string str => string.Equals(Absolute, str, RootComparison),
+        @this other => string.Equals(Absolute, other.Absolute, Comparison),
+        string str => string.Equals(Absolute, str, Comparison),
         _ => false
     };
 
     public override int GetHashCode() =>
-        StringComparer.FromComparison(RootComparison).GetHashCode(Absolute);
+        StringComparer.FromComparison(Comparison).GetHashCode(Absolute);
 }

@@ -27,7 +27,7 @@ public class LlmIntegrationTests
         _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
             "plang_test_llm_integ_" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(_tempDir);
-        _app = new global::app.@this(_tempDir, global::PLang.Tests.Parent.Actor).Testing();
+        _app = global::PLang.Tests.Parent.App(_tempDir).Testing();
     }
 
     [After(Test)]
@@ -56,14 +56,13 @@ public class LlmIntegrationTests
         };
 
         var result = await RunWithSnapshot(new query(Ctx) { Message = messages.ToListData<LlmMessage>(Ctx),
-            Temperature = (global::app.type.item.number.@this)0.0,
             Limit = new global::app.module.llm.type.limit.@this(50, 10, 0),
             Cache = Ctx.Choice(global::app.module.cache.type.cache.skip)
         });
 
         await result.IsSuccess();
         await Assert.That((await result.Value())?.ToString() ?? "").Contains("42");
-        await Assert.That((await result.Properties.Value("TotalTokens"))).IsNotNull();
+        await Assert.That((await result.Opened("TotalTokens"))).IsNotNull();
     }
 
     // --- Test 2: JSON schema response ---
@@ -85,7 +84,6 @@ public class LlmIntegrationTests
 
         var result = await RunWithSnapshot(new query(Ctx) { Message = messages.ToListData<LlmMessage>(Ctx),
             Format = (global::app.type.item.text.@this)"python",
-            Temperature = (global::app.type.item.number.@this)0.0,
             Limit = new global::app.module.llm.type.limit.@this(200, 10, 0),
             Cache = Ctx.Choice(global::app.module.cache.type.cache.skip)
         });
@@ -110,7 +108,6 @@ public class LlmIntegrationTests
         };
 
         var result1 = await RunWithSnapshot(new query(Ctx) { Message = messages1.ToListData<LlmMessage>(Ctx),
-            Temperature = (global::app.type.item.number.@this)0.0,
             Limit = new global::app.module.llm.type.limit.@this(50, 10, 0),
             Cache = Ctx.Choice(global::app.module.cache.type.cache.skip)
         });
@@ -124,7 +121,6 @@ public class LlmIntegrationTests
 
         var result2 = await RunWithSnapshot(new query(Ctx) { Message = messages2.ToListData<LlmMessage>(Ctx),
             Conversation = new global::app.module.llm.type.conversation.@this(result1),
-            Temperature = (global::app.type.item.number.@this)0.0,
             Limit = new global::app.module.llm.type.limit.@this(50, 10, 0),
             Cache = Ctx.Choice(global::app.module.cache.type.cache.skip)
         });
@@ -159,7 +155,7 @@ public class LlmIntegrationTests
         // The LLM should have attempted the tool, got an error (goal doesn't exist),
         // and then responded with something about not being able to get the weather
         await Assert.That((await result.Value())?.ToString() ?? "").IsNotEmpty();
-        var toolCallCount = (await result.Properties.Value("ToolCallCount"));
+        var toolCallCount = (await result.Opened("ToolCallCount"));
         await Assert.That(toolCallCount).IsNotNull();
     }
 
@@ -184,7 +180,6 @@ public class LlmIntegrationTests
         Recording();
         var action = new query(Ctx) { Message = messages.ToListData<LlmMessage>(Ctx),
             Tool = tools.ToListData(Ctx),
-            Temperature = (global::app.type.item.number.@this)0.0,
             Limit = new global::app.module.llm.type.limit.@this(200, 10, 0),
             Cache = Ctx.Choice(global::app.module.cache.type.cache.skip)
         };

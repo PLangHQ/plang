@@ -13,9 +13,8 @@ public class ResumeInAnAppTests
     // An app that signs for real (ed25519) as the shared test identity, or as the provider given.
     private static global::app.@this App(global::app.module.identity.code.IIdentity? identities = null)
     {
-        var app = new global::app.@this(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-resume-" + System.Guid.NewGuid().ToString("N")[..8]),
-            global::PLang.Tests.Parent.Actor);
-        app.test.list.Open(app.actor.list.User);
+        var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-resume-" + System.Guid.NewGuid().ToString("N")[..8]));
+        app.Test().list.Open(app.actor.list.User);
         app.Code.Register(identities ?? new global::PLang.Tests.Shared.TestIdentity { IsBuiltIn = true });
         app.Code.SetDefault<global::app.module.identity.code.IIdentity>(identities?.Name ?? "test-identity");
         return app;
@@ -115,7 +114,7 @@ public class ResumeInAnAppTests
             for (var index = 0; index < lines.Length; index++)
             {
                 var step = new Step(app.type.list) { Goal = goal, List = goal.Step, Index = index, Text = lines[index] };
-                var read = await new global::app.goal.step.action.formal.Reader(step, app.module.list).Read(lines[index], context);
+                var read = await new global::app.goal.step.action.formal.Reader(step, app.module).Read(lines[index], context);
                 await read.IsSuccess();
                 foreach (var action in ((global::app.goal.step.action.list.@this)read.Peek()).Items()) step.Code.Add(action);
                 step.Code.Attach();
@@ -253,7 +252,7 @@ public class ResumeInAnAppTests
             for (var index = 0; index < lines.Length; index++)
             {
                 var step = new Step(app.type.list) { Goal = goal, List = goal.Step, Index = index, Text = lines[index] };
-                var read = await new global::app.goal.step.action.formal.Reader(step, app.module.list).Read(lines[index], context);
+                var read = await new global::app.goal.step.action.formal.Reader(step, app.module).Read(lines[index], context);
                 await read.IsSuccess();
                 foreach (var action in ((global::app.goal.step.action.list.@this)read.Peek()).Items()) step.Code.Add(action);
                 step.Code.Attach();
@@ -275,37 +274,9 @@ public class ResumeInAnAppTests
         => error.list.SelectMany(Chain).Prepend(error.Key);
 
     // An identity provider holding one keypair of its own, its default and only listed identity.
-    private sealed class Keys : global::app.module.identity.code.IIdentity
+    // An identity provider holding one keypair of its own, its default and only listed identity.
+    private sealed class Keys(string name) : PLang.Tests.Shared.OneIdentity(name)
     {
-        private readonly (string PublicKey, string PrivateKey) _keys;
-        public Keys(string name) { Name = name; _keys = Make(); }
         public Keys Archived() => new(Name + "-archived");
-
-        private static (string, string) Make()
-        {
-            var (pair, _) = new global::app.module.signing.code.Ed25519().GenerateKeyPair();
-            return (pair!.PublicKey, pair.PrivateKey);
-        }
-
-        public string Name { get; }
-        public bool IsBuiltIn { get; set; } = true;
-        public string? Source { get; set; }
-
-        private Identity Mine(global::app.module.IContext a) => new("default", a.Context.App.type.list[typeof(Identity)])
-            { PublicKey = _keys.PublicKey, PrivateKey = _keys.PrivateKey, IsDefault = true };
-        private global::app.data.@this<Identity> Ok(global::app.module.IContext a) => a.Context.Ok<Identity>(Mine(a));
-
-        public Task<global::app.data.@this<Identity>> GetAsync(global::app.module.identity.Get action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> GetOrCreateDefaultAsync(global::app.module.IContext action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> CreateAsync(global::app.module.identity.Create action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> ArchiveAsync(global::app.module.identity.Archive action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> UnarchiveAsync(global::app.module.identity.Unarchive action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> SetDefaultAsync(global::app.module.identity.SetDefault action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> RenameAsync(global::app.module.identity.Rename action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<Identity>> ExportAsync(global::app.module.identity.Export action) => Task.FromResult(Ok(action));
-        public Task<global::app.data.@this<global::app.type.item.list.@this<Identity>>> ListAsync(global::app.module.identity.list action)
-            => Task.FromResult(action.Context.Ok<global::app.type.item.list.@this<Identity>>(new global::app.type.item.list.@this<Identity>(
-                new global::app.data.@this[] { action.Context.Ok<Identity>(Mine(action)) },
-                action.Context.App.type.list[typeof(global::app.type.item.list.@this<Identity>)])));
     }
 }
