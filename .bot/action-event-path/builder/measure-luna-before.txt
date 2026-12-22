@@ -1,0 +1,56 @@
+A run 1: NOT-BUILT Building needs a TypeSafe key for the decider. Paste it:   Build error in Start: Building needs a TypeSafe key for the decider, and no one gave one: set %!app.module.llm.decider.setting.key% or the TY writer= tokens: 
+A run 2: NOT-BUILT Building needs a TypeSafe key for the decider. Paste it:   Build error in Start: Building needs a TypeSafe key for the decider, and no one gave one: set %!app.module.llm.decider.setting.key% or the TY writer= tokens: 
+A run 3: event=%!app.module.output.write.on.start% when=before call=Mark actions=1 RIGHT broken=0 steps=["on.event"] writer=(1730.787 ms) tokens: PromptTokens=6621 CompletionTokens=114 CachedTokens=2402 
+B run 1: event=%!app.module.output.write.on.start% when=before call=Mark actions=1 RIGHT broken=0 steps=["on.event","output.write"] writer=(1514.484 ms) tokens: PromptTokens=6964 CompletionTokens=106 CachedTokens=2402 
+B run 2: event=%!app.module.output.write.on.start% when=before call=Mark actions=1 RIGHT broken=0 steps=["on.event","output.write"] writer=(1647.086 ms) tokens: PromptTokens=6964 CompletionTokens=113 CachedTokens=6961 
+B run 3: event=%!app.module.output.write.on.start% when=before call=Mark actions=1 RIGHT broken=0 steps=["on.event","output.write"] writer=(1880.635 ms) tokens: PromptTokens=6964 CompletionTokens=122 CachedTokens=6961 
+C run 1: event=%!app.module.output.write.on.start% when=before call=Count actions=1 RIGHT broken=0 steps=["on.event","output.write"] writer=(1744.019 ms) tokens: PromptTokens=6964 CompletionTokens=133 CachedTokens=2402 
+C run 2: event=%!app.module.output.write.on.start% when=before call=Count actions=1 RIGHT broken=0 steps=["on.event","output.write"] writer=(1334.614 ms) tokens: PromptTokens=6964 CompletionTokens=99 CachedTokens=2402 
+C run 3: event=%!app.module.output.write.on.start% when=before call=Count actions=1 RIGHT broken=0 steps=["on.event","output.write"] writer=(1572.439 ms) tokens: PromptTokens=6964 CompletionTokens=111 CachedTokens=2402 
+D run 1: event=%!app.module.output.write.on.start% when=after call=CaptureWrite actions=1 RIGHT broken=0 steps=["on.event"] writer=(1372.571 ms) tokens: PromptTokens=6622 CompletionTokens=91 CachedTokens=2402 
+D run 2: event=%!app.module.output.write.on.start% when=after call=CaptureWrite actions=1 RIGHT broken=0 steps=["on.event"] writer=(1457.895 ms) tokens: PromptTokens=6622 CompletionTokens=62 CachedTokens=2402 
+D run 3: event=%!app.module.output.write.on.start% when=after call=CaptureWrite actions=1 RIGHT broken=0 steps=["on.event"] writer=(1278.709 ms) tokens: PromptTokens=6622 CompletionTokens=65 CachedTokens=2402 
+E run 1: event=%!app.module.file.read.on.start% when=before call=Count actions=1 RIGHT broken=0 steps=["on.event"] writer=(1394.927 ms) tokens: PromptTokens=6621 CompletionTokens=72 CachedTokens=2402 
+E run 2: event=%!app.module.file.read.on.start% when=before call=Count actions=1 RIGHT broken=0 steps=["on.event"] writer=(1258.307 ms) tokens: PromptTokens=6621 CompletionTokens=72 CachedTokens=2402 
+E run 3: event=%!app.module.file.read.on.start% when=before call=Count actions=1 RIGHT broken=0 steps=["on.event"] writer=(1583.961 ms) tokens: PromptTokens=6621 CompletionTokens=85 CachedTokens=2402 
+F run 1: event=%!app.module.http.get.on.start% when=before call=Count actions=1 RIGHT broken=0 steps=["on.event"] writer=(1640.207 ms) tokens: PromptTokens=6621 CompletionTokens=88 CachedTokens=2402 
+F run 2: event=%!app.module.http.get.on.start% when=before call=Count actions=1 RIGHT broken=0 steps=["on.event"] writer=(1309.11 ms) tokens: PromptTokens=6621 CompletionTokens=88 CachedTokens=2402 
+F run 3: event=%!app.module.http.get.on.start% when=before call=Count actions=1 RIGHT broken=0 steps=["on.event"] writer=(1378.447 ms) tokens: PromptTokens=6621 CompletionTokens=75 CachedTokens=2402 
+G run 1: event=%!app.module.output.write.on.start% when=after call=Count actions=1 RIGHT broken=0 steps=["on.event"] writer=(1521.968 ms) tokens: PromptTokens=6621 CompletionTokens=85 CachedTokens=2402 
+G run 2: event=%!app.module.output.write.on.start% when=after call=Count actions=1 RIGHT broken=0 steps=["on.event"] writer=(2391.472 ms) tokens: PromptTokens=6611 CompletionTokens=90 CachedTokens=2402 
+G run 3: event=%!app.module.output.write.on.start% when=after call=Count actions=1 RIGHT broken=0 steps=["on.event"] writer=(2231.972 ms) tokens: PromptTokens=6611 CompletionTokens=99 CachedTokens=2402 
+H run 1: event=%!app.module.file.read.on.start% when=before call=OverrideFileRead actions=1 RIGHT broken=0 steps=["on.event"] writer=(1470.456 ms) tokens: PromptTokens=6623 CompletionTokens=80 CachedTokens=2402 
+H run 2: event=%!app.module.file.read.on.start% when=before call=OverrideFileRead actions=1 RIGHT broken=0 steps=["on.event"] writer=(1334.819 ms) tokens: PromptTokens=6623 CompletionTokens=76 CachedTokens=2402 
+H run 3: event=%!app.module.file.read.on.start% when=before call=OverrideFileRead actions=1 RIGHT broken=0 steps=["on.event"] writer=(1523.26 ms) tokens: PromptTokens=6623 CompletionTokens=77 CachedTokens=6620 
+I run 1: event=%!app.module.output.write.on.start% when=before call=Mark actions=1 RIGHT broken=0 steps=["on.event"] writer=(2044.14 ms) tokens: PromptTokens=6612 CompletionTokens=164 CachedTokens=2402 
+I run 2: event=%!app.module.output.write.on.start% when=before call=Mark actions=1 RIGHT broken=0 steps=["on.event"] writer=(1723.416 ms) tokens: PromptTokens=6612 CompletionTokens=127 CachedTokens=2402 
+I run 3: event=%!app.module.output.write.on.start% when=before call=Mark actions=1 RIGHT broken=0 steps=["on.event"] writer=(1329.42 ms) tokens: PromptTokens=6622 CompletionTokens=81 CachedTokens=2402 
+J run 1: event=%!app.type.step.on.start% when=after call=Count actions=1 RIGHT broken=0 steps=["on.event"] writer=(1485.104 ms) tokens: PromptTokens=6619 CompletionTokens=73 CachedTokens=2402 
+J run 2: event=%!app.type.step.on.start% when=after call=Count actions=1 RIGHT broken=0 steps=["on.event"] writer=(1281.418 ms) tokens: PromptTokens=6619 CompletionTokens=73 CachedTokens=2402 
+J run 3: event=%!app.type.step.on.start% when=after call=Count actions=1 RIGHT broken=0 steps=["on.event"] writer=(1257.81 ms) tokens: PromptTokens=6619 CompletionTokens=70 CachedTokens=2402 
+K run 1: event=%!app.type.goal.on.start% when=before call=Count actions=1 RIGHT broken=0 steps=["on.event"] writer=(1294.796 ms) tokens: PromptTokens=6620 CompletionTokens=75 CachedTokens=2402 
+K run 2: event=%!app.type.goal.on.start% when=before call=Count actions=1 RIGHT broken=0 steps=["on.event"] writer=(1618.356 ms) tokens: PromptTokens=6620 CompletionTokens=106 CachedTokens=2402 
+K run 3: event=%!app.type.goal.on.start% when=before call=Count actions=1 RIGHT broken=0 steps=["on.event"] writer=(1131.829 ms) tokens: PromptTokens=6620 CompletionTokens=75 CachedTokens=6617 
+L run 1: event=%!app.on.start% when=before call=Say actions=1 RIGHT broken=0 steps=["on.event"] writer=(1856.036 ms) tokens: PromptTokens=6612 CompletionTokens=100 CachedTokens=2402 
+L run 2: event=%!app.on.start% when=before call=Say actions=1 RIGHT broken=0 steps=["on.event"] writer=(2049.067 ms) tokens: PromptTokens=6612 CompletionTokens=175 CachedTokens=2402 
+L run 3: event=%!app.on.start% when=before call=Say actions=1 RIGHT broken=0 steps=["on.event"] writer=(1281.72 ms) tokens: PromptTokens=6612 CompletionTokens=85 CachedTokens=2402 
+Mark run 1: event=%!app.module.output.write.on.start% when=before call=Mark actions=1 RIGHT broken=0 steps=["variable.set","on.event","output.write","output.write","output.write"] writer=(6200.122 ms) tokens: PromptTokens=8521 CompletionTokens=501 CachedTokens=2402 
+Mark run 2: event=%!app.module.output.write.on.start% when=before call=Mark actions=1 RIGHT broken=0 steps=["variable.set","on.event","output.write","output.write","output.write"] writer=(2548.28 ms) tokens: PromptTokens=8521 CompletionTokens=226 CachedTokens=2402 
+Mark run 3: event=%!app.module.output.write.on.start% when=before call=Mark actions=1 RIGHT broken=0 steps=["variable.set","on.event","output.write","output.write","output.write"] writer=(3931.41 ms) tokens: PromptTokens=8521 CompletionTokens=410 CachedTokens=2402 
+Mark run 4: event=%!app.module.output.write.on.start% when=before call=Mark actions=1 RIGHT broken=0 steps=["variable.set","on.event","output.write","output.write","output.write"] writer=(4291.61 ms) tokens: PromptTokens=8521 CompletionTokens=518 CachedTokens=2402 
+Mark run 5: event=%!app.module.output.write.on.start% when=before call=Mark actions=1 RIGHT broken=0 steps=["variable.set","on.event","output.write","output.write","output.write"] writer=(4043.227 ms) tokens: PromptTokens=8521 CompletionTokens=527 CachedTokens=2402 
+
+A: 1/3 right
+B: 3/3 right
+C: 3/3 right
+D: 3/3 right
+E: 3/3 right
+F: 3/3 right
+G: 3/3 right
+H: 3/3 right
+I: 3/3 right
+J: 3/3 right
+K: 3/3 right
+L: 3/3 right
+Mark: 5/5 right
+finished
