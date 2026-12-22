@@ -1240,6 +1240,18 @@
         "health": "gates clean but the 2 known reds; 180 gated 4x",
         "notes": "Offers for file.read.Signature held for Ingi"
       }
+    },
+    {
+      "id": "52aff55c-cdaf-4385-bc67-ad1d9b970103",
+      "bot": "tester",
+      "timestamp_start": "2026-12-22T17:41:04.967521+00:00",
+      "intent": "Test the identity branch: permission path, too-wide-access pins, decisions 178-191",
+      "before": {
+        "assumptions": "state at 7f759f32b per the architect's brief; one known red",
+        "risk": "pins that stay green when access is too wide"
+      },
+      "plan": ".bot/identity/tester/v17/plan.md",
+      "actions": []
     }
   ]
 }
