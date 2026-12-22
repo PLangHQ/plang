@@ -32,14 +32,27 @@ public class HandlePermissionDeniedTests
     private static Path Place(global::app.@this app, string absolute)
         => new global::app.type.item.path.file.@this(absolute, app.type.list["path"].Kinded("file")).Relative(app.actor.list.System.Context);
 
-    // what the user types at the root's ask: its System asks, so its System's input answers
-    private static void Typed(global::app.@this root, string answer)
+    // what the user types at the root's asks, a line each: its System asks, so its System's input answers; after the
+    // last line the input ends
+    private static void Typed(global::app.@this root, params string[] answers)
     {
         var channels = root.actor.list.System.Channel;
         channels.Register(new global::app.channel.type.stream.@this(channels, "input",
-            new MemoryStream(System.Text.Encoding.UTF8.GetBytes(answer + "\n")),
+            new MemoryStream(System.Text.Encoding.UTF8.GetBytes(string.Concat(answers.Select(answer => answer + "\n")))),
             global::app.channel.ChannelDirection.Input, ownsStream: true) { Mime = "text/plain" });
     }
+
+    // what the root shows its user: the questions its System asks, as text
+    private static MemoryStream Shown(global::app.@this root)
+    {
+        var shown = new MemoryStream();
+        var channels = root.actor.list.System.Channel;
+        channels.Register(new global::app.channel.type.stream.@this(channels, global::app.channel.list.@this.Output, shown,
+            global::app.channel.ChannelDirection.Output, ownsStream: false) { Mime = "text/plain" });
+        return shown;
+    }
+
+    private static string Text(MemoryStream shown) => System.Text.Encoding.UTF8.GetString(shown.ToArray());
 
     // the root's llm, answering every question with answer: the questions it was asked, each its request's body
     private static List<string> Llm(global::app.@this root, string answer)
@@ -131,13 +144,22 @@ public class HandlePermissionDeniedTests
         await Assert.That(row.Signature!.Expires).IsNull();
     }
 
-    // an answer in words, "for 10 minutes": the llm says how long, and it is given until 10 minutes from now, kept
+    // nothing given for the place: none held by the asking execution, none kept in the asking app's store
+    private static async Task NothingGiven(global::app.@this sub, Path place, global::app.actor.context.@this run)
+    {
+        await Assert.That(run.Given.Items).IsEmpty();
+        await Assert.That((await Stored(sub, place)).Peek() is { IsNull: false }).IsFalse();
+    }
+
+    // an answer in words, "for 10 minutes": the llm says how long, the user is shown it and says y, and it is given
+    // until 10 minutes from now, kept
     [Test]
-    public async Task ForTenMinutes_GivesItUntilTenMinutesFromNow()
+    public async Task ForTenMinutes_ShownAndSureOfIt_GivesItUntilTenMinutesFromNow()
     {
         await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
         await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
-        Typed(root, "for 10 minutes");
+        Typed(root, "for 10 minutes", "y");
+        var shown = Shown(root);
         var asked = Llm(root, "10m");
         var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
         using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
@@ -147,6 +169,7 @@ public class HandlePermissionDeniedTests
 
         await requested.IsSuccess();
         await Assert.That(asked.Single()).Contains("for 10 minutes");
+        await Assert.That(Text(shown)).Contains("Allow it for 10m");
         await Assert.That(run.Given.Items).IsEmpty();
         var row = await Stored(sub, place);
         await row.IsSuccess();
@@ -159,13 +182,58 @@ public class HandlePermissionDeniedTests
             .Because($"expires {expires:O}, asked at {before:O}");
     }
 
-    // "no thanks": not n, so it goes to the llm, which says no; refused as n is, nothing given, held or kept
+    // a refusal holding a length, "no, not for 10 minutes", which the llm reads as 10m: the user is shown 10m, says n,
+    // and it is refused; nothing given, held or kept
     [Test]
-    public async Task NoInWords_RefusesWithPermissionDenied_AndGivesNothing()
+    public async Task ARefusalHoldingALength_ShownAndRefused_GivesNothing()
     {
         await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
         await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
-        Typed(root, "no thanks");
+        Typed(root, "no, not for 10 minutes", "n");
+        var shown = Shown(root);
+        var asked = Llm(root, "10m");
+        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+
+        var requested = await Requested(place, run);
+
+        await Assert.That(asked.Single()).Contains("no, not for 10 minutes");
+        await Assert.That(requested.Error?.Key).IsEqualTo("PermissionDenied").Because(requested.Error?.Message ?? "");
+        await Assert.That(requested.Error?.Status.Code).IsEqualTo(403);
+        await NothingGiven(sub, place, run);
+        await Assert.That(Text(shown)).Contains("Allow it for 10m");
+    }
+
+    // the same, but the input ends before the second answer: the ask answers it has no answer, and nothing is given
+    [Test]
+    public async Task ARefusalHoldingALength_NoSecondAnswer_GivesNothing()
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Typed(root, "no, not for 10 minutes");
+        var shown = Shown(root);
+        var asked = Llm(root, "10m");
+        var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
+        using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
+
+        var requested = await Requested(place, run);
+
+        await Assert.That(asked.Single()).Contains("no, not for 10 minutes");
+        await Assert.That(requested.Success).IsFalse().Because("no answer must never give");
+        await Assert.That(requested.Error?.Key).IsEqualTo("ChannelEof").Because(requested.Error?.Message ?? "");
+        await NothingGiven(sub, place, run);
+        await Assert.That(Text(shown)).Contains("Allow it for 10m");
+    }
+
+    // "no thanks": not n, so it goes to the llm, which says no; refused as n is, the length never asked about, nothing
+    // given, held or kept
+    [Test]
+    public async Task NoInWords_RefusesWithPermissionDenied_WithoutAskingAgain()
+    {
+        await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
+        Typed(root, "no thanks", "y");
+        var shown = Shown(root);
         var asked = Llm(root, "no");
         var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
         using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
@@ -173,20 +241,21 @@ public class HandlePermissionDeniedTests
         var requested = await Requested(place, run);
 
         await Assert.That(asked.Single()).Contains("no thanks").Because("the refusal must come from the llm's no, not from n");
+        await Assert.That(Text(shown)).Contains("Allow it?").Because("the first question is shown");
+        await Assert.That(Text(shown)).DoesNotContain("Allow it for").Because("a no is never asked about again");
         await Assert.That(requested.Error?.Key).IsEqualTo("PermissionDenied");
         await Assert.That(requested.Error?.Status.Code).IsEqualTo(403);
-        await Assert.That(run.Given.Items).IsEmpty();
-        await Assert.That((await Stored(sub, place)).Peek() is { IsNull: false }).IsFalse();
+        await NothingGiven(sub, place, run);
     }
 
-    // "about a week", and the llm says neither a length nor no: the give fails with the end's own error, never given
-    // for ever; nothing given, held or kept
+    // "about a week", and the llm says neither a length nor no; the user says y to it: the give fails with the end's
+    // own error, never given for ever; nothing given, held or kept
     [Test]
     public async Task NoLengthOfTime_FailsWithTheEndsError_AndGivesNothing()
     {
         await using var root = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
         await using var sub = root.actor.list.User.Sub(System.IO.Path.Combine(_dir, "app", "sub"));
-        Typed(root, "about a week");
+        Typed(root, "about a week", "y");
         var asked = Llm(root, "about a week");
         var place = Place(sub, System.IO.Path.Combine(_dir, "outside", "a.txt"));
         using var run = new global::app.actor.context.@this(sub, sub.actor.list.System);
@@ -196,7 +265,6 @@ public class HandlePermissionDeniedTests
         await Assert.That(asked.Single()).Contains("about a week");
         await Assert.That(requested.Success).IsFalse().Because("an end that doesn't read must never give for ever");
         await Assert.That(requested.Error?.Key).IsEqualTo("DurationParseFailed").Because(requested.Error?.Message ?? "");
-        await Assert.That(run.Given.Items).IsEmpty();
-        await Assert.That((await Stored(sub, place)).Peek() is { IsNull: false }).IsFalse();
+        await NothingGiven(sub, place, run);
     }
 }
