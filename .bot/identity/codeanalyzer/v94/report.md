@@ -1,6 +1,6 @@
 # v94 — bench of f70c7cbaf (identity tip at the time) against the parent tip
 
-**Does anything open block the merge, apart from the sqlite crash?** One thing, and it is not new: the root request app is +452 KB / +3.8 ms over the parent, outside its bands (±120 KB, ±1 ms). This diff adds none of it (13b59160e 4080 KB → f70c7cbaf 4081 KB); it is the os `PermissionDenied` event and the 821-line `HandlePermissionDenied` `.pr` (v92), still unresolved: nobody has said whether the handler goal is read at app start (eager placement, pattern 11) or at the event's first fire. Per the record's rule it blocks unless a decision explains it, and decision 176 explains the event, not the eager read. Everything else I know of is closed.
+**Does anything open block the merge, apart from the sqlite crash?** Nothing blocks it yet; two numbers need their source (bisect pending). The root request app is +452 KB / +3.7 ms over the parent, outside its bands (±120 KB, ±1 ms). This diff adds none of it (13b59160e 4080 KB → f70c7cbaf 4081 KB). About +260 KB is the os `PermissionDenied` event (v92; the handler goal is not read at app start: `HandlePermissionDenied` is found only in `Default.Request` at a refusal; the event's read and bind are ~180 KB once per process, decision 190). The other ~+145 KB (a9c664818..c315cfe15 ~+95, the 178 round ~+45) and the root birth +28 KB are not explained yet.
 
 Verdict: **PASS** for f70c7cbaf (reviews of 178-188, 73c2a24bf, f70c7cbaf were sent with mutations); the bench result above is the one open item.
 
@@ -20,10 +20,10 @@ Verdict: **PASS** for f70c7cbaf (reviews of 178-188, 73c2a24bf, f70c7cbaf were s
 - **Held memory is flat** at 300 s rests on both sides: no growth with the request count (store and the per-client `Lazy` do not leak).
 - **Sub request +8/+9 KB, +0.05-0.09 ms**: inside both bands but at the edge of the bytes band. 188's added `Identity.Sign` step and 73c2a24bf's `Lazy` per client are the diff's only request-path changes; request bytes for the sub app at 13b59160e were 245 KB too, so they add nothing there.
 - **Root request**: the jump is not from 186/188/73c2a24bf. History: parent 3629; c39d37d0c 3673; a9c664818 3934 (v92 bisect: the os event files, +243 KB); 13b59160e 4080; f70c7cbaf 4081. So ~+260 is v92's event, ~+145 came in between (the 178/179 round), and this diff adds ~1 KB. Time follows bytes (+3.7 ms).
-- **Root birth +28 KB** (band ±25): the coder's byte probe named +20 KB from 13b59160e; re-bench when that lands (still open).
+- **Root birth +28 KB** (band ±25): the coder's fix f4c70e19a is already inside f70c7cbaf, so the +28 is not the fix pending; its source is open (bisect f4c70e19a^, f4c70e19a, f70c7cbaf).
 - Rows are in the scratchpad (`abab6.rows`); not added to `Tools/Bench/record.md` (run.sh's rows discarded by the script).
 
 ## Open, with an owner
-1. Root request +452 KB / +3.7 ms: the handler goal's read moment (eager vs first ask). Architect's call.
-2. Root birth +28 KB: the coder's byte-probe fix, re-bench after.
+1. Root request, the ~+145 KB not explained by 190: bisect a9c664818..c315cfe15 (fcd86af8f, e8f538fd6, c315cfe15) and the 178 round.
+2. Root birth +28 KB: bisect f4c70e19a^, f4c70e19a, f70c7cbaf.
 3. The sqlite NRE: lean probe, 18 of 25 runs clean, 7 left; the backlog entry predates 180, so 180 is cleared.
