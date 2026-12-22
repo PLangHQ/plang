@@ -52,8 +52,8 @@ public partial class query : IContext
     [GoalCallback("response")]
     public partial data.@this<global::app.goal.step.action.@this>? OnValidateResponse { get; init; }
 
-    /// <summary>The call run for each streaming chunk — the response streams through http.request's
-    /// OnStream, so the chunk arrives as %chunk%.</summary>
+    /// <summary>The call run for each chunk of a streamed answer, with %chunk%. A code that can't stream refuses the
+    /// query (OpenAI's does).</summary>
     [GoalCallback("chunk")]
     public partial data.@this<global::app.goal.step.action.@this>? OnStream { get; init; }
 

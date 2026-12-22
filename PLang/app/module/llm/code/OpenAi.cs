@@ -52,6 +52,10 @@ public sealed class OpenAi : ILlm
     {
         var app = action.Context.App;
         var context = action.Context;
+        if (await action.IsStreamed())
+            return context.Error(new global::app.error.@this(
+                "llm.query can't stream yet: its OnStream would never be called. Leave it out, and the whole answer comes at once",
+                "StreamNotSupported", 501));
 
         // --- Config: the llm module's settings; the endpoint and key are the answer's (Live asks the key when it sends) ---
         var llm = await context.Setting.Get<global::app.module.llm.setting.@this>();
@@ -201,21 +205,12 @@ public sealed class OpenAi : ILlm
                 body["tools"] = apiTools;
                 body["reasoning_effort"] = "none";
             }
-            if ((action.OnStream == null ? null : await action.OnStream.Value()) != null)
-                body["stream"] = true;
 
             // Remove null entries
             body = body.Where(kv => kv.Value != null).ToDictionary(kv => kv.Key, kv => kv.Value);
 
             // --- The request answered: by OpenAI, or a test's saved answers ---
             data.@this httpResult = await answer.Ask(new data.@this("", body, context: context), action);
-            if ((action.OnStream == null ? null : await action.OnStream.Value()) != null)
-            {
-                // TODO: streaming tool call accumulation needs work
-                // For now, streaming returns the accumulated result via the callback
-                break;
-            }
-
             if (!httpResult.Success)
                 return httpResult;
 

@@ -7,7 +7,7 @@ namespace app.module.llm.code;
 /// and committed with it: a list of exchanges, each a request and its response, in the order first asked. A request
 /// in the file is answered from it; one that isn't is asked of the answer behind it (OpenAI) once and added. A request
 /// is the body as the API takes it, compared whole, so a changed prompt is a new question; no header is kept, so
-/// neither is the key. A streamed ask always goes to the answer behind. A test registers it on its own app
+/// neither is the key. A test registers it on its own app
 /// (<c>test.setting.llm</c> saved); <see cref="Keep"/> saves the file holding the exchanges a passing run asked.
 /// </summary>
 public sealed class Saved : IAnswer
@@ -37,8 +37,6 @@ public sealed class Saved : IAnswer
     public async Task<data.@this> Ask(data.@this body, query action)
     {
         var context = action.Context;
-        if (await action.IsStreamed()) return await _live.Ask(body, action);
-
         await _gate.WaitAsync(context.CancellationToken);
         try
         {

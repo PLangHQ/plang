@@ -22,7 +22,6 @@ public sealed class Live : IAnswer
         if (!key.Success) return key;
 
         var headers = new Dictionary<string, object> { ["Authorization"] = $"Bearer {await key.Value()}" };
-        var streamed = await action.IsStreamed();
 
         var send = new request(context)
         {
@@ -31,9 +30,7 @@ public sealed class Live : IAnswer
             Body = body,
             Header = new data.@this<global::app.type.item.dict.@this>("", (global::app.type.item.dict.@this)global::app.type.item.@this.Create(headers, context), context: context),
             Unsigned = new data.@this<global::app.type.item.@bool.@this>("", true, context: context),
-            Timeout = new data.@this<global::app.type.item.duration.@this>("", global::app.type.item.duration.@this.Create(System.TimeSpan.FromMinutes(2), context), context: context),
-            OnStream = action.OnStream,
-            StreamAs = streamed ? new data.@this<global::app.type.item.choice.@this<StreamFormat>>("", StreamFormat.SSE, context: context) : default
+            Timeout = new data.@this<global::app.type.item.duration.@this>("", global::app.type.item.duration.@this.Create(System.TimeSpan.FromMinutes(2), context), context: context)
         };
         return await new global::app.goal.step.action.composed.@this(send, context).Start(context);
     }

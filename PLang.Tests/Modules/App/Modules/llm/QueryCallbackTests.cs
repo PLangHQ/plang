@@ -291,50 +291,25 @@ public class QueryCallbackTests
 
     #region OnStream
 
+    // a query doesn't stream: with a call for each chunk it refuses, and nothing is asked (or paid for)
     [Test]
-    public async Task Query_OnStream_FiresPerChunk()
+    public async Task Query_OnStream_RefusesBeforeItAsks()
     {
-        // Streaming test — basic verification that streaming mode is requested
-        // Full streaming tests need SSE mock which is complex for unit tests
         _handler.Handler = _ => Task.FromResult(
             LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse("streamed")));
-
         var action = new query(Ctx) { Message = new List<LlmMessage>
             {
                 new LlmMessage { Role = "user", Content = "stream test" }
             }.ToListData<LlmMessage>(Ctx),
             OnStream = Make.Call(Ctx, "HandleChunk")
         };
-
-        // With streaming enabled, the request should have stream:true
         await action.Attach(null, Ctx);
+
         var result = await action.Start();
-        // Verify the request had stream=true
-        if (_handler.LastRequest != null)
-        {
-            var body = await _handler.LastRequest.Content!.ReadAsStringAsync();
-            await Assert.That(body).Contains("stream");
-        }
-    }
 
-    [Test]
-    public async Task Query_OnStream_SignalsDone()
-    {
-        // Same as above — streaming mode verification
-        _handler.Handler = _ => Task.FromResult(
-            LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse("done streaming")));
-
-        var action = new query(Ctx) { Message = new List<LlmMessage>
-            {
-                new LlmMessage { Role = "user", Content = "stream" }
-            }.ToListData<LlmMessage>(Ctx),
-            OnStream = Make.Call(Ctx, "StreamHandler")
-        };
-
-        await action.Attach(null, Ctx);
-        var result = await action.Start();
-        // At minimum, shouldn't crash
-        await Assert.That(result).IsNotNull();
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("StreamNotSupported");
+        await Assert.That(_handler.CallCount).IsEqualTo(0);
     }
 
     #endregion
