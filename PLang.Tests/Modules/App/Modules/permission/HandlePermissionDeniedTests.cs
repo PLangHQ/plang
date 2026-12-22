@@ -528,7 +528,7 @@ public class HandlePermissionDeniedTests
         var requested = await Requested(place, run);
 
         await Assert.That(asked.Single()).Contains("no thanks").Because("the refusal must come from the llm's no, not from n");
-        await Assert.That(Text(shown)).Contains("Allow it?").Because("the first question is shown");
+        await Assert.That(Text(shown)).Contains($"\"{place}\"").Because("the first question is shown");
         await Assert.That(Text(shown)).DoesNotContain("Allow it for").Because("a no is never asked about again");
         await Assert.That(requested.Error?.Key).IsEqualTo("PermissionDenied");
         await Assert.That(requested.Error?.Status.Code).IsEqualTo(403);

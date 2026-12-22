@@ -32,6 +32,17 @@ asked for, or be asked for as something else than what is kept.
   character that isn't seen); `PermissionDenied`'s message and `Request` read it. An IPv6 address with a scope is no URL.
   `TheAppsDatabaseALink_IsRefused` fails after 30 s where it hung: a store not refused as one is asked a permission for,
   which is read from that store. Touched classes only; no full gate since 3640856aa.
+- An identity in text is its public key, never its name (aaeddfb47).
+- 200 (8f3bd366a): a signature's created, expires, `expired` and nonce, how long a nonce is remembered, and an identity's
+  created are the machine's (`DateTimeOffset.UtcNow`, `Guid.NewGuid()`), never `%NowUtc%` or `%GUID%`, which a program can
+  set. Tests sign `Earlier(ago)` (`PLang.Tests/Shared/SignatureExtensions.cs`) where they moved the clock.
+
+On `identity-folder`, to merge into `identity` after the codeanalyzer's and security's reviews:
+- 199 (f33d23d33, 2b9c4c71f, built in 14864f290): the question names the path first, then the asking app's folder, each in
+  quotes. `path.Full` is a file's place from the top of the disk; `path.IsLegible` says whether a person reads a path's
+  text as it is (a `"` isn't), for the path and the folder.
+- 201 (e37b6a433): `permission.request` hands the holder's goal the asker's public key alone; it handed the private key.
+- Cover (fca6ce942): a quoted text with a `"` and a variable was refused whatever the model answered (`source.Holds`).
 
 ## Code example
 ```csharp
@@ -43,9 +54,14 @@ return context.Error(new global::app.error.PermissionDenied(place.Relative(conte
 Full gate on 3640856aa: Modules 1736 (1 known red), Types 1091, Wire 688, Data 934, Generator 195, Runtime 1457 (1 red:
 `NavigableFactsTests` did not name http's `Relative`; named in the next commit, that class rerun, the gate not repeated),
 plang 332: 331 pass, 1 skipped.
+200, before it went on top of three architect commits: all six C# suites, the known red alone (Data crashed once in
+`Thread.StartCallback`, no plang frame, and ran whole on the rerun; not explained), plang the same.
+`identity-folder`: touched classes and `plang --test` (331 pass, 1 skipped); no full sweep.
 
 ## Next / open
-- The tester runs every suite on the merged hash; the codeanalyzer reviews 195-197 and after.
+- One full gate before the merge into `runtime2`.
+- Cover compares a quoted text's characters, not what its quotes mean: `"a\nb"` answered `\\n` passes with no variable in
+  it, and a single-quoted text with a `"`, a variable and a backslash is refused (the architect's backlog).
 - To come: a step of its own that asks for a whole folder (Ingi).
 - An "always" kept for a URL typed in another form is asked for once more; no migration.
 - By reading, not changed: `kind/reflection/this.cs:254` and `actor/serializer/Snapshot.cs:20` parse enums loosely
