@@ -13,7 +13,7 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 1. ~~JSON Lines~~ (493b157df), ~~decider-key~~ (b4a549d1c), ~~bugs~~ (0a178687b), ~~windows~~ (d72538402), ~~snapshot~~ (6cfe782d7): merged.
 2. **Stores per actor and an app per request.** Tabled (Ingi, 2026-10-26: "not ready for actor"). A webserver can't run without it. The structure (item-doors 317a): a webserver is a terminal app whose User starts the server; each request is an app whose System is that User and whose User is the caller (identity optional, never a private key on the server). Keys stay inside the app; no outside key store. The architect's open proposal: a store belongs to an actor and stores nest as actors do (`/.data/`, `/.data/user/`, `/.data/user/<caller>/`). What rides with it:
    - item-doors auditor N2: every actor's rows are judged against the system actor's identities (`module/identity/code/Default.cs:264–269`, `type/item/setting/this.cs:130–141`); with it, the core setting's reach into `module.identity.code.IIdentity` and archived identities' rows read as foreign until saved again (316b).
-   - item-doors auditor N9: egress never re-signs a Data that holds a signature (latent; a ruling with a red test).
+   - item-doors auditor N9: egress never re-signs a Data that holds a signature (latent; a ruling with a red test). No test pins multi-actor forwarding under the layer model.
    - fast-apps N5 / item 10: a request app is rooted at the server's folder, so its file store would open the server's `.data/`. Security's T1 (`T_LATENT_*` in `SubAppFullPassProbeTests`, skipped with this reason: unskip them first). The SQLite pool: each store clears its database's pool on dispose (`store/sqlite/this.cs:310`), which drops other apps' connections once they share a file; Ingi's question from test-speed §29: "never clear a file database's pool per app".
    - fast-apps item 9: `app.parent` in the same process and one owner for the end that answers a call (PlangOS's display `Called`, `module/screen/type/screen/display/this.cs:255`, moves onto `parent/this.cs`). Test `TestAppHasItsRunnerAsParent` restorable from a9e513045.
    - The settings rule (windows, Finding H; Ingi: "if sub app ask for setting and is unset, then get it from parent"): only the root reads the environment, for every setting. Could also be its own small branch.
@@ -96,6 +96,13 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 - **Plang predicates still answer a CLR `bool`** (2026-07-05): `list<T>.Contains` answers `@bool` (`type/item/list/this.Generic.cs:63`), but the base virtual `item.Contains` and its overrides (`type/item/this.cs:579`, `list/this.cs:703`, `dict/this.cs:427`, `directory/this.cs:80`) and text's `Contains`/`StartsWith`/`EndsWith` (`text/this.cs:438–442`) answer `bool`. Item's base virtuals are locked: Ingi's.
 - **`ClrConvert` is a shared static that about 17 value types call from their `Clr(target)`** (2026-07-09; `type/item/this.cs:702`): each value should lower through its kind, as `clr` already does (`type/clr/this.cs:164`). Ingi: "leave it, I know about it for later". Design: `git show e2d4485ee:Documentation/v0.2/todos.md`, "ClrConvert is a shared-static obpv (kind should own the lower)".
 - **A container's entries don't carry their own template mark in the `.pr`** (2026-07-01): the mark is on the whole list or dict, and at read each string holding a variable is stamped (`type/item/serializer/json.cs:61–71`); literal slots are no longer flagged, so this is explicitness only, not a fault. Ingi's preferred shape: per-slot `{type, value}` written at build. A change to the serializer and `.pr` shape: Ingi's. Design: `git show e2d4485ee:Documentation/v0.2/todos.md`, "Per-slot template stamping inside containers".
+- **`Data.Snapshot` is a side channel nothing in production reads** (2026-06-02, Ingi's call to remove it when going deeper into ask): it is set at `error/this.cs:174` and `channel/type/message/this.cs:26`, merged at `data/this.Result.cs:46` and declared at `data/this.Snapshot.cs:18`; only tests read it (`AskAnswerTests.cs:90`). The error path's Value already is the snapshot; ask-suspend (Value is the `Ask`, the snapshot is the resume state) needs another carrier. `data` is locked: Ingi's.
+- **A host object is written in place, and `clr` is still here** (Ingi, 2026-06-16; lands "when a real external-object need appears"): the plan was to remove `clr` (`type/clr/this.cs:11-12`) and add it back as `external`, immutable with clone-on-write. Today `%x.y% = 1` on a host object sets the live instance (`type/clr/this.cs:125-131` "a host mutates in place", `type/item/kind/reflection/this.cs:91-101`). Two skipped tests wait on it (`PLang.Tests/Data/App/DataTests/DataTests.cs:303,317`). Ingi's. Design: `git show e2d4485ee:Documentation/v0.2/todos.md`, "add `external` carrier + clone-on-write".
+- **The PLNG003 gate's scope: do domain entities convert, or only value types?** (2026-06-10, "Ingi to decide"): the gate is still a warning (`PLang.Generators/Diagnostics/Plng003.cs:47`) and entities still answer raw CLR (`goal/this.cs:34` `string Name`, `module/identity/type/identity.cs:39` `string PublicKey`). Converting is a large diff; exempting is one scope rule. The old count of ~190 warnings was not re-measured.
+- **Investigate the sealed type names** (Ingi, 2026-06-10): the set is `identity`, `signature`, `signedoperation`, `callback`, `channel` (`type/list/Registry.cs:33-36`). Is it complete (`path`, `permission`, `goalcall`?), is sealing by name right or by assembly origin, and how does it sit with the property-shadow check beside it (`:214-227`). `signedoperation` appears nowhere else in PLang/. Locked type system.
+- **Audit `number`'s `IConvertible`** (Ingi, 2026-06-10): still implemented (`type/item/number/this.cs:23`, `this.IConvertible.cs`), used by the `Convert.ChangeType` arm (`type/item/this.cs:711-713`). Replace with explicit members, or keep it as the one exception; add it to no other type meanwhile. Locked (core value type's surface).
+- **`variable.list.Set(string, object?)` should take `Data`** (2026-06-23): still `object?` (`type/item/variable/list/this.cs:88`), with `value is data.@this` tests inside; its XML doc also says an existing entry is updated in place (`:84-85`), which `Bind` (`:132-134`) says never happens. Locked (variable memory): Ingi's.
+- **The LLM cache read names no type** (2026-06-24): `module/llm/code/OpenAi.cs:152` asks `store.Get<item>`, where the principle settled then is that `Get<item>` is only for genuinely dynamic reads.
 
 ### Found on identity (2026-12-17 to 12-22), no order yet
 
@@ -231,6 +238,8 @@ Equality asked from outside, as strings, where the value has its own `Equals` (e
 ### Dead members
 
 - **`output.ask`'s `Variable` parameter is declared and never read** (plang-docs, 2026-10-29, at the snapshot-doc merge 9ad73cb3f): `module/output/ask.cs:53`. A snapshot already holds the run's variables. Either give it its job or remove it with its teaching (a catalog change: re-pins).
+- **`variable.@this.Convert(object?, string?, context)` has only a test caller** (`type/item/variable/this.cs:258`; `VariableResolveTests.cs:49`). The last of the old per-type `Convert` hooks (2026-06-23). Core type surface: Ingi's yes.
+- **`InAttribute` marks nothing** (`View.cs:513`): no `[In]` anywhere in PLang/ (found checking the 2026-06-15 Transport entry, whose filter is gone).
 
 ### Snapshot's leftovers
 
@@ -276,6 +285,7 @@ From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor
 - **The Linux view's message queue is unbounded** (security, bugs 32).
 - **The image type's formats answering their own facts** (fast-apps 100), if a second fact needs it.
 - **Stale comments found in this triage**: `<see cref="Default.Read"/>` names a reader that is gone (`type/item/text/serializer/Reader.cs:7`, `type/item/bool/serializer/Reader.cs:8`, and `type/item/kind/json/converter.cs:77` names `Readers.Of`); `type/this.cs:23` says the registry "stamps `Context`" on a type, which has no context.
+- **XML docs that name things that are gone**: `data/this.cs:312` and `:344` (`type.Deserialize`, `type.Judge`), `data/this.cs:221` (`this.Normalize.cs`, `NormalizeObject`).
 
 ### The builder bot's
 
@@ -299,6 +309,11 @@ From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor
 - `ProbeAnswerer.goal` (`test/app/permission/grantastorespersisted/`) saves its question into the source tree: move the write out, with the builder.
 - `Documentation/Runtime2/todos.md`: plang-docs' triage (done and stale entries go, open ones grouped by theme) — *unverified* whether it ran.
 - **The `CompareRedesign` tests are filed by migration stage, not behaviour** (2026-07-07, flagged by Ingi): 16 files, about 113 tests, under `PLang.Tests/Runtime/App/CompareRedesign/` and `PLang.Tests/Generator/CompareRedesign/`. Move and rename them to behaviour folders; delete only the pure old-against-new comparisons.
+- **Eight tests are still skipped "until the pure-lazy source-gen refactor", which has happened** (2026-06-15; `AsCanonical` and `__ResolveParameters` are gone): `NamePropagationTests.cs:29,56,71,100`, `DataWrappedTests.cs:93,118`, `ResolutionTests.cs:44`, `Matrix/Snapshot/SnapshotTests.cs:106`. Unskip each and see: it passes, its expectation is updated, or it is a bug. Not run.
+- **Two signing tests are skipped on a reason that names the removed `variable.compress`** (2026-06-15): `FailureMatrixTests.cs:27` and `Cut1_PlainRoundTripTests.cs:73` ("Decompress currently loses the inner value"). Compression is `archive.pack` now. Unskip, rewrite or delete.
+- **The http module has two plang tests** (`test/module/http/{downloadfile,postbodypin}`): the eight httpbin tests disabled 2026-06-03 (get, post, signed/unsigned request, config headers and base url, stream callback, upload) went with the old `Tests/` tree and were not rewritten. Write them against a local mock, not httpbin.
+- *unverified* **The test runners segfault at teardown, after printing** (2026-06-14, intermittent): `dev.sh:101-103` still reads pass/fail from the summary for this reason. Whether it still happens needs runs.
+- *unverified* **~43 wire and serialization C# failures** (2026-06-24: Wire 3, Data 18, Types 7, Modules 15): the ones named exist and aren't skipped (`PropertiesWireShapeTests.cs:90`, `WireConverterDepthBombTests.cs:28`, `SnapshotWireTests.cs:601`); no suite was run, so whether they are green isn't checked. Drop if the last full gate was green.
 
 ### Modules and providers
 
@@ -312,6 +327,8 @@ From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor
 
 - **A new C# project** (item-doors, 2026-10-23: "I actually want to discuss new project, but that can be later"): the ABP idea (`app.snapshot.start() { .. }`), handlers as blocks with carriers resolved before Start, what fast-apps learned about a birth.
 - **"get all files in /temp modified in the last 5 minutes"** builds to the right execution (held 2026-10-23): `modified` on a file path beside `size`, and datetime owning `Subtract(duration)` (or `age` on a path) rather than a parse that reads the clock; with it, `list.query`'s Where as separate actions (`list.where`, `list.order`, …). The build half is the decider's pick list.
+- **Build-time value transforms** (Ingi, 2026-06-22): the builder turning words into a navigation through the variable's type (`%photo%` resized to 200x200 → `%photo.Resize(200,200)%`). Parsing variables into the .pr, the other half of that entry, is done. Design: `git show e2d4485ee:.bot/variable-as-value/coder/build-time-variable-parsing.md`.
+- **A plang list that takes `Where`/`Find` without `.Value<T>()`** (Ingi's suggestion, 2026-06-24, "for the identity `LoadAll` refactor (and generally)"): `LoadAll` is gone; `list.@this` offers no predicate search over typed rows. Open wrinkle: the read is async, LINQ is sync. Locked (core list): Ingi's.
 
 ## Brainstormed, not designed (item-doors 318)
 
