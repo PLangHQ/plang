@@ -263,7 +263,7 @@ template-injection path and the cached-answer crash are closed by the rule, not 
 `http`, `llm.query`).
 
 **Kept:** inside a marked container, json's StringSlot/TextLeaf stamp only the slots holding `%x%`
-(gated on `ReadContext.Template`, which comes only from the type's marker), and text's constructor
+(gated on `the source's Template`, which comes only from the type's marker), and text's constructor
 narrows a given mark (a literal without `%x%` drops it) — it never adds one. The renderers (text.Value,
 text.Output, source.Output) render only when `Template != null`.
 
