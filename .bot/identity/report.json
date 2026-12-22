@@ -1251,7 +1251,20 @@
         "risk": "pins that stay green when access is too wide"
       },
       "plan": ".bot/identity/tester/v17/plan.md",
-      "actions": []
+      "actions": [
+        {
+          "paths": [
+            ".bot/identity/tester/v17/result.md"
+          ],
+          "type": "review",
+          "category": "test"
+        }
+      ],
+      "timestamp_end": "2026-12-22T19:27:34.121832+00:00",
+      "after": {
+        "status": "needs-fixes",
+        "notes": "v17: six unpinned permission conditions"
+      }
     },
     {
       "id": "e1851fc7-3a83-4c82-9ebe-52f56fae42a0",
@@ -1338,6 +1351,31 @@
         "status": "merged to identity",
         "health": "full gate on 3640856aa: the known red, and NavigableFactsTests, fixed after it by one line in the test",
         "notes": "timestamp_start not recorded; no plan.md: each decision came as its own message"
+      }
+    },
+    {
+      "id": "8e10d7a2-f445-4b76-8a0b-215972ef7201",
+      "bot": "tester",
+      "timestamp_start": "2026-12-22T19:27:34.121832+00:00",
+      "timestamp_end": "2026-12-22T19:27:34.121832+00:00",
+      "intent": "Re-test identity at bfedd22e3",
+      "before": {
+        "assumptions": "counts per the brief"
+      },
+      "actions": [
+        {
+          "paths": [
+            ".bot/identity/tester/v18/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "full gate and black-box probes"
+        }
+      ],
+      "after": {
+        "status": "approved",
+        "notes": "one finding for security: control characters in the permission question"
       }
     }
   ]
