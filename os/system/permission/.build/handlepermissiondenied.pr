@@ -4,7 +4,7 @@
   "step": [
     {
       "index": 0,
-      "text": "ask user \"An app (%identity%) asks to %verb% %path%. Allow it? y: for this run, a: always, n: no, or say for how long\", write to %answer%",
+      "text": "ask user 'Allow an app to %verb% \"%path%\"? The app in \"%folder%\" asks for it. y: for this run, a: always, n: no, or say for how long', write to %answer%",
       "line": {
         "number": 5,
         "indent": 0
@@ -20,16 +20,8 @@
                 "name": "text",
                 "template": "plang"
               },
-              "value": "An app (%identity%) asks to %verb% %path%. Allow it? y: for this run, a: always, n: no, or say for how long",
+              "value": "Allow an app to %verb% \"%path%\"? The app in \"%folder%\" asks for it. y: for this run, a: always, n: no, or say for how long",
               "variable": [
-                {
-                  "text": "%identity%",
-                  "code": [
-                    {
-                      "variable": "identity"
-                    }
-                  ]
-                },
                 {
                   "text": "%verb%",
                   "code": [
@@ -43,6 +35,14 @@
                   "code": [
                     {
                       "variable": "path"
+                    }
+                  ]
+                },
+                {
+                  "text": "%folder%",
+                  "code": [
+                    {
+                      "variable": "folder"
                     }
                   ]
                 }
@@ -853,6 +853,12 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 6 uses variable.set, which the decider was not sure of (0.89)"
+        }
       ]
     },
     {
@@ -1155,5 +1161,5 @@
   ],
   "visibility": "Public",
   "file": "HandlePermissionDenied.goal",
-  "hash": "d4340130734c670bc8456ba6908024fd80c726b140e3113e6407eb77d40aee99"
+  "hash": "bd011dc3f7b6a7f6e2a2b97d85c513e3d7d4761e6764f4dbbeac61b543f7aa96"
 }
