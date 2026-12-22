@@ -24,3 +24,6 @@ A person asked about `report⠀.txt` or `report\u3164.txt` reads `report.txt`, t
 
 ## Not run
 No bench (neither commit is on a path the bench measures, as you said).
+
+## Correction (after the architect's ruling)
+Finding 1 is withdrawn. A name with a blank character is a sibling the app named itself, so a yes still covers that one place, and the app could ask for a visible sibling as well; a deny-list would also stop ordinary names (U+202F in a Mac's screenshot names, U+FE0F in emoji). No case was found where a yes gives more than the person read. What `Unasked` stops is a character that changes how the text around it shows; the comment should say that, not "isn't seen". The verdict for both commits is **PASS**; the redirect pin stays.
