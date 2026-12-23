@@ -1,0 +1,19 @@
+{
+  "branch": "cleanup-errors",
+  "sessions": [
+    {
+      "id": "6161e652-a783-4b7a-a1da-11ff1970a695",
+      "bot": "docs",
+      "timestamp_start": "2026-12-23T01:35:00Z",
+      "timestamp_end": "2026-12-23T01:53:00Z",
+      "intent": "Document what cleanup-errors changes for a developer",
+      "before": { "assumptions": "codeanalyzer passed; security and tester running", "risk": "a page reading as if encryption or channel signing works" },
+      "plan": ".bot/cleanup-errors/docs/v1/plan.md",
+      "actions": [
+        { "paths": ["docs/modules/cache.md", "docs/modules/channel.md"], "type": "create", "category": "doc", "confidence": "high" },
+        { "paths": ["docs/modules/error.md", "docs/modules/assert.md", "docs/modules/crypto.md", "docs/modules/llm.md", "Documentation/v0.2/architecture.md", "Documentation/v0.2/events.md", "Documentation/v0.2/io-channels.md", "Documentation/v0.2/type-system.md", "Documentation/v0.2/good_to_know.md"], "type": "modify", "category": "doc", "confidence": "high", "context": "Read against the code and the tests' diff; nothing built or run" }
+      ],
+      "after": { "status": "docs done", "health": "PASS", "notes": "merge waits for security, tester and the architect's word" }
+    }
+  ]
+}
