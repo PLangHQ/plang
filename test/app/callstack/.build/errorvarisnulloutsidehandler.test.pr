@@ -1,12 +1,13 @@
 {
   "name": "TestErrorVarIsNullOutsideHandler",
-  "comment": "Outside any on.error scope no error is current: reading %!error% there is an error (a %!…% node that isn't\nthere never reads as null), and nothing leaks from recovery scopes that have already closed.",
+  "comment": "Outside any on.error scope no error is current, so %!error% isn't set: a question about it is asked of null, and\nset refuses it. Nothing leaks from recovery scopes that have already closed.",
   "step": [
     {
       "index": 0,
       "text": "set %check% = %!error%, on error call Caught",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -100,9 +101,10 @@
     },
     {
       "index": 1,
-      "text": "assert %caught% equals \"NotFound\"",
+      "text": "assert %caught% equals \"VariableNotFound\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -114,7 +116,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "NotFound"
+              "value": "VariableNotFound"
             },
             {
               "name": "Actual",
@@ -147,7 +149,8 @@
           "index": 0,
           "text": "set %caught% = %!error.Key%",
           "line": {
-            "number": 8
+            "number": 8,
+            "indent": 0
           },
           "code": [
             {
@@ -206,15 +209,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/app/callstack/ErrorVarIsNullOutsideHandler.test.goal",
-      "prPath": "/app/callstack/.build/errorvarisnulloutsidehandler.test.pr",
       "hash": "ec0f5fc53113edce508631be46166dab0372210530613172a5ff489cca506038"
     }
   ],
   "visibility": "Public",
-  "path": "/app/callstack/ErrorVarIsNullOutsideHandler.test.goal",
-  "prPath": "/app/callstack/.build/errorvarisnulloutsidehandler.test.pr",
-  "hash": "092a495bce243b050127624e47506ebee6765a2b56ad07aa281ff42f9a636204"
+  "file": "ErrorVarIsNullOutsideHandler.test.goal",
+  "hash": "4a0eaf1383051faa4581cdad11b6d80942facd340daf00e30009fd836e0d3184"
 }
