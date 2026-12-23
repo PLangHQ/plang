@@ -5,4 +5,4 @@ Buffer — the channel's buffer size, only when the step gives one.
 Timeout — how long one message may take, only when the step gives one (a duration, `PT30S`).
 Mime, Encoding — the content type and text encoding, only when the step names them.
 Direction — `input`, `output` or `bidirectional`, only when the step says; the names input and output decide it themselves.
-Encryption, Signing — the variables holding the keys, only when the step names them.
+Encryption, Signing — the variables holding the keys, only when the step names them. Both are refused when the step runs: a channel can't encrypt or sign with its own key yet. Still write the option when the step asks for it, so the refusal shows; never leave it out, which would build a channel that silently isn't encrypted or signed.
