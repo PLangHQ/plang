@@ -26,6 +26,21 @@ public partial class @this
         return reached;
     }
 
+    /// <summary>The calls this file's own steps make — this goal's and its private goals' — to a goal that isn't
+    /// there, each as the error finding it answers, naming the goal, the step and the name called. Its key is
+    /// <c>GoalNotFound</c>, or <c>GoalNameClimbs</c> for a name with a <c>..</c>; a goal that is there but isn't built
+    /// is no miss.</summary>
+    internal async System.Collections.Generic.IAsyncEnumerable<global::app.error.@this> Missed(global::app.actor.context.@this context)
+    {
+        foreach (var goal in (System.Collections.Generic.IEnumerable<@this>)[this, .. Child.Items()])
+            foreach (var step in goal.Step.Items())
+                foreach (var action in step.Code.Items())
+                    await foreach (var (name, found) in action.Called(context))
+                        if (found.Error is { Key: "GoalNotFound" or "GoalNameClimbs" } error)
+                            yield return new global::app.error.@this(
+                                $"'{goal.Name}' in {goal.Path} step {step.Index} calls {name}: {error.Message}", error.Key, error.Status);
+    }
+
     /// <summary>The private goals of this file that nothing reaches, each with the unreached goal of the file
     /// that calls it (<c>From</c>), when one does. A private goal is called only from its own file, so what
     /// reaches it is this goal — the file's public one — and what that calls. None when this is a private

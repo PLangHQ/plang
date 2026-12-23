@@ -273,15 +273,18 @@ public sealed class @this
         return (refused, question, warnings);
     }
 
-    // The actions held as values — a property's action, a recovery's actions — and what those hold, each with its
-    // place: what a clause holds is its recovery.
+    // The actions held as values — a property's action, a recovery's actions — with their bodies, and what those hold,
+    // each with its place: what a clause holds is its recovery.
     private static IEnumerable<(string Action, Place? Place)> Held(IEnumerable<global::app.goal.step.action.@this> actions)
     {
         foreach (var a in actions)
         {
             foreach (var (_, action) in a.Action)
             {
-                yield return ($"{action.Module.Name}.{action.Name}", a is global::app.goal.step.action.clause.@this ? Place.Recovery : null);
+                Place? place = a is global::app.goal.step.action.clause.@this ? Place.Recovery : null;
+                yield return ($"{action.Module.Name}.{action.Name}", place);
+                foreach (var child in action.Child.Items())
+                    foreach (var name in child.Code.Own) yield return (name, place);
                 foreach (var held in Held([action])) yield return held;
             }
             foreach (var child in a.Child.Items())

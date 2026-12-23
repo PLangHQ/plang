@@ -180,6 +180,35 @@ public class MatchTests
         await Assert.That(result.Error.Message).DoesNotContain("goal.call");
     }
 
+    // what a recovery runs is the recovery's, its bodies too: an unlisted action there is asked about, a goal.call let
+    // through as a held one is; in a callback's body it is refused
+    [Test]
+    public async Task AnUnlistedActionInABodyOfARecovery_IsAsked_ACallbacksIsRefused()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var system = app.actor.list.System.Context;
+        const string gate = "condition.if(Left=%!error%) { output.write(Data=%!error%); goal.call(Name=\"Tell\") }";
+        async Task<Goal> Goal(string text, params (int, string)[] picks)
+        {
+            var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step(text));
+            await Picked(goal, system, picks);
+            // listed, and only possible: its place in the code refuses nothing
+            await goal.Step[0].Pick.Take(Make.Dict(new Dictionary<string, object?>
+                { ["s0_condition.if"] = new Dictionary<string, object?> { ["type"] = "noul", ["noul"] = 0.6 } }, system), [], system);
+            return goal;
+        }
+
+        var recovery = await Match(await Goal("read 'a.txt', on error if %!error%, write out %!error% and call Tell", (0, "file.read"), (0, "on.error")),
+            $"[0] file.read(Path=\"a.txt\"); on.error(Recovery=[{gate}])", system);
+        var callback = await Match(await Goal("on start of %!app.goal%, if %!error%, write out %!error% and call Tell", (0, "on.event")),
+            $"[0] on.event(Event=%!app.goal.on.start%, When=before, Action={gate})", system);
+
+        await Assert.That(await Asked(recovery)).IsEquivalentTo(new[] { "s0_@recovery.output.write" });
+        await Assert.That(callback.Error?.Key).IsEqualTo("StepsRefused");
+        await Assert.That(callback.Error!.Message).Contains("output.write isn't one of step 0's actions");
+        await Assert.That(callback.Error.Message).DoesNotContain("goal.call isn't one of");
+    }
+
     // `clear %x%, write to %y%`: variable.set is certain on its own, and takes 0.2 of the work; list's 0.75 of what is
     // left makes list.query certain, on a forced choice among list's actions
     private static async Task<Goal> Cleared(global::app.@this app)

@@ -46,9 +46,18 @@ the decider plainly about that action. A question is an answer: `build.match` an
 **Red until the builder's goals are in:** the two cases of `ADeniedAnswerWrittenAgain_LeavesItsStepBroken_AndTheOthersBuilt`.
 With today's goals a step with an open question isn't saved: the goal is refused (`GoalInvalid`).
 
-**Unchanged, seen on the way:** an unlisted action in the body of an action that is itself held (a recovery's
-`condition.if { … }`) isn't checked against the list.
+**A body inside a held action** (decision 15): what a recovery runs is the recovery's, its bodies too, so an unlisted action
+there is asked about (`Recovery`); in a callback's or an event's body it is refused. A held `goal.call` is let through.
+
+## Stage 2: a call to a goal that isn't there (done)
+
+- `goal/step/action/this.Callee.cs` `Called`: one walk that answers each name called and what finding it answers. `Callee`
+  keeps the goals.
+- `goal/this.Callee.cs` `Missed`: a file's own calls whose goal isn't there (`GoalNotFound`, `GoalNameClimbs`), its private
+  goals' too.
+- `build.unreached` warns each, before `Unreached` is asked:
+  `'Start' in /Start.goal step 2 calls SendMial: goal 'SendMial' was not found in /: …`
+- A setup goal's calls aren't asked, since the walk leaves setup goals out.
 
 ## What's left
-- Stage 2: a call to a goal that isn't there is a warning.
 - Stage 3: a null takes an `add` and a member write.
