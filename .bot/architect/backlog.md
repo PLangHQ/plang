@@ -197,6 +197,7 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 - **A callback's own argument silently replaces the injected value** (2026-09-23): an authored argument row named like the one a slot injects (`%chunk%`, `%progress%`, `%status%`, `%response%`) binds after it. Wanted: a build warning "row 'chunk' shadows the value the callback injects"; the slots carry `[GoalCallback]` (`module/http/request.cs:47`, `download.cs:33`, `upload.cs:47`, `module/llm/query.cs:47,52,57`). Builder / coder.
 
 ### Speed
+- **The default cache key's cost for big values** (codeanalyzer, `cleanup-errors` v106, 2026-12-23): 10,000 rows cost 109 MB through a variable and 127 MB from a build file (1.98 and 2.3 times one digest); a 5 MB file that was read costs 80 ms and 63 MB per lookup, since its bytes and its parsed content are both added. If its bytes and place alone say what it holds, the content needn't be added; a value changed after the read is the catch. Until then: name a key.
 - **Root request ms above the record (bench v77, 2026-12-20).** Both `identity` and `identity-immutable` ran 22.8–39.7 ms per root request against the record's 20.8–21.3, alike, under load 3–35. Re-run the request part on a quiet machine, `identity` against runtime2, to tell load from a real slowdown.
 
 
