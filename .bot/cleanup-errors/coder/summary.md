@@ -56,8 +56,14 @@ After security's review. The key is `goal/step/action/this.Fingerprint.cs`; ever
 | `%x!note%` (properties) | yes, also on a row, an entry, an added member | `ItsKey_ReadsTheProperties` |
 | `%x.lang%` (added by a program) | yes, same places | `ItsKey_ReadsTheProperties` |
 | `%x!signature.identity%` | yes, the signer's public key, same places, and which row | `ItsKey_ReadsWhoSigned`, `ItsKey_ReadsWhichRowWasSigned` |
-| the signature's nonce, created, expires, hash, bytes | no | new each time a value is signed, so every read would miss. A step whose answer needs one names a key |
-| `%x!signature.expired%` | no | the clock, as `%Now%` read inside a called goal is |
+| the signature's contracts (not read by name; `verify` compares them) | yes, same places, as a set and case aside, which is how `verify` compares them: another order is the same key | `ItsKey_ReadsWhatASignatureAsserts` |
+| its `Data` | it is the value signed, which is in the key | |
+| its `Algorithm` | no | not read by name, and no action asks it once the arrival is checked |
+| its `Nonce`, `Created` | no | new at each signing, so every read would miss. Not read by name; the arrival check uses them before any step runs |
+| its `Expires` | no | a time counted from the signing, so new each time too. It answers only through `expired` |
+| `%x!signature.expired%` | no | the clock. A cached step with a `verify` in it still answers true after the signature has expired: that is what caching does, so a step that checks a signature shouldn't be cached (docs say so) |
+| its `Hash` | no | covers the value, which is in the key |
+| its `Signature` bytes | no | new at each signing; checked at arrival |
 | the signer's name | no | the app's own word for the key that is in the key; a rename shows when the entry ends |
 | what it came from (`%x!path%`, `is file`, `is json` on a dict read from a file) | yes, each value it came from, written | `ItsKey_ReadsWhereAFileIs` (read = true) |
 | `%x!name%` | the variable's own name, in the text the step wrote; a row's in its record | `ItsKey_ReadsTheTextAroundAVariable`, `ItsKey_ReadsNames` |

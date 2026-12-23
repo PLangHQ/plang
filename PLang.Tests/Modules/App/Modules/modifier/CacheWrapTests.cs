@@ -572,6 +572,32 @@ public class CacheWrapTests
         await Assert.That(await By(a!)).IsEqualTo(one);
     }
 
+    // what a signature asserts is what a `verify` further in asks (`contracts ["admin"]`): the same signer over the same
+    // content, asserting something else or nothing, is another run. A verify takes contracts in any order and any case,
+    // so those are the same run
+    [Test]
+    [Arguments("alone")]
+    [Arguments("row")]
+    [Arguments("entry")]
+    [Arguments("added")]
+    public async Task ItsKey_ReadsWhatASignatureAsserts(string at)
+    {
+        var signer = (await new global::PLang.Tests.Shared.OneIdentity("a").Default(Ctx)).Peek() as global::app.module.identity.Identity;
+        async Task<string> Asserting(params string[] contracts)
+        {
+            var asserted = contracts.Length == 0 ? null : new global::app.data.@this<global::app.type.item.list.@this>("",
+                global::PLang.Tests.Shared.Make.List(contracts.ToList(), Ctx), context: Ctx);
+            var signed = await signer!.Sign(Ctx.Ok("v").Copy("held"), null, null, asserted, Ctx);
+            await signed.IsSuccess();
+            return await Handing(signed, at);
+        }
+
+        var keys = new HashSet<string> { await Asserting(), await Asserting("user"), await Asserting("admin"), await Asserting("admin", "user") };
+
+        await Assert.That(keys.Count).IsEqualTo(4);
+        await Assert.That(await Asserting("User", "admin")).IsEqualTo(await Asserting("admin", "user"));
+    }
+
     // which row was signed counts: the same rows, another of them signed, is another run
     [Test]
     public async Task ItsKey_ReadsWhichRowWasSigned()
