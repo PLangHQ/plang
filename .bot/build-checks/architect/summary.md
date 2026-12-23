@@ -138,3 +138,5 @@ The plan is `plan/start.md`: a build asks the decider plainly about one action b
 **Docs and the last two of the builder's** (2026-12-23): plang-docs, a1e4d241e: `build-checks.md`, `execution-flow.md`, `goals-steps.md` and `builder-runtime.md` rewritten, the builder's two `.code.md`, the user pages; read by the architect and right. plang-builder, 0f362362d: `empty %cart%` in test 15, the llm tests live 6 of 6. A live question about an action nobody listed still hasn't been seen (the tests cover it with prepared answers). The tester runs the whole gate on a1e4d241e; then only Ingi's go is left.
 
 **The last gate: PASS** (plang-tester, 8ceb0a73b, 2026-12-23) on a1e4d241e: C# 6,449 with the one known root-only red, plang 335 of 336 with 1 skipped, no new red against runtime2 0ea52f1b5. Every bot has passed. Only Ingi's go is left; plang-docs merges.
+
+**Ingi's go to merge** (2026-12-23): "cool,you can merge". Whether a sort should change its list at all is open and not decided ("I'm not sure if it should change the list"): on the backlog under "To discuss with Ingi".
