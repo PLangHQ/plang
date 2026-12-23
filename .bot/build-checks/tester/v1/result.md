@@ -160,3 +160,9 @@ Modules 1978 / 1 / 6, Data 963 / 0 / 7, Wire 694 / 0 / 5, Runtime 1504 / 0 / 6 (
 ### Older than the branch
 
 `task.wait(Task=%job%)` after a step whose last action answers a list (`loop …, list.query …`) crashes the build: `InvalidCastException: cannot lower a List<Object> into app.task`. The same on the parent (run).
+
+## 28 and 29 as built goals: held (at 687e919d9, Debug)
+
+- `add` on `%identity%`, a member `set` and a member `add`: `VariableNotWritable`, "'identity' is plang's own and holds nothing here" (`probe/nulls`). A plain `set %identity% = "mine"` is taken.
+- The program's own null: `add` makes `["x"]`, a member `set` makes `{"name":"a"}`, `set` replaces it; `add` to a never set name too.
+- A `before` set event that nulls `%cart%` again: `add` ends `WriteUndone` after 1,000 tries, caught by `on error` (`probe/undone`).

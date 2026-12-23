@@ -1,0 +1,8 @@
+Start
+- variable.set(Name=%cart%, Value=null)
+- on.event(Event=%!app.variable["cart"].on.set%, When="before", Action=goal.call(Name="Undo"))
+- list.add(ListName=%cart%, Value="x"); on.error(Recovery=[output.write(Data="add: %!error.Key% %!error.Message%")])
+- output.write(Data="END")
+
+Undo
+- variable.set(Name=%cart%, Value=null)
