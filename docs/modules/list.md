@@ -6,7 +6,7 @@ Work with lists (arrays) and collections. Lists are ordered, zero-indexed, and c
 
 ### add
 
-Add an item to a list. Creates the list if it doesn't exist.
+Add an item to a list. Creates the list if the variable was never set or holds null.
 
 ```plang
 / Build a list
@@ -132,24 +132,17 @@ Find the index of a value.
 
 **Returns:** Zero-based index, or -1 if not found.
 
-### sort
+### sort, filter and group
 
-Sort a list in place.
+`list.query` answers a **new** list and never changes the one it read.
 
 ```plang
-/ Ascending (default)
 - sort %numbers%
-
-/ Descending
-- sort %numbers% descending
+- sort %users% by age, highest first, write to %oldest%
+- filter %users% where age > 20, write to %adults%
 ```
 
-**Parameters:**
-
-| Name | Type | Required | Default | Description |
-|------|------|----------|---------|-------------|
-| ListName | string | yes | — | Variable name of the list |
-| Descending | bool | no | false | Sort in descending order |
+With no `write to`, the builder writes the answer back to the list it read, so `sort %numbers%` leaves `%numbers%` sorted. A list written in the step (`sort [3, 1, 2]`) has no variable to go back to, so its answer is in `%!data%`. A query that fails under `on error ignore` with no `write to` does not keep the old list in the variable.
 
 ### reverse
 

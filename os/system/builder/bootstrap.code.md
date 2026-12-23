@@ -59,7 +59,7 @@ Pass the explicit ordered `files` list, entry first, leaves last — the call ch
 
 1. `Build.goal` — entry (channel, `build.load`, `build.goals`, foreach → `BuildGoal`)
 2. `BuildGoal.goal` — the shim → `BuildGoal/Start`
-3. `BuildGoal/Start.goal` — per-goal pipeline; owns `Compile`, `BuildSubGoal`, and the recovery goals (`FixSteps`, `ConfirmNumbers`, `SourceError`, `HandleBuildFailure`)
+3. `BuildGoal/Start.goal` — per-goal pipeline; owns `Compile`, `BuildSubGoal`, `Match`, `Confirm`, and the recovery goals (`FixSteps`, `SourceError`, `HandleBuildFailure`, `LeaveBroken`)
 4. `BuildGoal/Decide.goal` — the two decider exchanges
 5. `BuildGoal/Properties.goal` — the writer `llm.query`
 6. `BuilderChannel.goal` — the output channel sink
@@ -124,7 +124,7 @@ means the just-rebuilt builder has a real regression — revert before pushing.
 
 Don't strip it from the `.pr`. Find which stage owns the mistake and fix there — the
 [`debugging.code.md`](debugging.code.md) runbook pins it to the decider, the writer, or the
-rendered prompt before you touch anything. Recovery loops (`FixSteps`, `ConfirmNumbers`,
+rendered prompt before you touch anything. Recovery loops (`FixSteps`,
 `SourceError`) absorb some classes automatically; a mistake that survives them is a prompt,
 template, or teaching gap.
 

@@ -283,6 +283,33 @@
         "health": "plang 335/336, C# one known red",
         "notes": "next: docs; bench, mutations and live llm not run"
       }
+    },
+    {
+      "id": "a3cd38de-c5a8-49ce-b09d-8a3963198879",
+      "bot": "docs",
+      "timestamp_start": "2026-12-23T14:04:34Z",
+      "timestamp_end": "2026-12-23T14:04:34Z",
+      "intent": "Document build-checks",
+      "before": {
+        "assumptions": "code is final at 687e919d9"
+      },
+      "plan": ".bot/build-checks/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "Documentation/v0.2",
+            "doc",
+            "docs/modules",
+            "os/system/builder"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "context": "the branch list, and stale modifier-era pages rewritten"
+        }
+      ],
+      "after": {
+        "status": "pass"
+      }
     }
   ]
 }

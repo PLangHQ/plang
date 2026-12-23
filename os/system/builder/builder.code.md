@@ -102,7 +102,7 @@ dicts, a condition's `{ }` body, clauses like `on.error(...)`).
 ### match — read it in (no LLM)
 
 `build.match` parses the formal lines into each step's `code`. No model call. It is
-where structural rules are enforced and recoverable errors are raised (§4).
+where the answer is judged: refused, or left with questions for the decider (§4).
 
 ### Why this shape
 
@@ -125,8 +125,9 @@ Build.goal                 Entry. Sets the "builder" output channel (BuilderChan
   BuildGoal.goal           Thin shim → BuildGoal/Start.
     BuildGoal/Start.goal   Per goal: the Compile goal (Decide → Properties → build.match),
                            then foreach sub-goal → BuildSubGoal (same three stages), then
-                           build.fold and build.goalsSave (write the .pr). Owns the recovery
-                           goals FixSteps, ConfirmNumbers, SourceError, HandleBuildFailure.
+                           build.fold and build.goalsSave (write the .pr). Owns Match and
+                           Confirm (the answer, and what it leaves for the decider) and the
+                           recovery goals FixSteps, SourceError, HandleBuildFailure, LeaveBroken.
       BuildGoal/Decide.goal     Stage 1+2 of the decider (renders the templates, llm.decider,
                                 build.pick). See Decide.code.md.
       BuildGoal/Properties.goal The Properties llm.query (renders properties.template +
@@ -146,26 +147,20 @@ The prompts and their data live in `os/system/builder/llm/`:
 | `templates/decider.state.template` | the decider's State (how PLang is structured + the goal's steps + the modules) |
 | `templates/decider1.template` / `decider2.template` | stage 1 / stage 2 questions |
 | `templates/properties.template` | the writer's user message (goal, each step's `=> decider:`/`=> formal:`/`=> types:`, the Types / Settings / Keys blocks, then each listed action once) |
-| `templates/confirm.state.template` / `confirm.template` | the `ConfirmNumbers` decider exchange |
+| `templates/confirm.state.template` / `confirm.template` | the `Confirm` decider exchange: what an answer leaves for the decider |
 
 ---
 
-## 4. Recovery loops
+## 4. Questions and recovery
 
-`build.match` raises recoverable errors; `BuildGoal/Start.goal`'s `Compile` step wires a
-recovery goal to each. Knowing which fires tells you where a build problem lives.
+`build.match` answers the **questions** its answer leaves for the decider (a number the step's words don't write as digits, an action the code and the decider's list disagree on), an empty list when there are none. A question is no error: the `Match` goal puts them to the decider in one call (`Confirm`) and matches the same answer again with `Confirmed`. An error from `build.match` means refused, and `Compile` wires a recovery to it by key.
 
 | Error key | Recovery goal | What it does |
 |---|---|---|
-| `UnwrittenNumber` | `ConfirmNumbers` | The writer wrote a digit the step's words don't ("retry once" → `RetryCount=1`). The decider is asked, one yes/no per number, whether the words give it (in any language). `build.match` runs again with those answers; a denied number is refused as invented. |
-| `ElseWithoutIf` | `SourceError` | The **programmer's** PLang is wrong (an `else` in a step apart from its `if`), not the LLM's answer. `SourceFix.llm` writes the corrected PLang lines; the same error is rethrown carrying them, and this goal's build stops. Nothing is retried. |
-| (any other) | `FixSteps` | Some steps were refused. The writer is re-prompted with each refusal, **continuing the same conversation**, and answers again **only** the refused steps; the others keep the code they took. |
+| `StepsRefused` | `FixSteps` | Some steps were refused. The writer is re-prompted with each refusal, **continuing the same conversation**, and answers again **only** the refused steps; the others keep the code they took. It is asked again once. |
+| `ElseWithoutIf` | `SourceError` | The **programmer's** plang is wrong (an `else` in a step apart from its `if`), not the LLM's answer. `SourceFix.llm` writes the corrected lines; the same error is raised again carrying them, and this goal's build stops. Nothing is retried. |
 
-A goal-level failure (anywhere in `Compile` or `build.fold`) is caught by
-`HandleBuildFailure`, which records the error on the trace, saves the trace, and rethrows.
-
-Retry counts on the recovery goals are the runtime's job (`on error … then retry N times`),
-not a hand-rolled counter.
+A step still refused after the retry is saved broken (`LeaveBroken`), with the reasons in its `error`. Any other error, such as a decider that doesn't answer, is no refusal: `HandleBuildFailure` records it on the trace, saves the trace and raises it again. What each check refuses and what each question asks: [`build-checks.md`](../../../Documentation/v0.2/build-checks.md).
 
 ---
 
@@ -278,5 +273,5 @@ appear automatically, and their markdown teaching is the main quality lever. Eve
 flows through one LLM cache (`cache:skip` to bypass). The output is a `.pr` per file
 holding the public goal plus its private sub-goals. Because the running builder executes
 from its own `.pr`, changing it is a bootstrap: edit the `.goal`/prompt, rebuild on the
-old `.pr`, and let the recovery goals (`FixSteps`, `ConfirmNumbers`, `SourceError`) absorb
+old `.pr`, and let the recovery goals (`FixSteps`, `SourceError`) absorb
 the rough edges.

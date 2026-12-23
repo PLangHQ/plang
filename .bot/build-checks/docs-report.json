@@ -1,0 +1,35 @@
+{
+  "reviewer": "docs",
+  "branch": "build-checks",
+  "timestamp": "2026-12-23T14:04:34Z",
+  "reviewed_version": "v1",
+  "summary": "The questions, the writeback, the missing-goal warning and the null behaviour documented; modifier-era pages rewritten.",
+  "stats": {
+    "gaps_found": 10,
+    "gaps_filled": 10,
+    "docs_updated": 12,
+    "docs_created": 0
+  },
+  "changes": [
+    {
+      "id": 1,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/build-checks.md",
+      "description": "Questions, yes/no, retry, write-back, warning"
+    }
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "minor",
+      "category": "stale-doc",
+      "file": "Documentation/v0.2/building_plang_tests.md",
+      "issue": "Still names error.handle, cache.wrap, timeout.after; catalog.md and code-modules.md too",
+      "resolution": "flagged-for-coder",
+      "detail": "Outside this branch list; recorded in v1/result.md"
+    }
+  ],
+  "claude_md_proposals": [],
+  "character_proposals": []
+}

@@ -1,151 +1,105 @@
 # Build Checks — how a build answer is judged
 
-When the builder's LLM writes a step's actions (in formal), the answer is **judged before it is
-kept**. A step is only frozen into the `.pr` once it passes every gate; a gate that refuses turns
-the step's code back to empty and hands the refusal to the step-fixer, which retries with those
-exact messages. The messages are written for that retry — each one names the step and says what to
-do, not just that something is wrong.
+The builder's LLM writes each step's actions in formal, one line per step, and `build.match` judges the answer **before it is kept**. A step takes its code into the `.pr` only when nothing refuses it and nothing is left to ask. A refusal empties the step and goes back to the writer, which answers that step again from the refusal's words, so every message names the step and says what to do.
 
-This doc is the map of those gates: what each refuses, and through which door it asks. The gates
-run per step in `app/goal/step/list/this.cs` (the build loop), in this order:
+The list of steps reads the answer and gathers the verdicts (`goal.step.list.Read`, `app/goal/step/list/this.cs`). Each step reads and judges its own line (`step.Read` and `step.Judge`, `app/goal/step/this.Judge.cs`), in this order:
 
-1. **Validate** — the code judges itself.
-2. **Cover** — the answer holds what the step's words say.
-3. **Unwritten** — numbers the words give without digits.
-4. **Build** — the handlers build their own code (only if Validate passed).
-5. **Agree** — the answer agrees with the decider's picks.
-6. **Scope** — the step's variables match the settings store.
+1. **Read** — the line parses as formal.
+2. **Body** — a body the line writes over the steps indented under it is a copy of them (dropped) or invented (refused).
+3. **Validate** — the code judges itself.
+4. **Cover** — the code holds what the step's words say.
+5. **Unwritten** — numbers the words give without digits become questions.
+6. **Build** — the handlers build their own code (only if Validate passed).
+7. **Agree** — the code agrees with the decider's picks: refusals, questions, warnings.
 
-Any refusal from any gate is collected; if a step has even one, its code is reopened and the
-step-fixer runs. A step with none freezes its code (defaults frozen, warnings kept).
+After the step is judged, the list checks its variables against the settings store (**Scope**). Every problem a step shows is answered at once. A step written in formal is its own line, so it has no picks to agree with.
 
 ## Validate — the code judges itself
 
-`step.Validate` (`app/goal/step/this.Validate.cs`) asks the action chain whether its code is sound
-on its own terms — a clause that needs a partner it doesn't have (`else` with no `if`, keyed
-`ElseWithoutIf`), and the like. The verdict keeps its cause's **key**, so `on error key "…"` sees
-what went wrong, not merely that a step failed. Code that fails Validate is not built.
+`step.Validate` (`app/goal/step/this.Validate.cs`) asks the action chain whether its code is sound on its own terms: a condition chain out of order, an `else` with no `if` (keyed `ElseWithoutIf`), an ordinary action after a branching condition (`BodyBesideCondition`), a clause that does nothing (`OnErrorDoesNothing`). The verdict keeps its cause's key, so `on error key "…"` sees what went wrong. Code that fails Validate is not built.
 
-## Cover — the answer holds the step's words
+## Cover — the code holds the step's words
 
-`step.Cover` checks the answer **as the LLM wrote it** (before any handler's `Build` rewrites it)
-against the step's text, both directions, so nothing the words say is dropped and nothing the
-answer adds is invented. The step's own markers are plang's, not human language: a `%variable%`, a
-quoted literal (`"…"`, or `'…'` when it isn't inside a word), a bare number, a bare path. Each is
-checked through the **value's own door**, never by matching the formal's syntax.
+`step.Cover` checks the answer **as the LLM wrote it** (before any handler's `Build` rewrites it) against the step's text, both directions, so nothing the words say is dropped and nothing the answer adds is invented. It reads plang's own markers, never human language: a `%variable%`, a quoted literal (`"…"`, or `'…'` when it isn't inside a word), a bare number, a bare path. Each is checked through the **value's own door**, never by matching the formal's syntax.
 
 | What the step holds | How Cover checks it |
 |---|---|
-| a `%variable%` | the answer names the same variable (case-insensitively); one the answer names that the words don't is invented — a system `%!…%` excepted |
-| a `%!…%` root | it names something plang has — a binding, a shortcut (`%!goal%`, `%!step%`, `%!error%`), an `%!app…%` member, or a module's (`%!llm.setting.cache%`); one that names nothing reads nothing at run |
-| a quoted literal | one of the answer's values **holds** it (`value.Holds(text)`) — each value answers for itself, so a `separator` named `comma` holds `","`; the line's own syntax (`Left=%x%`) holds nothing |
-| a bare path (`/photos`, `./x`) | the same — held by one of the answer's values |
-| a number written as digits | it stands in the answer on its own, or a value **holds** it (`value.Holds(number)`) answering for itself — a `duration` written `1s` holds the step's `1000` from `1000 ms` |
-| — | a `text` the answer writes that the step's words don't contain is invented (`channel="X"` on a step that names no `X`); a choice option, a number, and a dict's keys are not texts |
+| a `%variable%` | the answer names the same variable (ignoring case); one the answer names that the words don't is invented, a system `%!…%` excepted |
+| a `%!…%` root | it names something plang has: a binding, a shortcut (`%!goal%`, `%!step%`, `%!error%`), an `%!app…%` member, or a module's (`%!llm.setting.cache%`); one that names nothing reads nothing at run |
+| a quoted literal | one of the answer's values **holds** it (`value.Holds(text)`): each value answers for itself, so a `separator` named `comma` holds `","` |
+| a bare path (`/photos`, `./x`) | the same: held by one of the answer's values |
+| a number written as digits | it stands in the answer on its own, or a value holds it (`value.Holds(number)`): a `duration` written `1s` holds the step's `1000` from `1000 ms` |
+| — | a `text` the answer writes that the step's words don't contain is invented; a choice option, a number and a dict's keys are not texts |
 
-Two edges worth knowing: a literal whose backslashes the answer **doubled** (`\\n` for the step's
-`\n`) is told so by name, so the retry writes the escape as the step does; and Cover runs after the
-code dropped the defaults it didn't need to write, so a default left out never counts as missing.
+A literal whose backslashes the answer **doubled** (`\\n` for the step's `\n`) is told so by name, so the retry writes the escape as the step does. Cover runs after the code dropped the defaults it didn't need to write, so a default left out never counts as missing.
 
-## Unwritten — numbers the words give without digits
+## Agree — the code agrees with the decider
 
-A step may give a number in words — "retry once", "half a second" — with no digits for Cover to
-match. `step.Unwritten` finds every number the code wrote that the words don't write as digits.
-Whether the words really give it is the **decider's** to say: with the decider's confirmation in
-hand each is checked against it; without one, it is asked. An unconfirmed number reopens the step.
+`step.Pick.Agree` (`app/goal/step/pick/list/this.cs`) is where the code meets what the decider said the step may do. An action scored on its own is **certain** at 0.9. One the decider picks through its module is certain when its own score is at least 0.9 **and** the module's share of the work the settled modules leave (`Part`) is too; a module is settled when a common action of it scores 0.9 or more, in practice `variable.set`, so `set %x% = %x% + 1` is built `math.add(…)` then `variable.set(… Value=%!data%)`.
 
-## Agree — the answer agrees with the decider
+What it **refuses** outright:
 
-`step.Pick.Agree` (`app/goal/step/pick/list/this.cs`) is where the code meets what the decider said
-the step may do. (A step written directly in formal was asked of no decider, so it skips this.) It
-refuses:
+- an action the decider is certain of on its own score that the code leaves out (a certain action may sit anywhere in the step, inside a recovery or a callback);
+- an **option** the decider says the step gives that the chosen action leaves out, unless the value is the option's default;
+- an option of a closed choice the decider says the step does **not** give, that the code writes anyway;
+- an action the decider didn't list that sits **inside another action**: in a condition's body, or held by a callback or an event;
+- a step whose words write a variable (`%x% = …`) when no `variable.set` in the code writes it.
 
-- an action the decider is **certain** of that the code leaves out (a certain action may sit
-  anywhere in the step — inside a recovery, a callback). An action scored on its own is certain at
-  0.9; one the decider picks *through its module* is certain only when its own score is ≥ 0.9 **and**
-  the module's share of the work the settled modules leave (`Part`, `pick/list/this.cs:508`) is ≥ 0.9
-  too — a module is settled when a common action of it scores ≥ 0.9, in practice `variable.set` —
-  so `set %x% = %x% + 1` is built `math.add(…)` then `variable.set(… Value=%!data%)`;
-- an **option** the decider says the step gives that the chosen action leaves out — unless the
-  value is the option's default, which the code holds by leaving it out;
-- an option of a **closed** choice (`kind.IsClosed`) the decider says the step does **not** give,
-  that the answer writes anyway — invented, so leave it out;
-- an action the decider **did not list** for the step (the refusal names the step's list);
-- an action **held as a value** that isn't listed — only `goal.call` may be held unlisted;
-- a step whose words say it **writes** a variable when no `variable.set` in the code writes it.
+What it **asks** before refusing (below):
 
-It also carries two **warnings** (built with, not refused): an action the decider was only
-*possibly* sure of, and one taken from its *popular-action* choice.
+- an action the decider didn't list that the step's main work or a recovery runs (a body inside a recovery is the recovery's). A `goal.call` held by another action needn't be listed;
+- an action left out that is certain only through its module, because the module's share is under 0.9: its score answers which of the module's actions, not whether the step asks for one.
+
+What it **warns** of (built with, not refused): an action the decider was only possibly sure of, and one taken from its popular-action choice.
+
+## Questions — what only the decider can say
+
+Some answers can't be judged by code, because only the step's sentence tells, in whatever language it is written. Those are **questions** (`app/goal/step/question/`): each knows its step, its `module.action`, the step's text, the writer's line, the id it is asked under, what a no says, and whether the decider's share of a yes lets the code stand.
+
+| Question | Asked when | The code stands when the yes is |
+|---|---|---|
+| `number` | the code writes a number the words don't write as digits (`retry once` → `RetryCount=1`) | 0.5 or more |
+| `action`, in the main work or a recovery | the code runs an action the decider didn't list | 0.9 or more |
+| `action`, left out | the code leaves out an action certain only through its module | under 0.5 (the question asks whether the step asks for it) |
+
+An action's question asks about the action **where the code puts it**, not whether the step uses it: `on error in permission.check, request permission` names `permission.check` without asking for it to run there. The words of each question, and the state the decider is shown, are in `os/system/builder/llm/templates/confirm.template` and `confirm.state.template`.
+
+**A question is an answer, not an error.** `build.match` answers the questions still open, an empty list when there are none, and their steps stay open. Questions come first: nothing is refused while one is open. `BuildGoal/Start.goal` puts them to the decider in one call (`Confirm`) and matches the same answer again with `Confirmed`. Then a yes lets the code stand as written, and a no, or no answer, refuses the step with the question's own words. A build with nothing to ask makes no decider call.
+
+## A refusal reaches the writer
+
+An error from `build.match` means one thing: refused. It holds every refused step's problems, the steps under `Details["steps"]`, and the key `StepsRefused`, or `ElseWithoutIf` when the programmer's own `else` is the fault. `Compile` sends `StepsRefused` to `FixSteps`, where the writer answers only the refused steps in the same conversation and the answer is matched again, questions included. Any other error, such as a decider that doesn't answer, ends the goal's build.
+
+**After the retry, a step still refused is written broken.** Each read of the answer sets every step's `Error` (`Step.Error`): a refused step holds `StepBroken` whose `list` is what refuses it, a step left open by its questions holds `StepUnconfirmed` until the read with the answers clears or replaces it, and a step that took its code holds none. So a step with no code always says why, also when the decider is down during the retry. When the retry is refused too, `BuildGoal/Start.goal` catches the `StepsRefused` (`LeaveBroken`) and the goal is saved: the steps that built keep their code, the refused ones have no code and their `error`. So **the `.pr` is always the latest build** and it says which step is broken and why. The step writes `error` beside `warning` through the error's own `Write`, and the `.pr` reader reads it back through the error's own reader.
+
+- **A goal with a broken step does not start.** `goal.Start` answers `GoalBroken` (400) before its call frame and before anything bound to its start. Its message names the goal's path and the broken steps' indexes, its `FixSuggestion` says "fix the words and build again", and each broken step's error rides whole as a cause. `plang --test` fails a test goal the same way. The error pages (`os/system/error/400.txt`, `500.txt`) print causes two levels deep, so the screen reads goal → step → reason.
+- **Saving is not refused for it.** A step's `Error` is its verdict, so `build.goalsSave` writes the goal. A step with no code **and** no error is still refused: that is an unbuilt step, not a broken one.
+- **The next build retries it.** A step with no code is not cached, so a broken step is read again even when its words did not change.
+- **The build ends failed, naming each goal.** `LeaveBroken` collects each goal's `StepsRefused` error whole and `Build.goal` ends by throwing one `StepsBroken` error holding them as causes. The exit code is 1. Any other build failure ends the goal and keeps its old `.pr`.
+- **A broken step with steps indented under it is not a second mistake.** `build.fold` leaves it as it is and keeps the steps under it, with their code.
+
+A builder goal is matched to its earlier build **by step position** (`goal.Merge`, `PriorText`), and a cached step whose saved code no longer validates against today's catalog is reopened and rebuilt (`goal.Reopen`). So when you edit a builder goal that the builder rebuilds from itself (`Build.goal`, `BuildGoal/Start.goal`), never insert a step among the others (every one after it builds again), and write a changed step in formal so its rebuild does not depend on the model.
+
+## A query with no destination writes back
+
+A query answers a new value and changes nothing, so a step that names no destination gets a `variable.set` added right after the query, once the step is judged (`action.list.Route`, `app/goal/step/action/list/this.Route.cs`). `sort %people% by age` is `%people%` sorted.
+
+- It is added wherever in the step the query runs: the step's own actions, a condition's body, a recovery.
+- It is added only when the input is one variable, whole, that can be written: `%people%`, `%!app.basket%`. A literal (`sort [3, 1, 2]`), a text with several variables, `%!data%` or `%people.first()%` is left alone: the answer is in `%!data%`, where the next step can read it.
+- It is not added when the next action that runs reads `%!data%` (clauses skipped), since that action takes the answer. A later action can't: each action that succeeds replaces `%!data%`.
+- In a `foreach` step, the write-back onto the query's own input runs with each item. A `write to %r%` on the loop keeps the loop's answer.
+- The write-back is an action of its own and does not see a failure. A query that fails under `on error ignore` is followed by the set all the same, so the variable loses what it held.
+
+## A call to a goal that isn't there
+
+After a build, `build.unreached` warns about each call, in the app's own goals, to a goal that isn't found (`GoalNotFound`, or `GoalNameClimbs` for a name with `..`), naming the goal, its file, the step and the name. It is never a refusal, since a goal may be made while the app runs. A goal that is there but not built yet is no miss, and a name only known at run (`call %name%`, `call orders/*`) is left alone.
 
 ## The decider's stage 2 is told the variables' types
 
-The decider works in two stages; stage 2 resolves the questions stage 1 left open — for each
-module, which action; whether the step uses it at all; a branch's yes/no; a popular action's share;
-and which option a choice takes. Stage 2 is given the step's variables **with the types the build
-knows** (`app/goal/step/this.Scope.cs`, `Scope.Typed`), so it chooses knowing `%count%` is a
-`number` and `%name%` a `text`. Scope also checks those variables against the settings store and
-refuses one whose stored type is wrong — one message per mistyped property.
-
-## A refusal reaches the step-fixer
-
-Every refusal above is collected against its step. A step with any refusal (or an unconfirmed
-number) has its code set back to empty — reopened — and the step-fixer retries it with the
-collected messages, which are phrased as instructions. A step with no refusal takes its code: its
-warnings are attached and its defaults frozen, and it is written to the `.pr`.
-
-**After the retry, a step still refused is written broken.** Each read of the answer sets every
-step's `Error` (`Step.Error`, `app/goal/step/list/this.cs` `Read`): a step that is refused holds an
-error whose `list` is the gate messages that refuse it; one left open by its questions holds a
-`StepUnconfirmed` error whose `list` is what was not confirmed, until the read with the answers clears or
-replaces it; a step that built (or kept its code from an earlier read) holds none. So a step with no code
-always says why, also when the decider is down while the retry is confirmed. When the step-fixer's retry is refused too, the builder does not drop the
-goal: `BuildGoal/Start.goal` catches the escaping `StepsRefused` (`LeaveBroken`), and the goal is
-saved with its steps — the ones that built keep their code, the refused ones have no code and their
-`error`. So **the `.pr` is always the latest build** and it says which step is broken and why. The
-step writes it as `error` beside `warning` through the error's own `Write` (`{id, message, key, status, createdUtc, fixSuggestion?, list?}`),
-and the `.pr` reader reads it back through the error's own reader — no second hand-built shape. The step's error
-names the step (`step N ("…") is broken`); each reason that refuses it is a cause in its `list`, said once.
-
-- **A goal with a broken step does not start.** `goal.Start` (`app/goal/this.cs`) answers `GoalBroken`
-  (400) before its call frame and before anything bound to its start — nothing ran. Its message names
-  the goal's path and the broken steps' indexes, and its `FixSuggestion` says "fix the words and build
-  again"; each broken step's own error rides **whole** as a cause (`Error.list`), carrying its text and,
-  one level down, its reasons. `plang --test` fails a test goal the same way. The error pages
-  (`os/system/error/400.txt`, `500.txt`) print an error's causes two levels deep, each with its goal's
-  path when it has one, so the screen reads goal → step → reason.
-- **Saving is not refused for it.** `step.Validate` has no verdict on a step that holds an `Error` — its
-  `Error` is the verdict — so `build.goalsSave` writes the goal. A step with no code **and** no error is
-  still refused: that is an unbuilt step, not a broken one.
-- **The next build retries it.** A step with no code is not cached (`IsCached` needs code), so a broken
-  step is read again even when its words did not change.
-- **The build ends failed, naming each goal.** `LeaveBroken` collects each such goal's `StepsRefused`
-  error whole (it carries its goal, set where `step/list` raises it) and `Build.goal` ends by throwing
-  one `StepsBroken` error with `error.throw`'s `Cause` set to them — the thrown error holds them as its
-  causes, never rebuilt from their messages. The exit code is 1. Any other build failure still ends the
-  goal as before and keeps its old `.pr` — the `.pr` is replaced only when the build reached the goal.
-- **A broken step with steps indented under it is not a second mistake.** It has no code, so no gate to
-  fold its block into; `build.fold` leaves it as it is and keeps the steps under it, which stay in the
-  goal with their code.
-
-A builder goal is matched to its earlier build **by step position** (`goal.Merge`, `PriorText`), and a
-cached step whose saved code no longer validates against today's catalogue is reopened and rebuilt
-(`goal.Reopen`). So when you edit a builder goal that the builder rebuilds from itself (`Build.goal`,
-`BuildGoal/Start.goal`), never insert a step among the others — every one after it builds again — and
-write a changed step in formal so its rebuild does not depend on the model.
+The decider works in two stages; stage 2 resolves what stage 1 left open: which action of a module, whether the step uses it at all, a branch's yes/no, a popular action's share, and which option a choice takes. Stage 2 is given the step's variables **with the types the build knows** (`app/goal/step/this.Scope.cs`, `Scope.Typed`), so it chooses knowing `%count%` is a `number` and `%name%` a `text`. Scope also checks those variables against the settings store and refuses one whose stored type is wrong, one message per mistyped property.
 
 ## The teaching-edit rule
 
-The decider and the learner pages are both pinned to the catalog, so **editing teaching changes
-what they pin — for types as well as modules.** The decider's prompt C lists every type with its
-description, so a type's `type.description.md` moves the decider pin exactly as an action's notes
-do. A commit that touches `os/system/modules/**/*.md` **or `os/system/type/**/*.md`** re-runs every
-decider fixture — `PickListTests`, `ConfirmTemplateTests`, `LineTwinTests`, `PickOptionTests` — and
-the page goldens — `ModulePageTests` for a module, `TypePageTests` for a type — and re-pins each one
-it moved through that fixture's own `AcceptTheFixture` / `AcceptTheGolden`, diffing word by word.
-(The pinned fixtures are not rebuilt by `dev.sh test`'s class filter; run the Explicit
-`AcceptTheFixture` directly against the test binary, e.g.
-`PLang.Tests/Wire/bin/Debug/net10.0/PLang.Tests.Wire --treenode-filter "/*/*/PickListTests/AcceptTheFixture"`.)
+The decider and the learner pages are both pinned to the catalog, so **editing teaching changes what they pin, for types as well as modules.** The decider's prompt C lists every type with its description, so a type's `type.description.md` moves the decider pin exactly as an action's notes do. A commit that touches `os/system/modules/**/*.md` **or `os/system/type/**/*.md`** re-runs every decider fixture (`PickListTests`, `ConfirmTemplateTests`, `LineTwinTests`, `PickOptionTests`) and the page goldens (`ModulePageTests` for a module, `TypePageTests` for a type), and re-pins each one it moved through that fixture's own `AcceptTheFixture` / `AcceptTheGolden`, diffing word by word. The pinned fixtures are not rebuilt by `dev.sh test`'s class filter; run the Explicit `AcceptTheFixture` directly against the test binary, e.g. `PLang.Tests/Wire/bin/Debug/net10.0/PLang.Tests.Wire --treenode-filter "/*/*/PickListTests/AcceptTheFixture"`.
 
-Treat a re-pin as a review, not a rubber stamp: a re-pin made while the model is under load can
-capture a worse answer than the one it replaces. Read the diff before committing a moved pin — a
-pin is only as good as the answer it froze.
+Treat a re-pin as a review, not a rubber stamp: a re-pin made while the model is under load can capture a worse answer than the one it replaces. Read the diff before committing a moved pin.
