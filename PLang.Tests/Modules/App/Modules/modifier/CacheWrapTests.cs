@@ -310,6 +310,55 @@ public class CacheWrapTests
         await Assert.That(await With(1)).IsEqualTo(one);
     }
 
+    // <formal> as a run has it: a step's action written to its .pr and read from that text, nothing of it opened yet
+    private async Task<PrAction> Loaded(string formal)
+    {
+        var goal = At("bar");
+        var step = new Step(_app.type.list) { Goal = goal, List = goal.Step, Index = 0, Text = "loaded" };
+        step.Code.Add((await Ctx.Action(formal)).In(step));
+        goal.Step.Add(step);
+        return (await global::PLang.Tests.Shared.RealGoalLoad.ViaChannel(_app, goal)).Step[0].Code[0];
+    }
+
+    // a variable counts wherever a built option holds it: in a call's argument, a message, a header, a list inside a
+    // dict, a call held in an option
+    [Test]
+    [Arguments("goal.call(Name=\"Find\", Parameter=[{id: %n%}])")]
+    [Arguments("goal.call(Name=\"Find\", Parameter=[{id: \"user %n%\"}])")]
+    [Arguments("llm.query(Message=[{Role: \"user\", Content: \"%n%\"}])")]
+    [Arguments("http.request(Url=\"https://example.com\", Header={\"Authorization\": \"Bearer %n%\"})")]
+    [Arguments("http.request(Url=\"https://example.com\", Body={\"ids\": [1, [\"%n%\"]]})")]
+    [Arguments("http.request(Url=\"https://example.com\", OnStream=goal.call(Name=\"Show\", Parameter=[{id: %n%}]))")]
+    [Arguments("http.request(Url=\"https://example.com\", Header={\"a\": \"%missing%\", \"b\": \"%n%\"})")]
+    [Arguments("math.add(A=%n%, B=1)")]
+    public async Task ItsKey_ReadsTheVariablesOfABuiltOption(string formal)
+    {
+        var action = await Loaded(formal);
+        async Task<string> With(long n)
+        {
+            await Ctx.Variable.Set("n", n);
+            var key = await action.Fingerprint(Ctx);
+            await key.IsSuccess();
+            return key.Peek().ToString()!;
+        }
+
+        var one = await With(1);
+        await Assert.That(await With(2)).IsNotEqualTo(one);
+        await Assert.That(await With(1)).IsEqualTo(one);
+    }
+
+    // two built steps that differ only in an argument's value are two
+    [Test]
+    public async Task ItsKey_ReadsTheValuesOfABuiltCall()
+    {
+        var one = await (await Loaded("goal.call(Name=\"Find\", Parameter=[{id: 1}])")).Fingerprint(Ctx);
+        var two = await (await Loaded("goal.call(Name=\"Find\", Parameter=[{id: 2}])")).Fingerprint(Ctx);
+        var other = await (await Loaded("goal.call(Name=\"Look\", Parameter=[{id: 1}])")).Fingerprint(Ctx);
+
+        await Assert.That(two.Peek().ToString()).IsNotEqualTo(one.Peek().ToString());
+        await Assert.That(other.Peek().ToString()).IsNotEqualTo(one.Peek().ToString());
+    }
+
     // the values themselves are never in the key
     [Test]
     public async Task ItsKey_HoldsNoValue()

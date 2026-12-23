@@ -42,19 +42,28 @@ public partial class @this
         return null;
     }
 
-    // One value as it is now, added to digest: settled, and its content read, so a file is what it holds. One that isn't
-    // there, or can't be read, is added as that: whether it matters is the action's to say when it runs. Rows are added
-    // one by one, so a row that isn't there hides no other; an action held as a value is what it would run with.
+    // One value as it is now, added to digest. One that holds variables is what is written and what each of them holds:
+    // together they are all it can become, whatever its type makes of them. Any other is read through its door (on a Data
+    // of this read's own), so a list a .pr holds is its rows and a file is what it holds. One that isn't there, or can't
+    // be read, is added as that: whether it matters is the action's to say when it runs. Rows are added one by one; an
+    // action held as a value is what it would run with.
     private async System.Threading.Tasks.Task<global::app.error.@this?> Add(global::app.data.@this? given, Digest digest, actor.context.@this context)
     {
-        var settled = given == null ? null : await given.Settle();
-        if (settled is not { IsInitialized: true })
+        if (given is not { IsInitialized: true })
         {
             Mark(digest, "none");
             return null;
         }
-        var value = settled.Peek();
-        if ((settled.Success ? await value.Open(context) : settled.Error) is { } unread)
+        if (given.Success && given.HasVariable)
+        {
+            Mark(digest, "written", (await given.Digest(global::app.View.Store, Sha256(context), context)).ToBase64());
+            foreach (var variable in given.Peek().Variable)
+                if (await Add(await variable.Start(context), digest, context) is { } error) return error;
+            return null;
+        }
+        var read = given.Copy(context);
+        var value = await read.Value();
+        if ((read.Success ? await value.Open(context) : read.Error) is { } unread)
         {
             Mark(digest, "unread", unread.Key, unread.Message);
             return null;
@@ -76,7 +85,7 @@ public partial class @this
             return null;
         }
         // the store's view, so a sensitive value counts too
-        Mark(digest, "value", (await settled.Digest(global::app.View.Store, Sha256(context), context)).ToBase64());
+        Mark(digest, "value", (await read.Digest(global::app.View.Store, Sha256(context), context)).ToBase64());
         return null;
     }
 
