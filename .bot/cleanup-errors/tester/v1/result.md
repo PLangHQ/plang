@@ -1,7 +1,8 @@
 # tester v1 — cleanup-errors
 
-**Verdict: FAIL on one red name, which I read as a load flake, not the branch's.** The rule counts a flaky red as red
-until someone with authority reframes it. Reframed, it is PASS: nothing else stands.
+**Verdict: PASS.** First given as FAIL on one red name, read as a load flake. The architect reframed it (2026-12-23):
+it measures the whole process's memory, the branch changes no code on that path, and it was green alone, in its suite and
+on their build. The test goes in the backlog. The live llm run is plang-builder's.
 
 Gate run on 86888a7e7 in a fresh worktree (`dev.sh full`). One test row came after (b4992e382); `CacheWrapTests` 90/90 on it.
 

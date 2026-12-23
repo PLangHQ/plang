@@ -27,7 +27,7 @@
         { "paths": ["test/module/on/cache/EachListHasItsAnswer.test.goal", "test/module/on/cache/.build/eachlisthasitsanswer.test.pr"], "type": "create", "category": "test", "confidence": "high" },
         { "paths": [".bot/cleanup-errors/tester/v1/result.md"], "type": "create", "category": "report", "confidence": "high" }
       ],
-      "after": { "status": "tested", "health": "FAIL", "notes": "one red that read as a load flake; pass if the architect reframes it; three findings closed" }
+      "after": { "status": "tested", "health": "PASS", "notes": "first FAIL on one red that read as a load flake; the architect reframed it; three findings closed" }
     }
   ]
 }
