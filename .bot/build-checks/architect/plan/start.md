@@ -1,0 +1,99 @@
+# build-checks
+
+Two fixes to how a build judges the writer's answer. Ingi's yes, 2026-12-23 (cleanup-errors, decision 15). The branch is cut from `cleanup-errors` when that one is done.
+
+## Why
+
+This step, from plang's own permission code, builds right 2 times of 3 on Luna:
+
+```
+- on error key 'PermissionDenied' in action permission.check, request permission for %!error%, then retry
+```
+
+The writer's first answer is right: `permission.request` in the recovery. The decider hadn't listed that action, so the build refuses it: "only goal.call may be held without being listed". The writer takes the way out it was told about and writes `goal.call(Name="RequestPermission")`, a goal that doesn't exist. The build accepts that without a word.
+
+So two things are wrong: the build refuses a right answer without asking, and it doesn't notice a call to nothing.
+
+Of the 96 builds the builder kept, a refusal turned a right first answer wrong in 2: this one, and `clear %x%, write to %y%`.
+
+## What changes for the developer
+
+| | Today | After |
+|---|---|---|
+| The step above | right 2 of 3, silently wrong otherwise | right every time |
+| `call SendMial` | builds with no warning, fails when it runs | the build says: `'Start' step 2 calls SendMial: goal 'SendMial' was not found in /` |
+| A build where nothing is refused | | the same, no extra call |
+
+## Stage 1: ask before refusing
+
+**The rule:** before a build refuses an answer because of what the decider said about ONE action, it asks the decider plainly about that action. A yes (0.9 or more, `Near`) and the answer stands as written. A no and the refusal stands.
+
+Two cases ask:
+1. The answer **holds or uses** an action that is in the catalog but not listed.
+2. The answer **leaves out** an action that is certain only because a settled module's share was taken away (`Part`). Its score comes from a forced choice among one module's actions: list.query got 0.94 there, and 0.06 when asked plainly.
+
+The decider's answers, asked live by the builder, 5 times each (`.bot/cleanup-errors/builder/ask-the-decider.md`): the right action 0.97; a real wrong one 0.03-0.04; a made-up one 0.03-0.04.
+
+**One place asks, not two.** The build already asks the decider about a number the words don't write as a digit: `goal.step.list`'s match answers `UnwrittenNumber`, `BuildGoal/Start.goal`'s `ConfirmNumbers` asks, and match reads the same answer again with `Confirmed`. A match answers one error, so a second key beside it could not ask about a number and an action in the same goal. So the number's question becomes one kind of question:
+
+- `unconfirmed` (`goal/step/list/this.cs`) holds questions: a number (as today) or an action. Each knows its step, its id, its words, and what a no says. A type per kind, one shape; no `if number … else action`.
+- The error's key is `Unconfirmed`, its `Details.questions` the list.
+- `ConfirmNumbers` becomes `Confirm`, and the two confirm templates write each question by its own words.
+- `Agree` (`goal/step/pick/list/this.cs:209`) answers its questions beside its refusals and warnings, and reads `Confirmed` as the numbers do.
+
+**The refusal's words after a no:** "`permission.give` isn't one of step 0's actions (on.event, on.error)", as `Unlisted` says today. It no longer names `goal.call`. A held `goal.call` stays allowed without being listed.
+
+**Limits.**
+- The question is asked only about an action the answer holds or leaves out, never "which of these does the step use": `permission.check` gets 0.97 on the step above, because the words name it.
+- A yes lets the answer through although the writer never saw that action's teaching. Its options are still read, typed and covered by the other checks.
+
+## Stage 2: a call to a goal that isn't there
+
+After a build, `build.unreached` walks every goal of the app and warns about a private goal nothing reaches. On the way, `action.Callee` (`goal/step/action/this.Callee.cs:17-20`) looks up each goal a call names (`goal.list.Find`), and drops the ones it doesn't find. `Find` already answers why ("goal 'SendMial' was not found in /: …").
+
+So the same pass writes each of those as a `GoalNotFound` warning, with the goal, the step and `Find`'s own words. Never a refusal: a goal may be made while the app runs. A name that is a `%variable%` is left alone, as `Callee` leaves it today.
+
+## Goes away
+
+- "only goal.call may be held without being listed" (`pick/list/this.cs:241-242`)
+- the key `UnwrittenNumber` from a match, `Details.numbers`, and the goal `ConfirmNumbers` (each replaced)
+- `Callee` dropping a goal it can't find
+
+## Patterns
+
+| Pattern | Here |
+|---|---|
+| One question, one answer | one list of questions, one ask, one `Confirmed` |
+| A type per kind, decided at birth | a number's question and an action's question are two types of one |
+| The value answers | each question writes its own words and says what a no means |
+| Replace, never add beside | `ConfirmNumbers` becomes `Confirm` |
+| The first asker loads it | nothing is asked in a build where nothing would be refused |
+
+Nothing on a locked surface: the steps, the picks and the build module aren't in it. If a stage needs something there, it stops.
+
+## Tests
+
+Red without the change:
+1. An answer holding an unlisted catalog action: match answers a question, not a refusal. A yes and the step takes its code; a no and it's refused, with no `goal.call` in the words.
+2. The same for an action the answer uses (not held).
+3. An action certain only through a settled module, left out: asked; a no and the answer stands; a yes and it's refused as today.
+4. An action certain on its own, left out: refused at once, nothing asked.
+5. A number and an action in one goal: both asked in one call.
+6. A build with nothing to ask makes no decider call.
+7. `call SendMial` (no such goal) warns; the same inside `on error call …` and inside an `if`; `call %name%` doesn't; a goal in the app's own `/system/` folder that takes an os goal's place is found.
+
+`ConfirmTemplateTests` is re-pinned, and its diff read.
+
+## Measured by the builder, before and after
+
+| Step | Before | Wanted |
+|---|---|---|
+| the permission step, 10 builds | 2 of 3 | 10 of 10, each compared whole with the committed one |
+| `clear %x%, write to %y%` with a list, 8 builds | 0 of 8 | the writer's first answer is never turned wrong by a refusal |
+| the 14 other steps in `misbuilds-luna.md`, 3 builds each | 41 of 42 | none worse |
+
+And how many asks were made in all, with their time.
+
+## Line
+
+coder → codeanalyzer → builder (the templates, `Confirm`, the numbers) → tester → docs (`build-checks.md`). Merging is Ingi's.
