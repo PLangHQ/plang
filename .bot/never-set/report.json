@@ -1,0 +1,23 @@
+{
+  "branch": "never-set",
+  "sessions": [
+    {
+      "id": "45594c98-2ed9-440b-8cf1-35069ceef623",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-23T17:55:00Z",
+      "timestamp_end": "2026-12-23T18:32:00Z",
+      "intent": "Try to break the architect's shape: an option is settled before its action runs",
+      "before": { "assumptions": "data.Settle() covers every typed slot", "risk": "handlers read an option as written" },
+      "actions": [
+        {
+          "paths": [".bot/never-set/codeanalyzer/settle.md"],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Two temporary generator probes run against both suites and reverted"
+        }
+      ],
+      "after": { "status": "shape rejected, existence check proposed", "health": "tree clean" }
+    }
+  ]
+}
