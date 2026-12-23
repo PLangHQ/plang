@@ -108,8 +108,8 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
         return await Result(count, complete: true);
     }
 
-    // what an item's turn answers ends the loop with it: a return, or a failure no event took
-    private bool Ends(data.@this result) => result.Returned || (!result.Success && !result.Handled);
+    // what an item's turn answers ends the loop with it: a return or a failure
+    private bool Ends(data.@this result) => result.Returned || !result.Success;
 
     /// <summary>Each element of the collection as the names a run of the body binds — %item%, and %key% when one is
     /// named — or, for an element that fails to read, that failure (and no more). The collection is read here, in the

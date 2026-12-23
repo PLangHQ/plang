@@ -41,8 +41,10 @@ public class ForeachChainTests : System.IAsyncDisposable
         {
             await using var loop = new ForeachChainTests();
             await loop.Ctx.Variable.Set("!app.log", new List<object?>());
-            await (await (await loop.Built($"loop.foreach(Collection=[1, 2], Item=%i%{parallel}); {chain}")).Start(loop.Ctx)).IsSuccess();
-            await loop._app.actor.list.User.Task.Wait();
+            var ran = await (await loop.Built($"loop.foreach(Collection=[1, 2], Item=%i%{parallel}); {chain}")).Start(loop.Ctx);
+            await ran.IsSuccess();
+            // in parallel the loop answers its task, and what the items did is that task's answer
+            if (parallel != "") await (await ((global::app.task.@this)(await ran.Value())!).Wait()).IsSuccess();
             await Assert.That(await loop.Logged()).IsEqualTo(logged).Because($"with '{parallel}'");
         }
     }
@@ -79,6 +81,16 @@ public class ForeachChainTests : System.IAsyncDisposable
         public override Task<global::app.data.@this> Write(global::app.data.@this data, CancellationToken ct = default) { _cancel.Cancel(); return Task.FromResult(_context.Ok()); }
         public override Task<global::app.data.@this> Read(CancellationToken ct = default) => Task.FromResult(_context.Ok((object?)null));
         public override Task<global::app.data.@this> Ask(global::app.module.output.ask action, CancellationToken ct = default) => Task.FromResult(_context.Ok((object?)null));
+    }
+
+    // the keep at the end is the loop's: no item runs it, so a loop that fails has kept nothing
+    [Test]
+    public async Task ALoopThatFails_KeepsNoItemsAnswer()
+    {
+        var ran = await (await Built("loop.foreach(Collection=[1, 0], Item=%i%); math.divide(A=1, B=%i%); variable.set(Name=%r%, Value=%!data%)")).Start(Ctx);
+
+        await ran.IsFailure();
+        await Assert.That((await Ctx.Variable.Get("r")).IsInitialized).IsFalse();
     }
 
     [Test]
