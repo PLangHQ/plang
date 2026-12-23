@@ -132,7 +132,7 @@ CheckHaiku
 
 ## Streaming
 
-The query does not stream yet: with `OnStream` set, the goal is never called and the query answers no content. Leave it out.
+The query refuses to stream: with `OnStream` set it answers `StreamNotSupported` (501) and the goal is never called. Leave `OnStream` out, and the whole answer comes at once.
 
 ## Conversation Continuity
 
