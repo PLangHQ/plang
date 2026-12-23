@@ -18,6 +18,24 @@
         }
       ],
       "after": { "status": "shape rejected, existence check proposed", "health": "tree clean" }
+    },
+    {
+      "id": "7b2f4c1e-3a5d-4e0b-9a41-6d2c8f1b5e90",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-23T18:45:00Z",
+      "timestamp_end": "2026-12-23T20:00:00Z",
+      "intent": "Count what the stricter never-set rule turns red",
+      "before": { "assumptions": "every slot but names, actions and on.event's Event is checked", "risk": "asking a name may have side effects" },
+      "actions": [
+        {
+          "paths": [".bot/never-set/codeanalyzer/count.md"],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Temporary probes (rule A, rule B, Check at run, bytes), all reverted"
+        }
+      ],
+      "after": { "status": "counted", "health": "tree clean" }
     }
   ]
 }
