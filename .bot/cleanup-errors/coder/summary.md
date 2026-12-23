@@ -52,7 +52,7 @@ After security's review. The key is `goal/step/action/this.Fingerprint.cs`; ever
 |---|---|---|
 | the value, `%x%`, `%x.a%`, its rows | yes, its store write (sensitive characters too) | `ItsKey_ReadsTheVariablesOfABuiltOption` |
 | type, kind, strict, template | yes, in the same write | `ItsKey_ReadsAValuesType` |
-| not there / null / can't be read | yes: `none`, a null's write, `unread` with key, message, status | `ItsKey_ReadsAValuesType`. A failure's id, time and place are new each time it fails |
+| not there / null / can't be read | yes: `none`, a null's write, `unread` with key, message, status | `ItsKey_ReadsAValuesType`, `ItsKey_ReadsWhyAValueFailed`. A failure's id, time and place are new each time it fails |
 | `%x!note%` (properties) | yes, also on a row, an entry, an added member | `ItsKey_ReadsTheProperties` |
 | `%x.lang%` (added by a program) | yes, same places | `ItsKey_ReadsTheProperties` |
 | `%x!signature.identity%` | yes, the signer's public key, same places, and which row | `ItsKey_ReadsWhoSigned`, `ItsKey_ReadsWhichRowWasSigned` |
@@ -62,6 +62,7 @@ After security's review. The key is `goal/step/action/this.Fingerprint.cs`; ever
 | what it came from (`%x!path%`, `is file`, `is json` on a dict read from a file) | yes, each value it came from, written | `ItsKey_ReadsWhereAFileIs` (read = true) |
 | `%x!name%` | the variable's own name, in the text the step wrote; a row's in its record | `ItsKey_ReadsTheTextAroundAVariable`, `ItsKey_ReadsNames` |
 | `!handled`, `!returned`, `!returnDepth`, `!snapshot` | no | how the run that made the value went on; not facts of the value, taught to no step |
+| `%x!created%`, `%x!updated%` | no | new each time a variable is set, so every read would miss |
 | `!parent`, `!context`, `!isInitialized` | no | plang's own bookkeeping. The actor is in the key by name |
 
 **A file or a url**
@@ -71,6 +72,8 @@ After security's review. The key is `goal/step/action/this.Fingerprint.cs`; ever
 | its content | yes, what it reads into | `WithNoKey_AFileThatChanged_HasItsOwnAnswer`, `ItsKey_ReadsAFileInAList` |
 | `!bytes` (two files that parse to the same) | yes | `ItsKey_ReadsAFilesBytes` |
 | its path, and so name, extension, kind, mime, host | yes | `ItsKey_ReadsWhereAFileIs` |
+| a url | as a file: what it holds, asked for once per reference | `ItsKey_ReadsWhatAUrlHolds_AskedOncePerReference`; a cached read and a cached step that takes the page, run twice, ask once: `ACachedRead_AndACachedStepThatTakesIt_AskOnce` |
+| a file a property holds (`%x!of%`) | what it holds | `ItsKey_ReadsAFileAPropertyHolds` |
 | `!size` | through the bytes | |
 | before and after it was read | the same key | `ItsKey_OfAFile_IsTheSameOnceItWasRead` |
 | variables in it (`read …, resolve variables`) | yes, what it renders to now | `ItsKey_ReadsTheVariablesOfAFileThatHoldsThem` |

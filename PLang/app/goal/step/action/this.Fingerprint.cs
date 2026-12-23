@@ -97,7 +97,7 @@ public partial class @this
         if (await Beside(read, value, digest, context) is { } error) return error;
         if (read.Error is { } unread)
         {
-            digest.Add("unread", unread.Key, unread.Message, unread.Status.ToString() ?? "");
+            digest.Add("unread", unread.Key, unread.Message, unread.Status.Code.ToString());
             return null;
         }
         if (await Open(value, value.Rows(context), digest, context) is { } refused) return refused;

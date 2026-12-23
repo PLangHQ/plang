@@ -1,3 +1,5 @@
+using PLang.Tests.App.Types.PathTests.Http;
+
 namespace PLang.Tests.App.Modules.modifier;
 
 /// <summary>
@@ -480,13 +482,20 @@ public class CacheWrapTests
     [Test]
     public async Task WithNoKey_AJoinedListThatChanged_HasItsOwnAnswer()
     {
-        var action = await Loaded("list.join(ListName=%x%, Separator=\",\"); on.cache(Duration=\"10 minutes\")");
+        var action = await Cached("list.join(ListName=%x%, Separator=\",\")");
 
         await Ctx.Variable.Set("x", new List<object?> { "a", "b" });
-        await Assert.That(await Answer(action)).IsEqualTo("a,b");
+        var joined = await action.Start(Ctx);
+        await Assert.That((await joined.Value())?.ToString()).IsEqualTo("a,b");
+        // kept: the same list is not joined again, its answer is the value kept
+        await Assert.That((await action.Start(Ctx)).Peek()).IsSameReferenceAs(joined.Peek());
         await Ctx.Variable.Set("x", new List<object?> { "a", "c" });
         await Assert.That(await Answer(action)).IsEqualTo("a,c");
     }
+
+    // <formal> as a run has it, `cache for 1 minute` after it
+    private async Task<PrAction> Cached(string formal)
+        => global::PLang.Tests.Shared.Make.With(await Loaded(formal), CacheModifier(60_000));
 
     // a value's type and its kind count, not only its characters; one not there is not one that is null
     [Test]
@@ -626,6 +635,92 @@ public class CacheWrapTests
         await (await path.WriteText("{ \"id\": 1 }", Ctx)).IsSuccess();
 
         await Assert.That(await Handing(await path.Read(Ctx))).IsNotEqualTo(one);
+    }
+
+    // a property may hold a file not read yet (`%x!of%`): it is what the file holds
+    [Test]
+    public async Task ItsKey_ReadsAFileAPropertyHolds()
+    {
+        var path = global::app.type.item.path.@this.Resolve("/property.txt", Ctx);
+        async Task<string> Holding(string characters)
+        {
+            await (await path.WriteText(characters, Ctx)).IsSuccess();
+            var data = Ctx.Ok("v").Copy("held");
+            data.Properties["of"] = (await path.Read(Ctx)).Peek();
+            return await Handing(data);
+        }
+
+        var first = await Holding("first");
+
+        await Assert.That(await Holding("second")).IsNotEqualTo(first);
+        await Assert.That(await Holding("first")).IsEqualTo(first);
+    }
+
+    // a value that failed is its failure: its key, its message and its status each tell it from another
+    [Test]
+    [Arguments("Other", "why", 400)]
+    [Arguments("Gone", "other", 400)]
+    [Arguments("Gone", "why", 404)]
+    public async Task ItsKey_ReadsWhyAValueFailed(string key, string message, int status)
+    {
+        async Task<string> Failed(string key, string message, int status)
+            => await Handing(Ctx.Error(new global::app.error.@this(message, key, status)));
+        var one = await Failed("Gone", "why", 400);
+
+        await Assert.That(await Failed(key, message, status)).IsNotEqualTo(one);
+        await Assert.That(await Failed("Gone", "why", 400)).IsEqualTo(one);
+    }
+
+    // a url is what it holds: changed, it is another; its content is asked for once per reference, however often it is keyed
+    [Test]
+    public async Task ItsKey_ReadsWhatAUrlHolds_AskedOncePerReference()
+    {
+        _app.TestSigning();
+        using var server = new HttpTestServer();
+        var url = Ctx.Url(server.NewResourceUrl());
+        await _app.Give(url);
+        int Reads() => server.Requests.Count(request => request.Method == "GET");
+        await (await url.WriteText("first", Ctx)).IsSuccess();
+
+        var page = await url.Read(Ctx);
+        var first = await Handing(page);
+        await Assert.That(await Handing(page)).IsEqualTo(first);
+        await Assert.That(Reads()).IsEqualTo(1);
+
+        await (await url.WriteText("second", Ctx)).IsSuccess();
+        await Assert.That(await Handing(await url.Read(Ctx))).IsNotEqualTo(first);
+        await Assert.That(Reads()).IsEqualTo(2);
+    }
+
+    // a cached read of a url, then a cached step that takes the page, both run twice: the page is asked for once
+    [Test]
+    public async Task ACachedRead_AndACachedStepThatTakesIt_AskOnce()
+    {
+        _app.TestSigning();
+        using var server = new HttpTestServer();
+        var url = server.NewResourceUrl();
+        await _app.Give(Ctx.Url(url));
+        await (await Ctx.Url(url).WriteText("page", Ctx)).IsSuccess();
+        var read = await Cached($"file.read(Path=\"{url}\")");
+        var take = await Cached("list.split(Value=%page%, Separator=\"a\")");
+        async Task<(object Page, object Pieces)> Run()
+        {
+            var page = await read.Start(Ctx);
+            await page.IsSuccess();
+            await Ctx.Variable.Set("page", page.Copy("page"));
+            var pieces = await take.Start(Ctx);
+            await pieces.IsSuccess();
+            return (page.Peek(), pieces.Peek());
+        }
+
+        var first = await Run();
+        var second = await Run();
+
+        // each answer is the value kept, never made again
+        await Assert.That(second.Page).IsSameReferenceAs(first.Page);
+        await Assert.That(second.Pieces).IsSameReferenceAs(first.Pieces);
+
+        await Assert.That(server.Requests.Count(request => request.Method == "GET")).IsEqualTo(1);
     }
 
     // an image and a folder are where they are too: the same bytes, or the same empty listing, elsewhere is another

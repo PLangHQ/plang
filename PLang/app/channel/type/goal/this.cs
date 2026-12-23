@@ -95,7 +95,8 @@ public class @this : global::app.channel.type.session.@this, global::app.type.it
         if (mime is { } m) Mime = m;
         if (encoding is { } e) Encoding = e;
         if (encryption is { } key) Encryption = key;
-        if (signing is { } s) Signing = s;    }
+        if (signing is { } s) Signing = s;
+    }
 
     public override async Task<global::app.data.@this> Write(global::app.data.@this data, CancellationToken ct = default)
     {
