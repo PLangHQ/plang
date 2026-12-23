@@ -446,6 +446,232 @@ public class CacheWrapTests
         await Assert.That(await Key(action)).IsEqualTo(key);
     }
 
+    // `call Find id=%x%` as built, its key once %x% holds <value>
+    private async Task<string> Handing(object? value, string formal = "goal.call(Name=\"Find\", Parameter=[{id: %x%}])")
+    {
+        await Ctx.Variable.Set("x", value);
+        return await Key(await Loaded(formal));
+    }
+
+    // an action that names a variable reads what it holds: its name and its value both count
+    [Test]
+    [Arguments("list.join(ListName=%x%)")]
+    [Arguments("list.first(ListName=%x%)")]
+    [Arguments("list.last(ListName=%x%)")]
+    [Arguments("list.count(ListName=%x%)")]
+    [Arguments("list.get(ListName=%x%, Index=0)")]
+    [Arguments("list.contains(ListName=%x%, Value=1)")]
+    [Arguments("list.indexof(ListName=%x%, Value=1)")]
+    [Arguments("list.any(ListName=%x%)")]
+    [Arguments("list.flatten(ListName=%x%)")]
+    [Arguments("variable.get(Name=%x%)")]
+    [Arguments("variable.exists(Name=%x%)")]
+    public async Task ItsKey_ReadsWhatANamedVariableHolds(string formal)
+    {
+        await Ctx.Variable.Set("y", new List<object?> { 1L });
+        var one = await Handing(new List<object?> { 1L }, formal);
+
+        await Assert.That(await Handing(new List<object?> { 2L }, formal)).IsNotEqualTo(one);
+        await Assert.That(await Handing(new List<object?> { 1L }, formal)).IsEqualTo(one);
+        await Assert.That(await Key(await Loaded(formal.Replace("%x%", "%y%")))).IsNotEqualTo(one);
+    }
+
+    // the answer itself: a joined list that changed is joined again
+    [Test]
+    public async Task WithNoKey_AJoinedListThatChanged_HasItsOwnAnswer()
+    {
+        var action = await Loaded("list.join(ListName=%x%, Separator=\",\"); on.cache(Duration=\"10 minutes\")");
+
+        await Ctx.Variable.Set("x", new List<object?> { "a", "b" });
+        await Assert.That(await Answer(action)).IsEqualTo("a,b");
+        await Ctx.Variable.Set("x", new List<object?> { "a", "c" });
+        await Assert.That(await Answer(action)).IsEqualTo("a,c");
+    }
+
+    // a value's type and its kind count, not only its characters; one not there is not one that is null
+    [Test]
+    public async Task ItsKey_ReadsAValuesType()
+    {
+        var types = _app.type.list;
+        var keys = new HashSet<string>
+        {
+            await Handing("5"), await Handing(5L), await Handing(5.0), await Handing((object?)null),
+            await Handing(new Data("x", Ctx.Text("5"), new global::app.type.@this("text", "md"), context: Ctx)),
+        };
+        await Ctx.Variable.Remove("x");
+        keys.Add(await Key(await Loaded("goal.call(Name=\"Find\", Parameter=[{id: %x%}])")));
+
+        await Assert.That(keys.Count).IsEqualTo(6);
+    }
+
+    // where a value that holds others keeps the one a test hands over: alone, a list's second row, a dict's entry, a
+    // property a program added
+    private async Task<string> Handing(Data data, string at)
+    {
+        if (at == "alone") return await Handing(data);
+        if (at == "row") return await Handing(new List<object?> { data.Peek(), data });
+        if (at == "entry") return await Handing(new Dictionary<string, object?> { ["of"] = data });
+        await Ctx.Variable.Set("x", "holder");
+        await (await Ctx.Variable.Get("x")).Set("of", isIndex: false, data, keeps: true);
+        return await Key(await Loaded("goal.call(Name=\"Find\", Parameter=[{id: %x%}])"));
+    }
+
+    // a property (`%x!note%`) and one a program added (`%x.lang%`) are read beside the value
+    [Test]
+    [Arguments("alone")]
+    [Arguments("row")]
+    [Arguments("entry")]
+    [Arguments("added")]
+    public async Task ItsKey_ReadsTheProperties(string at)
+    {
+        async Task<string> With(string? note, string? lang)
+        {
+            var data = Ctx.Ok("v").Copy("held");
+            if (note != null) data.Properties["note"] = note;
+            if (lang != null) await data.Set("lang", isIndex: false, lang, keeps: true);
+            return await Handing(data, at);
+        }
+
+        var keys = new HashSet<string> { await With(null, null), await With("a", null), await With("b", null), await With(null, "a"), await With(null, "b") };
+
+        await Assert.That(keys.Count).IsEqualTo(5);
+        await Assert.That(keys.Contains(await With("a", null))).IsTrue();
+    }
+
+    // who signed a value is read with it (`%x!signature.identity%`): another signer, or none, is another run, and the same
+    // signer signing again (a new nonce) is the same one
+    [Test]
+    [Arguments("alone")]
+    [Arguments("row")]
+    [Arguments("entry")]
+    [Arguments("added")]
+    public async Task ItsKey_ReadsWhoSigned(string at)
+    {
+        var a = (await new global::PLang.Tests.Shared.OneIdentity("a").Default(Ctx)).Peek() as global::app.module.identity.Identity;
+        var b = (await new global::PLang.Tests.Shared.OneIdentity("b").Default(Ctx)).Peek() as global::app.module.identity.Identity;
+        async Task<string> By(global::app.module.identity.Identity signer)
+        {
+            var signed = await signer.Sign(Ctx.Ok("v").Copy("held"), null, null, null, Ctx);
+            await signed.IsSuccess();
+            return await Handing(signed, at);
+        }
+
+        var one = await By(a!);
+
+        await Assert.That(await By(b!)).IsNotEqualTo(one);
+        await Assert.That(await Handing(Ctx.Ok("v").Copy("held"), at)).IsNotEqualTo(one);
+        await Assert.That(await By(a!)).IsEqualTo(one);
+    }
+
+    // which row was signed counts: the same rows, another of them signed, is another run
+    [Test]
+    public async Task ItsKey_ReadsWhichRowWasSigned()
+    {
+        var signer = (await new global::PLang.Tests.Shared.OneIdentity("a").Default(Ctx)).Peek() as global::app.module.identity.Identity;
+        async Task<Data> Signed() => await signer!.Sign(Ctx.Ok("v").Copy("held"), null, null, null, Ctx);
+
+        var first = await Handing(new List<object?> { await Signed(), Ctx.Ok("v").Copy("held") });
+        var second = await Handing(new List<object?> { Ctx.Ok("v").Copy("held"), await Signed() });
+
+        await Assert.That(second).IsNotEqualTo(first);
+    }
+
+    // a file is where it is as well as what it holds (`%x!path%`), and is so once it was read into what it holds
+    [Test]
+    [Arguments("a.txt", "b.txt", "same", false)]
+    [Arguments("a.txt", "b.txt", "same", true)]
+    [Arguments("a.json", "b.json", "{\"id\": 1}", false)]
+    [Arguments("a.json", "b.json", "{\"id\": 1}", true)]
+    public async Task ItsKey_ReadsWhereAFileIs(string one, string other, string characters, bool read)
+    {
+        async Task<Data> At(string name)
+        {
+            // the cases share the app's folder: each writes in its own
+            var path = global::app.type.item.path.@this.Resolve($"/where-{read}/{name}", Ctx);
+            await (await path.WriteText(characters, Ctx)).IsSuccess();
+            var file = await path.Read(Ctx);
+            if (read) await file.Value();
+            return file;
+        }
+
+        foreach (var at in new[] { "alone", "row", "entry" })
+        {
+            var key = await Handing(await At(one), at);
+            await Assert.That(await Handing(await At(other), at)).IsNotEqualTo(key);
+            await Assert.That(await Handing(await At(one), at)).IsEqualTo(key);
+        }
+    }
+
+    // reading a file changes what holds it, never what it is: the key is the same before and after
+    [Test]
+    public async Task ItsKey_OfAFile_IsTheSameOnceItWasRead()
+    {
+        var path = global::app.type.item.path.@this.Resolve("/read.json", Ctx);
+        await (await path.WriteText("{\"id\": 1}", Ctx)).IsSuccess();
+        var before = await Handing(await path.Read(Ctx));
+
+        await (await Ctx.Variable.Get("x")).Value();
+
+        await Assert.That(await Key(await Loaded("goal.call(Name=\"Find\", Parameter=[{id: %x%}])"))).IsEqualTo(before);
+    }
+
+    // a file's bytes are read as they are (`%x!bytes%`), so two that parse to the same are two
+    [Test]
+    public async Task ItsKey_ReadsAFilesBytes()
+    {
+        var path = global::app.type.item.path.@this.Resolve("/spaced.json", Ctx);
+        await (await path.WriteText("{\"id\":1}", Ctx)).IsSuccess();
+        var one = await Handing(await path.Read(Ctx));
+
+        await (await path.WriteText("{ \"id\": 1 }", Ctx)).IsSuccess();
+
+        await Assert.That(await Handing(await path.Read(Ctx))).IsNotEqualTo(one);
+    }
+
+    // an image and a folder are where they are too: the same bytes, or the same empty listing, elsewhere is another
+    [Test]
+    [Arguments("image")]
+    [Arguments("bytes")]
+    [Arguments("directory")]
+    public async Task ItsKey_ReadsWhereAnImageAndAFolderAre(string what)
+    {
+        async Task<string> At(string name)
+        {
+            // the cases share the app's folder: each writes in its own
+            var folder = global::app.type.item.path.@this.Resolve($"/{what}-{name}", Ctx);
+            var path = global::app.type.item.path.@this.Resolve($"/{what}-{name}/i.png", Ctx);
+            await (await path.WriteBytes(new byte[] { 1, 2, 3 }, Ctx)).IsSuccess();
+            if (what == "image") return await Handing(new Data("x", Ctx.Image(path), context: Ctx));
+            if (what == "bytes") return await Handing(new Data("x", Ctx.Image(path, [1, 2, 3]), context: Ctx));
+            await (await path.Delete(Ctx)).IsSuccess();
+            return await Handing(await folder.Read(Ctx));
+        }
+
+        var one = await At("one");
+
+        await Assert.That(await At("two")).IsNotEqualTo(one);
+        await Assert.That(await At("one")).IsEqualTo(one);
+    }
+
+    // a file read with its variables filled is what they hold now
+    [Test]
+    public async Task ItsKey_ReadsTheVariablesOfAFileThatHoldsThem()
+    {
+        var path = global::app.type.item.path.@this.Resolve("/letter.txt", Ctx);
+        await (await path.WriteText("Hi %n%", Ctx)).IsSuccess();
+        async Task<string> With(string n)
+        {
+            await Ctx.Variable.Set("n", n);
+            await (await (await Ctx.Action("file.read(Path=\"/letter.txt\", Template=\"plang\")")).Start(Ctx)).IsSuccess();
+            return await Handing(await (await Ctx.Action("file.read(Path=\"/letter.txt\", Template=\"plang\")")).Start(Ctx));
+        }
+
+        var one = await With("Ann");
+
+        await Assert.That(await With("Bo")).IsNotEqualTo(one);
+        await Assert.That(await With("Ann")).IsEqualTo(one);
+    }
+
     // words are told apart by where each ends
     [Test]
     public async Task ADigestOfWords_IsOfEachWord()
