@@ -1,0 +1,33 @@
+{
+  "name": "Start",
+  "comment": "build-checks: what a null takes after it. This goal is the plan's index: each comment a behaviour, the step under it\nruns its test. The text is start.md.",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/module/variable/set/ClearThenAdd.test.goal'",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "comment": "a variable that was cleared holds nothing, whether it held a list, a dict or a text, and an add starts a list in it",
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/module/variable/set/ClearThenAdd.test.goal"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "d5b7de5e20e5d710186186c633897c0eb359f34892e53c079fb2bd6defadd0cf"
+}
