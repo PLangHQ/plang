@@ -21,3 +21,11 @@ Start
 - assert %cart% is null
 - add "apple" to %cart%
 - assert %cart.count% equals 1
+/ "empty" says the same as "clear"
+- set %cart% = ["pear", "plum"]
+- empty %cart%
+- check if %cart% exists, write to %exists%
+- assert %exists% is true
+- assert %cart% is null
+- add "apple" to %cart%
+- assert %cart.count% equals 1

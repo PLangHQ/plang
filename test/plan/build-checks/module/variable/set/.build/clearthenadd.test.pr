@@ -1057,9 +1057,368 @@
           ]
         }
       ]
+    },
+    {
+      "index": 21,
+      "text": "set %cart% = [\"pear\", \"plum\"]",
+      "line": {
+        "number": 25,
+        "indent": 0
+      },
+      "comment": "\"empty\" says the same as \"clear\"",
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%cart%",
+              "variable": [
+                {
+                  "text": "%cart%",
+                  "code": [
+                    {
+                      "variable": "cart"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "list"
+              },
+              "value": ["pear","plum"]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 22,
+      "text": "empty %cart%",
+      "line": {
+        "number": 26,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%cart%",
+              "variable": [
+                {
+                  "text": "%cart%",
+                  "code": [
+                    {
+                      "variable": "cart"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item"
+              },
+              "value": null
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 22 uses variable.set, which the decider was not sure of (0.88)"
+        }
+      ]
+    },
+    {
+      "index": 23,
+      "text": "check if %cart% exists, write to %exists%",
+      "line": {
+        "number": 27,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "exists",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%cart%",
+              "variable": [
+                {
+                  "text": "%cart%",
+                  "code": [
+                    {
+                      "variable": "cart"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%exists%",
+              "variable": [
+                {
+                  "text": "%exists%",
+                  "code": [
+                    {
+                      "variable": "exists"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 23 uses variable.set, which the decider was not sure of (0.87)"
+        },
+        {
+          "key": "Unsure",
+          "message": "step 23 uses variable.exists, which the decider was not sure of (0.58)"
+        }
+      ]
+    },
+    {
+      "index": 24,
+      "text": "assert %exists% is true",
+      "line": {
+        "number": 28,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "isTrue",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%exists%",
+              "variable": [
+                {
+                  "text": "%exists%",
+                  "code": [
+                    {
+                      "variable": "exists"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "text": "assert %cart% is null",
+      "line": {
+        "number": 29,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "isNull",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%cart%",
+              "variable": [
+                {
+                  "text": "%cart%",
+                  "code": [
+                    {
+                      "variable": "cart"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 26,
+      "text": "add \"apple\" to %cart%",
+      "line": {
+        "number": 30,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "list",
+          "name": "add",
+          "property": [
+            {
+              "name": "ListName",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%cart%",
+              "variable": [
+                {
+                  "text": "%cart%",
+                  "code": [
+                    {
+                      "variable": "cart"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "apple"
+            }
+          ],
+          "default": [
+            {
+              "name": "at",
+              "type": {
+                "name": "number"
+              },
+              "value": -1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 27,
+      "text": "assert %cart.count% equals 1",
+      "line": {
+        "number": 31,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%cart.count%",
+              "variable": [
+                {
+                  "text": "%cart.count%",
+                  "code": [
+                    {
+                      "variable": "cart"
+                    },
+                    {
+                      "property": "count"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "visibility": "Public",
   "file": "ClearThenAdd.test.goal",
-  "hash": "58bcb0c2889856fc6481e0466b5d3a94886ace712d24ab92b1d4cee6b3e5ef0d"
+  "hash": "5e537beeb77722cbd69135da183921ab2be487e9be76f92a0bac208cdefb0ca1"
 }

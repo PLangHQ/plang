@@ -508,3 +508,4 @@ of one goal are 5 rows.
 | 2026-12-23 | build-checks | fcf15c74e | sort [3, 1, 2] then write out %!data%, build 3 (plain1 run: printed [1,2,3]) | 2 | 0 | 0 | 0 | list.query, output.write; first answer stood |
 | 2026-12-23 | build-checks | fcf15c74e | sort %people% by age, then write out %people% (run: age 2, 9) | 3 | 0 | 0 | 0 | first answer stood |
 | 2026-12-23 | build-checks | fcf15c74e | if %x%, sort %people% by age, write to %sorted%, then write out %sorted% (run: age 2, 9) | 4 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | 687e919d9+ | ClearThenAdd.test with the empty %cart% case added (run: passes) | 28 | 0 | 0 | 0 | the 7 new steps read from the .pr, empty %cart% is variable.set null; first answer stood; the 21 earlier steps unchanged |
