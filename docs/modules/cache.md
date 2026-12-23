@@ -43,4 +43,5 @@ A step that runs with a value that has no written form can't be told apart from 
 - **A step that uses `%NowUtc%` never finds its answer again.** The time is new at every run.
 - **Every different value is kept until it expires.** A step cached on what users type fills the memory with their entries: give it a short time or a named key.
 - **A very big value costs time on every run**, hit or miss, because the key reads it whole. Name a key.
-- **A signature's times are not in the key**, only who signed. A step whose answer depends on when a value was signed names a key.
+- **Who signed a value, and the contracts it was signed for, are in the key; when it was signed and when it expires are not.**
+- **Don't cache a step that checks a signature.** Once kept, "valid" is still the answer after the signature has expired. Check it in a step of its own, before the cached one.
