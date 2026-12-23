@@ -9,6 +9,7 @@
 | 6's question replaces "does step N use it" | (6 itself) | the plan's older wording is only in its table, as the measured comparison |
 | 13, its limit of 0.9 | 14 | 0.5 for an action the answer leaves out; 0.9 stays for one it holds |
 | 10, that an error from `Match` always means refused | 18 | only `build.match`'s own does; `FixSteps` takes the key `StepsRefused` alone |
+| 20, whole, and the part of 18 on `Route`'s refusal | 21 | nothing is refused for having no destination, so there is no message to write and no key to change |
 
 The rest of 1-9 stands, and `start.md` says only what holds. Checked against runtime2 0ea52f1b5: every line the plan names is where it says.
 
@@ -39,6 +40,7 @@ The plan is `plan/start.md`: a build asks the decider plainly about one action b
 | 18 | Only a refusal (`StepsRefused`) goes to `FixSteps`; any other error from `Match`, a decider that is down, ends the goal's build. `Route`'s refusal gets that key too and opens its steps (2026-12-23) | the tester's finding 1, the architect |
 | 19 | A step with no code always says why: one left open by a question holds an `Error` too, that its answer wasn't confirmed, until the read with the answers (2026-12-23) | the coder's question on a decider that fails during the retry, the architect |
 | 20 | A query whose answer the step puts nowhere stays refused, with one retry, but the message no longer asks the writer for a variable the step doesn't name: a later action reads `%!data%`, else the step's own text needs `, write to %…%` (2026-12-23) | the builder's live try, the architect |
+| 21 | A query with no destination and no variable of its own to write back to (`sort [3, 1, 2]`) is right as it stands: its answer is in `%!data%`, and the next step can read it. Nothing refuses it; `NoWriteBackTarget` goes. `sort %people% by age` still writes back to `%people%` (2026-12-23) | Ingi ("would write the result to %!data%"), the rest the architect |
 
 **identity's 11 plan tests are moved** (plang-builder, 32c52a7ad, 2026-12-23), each rebuilt and compared whole: only paths differ, but for two old misbuilds that now come out right (`Always`, `No`: `goal=Start` was left out) and one warning. plang: 334 of 335, one skipped.
 
@@ -85,3 +87,5 @@ The plan is `plan/start.md`: a build asks the decider plainly about one action b
 **`Route`** (plang-coder, 09cd34c1f, 2026-12-23): run first, and as read: the retry's good answer was never taken. The write-back is the step's now, `step.list.Read` is the one place that refuses, every refusal has the key `StepsRefused`, and a query refused beside another step is told of at once. Read by the architect and right. One test stays red until the builder's line in `Compile` (18). Next: 19, then the codeanalyzer reads both.
 
 **The builder's clause and a live try** (plang-builder, 323872e1a, 2026-12-23): `FixSteps` takes `StepsRefused` alone; the decider-down test is green. `sort [3, 1, 2] by size` still ended broken 3 of 3: the refusal asked for a destination, the writer invented `%result%`, and `Cover` and the picks refused it. The step is the programmer's to fix, so the message changes (20), not the checks.
+
+**Ingi's correction** (2026-12-23): `- sort [3, 1, 2]` writes its answer to `%!data%`. Checked: an action that succeeds sets `%!data%`, and the next step's first action reads it before its own answer replaces it. The refusal (from 2026-10-01) was built on the opposite, and I ruled 20 without asking where the answer goes. The coder takes the refusal out, with what 09cd34c1f added for it; the builder tries three sorts live.
