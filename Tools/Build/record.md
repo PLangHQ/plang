@@ -194,3 +194,69 @@ of one goal are 5 rows.
 | 2026-12-23 | cleanup-errors | d2a75e90c | ErrorVarIsNullOutsideHandler.test and errorcallbackoutsidehandler/Start.test rebuilt after bbaf1a0f0 | 5 | 0 | 0 | 0 | each: set %check%/%callbackOutsideScope% = %!error%/%!error.callback%, on error call Caught, assert equals VariableNotFound, set %caught% = %!error.Key%; StepBroken 0, no warning; a step naming %!error% builds in a goal with no error current; suite 334 total, 333 pass, 0 fail, 1 skipped |
 | 2026-12-23 | cleanup-errors | e328b249d | tester probes2: ChannelKeys, EachListHasItsAnswer, EmptyMessage, Shapes (scratch app, cache skip) | 66 | 0 | 0 | 0 | every step maps to its words; StepBroken 0; ChannelKeys writes Encryption=%key% / Signing=%key% on channel.set; EachListHasItsAnswer = list.join + on.cache(10m); Shapes: cached goal.call with Parameter on all three; not run |
 | 2026-12-23 | build-checks | 45dfb1863 | identity plan tests moved into the concept tree (11 tests, 3 run-app paths, plan/start.goal), rebuilt cache skip | 11 | 0 | 0 | 0 | whole .pr compared with the old: only paths/hashes differ, except Always and No now hold Goal=Start (the words say goal=Start; the old .pr left it out), CheckPermission property order only, plan start.pr gains an Unsure warning on step 2 (goal.call 0.96); 11 pass, suite 335 total 334 pass 1 skipped |
+| 2026-12-23 | build-checks | 0af925723 | clearall probe, build 1 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clearall probe, build 2 (clear/empty teaching) | 1 | 1 | 1 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clearall probe, build 3 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clearall probe, build 4 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clearall probe, build 5 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | cleardict probe, build 1 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | cleardict probe, build 2 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | cleardict probe, build 3 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | cleardict probe, build 4 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | cleardict probe, build 5 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clearlist probe, build 3 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clearlist probe, build 4 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clearlist probe, build 5 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clearparam probe, build 1 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clearparam probe, build 2 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clearparam probe, build 3 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clearparam probe, build 4 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clearparam probe, build 5 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | emptydict probe, build 1 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | emptydict probe, build 2 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | emptydict probe, build 3 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | emptydict probe, build 4 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | emptydict probe, build 5 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | emptylist probe, build 1 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | emptylist probe, build 2 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | emptylist probe, build 3 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | emptylist probe, build 4 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | emptylist probe, build 5 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | emptyparam probe, build 1 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | emptyparam probe, build 2 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | emptyparam probe, build 3 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | emptyparam probe, build 4 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | emptyparam probe, build 5 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | removecart probe, build 1 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | removecart probe, build 2 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | removecart probe, build 3 (clear/empty teaching) | 1 | 1 | 0 | 1 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | removecart probe, build 4 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | removecart probe, build 5 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | temalist probe, build 1 (clear/empty teaching) | 1 | 1 | 0 | 1 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | temalist probe, build 2 (clear/empty teaching) | 1 | 1 | 0 | 1 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | temalist probe, build 3 (clear/empty teaching) | 1 | 1 | 1 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clear probe, build 3 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clear probe, build 4 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clear probe, build 5 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clear probe, build 6 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clear probe, build 7 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | clear probe, build 8 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | additem probe, build 1 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | additem probe, build 2 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | additem probe, build 3 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | removeitem probe, build 1 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | removeitem probe, build 2 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | removeitem probe, build 3 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | sortpeople probe, build 1 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | sortpeople probe, build 2 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723 | sortpeople probe, build 3 (clear/empty teaching) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723+ | clearall probe, build 1 (old teaching of ea1baf201, baseline) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723+ | clearall probe, build 2 (old teaching of ea1baf201, baseline) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723+ | clearall probe, build 3 (old teaching of ea1baf201, baseline) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723+ | clearall probe, build 4 (old teaching of ea1baf201, baseline) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723+ | clearall probe, build 5 (old teaching of ea1baf201, baseline) | 1 | 0 | 0 | 0 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723+ | removecart probe, build 1 (old teaching of ea1baf201, baseline) | 1 | 1 | 0 | 1 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723+ | removecart probe, build 2 (old teaching of ea1baf201, baseline) | 1 | 1 | 0 | 1 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723+ | removecart probe, build 3 (old teaching of ea1baf201, baseline) | 1 | 1 | 0 | 1 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723+ | removecart probe, build 4 (old teaching of ea1baf201, baseline) | 1 | 1 | 0 | 1 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723+ | removecart probe, build 5 (old teaching of ea1baf201, baseline) | 1 | 1 | 0 | 1 | the last step only; |
