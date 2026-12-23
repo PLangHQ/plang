@@ -28,7 +28,7 @@
       "affected_files": ["PLang/app/goal/step/action/this.Fingerprint.cs"],
       "exploit_sketch": "join %users%, cache; change %users%; the same answer",
       "proposed_fix": "Add what the name holds for a cacheable action",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": 2, "severity": "medium", "category": "info-disclosure",
@@ -38,7 +38,7 @@
       "affected_files": ["PLang/app/goal/step/action/this.Fingerprint.cs"],
       "exploit_sketch": "Same content, two signatures, one key",
       "proposed_fix": "Add the signer's public key",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": 3, "severity": "medium", "category": "cryptography",
@@ -48,7 +48,7 @@
       "affected_files": ["PLang/app/module/channel/set.cs", "PLang/app/channel/this.cs", "os/system/modules/channel/set.notes.md"],
       "exploit_sketch": "channel.set with Encryption succeeds",
       "proposed_fix": "Refuse, as encrypt does",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": 4, "severity": "low", "category": "info-disclosure",
@@ -58,7 +58,7 @@
       "affected_files": ["PLang/app/goal/step/action/this.Fingerprint.cs"],
       "exploit_sketch": "Two files, same text, one key",
       "proposed_fix": "Add the path",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": 5, "severity": "low", "category": "dos",
@@ -68,6 +68,16 @@
       "affected_files": ["PLang/app/module/cache/Memory.cs"],
       "exploit_sketch": "Vary the input",
       "proposed_fix": "A docs line",
+      "status": "accepted-risk"
+    },
+    {
+      "id": 6, "severity": "low", "category": "info-disclosure",
+      "vector": "a signature's contracts are not in the cache key",
+      "preconditions": "A cached step that verifies contracts; a second value from the same signer, same content",
+      "impact": "The answer verified for other contracts",
+      "affected_files": ["PLang/app/goal/step/action/this.Fingerprint.cs"],
+      "exploit_sketch": "verify contracts [admin] cached; then the same signer and content signed [user] answers true",
+      "proposed_fix": "Add the contracts beside the signer",
       "status": "open"
     }
   ]
