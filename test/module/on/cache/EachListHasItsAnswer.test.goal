@@ -1,0 +1,12 @@
+/ A cached step with no key that reads a list is told apart by what the list holds: a list that grew is joined again,
+/ never answered with what it held before.
+Start
+- set %names% = ['a', 'b']
+- call Join
+- assert %line% equals 'a,b', "the first join"
+- add 'c' to %names%
+- call Join
+- assert %line% equals 'a,b,c', "a list that grew is joined again"
+
+Join
+- join %names% with ',', cache for 10 minutes, write to %line%
