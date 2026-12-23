@@ -18,9 +18,8 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
     private string[] _down = [];
     // the writer's answers in the order it is asked, the last repeated as often as it is asked after
     private string[] _answer = [];
-    // the ids of the questions of each exchange with the decider; what the writer was sent, and how often
+    // the ids of the questions of each exchange with the decider, and how often the writer was asked
     private readonly List<List<string>> _asked = new();
-    private readonly List<string> _sent = new();
     private int _written;
 
     public RefusedAnswerBuildTests()
@@ -31,7 +30,7 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
         _app = global::PLang.Tests.Parent.App(_root).Testing().Building();
         LlmTestHelper.SetupMockHttp(_app).Handler = async request => request.RequestUri!.AbsolutePath.Contains("systemone")
             ? Decide(JsonNode.Parse(await request.Content!.ReadAsStringAsync())!["questions"]!.AsObject())
-            : Write(await request.Content!.ReadAsStringAsync());
+            : Write();
         _app.actor.list.System.Context.Setting.Set("app.module.llm.decider.setting.key", "test");
     }
 
@@ -56,13 +55,10 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
     }
 
     // a writer asked for ever is stopped, so a build that goes round ends
-    private System.Net.Http.HttpResponseMessage Write(string request)
-    {
-        _sent.Add(request);
-        return ++_written > 6
+    private System.Net.Http.HttpResponseMessage Write()
+        => ++_written > 6
             ?LlmTestHelper.JsonResponse("""{"error":{"message":"asked too often"}}""", System.Net.HttpStatusCode.BadRequest)
             : LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse(_answer[System.Math.Min(_written, _answer.Length) - 1]));
-    }
 
     private async Task<global::app.data.@this> Build(string source)
     {
@@ -140,55 +136,55 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
         await Assert.That(Steps()![1]!["code"]!.AsArray().Count).IsEqualTo(1);
     }
 
-    // a query whose answer goes nowhere, and whose list has no name to write it back to, is refused as any answer is: the
-    // writer is told which steps, all at once, and its next answer is taken
+    // a query of a written list names nowhere for its answer: the step stands as written, and the next one reads the answer
+    // as %!data%
     [Test]
-    public async Task AQueryWithNowhereToWriteItsAnswer_IsRefused_AndItsRetryTaken()
+    public async Task ASortOfAWrittenList_IsTheNextStepsData()
     {
-        _certain = ["s0_output.write", "s1_output.write"];
-        _choice = new() { ["s0_@module"] = "list", ["s0_list"] = "query", ["s1_@module"] = "list", ["s1_list"] = "query" };
-        string Sorts(string data) => $"[0] list.query(List=[3, 1, 2], Query={{order: {{}}}}); output.write(Data={data})\n"
-            + $"[1] list.query(List=[3, 1, 2], Query={{order: {{}}}}); output.write(Data={data})";
-        _answer = [Sorts("[3, 1, 2]"), Sorts("%!data%")];
-
-        var built = await Build("Start\n- sort [3, 1, 2] and write it out\n- again, sort [3, 1, 2] and write it out\n");
-
-        await built.IsSuccess();
-        await Assert.That(_sent[^1].Contains("Steps 0, 1 were refused")).IsTrue();
-        await Assert.That(_written).IsEqualTo(2);
-        foreach (var step in Steps()!) await Assert.That(step!["code"]!.AsArray().Count).IsEqualTo(2);
-    }
-
-    // refused beside a step refused for something else: the writer is told of both at once, as it is asked again only once
-    [Test]
-    public async Task AQueryWithNowhereToWriteItsAnswer_IsRefusedBesideAnotherStep()
-    {
-        _certain = ["s0_output.write", "s1_output.write"];
-        _choice = new() { ["s1_@module"] = "list", ["s1_list"] = "query" };
-        string Sorts(string data) => $"[1] list.query(List=[3, 1, 2], Query={{order: {{}}}}); output.write(Data={data})";
-        _answer = [Sorts("[3, 1, 2]"), "[0] output.write(Data=\"b\")\n" + Sorts("%!data%")];   // step 0 has no entry at first
-
-        var built = await Build("Start\n- write out \"b\"\n- sort [3, 1, 2] and write it out\n");
-
-        await built.IsSuccess();
-        await Assert.That(_sent[^1].Contains("Steps 0, 1 were refused")).IsTrue();
-        await Assert.That(_written).IsEqualTo(2);
-    }
-
-    // written again the same way, each is left broken, saying why
-    [Test]
-    public async Task AQueryWithNowhereToWriteItsAnswer_WrittenAgain_LeavesItsStepBroken()
-    {
-        _certain = ["s1_output.write"];
+        _certain = ["s1_variable.set"];
         _choice = new() { ["s0_@module"] = "list", ["s0_list"] = "query" };
-        _answer = ["[0] list.query(List=[3, 1, 2], Query={order: {}})\n[1] output.write(Data=\"b\")"];
+        _answer = ["[0] list.query(List=[3, 1, 2], Query={order: {}})\n[1] variable.set(Name=%sorted%, Value=%!data%)"];
 
-        var built = await Build("Start\n- sort [3, 1, 2]\n- write out \"b\"\n");
+        await (await Build("Start\n- sort [3, 1, 2]\n- set %sorted% = %!data%\n")).IsSuccess();
 
-        await Assert.That(built.Error?.Key).IsEqualTo("StepsBroken");
-        await Assert.That(_written).IsEqualTo(2);
-        await Assert.That(Steps()![0]!["error"]!.ToJsonString()).Contains("NoWriteBackTarget");
-        await Assert.That(Steps()![1]!["code"]!.AsArray().Count).IsEqualTo(1);
+        await Assert.That(_written).IsEqualTo(1);
+        await Assert.That(Steps()![0]!["code"]!.AsArray().Count).IsEqualTo(1);
+        await Assert.That(await AfterRun("sorted")).IsEqualTo("1,2,3");
+    }
+
+    // what the built goal leaves in a list, run with %people% = 3, 1, 2 and %x% true
+    private async Task<string> AfterRun(string name)
+    {
+        await using var app = global::PLang.Tests.Parent.App(_root).Testing();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("people", new List<object?> { 3, 1, 2 });
+        await context.Variable.Set("x", true);
+        var goal = (global::app.goal.@this)(await (await app.goal.Load("/Start.goal")).Value())!;
+        await (await goal.Start(context)).IsSuccess();
+        return await context.Variable.GetValue(name) is global::app.type.item.list.@this list
+            ? string.Join(",", list.Items(context).Select(row => row.Peek())) : "no list";
+    }
+
+    // a sort with no destination writes back to its list wherever in the step it runs, unless an action takes its answer:
+    // one after it, or one after what holds it
+    [Test]
+    [Arguments("if %x%, sort %people%", "condition.if(Left=%x%) { list.query(List=%people%, Query={order: {}}) }", "1,2,3")]
+    [Arguments("call Missing, on error sort %people%", "goal.call(Name=\"Missing\"); on.error(Recovery=[list.query(List=%people%, Query={order: {}})])", "1,2,3")]
+    [Arguments("if %x%, sort %people%, write to %sorted%",
+        "condition.if(Left=%x%) { list.query(List=%people%, Query={order: {}}); variable.set(Name=%sorted%, Value=%!data%) }", "3,1,2")]
+    [Arguments("if %x%, sort %people%, write to %sorted%",
+        "condition.if(Left=%x%) { list.query(List=%people%, Query={order: {}}) }; variable.set(Name=%sorted%, Value=%!data%)", "3,1,2")]
+    [Arguments("call Missing, on error sort %people%, write to %sorted%",
+        "goal.call(Name=\"Missing\"); on.error(Recovery=[list.query(List=%people%, Query={order: {}})]); variable.set(Name=%sorted%, Value=%!data%)", "3,1,2")]
+    public async Task ASortInABodyOrARecovery_WritesBack_UnlessItsAnswerIsTaken(string step, string code, string people)
+    {
+        _certain = [.. new[] { "condition.if", "goal.call", "on.error", "variable.set" }.Where(code.Contains).Select(action => $"s0_{action}")];
+        _choice = new() { ["s0_@module"] = "list", ["s0_list"] = "query" };
+        _answer = [$"[0] {code}"];
+
+        await (await Build($"Start\n- {step}\n")).IsSuccess();
+
+        await Assert.That(await AfterRun("people")).IsEqualTo(people);
     }
 
     // what the decider denies, written again by the writer: asked after each answer, and after one retry its step alone

@@ -69,9 +69,9 @@ there is asked about (`Recovery`); in a callback's or an event's body it is refu
 - Tests: `NullBirthTests` (Data), `AnAddToACallersNull_…` in `TaskTests`.
 
 ## What's left
-- The builder's line: `FixSteps` only on `on.error(Key="StepsRefused", …)` (decision 18). Until it is in,
-  `ADeciderDownWhileItConfirms_EndsTheBuild_TheWriterAskedOnce` is red.
-- The codeanalyzer's read of the write-back move; `dev.sh full` is the tester's.
+- The codeanalyzer's read of decisions 19, 21 and 22; `dev.sh full` is the tester's.
+- Not fixed, found by a run: `condition.if(Left=%x%) { list.query(…) }; variable.set(Name=%sorted%, Value=%!data%)` passes the
+  chain check, but a taken branch ends the chain, so `%sorted%` is never set. Older than the branch.
 
 ## `Read` split (done)
 `goal/step/this.Judge.cs`: a step reads its line (`Read`) and judges its code (`Judge`: refusals, questions, warnings).
@@ -81,16 +81,17 @@ walk and the freeze: they need the read's answers, its scratch store and the bui
 ## The codeanalyzer's v1 on stage 1 (done)
 `Place.Inside` names what was a null (refused, never asked), `questions` is typed, and these are pinned, each seen red under a
 mutation: the number's half (0.5, 0.49), the held action's 0.89, a left-out action whose module is certain, an unlisted
-action in a body, and a query beside an open question (not written back until it is answered).
+action in a body.
 
-## The tester's v1 (done, but for the builder's line)
-A query with nowhere to write its answer (`sort [3, 1, 2]`, no destination) ended the build as `NoWriteBackTarget`: the
-step kept its code, so the retry's line was set aside. Shown by a whole build, red first.
-- `goal/step/this.Route.cs`: the write-back, moved from `build/code/Default.cs` to the step.
-- `step.list.Read` asks it of each step that stands, once no question is left. One that can't is refused like any other:
-  open again, its reason in `step.Error` (cause `NoWriteBackTarget`), named in `Details["steps"]`, key `StepsRefused`,
-  together with the other steps' refusals, since the writer is asked again only once.
-- A step's warnings are added after that, so a refused step leaves none.
+## The tester's v1 (done)
+**A query with no destination** (decisions 21, 22). `sort %people% by age` writes back to `%people%`; `sort [3, 1, 2]` is right
+as it stands, since the next step reads the answer as `%!data%`. The refusal `NoWriteBackTarget` is gone, so every refusal of
+`build.match` is a `StepsRefused`.
+- `goal/step/action/list/this.Route.cs`: the write-back, moved from `build/code/Default.cs`. It walks the step's chain, a
+  condition's body and a recovery. An action that reads `%!data%` after the query, or after what holds it, takes the answer:
+  then nothing is written back.
+- It runs in `step.list.Read` where the step takes its code: after the judging (the step's words don't ask for that
+  `variable.set`), before the freeze.
 
 **A step with no code always says why** (decision 19). `Read` gives a step left open by its questions an `Error` too
 (`StepUnconfirmed`, the questions' messages as its causes); the read with the answers clears or replaces it. So a decider
@@ -98,5 +99,5 @@ that goes down while the retry is confirmed leaves the step broken with that rea
 ends `StepsBroken` with the decider's error among its causes. Before, it ended `GoalInvalid`: "the compiled step has no
 actions".
 
-Tests: `RefusedAnswerBuildTests` (a decider's yes, a decider down in the first and in the second confirm, the query's three
-cases) and `NullBirthTests.ANullALoopIsAt_IsBornOnTheItem_TheRowsStayNull`.
+Tests: `RefusedAnswerBuildTests` (a decider's yes, a decider down in the first and in the second confirm, the sorts,
+built and run), `MatchTests` (the write-back beside a refused and an open step, the inputs left alone) and `NullBirthTests.ANullALoopIsAt_IsBornOnTheItem_TheRowsStayNull`.

@@ -111,10 +111,9 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
     /// (formal), it drops what it didn't need to write, a body it wrote over the steps indented under it
     /// is a copy (dropped) or invented (refused), its chain is whole, its actions and properties judge
     /// themselves, it agrees with the decider's picks, and it holds what its words say. A step that
-    /// passes takes its code (the warnings it builds with, its unset defaults frozen); a step already
-    /// holding code keeps it —
-    /// a retry answers only the refused steps. With no question left, a step that stands writes back an answer of its code
-    /// that goes nowhere (<c>step.Route</c>), or is refused for it.
+    /// passes takes its code (the warnings it builds with, a query's answer written back to its variable
+    /// (<c>step.Code.Route</c>), its unset defaults frozen); a step already holding code keeps it —
+    /// a retry answers only the refused steps.
     /// <para>The answer is the questions left for the decider (<see cref="question.@this"/>): a number the words
     /// don't write as digits (<c>step.Unwritten</c>), an action the picks and the code disagree on
     /// (<c>step.Pick.Agree</c>). Their steps stay open, and nothing is refused before they are answered; none left is
@@ -148,8 +147,6 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
             + (cause.list is { Count: > 0 } inner ? $": {string.Join("; ", inner.Select(c => c.FixSuggestion ?? c.Message))}" : "");
         // what is left for the decider to say, step by step
         var questions = new List<question.@this>();
-        // what each step that took its code builds with
-        var warned = new SortedDictionary<int, List<global::app.warning.@this>>();
 
         // Each open step's line, read.
         var read = new Dictionary<int, global::app.goal.step.action.list.@this>();
@@ -221,24 +218,12 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
                 step.Code = new global::app.goal.step.action.list.@this(step.Code.Type);   // open until they are answered
                 return;
             }
-            // the step takes its code, its defaults frozen
-            warned[i] = warnings;
+            // the step takes its code: with its warnings, what it changes written back (after it is judged: its words
+            // don't ask for that variable.set), and its defaults frozen
+            foreach (var warning in warnings) step.Warning.Add(warning);
+            await code.Route(step, context);
             foreach (var action in code.Items()) action.Freeze(context);
         }
-
-        // nothing is left to ask: each step that stands writes back an answer of its code that goes nowhere (a refused one
-        // has no code). After the check, which would refuse a variable.set the step's words don't ask for; one with no name
-        // to write back to is refused with the others, open again.
-        if (questions.Count == 0)
-            for (int i = 0; i < CountRaw; i++)
-            {
-                if (await this[i].Route(context) is not { } nowhere) continue;
-                Refuse(i, nowhere);
-                this[i].Code = new global::app.goal.step.action.list.@this(this[i].Code.Type);
-            }
-        foreach (var (i, warnings) in warned)
-            if (!refused.ContainsKey(i))
-                foreach (var warning in warnings) this[i].Warning.Add(warning);
 
         // each step now says why it is refused, or that it is not: a step that stays refused after the retry is
         // written into the .pr broken, with its reasons, and its goal does not start. A step that built (or kept its

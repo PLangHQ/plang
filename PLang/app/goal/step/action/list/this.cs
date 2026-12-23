@@ -16,7 +16,7 @@ namespace app.goal.step.action.list;
 // formal — the actions written as calls — is a format of list (a list of actions is what its reader makes), so the
 // kind is {list, formal}; its encode and decode are this class's: decoding formal makes an action list
 [global::app.Attributes.Format(global::app.goal.step.action.formal.Writer.Token, Text = true)]
-public sealed class @this : global::app.type.item.list.bare.@this<Action>, global::app.type.item.ICreate<@this>
+public sealed partial class @this : global::app.type.item.list.bare.@this<Action>, global::app.type.item.ICreate<@this>
 {
     // Two ways to be born: EMPTY (callers Add each action in — the reader, Nest), or ADOPT a list
     // value's rows (the value→slot materialization, set %step.action% = %json%).

@@ -363,10 +363,39 @@ public class MatchTests
         await Assert.That(goal.Step[0].Code.Count > 0).IsEqualTo(stands);
     }
 
-    // a query's answer is written back to its list only when no question is left: until then its step holds the
-    // answer's own code
+    // a query's answer is written back to its list when its step takes the code, once, whatever is asked of or refused in
+    // the steps beside it
     [Test]
-    public async Task AQueryBesideAnOpenQuestion_IsWrittenBackOnlyWhenTheQuestionIsAnswered()
+    public async Task AQueryBesideARefusedStep_IsWrittenBack()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step("sort %people%"), Make.Step("write out \"b\""));
+        await Picked(goal, app.actor.list.System.Context, (0, "list.query"), (1, "output.write"));
+
+        var result = await Match(goal, "[0] list.query(List=%people%, Query={order: {}})", app.actor.list.System.Context);   // step 1 has no line
+
+        await Assert.That(result.Error!.Details!["steps"]?.ToString()).IsEqualTo("1");
+        await Assert.That(goal.Step[0].Code.Own).IsEquivalentTo(new[] { "list.query", "variable.set" });
+    }
+
+    // an input that is no single variable of the program's own has nothing to write back to: the answer is in %!data%
+    [Test]
+    [Arguments("[3, 1, 2]")]
+    [Arguments("%!data%")]
+    [Arguments("[%a%, %b%]")]
+    public async Task AQueryOfNoVariableOfItsOwn_IsLeftAlone(string input)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step($"sort {input}"));
+        await Picked(goal, app.actor.list.System.Context, (0, "list.query"));
+
+        await (await Match(goal, $"[0] list.query(List={input}, Query={{order: {{}}}})", app.actor.list.System.Context)).IsSuccess();
+
+        await Assert.That(goal.Step[0].Code.Own).IsEquivalentTo(new[] { "list.query" });
+    }
+
+    [Test]
+    public async Task AQueryBesideAnOpenQuestion_IsWrittenBackOnce()
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
         var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step("sort %people%"), Make.Step("call Flaky, on error retry once, ignore"));
@@ -374,7 +403,7 @@ public class MatchTests
         var answer = "[0] list.query(List=%people%, Query={order: {}})\n" + RetryOnceAnswer.Replace("[0]", "[1]");
 
         await Assert.That(await Asked(await Match(goal, answer, app.actor.list.System.Context))).IsEquivalentTo(new[] { "s1_on.error.RetryCount=1" });
-        await Assert.That(goal.Step[0].Code.Own).IsEquivalentTo(new[] { "list.query" });
+        await Assert.That(goal.Step[0].Code.Own).IsEquivalentTo(new[] { "list.query", "variable.set" });
 
         await (await Match(goal, answer, app.actor.list.System.Context, Confirm("s1_on.error.RetryCount=1", 0.97))).IsSuccess();
         await Assert.That(goal.Step[0].Code.Own).IsEquivalentTo(new[] { "list.query", "variable.set" });
