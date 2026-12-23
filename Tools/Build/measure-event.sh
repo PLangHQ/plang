@@ -4,13 +4,13 @@
 # Wordings A-L (one goal each, built RUNS times) and Mark (doc/events.md's example, MARKRUNS times), in a temp folder
 # (never in the repo). Every build is a fresh app (the builder reuses prior steps by position otherwise). Per build one
 # line: the bind step as built (Event, When, the actions it holds), RIGHT/MISS against what the words say, the
-# writer's time and tokens. The key comes from the vault, never echoed: getsecret typesafe_api_key | plang build …
+# writer's time and tokens. Builds run in lasting apps that keep the key (app.sh), one per job.
 # Right = the step is ONE on.event whose Event, When and called goal are what the wording says, no action extra.
 set -u
-export PATH=$HOME/.claude/keys/getsecret/bin:$PATH
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$ROOT/Tools/Build/app.sh"
 PLANG="$ROOT/PlangConsole/bin/Debug/net10.0/plang"
-RUNS=${1:-3}; MARKRUNS=${2:-5}; JOBS=${3:-4}
+RUNS=${1:-3}; MARKRUNS=${2:-5}; JOBS=${3:-2}
 TMP=$(mktemp -d); [ -n "${KEEP:-}" ] && echo "kept: $TMP" || trap 'rm -rf "$TMP"' EXIT
 export TMP PLANG
 
@@ -59,14 +59,9 @@ run() { # <id> <run> <step> <Event> <When> <callee> <extra>
       printf '\n%s\n- set %%n%% = 1\n' "$6"
     fi
   } > Start.goal
-  for try in 1 2 3 4 5 6 7 8; do
-    rm -rf .build
-    getsecret typesafe_api_key | "$PLANG" build --app.setting.create=true --build.setting='{"cache":"skip"}' \
-      --debug.setting='{"goal":"/system/builder/BuildGoal/Properties","step":3,"length":{"max":2000000}}' \
-      2>err.txt >out.txt
-    grep -q 'no one gave one' out.txt || break
-    sleep $((5 + RANDOM % 15))
-  done
+  rm -rf .build
+  app_build "$d" "$d" --app.setting.create=true --build.setting='{"cache":"skip"}' \
+      --debug.setting='{"goal":"/system/builder/BuildGoal/Properties","step":3,"length":{"max":2000000}}'
   local u t r
   u=$(grep -m3 -E '^\s+(PromptTokens|CompletionTokens|CachedTokens) = ' err.txt | tr -d ' ' | tr '\n' ' ')
   t=$(grep -m1 'AFTER\]: Step \[3\] of Properties' err.txt | grep -o '([0-9.]* ms)')
@@ -75,7 +70,7 @@ run() { # <id> <run> <step> <Event> <When> <callee> <extra>
   else r="NOT-BUILT $(grep -v '^\s*at ' out.txt | tail -2 | tr '\n' ' ' | cut -c1-200)"; fi
   echo "$id run $i: $r writer=$t tokens: $u" > "$TMP/res_${id}_$i.txt"
 }
-export -f run
+export -f run app_build app_clear
 
 jobs_list="$TMP/jobs.txt"; : > "$jobs_list"
 only() { [ -z "${ONLY:-}" ] || [[ " $ONLY " == *" $1 "* ]]; }   # ONLY="A Mark" measures just those
@@ -85,7 +80,7 @@ while IFS='|' read -r id step ev wh cl extra; do
 done < <(cases)
 only Mark && for i in $(seq 1 "$MARKRUNS"); do printf 'Mark\t%s\tbefore action output.write call Mark\t%%!app.module.output.write.on.start%%\tbefore\tMark\t\n' "$i" >> "$jobs_list"; done
 
-xargs -a "$jobs_list" -d '\n' -P "$JOBS" -I{} bash -c 'IFS=$'"'"'\t'"'"' read -r id i step ev wh cl extra <<< "$1"; run "$id" "$i" "$step" "$ev" "$wh" "$cl" "$extra"' _ {}
+xargs -a "$jobs_list" -d '\n' -P "$JOBS" --process-slot-var=SLOT -I{} bash -c 'IFS=$'"'"'\t'"'"' read -r id i step ev wh cl extra <<< "$1"; run "$id" "$i" "$step" "$ev" "$wh" "$cl" "$extra"' _ {}
 
 for f in $(ls "$TMP"/res_*.txt | sort -V); do cat "$f"; done
 echo

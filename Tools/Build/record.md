@@ -314,3 +314,5 @@ of one goal are 5 rows.
 | 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 7 (variable.set true narrowed; nothing set before) | 1 | 1 | 0 | 1 | last step only; first answer stood |
 | 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 8 (variable.set true narrowed; nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
 | 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 9 (variable.set true narrowed; nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | 0af925723..dd8b63db7 | removeunset and temalist probes: what the silent rows built | 0 | 0 | 0 | 0 | removeunset silent builds: variable.set(Name=%cart%, Value=null) instead of variable.remove; temalist silent builds: list.count(ListName=%karfa%), list.reverse(ListName=%karfa%) or output.write(Data=%karfa%) instead of variable.set null |
+| 2026-12-23 | build-checks | 80ddc9ba5 | CORRECTS the commit column of the rows reading "d0 teaching before the narrowed true": their commit is dd8b63db7+ | 0 | 0 | 0 | 0 | temalist probe, variable.set true still with "leaves one variable holding nothing" |
