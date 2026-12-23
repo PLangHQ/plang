@@ -318,6 +318,63 @@ public class NullBirthTests : System.IAsyncDisposable
         await Assert.That((await Rows(name)).Count).IsEqualTo(0);
     }
 
+    // what is bound before the set of `name` and answers nothing: `change` runs each time the write is about to land, its
+    // own sets not among them
+    private async Task Before(string name, System.Func<Task> change)
+    {
+        var changing = new AsyncLocal<bool>();
+        await _app.actor.list.User.@event.Add(new global::app.@event.code.@this(_app.variable.type, "set", global::app.@event.When.before,
+            async (item, value, _) =>
+            {
+                if (changing.Value || ((global::app.type.item.variable.@this)item).Name != name) return value;
+                changing.Value = true;
+                await change();
+                changing.Value = false;
+                return value;
+            },
+            _app.actor.list.User, global::app.@event.code.@this.Always));
+    }
+
+    // an event that changes the variable each time it is about to be written undoes the write: asking again has an end
+    [Test, Timeout(20_000)]
+    [Arguments("add", "cart", false)]
+    [Arguments("add", "cart", true)]
+    [Arguments("add", "cart.apple", false)]
+    [Arguments("add", "cart.apple", true)]
+    [Arguments("set", "cart.total", false)]
+    [Arguments("set", "cart.total", true)]
+    public async Task AnEventThatUndoesTheWriteEachTime_EndsIt(string write, string name, bool isNull, CancellationToken cancellationToken)
+    {
+        object? Value() => isNull ? null : name == "cart" ? new List<object?> { "pear" } : new Dictionary<string, object?> { ["a"] = 1 };
+        await Set("cart", Value());
+        await Before("cart", async () =>
+        {
+            // a write asked again without end stops when the test does
+            cancellationToken.ThrowIfCancellationRequested();
+            await Set("cart", Value());
+        });
+
+        var written = await Task.Run(() => write == "add" ? Add(name, "x") : Set(name, 2), cancellationToken).WaitAsync(cancellationToken);
+
+        await Assert.That(written.Error?.Key).IsEqualTo("WriteUndone");
+        await Assert.That(written.Error!.Message).Contains("'cart'");
+    }
+
+    // writers that each lose to the others' are no event undoing them: every write lands
+    [Test, Timeout(60_000)]
+    [Arguments("add")]
+    [Arguments("set")]
+    public async Task ManyWritersAtOnce_WithAnEventBound_AllLand(string write, CancellationToken cancellationToken)
+    {
+        await Set("cart", write == "add" ? new List<object?>() : new Dictionary<string, object?>());
+        await Before("cart", () => Task.Delay(1, cancellationToken));
+
+        var written = await Task.WhenAll(Enumerable.Range(0, 300).Select(i => Task.Run(() => write == "add" ? Add("cart", $"{i}") : Set($"cart.k{i}", i))));
+
+        await Assert.That(string.Join(",", written.Where(w => !w.Success).Select(w => w.Error!.Key).Distinct())).IsEqualTo("");
+        await Assert.That((await Held("cart.count")).ToString()).IsEqualTo("300");
+    }
+
     // a write two levels down has no member to land in, on a null as on a variable never set
     [Test]
     public async Task AWriteTwoLevelsDown_IsRefused()

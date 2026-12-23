@@ -69,9 +69,20 @@ there is asked about (`Recovery`); in a callback's or an event's body it is refu
 - Tests: `NullBirthTests` (Data), `AnAddToACallersNull_…` in `TaskTests`.
 
 ## What's left
-- The codeanalyzer's read of decisions 25 to 27, then the tester.
+- The codeanalyzer's read of decisions 28 and 29, and security's repros on them.
+- With the architect: `sort %people%, on error ignore` whose sort fails sets `%people%` to null. The write-back after the
+  query writes what the ignored failure answered. Run on a list `[3, 1]`; from this branch's write-back.
 - From reading, not run: an ask waiting on a message channel inside a loop's item ends that item's turn, and the loop goes on
   to the next item instead of leaving the goal.
+
+## Security's v1: a birth that asked again without end (done)
+- `add "x" to %identity%` and `set %identity.name% = "x"` ended the process with a stack overflow. `Ensure`
+  (`type/item/variable/list/this.cs`) now fills only a null the memory holds; one plang answers for its own name is
+  `VariableNotWritable`: "'identity' is plang's own and holds nothing here", nothing bound (decision 28).
+- A write made again on a newer value has an end, `Tries` = 1,000, then `WriteUndone` (decision 29): in `Ensure`, in the
+  path's `Set` and `Ensure` (`code/this.cs`), and in `variable.Change`, which never ended either. 100 was too few: 300
+  writers at once with an event bound gave false errors, as each round lets one land.
+- Tests: `PlangsOwnNullTests`, `NullBirthTests` (`AnEventThatUndoesTheWriteEachTime_EndsIt`, `ManyWritersAtOnce_…`).
 
 ## `Read` split (done)
 `goal/step/this.Judge.cs`: a step reads its line (`Read`) and judges its code (`Judge`: refusals, questions, warnings).

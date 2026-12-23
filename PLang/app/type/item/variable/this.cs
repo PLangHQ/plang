@@ -152,12 +152,12 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>What the variable holds, as a <typeparamref name="TAs"/>, handed to <paramref name="then"/>, which
     /// answers it changed — a new value, written back (<see cref="Replace"/>), so what is bound on the set runs AFTER
     /// the change is made: a refusal there is the answer; or a program's structure changed in place, which the holder
-    /// holds already, so nothing is written back. A newer value written in between is changed in its turn, so no change is lost. A failure, an ask, or a
+    /// holds already, so nothing is written back. A newer value written in between is changed in its turn, so no change is lost — but one undone each time is refused (<see cref="list.@this.Undone"/>). A failure, an ask, or a
     /// value that isn't a TAs is the answer, nothing changed.</summary>
     public async System.Threading.Tasks.Task<global::app.data.@this> Change<TAs>(actor.context.@this context,
         System.Func<TAs, System.Threading.Tasks.Task<global::app.data.@this>> then) where TAs : global::app.type.item.@this
     {
-        while (true)
+        for (var at = 0; at < list.@this.Tries; at++)
         {
             // the root's binding read once and the variable read from it, so what is changed and what the change is
             // written over are of one moment
@@ -184,6 +184,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             });
             if (!newer) return answer;
         }
+        return context.Variable.Undone(Code.Root.Name);
     }
 
     /// <summary>Writes <paramref name="value"/> only if the variable's root still holds <paramref name="expected"/> —

@@ -49,9 +49,9 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
             value = await carrier.Replace(async () => (await Start(context)).Peek());
 
         // an app's member (a `!` name) takes the write where it stands; a binding is made again on what it holds until
-        // the write lands
+        // the write lands, or is lost once too often
         if (!Root.IsProgram) return await Root.Write(null, value, context);
-        while (true)
+        for (var at = 0; at < list.@this.Tries; at++)
         {
             // the binding the first step says it writes on: born an empty dict for a member or key, never for a `!` name
             var held = await Root.Next!.Binding(Root, context);
@@ -60,6 +60,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
             var (answer, lost) = await Rebind(held, value, context);
             if (!lost) return answer;
         }
+        return context.Variable.Undone(Root.Name);
     }
 
     // One write onto what the root held: the root's next value made on a Data of the write's own over `held` (a value
@@ -106,7 +107,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
             var set = await Set(born.Peek(), context);
             return set.Success && !set.Handled ? await Start(context) : set;
         }
-        while (true)
+        for (var at = 0; at < list.@this.Tries; at++)
         {
             var held = await Root.Next!.Binding(Root, context);
             if (!held.Success || held.Handled) return held;
@@ -117,6 +118,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
             if (lost) continue;
             return answer.Success && !answer.Handled ? await Start(context) : answer;
         }
+        return context.Variable.Undone(Root.Name);
     }
 
     /// <summary>Writes <paramref name="value"/> only if the root still holds <paramref name="expected"/> — the binding the

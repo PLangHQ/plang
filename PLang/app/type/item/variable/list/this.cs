@@ -184,46 +184,65 @@ public partial class @this
         return (await Moments(variable))?.set is { after.Count: > 0 } set ? await set.after.Start(variable!, stored, _context) : stored;
     }
 
+    /// <summary>How many times a write is made again on a newer value written in between. Of many writers at once one lands
+    /// each time, so the last of them loses as often as there are others; a write lost this often is undone by the
+    /// program itself (<see cref="Undone"/>).</summary>
+    internal const int Tries = 1_000;
+
+    /// <summary>The answer of a write on <paramref name="name"/> lost <see cref="Tries"/> times: something bound before
+    /// its set changes it each time.</summary>
+    internal data.@this Undone(string name) => _context.Error(new global::app.error.@this(
+        $"'{name}' was changed each of the {Tries} times it was about to be written: an event on its set undoes the write",
+        "WriteUndone", 409));
+
     /// <summary>What <paramref name="name"/> holds — or, when it holds nothing or a null, the value
     /// <paramref name="value"/> gives birth to, stored under it in one step: runs asking at once all answer
-    /// the same Data, never each a value of their own. A null's birth takes its place (<see cref="Replace"/>). A birth that is refused or answered otherwise is the
-    /// answer, nothing stored. A name a call's frame keeps follows <see cref="Set(string, object?)"/>'s rules. What it
+    /// the same Data, never each a value of their own. A null's birth takes its place (<see cref="Replace"/>); a null
+    /// plang answers for one of its own names (<c>%identity%</c>, for a user) is not the program's to fill, so it is
+    /// refused and nothing is stored. A birth that is refused or answered otherwise is the answer, nothing stored. A name a call's frame keeps follows <see cref="Set(string, object?)"/>'s rules. What it
     /// answers is held where a write to the name lands (the frame that keeps it, else this memory): a name read from
     /// beyond that — a frame with memory of its own (a task's run) reading what its caller holds — is bound there first,
     /// in a Data of its own over the same value, so a write on it never reaches the caller.</summary>
     public async System.Threading.Tasks.ValueTask<data.@this> Ensure(string name,
         System.Func<System.Threading.Tasks.ValueTask<data.@this>> value)
     {
-        var (frame, held) = Landing(name);
-        var existing = await Get(name);
-        if (existing.IsInitialized)
+        data.@this? born = null;
+        for (var at = 0; at < Tries; at++)
         {
-            if (existing.Peek().IsNull)
+            var (frame, held) = Landing(name);
+            var found = Find(name);
+            var existing = found ?? await Builtin(name);
+            if (existing.IsInitialized && !existing.Peek().IsNull)
             {
-                var birth = await value();
-                if (!birth.Success || birth.Handled) return birth;
-                var answer = await Replace(name, existing, birth.Peek());
+                if (held != null) return existing;
+                var landed = existing.Copy(_context);
+                if (frame == null) return Rows.GetOrAdd(name, landed);
+                frame.Set(name, landed);
+                return landed;
+            }
+            if (found == null && !existing.Success) return existing;
+            if (found == null && existing.IsInitialized)
+                return _context.Error(new global::app.error.@this($"'{name}' is plang's own and holds nothing here", "VariableNotWritable", 400));
+
+            born ??= await value();
+            if (!born.Success || born.Handled) return born;
+            var item = born.Peek();
+            if (existing.IsInitialized)
+            {
+                var answer = await Replace(name, existing, item);
                 if (!answer.Success || answer.Handled || !answer.Peek().IsNull) return answer;
                 // the null was set again or removed in between: the same value is born on what the name holds now
-                return await Ensure(name, () => new(birth));
+                continue;
             }
-            if (held != null) return existing;
-            var landed = existing.Copy(_context);
-            if (frame == null) return Rows.GetOrAdd(name, landed);
-            frame.Set(name, landed);
-            return landed;
-        }
-        var born = await value();
-        if (!born.Success || born.Handled) return born;
-        var item = born.Peek();
-        if (frame != null)
-            return await Set(name, item);
+            if (frame != null) return await Set(name, item);
 
-        var variable = Named(name);
-        if (await Before("set", variable, name, item) is { } refused) return refused;
-        data.@this? stored = null;
-        var binding = Rows.GetOrAdd(name, _ => stored = new data.@this(name, item, context: _context));
-        return ReferenceEquals(binding, stored) ? await After(variable, name, null, binding) : binding;
+            var variable = Named(name);
+            if (await Before("set", variable, name, item) is { } refused) return refused;
+            data.@this? stored = null;
+            var binding = Rows.GetOrAdd(name, _ => stored = new data.@this(name, item, context: _context));
+            return ReferenceEquals(binding, stored) ? await After(variable, name, null, binding) : binding;
+        }
+        return Undone(name);
     }
 
     /// <summary>Stores <paramref name="value"/> under <paramref name="name"/> only if the name still
@@ -289,9 +308,12 @@ public partial class @this
     public async System.Threading.Tasks.ValueTask<data.@this> Get(string name)
     {
         if (string.IsNullOrEmpty(name)) return _context.NotFound(name ?? "");
-        if (Find(name) is { } found) return found;
-        return _system.Ask(name, _context) is { } asked ? await asked : _context.NotFound(name);
+        return Find(name) ?? await Builtin(name);
     }
+
+    // What plang answers for `name`, one of its own (%Now%, %MyIdentity%), in this memory's context; NotFound for any other.
+    private async System.Threading.Tasks.ValueTask<data.@this> Builtin(string name)
+        => _system.Ask(name, _context) is { } asked ? await asked : _context.NotFound(name);
 
     /// <summary>
     /// Typed ask on the variable store — returns <c>Data&lt;T&gt;</c>. Identity hop:
