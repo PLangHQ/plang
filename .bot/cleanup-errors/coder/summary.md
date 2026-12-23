@@ -125,5 +125,5 @@ A list of dicts is written as JSON into the `.csv` file, and the save succeeds:
 
 ## What's left
 
-- plang-builder: `os/system/modules/channel/set.notes.md:8` still teaches `Encryption` and `Signing`; docs: `io-channels.md:64,75,76,240`.
+- Docs: `io-channels.md:64,75,76,240` still describe `Encryption` and `Signing` as working.
 - Review: codeanalyzer reads the key against the table, then security probes again.
