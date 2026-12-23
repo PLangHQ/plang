@@ -39,6 +39,17 @@ caseof() {
   clearscalar) FILES="Start.goal"; G_Start='Start
 - set %x% = "hello"
 - clear %x%, write to %y%'; EXPECT='variable\.clear;variable\.set\(Name=%y%'; FORBID='output\.write';;
+  clearlist) FILES="Start.goal"; G_Start='Start
+- set %cart% = ["apple", "pear"]
+- clear %cart%'; EXPECT='variable\.set\(Name=%cart%'; FORBID='variable\.clear;list\.query;list\.remove';;
+  cleardict) FILES="Start.goal"; G_Start='Start
+- set %cart% = {"apple": 2, "pear": 1}
+- clear %cart%'; EXPECT='variable\.set\(Name=%cart%'; FORBID='variable\.clear;list\.query;list\.remove';;
+  clearparam) FILES="Start.goal"; G_Start='Start
+- call Empty cart=%items%
+
+Empty
+- clear %cart%'; EXPECT='variable\.set\(Name=%cart%'; FORBID='variable\.clear;list\.query;list\.remove';;
   permevent) FILES="PermissionDenied.goal"; G_PermissionDenied="$(cat "$ROOT/os/system/event/PermissionDenied.goal")"; SAME_PR="$ROOT/os/system/event/.build/permissiondenied.pr"; EXPECT=''; FORBID='';;
   actor)   FILES="Start.test.goal"; G_Start_test="$(cat "$ROOT/test/app/event/OtherActorDoesntSee/OtherActorDoesntSee.test.goal")"; SAME_PR="$ROOT/test/app/event/OtherActorDoesntSee/.build/otheractordoesntsee.test.pr"; EXPECT=''; FORBID='';;
   llmquery) FILES="Start.test.goal"; G_Start_test="$(cat "$ROOT/test/app/event/AfterEachLlmQuery/AfterEachLlmQuery.test.goal")"; SAME_PR="$ROOT/test/app/event/AfterEachLlmQuery/.build/aftereachllmquery.test.pr"; EXPECT=''; FORBID='';;
@@ -109,7 +120,8 @@ one() { # <id> <run>
     [ "${broken:-0}" != 0 ] && verdict="$verdict(StepBroken=$broken)"
   fi
   # the writer's raw answer and the decider's scores, for a look when it missed
-  awk '/^=== LLM RESPONSE ===/{p=1;next}/^=== END LLM RESPONSE ===/{p=0}p' err.txt > answer.txt 2>/dev/null
+  awk '/^=== LLM RESPONSE ===/{p=1;print "--- answer";next}/^=== END LLM RESPONSE ===/{p=0}p' err.txt > answer.txt 2>/dev/null
+  grep -h 'rejected — retrying\|refused' out.txt err.txt 2>/dev/null | cut -c1-400 | sort -u > retry.txt
   grep -m1 -o '"Role":"user","Content":"[^}]*' err.txt | sed 's/\\n/\n/g' | grep 'decider:' > decider.txt 2>/dev/null
   echo "$id run $i: $verdict | $(head -c 300 formal.txt 2>/dev/null | tr '\n' ' ' ) | writer=$t $u" > "$TMP/res_${id}_$i.txt"
 }
