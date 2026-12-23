@@ -260,3 +260,4 @@ of one goal are 5 rows.
 | 2026-12-23 | build-checks | 0af925723+ | removecart probe, build 3 (old teaching of ea1baf201, baseline) | 1 | 1 | 0 | 1 | the last step only; |
 | 2026-12-23 | build-checks | 0af925723+ | removecart probe, build 4 (old teaching of ea1baf201, baseline) | 1 | 1 | 0 | 1 | the last step only; |
 | 2026-12-23 | build-checks | 0af925723+ | removecart probe, build 5 (old teaching of ea1baf201, baseline) | 1 | 1 | 0 | 1 | the last step only; |
+| 2026-12-23 | build-checks | 0af925723+ | removecart probe, the 5 baseline builds (CORRECTS nothing counted; adds setup and kind) | 0 | 0 | 0 | 0 | setup `set %cart% = ["apple","pear"]` then `remove %cart%`; with the old teaching all 5 built list.remove(ListName=%cart%, Value=%cart%) with nothing said, no broken step |
