@@ -1,6 +1,6 @@
 # tester: build-checks
 
-**Version:** v1. **Verdict:** FAIL (small). Details: `v1/result.md`.
+**Version:** v1. **Verdict:** PASS at 323872e1a (first FAIL small; the four findings below are closed). Decisions 19-22 had no code yet and are not covered. Details: `v1/result.md`.
 
 ## What this is
 A build asks the decider about one action before refusing for it, warns about calls to goals that aren't there, and a null takes `add` and a member write.
@@ -8,7 +8,7 @@ A build asks the decider about one action before refusing for it, warns about ca
 ## What was done
 Gate on the branch and on the parent (no new red name), plan tests 1-15 compared, built goals for null, events, `!` names and warnings (`v1/probe/`), a whole-build probe with a failing decider (`v1/TesterDeciderFailsProbe.cs.txt`). No production or test file changed.
 
-## Open
+## Found in the first run (all closed)
 1. A decider failure in `Confirm` reaches `FixSteps`.
 2. `ClearThenAdd` passes with `clear` built as `remove`.
 3. No loop-item test (plan 12).

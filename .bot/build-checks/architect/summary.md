@@ -41,6 +41,7 @@ The plan is `plan/start.md`: a build asks the decider plainly about one action b
 | 19 | A step with no code always says why: one left open by a question holds an `Error` too, that its answer wasn't confirmed, until the read with the answers (2026-12-23) | the coder's question on a decider that fails during the retry, the architect |
 | 20 | A query whose answer the step puts nowhere stays refused, with one retry, but the message no longer asks the writer for a variable the step doesn't name: a later action reads `%!data%`, else the step's own text needs `, write to %…%` (2026-12-23) | the builder's live try, the architect |
 | 21 | A query with no destination and no variable of its own to write back to (`sort [3, 1, 2]`) is right as it stands: its answer is in `%!data%`, and the next step can read it. Nothing refuses it; `NoWriteBackTarget` goes. `sort %people% by age` still writes back to `%people%` (2026-12-23) | Ingi ("would write the result to %!data%"), the rest the architect |
+| 22 | A query with no destination writes back wherever in the step it runs: at the top, in a body, in a recovery. Not when an action after the body takes the answer (2026-12-23) | the codeanalyzer's probe, the architect |
 
 **identity's 11 plan tests are moved** (plang-builder, 32c52a7ad, 2026-12-23), each rebuilt and compared whole: only paths differ, but for two old misbuilds that now come out right (`Always`, `No`: `goal=Start` was left out) and one warning. plang: 334 of 335, one skipped.
 
@@ -89,3 +90,7 @@ The plan is `plan/start.md`: a build asks the decider plainly about one action b
 **The builder's clause and a live try** (plang-builder, 323872e1a, 2026-12-23): `FixSteps` takes `StepsRefused` alone; the decider-down test is green. `sort [3, 1, 2] by size` still ended broken 3 of 3: the refusal asked for a destination, the writer invented `%result%`, and `Cover` and the picks refused it. The step is the programmer's to fix, so the message changes (20), not the checks.
 
 **Ingi's correction** (2026-12-23): `- sort [3, 1, 2]` writes its answer to `%!data%`. Checked: an action that succeeds sets `%!data%`, and the next step's first action reads it before its own answer replaces it. The refusal (from 2026-10-01) was built on the opposite, and I ruled 20 without asking where the answer goes. The coder takes the refusal out, with what 09cd34c1f added for it; the builder tries three sorts live.
+
+**The codeanalyzer's probe** (2026-12-23, no verdict yet): the write-back walks only a step's top-level actions, so `if %x%, sort %people% by age` sorts nothing and says nothing. Older than the branch, fixed here because the method is open (22). Steps indented under an `if` are their own steps and are not affected. The coder's next hash holds 19, 21 and 22; the codeanalyzer reviews it together with 09cd34c1f.
+
+**The tester's rerun** (plang-tester, 9de2d3fe8, 2026-12-23): PASS at 323872e1a, all four findings closed, no new red. 19, 21 and 22 had no code yet: one more short run when the codeanalyzer has passed them. Its note: the loop in the test of a decider that fails during the retry runs zero times today; 19 changes that test.
