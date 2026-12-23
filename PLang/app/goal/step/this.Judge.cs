@@ -37,12 +37,11 @@ public sealed partial class @this
     /// it, and the step is left open.</summary>
     /// <param name="line">The code as the answer writes it.</param>
     /// <param name="below">The steps indented under this one, each with the actions it runs.</param>
-    /// <param name="check">The context the code is checked and built in; it ends with the read.</param>
-    /// <param name="context">The build's.</param>
+    /// <param name="context">The one the code is checked and built in; it ends with the read.</param>
     internal async System.Threading.Tasks.Task<(List<global::app.error.@this> Refused, List<question.@this> Question,
         List<global::app.warning.@this> Warning)> Judge(Actions code, string? line,
         IReadOnlyList<(int Index, IEnumerable<string> Own)> below,
-        global::app.actor.context.@this check, global::app.actor.context.@this context)
+        global::app.actor.context.@this context)
     {
         if (IsFormal) line = Text;
         var refused = new List<global::app.error.@this>();
@@ -50,14 +49,14 @@ public sealed partial class @this
         {
             refused.AddRange(Body(code, below));
             Code = code;
-            var invalid = await Validate(check);
+            var invalid = await Validate(context);
             if (invalid != null) refused.AddRange(invalid.list);
             // the code holds what the step's words say — checked as the answer writes it, before the handlers' Build
             // may change it; its numbers too
-            foreach (var uncovered in await Cover(check)) refused.Add(new global::app.error.@this(uncovered, "NotCovered", 400));
-            var question = new List<question.@this>(await Unwritten(line!, check));
+            foreach (var uncovered in await Cover(context)) refused.Add(new global::app.error.@this(uncovered, "NotCovered", 400));
+            var question = new List<question.@this>(await Unwritten(line!, context));
             // only code that judged itself sound is built
-            if (invalid == null && await code.Build(check) is { } failed) refused.AddRange(failed.list);
+            if (invalid == null && await code.Build(context) is { } failed) refused.AddRange(failed.list);
             // a step written in formal was asked of no decider: there are no picks to agree with
             if (IsFormal) return (refused, question, []);
             var agreed = await Pick.Agree(code, line!, context);

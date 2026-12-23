@@ -202,7 +202,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
         {
             // the steps below haven't taken their code yet: what they run is what was read
             var below = Body(i).Items().Select(b => (b.Index, (read.TryGetValue(b.Index, out var r) ? r : b.Code).Own)).ToList();
-            var (causes, open, warnings) = await step.Judge(code, lines.GetValueOrDefault(i), below, check, context);
+            var (causes, open, warnings) = await step.Judge(code, lines.GetValueOrDefault(i), below, check);
             foreach (var cause in causes) Refuse(i, cause);
             // left open: a value of its code refused itself, so there is no code to walk
             if (step.Code.Count == 0) return;
