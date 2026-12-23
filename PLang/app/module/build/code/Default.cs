@@ -216,67 +216,7 @@ public class Default : IBuilder
         var confirmed = action.Confirmed == null ? null : await action.Confirmed.Value();
 
         // The goal's steps read and judge the answer; the builder only reacts.
-        var read = await goal.Step.Read(answer.ToString(), context, confirmed is { IsNull: false } ? confirmed : null);
-        // refused, or questions left for the decider: nothing more is judged before they are answered
-        if (!read.Success || (await read.Value())!.CountRaw > 0) return read;
-
-        // A result-only action (one with an [Input] property — it reads its input and answers a new value of
-        // it, changing nothing, e.g. list.query's List) whose result goes nowhere is a silent no-op: a query
-        // never changes its input, so `sort %people% by age` with no destination must write the answer back to
-        // %people%. Inserted here, AFTER Read, so Cover's "is it listed?" check (which refuses the writer's own
-        // variable.set) doesn't apply. A literal input has no name to write back to — refused, so FixSteps retries.
-        return await Route(goal, context) is { } refused ? context.Error<global::app.type.item.list.@this>(refused) : read;
-    }
-
-    // Routes each destination-less result-only action's answer back to its input: a variable.set inserted right after
-    // it, to the action's [Input] property's variable (its List, %people%), read from the catalog element — a built
-    // action's own properties don't carry IsInput (the formal reader builds Name/Type/Value only). Answers why when an
-    // input has no name to write back to.
-    private async Task<global::app.error.@this?> Route(
-        global::app.goal.@this goal, global::app.actor.context.@this context)
-    {
-        var modules = context.App.module;
-        var steps = goal.Step.Items().ToList();
-        for (var s = 0; s < steps.Count; s++)
-        {
-            var step = steps[s];
-            var code = step.Code.Items().ToList();
-            for (var a = 0; a < code.Count; a++)
-            {
-                var act = code[a];
-                var inputDef = act.Module?[act.Name]?.Input;      // the [Input] property, from the catalog element
-                if (inputDef is null) continue;
-                // the result is already taken? only a later action IN THIS STEP reads the register — %!data% is
-                // transient, clobbered the moment the next step runs its own action, so the next step reading it
-                // reads its own result, never this one's. Same-step only, and it reads it whole, by member or by
-                // index (all share the %!data% root), so ask the parsed variables, not the text.
-                if (code.Skip(a + 1).Any(ReadsData)) continue;
-                // the write-back goes to the input's own variable (list.query's List, %people%). The value holds
-                // its variables parsed, so ask them, not a regex of its text: it must be exactly ONE, whole (the
-                // value is nothing but it) and not a %!system% root — a literal, several, or %!data% has no name
-                // of the step's own to write back to, refused so FixSteps retries with a destination.
-                var input = act[inputDef.Name]?.Value;
-                var target = input is { HasVariable: true } && input.Variable.Count == 1 ? input.Variable[0] : null;
-                if (target is null || target.Code.Root.Name.StartsWith('!')
-                    || !string.Equals(target.Text, input!.ToString()?.Trim(), System.StringComparison.Ordinal))
-                    return new global::app.error.ValidationError(
-                        $"step {step.Index}: {act.Module!.Name}.{act.Name} answers a new value and changes nothing — give it a destination (`…, write to %result%`); a literal or %!system% input has no name to write the answer back to.",
-                        "NoWriteBackTarget");
-                var read = await new global::app.goal.step.action.formal.Reader(step, modules)
-                    .Read($"variable.set(Name={target.Text}, Value=%!data%)", context);
-                if (!read.Success) return read.Error;
-                // right after the action, not at the step's end: a later output/write in the step would otherwise
-                // run first and leave its own result in %!data% before the set reads it. The set keeps the action's
-                // answer, so a clause after it still belongs to the action (keep.Anchor).
-                if (await read.Value() is global::app.goal.step.action.list.@this wb)
-                    step.Code.Insert(step.Code.IndexOf(act) + 1, wb);
-            }
-        }
-        return null;
-
-        static bool ReadsData(global::app.goal.step.action.@this a)
-            => a.Property.Any(p => p.Value is { } v && v.Variable.Any(
-                x => string.Equals(x.Code.Root.Name, "!data", System.StringComparison.OrdinalIgnoreCase)));
+        return await goal.Step.Read(answer.ToString(), context, confirmed is { IsNull: false } ? confirmed : null);
     }
 
     // --- Pick ---

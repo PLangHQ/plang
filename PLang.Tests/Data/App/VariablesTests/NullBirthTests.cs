@@ -216,6 +216,25 @@ public class NullBirthTests : System.IAsyncDisposable
         await Assert.That((await Held("cart")).IsNull).IsTrue();
     }
 
+    // a loop over nulls: each item's list is born on the item, the rows stay null
+    [Test]
+    public async Task ANullALoopIsAt_IsBornOnTheItem_TheRowsStayNull()
+    {
+        await Set("rows", new List<object?> { null, null });
+        await Set("seen", 0);
+        var goal = await global::PLang.Tests.Shared.RealGoalLoad.ViaChannel(_app, Make.Goal(Ctx, "Fill",
+            Make.Step("foreach %rows%, add x to %item%, set %seen% = %item.count%",
+                Make.Action(Ctx, "loop", "foreach", ("Collection", "%rows%"), Make.Param(Ctx, "Item", "%item%", "variable")),
+                Make.Action(Ctx, "list", "add", Make.Param(Ctx, "ListName", "item", "variable"), ("Value", "x")),
+                Make.Action(Ctx, "variable", "set", Make.Param(Ctx, "Name", "seen", "variable"), ("Value", "%item.count%")))));
+
+        await (await goal.Start(Ctx)).IsSuccess();
+
+        await Assert.That((await Held("seen")).ToString()).IsEqualTo("1");
+        await Assert.That((await Held("rows[0]")).IsNull).IsTrue();
+        await Assert.That((await Held("rows[1]")).IsNull).IsTrue();
+    }
+
     [Test]
     public async Task WhatIsBoundOnTheSet_RunsOnceForTheBirth_AndOnceForTheRow()
     {

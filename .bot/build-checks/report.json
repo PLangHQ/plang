@@ -133,6 +133,32 @@
         }
       ],
       "after": { "status": "FAIL small", "health": "no new red name", "notes": "a decider failure reaches FixSteps; test 15 is a false green for remove; two plan cases untested" }
+    },
+    {
+      "id": "c41d7e90-2b6f-4f1a-8d35-90ab6e1f7c22",
+      "bot": "coder",
+      "timestamp_start": "2026-12-23T11:35:00Z",
+      "timestamp_end": "2026-12-23T11:55:00Z",
+      "intent": "The tester's v1 findings: a refused write-back is retried like any refusal, and the missing tests",
+      "before": { "assumptions": "Route's retry can't work, as the architect read it", "risk": "moving the write-back into Read changes when it runs" },
+      "plan": ".bot/build-checks/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/goal/step/this.Route.cs", "PLang/app/goal/step/list/this.cs", "PLang/app/module/build/code/Default.cs"],
+          "type": "move",
+          "category": "code",
+          "confidence": "high",
+          "context": "one place makes the refusal, step.list.Read; the write-back is the step's"
+        },
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/builder/RefusedAnswerBuildTests.cs", "PLang.Tests/Data/App/VariablesTests/NullBirthTests.cs"],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "whole builds, red first where there was something to be red"
+        }
+      ],
+      "after": { "status": "done", "health": "one test red until the builder's FixSteps filter", "notes": "dev.sh full not run" }
     }
   ]
 }

@@ -69,7 +69,9 @@ there is asked about (`Recovery`); in a callback's or an event's body it is refu
 - Tests: `NullBirthTests` (Data), `AnAddToACallersNull_…` in `TaskTests`.
 
 ## What's left
-- The codeanalyzer's read of stages 2 and 3 and of the split; `dev.sh full` when the architect asks.
+- The builder's line: `FixSteps` only on `on.error(Key="StepsRefused", …)` (decision 18). Until it is in,
+  `ADeciderDownWhileItConfirms_EndsTheBuild_TheWriterAskedOnce` is red.
+- The codeanalyzer's read of the write-back move; `dev.sh full` is the tester's.
 
 ## `Read` split (done)
 `goal/step/this.Judge.cs`: a step reads its line (`Read`) and judges its code (`Judge`: refusals, questions, warnings).
@@ -80,3 +82,15 @@ walk and the freeze: they need the read's answers, its scratch store and the bui
 `Place.Inside` names what was a null (refused, never asked), `questions` is typed, and these are pinned, each seen red under a
 mutation: the number's half (0.5, 0.49), the held action's 0.89, a left-out action whose module is certain, an unlisted
 action in a body, and a query beside an open question (not written back until it is answered).
+
+## The tester's v1 (done, but for the builder's line)
+A query with nowhere to write its answer (`sort [3, 1, 2]`, no destination) ended the build as `NoWriteBackTarget`: the
+step kept its code, so the retry's line was set aside. Shown by a whole build, red first.
+- `goal/step/this.Route.cs`: the write-back, moved from `build/code/Default.cs` to the step.
+- `step.list.Read` asks it of each step that stands, once no question is left. One that can't is refused like any other:
+  open again, its reason in `step.Error` (cause `NoWriteBackTarget`), named in `Details["steps"]`, key `StepsRefused`,
+  together with the other steps' refusals, since the writer is asked again only once.
+- A step's warnings are added after that, so a refused step leaves none.
+
+Tests: `RefusedAnswerBuildTests` (a decider's yes, a decider down in the first and in the second confirm, the query's three
+cases) and `NullBirthTests.ANullALoopIsAt_IsBornOnTheItem_TheRowsStayNull`.
