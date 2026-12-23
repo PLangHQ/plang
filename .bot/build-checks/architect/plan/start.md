@@ -46,11 +46,21 @@ The decider's answers, asked live by the builder, 5 times each (`.bot/cleanup-er
 **What the decider is shown** (the builder's reading of this plan):
 - Each kind is its own section of the state and prints only when it's asked about. With only numbers the text is byte for byte today's, so the numbers' pin doesn't move.
 - An action's section shows the step's words, the action's description, and its module's other actions with a line each: the clear no's came with them in view.
-- A question names the action **where the answer puts it** ("its code runs `permission.check` when the error comes; does the step say to do that there?"), not only whether the step uses it. The builder measures both wordings before the template is written.
+- A question names the action **where the answer puts it**, not only whether the step uses it. The wording, measured by the builder (2026-12-23, 5 asks each, siblings in view): "Step N is `<text>`. Its code is `<the formal>`. In it, `<action>` is <the main work / the recovery that runs when the action fails>. Does the step's sentence ask for `<action>` to do that work there, or does it only mention it?" True: "the sentence asks for `<action>` to do that work there: <its description>". False: "the sentence only names it, or asks for something else in that place".
+
+  | Asked about | "does step N use it" | the new wording |
+  |---|---|---|
+  | `permission.request` in the recovery (right) | 0.94-0.96 | 0.96-0.97 |
+  | `permission.check` in the recovery (only named) | **0.98-0.99** | 0.25-0.30 |
+  | `permission.give` in the recovery (wrong) | 0.05-0.06 | 0.46-0.53 |
+  | `list.query`, left out of `clear %x%, write to %y%` | 0.03 | 0.05-0.09 |
+  | the right action, in Icelandic or in words far from its name | 0.94-0.96 | 0.96-0.97 |
+
+  A wrong action comes closer to the limit (0.53 against 0.9), so only 0.9 or more is a yes.
 - An action's question has an id of its own shape, so it never meets a number's.
 
 **Limits.**
-- **A wrong yes lets a wrong answer stand.** `permission.check` gets 0.97 on the step above when asked "does the step use it", because the words name it. No kept build put it in the wrong place, and the wording above is meant to tell a mention from a use. Measured, below.
+- **A wrong yes lets a wrong answer stand.** Asked "does the step use it", `permission.check` gets a yes only because the words name it; the wording above tells a mention from a use. The builder's measuring asks it again on the real state.
 - **After a no, the writer sees the names of the listed actions,** whose teaching is already in its conversation. When the right action isn't listed either, nothing shows it, and the writer may still write a goal call. Stage 2's warning is what catches that.
 - A yes lets the answer through although the writer never saw that action's teaching. Its options are still read, typed and covered by the other checks.
 
