@@ -201,7 +201,11 @@ public partial class @this
             if (existing.Peek().IsNull)
             {
                 var birth = await value();
-                return !birth.Success || birth.Handled ? birth : await Replace(name, existing, birth.Peek());
+                if (!birth.Success || birth.Handled) return birth;
+                var answer = await Replace(name, existing, birth.Peek());
+                if (!answer.Success || answer.Handled || !answer.Peek().IsNull) return answer;
+                // the null was set again or removed in between: the same value is born on what the name holds now
+                return await Ensure(name, () => new(birth));
             }
             if (held != null) return existing;
             var landed = existing.Copy(_context);

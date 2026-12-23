@@ -55,7 +55,8 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
         {
             // the binding the first step says it writes on: born an empty dict for a member or key, never for a `!` name
             var held = await Root.Next!.Binding(Root, context);
-            if (!held.Success) return held;
+            // an event that answered the birth itself answers the write: there is no binding to write on
+            if (!held.Success || held.Handled) return held;
             var (answer, lost) = await Rebind(held, value, context);
             if (!lost) return answer;
         }

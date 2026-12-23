@@ -191,6 +191,50 @@ public class NullBirthTests : System.IAsyncDisposable
         await Assert.That((await Held("cart")).IsNull).IsTrue();
     }
 
+    // so does one that answers a value the write could go two levels into
+    [Test, Timeout(20_000)]
+    public async Task ADictAnsweredForTheBirth_EndsAWriteTwoLevelsDown(CancellationToken cancellationToken)
+    {
+        await Set("cart", null);
+        var ran = 0;
+        await Bind(global::app.@event.When.before, (_, _) =>
+        {
+            // a write that goes round runs the event each time: the test's end stops it
+            cancellationToken.ThrowIfCancellationRequested();
+            Interlocked.Increment(ref ran);
+            var instead = Ctx.Ok(Make.Dict(new Dictionary<string, object?> { ["a"] = new Dictionary<string, object?>() }, Ctx));
+            instead.Handled = true;
+            return instead;
+        });
+
+        var set = await Task.Run(() => Set("cart.a.b", 2), cancellationToken).WaitAsync(cancellationToken);
+
+        await Assert.That(set.Handled).IsTrue();
+        await Assert.That(ran).IsEqualTo(1);
+        await Assert.That((await Held("cart")).IsNull).IsTrue();
+    }
+
+    // the null is set again, or removed, while the list is being made: the list is born all the same
+    [Test]
+    [Arguments("cart", false)]
+    [Arguments("user.cart", false)]
+    [Arguments("cart", true)]
+    public async Task ANullReplacedWhileTheListIsBorn_IsBornToo(string name, bool removed)
+    {
+        await Set("user", new Dictionary<string, object?> { ["cart"] = null });
+        await Set(name, null);
+
+        var held = await Variable(name).Ensure(async () =>
+        {
+            if (removed) await Ctx.Variable.Remove(name);
+            else await Set(name, null);
+            return await _app.type.list["list"].Create(System.Array.Empty<object?>(), Ctx);
+        }, Ctx);
+
+        await Assert.That(held.Peek().IsNull).IsFalse();
+        await Assert.That((await Rows(name)).Count).IsEqualTo(0);
+    }
+
     // a write two levels down has no member to land in, on a null as on a variable never set
     [Test]
     public async Task AWriteTwoLevelsDown_IsRefused()

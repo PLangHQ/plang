@@ -69,7 +69,12 @@ there is asked about (`Recovery`); in a callback's or an event's body it is refu
 - Tests: `NullBirthTests` (Data), `AnAddToACallersNull_…` in `TaskTests`.
 
 ## What's left
-- `Read` split so a step judges its own line, in a commit of its own, no change in behaviour.
+- The codeanalyzer's read of stages 2 and 3 and of the split; `dev.sh full` when the architect asks.
+
+## `Read` split (done)
+`goal/step/this.Judge.cs`: a step reads its line (`Read`) and judges its code (`Judge`: refusals, questions, warnings).
+`step.list.Read` splits the answer, goes through the steps in order and gathers. It keeps answering the questions, the scope
+walk and the freeze: they need the read's answers, its scratch store and the build's own context.
 
 ## The codeanalyzer's v1 on stage 1 (done)
 `Place.Inside` names what was a null (refused, never asked), `questions` is typed, and these are pinned, each seen red under a
