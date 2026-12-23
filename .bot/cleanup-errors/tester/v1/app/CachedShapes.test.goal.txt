@@ -1,0 +1,25 @@
+/ A cached step is answered for what it runs with: a file name, a list of orders, a call's argument.
+Start
+- write 'first' to a.txt
+- write 'second' to b.txt
+- set %name% = 'a.txt'
+- call Read
+- assert %content% equals 'first'
+- set %name% = 'b.txt'
+- call Read
+- assert %content% equals 'second', "another file name is another answer"
+- set %orders% = [{id: 1}]
+- call Show
+- assert %shown% equals 'order 1'
+- set %orders% = [{id: 2}]
+- call Show
+- assert %shown% equals 'order 2', "another list of orders is another answer"
+
+Read
+- read file %name%, cache for 10 minutes, write to %content%
+
+Show
+- call Format orders=%orders%, cache for 10 minutes, write to %shown%
+
+Format
+- return 'order %orders[0].id%'

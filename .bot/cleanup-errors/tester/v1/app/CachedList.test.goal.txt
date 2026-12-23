@@ -1,0 +1,11 @@
+/ A cached step that reads a list answers for what the list holds now.
+Start
+- set %names% = ['a', 'b']
+- call Join
+- assert %line% equals 'a,b', "the first join"
+- add 'c' to %names%
+- call Join
+- assert %line% equals 'a,b,c', "a list that grew is joined again"
+
+Join
+- join %names% with ',', cache for 10 minutes, write to %line%

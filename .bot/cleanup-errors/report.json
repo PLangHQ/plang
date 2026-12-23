@@ -14,6 +14,20 @@
         { "paths": ["docs/modules/error.md", "docs/modules/assert.md", "docs/modules/crypto.md", "docs/modules/llm.md", "Documentation/v0.2/architecture.md", "Documentation/v0.2/events.md", "Documentation/v0.2/io-channels.md", "Documentation/v0.2/type-system.md", "Documentation/v0.2/good_to_know.md"], "type": "modify", "category": "doc", "confidence": "high", "context": "Read against the code and the tests' diff; nothing built or run" }
       ],
       "after": { "status": "docs done", "health": "PASS", "notes": "merge waits for security, tester and the architect's word" }
+    },
+    {
+      "id": "ea02003a-a004-442c-96a7-33ea5223f3c5",
+      "bot": "tester",
+      "timestamp_start": "2026-12-23T01:05:00Z",
+      "timestamp_end": "2026-12-23T02:15:00Z",
+      "intent": "Test cleanup-errors: honest tests, built steps as a developer writes them, the cache key on real shapes, the whole gate",
+      "before": { "assumptions": "reviewed by codeanalyzer and security", "risk": "a cached step answering with another run's result; a pin that passes for the wrong reason" },
+      "plan": ".bot/cleanup-errors/architect/plan/start.md",
+      "actions": [
+        { "paths": ["test/module/on/cache/EachListHasItsAnswer.test.goal", "test/module/on/cache/.build/eachlisthasitsanswer.test.pr"], "type": "create", "category": "test", "confidence": "high" },
+        { "paths": [".bot/cleanup-errors/tester/v1/result.md"], "type": "create", "category": "report", "confidence": "high" }
+      ],
+      "after": { "status": "tested", "health": "FAIL", "notes": "one red that read as a load flake; pass if the architect reframes it; three findings closed" }
     }
   ]
 }

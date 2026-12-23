@@ -1,0 +1,17 @@
+/ A cached count, first item and contains answer for what the list holds now.
+Start
+- set %users% = ['ann']
+- call Look
+- assert %count% equals 1
+- assert %first% equals 'ann'
+- assert %has% is false
+- set %users% = ['bob', 'cat']
+- call Look
+- assert %count% equals 2, "count of the new list"
+- assert %first% equals 'bob', "first of the new list"
+- assert %has% is true, "the new list holds cat"
+
+Look
+- count %users%, cache for 10 minutes, write to %count%
+- get the first item of %users%, cache for 10 minutes, write to %first%
+- check if %users% contains 'cat', cache for 10 minutes, write to %has%

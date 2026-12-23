@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "One red in the gate run, TenThousandDistinctNames_WithAnEventBound_HoldNoMoreThanWithNone: read as a load flake (9 green reruns, file untouched); pass if the architect reframes it. All three findings closed, nothing else open." }

@@ -1,0 +1,31 @@
+/ A question about a file that can't be read is answered by the read's error: nothing runs on it.
+Start
+- write 'x' to gone.txt
+- read gone.txt, write to %file%
+- delete gone.txt
+- set %ran% = 'no'
+- set %refused% = 0
+- call AskContains, on error call Refused
+- call AskStarts, on error call Refused
+- call AssertContains, on error call Refused
+- call AssertNot, on error call Refused
+- assert %ran% equals 'no', "nothing ran on a file that can't be read"
+- assert %refused% equals 4, "each question was refused"
+
+AskContains
+- if %file% does not contain 'error', call Ran
+
+AskStarts
+- if %file% does not start with 'error', call Ran
+
+AssertContains
+- assert %file% does not contain 'error'
+
+AssertNot
+- assert %file% is not 'y'
+
+Ran
+- set %ran% = 'yes'
+
+Refused
+- set %refused% = %refused% + 1

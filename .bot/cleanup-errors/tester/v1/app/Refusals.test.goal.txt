@@ -1,0 +1,19 @@
+/ encrypt, decrypt and a streamed llm question refuse, and never answer what they were given.
+Start
+- set %password% = 'hunter2'
+- encrypt %password%, write to %safe%, on error call Refused
+- assert %key% equals 'EncryptNotSupported'
+- assert %safe% is not 'hunter2'
+- set %key% = 'none'
+- decrypt %password%, write to %plain%, on error call Refused
+- assert %key% equals 'DecryptNotSupported'
+- assert %plain% is not 'hunter2'
+- set %key% = 'none'
+- [llm] system: 'say hi', user: 'hi', on stream call Chunk, write to %answer%, on error call Refused
+- assert %key% equals 'StreamNotSupported'
+
+Refused
+- set %key% = %!error.Key%
+
+Chunk
+- write out %chunk%

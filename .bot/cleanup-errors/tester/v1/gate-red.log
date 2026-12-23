@@ -1,0 +1,13 @@
+failed TenThousandDistinctNames_WithAnEventBound_HoldNoMoreThanWithNone (2s 497ms)
+  TUnit.Engine.Exceptions.TestFailedException: [Test Failure] AssertionException: Expected to be less than 200000
+  but received 421768
+  
+  at Assert.That(Math.Abs(bound - none)).IsLessThan(200_000L)
+    at PLang.Tests.App.VariablesTests.VariableEventsTests.TenThousandDistinctNames_WithAnEventBound_HoldNoMoreThanWithNone() in /workspace/plang-gate/PLang.Tests/Data/App/VariablesTests/VariableEventsTests.cs:81
+       --- TUnit internals omitted (run with --detailed-stacktrace for full trace) ---
+
+  In process file artifacts produced:
+    - /workspace/plang-gate/PLang.Tests/Data/bin/Gate/net10.0/TestResults/PLang.Tests.Data-linux-net10.0-report.html
+
+Test run summary: Failed! - /workspace/plang-gate/PLang.Tests/Data/bin/Gate/net10.0/PLang.Tests.Data.dll (net10.0|x64)
+  total: 938

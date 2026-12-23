@@ -1,0 +1,32 @@
+/ A filter the step gave that holds nothing takes no error; one that holds a value still does.
+Start
+- set %taken% = 'no'
+- call ByStatus, on error call Passed
+- assert %taken% equals 'no', "an unset status takes nothing"
+- assert %passed% equals 'Oops'
+- set %passed% = 'none'
+- call ByKey, on error call Passed
+- assert %taken% equals 'no', "an unset key takes nothing"
+- assert %passed% equals 'Oops'
+- set %passed% = 'none'
+- call ByMessage, on error call Passed
+- assert %taken% equals 'no', "an unset message takes nothing"
+- assert %passed% equals 'Oops'
+- set %wanted% = 'Oops'
+- call ByKey, on error call Passed
+- assert %taken% equals 'yes', "a set key takes its error"
+
+ByStatus
+- throw 'boom', status 500, key 'Oops', on error status %code%, call Take
+
+ByKey
+- throw 'boom', status 500, key 'Oops', on error key %wanted%, call Take
+
+ByMessage
+- throw 'boom', status 500, key 'Oops', on error message %words%, call Take
+
+Take
+- set %taken% = 'yes'
+
+Passed
+- set %passed% = %!error.Key%

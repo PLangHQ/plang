@@ -1,0 +1,19 @@
+/ A message filter that holds an empty text takes no error; one that holds words still takes its error.
+Start
+- set %words% = ''
+- set %taken% = 'no'
+- call ByMessage, on error call Passed
+- assert %taken% equals 'no', "an empty message takes nothing"
+- assert %passed% equals 'Oops'
+- set %words% = 'boo'
+- call ByMessage, on error call Passed
+- assert %taken% equals 'yes', "words in the message take it"
+
+ByMessage
+- throw 'boom', status 500, key 'Oops', on error message %words%, call Take
+
+Take
+- set %taken% = 'yes'
+
+Passed
+- set %passed% = %!error.Key%

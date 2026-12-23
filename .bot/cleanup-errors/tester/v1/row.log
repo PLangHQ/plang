@@ -1,0 +1,8 @@
+choice gone: load=True read=SettingsUnreadable <- MaterializeFailed failed to read %app.module.llm.setting% as choice/gone: Could not execute the method because either the method itself or the containing type is not fully instantiated.
+dict kind gone: load=True read=ok gpt-6-luna
+list: load=True read=ok gpt-6-luna
+kind of gone: load=True read=ok gpt-6-luna
+dict: load=True read=ok gpt-6-luna
+path gone scheme: load=True read=ok gpt-6-luna
+number gone: load=True read=ok gpt-6-luna
+list in list: load=True read=ok gpt-6-luna

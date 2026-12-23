@@ -1,0 +1,29 @@
+/ A channel named with a key to encrypt or sign with is refused, and the channel that stood under the name still does.
+Start
+- set %key% = 'secret'
+- set channel "logger" call First
+- set %refused% = 'none'
+- call Encrypted, on error call Refused
+- assert %refused% equals 'EncryptNotSupported'
+- write 'one' to logger
+- assert %seen% equals 'first one', "the old channel still works"
+- set %refused% = 'none'
+- call Signed, on error call Refused
+- assert %refused% equals 'SignNotSupported'
+- write 'two' to logger
+- assert %seen% equals 'first two', "the old channel still works"
+
+Encrypted
+- set channel "logger" call Second, encrypt with %key%
+
+Signed
+- set channel "logger" call Second, sign with %key%
+
+First
+- set %seen% = 'first %message%'
+
+Second
+- set %seen% = 'second %message%'
+
+Refused
+- set %refused% = %!error.Key%
