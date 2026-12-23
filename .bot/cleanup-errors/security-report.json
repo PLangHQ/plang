@@ -78,7 +78,7 @@
       "affected_files": ["PLang/app/goal/step/action/this.Fingerprint.cs"],
       "exploit_sketch": "verify contracts [admin] cached; then the same signer and content signed [user] answers true",
       "proposed_fix": "Add the contracts beside the signer",
-      "status": "open"
+      "status": "fixed"
     }
   ]
 }
