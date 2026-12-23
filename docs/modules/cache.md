@@ -39,6 +39,7 @@ A step that runs with a value that has no written form can't be told apart from 
 ## Limits
 
 - **A called goal's own variables aren't seen.** If the goal reads a variable it isn't passed, the key doesn't change with it. Pass the variable, or name a key. The same holds for a variable used inside a template file that an action opens by its path.
+- **A url counts by what it holds.** A step that runs with what you `read` from a url makes plang download it once for that `read`, also when the answer is found in the cache. A page that changed is a new entry. If the download itself is what you want to save, cache the `read`, or name a key.
 - **A step that uses `%NowUtc%` never finds its answer again.** The time is new at every run.
 - **Every different value is kept until it expires.** A step cached on what users type fills the memory with their entries: give it a short time or a named key.
 - **A very big value costs time on every run**, hit or miss, because the key reads it whole. Name a key.
