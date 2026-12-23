@@ -159,6 +159,25 @@
         }
       ],
       "after": { "status": "done", "health": "one test red until the builder's FixSteps filter", "notes": "dev.sh full not run" }
+    },
+    {
+      "id": "7a1f3c52-9b0d-4e68-a2c4-5d8e1f6b0a93",
+      "bot": "security",
+      "timestamp_start": "2026-12-23T13:28:00Z",
+      "timestamp_end": "2026-12-23T13:45:00Z",
+      "intent": "Security review of build-checks at d6ed8ad09 against runtime2 0ea52f1b5",
+      "before": { "assumptions": "codeanalyzer and tester passed", "risk": "a yes lets an unlisted action in; a null's birth writes where set couldn't; a loop's chain skips a check" },
+      "plan": ".bot/build-checks/security/v1/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/goal/step", "PLang/app/type/item/variable", "PLang/app/module/loop/foreach.cs", "PLang/app/goal/this.Callee.cs", "os/system/builder"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "two recursions in variable.list.Ensure, both run; the other three areas clean on reading and the branch's tests"
+        }
+      ],
+      "after": { "status": "FAIL", "health": "one Medium, one Low, both in Ensure", "notes": "full gate and plang --test not run; semgrep not installed" }
     }
   ]
 }

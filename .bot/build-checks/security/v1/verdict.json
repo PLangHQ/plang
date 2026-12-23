@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "Medium: add/set on %identity% overflows the stack and kills plang (new); Low: an event that re-nulls a null does the same" }
