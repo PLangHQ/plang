@@ -1,1 +1,1 @@
-{ "status": "pass", "summary": "Rerun at 323872e1a: the four findings are closed and no new red name. Decisions 19-22 are not in the code yet and are not covered." }
+{ "status": "fail", "summary": "19 and 21-24 hold, but a sort in a foreach step replaces the list with the loop's result (old at the top of a step, new inside an if since 22)." }

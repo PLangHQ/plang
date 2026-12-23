@@ -1,0 +1,9 @@
+Start
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- loop.foreach(Collection=[1, 2], Item=%i%); list.query(List=%people%, Query={order: {}})
+- output.write(Data=%people%)
+
+- variable.set(Name=%x%, Value=true)
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- condition.if(Left=%x%) { loop.foreach(Collection=[1, 2], Item=%i%); list.query(List=%people%, Query={order: {}}) }
+- output.write(Data=%people%)

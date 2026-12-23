@@ -15,6 +15,14 @@
     { "id": 4, "severity": "minor", "type": "missing-coverage", "test_file": "PLang.Tests/Modules/App/Modules/builder/RefusedAnswerBuildTests.cs", "code_file": "os/system/builder/BuildGoal/Start.goal", "issue": "No whole build where the decider says yes", "impact": "Confirm could drop the answers on a yes with no test on the headline behaviour", "suggestion": "A case with a yes: build succeeds, writer asked once, the .pr holds the code" }
   ],
   "rerun": { "code": "323872e1a", "findings_closed": [1, 2, 3, 4], "new_red_names": [], "not_covered": "decisions 19-22, no code yet" },
-  "verdict": "approved",
+  "short_run": {
+    "code": "de314bf4c",
+    "new_red_names": [],
+    "findings": [
+      { "id": 5, "severity": "major", "type": "edge-case", "code_file": "PLang/app/goal/step/action/list/this.Route.cs", "issue": "A query with no destination in a foreach step: the write-back runs as the loop's answer and replaces the list", "impact": "The list is lost, nothing said; inside an if body this is new with decision 22", "suggestion": "Write back where it isn't taken as the loop's answer, with a test for a sort in a loop's step" },
+      { "id": 6, "severity": "minor", "type": "edge-case", "code_file": "PLang/app/goal/step/action/list/this.Route.cs", "issue": "sort %!app.basket% leaves the list unsorted with nothing said; the parent refused the step", "impact": "A silent no-op", "suggestion": "Architect's call" }
+    ]
+  },
+  "verdict": "needs-fixes",
   "summary": "The gate has no new red name against the parent. The null, event, app-name and missing-goal behaviour held in built goals. A decider failure during the new ask is handled as a refused answer, plan test 15 is a false green for remove, and two plan cases have no test."
 }

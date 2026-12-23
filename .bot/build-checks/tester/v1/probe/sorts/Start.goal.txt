@@ -1,0 +1,130 @@
+Start
+- output.write(Data="== 21 written list, next step reads")
+- list.query(List=[3, 1, 2], Query={order: {}})
+- output.write(Data="data: %!data%")
+- list.query(List=[6, 5, 4], Query={order: {}})
+- variable.set(Name=%s%, Value=%!data%)
+- output.write(Data="s: %s%")
+
+- output.write(Data="== 21 method input: s, then nest unchanged")
+- variable.set(Name=%nest%, Value=[[3, 1, 2], [9, 8]])
+- list.query(List=%nest.first()%, Query={order: {}})
+- variable.set(Name=%s%, Value=%!data%)
+- output.write(Data=%s%)
+- output.write(Data=%nest%)
+
+- output.write(Data="== writes back to its variable: data, people")
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- list.query(List=%people%, Query={order: {}})
+- output.write(Data=%!data%)
+- output.write(Data=%people%)
+
+- output.write(Data="== 24 other answer kept: people, total, orders")
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- variable.set(Name=%orders%, Value=[7, 7])
+- list.query(List=%people%, Query={order: {}}); list.count(ListName=%orders%); variable.set(Name=%total%, Value=%!data%)
+- output.write(Data=%people%)
+- output.write(Data=%total%)
+- output.write(Data=%orders%)
+
+- output.write(Data="== named place: people, sorted")
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- list.query(List=%people%, Query={order: {}}); variable.set(Name=%sorted%, Value=%!data%)
+- output.write(Data=%people%)
+- output.write(Data=%sorted%)
+
+- output.write(Data="== 22 if body, true")
+- variable.set(Name=%x%, Value=true)
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- condition.if(Left=%x%) { list.query(List=%people%, Query={order: {}}) }
+- output.write(Data=%people%)
+
+- output.write(Data="== 22 if body, false")
+- variable.set(Name=%x%, Value=false)
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- condition.if(Left=%x%) { list.query(List=%people%, Query={order: {}}) }
+- output.write(Data=%people%)
+
+- output.write(Data="== 22 else body")
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- condition.if(Left=%x%) { output.write(Data="no") }; condition.else() { list.query(List=%people%, Query={order: {}}) }
+- output.write(Data=%people%)
+
+- output.write(Data="== 22 if body, named place: people, sorted")
+- variable.set(Name=%x%, Value=true)
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- variable.set(Name=%sorted%, Value="none")
+- condition.if(Left=%x%) { list.query(List=%people%, Query={order: {}}); variable.set(Name=%sorted%, Value=%!data%) }
+- output.write(Data=%people%)
+- output.write(Data=%sorted%)
+
+- output.write(Data="== 22 recovery")
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- error.throw(Message="x", Key="X"); on.error(Recovery=[list.query(List=%people%, Query={order: {}})])
+- output.write(Data=%people%)
+
+- output.write(Data="== 22 recovery, named inside: people, sorted")
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- variable.set(Name=%sorted%, Value="none")
+- error.throw(Message="x", Key="X"); on.error(Recovery=[list.query(List=%people%, Query={order: {}}), variable.set(Name=%sorted%, Value=%!data%)])
+- output.write(Data=%people%)
+- output.write(Data=%sorted%)
+
+- output.write(Data="== 22 recovery, named after the clause: people, sorted")
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- variable.set(Name=%sorted%, Value="none")
+- error.throw(Message="x", Key="X"); on.error(Recovery=[list.query(List=%people%, Query={order: {}})]); variable.set(Name=%sorted%, Value=%!data%)
+- output.write(Data=%people%)
+- output.write(Data=%sorted%)
+
+- output.write(Data="== if inside recovery, named after: people, sorted")
+- variable.set(Name=%x%, Value=true)
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- variable.set(Name=%sorted%, Value="none")
+- error.throw(Message="x", Key="X"); on.error(Recovery=[condition.if(Left=%x%) { list.query(List=%people%, Query={order: {}}) }]); variable.set(Name=%sorted%, Value=%!data%)
+- output.write(Data=%people%)
+- output.write(Data=%sorted%)
+
+- output.write(Data="== member and row paths")
+- variable.set(Name=%user%, Value={cart: [3, 1, 2], name: "a"})
+- list.query(List=%user.cart%, Query={order: {}})
+- output.write(Data=%user%)
+- variable.set(Name=%lists%, Value=[[3, 1, 2], [9, 8]])
+- list.query(List=%lists[1]%, Query={order: {}})
+- output.write(Data=%lists%)
+
+- output.write(Data="== loop")
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- loop.foreach(Collection=[1, 2], Item=%i%); list.query(List=%people%, Query={order: {}})
+- output.write(Data=%people%)
+- variable.set(Name=%lists%, Value=[[3, 1, 2], [9, 8]])
+- loop.foreach(Collection=%lists%, Item=%l%); list.query(List=%l%, Query={order: {}})
+- output.write(Data=%lists%)
+- output.write(Data=%l%)
+
+- output.write(Data="== called goal")
+- goal.call(Name="SortWritten")
+- variable.set(Name=%s%, Value=%!data%)
+- output.write(Data="after call, data: %s%")
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- goal.call(Name="SortIt", Parameter=[{list: %people%}])
+- output.write(Data=%people%)
+- goal.call(Name="SortPeople")
+- output.write(Data=%people%)
+
+- output.write(Data="== app name: data, basket")
+- variable.set(Name=%!app.basket%, Value=[3, 1, 2])
+- list.query(List=%!app.basket%, Query={order: {}})
+- output.write(Data=%!data%)
+- output.write(Data=%!app.basket%)
+- output.write(Data="END")
+
+SortWritten
+- list.query(List=[3, 1, 2], Query={order: {}})
+
+SortIt
+- list.query(List=%list%, Query={order: {}})
+- output.write(Data="in call: %list%")
+
+SortPeople
+- list.query(List=%people%, Query={order: {}})

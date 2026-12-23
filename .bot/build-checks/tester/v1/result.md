@@ -96,3 +96,44 @@ Gate, the changed projects (Gate configuration, analyzers on):
 The one red is `ATeachingFileThatCantBeRead…` (root). Types and Generator were not rerun: no test or source of theirs changed.
 
 One small note: in `ADeciderDownWhileItConfirmsTheRetry_EndsTheBuild_NoStepSavedEmpty` the "no step saved empty" loop runs zero times, since no .pr is written. The failure and the two writer calls are asserted; if "nothing saved" is what is meant, `Assert(Steps()).IsNull()` says it.
+
+## Short run for 19 and 21-24: FAIL (small)
+
+Code de314bf4c (tested at ffea5e628), then the coder's two tests at 43101e169.
+
+### 1. A `sort` in a `foreach` step replaces the list with the loop's result
+
+```
+variable.set(Name=%people%, Value=[3, 1, 2])
+loop.foreach(Collection=[1, 2], Item=%i%); list.query(List=%people%, Query={order: {}})
+output.write(Data=%people%)          → {"count":2,"complete":true}
+```
+
+The write-back `variable.set` lands after the query and is run as the loop's own answer (as a trailing `write to` of a loop is), so the list is lost. Builds clean, no warning. The same for the item (`foreach %lists% as %l%`, sort `%l%`).
+
+| | parent 0ea52f1b5 | branch |
+|---|---|---|
+| top of the step | `{"count":2,…}` | `{"count":2,…}` (old) |
+| inside `if %x%, …` | `[3,1,2]`, left alone | `{"count":2,…}` (new with 22) |
+
+Run with formal steps (`probe/loop`); what the builder writes for "foreach …, sort …" was not seen. Decision 22 says the write-back happens wherever in the step the query runs; in a loop's step it doesn't, and the list is destroyed.
+
+### 2. `sort %!app.basket%` now does nothing, with nothing said
+
+The answer is in `%!data%`, the list stays `[3,1,2]`. `add`, `remove` and `reverse` change the same name (first run). The parent refused the step (`NoWriteBackTarget`, a `!` name). 21 leaves alone what isn't the program's own; whether an app's variable is, is yours to say.
+
+### Held (built and run)
+
+- 19: decider down during the retry (`TesterRetryDownProbe.cs.txt`): step 1 saved, step 0 `StepUnconfirmed` with the cause, the build `StepsBroken`, the goal then refuses to start. The reworked test's loop runs: it asserts both steps by index.
+- 21: `sort [3, 1, 2]` then a step reading `%!data%`; `%nest.first()%` writes nothing back.
+- 22, 24: `%people%` written back in a step, an `if` body, an `else` body (not when false), a recovery, and when another action's answer is kept (`total` right); left alone when the step names another place, inside the body, inside the recovery, after the clause, and for an `if` inside a recovery. `%user.cart%` and `%lists[1]%` written back.
+- A called goal: a sorted parameter leaves the caller's list; `%!data%` after a call that sorts a written list holds it.
+- 23: a set after an `if` is refused (`probe/after-if`); the retry is the C# test's.
+
+### Gate, changed projects (Gate configuration)
+
+Modules 1957 / 1 / 6, Data 963 / 0 / 7, Wire 694 / 0 / 5, Runtime 1503 / 0 / 6 (run / failed / skipped); plang 336: 335 pass, 1 skipped, 0 stale. The one red is `ATeachingFileThatCantBeRead…` (root). `ItsKey_TakesOneDigest…` was green. At 43101e169: `MatchTests` 67 / 0, `CacheWrapTests` 90 / 0.
+
+### Older than the branch
+
+Two lists in one text fail: `"%a% and %b%"` with two lists is `MaterializeFailed: failed to read %Data% as text`, on the parent too (run).

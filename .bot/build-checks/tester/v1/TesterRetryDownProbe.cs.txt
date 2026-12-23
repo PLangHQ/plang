@@ -1,0 +1,62 @@
+using PLang.Tests.App.Modules.llm;
+using System.Text.Json.Nodes;
+
+namespace PLang.Tests.App.Modules.builder;
+
+// decision 19: the decider is down while the retry's answer is confirmed; what is saved, and what running it does
+public class TesterRetryDownProbe : System.IAsyncDisposable
+{
+    private readonly string _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tretry-" + System.Guid.NewGuid().ToString("N")[..8]);
+    private readonly global::app.@this _app;
+    private int _written;
+
+    public TesterRetryDownProbe()
+    {
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_root, ".build"));
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_root, ".build", "app.pr"),
+            System.Text.Json.JsonSerializer.Serialize(new { Id = System.Guid.NewGuid().ToString(), Created = System.DateTime.UtcNow }, global::app.Utils.Json.CamelCaseIndented));
+        _app = global::PLang.Tests.Parent.App(_root).Testing().Building();
+        LlmTestHelper.SetupMockHttp(_app).Handler = async request =>
+        {
+            if (request.RequestUri!.AbsolutePath.Contains("systemone"))
+            {
+                var questions = JsonNode.Parse(await request.Content!.ReadAsStringAsync())!["questions"]!.AsObject();
+                if (questions.Any(q => q.Key == "s0_on.error.RetryCount=7"))
+                    return LlmTestHelper.JsonResponse("""{"error":{"message":"decider is down"}}""", System.Net.HttpStatusCode.BadRequest);
+                var answers = new JsonObject();
+                foreach (var (id, question) in questions)
+                    answers[id] = question!["type"]!.GetValue<string>() == "noul"
+                        ? new JsonObject { ["type"] = "noul", ["noul"] = id is "s0_goal.call" or "s0_on.error" or "s1_output.write" ? 0.99 : 0.03 }
+                        : new JsonObject { ["type"] = "choice", ["choice"] = "none", ["confidence"] = 0.99 };
+                return LlmTestHelper.JsonResponse(new JsonObject { ["answers"] = answers, ["usage"] = new JsonObject() }.ToJsonString());
+            }
+            return LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse(++_written == 1
+                ? "[1] output.write(Data=\"b\")"
+                : "[0] goal.call(Name=\"Flaky\"); on.error(RetryCount=7, Ignore=true)"));
+        };
+        _app.actor.list.System.Context.Setting.Set("app.module.llm.decider.setting.key", "test");
+    }
+
+    public async System.Threading.Tasks.ValueTask DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        System.IO.Directory.Delete(_root, true);
+    }
+
+    [Test]
+    public async Task WhatIsSavedAndWhatItDoes()
+    {
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_root, "Start.goal"), "Start\n- call Flaky, on error retry, ignore\n- write out \"b\"\n");
+        var built = await _app.build!.Start(_app.actor.list.System.Context);
+        var pr = System.IO.Path.Combine(_root, ".build", "start.pr");
+        var steps = System.IO.File.Exists(pr) ? JsonNode.Parse(System.IO.File.ReadAllText(pr))!["step"]!.ToJsonString() : "no pr";
+
+        await using var app = global::PLang.Tests.Parent.App(_root).Testing();
+        var context = app.actor.list.User.Context;
+        var loaded = await app.goal.Load("/Start.goal");
+        var run = loaded.Success ? await ((global::app.goal.@this)(await loaded.Value())!).Start(context) : loaded;
+
+        System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tester-retry-down.txt"),
+            $"build: {built.Success} {built.Error?.Key} {built.Error?.Message}\nwritten={_written}\nsteps: {steps}\nrun: {run.Success} {run.Error?.Key} {run.Error?.Message}\n");
+    }
+}
