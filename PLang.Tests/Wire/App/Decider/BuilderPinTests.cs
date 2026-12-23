@@ -33,33 +33,44 @@ public class BuilderPinTests
         await Assert.That(Value(body, "Data")).IsEqualTo("%goal.Cache%");
     }
 
-    // `build.match(…); on.error(Key="UnwrittenNumber", …ConfirmNumbers); on.error(Key="ElseWithoutIf", …SourceError);
-    // on.error(…FixSteps)` — its clauses follow it as siblings, asked in the order written: numbers the words don't
-    // write as digits are confirmed, an else apart from its if goes to the programmer, anything else is fixed
+    // `goal.call(Name="Match"); on.error(Key="ElseWithoutIf", …SourceError); on.error(…FixSteps)` — its clauses follow it
+    // as siblings, asked in the order written: an else apart from its if goes to the programmer, any other refusal is
+    // fixed. A question the answer leaves is no error: Match answers it, so no clause asks for it.
     [Test]
-    public async Task Compile_ARefusedAnswerIsConfirmedOrFixed_InTheOrderWritten()
+    public async Task Compile_ARefusedAnswerIsFixed_InTheOrderWritten()
     {
         await using var os = global::PLang.Tests.Parent.App(System.IO.Path.Combine(Fixture.Root(), "os")).Testing();
         var compile = (await Installed(os)).Child.Items().Single(g => g.Name == "Compile");
 
-        var step = compile.Step.Items().Single(s => s.Code[0] is { Module.Name: "build", Name: "match" });
+        var step = compile.Step.Items().Single(s => s.Code[0] is { Module.Name: "goal", Name: "call" } c && Value(c, "Name") == "Match");
         var clauses = step.Code.Items().Skip(1).Where(a => a.Module.Name == "on" && a.Name == "error").ToList();
-        await Assert.That(clauses.Select(c => Value(c, "Key") ?? "*")).IsEquivalentTo(new[] { "UnwrittenNumber", "ElseWithoutIf", "*" },
+        await Assert.That(clauses.Select(c => Value(c, "Key") ?? "*")).IsEquivalentTo(new[] { "ElseWithoutIf", "*" },
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(clauses.Select(c => Value(Recovery(c).Single(), "Name")))
-            .IsEquivalentTo(new[] { "ConfirmNumbers", "SourceError", "FixSteps" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+            .IsEquivalentTo(new[] { "SourceError", "FixSteps" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
-    // FixSteps answers again and matches itself, so numbers left after the fix are confirmed too
+    // FixSteps answers again and reads the answer through Match, so what the fix leaves for the decider is asked too
     [Test]
-    public async Task FixSteps_MatchesAgain_AndConfirmsNumbers()
+    public async Task FixSteps_ReadsTheAnswerAgain_ThroughMatch()
     {
         await using var os = global::PLang.Tests.Parent.App(System.IO.Path.Combine(Fixture.Root(), "os")).Testing();
         var fix = (await Installed(os)).Child.Items().Single(g => g.Name == "FixSteps");
 
-        var step = fix.Step.Items().Single(s => s.Code[0] is { Module.Name: "build", Name: "match" });
-        var clause = step.Code.Items().Skip(1).Single();
-        await Assert.That(Value(clause, "Key")).IsEqualTo("UnwrittenNumber");
-        await Assert.That(Value(Recovery(clause).Single(), "Name")).IsEqualTo("ConfirmNumbers");
+        var step = fix.Step.Items().Single(s => s.Code[0] is { Module.Name: "goal", Name: "call" } c && Value(c, "Name") == "Match");
+        await Assert.That(step.Code.Items().Skip(1).Any(a => a.Module.Name == "on" && a.Name == "error")).IsFalse();
+    }
+
+    // Match reads the answer into the steps, and asks the decider only when it answers a question
+    [Test]
+    public async Task Match_ConfirmsOnlyWhatItAnswers()
+    {
+        await using var os = global::PLang.Tests.Parent.App(System.IO.Path.Combine(Fixture.Root(), "os")).Testing();
+        var match = (await Installed(os)).Child.Items().Single(g => g.Name == "Match");
+
+        await Assert.That($"{match.Step[0].Code[0].Module.Name}.{match.Step[0].Code[0].Name}").IsEqualTo("build.match");
+        var guard = match.Step[1].Code[0];
+        await Assert.That($"{guard.Module.Name}.{guard.Name}").IsEqualTo("condition.if");
+        await Assert.That(Value(guard.Child.Items().Single().Code[0], "Name")).IsEqualTo("Confirm");
     }
 }

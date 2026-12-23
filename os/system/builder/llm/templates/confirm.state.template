@@ -1,28 +1,50 @@
 {% comment %}
-The decider's state for confirming numbers (BuildGoal/Start.goal ConfirmNumbers): a step's code writes a number its
-words don't write as digits ("retry once" → RetryCount=1). The words may give it in any language, or the number is
-invented; the decider says which. Each step asked about, and each action named, with what its properties mean.
+The decider's state for confirming what a step's code leaves for the decider (BuildGoal/Start.goal Confirm): the
+questions build.match answers (goal.step.question), each of a Kind and shown in its own section, a section only when
+one is asked about:
+- Number: a step's code writes a number its words don't write as digits ("retry once" → RetryCount=1). The words may
+  give it in any language, or the number is invented; the decider says which. Each step asked about, and each action
+  named, with what its properties mean.
+- Action: a step's code holds an action the decider didn't list for it, or leaves out one it was certain of. Each step
+  asked about with the writer's code, and each module named with all its actions, a line each, so the action asked
+  about is seen beside the ones next to it.
 Its shape is pinned by ConfirmTemplateTests (PLang.Tests/Wire/App/Decider/confirm_golden.json).
-Needs: numbers (the UnwrittenNumber error's Details.numbers), modules (%!app.module.list%).
+Needs: questions (what build.match answered), modules (%!app.module.list%).
 {% endcomment %}
 {%- capture nl %}
 {% endcapture -%}
+{%- assign hasNumber = false -%}
+{%- assign hasAction = false -%}
+{%- for q in questions -%}
+{%- case q.Kind -%}
+{%- when "Number" -%}
+{%- assign hasNumber = true -%}
+{%- when "Action" -%}
+{%- assign hasAction = true -%}
+{%- endcase -%}
+{%- endfor -%}
+{%- if hasNumber -%}
 A plang step is a sentence saying what to do, written in any human language. Its code is a list of actions, each
 with properties. The code of each step below writes a number the step does not write as digits. A step can still
 give that number in words, in any language ("once" gives 1, "retry" / "then retry" retries once so 1, "twice" 2, "a minute" 60 seconds); or the number is
 not in the step at all, and was invented.
 {{ nl }}The steps:
 {%- assign seen = "|" -%}
-{%- for n in numbers -%}
+{%- for n in questions -%}
+{%- case n.Kind -%}
+{%- when "Number" -%}
 {%- assign mark = "|" | append: n.Step | append: "|" -%}
 {%- unless seen contains mark -%}
 {{ nl }}- step {{ n.Step }}: {{ n.Text }}
 {%- assign seen = seen | append: n.Step | append: "|" -%}
 {%- endunless -%}
+{%- endcase -%}
 {%- endfor -%}
 {{ nl }}{{ nl }}The actions named:
 {%- assign named = "|" -%}
-{%- for n in numbers -%}
+{%- for n in questions -%}
+{%- case n.Kind -%}
+{%- when "Number" -%}
 {%- assign mark = "|" | append: n.Action | append: "|" -%}
 {%- unless named contains mark -%}
 {%- assign mn = n.Action | split: "." | first -%}
@@ -38,4 +60,45 @@ not in the step at all, and was invented.
 {%- if notes != "" -%}{{ nl }}  {{ notes }}{%- endif -%}
 {%- assign named = named | append: n.Action | append: "|" -%}
 {%- endunless -%}
+{%- endcase -%}
 {%- endfor -%}
+{%- endif -%}
+{%- if hasAction -%}
+{%- if hasNumber -%}{{ nl }}{{ nl }}{%- endif -%}
+How plang is structured:
+- A goal is a list of steps. Each step is a sentence saying what to do, written in any human language. There is no syntax and no reserved words; only the intent matters.
+- A step is carried out by one or more actions. Every action belongs to exactly one module.
+- Within a step the actions form a chain: the result of one action can feed the next one.
+- `%name%` is a variable. `%!…%` reads a value from the app itself.
+{{ nl }}Below are steps of a plang goal, each with the code the writer answered for it, in formal: the actions it runs, with their properties.
+{{ nl }}The steps:
+{%- assign seen = "|" -%}
+{%- for n in questions -%}
+{%- case n.Kind -%}
+{%- when "Action" -%}
+{%- assign mark = "|" | append: n.Step | append: "|" -%}
+{%- unless seen contains mark -%}
+{{ nl }}- step {{ n.Step }}: {{ n.Text }}
+{%- if n.Code != "" -%}{{ nl }}  its code: {{ n.Code }}{%- else -%}{{ nl }}  its code: (nothing){%- endif -%}
+{%- assign seen = seen | append: n.Step | append: "|" -%}
+{%- endunless -%}
+{%- endcase -%}
+{%- endfor -%}
+{%- assign shown = "|" -%}
+{%- for n in questions -%}
+{%- case n.Kind -%}
+{%- when "Action" -%}
+{%- assign mn = n.Action | split: "." | first -%}
+{%- assign mark = "|" | append: mn | append: "|" -%}
+{%- unless shown contains mark -%}
+{%- assign m = modules | where: "Name", mn | first -%}
+{{ nl }}{{ nl }}The actions of the plang module `{{ mn }}`:
+{%- for a in m.Action -%}
+{%- assign about = a.Description | strip | split: nl | first -%}
+{{ nl }}- {{ a.Name }}: {{ about }}
+{%- endfor -%}
+{%- assign shown = shown | append: mn | append: "|" -%}
+{%- endunless -%}
+{%- endcase -%}
+{%- endfor -%}
+{%- endif -%}

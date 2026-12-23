@@ -1,13 +1,20 @@
 {% comment %}
-The decider's questions for confirming numbers (BuildGoal/Start.goal ConfirmNumbers): one yes/no per number a step's
-code writes that its words don't write as digits, under the number's id (goal.step.unwritten Id). A no refuses the
-number as invented; the check that found it reads no human language — the decider does the reading.
+The decider's questions for what build.match leaves for the decider (BuildGoal/Start.goal Confirm): one yes/no per
+question (goal.step.question), under its Id, each written by its Kind's own words.
+- Number: a number a step's code writes that its words don't write as digits. A no refuses it as invented; the check
+  that found it reads no human language — the decider does the reading.
+- Action: an action a step's code holds or uses that the decider didn't list for it (Place Main, or Recovery), or
+  leaves out although the decider was certain of it (Place Left). It asks where the code puts the action, never only
+  whether the step uses it: a sentence that only names an action ("on error in permission.check, ...") scores a yes to
+  "does the step use it" and a no to "does the sentence ask for it there".
 Its shape is pinned by ConfirmTemplateTests (PLang.Tests/Wire/App/Decider/confirm_golden.json).
-Needs: numbers (the UnwrittenNumber error's Details.numbers).
+Needs: questions (what build.match answered), modules (%!app.module.list%).
 {% endcomment %}
 {
 {%- assign sep = "" -%}
-{%- for n in numbers -%}
+{%- for n in questions -%}
+{%- case n.Kind -%}
+{%- when "Number" -%}
 {%- capture ask %}Step {{ n.Step }} is `{{ n.Text }}`. Its code writes {{ n.Action }}({{ n.Property }}={{ n.Value }}). Does step {{ n.Step }} give {{ n.Property }} the value {{ n.Value }}?{% endcapture %}
 {{ sep }}
   {{ n.Id | json }}: {
@@ -16,5 +23,35 @@ Needs: numbers (the UnwrittenNumber error's Details.numbers).
     "criteria": {"true": "the step's words give that value, in any wording or language", "false": "the step's words don't give it: the value is invented"}
   }
 {%- assign sep = "," -%}
+{%- when "Action" -%}
+{%- assign mn = n.Action | split: "." | first -%}
+{%- assign an = n.Action | split: "." | last -%}
+{%- assign m = modules | where: "Name", mn | first -%}
+{%- assign a = m.Action | where: "Name", an | first -%}
+{%- assign about = a.Description | strip | split: "
+" | first -%}
+{%- case n.Place -%}
+{%- when "Left" -%}
+{%- capture ask %}Step {{ n.Step }} is `{{ n.Text }}`. Its code is `{{ n.Code | default: "(nothing)" }}`, which leaves out `{{ n.Action }}`. Does the step's sentence ask for `{{ n.Action }}` to do part of the work, so that the code is not complete without it?{% endcapture %}
+{%- capture yes %}the sentence asks for `{{ n.Action }}`: {{ about }}{% endcapture %}
+{%- capture no %}the sentence does not ask for `{{ n.Action }}`; the code is complete without it{% endcapture %}
+{%- else -%}
+{%- if n.Place == "Recovery" -%}
+{%- assign where = "the recovery that runs when the action fails" -%}
+{%- else -%}
+{%- assign where = "the main work" -%}
+{%- endif -%}
+{%- capture ask %}Step {{ n.Step }} is `{{ n.Text }}`. Its code is `{{ n.Code }}`. In it, `{{ n.Action }}` is {{ where }}. Does the step's sentence ask for `{{ n.Action }}` to do that work there, or does it only mention it?{% endcapture %}
+{%- capture yes %}the sentence asks for `{{ n.Action }}` to do that work there: {{ about }}{% endcapture %}
+{%- capture no %}the sentence only names it, or asks for something else in that place{% endcapture %}
+{%- endcase %}
+{{ sep }}
+  {{ n.Id | json }}: {
+    "type": "noul",
+    "instructions": {{ ask | json }},
+    "criteria": {"true": {{ yes | json }}, "false": {{ no | json }}}
+  }
+{%- assign sep = "," -%}
+{%- endcase -%}
 {%- endfor %}
 }

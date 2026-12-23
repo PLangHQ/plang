@@ -688,7 +688,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 8 uses variable.set, which the decider was not sure of (0.85)"
+          "message": "step 8 uses variable.set, which the decider was not sure of (0.69)"
         }
       ]
     },
@@ -803,7 +803,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 9 uses variable.set, which the decider was not sure of (0.84)"
+          "message": "step 9 uses variable.set, which the decider was not sure of (0.76)"
         }
       ]
     },
@@ -1324,95 +1324,22 @@
         },
         {
           "index": 4,
-          "text": "build.match(Goal=%goal%, Answer=%answer%); on.error(Recovery=[goal.call(Name=\"ConfirmNumbers\")], Key=\"UnwrittenNumber\"); on.error(Key=\"ElseWithoutIf\", Recovery=[goal.call(Name=\"SourceError\")]); on.error(Recovery=[goal.call(Name=\"FixSteps\")])",
+          "text": "goal.call(Name=\"Match\"); on.error(Key=\"ElseWithoutIf\", Recovery=[goal.call(Name=\"SourceError\")]); on.error(Recovery=[goal.call(Name=\"FixSteps\")])",
           "line": {
             "number": 39,
             "indent": 0
           },
           "code": [
             {
-              "module": "build",
-              "name": "match",
+              "module": "goal",
+              "name": "call",
               "property": [
                 {
-                  "name": "Goal",
+                  "name": "Name",
                   "type": {
-                    "name": "goal",
-                    "template": "plang"
+                    "name": "goal"
                   },
-                  "value": "%goal%",
-                  "variable": [
-                    {
-                      "text": "%goal%",
-                      "code": [
-                        {
-                          "variable": "goal"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "name": "Answer",
-                  "type": {
-                    "name": "text",
-                    "template": "plang"
-                  },
-                  "value": "%answer%",
-                  "variable": [
-                    {
-                      "text": "%answer%",
-                      "code": [
-                        {
-                          "variable": "answer"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "module": "on",
-              "name": "error",
-              "property": [
-                {
-                  "name": "Recovery",
-                  "type": {
-                    "name": "list",
-                    "kind": "action"
-                  },
-                  "value": [
-                    {
-                      "module": "goal",
-                      "name": "call",
-                      "property": [
-                        {
-                          "name": "Name",
-                          "type": {
-                            "name": "goal"
-                          },
-                          "value": "ConfirmNumbers"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "name": "Key",
-                  "type": {
-                    "name": "text"
-                  },
-                  "value": "UnwrittenNumber"
-                }
-              ],
-              "default": [
-                {
-                  "name": "ignore",
-                  "type": {
-                    "name": "bool"
-                  },
-                  "value": false
+                  "value": "Match"
                 }
               ]
             },
@@ -1501,11 +1428,11 @@
         }
       ],
       "visibility": "Private",
-      "hash": "29b5327e43206d63bed2ea7f7f6a79d565b5e74428efa5e80da0b96f9432d061"
+      "hash": "62095a98a116f7091b2263dbf0d180a309d7304f09c4ac53be70dd23ed9e302b"
     },
     {
       "name": "FixSteps",
-      "comment": "The answer was refused for some steps — each refusal names its step and every problem at once.\nContinue the conversation with them; only those steps are answered again, and the others keep the\ncode they took. The answer is read again here, so numbers it leaves to confirm are confirmed too.",
+      "comment": "The answer was refused for some steps — each refusal names its step and every problem at once.\nContinue the conversation with them; only those steps are answered again, and the others keep the\ncode they took. The answer is read again here by Match, so what it leaves to confirm is confirmed too.",
       "step": [
         {
           "index": 0,
@@ -1771,9 +1698,40 @@
         },
         {
           "index": 3,
-          "text": "build.match(Goal=%goal%, Answer=%answer%); on.error(Recovery=[goal.call(Name=\"ConfirmNumbers\")], Key=\"UnwrittenNumber\")",
+          "text": "goal.call(Name=\"Match\")",
           "line": {
             "number": 49,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "Match"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "cce9670b23cc6e9f895cb94bafe96a7224cec15edd215cc23c0d66fdd96a025c"
+    },
+    {
+      "name": "Match",
+      "comment": "Read the answer into the steps. What the answer leaves for the decider (a number its words don't write as digits,\nan action it holds, uses or leaves out against the decider's list) comes back as questions, not an error: only a\nrefusal is an error.",
+      "step": [
+        {
+          "index": 0,
+          "text": "build.match(Goal=%goal%, Answer=%answer%); variable.set(Name=%questions%, Value=%!data%)",
+          "line": {
+            "number": 56,
             "indent": 0
           },
           "code": [
@@ -1820,68 +1778,6 @@
               ]
             },
             {
-              "module": "on",
-              "name": "error",
-              "property": [
-                {
-                  "name": "Recovery",
-                  "type": {
-                    "name": "list",
-                    "kind": "action"
-                  },
-                  "value": [
-                    {
-                      "module": "goal",
-                      "name": "call",
-                      "property": [
-                        {
-                          "name": "Name",
-                          "type": {
-                            "name": "goal"
-                          },
-                          "value": "ConfirmNumbers"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "name": "Key",
-                  "type": {
-                    "name": "text"
-                  },
-                  "value": "UnwrittenNumber"
-                }
-              ],
-              "default": [
-                {
-                  "name": "ignore",
-                  "type": {
-                    "name": "bool"
-                  },
-                  "value": false
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "visibility": "Private",
-      "hash": "6410380a0768731fffade4b514c0e4ce5667451017f54eb4c863ffa590c1ce1f"
-    },
-    {
-      "name": "ConfirmNumbers",
-      "comment": "The answer's code writes numbers its steps don't write as digits (\"retry once\" → 1). Whether the words\ngive them is the decider's to say, one yes/no per number; the answer is read again with those answers,\nand a number the decider denies is refused as invented.",
-      "step": [
-        {
-          "index": 0,
-          "text": "set %numbers% = %!error.Details.numbers%",
-          "line": {
-            "number": 56,
-            "indent": 0
-          },
-          "code": [
-            {
               "module": "variable",
               "name": "set",
               "property": [
@@ -1890,13 +1786,13 @@
                   "type": {
                     "name": "variable"
                   },
-                  "value": "%numbers%",
+                  "value": "%questions%",
                   "variable": [
                     {
-                      "text": "%numbers%",
+                      "text": "%questions%",
                       "code": [
                         {
-                          "variable": "numbers"
+                          "variable": "questions"
                         }
                       ]
                     }
@@ -1908,19 +1804,13 @@
                     "name": "item",
                     "template": "plang"
                   },
-                  "value": "%!error.Details.numbers%",
+                  "value": "%!data%",
                   "variable": [
                     {
-                      "text": "%!error.Details.numbers%",
+                      "text": "%!data%",
                       "code": [
                         {
-                          "variable": "!error"
-                        },
-                        {
-                          "property": "Details"
-                        },
-                        {
-                          "property": "numbers"
+                          "variable": "!data"
                         }
                       ]
                     }
@@ -1941,9 +1831,91 @@
         },
         {
           "index": 1,
-          "text": "render template \"/system/builder/llm/templates/confirm.state.template\", write to %confirmState%",
+          "text": "condition.if(Left=%questions%, Operator=\"isnotempty\") { goal.call(Name=\"Confirm\", Parameter=[{questions: %questions%}]) }",
           "line": {
             "number": 57,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "condition",
+              "name": "if",
+              "property": [
+                {
+                  "name": "Left",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%questions%",
+                  "variable": [
+                    {
+                      "text": "%questions%",
+                      "code": [
+                        {
+                          "variable": "questions"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Operator",
+                  "type": {
+                    "name": "choice",
+                    "kind": "operator"
+                  },
+                  "value": "isnotempty"
+                }
+              ],
+              "child": [
+                {
+                  "index": 0,
+                  "text": "goal.call(Name=\"Confirm\", Parameter=[{questions: %questions%}])",
+                  "line": {
+                    "number": 57,
+                    "indent": 0
+                  },
+                  "code": [
+                    {
+                      "module": "goal",
+                      "name": "call",
+                      "property": [
+                        {
+                          "name": "Name",
+                          "type": {
+                            "name": "goal"
+                          },
+                          "value": "Confirm"
+                        },
+                        {
+                          "name": "Parameter",
+                          "type": {
+                            "name": "list"
+                          },
+                          "value": [{"name":"questions","type":{"name":"item","template":"plang"},"value":"%questions%","variable":[{"text":"%questions%","code":[{"variable":"questions"}]}]}]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "77ed35815afcbb20d8320ddbf13d1c823e415544a90ed2f1f54f346ae1990b9c"
+    },
+    {
+      "name": "Confirm",
+      "comment": "What the answer leaves for the decider is the decider's to say, one yes/no per question; the answer is read again\nwith those answers, and a question the decider denies refuses its step.",
+      "step": [
+        {
+          "index": 0,
+          "text": "ui.render(Template=\"/system/builder/llm/templates/confirm.state.template\"); variable.set(Name=%confirmState%, Value=%!data%)",
+          "line": {
+            "number": 63,
             "indent": 0
           },
           "code": [
@@ -2013,10 +1985,10 @@
           ]
         },
         {
-          "index": 2,
-          "text": "render template \"/system/builder/llm/templates/confirm.template\", write to %confirmQuestions%",
+          "index": 1,
+          "text": "ui.render(Template=\"/system/builder/llm/templates/confirm.template\"); variable.set(Name=%confirmQuestions%, Value=%!data%)",
           "line": {
-            "number": 58,
+            "number": 64,
             "indent": 0
           },
           "code": [
@@ -2086,10 +2058,10 @@
           ]
         },
         {
-          "index": 3,
-          "text": "llm.decider State=%confirmState%, Question=%confirmQuestions%, write to %confirmed%",
+          "index": 2,
+          "text": "llm.decider(State=%confirmState%, Question=%confirmQuestions%); variable.set(Name=%confirmed%, Value=%!data%)",
           "line": {
-            "number": 59,
+            "number": 65,
             "indent": 0
           },
           "code": [
@@ -2194,19 +2166,13 @@
                 }
               ]
             }
-          ],
-          "warning": [
-            {
-              "key": "Unsure",
-              "message": "step 3 uses variable.set, which the decider was not sure of (0.84)"
-            }
           ]
         },
         {
-          "index": 4,
-          "text": "build.match(Goal=%goal%, Answer=%answer%, Confirmed=%confirmed%); on.error(Recovery=[goal.call(Name=\"FixSteps\")])",
+          "index": 3,
+          "text": "build.match(Goal=%goal%, Answer=%answer%, Confirmed=%confirmed%)",
           "line": {
-            "number": 60,
+            "number": 66,
             "indent": 0
           },
           "code": [
@@ -2269,49 +2235,12 @@
                   ]
                 }
               ]
-            },
-            {
-              "module": "on",
-              "name": "error",
-              "property": [
-                {
-                  "name": "Recovery",
-                  "type": {
-                    "name": "list",
-                    "kind": "action"
-                  },
-                  "value": [
-                    {
-                      "module": "goal",
-                      "name": "call",
-                      "property": [
-                        {
-                          "name": "Name",
-                          "type": {
-                            "name": "goal"
-                          },
-                          "value": "FixSteps"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ],
-              "default": [
-                {
-                  "name": "ignore",
-                  "type": {
-                    "name": "bool"
-                  },
-                  "value": false
-                }
-              ]
             }
           ]
         }
       ],
       "visibility": "Private",
-      "hash": "9829f75d2ed7de17d7692e9068b14901a58fb65cc380ef6b52cd105e21860689"
+      "hash": "e1342d40b2e2775ef1b8b33054de344653c07538984556a16eff6cd0b4646582"
     },
     {
       "name": "BuildSubGoal",
@@ -2321,7 +2250,7 @@
           "index": 0,
           "text": "set %goal% = %subGoal%",
           "line": {
-            "number": 65,
+            "number": 71,
             "indent": 0
           },
           "code": [
@@ -2381,7 +2310,7 @@
           "index": 1,
           "text": "goal.call(Name=\"/system/builder/EmitBuildEvent\", Parameter=[{kind: \"subGoalHeader\"}, {goal: %goal%}])",
           "line": {
-            "number": 66,
+            "number": 72,
             "indent": 0
           },
           "code": [
@@ -2411,7 +2340,7 @@
           "index": 2,
           "text": "set %subgoalStart% = %Now.Ticks%",
           "line": {
-            "number": 67,
+            "number": 73,
             "indent": 0
           },
           "code": [
@@ -2474,7 +2403,7 @@
           "index": 3,
           "text": "goal.call(Name=\"Compile\"); on.error(Key=\"StepsRefused\", Recovery=[goal.call(Name=\"LeaveBroken\")]); on.error(Recovery=[goal.call(Name=\"HandleBuildFailure\")])",
           "line": {
-            "number": 68,
+            "number": 74,
             "indent": 0
           },
           "code": [
@@ -2578,7 +2507,7 @@
           "index": 4,
           "text": "add {goal: \"%goal.Name%\"} to %trace.subGoals%",
           "line": {
-            "number": 69,
+            "number": 75,
             "indent": 0
           },
           "code": [
@@ -2644,7 +2573,7 @@
           "index": 5,
           "text": "math.subtract A=%Now.Ticks%, B=%subgoalStart%, write to %elapsedTicks%",
           "line": {
-            "number": 70,
+            "number": 76,
             "indent": 0
           },
           "code": [
@@ -2761,19 +2690,13 @@
                 }
               ]
             }
-          ],
-          "warning": [
-            {
-              "key": "Unsure",
-              "message": "step 5 uses variable.set, which the decider was not sure of (0.87)"
-            }
           ]
         },
         {
           "index": 6,
           "text": "math.divide A=%elapsedTicks%, B=10000, write to %subgoalMs%",
           "line": {
-            "number": 71,
+            "number": 77,
             "indent": 0
           },
           "code": [
@@ -2882,7 +2805,7 @@
           "index": 7,
           "text": "goal.call(Name=\"/system/builder/EmitBuildEvent\", Parameter=[{kind: \"subGoalDone\"}, {goal: %goal%}, {subgoalMs: %subgoalMs%}])",
           "line": {
-            "number": 72,
+            "number": 78,
             "indent": 0
           },
           "code": [
@@ -2920,10 +2843,23 @@
           "index": 0,
           "text": "render template \"/system/builder/llm/SourceFix.llm\", write to %sourceFixSystem%",
           "line": {
-            "number": 79,
+            "number": 85,
             "indent": 0
           },
           "code": [
+            {
+              "module": "ui",
+              "name": "render",
+              "property": [
+                {
+                  "name": "Template",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "/system/builder/llm/SourceFix.llm"
+                }
+              ]
+            },
             {
               "module": "variable",
               "name": "set",
@@ -2973,19 +2909,6 @@
                   "value": false
                 }
               ]
-            },
-            {
-              "module": "ui",
-              "name": "render",
-              "property": [
-                {
-                  "name": "Template",
-                  "type": {
-                    "name": "text"
-                  },
-                  "value": "/system/builder/llm/SourceFix.llm"
-                }
-              ]
             }
           ]
         },
@@ -2993,7 +2916,7 @@
           "index": 1,
           "text": "set %sourceFixMessages% = [{\"Role\":\"system\", \"Content\":\"%sourceFixSystem%\"}, {\"Role\":\"user\", \"Content\":\"%!error.Key%: %!error.Message%\\n\\nThe goal:\\n%goal%\"}]",
           "line": {
-            "number": 80,
+            "number": 86,
             "indent": 0
           },
           "code": [
@@ -3083,7 +3006,7 @@
           "index": 2,
           "text": "llm.query Message=%sourceFixMessages%, Model=\"gpt-6-luna\", Temperature=1, cache=%!build.setting.cache%, write to %sourceFix%",
           "line": {
-            "number": 81,
+            "number": 87,
             "indent": 0
           },
           "code": [
@@ -3221,13 +3144,19 @@
                 }
               ]
             }
+          ],
+          "warning": [
+            {
+              "key": "Unsure",
+              "message": "step 2 uses variable.set, which the decider was not sure of (0.88)"
+            }
           ]
         },
         {
           "index": 3,
           "text": "throw %!error%, fix suggestion %sourceFix%",
           "line": {
-            "number": 82,
+            "number": 88,
             "indent": 0
           },
           "code": [
@@ -3303,7 +3232,7 @@
           "index": 0,
           "text": "goal.call(Name=\"/system/builder/EmitBuildEvent\", Parameter=[{kind: \"goalError\"}, {goal: %goal%}, {errorMessage: %!error.Message%}, {fix: %!error.FixSuggestion%}])",
           "line": {
-            "number": 87,
+            "number": 93,
             "indent": 0
           },
           "code": [
@@ -3333,7 +3262,7 @@
           "index": 1,
           "text": "set %trace.buildError% = {\"key\": \"%!error.Key%\", \"message\": \"%!error.Message%\", \"goal\": \"%goal.Name%\"}",
           "line": {
-            "number": 88,
+            "number": 94,
             "indent": 0
           },
           "code": [
@@ -3421,7 +3350,7 @@
           "index": 2,
           "text": "save %trace% to file '/.build/traces/%!trace.id%/%goal.Name%.json'",
           "line": {
-            "number": 89,
+            "number": 95,
             "indent": 0
           },
           "code": [
@@ -3487,7 +3416,7 @@
           "index": 3,
           "text": "throw %!error%",
           "line": {
-            "number": 90,
+            "number": 96,
             "indent": 0
           },
           "code": [
@@ -3545,7 +3474,7 @@
           "index": 0,
           "text": "list.add(ListName=%brokenGoals%, Value=%!error%)",
           "line": {
-            "number": 96,
+            "number": 102,
             "indent": 0
           },
           "code": [
