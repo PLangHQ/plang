@@ -21,8 +21,9 @@ public class @this : global::app.goal.step.action.@this
 
     /// <summary>A keep of its step's answer belongs to the action whose value it keeps, so what follows it — a clause
     /// (<c>math.add(…); variable.set(Value=%!data%); on.error(…)</c>) — belongs there too: the clause binds to the action
-    /// that fails, wherever the keep was written. A keep of a value of its own is a step action itself.</summary>
-    internal override bool Belongs(global::app.goal.step.action.@this? before) => IsAnswer && before != null;
+    /// that fails, wherever the keep was written. A keep of a value of its own is a step action itself, and so is one
+    /// after a condition, which gives it no answer to keep: a branch taken ends the chain before it.</summary>
+    internal override bool Belongs(global::app.goal.step.action.@this? before) => IsAnswer && before is { IsCondition: false };
 
     /// <summary>A program action of this keep's kind, in <paramref name="step"/>.</summary>
     internal override global::app.goal.step.action.@this Program(global::app.goal.step.@this? step)

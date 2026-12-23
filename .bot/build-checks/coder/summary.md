@@ -69,9 +69,7 @@ there is asked about (`Recovery`); in a callback's or an event's body it is refu
 - Tests: `NullBirthTests` (Data), `AnAddToACallersNull_…` in `TaskTests`.
 
 ## What's left
-- The codeanalyzer's read of decisions 19, 21 and 22; `dev.sh full` is the tester's.
-- Not fixed, found by a run: `condition.if(Left=%x%) { list.query(…) }; variable.set(Name=%sorted%, Value=%!data%)` passes the
-  chain check, but a taken branch ends the chain, so `%sorted%` is never set. Older than the branch.
+- The codeanalyzer's read of decisions 19 and 21 to 24; `dev.sh full` is the tester's.
 
 ## `Read` split (done)
 `goal/step/this.Judge.cs`: a step reads its line (`Read`) and judges its code (`Judge`: refusals, questions, warnings).
@@ -85,11 +83,15 @@ action in a body.
 
 ## The tester's v1 (done)
 **A query with no destination** (decisions 21, 22). `sort %people% by age` writes back to `%people%`; `sort [3, 1, 2]` is right
-as it stands, since the next step reads the answer as `%!data%`. The refusal `NoWriteBackTarget` is gone, so every refusal of
+as it stands, since the next step reads the answer as `%!data%`; so is a sort of `%people.first()%`, which can't be written
+to. The refusal `NoWriteBackTarget` is gone, so every refusal of
 `build.match` is a `StepsRefused`.
 - `goal/step/action/list/this.Route.cs`: the write-back, moved from `build/code/Default.cs`. It walks the step's chain, a
-  condition's body and a recovery. An action that reads `%!data%` after the query, or after what holds it, takes the answer:
-  then nothing is written back.
+  condition's body and a recovery. Only the next action that runs (clauses skipped) can take the answer, by reading `%!data%`:
+  then nothing is written back (decision 24). After a recovery's last action that is the action after its clause; nothing
+  outside a condition takes its body's answer.
+- A `variable.set(…, Value=%!data%)` after an `if` is refused, `BodyBesideCondition` (decision 23, `action/keep/this.cs`
+  `Belongs`): with the branch taken it never ran. `condition.compare` keeps its set.
 - It runs in `step.list.Read` where the step takes its code: after the judging (the step's words don't ask for that
   `variable.set`), before the freeze.
 

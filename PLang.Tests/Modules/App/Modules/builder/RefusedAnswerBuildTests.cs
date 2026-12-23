@@ -165,20 +165,44 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
             ? string.Join(",", list.Items(context).Select(row => row.Peek())) : "no list";
     }
 
-    // a sort with no destination writes back to its list wherever in the step it runs, unless an action takes its answer:
-    // one after it, or one after what holds it
+    // a set of the answer after an if never holds it (a branch taken ends the step), so it is refused, and the writer puts
+    // it in the body
     [Test]
+    public async Task ASetOfTheAnswerAfterAnIf_IsRefused_AndItsRetryTaken()
+    {
+        _certain = ["s0_condition.if", "s0_variable.set"];
+        _choice = new() { ["s0_@module"] = "list", ["s0_list"] = "query" };
+        const string sort = "[0] condition.if(Left=%x%) { list.query(List=%people%, Query={order: {}})", set = "; variable.set(Name=%sorted%, Value=%!data%)";
+        _answer = [$"{sort} }}{set}", $"{sort}{set} }}"];
+
+        await (await Build("Start\n- if %x%, sort %people%, write to %sorted%\n")).IsSuccess();
+
+        await Assert.That(_written).IsEqualTo(2);
+        await Assert.That(await AfterRun("sorted")).IsEqualTo("1,2,3");
+        await Assert.That(await AfterRun("people")).IsEqualTo("3,1,2");
+    }
+
+    // a sort with no destination writes back to its list wherever in the step it runs, unless the next action that runs
+    // reads its answer: after that one, %!data% is another's
+    [Test]
+    [Arguments("sort %people%, count %people%, write to %total%",
+        "list.query(List=%people%, Query={order: {}}); list.count(ListName=%people%); variable.set(Name=%total%, Value=%!data%)", "1,2,3")]
+    [Arguments("call Missing, on error sort %people%, count %people%, write to %total%",
+        "goal.call(Name=\"Missing\"); on.error(Recovery=[list.query(List=%people%, Query={order: {}})]); list.count(ListName=%people%); variable.set(Name=%total%, Value=%!data%)", "1,2,3")]
+    [Arguments("if %x%, sort %people%, else if %!data%, set %y% = true",
+        "condition.if(Left=%x%) { list.query(List=%people%, Query={order: {}}) }; condition.elseif(Left=%!data%) { variable.set(Name=%y%, Value=true) }", "1,2,3")]
+    [Arguments("sort %people%, on error ignore, write to %sorted%",
+        "list.query(List=%people%, Query={order: {}}); on.error(Ignore=true); variable.set(Name=%sorted%, Value=%!data%)", "3,1,2")]
     [Arguments("if %x%, sort %people%", "condition.if(Left=%x%) { list.query(List=%people%, Query={order: {}}) }", "1,2,3")]
     [Arguments("call Missing, on error sort %people%", "goal.call(Name=\"Missing\"); on.error(Recovery=[list.query(List=%people%, Query={order: {}})])", "1,2,3")]
     [Arguments("if %x%, sort %people%, write to %sorted%",
         "condition.if(Left=%x%) { list.query(List=%people%, Query={order: {}}); variable.set(Name=%sorted%, Value=%!data%) }", "3,1,2")]
-    [Arguments("if %x%, sort %people%, write to %sorted%",
-        "condition.if(Left=%x%) { list.query(List=%people%, Query={order: {}}) }; variable.set(Name=%sorted%, Value=%!data%)", "3,1,2")]
     [Arguments("call Missing, on error sort %people%, write to %sorted%",
         "goal.call(Name=\"Missing\"); on.error(Recovery=[list.query(List=%people%, Query={order: {}})]); variable.set(Name=%sorted%, Value=%!data%)", "3,1,2")]
     public async Task ASortInABodyOrARecovery_WritesBack_UnlessItsAnswerIsTaken(string step, string code, string people)
     {
-        _certain = [.. new[] { "condition.if", "goal.call", "on.error", "variable.set" }.Where(code.Contains).Select(action => $"s0_{action}")];
+        _certain = [.. new[] { "condition.if", "condition.elseif", "goal.call", "on.error", "variable.set", "@main.list.count" }.Select(action => $"s0_{action}")
+            .Where(id => code.Contains(id.Replace("s0_", "").Replace("@main.", "")))];
         _choice = new() { ["s0_@module"] = "list", ["s0_list"] = "query" };
         _answer = [$"[0] {code}"];
 

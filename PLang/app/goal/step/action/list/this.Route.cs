@@ -8,28 +8,32 @@ public sealed partial class @this
     /// <c>[Input]</c> property (list.query's List) answers a new value of it and changes nothing, so
     /// <c>sort %people% by age</c> with no destination gets a variable.set of <c>%people%</c> right after it — in the
     /// step's own chain, in a condition's body and in a recovery. An input that is no single variable of the program's own
-    /// (a literal, several variables, <c>%!data%</c>) is left alone: the answer is in <c>%!data%</c>, for the step after
+    /// (a literal, several variables, <c>%!data%</c>, <c>%people.first()%</c>) is left alone: the answer is in <c>%!data%</c>, for the step after
     /// to read.</summary>
     /// <param name="step">The step this chain is in.</param>
-    /// <param name="taken">An action after the one that holds this chain reads <c>%!data%</c>: the answer has a place to go.</param>
+    /// <param name="taken">What runs after this chain reads its last answer: a recovery's is its action's, so the action
+    /// after it may. Nothing after a condition reads its body's.</param>
     internal async System.Threading.Tasks.Task Route(global::app.goal.step.@this step, actor.context.@this context, bool taken = false)
     {
         var chain = Items().ToList();
         for (var a = 0; a < chain.Count; a++)
         {
             var action = chain[a];
-            // a later action takes the answer: it reads %!data%, whole, by member or by index
-            var read = taken || chain.Skip(a + 1).Any(ReadsData);
-            foreach (var body in action.Child.Items()) await body.Code.Route(body, context, read);
+            // the next action that runs takes the answer when it reads %!data%, whole, by member or by index; after it,
+            // %!data% is its own. A clause runs in its action's turn and leaves %!data% as it is.
+            var next = chain.Skip(a + 1).FirstOrDefault(after => after is not clause.@this);
+            var read = next == null ? taken : ReadsData(next);
+            foreach (var body in action.Child.Items()) await body.Code.Route(body, context);
             foreach (var property in action.Property)
                 if (property.Value is @this recovery) await recovery.Route(step, context, read);
 
             // the input is read from the catalog element: a built action's own properties don't say which it is
             if (read || action.Module?[action.Name]?.Input is not { } slot) continue;
-            // it is exactly one variable, whole, of the program's own
+            // it is exactly one variable, whole, of the program's own, and its path calls no method: what a call answers
+            // can't be written to
             if (action[slot.Name]?.Value is not { HasVariable: true } input || input.Variable.Count != 1) continue;
             var variable = input.Variable[0];
-            if (variable.Code.Root.Name.StartsWith('!')
+            if (!variable.Code.Root.IsProgram || !variable.Code.IsLookup
                 || !string.Equals(variable.Text, input.ToString()?.Trim(), System.StringComparison.Ordinal)) continue;
             var set = await new global::app.goal.step.action.formal.Reader(step, context.App.module)
                 .Read($"variable.set(Name={variable.Text}, Value=%!data%)", context);
