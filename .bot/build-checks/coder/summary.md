@@ -88,8 +88,8 @@ to. The refusal `NoWriteBackTarget` is gone, so every refusal of
 `build.match` is a `StepsRefused`.
 - `goal/step/action/list/this.Route.cs`: the write-back, moved from `build/code/Default.cs`. It walks the step's chain, a
   condition's body and a recovery. Only the next action that runs (clauses skipped) can take the answer, by reading `%!data%`:
-  then nothing is written back (decision 24). After a recovery's last action that is the action after its clause; nothing
-  outside a condition takes its body's answer.
+  then nothing is written back (decision 24). After a recovery's last action that is the action after its clause; a
+  body's last answer is the answer of the chain that holds it, so it is taken only when that chain's is.
 - A `variable.set(…, Value=%!data%)` after an `if` is refused, `BodyBesideCondition` (decision 23, `action/keep/this.cs`
   `Belongs`): with the branch taken it never ran. `condition.compare` keeps its set.
 - It runs in `step.list.Read` where the step takes its code: after the judging (the step's words don't ask for that

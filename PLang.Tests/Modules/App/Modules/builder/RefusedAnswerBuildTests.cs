@@ -191,6 +191,8 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
         "goal.call(Name=\"Missing\"); on.error(Recovery=[list.query(List=%people%, Query={order: {}})]); list.count(ListName=%people%); variable.set(Name=%total%, Value=%!data%)", "1,2,3")]
     [Arguments("if %x%, sort %people%, else if %!data%, set %y% = true",
         "condition.if(Left=%x%) { list.query(List=%people%, Query={order: {}}) }; condition.elseif(Left=%!data%) { variable.set(Name=%y%, Value=true) }", "1,2,3")]
+    [Arguments("call Missing, on error if %x% sort %people%, write to %sorted%",
+        "goal.call(Name=\"Missing\"); on.error(Recovery=[condition.if(Left=%x%) { list.query(List=%people%, Query={order: {}}) }]); variable.set(Name=%sorted%, Value=%!data%)", "3,1,2")]
     [Arguments("sort %people%, on error ignore, write to %sorted%",
         "list.query(List=%people%, Query={order: {}}); on.error(Ignore=true); variable.set(Name=%sorted%, Value=%!data%)", "3,1,2")]
     [Arguments("if %x%, sort %people%", "condition.if(Left=%x%) { list.query(List=%people%, Query={order: {}}) }", "1,2,3")]

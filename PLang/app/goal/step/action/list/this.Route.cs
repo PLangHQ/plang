@@ -8,11 +8,11 @@ public sealed partial class @this
     /// <c>[Input]</c> property (list.query's List) answers a new value of it and changes nothing, so
     /// <c>sort %people% by age</c> with no destination gets a variable.set of <c>%people%</c> right after it — in the
     /// step's own chain, in a condition's body and in a recovery. An input that is no single variable of the program's own
-    /// (a literal, several variables, <c>%!data%</c>, <c>%people.first()%</c>) is left alone: the answer is in <c>%!data%</c>, for the step after
-    /// to read.</summary>
+    /// (a literal, several variables, <c>%!data%</c>, <c>%people.first()%</c>) is left alone: the answer is in
+    /// <c>%!data%</c>, for the step after to read.</summary>
     /// <param name="step">The step this chain is in.</param>
     /// <param name="taken">What runs after this chain reads its last answer: a recovery's is its action's, so the action
-    /// after it may. Nothing after a condition reads its body's.</param>
+    /// after it may; a body's is the chain's that holds it. Nothing reads a step's own.</param>
     internal async System.Threading.Tasks.Task Route(global::app.goal.step.@this step, actor.context.@this context, bool taken = false)
     {
         var chain = Items().ToList();
@@ -23,7 +23,8 @@ public sealed partial class @this
             // %!data% is its own. A clause runs in its action's turn and leaves %!data% as it is.
             var next = chain.Skip(a + 1).FirstOrDefault(after => after is not clause.@this);
             var read = next == null ? taken : ReadsData(next);
-            foreach (var body in action.Child.Items()) await body.Code.Route(body, context);
+            // a body taken ends this chain, so its answer is this chain's
+            foreach (var body in action.Child.Items()) await body.Code.Route(body, context, taken);
             foreach (var property in action.Property)
                 if (property.Value is @this recovery) await recovery.Route(step, context, read);
 
