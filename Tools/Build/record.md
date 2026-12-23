@@ -474,3 +474,37 @@ of one goal are 5 rows.
 | 2026-12-23 | build-checks | 3e8281f43+ | sort [3, 1, 2] by size, no destination, build 1 | 1 | 1 | 1 | 0 | refused (no destination), written again with variable.set(Name=%result%), refused again (NotCovered, PickDisagrees), step broken |
 | 2026-12-23 | build-checks | 3e8281f43+ | sort [3, 1, 2] by size, no destination, build 2 | 1 | 1 | 1 | 0 | refused (no destination), written again with variable.set(Name=%result%), refused again (NotCovered, PickDisagrees), step broken |
 | 2026-12-23 | build-checks | 3e8281f43+ | sort [3, 1, 2] by size, no destination, build 3 | 1 | 1 | 1 | 0 | refused (no destination), written again with variable.set(Name=%result%), refused again (NotCovered, PickDisagrees), step broken |
+| 2026-12-23 | build-checks | d9d5eecb1 | sortback probe, build 1 (today's-words) | 1 | 0 | 0 | 0 | every step read; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1 | sortback probe, build 2 (today's-words) | 1 | 0 | 0 | 0 | every step read; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1 | sortback probe, build 3 (today's-words) | 1 | 0 | 0 | 0 | every step read; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1 | sortif probe, build 1 (today's-words) | 1 | 0 | 0 | 0 | every step read; refused and retried |
+| 2026-12-23 | build-checks | d9d5eecb1 | sortif probe, build 2 (today's-words) | 1 | 0 | 0 | 0 | every step read; refused and retried |
+| 2026-12-23 | build-checks | d9d5eecb1 | sortif probe, build 3 (today's-words) | 1 | 0 | 0 | 0 | every step read; refused and retried |
+| 2026-12-23 | build-checks | d9d5eecb1 | sortlit probe, build 1 (today's-words) | 1 | 1 | 0 | 1 | order=size on a written list of numbers: builds, fails at run with FieldNotFound; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1 | sortlit probe, build 2 (today's-words) | 1 | 1 | 0 | 1 | order=size on a written list of numbers: builds, fails at run with FieldNotFound; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1 | sortlit probe, build 3 (today's-words) | 1 | 1 | 0 | 1 | order=size on a written list of numbers: builds, fails at run with FieldNotFound; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1 | sortwrite probe, build 1 (today's-words) | 1 | 1 | 0 | 1 | order=size on a written list of numbers: builds, fails at run with FieldNotFound; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1 | sortwrite probe, build 2 (today's-words) | 1 | 1 | 0 | 1 | order=size on a written list of numbers: builds, fails at run with FieldNotFound; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1 | sortwrite probe, build 3 (today's-words) | 1 | 1 | 0 | 1 | order=size on a written list of numbers: builds, fails at run with FieldNotFound; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1 | sortwrite probe, build 4 (today's-words) | 1 | 1 | 0 | 1 | order=size on a written list of numbers: builds, fails at run with FieldNotFound; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1 | sortwrite probe, build 5 (today's-words) | 1 | 1 | 0 | 1 | order=size on a written list of numbers: builds, fails at run with FieldNotFound; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1+ | sortback probe, build 1 (notes-sentence-corrected) | 1 | 0 | 0 | 0 | every step read; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1+ | sortback probe, build 2 (notes-sentence-corrected) | 1 | 0 | 0 | 0 | every step read; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1+ | sortback probe, build 3 (notes-sentence-corrected) | 1 | 0 | 0 | 0 | every step read; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1+ | sortif probe, build 1 (notes-sentence-corrected) | 1 | 0 | 0 | 0 | every step read; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1+ | sortif probe, build 2 (notes-sentence-corrected) | 1 | 0 | 0 | 0 | every step read; refused and retried |
+| 2026-12-23 | build-checks | d9d5eecb1+ | sortif probe, build 3 (notes-sentence-corrected) | 1 | 0 | 0 | 0 | every step read; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1+ | sortlit probe, build 1 (notes-sentence-corrected) | 1 | 1 | 0 | 1 | order=size on a written list of numbers: builds, fails at run with FieldNotFound; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1+ | sortlit probe, build 2 (notes-sentence-corrected) | 1 | 1 | 0 | 1 | order=size on a written list of numbers: builds, fails at run with FieldNotFound; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1+ | sortlit probe, build 3 (notes-sentence-corrected) | 1 | 1 | 0 | 1 | order=size on a written list of numbers: builds, fails at run with FieldNotFound; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1+ | sortwrite probe, build 1 (notes-sentence-corrected) | 1 | 1 | 0 | 1 | order=size on a written list of numbers: builds, fails at run with FieldNotFound; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1+ | sortwrite probe, build 2 (notes-sentence-corrected) | 1 | 1 | 0 | 1 | order=size on a written list of numbers: builds, fails at run with FieldNotFound; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1+ | sortwrite probe, build 3 (notes-sentence-corrected) | 1 | 1 | 0 | 1 | order=size on a written list of numbers: builds, fails at run with FieldNotFound; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1+ | sortwrite probe, build 4 (notes-sentence-corrected) | 1 | 1 | 0 | 1 | order=size on a written list of numbers: builds, fails at run with FieldNotFound; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1+ | sortwrite probe, build 5 (notes-sentence-corrected) | 1 | 1 | 0 | 1 | order=size on a written list of numbers: builds, fails at run with FieldNotFound; first answer stood |
+| 2026-12-23 | build-checks | d9d5eecb1..fcf15c74e | ADDS to the sortlit and sortwrite rows counted silent wrong: what the step was | 0 | 0 | 0 | 0 | `sort [3, 1, 2] by size` was the architect's probe, not a user's step; it builds as a field sort and fails at run by name (FieldNotFound) |
+| 2026-12-23 | build-checks | fcf15c74e | sort [3, 1, 2] then write out %!data%, build 1 (plain1 run: printed [1,2,3]) | 2 | 0 | 0 | 0 | list.query, output.write; first answer stood |
+| 2026-12-23 | build-checks | fcf15c74e | sort [3, 1, 2] then write out %!data%, build 2 (plain1 run: printed [1,2,3]) | 2 | 0 | 0 | 0 | list.query, output.write; first answer stood |
+| 2026-12-23 | build-checks | fcf15c74e | sort [3, 1, 2] then write out %!data%, build 3 (plain1 run: printed [1,2,3]) | 2 | 0 | 0 | 0 | list.query, output.write; first answer stood |
+| 2026-12-23 | build-checks | fcf15c74e | sort %people% by age, then write out %people% (run: age 2, 9) | 3 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | fcf15c74e | if %x%, sort %people% by age, write to %sorted%, then write out %sorted% (run: age 2, 9) | 4 | 0 | 0 | 0 | first answer stood |

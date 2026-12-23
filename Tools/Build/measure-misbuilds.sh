@@ -61,6 +61,18 @@ Reset
   removecart) FILES="Start.goal"; G_Start='Start
 - set %cart% = ["apple", "pear"]
 - remove %cart%'; EXPECT='variable\.remove\(Name=%cart%'; FORBID='variable\.clear;list\.remove;Value=null';;
+  sortlit) FILES="Start.goal"; G_Start='Start
+- sort [3, 1, 2] by size
+- write out %!data%'; EXPECT='list\.query;output\.write\(Data=%!data%'; FORBID='variable\.set';;
+  sortwrite) FILES="Start.goal"; G_Start='Start
+- sort [3, 1, 2] by size and write it out'; EXPECT='list\.query\(.*output\.write\(Data=%!data%'; FORBID='variable\.set';;
+  sortback) FILES="Start.goal"; G_Start='Start
+- set %people% = [{"age": 9}, {"age": 2}]
+- sort %people% by age'; EXPECT='list\.query\(List=%people%;variable\.set\(Name=%people%'; FORBID='';;
+  sortif) FILES="Start.goal"; G_Start='Start
+- set %people% = [{"age": 9}, {"age": 2}]
+- set %x% = true
+- if %x%, sort %people% by age, write to %sorted%'; EXPECT='condition\.if\(.*\{ .*list\.query\(List=%people%.*variable\.set\(Name=%sorted%.*\}'; FORBID='';;
   removeunset) FILES="Start.goal"; G_Start='Start
 - remove %cart%'; EXPECT='variable\.remove\(Name=%cart%'; FORBID='list\.remove;Value=null';;
   clearall) FILES="Start.goal"; G_Start='Start
