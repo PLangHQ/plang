@@ -61,6 +61,8 @@ Reset
   removecart) FILES="Start.goal"; G_Start='Start
 - set %cart% = ["apple", "pear"]
 - remove %cart%'; EXPECT='variable\.remove\(Name=%cart%'; FORBID='variable\.clear;list\.remove;Value=null';;
+  removeunset) FILES="Start.goal"; G_Start='Start
+- remove %cart%'; EXPECT='variable\.remove\(Name=%cart%'; FORBID='list\.remove;Value=null';;
   clearall) FILES="Start.goal"; G_Start='Start
 - set %a% = 1
 - set %b% = 2
