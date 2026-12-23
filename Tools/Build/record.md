@@ -316,3 +316,131 @@ of one goal are 5 rows.
 | 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 9 (variable.set true narrowed; nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
 | 2026-12-23 | build-checks | 0af925723..dd8b63db7 | removeunset and temalist probes: what the silent rows built | 0 | 0 | 0 | 0 | removeunset silent builds: variable.set(Name=%cart%, Value=null) instead of variable.remove; temalist silent builds: list.count(ListName=%karfa%), list.reverse(ListName=%karfa%) or output.write(Data=%karfa%) instead of variable.set null |
 | 2026-12-23 | build-checks | 80ddc9ba5 | CORRECTS the commit column of the rows reading "d0 teaching before the narrowed true": their commit is dd8b63db7+ | 0 | 0 | 0 | 0 | temalist probe, variable.set true still with "leaves one variable holding nothing" |
+| 2026-12-23 | build-checks | a6aef859b | clearall probe, build 1 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clearall probe, build 2 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clearall probe, build 3 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clearall probe, build 4 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clearall probe, build 5 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | cleardict probe, build 1 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | cleardict probe, build 2 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | cleardict probe, build 3 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | cleardict probe, build 4 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | cleardict probe, build 5 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clearlist probe, build 1 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clearlist probe, build 2 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clearlist probe, build 3 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clearlist probe, build 4 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clearlist probe, build 5 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clearparam probe, build 1 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clearparam probe, build 2 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clearparam probe, build 3 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clearparam probe, build 4 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clearparam probe, build 5 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | emptydict probe, build 1 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | emptydict probe, build 2 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | emptydict probe, build 3 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | emptydict probe, build 4 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | emptydict probe, build 5 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | emptylist probe, build 1 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | emptylist probe, build 2 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | emptylist probe, build 3 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | emptylist probe, build 4 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | emptylist probe, build 5 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | emptyparam probe, build 1 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | emptyparam probe, build 2 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | emptyparam probe, build 3 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | emptyparam probe, build 4 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | emptyparam probe, build 5 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | removecart probe, build 1 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | removecart probe, build 2 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | removecart probe, build 3 (final words) | 1 | 1 | 0 | 1 | last step only; refused and retried |
+| 2026-12-23 | build-checks | a6aef859b | removecart probe, build 4 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | removecart probe, build 5 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | temalist probe, build 1 (final words) | 1 | 1 | 1 | 0 | last step only; refused and retried |
+| 2026-12-23 | build-checks | a6aef859b | temalist probe, build 2 (final words) | 1 | 1 | 0 | 1 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | temalist probe, build 3 (final words) | 1 | 1 | 0 | 1 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | temalist probe, build 4 (final words) | 1 | 1 | 1 | 0 | last step only; refused and retried |
+| 2026-12-23 | build-checks | a6aef859b | temalist probe, build 5 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clear probe, build 1 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clear probe, build 2 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clear probe, build 3 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clear probe, build 4 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clear probe, build 5 (final words) | 1 | 0 | 0 | 0 | last step only; refused and retried |
+| 2026-12-23 | build-checks | a6aef859b | clear probe, build 6 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clear probe, build 7 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | clear probe, build 8 (final words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | actor probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | actor probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | differs from the committed .pr only in form (property order, A and B of a sum, a relative goal path); first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | actor probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | additem probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | additem probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | additem probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | askmodel probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | askmodel probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | askmodel probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | bareliteral probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | bareliteral probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | bareliteral probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | dropempty probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | dropempty probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | dropempty probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | duration probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | duration probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | duration probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | eachfile probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | eachfile probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | eachfile probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | differs from the committed .pr only in form (property order, A and B of a sum, a relative goal path); first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | early probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | early probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | early probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | echo probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | echo probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | echo probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | folder probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | differs from the committed .pr only in form (property order, A and B of a sum, a relative goal path); first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | folder probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | differs from the committed .pr only in form (property order, A and B of a sum, a relative goal path); first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | folder probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | differs from the committed .pr only in form (property order, A and B of a sum, a relative goal path); first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | folderpath probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | folderpath probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | folderpath probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | llmquery probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | differs from the committed .pr only in form (property order, A and B of a sum, a relative goal path); first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | llmquery probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | differs from the committed .pr only in form (property order, A and B of a sum, a relative goal path); first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | llmquery probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | differs from the committed .pr only in form (property order, A and B of a sum, a relative goal path); first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | onerror2 probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | onerror2 probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | onerror2 probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | quotedvar probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | quotedvar probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | quotedvar probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | removeitem probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | removeitem probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | removeitem probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | returnit probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | returnit probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | returnit probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | sortpeople probe, build 1 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | sortpeople probe, build 2 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | sortpeople probe, build 3 (final words, the other cases; whole .pr judged for the SAME ones) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 1 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 10 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 11 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 12 (final words, the permission step, one step goal, whole .pr compared) | 1 | 1 | 0 | 1 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 13 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 14 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 15 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 16 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 17 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 18 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 19 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 2 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 20 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 3 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 4 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 5 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 6 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 7 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 8 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | permevent probe, build 9 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | a6aef859b | what the silent rows of the final-words runs built | 0 | 0 | 0 | 0 | removecart 3: variable.set(Name=%cart%, Value=null); variable.remove(Name=%cart%), an extra action; temalist 2, 3: list.count(ListName=%karfa%); permevent 12: permission.request(Error=%!error%); on.error(...) with the on.event on permission.check left out |
