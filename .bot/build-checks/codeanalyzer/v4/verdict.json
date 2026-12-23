@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "parallel nested-loop row blind, item range end unpinned, Ends !Handled unpinned; code held; +272/+262 B per item" }
+{ "status": "pass", "summary": "v4 findings fixed at 22cc4770a: parallel nested loop red on the old copy, range end pinned, dead Handled test dropped" }

@@ -25,3 +25,9 @@ Verdict: **FAIL, small**. The code is right in everything tried; two of the thin
 Debug times, one round each, read higher for B one after another (58–71 against 93 µs); Release ranges overlap, so no time finding. Bytes with tiered PGO off. `run.sh` has no part with a loop. The measuring test was temporary.
 
 Mutations announced and reverted; tree clean.
+
+## Recheck at 22cc4770a (280b64979): PASS
+1. Old copy in `Started` alone: 5 rows red, the nested loop among them.
+2. Range to `code.CountRaw`: only `ALoopThatFails_KeepsNoItemsAnswer` red.
+3. `!result.Handled` dropped.
+ForeachChain 10, Foreach 9, RefusedAnswerBuild 28, Match 67 green.
