@@ -10,6 +10,7 @@
 | 13, its limit of 0.9 | 14 | 0.5 for an action the answer leaves out; 0.9 stays for one it holds |
 | 10, that an error from `Match` always means refused | 18 | only `build.match`'s own does; `FixSteps` takes the key `StepsRefused` alone |
 | 20, whole, and the part of 18 on `Route`'s refusal | 21 | nothing is refused for having no destination, so there is no message to write and no key to change |
+| 22, that an action after a body may take its answer | 23, 24 | that shape is refused, so a body's query asks only its own body |
 
 The rest of 1-9 stands, and `start.md` says only what holds. Checked against runtime2 0ea52f1b5: every line the plan names is where it says.
 
@@ -42,6 +43,8 @@ The plan is `plan/start.md`: a build asks the decider plainly about one action b
 | 20 | A query whose answer the step puts nowhere stays refused, with one retry, but the message no longer asks the writer for a variable the step doesn't name: a later action reads `%!data%`, else the step's own text needs `, write to %…%` (2026-12-23) | the builder's live try, the architect |
 | 21 | A query with no destination and no variable of its own to write back to (`sort [3, 1, 2]`) is right as it stands: its answer is in `%!data%`, and the next step can read it. Nothing refuses it; `NoWriteBackTarget` goes. `sort %people% by age` still writes back to `%people%` (2026-12-23) | Ingi ("would write the result to %!data%"), the rest the architect |
 | 22 | A query with no destination writes back wherever in the step it runs: at the top, in a body, in a recovery. Not when an action after the body takes the answer (2026-12-23) | the codeanalyzer's probe, the architect |
+| 23 | A `variable.set` of `%!data%` after an `if` with a branch is refused (`BodyBesideCondition`): it never runs when the branch is taken, and writes `false` when none is. None of the 105 built if/elseif/else has one (2026-12-23) | the coder's run of 22's case, the architect |
+| 24 | A query's answer is taken only by the next action that runs (clauses skipped), as every action that succeeds replaces `%!data%`; a body decides alone, a recovery asks what follows its clause (2026-12-23) | the architect, from reading; the coder runs it first |
 
 **identity's 11 plan tests are moved** (plang-builder, 32c52a7ad, 2026-12-23), each rebuilt and compared whole: only paths differ, but for two old misbuilds that now come out right (`Always`, `No`: `goal=Start` was left out) and one warning. plang: 334 of 335, one skipped.
 
@@ -94,3 +97,5 @@ The plan is `plan/start.md`: a build asks the decider plainly about one action b
 **The codeanalyzer's probe** (2026-12-23, no verdict yet): the write-back walks only a step's top-level actions, so `if %x%, sort %people% by age` sorts nothing and says nothing. Older than the branch, fixed here because the method is open (22). Steps indented under an `if` are their own steps and are not affected. The coder's next hash holds 19, 21 and 22; the codeanalyzer reviews it together with 09cd34c1f.
 
 **The tester's rerun** (plang-tester, 9de2d3fe8, 2026-12-23): PASS at 323872e1a, all four findings closed, no new red. 19, 21 and 22 had no code yet: one more short run when the codeanalyzer has passed them. Its note: the loop in the test of a decider that fails during the retry runs zero times today; 19 changes that test.
+
+**19, 21 and 22** (plang-coder, afc048357 and 9b2c80df7, merged d9d5eecb1, 2026-12-23): read by the architect and right; the write-back is on the action list, recovery included, and a decider that fails during the retry ends the build with both causes and the good step's code saved. Running 22's case showed that a set after an `if` loses the answer (23). Reading it showed that `Route` lets any later reader of `%!data%` take a query's answer, so `sort %people% by age, count %orders%, write to %total%` loses the sort (24). Both older than the branch.

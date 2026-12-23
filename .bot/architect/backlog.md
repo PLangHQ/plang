@@ -428,3 +428,4 @@ Ingi, 2026-10-25: "very far into future (this is not something you should sugges
 
 - Metadata built into plang (MetadataExtractor; `%photo.metadata.…%`, read lazily; owner image or content reference; security reads it first).
 - Readers for formats Skia can't read, each a kind of image, added when a step needs one: TIFF, PDF pages, animated GIF writing, camera RAW, HEIC; Magick.NET under packages 6's four rules.
+- 2026-12-23 (build-checks, the coder): a query held alone as an event's action (an event that runs `sort %people% by age` and nothing else) is not written back, so the sort is lost and nothing says so. The write-back works on a list of actions, and here there is none. Small; for the cleanup.
