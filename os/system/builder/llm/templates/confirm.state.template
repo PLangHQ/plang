@@ -79,7 +79,7 @@ How plang is structured:
 {%- assign mark = "|" | append: n.Step | append: "|" -%}
 {%- unless seen contains mark -%}
 {{ nl }}- step {{ n.Step }}: {{ n.Text }}
-{%- if n.Code != "" -%}{{ nl }}  its code: {{ n.Code }}{%- else -%}{{ nl }}  its code: (nothing){%- endif -%}
+{{ nl }}  its code: {{ n.Code }}
 {%- assign seen = seen | append: n.Step | append: "|" -%}
 {%- endunless -%}
 {%- endcase -%}

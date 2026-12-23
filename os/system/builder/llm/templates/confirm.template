@@ -32,7 +32,7 @@ Needs: questions (what build.match answered), modules (%!app.module.list%).
 " | first -%}
 {%- case n.Place -%}
 {%- when "Left" -%}
-{%- capture ask %}Step {{ n.Step }} is `{{ n.Text }}`. Its code is `{{ n.Code | default: "(nothing)" }}`, which leaves out `{{ n.Action }}`. Does the step's sentence ask for `{{ n.Action }}` to do part of the work, so that the code is not complete without it?{% endcapture %}
+{%- capture ask %}Step {{ n.Step }} is `{{ n.Text }}`. Its code is `{{ n.Code }}`, which leaves out `{{ n.Action }}`. Does the step's sentence ask for `{{ n.Action }}` to do part of the work, so that the code is not complete without it?{% endcapture %}
 {%- capture yes %}the sentence asks for `{{ n.Action }}`: {{ about }}{% endcapture %}
 {%- capture no %}the sentence does not ask for `{{ n.Action }}`; the code is complete without it{% endcapture %}
 {%- else -%}
