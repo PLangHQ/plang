@@ -193,7 +193,7 @@
       "step": [
         {
           "index": 0,
-          "text": "call /plan/identity/app/variable/system/IdentityIsNoneLocally",
+          "text": "call /app/variable/system/IdentityIsNoneLocally",
           "line": {
             "number": 19,
             "indent": 0
@@ -209,7 +209,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/identity/app/variable/system/IdentityIsNoneLocally"
+                  "value": "/app/variable/system/IdentityIsNoneLocally"
                 }
               ]
             }
@@ -217,7 +217,7 @@
         }
       ],
       "visibility": "Private",
-      "hash": "4f968e02b631ec7e3c4a2c9f2a0a6635a929578d9ead397bc26c63d699ecc1d5"
+      "hash": "022f96b7e4e2fab13d68998ece4b8ba4b906650a49d1f3f1269d033d55338e24"
     },
     {
       "name": "Stage2",
@@ -232,7 +232,7 @@
       "step": [
         {
           "index": 0,
-          "text": "call /plan/identity/module/app/start/RunAppStartsASubApp",
+          "text": "call /module/app/start/RunAppStartsASubApp",
           "line": {
             "number": 73,
             "indent": 0
@@ -248,7 +248,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/identity/module/app/start/RunAppStartsASubApp"
+                  "value": "/module/app/start/RunAppStartsASubApp"
                 }
               ]
             }
@@ -256,14 +256,14 @@
         }
       ],
       "visibility": "Private",
-      "hash": "bbcc526f435938d33fe623563b39fe08260e40d45307a95f86dff3731503d140"
+      "hash": "50448f50b8636de87ede6c0a3de477fe749d6687a3d5ab61430103ae356858dd"
     },
     {
       "name": "Stage6",
       "step": [
         {
           "index": 0,
-          "text": "call /plan/identity/app/variable/ValueSaysWhoSignedIt",
+          "text": "call /app/variable/ValueSaysWhoSignedIt",
           "line": {
             "number": 77,
             "indent": 0
@@ -279,7 +279,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/identity/app/variable/ValueSaysWhoSignedIt"
+                  "value": "/app/variable/ValueSaysWhoSignedIt"
                 }
               ]
             }
@@ -287,14 +287,14 @@
         }
       ],
       "visibility": "Private",
-      "hash": "b97a7e0c16b1b7675662bcd83d408cf73685e3c6a82317a9d51adbd6bb20844e"
+      "hash": "436f363910bc5e8f272759e596958ba355878a339b8c76acaa4fab128518a3a9"
     },
     {
       "name": "Stage4",
       "step": [
         {
           "index": 0,
-          "text": "call /plan/identity/app/type/path/OwnFolderNeedsNoAccess",
+          "text": "call /app/type/path/OwnFolderNeedsNoAccess",
           "line": {
             "number": 86,
             "indent": 0
@@ -310,7 +310,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/identity/app/type/path/OwnFolderNeedsNoAccess"
+                  "value": "/app/type/path/OwnFolderNeedsNoAccess"
                 }
               ]
             }
@@ -318,7 +318,7 @@
         },
         {
           "index": 1,
-          "text": "call /plan/identity/app/type/path/OutsidePermissionDenied",
+          "text": "call /app/type/path/OutsidePermissionDenied",
           "line": {
             "number": 91,
             "indent": 0
@@ -334,7 +334,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/identity/app/type/path/OutsidePermissionDenied"
+                  "value": "/app/type/path/OutsidePermissionDenied"
                 }
               ]
             }
@@ -342,7 +342,7 @@
         },
         {
           "index": 2,
-          "text": "call /plan/identity/module/permission/CheckPermission",
+          "text": "call /module/permission/CheckPermission",
           "line": {
             "number": 93,
             "indent": 0
@@ -358,22 +358,28 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/identity/module/permission/CheckPermission"
+                  "value": "/module/permission/CheckPermission"
                 }
               ]
+            }
+          ],
+          "warning": [
+            {
+              "key": "Unsure",
+              "message": "step 2 uses goal.call, which the decider was not sure of (0.96)"
             }
           ]
         }
       ],
       "visibility": "Private",
-      "hash": "e833da5b9b0abaf7628346899e01a377bcc100fb47cdf1c0b0b43b4a960c03d9"
+      "hash": "7ad1e428981995d5ddb00de7cbd4553a33a99576b20e3d2e3f7bb7ea06c4bde1"
     },
     {
       "name": "Stage5",
       "step": [
         {
           "index": 0,
-          "text": "call /plan/identity/module/permission/request/Yes",
+          "text": "call /module/permission/request/Yes",
           "line": {
             "number": 112,
             "indent": 0
@@ -389,7 +395,31 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/identity/module/permission/request/Yes"
+                  "value": "/module/permission/request/Yes"
+                }
+              ]
+            },
+            {
+              "module": "permission",
+              "name": "request",
+              "property": [
+                {
+                  "name": "Error",
+                  "type": {
+                    "name": "error",
+                    "template": "plang"
+                  },
+                  "value": "%!error%",
+                  "variable": [
+                    {
+                      "text": "%!error%",
+                      "code": [
+                        {
+                          "variable": "!error"
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             }
@@ -397,7 +427,7 @@
         },
         {
           "index": 1,
-          "text": "call /plan/identity/module/permission/request/Always",
+          "text": "call /module/permission/request/Always",
           "line": {
             "number": 114,
             "indent": 0
@@ -413,7 +443,31 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/identity/module/permission/request/Always"
+                  "value": "/module/permission/request/Always"
+                }
+              ]
+            },
+            {
+              "module": "permission",
+              "name": "request",
+              "property": [
+                {
+                  "name": "Error",
+                  "type": {
+                    "name": "error",
+                    "template": "plang"
+                  },
+                  "value": "%!error%",
+                  "variable": [
+                    {
+                      "text": "%!error%",
+                      "code": [
+                        {
+                          "variable": "!error"
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             }
@@ -421,7 +475,7 @@
         },
         {
           "index": 2,
-          "text": "call /plan/identity/module/permission/request/No",
+          "text": "call /module/permission/request/No",
           "line": {
             "number": 116,
             "indent": 0
@@ -437,7 +491,31 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/identity/module/permission/request/No"
+                  "value": "/module/permission/request/No"
+                }
+              ]
+            },
+            {
+              "module": "permission",
+              "name": "request",
+              "property": [
+                {
+                  "name": "Error",
+                  "type": {
+                    "name": "error",
+                    "template": "plang"
+                  },
+                  "value": "%!error%",
+                  "variable": [
+                    {
+                      "text": "%!error%",
+                      "code": [
+                        {
+                          "variable": "!error"
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             }
@@ -445,14 +523,14 @@
         }
       ],
       "visibility": "Private",
-      "hash": "bb6738a83f207170cc7807385f57cda990d1f585cfb57ba4323dfe596ca46f87"
+      "hash": "2cd4ba4e7627f10c1c784164055d461d0e3d14ccc3bf38422d5948c81805427e"
     },
     {
       "name": "Stage10",
       "step": [
         {
           "index": 0,
-          "text": "call /plan/identity/app/variable/AValueIsAValue",
+          "text": "call /app/variable/AValueIsAValue",
           "line": {
             "number": 121,
             "indent": 0
@@ -468,7 +546,7 @@
                   "type": {
                     "name": "goal"
                   },
-                  "value": "/plan/identity/app/variable/AValueIsAValue"
+                  "value": "/app/variable/AValueIsAValue"
                 }
               ]
             }
@@ -476,7 +554,7 @@
         }
       ],
       "visibility": "Private",
-      "hash": "d895296f32c936c59b895354809cf0e3eccd6171dfa64bac00eee50323444227"
+      "hash": "b3771a5371e1641231c756d404f5e9d6b0c82266594ade168226ac0d3f91f660"
     }
   ],
   "visibility": "Public",

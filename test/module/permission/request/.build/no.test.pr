@@ -4,7 +4,7 @@
   "step": [
     {
       "index": 0,
-      "text": "run app '/plan/identity/module/permission/request/no/A', goal=Start",
+      "text": "run app '/module/permission/request/no/A', goal=Start",
       "line": {
         "number": 4,
         "indent": 0
@@ -19,7 +19,14 @@
               "type": {
                 "name": "path"
               },
-              "value": "/plan/identity/module/permission/request/no/A"
+              "value": "/module/permission/request/no/A"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
             }
           ]
         }
@@ -28,5 +35,5 @@
   ],
   "visibility": "Public",
   "file": "No.test.goal",
-  "hash": "efbd8035afbdc8bae6cafa5d0f3dfbc06ccf2d505298176435df1d89945ae5fa"
+  "hash": "d860c5d3418a412bc939a1589850c4f2f2ac5c6103854fdd0ebcb29840da3624"
 }

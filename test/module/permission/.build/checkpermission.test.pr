@@ -266,6 +266,13 @@
               "name": "set",
               "property": [
                 {
+                  "name": "Value",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": true
+                },
+                {
                   "name": "Name",
                   "type": {
                     "name": "variable"
@@ -281,13 +288,6 @@
                       ]
                     }
                   ]
-                },
-                {
-                  "name": "Value",
-                  "type": {
-                    "name": "bool"
-                  },
-                  "value": true
                 }
               ],
               "default": [

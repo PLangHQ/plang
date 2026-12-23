@@ -4,7 +4,7 @@
   "step": [
     {
       "index": 0,
-      "text": "run app '/plan/identity/module/app/start/subapp', goal=Start, write to %sub%",
+      "text": "run app '/module/app/start/subapp', goal=Start, write to %sub%",
       "line": {
         "number": 4,
         "indent": 0
@@ -19,7 +19,7 @@
               "type": {
                 "name": "path"
               },
-              "value": "/plan/identity/module/app/start/subapp"
+              "value": "/module/app/start/subapp"
             },
             {
               "name": "Goal",
@@ -185,5 +185,5 @@
   ],
   "visibility": "Public",
   "file": "RunAppStartsASubApp.test.goal",
-  "hash": "6aedee57f4e72fb55ee4f7ec750dce56d6431b0137091765937331c211bb2cf6"
+  "hash": "edf539c0bcf1d35e92d0ae7fae6774af2b02d7d3a870cc674afe213f817352d4"
 }
