@@ -76,7 +76,10 @@ public static class AppTesting
         var step = new global::app.goal.step.@this(context.App.type.list) { Text = formal };
         var read = await new global::app.goal.step.action.formal.Reader(step, context.App.module).Read(formal, context);
         if (!read.Success) throw new System.InvalidOperationException($"'{formal}' does not read: {read.Error!.Message}");
-        return ((global::app.goal.step.action.list.@this)read.Peek())[0];
+        var actions = (global::app.goal.step.action.list.@this)read.Peek();
+        // one action, never the first of several: a clause left behind (`; on.cache(…)`) would test nothing
+        return actions.Count == 1 ? actions[0]
+            : throw new System.InvalidOperationException($"'{formal}' reads as {actions.Count} actions: this answers one, so the rest would be dropped");
     }
 
     /// <summary>The in-memory <see cref="global::PLang.Tests.Shared.TestIdentity"/>, through the code door — for
