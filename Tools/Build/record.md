@@ -291,3 +291,26 @@ of one goal are 5 rows.
 | 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 7 (remove.description rewritten; removecart = set to a list first, removeunset = nothing set before) | 1 | 1 | 0 | 1 | last step only; first answer stood |
 | 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 8 (remove.description rewritten; removecart = set to a list first, removeunset = nothing set before) | 1 | 1 | 0 | 1 | last step only; first answer stood |
 | 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 9 (remove.description rewritten; removecart = set to a list first, removeunset = nothing set before) | 1 | 1 | 0 | 1 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 1 (old teaching of ea1baf201, baseline; removeunset = nothing set before) | 1 | 1 | 0 | 1 | last step only; refused and retried |
+| 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 2 (old teaching of ea1baf201, baseline; removeunset = nothing set before) | 1 | 0 | 0 | 0 | last step only; refused and retried |
+| 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 3 (old teaching of ea1baf201, baseline; removeunset = nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 4 (old teaching of ea1baf201, baseline; removeunset = nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 5 (old teaching of ea1baf201, baseline; removeunset = nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | temalist probe, build 1 (old teaching of ea1baf201, baseline; removeunset = nothing set before) | 1 | 1 | 0 | 1 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | temalist probe, build 2 (old teaching of ea1baf201, baseline; removeunset = nothing set before) | 1 | 1 | 0 | 1 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | temalist probe, build 3 (old teaching of ea1baf201, baseline; removeunset = nothing set before) | 1 | 1 | 0 | 1 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | temalist probe, build 4 (old teaching of ea1baf201, baseline; removeunset = nothing set before) | 1 | 1 | 0 | 1 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | temalist probe, build 5 (old teaching of ea1baf201, baseline; removeunset = nothing set before) | 1 | 1 | 0 | 1 | last step only; first answer stood |
+| 2026-12-23 | build-checks | d0 teaching before the narrowed true | temalist probe, build 1 (temalist on the current words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | d0 teaching before the narrowed true | temalist probe, build 2 (temalist on the current words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | d0 teaching before the narrowed true | temalist probe, build 3 (temalist on the current words) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 1 (variable.set true narrowed; nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 10 (variable.set true narrowed; nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 2 (variable.set true narrowed; nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 3 (variable.set true narrowed; nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 4 (variable.set true narrowed; nothing set before) | 1 | 1 | 0 | 1 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 5 (variable.set true narrowed; nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 6 (variable.set true narrowed; nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 7 (variable.set true narrowed; nothing set before) | 1 | 1 | 0 | 1 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 8 (variable.set true narrowed; nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | dd8b63db7+ | removeunset probe, build 9 (variable.set true narrowed; nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
