@@ -260,6 +260,8 @@ Equality asked from outside, as strings, where the value has its own `Equals` (e
 
 - `Documentation/v0.2/builder-runtime.md:164` names `IClass.SetAction`, which doesn't exist in PLang/ (plang-docs, at call-cost's merge).
 
+- **Three docs still describe the old modifiers** (`IModifier`, `error.handle`, `cache.wrap`, `timeout.after`; plang-docs and the architect, by grep, 2026-12-23): `execution-flow.md:60,179-201`, `builder-runtime.md:88-98`, `debug.md:252,258`. The code has clauses (`on.error`, `on.cache`, `on.timeout`, `IClause`). `architecture.md` is fixed on `cleanup-errors`; these three go with the docs of `build-checks`, which is about the builder anyway.
+
 - **Comments that point at the deleted todo files** (docs bot, 2026-12-22): `module/crypto/encrypt.cs:6`, `type/item/number/this.Arithmetic.cs:53`, `PLang.Tests/Wire/App/Serialization/IWriterFormatTests.cs:28` and `PathSerializerMigrationTests.cs:81`. Point them here or drop the pointer. The coder's, with the next branch that touches them.
 - **CLAUDE.md and `data-internals.md` name `data.@this<object>.Ok(value)`, which doesn't exist** (docs bot, 2026-12-22, by grep): no static `Ok` is left under `PLang/app/data/`; an owned result is made through the context (`context.Ok<T>(value)`). The docs bot's.
 

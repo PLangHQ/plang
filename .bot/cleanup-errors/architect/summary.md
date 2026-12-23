@@ -67,3 +67,5 @@ Open: the table of options that can't be read (codeanalyzer), what a `.csv` save
 **Decision 19** (the architect, 2026-12-23): a url counts in the key by what it holds, as a file does. Its content is sampled once per reference, so a hit costs one request for each `read` that made a new one. By its address alone it would need a special case in the key, and a page that changed would answer as before. A step that must not send one caches the `read`, or names a key; docs say so. The key's cost is accepted (10,000 rows: 109 MB through a variable, 127 MB from a build file; a 5 MB file that was read: 80 ms and 63 MB) and is in the backlog under Speed.
 
 **Security and the tester started** on 739a95cb6, beside the coder's small points.
+
+**Docs** (plang-docs, 71a0a143b, 2026-12-23): all seven points are in, with two new pages (`docs/modules/cache.md`, `docs/modules/channel.md`); read by the architect and right. Left: the stale modifier section in `architecture.md`, and the url line, which waits for the coder's count of requests. The merge waits for security and the tester.
