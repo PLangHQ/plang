@@ -147,7 +147,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
             + (cause.list is { Count: > 0 } inner ? $": {string.Join("; ", inner.Select(c => c.FixSuggestion ?? c.Message))}" : "");
         string? key = null;
         // what is left for the decider to say, step by step
-        var questions = new List<object?>();
+        var questions = new List<question.@this>();
 
         // Each open step's line, read.
         var read = new Dictionary<int, global::app.goal.step.action.list.@this>();
@@ -298,7 +298,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
         // the questions come first, whatever else is wrong: one answered well is no problem, so the read with the
         // answers refuses only what is really wrong, and its other steps keep their answer
         if (questions.Count > 0 || (whole.Count == 0 && refused.Count == 0))
-            return context.Ok(new global::app.type.item.list.@this(questions, context.App.type.list[typeof(global::app.type.item.list.@this)]));
+            return context.Ok(new global::app.type.item.list.@this(new List<object?>(questions), context.App.type.list[typeof(global::app.type.item.list.@this)]));
         var problems = whole.Concat(refused.SelectMany(p => p.Value.Select(cause => Said(p.Key, cause)))).ToList();
         return context.Error<global::app.type.item.list.@this>(new global::app.error.@this(string.Join("; ", problems), key ?? "StepsRefused", 400)
         {

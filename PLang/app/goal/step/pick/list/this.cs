@@ -248,17 +248,17 @@ public sealed class @this
             if (every.Any(a => $"{a.Module.Name}.{a.Name}" == name && a[property.Name] != null))
                 refused.Add($"step {i}'s {name} writes {property.Name}, which the step doesn't give: leave {property.Name} out");
         }
-        // each action the code runs, with the place a question can ask about it in: the step's own actions and a
-        // recovery's; none for one in a body or held by any other action (a callback, an event's)
+        // each action the code runs that the decider didn't list, by its place: one inside another action is refused, any
+        // other is asked about
         var body = code.Items().SelectMany(a => a.Child.Items()).SelectMany(c => c.Code.Own);
-        var placed = code.Items().Select(a => ($"{a.Module.Name}.{a.Name}", (Place?)Place.Main))
-            .Concat(body.Select(name => (name, (Place?)null)))
+        var placed = code.Items().Select(a => (Action: $"{a.Module.Name}.{a.Name}", Place: Place.Main))
+            .Concat(body.Select(name => (Action: name, Place: Place.Inside)))
             .Concat(Held(code.Items()).Where(h => h.Action != "goal.call"));
-        foreach (var (action, place) in placed.Distinct().Where(p => _listed.All(l => l.Name != p.Item1)))
+        foreach (var (action, place) in placed.Distinct().Where(p => _listed.All(l => l.Name != p.Action)))
         {
             var why = $"{action} isn't one of step {i}'s actions ({string.Join(", ", _listed.Select(l => l.Name))})";
-            if (place is { } put) Ask(action, put, why);
-            else refused.Add(why);
+            if (place == Place.Inside) refused.Add(why);
+            else Ask(action, place, why);
         }
         // the variable the step's words write is written by a variable.set somewhere in the step's code
         if (Writes() is { } variable && !every.Any(a => a.Module.Name == "variable" && a.Name == "set"
@@ -275,13 +275,13 @@ public sealed class @this
 
     // The actions held as values — a property's action, a recovery's actions — with their bodies, and what those hold,
     // each with its place: what a clause holds is its recovery.
-    private static IEnumerable<(string Action, Place? Place)> Held(IEnumerable<global::app.goal.step.action.@this> actions)
+    private static IEnumerable<(string Action, Place Place)> Held(IEnumerable<global::app.goal.step.action.@this> actions)
     {
         foreach (var a in actions)
         {
             foreach (var (_, action) in a.Action)
             {
-                Place? place = a is global::app.goal.step.action.clause.@this ? Place.Recovery : null;
+                var place = a is global::app.goal.step.action.clause.@this ? Place.Recovery : Place.Inside;
                 yield return ($"{action.Module.Name}.{action.Name}", place);
                 foreach (var child in action.Child.Items())
                     foreach (var name in child.Code.Own) yield return (name, place);

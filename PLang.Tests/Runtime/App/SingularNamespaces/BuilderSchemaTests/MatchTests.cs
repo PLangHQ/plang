@@ -125,7 +125,7 @@ public class MatchTests
     // named
     [Test]
     [Arguments(0.9, true)]
-    [Arguments(0.53, false)]
+    [Arguments(0.89, false)]
     [Arguments(null, false)]
     public async Task AnUnlistedAction_StandsOnASureYes(double? yes, bool stands)
     {
@@ -180,6 +180,20 @@ public class MatchTests
         await Assert.That(result.Error.Message).DoesNotContain("goal.call");
     }
 
+    // so is one in the body of the step's own action
+    [Test]
+    public async Task AnUnlistedActionInABody_IsRefused_NothingAsked()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step("if %x%, write out %x%"));
+        await Picked(goal, app.actor.list.System.Context, (0, "condition.if"));
+
+        var result = await Match(goal, "[0] condition.if(Left=%x%) { output.write(Data=%x%) }", app.actor.list.System.Context);
+
+        await Assert.That(result.Error?.Key).IsEqualTo("StepsRefused");
+        await Assert.That(result.Error!.Message).Contains("output.write isn't one of step 0's actions (condition.if)");
+    }
+
     // what a recovery runs is the recovery's, its bodies too: an unlisted action there is asked about, a goal.call let
     // through as a held one is; in a callback's body it is refused
     [Test]
@@ -211,7 +225,7 @@ public class MatchTests
 
     // `clear %x%, write to %y%`: variable.set is certain on its own, and takes 0.2 of the work; list's 0.75 of what is
     // left makes list.query certain, on a forced choice among list's actions
-    private static async Task<Goal> Cleared(global::app.@this app)
+    private static async Task<Goal> Cleared(global::app.@this app, double list = 0.75)
     {
         var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step("clear %x%, write to %y%"));
         Dictionary<string, object?> Choice(string choice, double confidence, Dictionary<string, object?>? shares = null)
@@ -219,7 +233,7 @@ public class MatchTests
         var yes = new Dictionary<string, object?> { ["type"] = "noul", ["noul"] = 0.95 };
         await goal.Step[0].Pick.Take(Make.Dict(new Dictionary<string, object?>
         {
-            ["s0_@module"] = Choice("list", 0.75, new() { ["list"] = 0.75, ["variable"] = 0.2 }),
+            ["s0_@module"] = Choice("list", list, new() { ["list"] = list, ["variable"] = 0.95 - list }),
             ["s0_variable.set"] = yes, ["s0_@also.list"] = yes, ["s0_list"] = Choice("query", 0.94),
         }, app.actor.list.System.Context), [], app.actor.list.System.Context);
         return goal;
@@ -245,6 +259,19 @@ public class MatchTests
         var result = await Match(goal, ClearedAnswer, app.actor.list.System.Context, yes is { } said ? Confirm(LeftId, said) : new());
         await Assert.That(goal.Step[0].Code.Count > 0).IsEqualTo(stands);
         if (!stands) await Assert.That(result.Error!.Message).Contains("step 0 leaves out list.query, which the decider is certain of");
+    }
+
+    // one whose module the decider is certain of at stage 1, before any part is taken away: refused at once
+    [Test]
+    public async Task ALeftOutAction_WhoseModuleIsCertain_IsRefused_NothingAsked()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = await Cleared(app, list: 0.9);
+
+        var result = await Match(goal, ClearedAnswer, app.actor.list.System.Context);
+
+        await Assert.That(result.Error?.Key).IsEqualTo("StepsRefused");
+        await Assert.That(result.Error!.Message).Contains("step 0 leaves out list.query, which the decider is certain of");
     }
 
     // one certain on its own, left out: refused at once
@@ -300,6 +327,38 @@ public class MatchTests
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("StepsRefused");
         await Assert.That(result.Error.Message).Contains("your answer writes 1, which the step doesn't");
+    }
+
+    // a number stands from the half up
+    [Test]
+    [Arguments(0.5, true)]
+    [Arguments(0.49, false)]
+    public async Task ANumber_StandsFromTheHalfUp(double yes, bool stands)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = RetryOnce(app.actor.list.User.Context);
+        await Picked(goal, app.actor.list.System.Context, (0, "goal.call"), (0, "on.error"));
+
+        await Match(goal, RetryOnceAnswer, app.actor.list.System.Context, Confirm("s0_on.error.RetryCount=1", yes));
+
+        await Assert.That(goal.Step[0].Code.Count > 0).IsEqualTo(stands);
+    }
+
+    // a query's answer is written back to its list only when no question is left: until then its step holds the
+    // answer's own code
+    [Test]
+    public async Task AQueryBesideAnOpenQuestion_IsWrittenBackOnlyWhenTheQuestionIsAnswered()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step("sort %people%"), Make.Step("call Flaky, on error retry once, ignore"));
+        await Picked(goal, app.actor.list.System.Context, (0, "list.query"), (1, "goal.call"), (1, "on.error"));
+        var answer = "[0] list.query(List=%people%, Query={order: {}})\n" + RetryOnceAnswer.Replace("[0]", "[1]");
+
+        await Assert.That(await Asked(await Match(goal, answer, app.actor.list.System.Context))).IsEquivalentTo(new[] { "s1_on.error.RetryCount=1" });
+        await Assert.That(goal.Step[0].Code.Own).IsEquivalentTo(new[] { "list.query" });
+
+        await (await Match(goal, answer, app.actor.list.System.Context, Confirm("s1_on.error.RetryCount=1", 0.97))).IsSuccess();
+        await Assert.That(goal.Step[0].Code.Own).IsEquivalentTo(new[] { "list.query", "variable.set" });
     }
 
     // A number is confirmed before anything is refused: among other problems it is still asked of the decider first, and

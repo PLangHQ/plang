@@ -69,5 +69,9 @@ there is asked about (`Recovery`); in a callback's or an event's body it is refu
 - Tests: `NullBirthTests` (Data), `AnAddToACallersNull_…` in `TaskTests`.
 
 ## What's left
-- The codeanalyzer's v1 on stage 1, as the architect ruled: the pins, `Place`'s named value, `questions` typed.
-- Then `Read` split so a step judges its own line, in a commit of its own.
+- `Read` split so a step judges its own line, in a commit of its own, no change in behaviour.
+
+## The codeanalyzer's v1 on stage 1 (done)
+`Place.Inside` names what was a null (refused, never asked), `questions` is typed, and these are pinned, each seen red under a
+mutation: the number's half (0.5, 0.49), the held action's 0.89, a left-out action whose module is certain, an unlisted
+action in a body, and a query beside an open question (not written back until it is answered).

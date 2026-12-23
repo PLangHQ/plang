@@ -1,12 +1,14 @@
 namespace app.goal.step.question.action;
 
-/// <summary>Where the code puts the action asked about.</summary>
+/// <summary>Where the code puts an action.</summary>
 public enum Place
 {
     /// <summary>One of the step's own actions: its main work.</summary>
     Main,
-    /// <summary>In the recovery a clause runs when its action fails.</summary>
+    /// <summary>In the recovery a clause runs when its action fails, or in a body there.</summary>
     Recovery,
+    /// <summary>Inside another action: in its body, or held by it (a callback, an event's). No question asks about one.</summary>
+    Inside,
     /// <summary>Nowhere: the code leaves it out.</summary>
     Left,
 }
