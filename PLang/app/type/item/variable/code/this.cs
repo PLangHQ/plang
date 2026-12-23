@@ -126,7 +126,12 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
     public async System.Threading.Tasks.ValueTask<global::app.data.@this> Replace(global::app.data.@this expected,
         global::app.type.item.@this value, global::app.actor.context.@this context)
     {
-        if (!Root.IsProgram) return await Set(value, context);
+        if (!Root.IsProgram)
+        {
+            // where it stands nothing newer can win: what landed is the value (the write itself answers its holder)
+            var set = await Set(value, context);
+            return !set.Success || set.Handled ? set : context.Ok(value);
+        }
         var (answer, _) = await Rebind(expected, value, context);
         return !answer.Success || answer.Handled ? answer : await Root.Read(answer, context);
     }

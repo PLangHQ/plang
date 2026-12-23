@@ -138,6 +138,70 @@ public class NullBirthTests : System.IAsyncDisposable
         await Assert.That(await Rows(name)).IsEquivalentTo(new[] { "first" });
     }
 
+    // another member is written between a path's read and its write (from what is bound on the set, once): the birth is
+    // made again over the newer value, and both are there
+    [Test]
+    public async Task AnotherMemberWrittenWhileTheBirthIsWritten_IsKept_AndTheListIsBorn()
+    {
+        await Set("user", new Dictionary<string, object?> { ["name"] = "Ingi", ["cart"] = null });
+        var written = false;
+        await _app.actor.list.User.@event.Add(new global::app.@event.code.@this(_app.variable.type, "set", global::app.@event.When.before,
+            async (_, value, _) =>
+            {
+                if (written) return value;
+                written = true;
+                await (await Set("user.name", "Anna")).IsSuccess();
+                return value;
+            }, _app.actor.list.User, global::app.@event.code.@this.Always));
+
+        await (await Add("user.cart", "apple")).IsSuccess();
+
+        await Assert.That(await Rows("user.cart")).IsEquivalentTo(new[] { "apple" });
+        await Assert.That((await Held("user.name")).ToString()).IsEqualTo("Anna");
+    }
+
+    // a `!` name takes the birth where it stands: its binding stays the one it is, and no variable's set runs
+    [Test, Timeout(20_000)]
+    public async Task ANullInAnAppsName_IsBornWhereItStands(CancellationToken cancellationToken)
+    {
+        await Ctx.Variable.Set("!data", Ctx.Ok(Make.Dict(new Dictionary<string, object?> { ["cart"] = null }, Ctx)));
+        var binding = await Ctx.Variable.Get("!data");
+        var ran = new List<string>();
+        await Bind(global::app.@event.When.after, (name, value) => { ran.Add(name); return value; });
+
+        await (await Task.Run(() => Add("!data.cart", "apple"), cancellationToken).WaitAsync(cancellationToken)).IsSuccess();
+
+        await Assert.That(await Rows("!data.cart")).IsEquivalentTo(new[] { "apple" });
+        await Assert.That(ReferenceEquals(await Ctx.Variable.Get("!data"), binding)).IsTrue();
+        await Assert.That(ran).IsEmpty();
+    }
+
+    // an add to a list an app's name holds lands once
+    [Test, Timeout(20_000)]
+    [Arguments("!data.cart")]
+    [Arguments("!app.basket")]
+    public async Task AnAddToAListAnAppsNameHolds_LandsOnce(string name, CancellationToken cancellationToken)
+    {
+        await Ctx.Variable.Set("!data", Ctx.Ok(Make.Dict(new Dictionary<string, object?> { ["other"] = 1 }, Ctx)));
+        await (await Set(name, new List<object?> { "apple" })).IsSuccess();
+
+        await (await Task.Run(() => Add(name, "pear"), cancellationToken).WaitAsync(cancellationToken)).IsSuccess();
+
+        await Assert.That(await Rows(name)).IsEquivalentTo(new[] { "apple", "pear" });
+    }
+
+    // a list's row is reached by a path as a member is
+    [Test]
+    public async Task AnAddToANullRow_StartsAListThere()
+    {
+        await Set("l", new List<object?> { null, "b" });
+
+        await (await Add("l[0]", "x")).IsSuccess();
+
+        await Assert.That(await Rows("l[0]")).IsEquivalentTo(new[] { "x" });
+        await Assert.That((await Held("l[1]")).ToString()).IsEqualTo("b");
+    }
+
     // a call's parameter or a loop's item: the list is born in the frame that keeps the name
     [Test]
     public async Task ANullACallKeeps_IsBornInTheCall_TheCallersStaysNull()
