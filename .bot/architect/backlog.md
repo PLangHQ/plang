@@ -38,6 +38,7 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 
 ### Types, data and the serializer (locked: each addition is Ingi's)
 
+- **Two lists in one text fail** (plang-tester, 2026-12-23, on runtime2 too): `"%a% and %b%"` with two lists is `MaterializeFailed: failed to read %Data% as text`. One list in a text was not looked at.
 - **A `data<Subclass>` slot of an unregistered subclass (identity 173, 2026-12-21).** `app.type.list[typeof(PermissionDenied)]` answers `clr`, because every error subclass is the one plang type `error` (`error/this.cs:27`), so a `data<PermissionDenied>` slot refuses every error. The general fix: the type list answers an unregistered subclass of a registered type with that type, so the slot narrows by its CLR class. Until then `permission.request` takes `data<Error>` and checks `is PermissionDenied` in its `Start` (a stand-in, commented).
 
 - **The signing setting mixes two concerns** (identity 181, 2026-12-21): `Hash` is how this app signs; `Expiry` and `Nonce` are how a read judges a signature it gets. A file read's `Signature` slot (178) holds the whole setting, so the writer is shown `hash` for a read, where it does nothing (a signature carries its own). Split by concern (a signing setting and a reading one) when a second read-side option or a second slot asks for it.
