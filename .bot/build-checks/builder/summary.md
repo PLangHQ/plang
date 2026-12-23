@@ -26,6 +26,13 @@ teach that `clear %cart%` / `empty %cart%` set the variable to null (stage 3).
 | the other steps of misbuilds-luna | 41 of 42 (plan) | 48 of 48 |
 | the permission step, final words | stage 1: every build right | 19 of 20 |
 
+## Since the first handoff
+- A refused answer goes to the step-fixer only on `StepsRefused` or `ElseWithoutIf`; any other error ends the goal's
+  build (`Start.goal` `Compile`).
+- `list/query.notes.md`: a query of a list written in the step leaves its answer in `%!data%`, not refused.
+- Test 15 asserts the variable still exists after each clear, and has an `empty %cart%` case (the auditor).
+- The 6 tests in `module/llm` ran live (`--test.setting.llm=live`): 6 pass. None of them asks the decider.
+
 ## Code example
 `- clear %cart%` builds `variable.set(Name=%cart%, Value=null)`.
 

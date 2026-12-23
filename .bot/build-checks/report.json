@@ -68,7 +68,7 @@
       "id": "b7d1c5a2-3f64-4e0a-9c8b-5a2e1f7d4c90",
       "bot": "builder",
       "timestamp_start": "2026-12-23T04:00:00Z",
-      "timestamp_end": "2026-12-23T11:26:18Z",
+      "timestamp_end": "2026-12-23T14:02:30Z",
       "intent": "Stage 1 goals and templates, the clear/empty teaching, and the measurements",
       "before": {
         "assumptions": "the C# for stages 1-3 is in",
@@ -108,11 +108,21 @@
           ],
           "type": "modify",
           "category": "code"
+        },
+        {
+          "paths": [
+            "test/plan/build-checks/module/variable/set/ClearThenAdd.test.goal",
+            "Tools/Build/record.md"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "empty %cart% case added after the auditor; .pr read, test passes; the 6 llm tests ran live, 6 pass"
         }
       ],
       "after": {
-        "status": "measured; tester can start",
-        "notes": "see builder/summary.md Open"
+        "status": "builder done on the branch",
+        "notes": "tester runs the gate after the docs bot; see builder/summary.md Open"
       }
     },
     {
@@ -121,18 +131,28 @@
       "timestamp_start": "2026-12-23T11:29:00Z",
       "timestamp_end": "2026-12-23T12:00:00Z",
       "intent": "Verify build-checks' tests against the plan and run the gate against the parent",
-      "before": { "assumptions": "the C# passed the codeanalyzer; the builder measured the teaching", "risk": "goal wiring and tests no mutation reaches" },
+      "before": {
+        "assumptions": "the C# passed the codeanalyzer; the builder measured the teaching",
+        "risk": "goal wiring and tests no mutation reaches"
+      },
       "plan": ".bot/build-checks/tester/v1/plan.md",
       "actions": [
         {
-          "paths": [".bot/build-checks/tester/v1/result.md", ".bot/build-checks/test-report.json"],
+          "paths": [
+            ".bot/build-checks/tester/v1/result.md",
+            ".bot/build-checks/test-report.json"
+          ],
           "type": "review",
           "category": "test",
           "confidence": "high",
           "context": "findings 1-4; no production or test file changed"
         }
       ],
-      "after": { "status": "FAIL small", "health": "no new red name", "notes": "a decider failure reaches FixSteps; test 15 is a false green for remove; two plan cases untested" }
+      "after": {
+        "status": "FAIL small",
+        "health": "no new red name",
+        "notes": "a decider failure reaches FixSteps; test 15 is a false green for remove; two plan cases untested"
+      }
     },
     {
       "id": "c41d7e90-2b6f-4f1a-8d35-90ab6e1f7c22",
@@ -140,25 +160,39 @@
       "timestamp_start": "2026-12-23T11:35:00Z",
       "timestamp_end": "2026-12-23T11:55:00Z",
       "intent": "The tester's v1 findings: a refused write-back is retried like any refusal, and the missing tests",
-      "before": { "assumptions": "Route's retry can't work, as the architect read it", "risk": "moving the write-back into Read changes when it runs" },
+      "before": {
+        "assumptions": "Route's retry can't work, as the architect read it",
+        "risk": "moving the write-back into Read changes when it runs"
+      },
       "plan": ".bot/build-checks/architect/plan/start.md",
       "actions": [
         {
-          "paths": ["PLang/app/goal/step/this.Route.cs", "PLang/app/goal/step/list/this.cs", "PLang/app/module/build/code/Default.cs"],
+          "paths": [
+            "PLang/app/goal/step/this.Route.cs",
+            "PLang/app/goal/step/list/this.cs",
+            "PLang/app/module/build/code/Default.cs"
+          ],
           "type": "move",
           "category": "code",
           "confidence": "high",
           "context": "one place makes the refusal, step.list.Read; the write-back is the step's"
         },
         {
-          "paths": ["PLang.Tests/Modules/App/Modules/builder/RefusedAnswerBuildTests.cs", "PLang.Tests/Data/App/VariablesTests/NullBirthTests.cs"],
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/builder/RefusedAnswerBuildTests.cs",
+            "PLang.Tests/Data/App/VariablesTests/NullBirthTests.cs"
+          ],
           "type": "modify",
           "category": "test",
           "confidence": "high",
           "context": "whole builds, red first where there was something to be red"
         }
       ],
-      "after": { "status": "done", "health": "one test red until the builder's FixSteps filter", "notes": "dev.sh full not run" }
+      "after": {
+        "status": "done",
+        "health": "one test red until the builder's FixSteps filter",
+        "notes": "dev.sh full not run"
+      }
     },
     {
       "id": "7a1f3c52-9b0d-4e68-a2c4-5d8e1f6b0a93",
@@ -166,18 +200,31 @@
       "timestamp_start": "2026-12-23T13:28:00Z",
       "timestamp_end": "2026-12-23T13:45:00Z",
       "intent": "Security review of build-checks at d6ed8ad09 against runtime2 0ea52f1b5",
-      "before": { "assumptions": "codeanalyzer and tester passed", "risk": "a yes lets an unlisted action in; a null's birth writes where set couldn't; a loop's chain skips a check" },
+      "before": {
+        "assumptions": "codeanalyzer and tester passed",
+        "risk": "a yes lets an unlisted action in; a null's birth writes where set couldn't; a loop's chain skips a check"
+      },
       "plan": ".bot/build-checks/security/v1/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/goal/step", "PLang/app/type/item/variable", "PLang/app/module/loop/foreach.cs", "PLang/app/goal/this.Callee.cs", "os/system/builder"],
+          "paths": [
+            "PLang/app/goal/step",
+            "PLang/app/type/item/variable",
+            "PLang/app/module/loop/foreach.cs",
+            "PLang/app/goal/this.Callee.cs",
+            "os/system/builder"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "two recursions in variable.list.Ensure, both run; the other three areas clean on reading and the branch's tests"
         }
       ],
-      "after": { "status": "FAIL", "health": "one Medium, one Low, both in Ensure", "notes": "full gate and plang --test not run; semgrep not installed" }
+      "after": {
+        "status": "FAIL",
+        "health": "one Medium, one Low, both in Ensure",
+        "notes": "full gate and plang --test not run; semgrep not installed"
+      }
     },
     {
       "id": "b2e94a17-6c35-4f80-9d21-3a7c5e08f4d6",
@@ -185,18 +232,27 @@
       "timestamp_start": "2026-12-23T13:45:00Z",
       "timestamp_end": "2026-12-23T13:52:00Z",
       "intent": "Re-run v1's findings on 2b8713349",
-      "before": { "assumptions": "the coder's fix covers both", "risk": "the retry bound fails honest writers" },
+      "before": {
+        "assumptions": "the coder's fix covers both",
+        "risk": "the retry bound fails honest writers"
+      },
       "plan": ".bot/build-checks/security/v2/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/type/item/variable"],
+          "paths": [
+            "PLang/app/type/item/variable"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "both repros through the built plang"
         }
       ],
-      "after": { "status": "PASS", "health": "findings 1 and 2 fixed", "notes": "full gate not run by security" }
+      "after": {
+        "status": "PASS",
+        "health": "findings 1 and 2 fixed",
+        "notes": "full gate not run by security"
+      }
     },
     {
       "id": "3f8c2a14-7b6d-4e59-9c1a-5d2e8b4f6a70",
@@ -204,18 +260,29 @@
       "timestamp_start": "2026-12-23T13:45:00Z",
       "timestamp_end": "2026-12-23T14:05:00Z",
       "intent": "Audit build-checks at 2b8713349 against runtime2 0ea52f1b5",
-      "before": { "assumptions": "codeanalyzer, tester and security passed", "risk": "seams between the builder's goals and the C#, and between late decisions" },
+      "before": {
+        "assumptions": "codeanalyzer, tester and security passed",
+        "risk": "seams between the builder's goals and the C#, and between late decisions"
+      },
       "plan": ".bot/build-checks/auditor/v1/report.md",
       "actions": [
         {
-          "paths": [".bot/build-checks/auditor/v1/report.md", ".bot/build-checks/auditor/v1/verdict.json", ".bot/build-checks/auditor/summary.md"],
+          "paths": [
+            ".bot/build-checks/auditor/v1/report.md",
+            ".bot/build-checks/auditor/v1/verdict.json",
+            ".bot/build-checks/auditor/summary.md"
+          ],
           "type": "review",
           "category": "doc",
           "confidence": "high",
           "context": "PASS; one minor, two nits, nothing blocking"
         }
       ],
-      "after": { "status": "PASS", "health": "plang 335/336, C# one known red", "notes": "next: docs; bench, mutations and live llm not run" }
+      "after": {
+        "status": "PASS",
+        "health": "plang 335/336, C# one known red",
+        "notes": "next: docs; bench, mutations and live llm not run"
+      }
     }
   ]
 }
