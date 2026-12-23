@@ -1,15 +1,15 @@
 {
   "analyst": "security",
   "branch": "build-checks",
-  "timestamp": "2026-12-23T13:45:00Z",
+  "timestamp": "2026-12-23T13:52:00Z",
   "phase": "both",
   "attack_surface": [
     {
       "area": "variable-memory",
       "exposure": "add and a member write on a null now bear a value",
       "trust_boundary": "the program's own steps",
-      "mitigations": ["!-name births use the same door as variable.set"],
-      "gaps": ["the birth's retry has no bound"]
+      "mitigations": ["!-name births use the same door as variable.set", "built-ins are never filled and every retry is bounded (2b8713349)"],
+      "gaps": ["more than about 1,000 simultaneous writers to one name would get WriteUndone (read only)"]
     },
     {
       "area": "builder-pipeline",
@@ -30,7 +30,7 @@
       "affected_files": ["PLang/app/type/item/variable/list/this.cs"],
       "exploit_sketch": "- list.add(ListName=%identity%, Value=\"x\")",
       "proposed_fix": "decision 28: only a memory-held null is filled; a built-in's null is an error by that name",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": 2,
@@ -42,8 +42,8 @@
       "affected_files": ["PLang/app/type/item/variable/list/this.cs", "PLang/app/type/item/variable/code/this.cs"],
       "exploit_sketch": "before set of %cart% -> set %cart% = null; then add to a null %cart%",
       "proposed_fix": "a bounded retry that answers an error",
-      "status": "open"
+      "status": "fixed"
     }
   ],
-  "summary": "FAIL at d6ed8ad09 on the null birth. The yes/no, the missing-goal lookup and the loop chain have no finding."
+  "summary": "PASS at 2b8713349. Both findings on the null birth fixed, repros run. The yes/no, the missing-goal lookup and the loop chain have no finding."
 }

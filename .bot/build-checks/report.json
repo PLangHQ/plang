@@ -178,6 +178,25 @@
         }
       ],
       "after": { "status": "FAIL", "health": "one Medium, one Low, both in Ensure", "notes": "full gate and plang --test not run; semgrep not installed" }
+    },
+    {
+      "id": "b2e94a17-6c35-4f80-9d21-3a7c5e08f4d6",
+      "bot": "security",
+      "timestamp_start": "2026-12-23T13:45:00Z",
+      "timestamp_end": "2026-12-23T13:52:00Z",
+      "intent": "Re-run v1's findings on 2b8713349",
+      "before": { "assumptions": "the coder's fix covers both", "risk": "the retry bound fails honest writers" },
+      "plan": ".bot/build-checks/security/v2/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/type/item/variable"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "both repros through the built plang"
+        }
+      ],
+      "after": { "status": "PASS", "health": "findings 1 and 2 fixed", "notes": "full gate not run by security" }
     }
   ]
 }
