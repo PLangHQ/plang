@@ -243,12 +243,17 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
         // each step now says why it is refused, or that it is not: a step that stays refused after the retry is
         // written into the .pr broken, with its reasons, and its goal does not start. A step that built (or kept its
         // code from an earlier read) holds none.
-        // It names the step; the reasons are its causes, each said once.
+        // It names the step; the reasons are its causes, each said once. A step left open by its questions says what is
+        // not confirmed: should nobody answer them, that is why it has no code.
+        var unconfirmed = questions.ToLookup(question => question.Step, question => question.Error);
         for (int i = 0; i < CountRaw; i++)
             this[i].Error = refused.TryGetValue(i, out var why)
                 ? new global::app.error.@this($"step {i} (\"{this[i].Text}\") is broken", "StepBroken", 400)
                     { list = why }
-                : null;
+                : unconfirmed.Contains(i)
+                    ? new global::app.error.@this($"step {i} (\"{this[i].Text}\") has an answer that was not confirmed", "StepUnconfirmed", 400)
+                        { list = unconfirmed[i].ToList() }
+                    : null;
 
         // the questions come first, whatever else is wrong: one answered well is no problem, so the read with the
         // answers refuses only what is really wrong, and its other steps keep their answer

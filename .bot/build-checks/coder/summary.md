@@ -92,5 +92,11 @@ step kept its code, so the retry's line was set aside. Shown by a whole build, r
   together with the other steps' refusals, since the writer is asked again only once.
 - A step's warnings are added after that, so a refused step leaves none.
 
+**A step with no code always says why** (decision 19). `Read` gives a step left open by its questions an `Error` too
+(`StepUnconfirmed`, the questions' messages as its causes); the read with the answers clears or replaces it. So a decider
+that goes down while the retry is confirmed leaves the step broken with that reason, the other steps saved, and the build
+ends `StepsBroken` with the decider's error among its causes. Before, it ended `GoalInvalid`: "the compiled step has no
+actions".
+
 Tests: `RefusedAnswerBuildTests` (a decider's yes, a decider down in the first and in the second confirm, the query's three
 cases) and `NullBirthTests.ANullALoopIsAt_IsBornOnTheItem_TheRowsStayNull`.

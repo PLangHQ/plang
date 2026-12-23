@@ -329,6 +329,25 @@ public class MatchTests
         await Assert.That(result.Error.Message).Contains("your answer writes 1, which the step doesn't");
     }
 
+    // a step with no code always says why: one left open by its questions holds what was not confirmed, until they are
+    // answered
+    [Test]
+    public async Task AStepLeftOpenByItsQuestions_SaysWhatWasNotConfirmed_UntilTheyAreAnswered()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = RetryOnce(app.actor.list.User.Context);
+        await Picked(goal, app.actor.list.System.Context, (0, "goal.call"), (0, "on.error"));
+
+        await Match(goal, RetryOnceAnswer, app.actor.list.System.Context);
+
+        await Assert.That(goal.Step[0].Error?.Key).IsEqualTo("StepUnconfirmed");
+        await Assert.That(goal.Step[0].Error!.list.Single().Message).Contains("your answer writes 1");
+
+        await Match(goal, RetryOnceAnswer, app.actor.list.System.Context, Confirm("s0_on.error.RetryCount=1", 0.97));
+
+        await Assert.That(goal.Step[0].Error).IsNull();
+    }
+
     // a number stands from the half up
     [Test]
     [Arguments(0.5, true)]

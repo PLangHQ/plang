@@ -42,6 +42,9 @@ public abstract record @this(int Step, string Action, string Text, string Code)
         var entry = answer.Entries(context).FirstOrDefault(e => e.Name == Id);
         if (entry != null && await entry.Value() is global::app.type.item.dict.@this said
             && said.Get<global::app.type.item.number.@this>("noul", context) is { } yes && Stands(yes)) return null;
-        return new global::app.error.@this(Message, Key, 400);
+        return Error;
     }
+
+    /// <summary>What its step says of it while the code isn't confirmed: unanswered, or refused by its answer.</summary>
+    internal global::app.error.@this Error => new(Message, Key, 400);
 }

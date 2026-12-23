@@ -116,9 +116,14 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
         await Assert.That(Steps()).IsNull();
     }
 
-    // the same after one refusal, while the second answer is confirmed: no step is saved with neither code nor a reason
+    // an error and every cause it holds, however deep
+    private static IEnumerable<global::app.error.@this> Causes(global::app.error.@this error)
+        => error.list.SelectMany(Causes).Prepend(error);
+
+    // the same after one refusal, while the second answer is confirmed: the step that built is saved, the other says what
+    // was not confirmed, and the build's error holds the decider's
     [Test]
-    public async Task ADeciderDownWhileItConfirmsTheRetry_EndsTheBuild_NoStepSavedEmpty()
+    public async Task ADeciderDownWhileItConfirmsTheRetry_LeavesTheStepBroken_SayingWhatWasNotConfirmed()
     {
         _certain = ["s0_goal.call", "s0_on.error", "s1_output.write"];
         _down = [RetryId];
@@ -128,8 +133,11 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
 
         await built.IsFailure();
         await Assert.That(_written).IsEqualTo(2);
-        foreach (var step in Steps() ?? [])
-            await Assert.That(step!["error"] != null || step["code"] is JsonArray { Count: > 0 }).IsTrue();
+        await Assert.That(built.Error!.Key).IsEqualTo("StepsBroken");
+        await Assert.That(Causes(built.Error).Any(cause => cause.Message.Contains("decider is down"))).IsTrue();
+        await Assert.That(Steps()![0]!["error"]!["message"]!.GetValue<string>()).Contains("was not confirmed");
+        await Assert.That(Steps()![0]!["error"]!["list"]![0]!["message"]!.GetValue<string>()).Contains("your answer writes 7");
+        await Assert.That(Steps()![1]!["code"]!.AsArray().Count).IsEqualTo(1);
     }
 
     // a query whose answer goes nowhere, and whose list has no name to write it back to, is refused as any answer is: the

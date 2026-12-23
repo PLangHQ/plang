@@ -95,8 +95,10 @@ warnings are attached and its defaults frozen, and it is written to the `.pr`.
 
 **After the retry, a step still refused is written broken.** Each read of the answer sets every
 step's `Error` (`Step.Error`, `app/goal/step/list/this.cs` `Read`): a step that is refused holds an
-error whose `list` is the gate messages that refuse it; a step that built (or kept its code from an
-earlier read) holds none. When the step-fixer's retry is refused too, the builder does not drop the
+error whose `list` is the gate messages that refuse it; one left open by its questions holds a
+`StepUnconfirmed` error whose `list` is what was not confirmed, until the read with the answers clears or
+replaces it; a step that built (or kept its code from an earlier read) holds none. So a step with no code
+always says why, also when the decider is down while the retry is confirmed. When the step-fixer's retry is refused too, the builder does not drop the
 goal: `BuildGoal/Start.goal` catches the escaping `StepsRefused` (`LeaveBroken`), and the goal is
 saved with its steps — the ones that built keep their code, the refused ones have no code and their
 `error`. So **the `.pr` is always the latest build** and it says which step is broken and why. The
