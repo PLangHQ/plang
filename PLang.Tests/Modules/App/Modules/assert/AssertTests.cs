@@ -29,16 +29,22 @@ public class AssertTests
     // no assertion holds of a file that can't be read, whatever it asks: the read's error is the answer
     [Test]
     [Arguments("assert.equals(Expected=\"x\", Actual=%gone%)")]
+    [Arguments("assert.equals(Expected=%gone%, Actual=\"x\")")]
     [Arguments("assert.equals(Expected=%gone%, Actual=%gone%)")]
     [Arguments("assert.notEquals(Expected=\"x\", Actual=%gone%)")]
+    [Arguments("assert.notEquals(Expected=%gone%, Actual=\"x\")")]
     [Arguments("assert.isTrue(Value=%gone%)")]
     [Arguments("assert.isFalse(Value=%gone%)")]
     [Arguments("assert.isNull(Value=%gone%)")]
     [Arguments("assert.isNotNull(Value=%gone%)")]
     [Arguments("assert.contains(Container=%gone%, Value=\"x\")")]
+    [Arguments("assert.contains(Container=\"abc\", Value=%gone%)")]
     [Arguments("assert.notContains(Container=%gone%, Value=\"x\")")]
+    [Arguments("assert.notContains(Container=\"abc\", Value=%gone%)")]
     [Arguments("assert.greaterThan(A=%gone%, B=1)")]
+    [Arguments("assert.greaterThan(A=1, B=%gone%)")]
     [Arguments("assert.lessThan(A=%gone%, B=1)")]
+    [Arguments("assert.lessThan(A=1, B=%gone%)")]
     public async Task AnOperandThatCantBeRead_IsTheAnswer(string formal)
     {
         await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
