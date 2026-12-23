@@ -128,6 +128,21 @@ public class ShortcutTests
         await Assert.That(other.Value?.ToString()).IsEqualTo("mine");
     }
 
+    // a shortcut whose goal fails answers that failure whole, to a question too: only one that answers no value is unset
+    [Test]
+    public async Task AShortcutWhoseGoalFails_AnswersItsFailure()
+    {
+        var goal = Make.Goal(Ctx, "broken", "/shortcut/broken.goal", Make.Step("throw \"broke\"",
+            Make.Action(Ctx, "error", "throw", ("Message", "broke"), ("Key", "Broke"))));
+        await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(_root, "shortcut", ".build", "broken.pr"), await Ctx.Pr(goal));
+        await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(_root, "shortcut", "broken.goal"), "Broken\n");
+
+        var asked = await (await Ctx.Action("condition.compare(Left=%!broken%, Operator=\"==\", Right=null)")).Start(Ctx);
+
+        await Assert.That((await Read(Reference("%!broken%"))).Key).IsEqualTo("Broke");
+        await Assert.That(asked.Error?.Key).IsEqualTo("Broke");
+    }
+
     // nothing is kept of a failed read: once the goal is built, the next read reads it
     [Test]
     public async Task AShortcutThatDidntLoad_ReadsItsGoal_OnceItIsBuilt()

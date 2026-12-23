@@ -34,16 +34,25 @@ Found by item 7's pin: null was read as the word "null", so `if %unset% starts w
 - `ANamedKey_SpelledAsAStepsOwn_DoesNotFindItsAnswer` spells the key through `Fingerprint`.
 - `QueryCallbackTests`: the two OnStream tests became `Query_OnStream_RefusesBeforeItAsks`.
 
+## After the review
+
+**The cache key (item 2).** A built step's key missed what its variables hold: a call's option from a `.pr` is an unread source, and a
+message's content is never filled through its type. Now an option that holds variables adds its text as written, then what each variable
+holds, written whole once into one running digest. A value is walked before it is written, so a file in a list counts by its content and a
+held action by what it would run with. Best of 5: 100 rows 2.4 ms / 0.63 MB, 1,000 rows 23 ms / 6.2 MB, 10,000 rows 156 ms / 61 MB (one
+digest of the same value: 98 ms / 37 MB). The pins read their action from `.pr` text.
+
+**Nothing in play is unset** (decision 13). `%!error%`, `%!event%` and `%!test%` with none current are null to `if` and `assert`, and
+`set` refuses them (`VariableNotFound`). `type/node/current/this.cs`, `shortcut/this.cs` (a goal that really fails is still that failure),
+`variable/code/Variable.cs` (the build asks whether a name is a shortcut, without running it). A text keeps an unset `%!x%` as written,
+its own standing rule, where it wrote a made-up error before. `%!goal%` with no goal running reads as a null, so `set` takes it.
+
+**`assert` reads each operand once**, and judges and shows what that read gave.
+
 ## Gate (`dev.sh full`)
 
 - C#: every suite green but the known red, `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (root reads a mode-0 file).
-- plang: 334 tests, 327 pass, 1 skipped, 2 have no `.pr` (below), **4 fail, from item 7**:
-  `app/callstack/HandledFlagSetWhenRecoverySucceeds`, and in `module/on/error` `RetryFirstReturnsRecoveryValue`,
-  `GoalFirstReturnsRecoveryValue`, `MultiActionRecoveryLastActionPropagates`.
-
-**Open, the architect's:** all four end with `assert %!error% is null` where no error is in play. Reading it there fails
-("no error is current", `NotFound`), and `ErrorVarIsNullOutsideHandler.test.goal` says it "never reads as null". `if %!error% is null`
-fails the same way, and did before this branch; `assert … is null` passed only because it dropped the failure.
+- plang: 334 tests, 331 pass, 0 fail, 1 skipped, 2 wait for a build (below).
 
 ## Limits
 
@@ -61,6 +70,5 @@ A list of dicts is written as JSON into the `.csv` file, and the save succeeds:
 
 ## What's left
 
-- plang-builder: build `test/module/on/cache/EachValueHasItsAnswer.test.goal` and `EachGoalHasItsAnswer.test.goal`; they have no `.pr`.
-- plang-builder: teaching for encrypt / decrypt, `on/cache.examples.md`, llm.query's stream text, `docs/modules/llm.md:133`.
+- plang-builder: build `test/app/callstack/ErrorVarIsNullOutsideHandler.test.goal` and `test/module/callback/errorcallbackoutsidehandler/Start.test.goal`; the key they expect changed.
 - Review: codeanalyzer, then security (1, 2, 4).

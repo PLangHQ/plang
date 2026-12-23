@@ -69,6 +69,39 @@ public class AssertTests
         await (await (await context.Action(formal)).Start(context)).IsSuccess();
     }
 
+    // each operand is read once, whether the assertion holds or fails: what was judged is what a failure shows, and what
+    // a read costs is paid once
+    [Test]
+    [Arguments("assert.equals(Expected=\"x\", Actual=%read%)")]
+    [Arguments("assert.equals(Expected=\"y\", Actual=%read%)")]
+    [Arguments("assert.notEquals(Expected=\"x\", Actual=%read%)")]
+    [Arguments("assert.isTrue(Value=%read%)")]
+    [Arguments("assert.isFalse(Value=%read%)")]
+    [Arguments("assert.isNull(Value=%read%)")]
+    [Arguments("assert.isNotNull(Value=%read%)")]
+    [Arguments("assert.contains(Container=%read%, Value=\"x\")")]
+    [Arguments("assert.contains(Container=%read%, Value=\"y\")")]
+    [Arguments("assert.notContains(Container=%read%, Value=\"x\")")]
+    [Arguments("assert.greaterThan(A=%read%, B=\"y\")")]
+    [Arguments("assert.lessThan(A=%read%, B=\"y\")")]
+    public async Task AnOperand_IsReadOnce(string formal)
+    {
+        var (context, memory) = CreateContext();
+        var reads = 0;
+        await memory.Set(new global::app.data.DynamicData("read", asker => { reads++; return asker.Ok("x"); }, context));
+        var operand = (await context.Action(formal)).Property.Single(option => option.Data(context).IsVariable).Data(context);
+        reads = 0;
+        await operand.Held();
+        var once = reads;
+        var action = await context.Action(formal);
+        reads = 0;
+
+        await action.Start(context);
+
+        await Assert.That(once).IsGreaterThan(0);
+        await Assert.That(reads).IsEqualTo(once);
+    }
+
     // --- A failure shows each operand's value ---
 
     // `assert %n% equals 8` with %n% = 7: the failure says 7, never the %n% the step wrote
