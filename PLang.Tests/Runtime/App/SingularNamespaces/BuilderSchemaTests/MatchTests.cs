@@ -400,7 +400,9 @@ public class MatchTests
         var photo = await Refusal("upload 'photo.png' to %url%", "http.upload", """[0] http.upload(Url=%url%, Content=%!photo.png%)""");
         await Assert.That(photo).Contains("%!photo.png% names nothing plang has");
 
-        foreach (var named in new[] { "%!data%", "%!goal.Name%", "%!app.Name%", "%!llm.setting.cache%" })
+        foreach (var named in new[] { "%!data%", "%!goal.Name%", "%!app.Name%", "%!llm.setting.cache%",
+            // a shortcut, though none is in play while building
+            "%!error%", "%!error.Message%", "%!test%", "%!event%" })
         {
             var taken = await Refusal($"write out {named}", "output.write", $"[0] output.write(Data={named})");
             await Assert.That(taken).DoesNotContain("names nothing plang has");

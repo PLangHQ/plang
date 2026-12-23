@@ -1,0 +1,134 @@
+using PLang.Tests.App.Types.PathTests.Http;
+using PLang.Tests.App.Modules.llm;
+
+namespace PLang.Tests.App.Modules.modifier;
+
+public class TesterCleanupProbeTests
+{
+    private global::app.@this _app = null!;
+    private string _dir = null!;
+    private global::app.actor.context.@this Ctx => _app.actor.list.User.Context;
+
+    [Before(Test)]
+    public void Setup()
+    {
+        _dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tester-cleanup-" + System.Guid.NewGuid().ToString("N")[..8]);
+        System.IO.Directory.CreateDirectory(_dir);
+        _app = global::PLang.Tests.Parent.App(_dir).Testing();
+    }
+
+    [After(Test)]
+    public async Task Cleanup() => await _app.DisposeAsync();
+
+    private static void Say(string line)
+    {
+        lock (typeof(TesterCleanupProbeTests))
+            System.IO.File.AppendAllText("/tmp/claude-0/s/439009745962/scratchpad/probe.log", line + "\n");
+    }
+
+    private async Task<string> Key(string formal)
+    {
+        var key = await (await Ctx.Action(formal)).Fingerprint(Ctx);
+        return key.Success ? key.Peek().ToString()! : "ERROR " + key.Error!.Key + " " + key.Error.Message;
+    }
+
+    private async Task Same(string label, string formal, string name, object one, object two)
+    {
+        await Ctx.Variable.Set(name, one);
+        var a = await Key(formal);
+        await Ctx.Variable.Set(name, two);
+        var b = await Key(formal);
+        Say($"{label}: same key for two values = {a == b}" + (a.StartsWith("ERROR") ? " " + a : ""));
+    }
+
+    [Test]
+    public async Task ActionsThatReadAVariableByName()
+    {
+        var one = new List<object?> { "a", "b" };
+        var two = new List<object?> { "c" };
+        foreach (var formal in new[]
+                 {
+                     "list.join(ListName=%x%)", "list.count(ListName=%x%)", "list.get(ListName=%x%, Index=0)",
+                     "list.first(ListName=%x%)", "list.last(ListName=%x%)", "list.contains(ListName=%x%, Value=\"a\")",
+                     "list.indexof(ListName=%x%, Value=\"a\")", "list.flatten(ListName=%x%)", "variable.get(Name=%x%)",
+                     "variable.exists(Name=%x%)",
+                 })
+        {
+            try { await Same(formal, formal, "x", one, two); }
+            catch (Exception e) { Say($"{formal}: threw {e.Message}"); }
+        }
+    }
+
+    [Test]
+    public async Task HttpWithAHeader_ByRequestsMade()
+    {
+        using var server = new HttpTestServer();
+        var url = server.NewResourceUrl();
+        await (await (await Ctx.Action($"http.request(Url=\"{url}\", Method=\"POST\", Body=\"stored\")")).Start(Ctx)).IsSuccess();
+        var step = await Ctx.Action($"http.request(Url=\"{url}\", Header={{\"Authorization\": \"Bearer %token%\"}})");
+        step.Modifier(await Ctx.Action("on.cache(Duration=\"10 minutes\")"));
+        foreach (var token in new[] { "one", "two", "one", "two" })
+        {
+            await Ctx.Variable.Set("token", token);
+            var result = await step.Start(Ctx);
+            Say($"http header {token}: success={result.Success} requests={server.Requests.Count} {result.Error?.Message}");
+        }
+    }
+
+    [Test]
+    public async Task LlmQuery_ByCallsMade()
+    {
+        var handler = LlmTestHelper.SetupMockHttp(_app);
+        handler.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse(
+            LlmTestHelper.MakeCompletionResponse("answer " + handler.CallCount)));
+        var ctx = _app.actor.list.System.Context;
+        var step = await ctx.Action("llm.query(Message=[{Role: \"user\", Content: \"about %topic%\"}], Cache=false)");
+        step.Modifier(await ctx.Action("on.cache(Duration=\"10 minutes\")"));
+        async Task Ask(string label)
+        {
+            var result = await step.Start(ctx);
+            Say($"llm {label}: success={result.Success} calls={handler.CallCount} answer={(result.Success ? (await result.Value())?.ToString() : result.Error!.Message)}");
+        }
+        await ctx.Variable.Set("topic", "cats"); await Ask("cats");
+        await ctx.Variable.Set("topic", "dogs"); await Ask("dogs");
+        await ctx.Variable.Set("topic", "cats"); await Ask("cats again");
+        ctx.Setting.Set("app.module.llm.setting.model", "gpt-other"); await Ask("cats, module model setting changed");
+        ctx.Setting.Set("app.module.llm.setting.endpoint", "http://127.0.0.1:1/other"); await Ask("cats, endpoint setting changed");
+    }
+
+    [Test]
+    public async Task AssertAndIf_OnAPathAndAGoneFile()
+    {
+        var missing = global::app.type.item.path.@this.Resolve("/nothing.txt", Ctx);
+        await Ctx.Variable.Set("p", new global::app.data.@this("p", missing, context: Ctx));
+        var path = global::app.type.item.path.@this.Resolve("/gone.txt", Ctx);
+        await (await path.WriteText("x", Ctx)).IsSuccess();
+        await Ctx.Variable.Set("gone", await path.Read(Ctx));
+        await (await path.Delete(Ctx)).IsSuccess();
+        foreach (var formal in new[]
+                 {
+                     "assert.isFalse(Value=%p%)", "assert.isTrue(Value=%p%)", "assert.isNull(Value=%p%)",
+                     "condition.compare(Left=%p%, Operator=\"==\", Right=false)",
+                     "condition.compare(Left=%gone%, Operator=\"isempty\")",
+                     "condition.compare(Left=%gone%, Operator=\"==\", Right=true)",
+                     "condition.compare(Left=%gone%, Operator=\"==\", Right=null)",
+                     "condition.compare(Left=%gone%, Operator=\">\", Right=1)",
+                     "condition.compare(Left=%gone%, Operator=\"is\", Right=\"text\")",
+                     "condition.compare(Left=%gone%, Operator=\"and\", Right=true)",
+                 })
+        {
+            var result = await (await Ctx.Action(formal)).Start(Ctx);
+            Say($"{formal}: success={result.Success} {(result.Success ? (await result.Value())?.ToString() : result.Error!.Key + " " + result.Error.Message)}");
+        }
+    }
+
+    [Test]
+    public async Task OnErrorMessage_HoldingEmptyText()
+    {
+        await Ctx.Variable.Set("m", "");
+        var step = await Ctx.Action("error.throw(Message=\"boom\", Key=\"Oops\")");
+        step.Modifier(await Ctx.Action("on.error(Message=%m%, Ignore=true)"));
+        var result = await step.Start(Ctx);
+        Say($"on error message %m%='' : error taken={result.Success}");
+    }
+}

@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "key table checked against Data/file/url code: Created/Updated missing from the table, HasProperties and unread status unpinned, url fetch per lookup unprovable in test mode; other parts red-pinned; gate green but the one red also on the parent" }

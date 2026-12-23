@@ -1,0 +1,42 @@
+/ A cached step with real shapes is answered for what it runs with.
+Start
+- write 'same' to a.txt
+- write 'same' to b.txt
+- read a.txt, write to %file%
+- call Where
+- assert %path% equals 'at /a.txt'
+- read b.txt, write to %file%
+- call Where
+- assert %path% equals 'at /b.txt', "two files with the same content are two"
+- set %n% = 1
+- set %orders% = [{id: %n%, lines: [{sku: 'x'}]}]
+- call Show
+- assert %shown% equals 'order 1'
+- set %n% = 2
+- set %orders% = [{id: %n%, lines: [{sku: 'x'}]}]
+- call Show
+- assert %shown% equals 'order 2', "a dict in a list that changed"
+- set %name% = 'Ann'
+- call Greet
+- assert %greeting% equals 'Hello Ann'
+- set %name% = 'Bo'
+- call Greet
+- assert %greeting% equals 'Hello Bo', "a text around a variable"
+
+Where
+- call PathOf file=%file%, cache for 10 minutes, write to %path%
+
+PathOf
+- return 'at %file!path%'
+
+Show
+- call Format orders=%orders%, cache for 10 minutes, write to %shown%
+
+Format
+- return 'order %orders[0].id%'
+
+Greet
+- call Say text="Hello %name%", cache for 10 minutes, write to %greeting%
+
+Say
+- return %text%

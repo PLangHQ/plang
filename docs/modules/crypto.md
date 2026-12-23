@@ -78,3 +78,7 @@ Start
 - hash %content% with sha256, write to %hash%
 - write out %hash%
 ```
+
+## Encryption
+
+plang can't encrypt yet. `encrypt` fails with `EncryptNotSupported` (501) and `decrypt` with `DecryptNotSupported` (501), and neither gives anything back. Nothing is protected by them: don't build on encryption to keep data secret.

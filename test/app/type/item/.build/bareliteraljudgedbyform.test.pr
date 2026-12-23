@@ -37,6 +37,13 @@
                 "name": "date"
               },
               "value": "2026-01-01"
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": {"name":"date"}
             }
           ],
           "default": [
@@ -133,6 +140,13 @@
                 "name": "duration"
               },
               "value": "PT30S"
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": {"name":"duration"}
             }
           ],
           "default": [

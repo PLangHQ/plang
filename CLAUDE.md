@@ -216,4 +216,4 @@ See prior branches' `claude-md-proposals.md` files for examples. Docs picks prop
 **Reviewer bots** (codeanalyzer, security, tester) do NOT propose CLAUDE.md changes on their own — only on explicit user request after a real incident on the branch. When filing under that exception, note it in the proposal footer.
 
 ## Todo Capture
-When the user writes "todo:" or "dodo:" (typo), append to `Documentation/Runtime2/todos.md` with date and context. Ask at most one clarifying question. Accept dismissals ("n", "no", "nah", "neibb") and move on.
+When the user writes "todo:" or "dodo:" (typo), append to `.bot/architect/backlog.md` with date and context. Ask at most one clarifying question. Accept dismissals ("n", "no", "nah", "neibb") and move on.

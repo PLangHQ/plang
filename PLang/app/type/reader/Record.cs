@@ -34,7 +34,17 @@ internal sealed class Record : global::app.type.reader.ITypeReader
         // to a subclass. A {setting, kind:<path>} older-shape row (the path riding as the kind) thus reaches
         // setting.Create as the base setting WITH that kind, so it declines loudly instead of reading as a
         // bare node: a row with its kind dropped would look like a node and read as nothing — silent.
+        // A name the app holds no type for (its module went, another plang wrote it) declines too: the value is
+        // unreadable, and only a read of it says so.
+        if (!context.App.type.list.Contains(_type))
+            throw new global::app.error.DeclinedException(new global::app.error.@this(
+                $"Unknown type '{_type}'", "UnknownType", 400));
         var owner = context.App.type.list[_type];
+        // a family whose kind names no member the app holds (a choice of a set that is gone) has no class to make one by
+        if (owner.ClrType is { ContainsGenericParameters: true })
+            throw new global::app.error.DeclinedException(new global::app.error.@this(
+                string.IsNullOrEmpty(kind) ? $"A '{_type}' names no kind to read it by" : $"Unknown type '{_type}' of kind '{kind}'",
+                "UnknownType", 400));
         var type = string.IsNullOrEmpty(kind) ? owner : new global::app.type.@this(_type, owner.ClrType, kind);
         // Construct, not Make: a settings class is an ICreate<setting> subtype whose own Make declines — its
         // base's Create makes it by its declared.ClrType.

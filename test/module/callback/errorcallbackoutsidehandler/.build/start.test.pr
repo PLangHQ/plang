@@ -1,12 +1,13 @@
 {
   "name": "Start",
-  "comment": "Reading %!error.callback% outside an error handler: no error is current, and reading a %!…% node that\nisn't there is an error — it never reads as null.",
+  "comment": "Outside an error handler no error is current, so %!error.callback% isn't set: a question about it is asked of null,\nand set refuses it.",
   "step": [
     {
       "index": 0,
       "text": "set %callbackOutsideScope% = %!error.callback%, on error call Caught",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -103,9 +104,10 @@
     },
     {
       "index": 1,
-      "text": "assert %caught% equals \"NotFound\"",
+      "text": "assert %caught% equals \"VariableNotFound\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -117,7 +119,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "NotFound"
+              "value": "VariableNotFound"
             },
             {
               "name": "Actual",
@@ -150,7 +152,8 @@
           "index": 0,
           "text": "set %caught% = %!error.Key%",
           "line": {
-            "number": 8
+            "number": 8,
+            "indent": 0
           },
           "code": [
             {
@@ -209,15 +212,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/callback/errorcallbackoutsidehandler/Start.test.goal",
-      "prPath": "/module/callback/errorcallbackoutsidehandler/.build/start.test.pr",
       "hash": "ec0f5fc53113edce508631be46166dab0372210530613172a5ff489cca506038"
     }
   ],
   "visibility": "Public",
-  "path": "/module/callback/errorcallbackoutsidehandler/Start.test.goal",
-  "prPath": "/module/callback/errorcallbackoutsidehandler/.build/start.test.pr",
-  "hash": "5c3edf798ffabe43b5b183709fc2a7758b13ad831fc1b5851d4fcf559fa6d6f6"
+  "file": "Start.test.goal",
+  "hash": "9c5296bd980a2805361029f5ec9f6f4aefbf36210f947afd2edebd958033d8cf"
 }

@@ -108,7 +108,27 @@ public class ChannelSetTests
         await Assert.That(born.Error.Message).Contains("needs its Goal");
     }
 
-    // channel.remove: a registered channel goes; a default one is the boot invariant's (replaced, never
+    // a channel can't encrypt yet, nor sign with a key of its own: a step that names one is refused, and the channel
+    // that stood under the name still stands
+    [Test]
+    [Arguments("Encryption=%key%", "EncryptNotSupported")]
+    [Arguments("Signing=%key%", "SignNotSupported")]
+    public async Task Set_WithAKeyItCantUse_IsRefused_BeforeAnythingIsRegistered(string option, string key)
+    {
+        var ctx = _app.actor.list.User.Context;
+        await ctx.Variable.Set("key", "secret");
+        await (await (await ctx.Action("channel.set(Name=\"logger\", Goal=goal.call(Name=\"LogIt\"))")).Start(ctx)).IsSuccess();
+        var before = ctx.Actor!.Channel.Get("logger");
+
+        var set = await (await ctx.Action($"channel.set(Name=\"logger\", Goal=goal.call(Name=\"LogIt\"), {option})")).Start(ctx);
+
+        await set.IsFailure();
+        await Assert.That(set.Error!.Key).IsEqualTo(key);
+        await Assert.That(set.Error.Message).Contains("logger");
+        await Assert.That(ctx.Actor.Channel.Get("logger")).IsSameReferenceAs(before);
+    }
+
+    // channel.remove: a registered channel goes;a default one is the boot invariant's (replaced, never
     // removed); one not there is NotFound.
     [Test]
     public async Task Remove_TakesARegisteredChannel_RefusesADefault_AndOneNotThere()

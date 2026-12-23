@@ -289,7 +289,7 @@ Action handlers declare their return shape on the method signature, not via a se
 
 Mitigations:
 
-- **For polymorphic forwarding actions** (the body genuinely returns a `Data` produced elsewhere — `goal.call`, `llm.query`, `condition.if` evaluators), stay on bare `Task<Data>` until a `Data.As<T>` passthrough or a `Data<T>.From(Data source)` helper lands. The convention is captured in `todos.md` under *Provider typing follow-ups*.
+- **For polymorphic forwarding actions** (the body genuinely returns a `Data` produced elsewhere — `goal.call`, `llm.query`, `condition.if` evaluators), stay on bare `Task<Data>`.
 - **For owned-construction actions** (the body produces the value), explicit factory: `data.@this<object>.Ok(value)`. Never `return innerDataInstance;` from a `Task<Data<object>>` method.
 
 Migration status as of branch `path-polymorphism`: ~60% of handlers typed (73 `Task<data.@this<…>>` vs 48 bare `Task<data.@this>`). The remaining bare handlers are either the polymorphic-forwarding carve-out above or genuinely void; both are correct shapes, not pending work. Audit before flipping a bare signature.

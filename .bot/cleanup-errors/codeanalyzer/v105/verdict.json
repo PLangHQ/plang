@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "item 2: the written text of a variable-holding row is in the key but unpinned (a rebuilt step with new text shares a key); digest bytes identical, cost 1.7-1.9x one digest accepted; item 7 holds, surface unmoved" }

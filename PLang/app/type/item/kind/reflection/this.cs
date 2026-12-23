@@ -249,9 +249,19 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
         if (t == typeof(int)) return (int)reader.Long();
         if (t == typeof(long)) return reader.Long();
         if (t.IsEnum)
-            return reader.Peek() == global::app.type.format.TokenKind.Number
-                ? global::System.Enum.ToObject(t, reader.Long())
-                : global::System.Enum.Parse(t, reader.String(), ignoreCase: true);
+        {
+            // the one member it names, or whose number it is; several names, or a number no member has, are none
+            var symbol = reader.Peek() == global::app.type.format.TokenKind.Number ? reader.Long().ToString() : reader.String().Trim();
+            var names = global::System.Enum.GetNames(t);
+            foreach (var name in names)
+            {
+                var member = global::System.Enum.Parse(t, name);
+                if (string.Equals(name, symbol, System.StringComparison.OrdinalIgnoreCase)
+                    || global::System.Enum.Format(t, member, "D") == symbol) return member;
+            }
+            throw new global::app.error.DeclinedException(new global::app.error.@this(
+                $"'{symbol}' is none of the options. Valid: {string.Join(", ", names)}", "ChoiceInvalid", 400));
+        }
 
         // A plang member (a path, a choice, any value) is read by its type's reader in the read's view, as View.Make
         // reads one from a record — never reflect-constructed as a host below.

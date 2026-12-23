@@ -1,0 +1,7 @@
+=== Modules === FAILED: 1 (total: 1929) [1m 12s 417ms vs ~43s]
+=== Types === green (total: 1096) [12s 387ms vs ~8s]
+=== Wire === green (total: 692) [49s 549ms vs ~25s]
+=== Data === FAILED: 1 (total: 938) [33s 191ms vs ~28s]
+=== Generator === green (total: 195) [15s 527ms vs ~4s]
+=== Runtime === green (total: 1479) [41s 559ms vs ~24s]
+Test summary: 335 total, 334 pass, 0 fail, 0 timeout, 0 stale, 1 skipped

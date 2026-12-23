@@ -1,0 +1,25 @@
+namespace PLang.Tests.App.Modules.modifier;
+
+public class TesterCleanupProbeTests
+{
+    // the operand the branch's tests never make unreadable
+    [Test]
+    [Arguments("assert.notContains(Container=\"abc\", Value=%gone%)")]
+    [Arguments("assert.notEquals(Expected=%gone%, Actual=\"x\")")]
+    [Arguments("assert.greaterThan(A=2, B=%gone%)")]
+    public async Task TheOtherOperand_Unreadable(string formal)
+    {
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "tester-assert-" + System.Guid.NewGuid().ToString("N")[..8])).Testing();
+        var context = app.actor.list.User.Context;
+        var path = global::app.type.item.path.@this.Resolve("/gone.txt", context);
+        await (await path.WriteText("x", context)).IsSuccess();
+        await context.Variable.Set("gone", await path.Read(context));
+        await (await path.Delete(context)).IsSuccess();
+
+        var result = await (await context.Action(formal)).Start(context);
+
+        System.IO.File.AppendAllText("/tmp/claude-0/s/439009745962/scratchpad/assert.log",
+            $"{formal}: success={result.Success} {(result.Success ? "" : result.Error!.Key + " " + result.Error.Message)}\n");
+    }
+}

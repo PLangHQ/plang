@@ -1,0 +1,17 @@
+/ With no error, %!error% is null to a question; a variable that isn't set stays null.
+Start
+- set %ran% = 0
+- if %!error% is null, call Ran
+- if %!event% is empty, call Ran
+- assert %!error% is null
+- assert %!error.Message% is null
+- if %missing% does not contain 'error', call Ran
+- assert %ran% equals 3
+- set %copy% = %!error%, on error call Refused
+- assert %key% equals 'VariableNotFound'
+
+Ran
+- set %ran% = %ran% + 1
+
+Refused
+- set %key% = %!error.Key%

@@ -1,0 +1,3 @@
+assert.greaterThan(A=2, B=%gone%): success=False NotFound File not found: /gone.txt
+assert.notEquals(Expected=%gone%, Actual="x"): success=False NotFound File not found: /gone.txt
+assert.notContains(Container="abc", Value=%gone%): success=False NotFound File not found: /gone.txt

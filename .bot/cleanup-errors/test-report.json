@@ -1,0 +1,14 @@
+{
+  "branch": "cleanup-errors",
+  "version": "v1",
+  "hash": "86888a7e7",
+  "status": "approved",
+  "reframed": "the newRed was ruled a load flake by the architect, 2026-12-23",
+  "csharp": { "total": 6329, "passed": 6295, "failed": 2, "skipped": 32, "knownRed": ["ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil"], "newRed": ["TenThousandDistinctNames_WithAnEventBound_HoldNoMoreThanWithNone"] },
+  "plang": { "total": 335, "passed": 334, "failed": 0, "skipped": 1 },
+  "findings": [
+    { "id": 1, "summary": "cache key missed what a by-name option holds", "state": "closed" },
+    { "id": 2, "summary": "assert second operand unpinned", "state": "closed" },
+    { "id": 3, "summary": "joined-list pin never cached", "state": "closed" }
+  ]
+}

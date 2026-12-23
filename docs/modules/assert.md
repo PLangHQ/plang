@@ -108,6 +108,12 @@ When an assertion fails, it returns an `AssertionError` with the expected vs. ac
 
 Failed assertions stop the current goal execution — they don't just log a warning.
 
+### A value that can't be read
+
+`assert` and `if` never judge a value they couldn't read. If reading one side fails, that error is the step's answer: there is no verdict, and `if` runs neither branch.
+
+A variable that was never set is not such a failure. It is null: `assert %result% is null` passes, and null contains nothing, starts with nothing and is in no text.
+
 ## Examples
 
 ### Test File

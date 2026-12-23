@@ -1,6 +1,6 @@
 # LLM Module
 
-Query large language models with tool calling, streaming, structured output, conversation continuity, and caching. The default implementation is OpenAI-compatible and works with any API that follows the OpenAI chat completions format.
+Query large language models with tool calling, structured output, conversation continuity, and caching. The default implementation is OpenAI-compatible and works with any API that follows the OpenAI chat completions format.
 
 ## Actions
 
@@ -132,7 +132,7 @@ CheckHaiku
 
 ## Streaming
 
-The query does not stream yet: with `OnStream` set, the goal is never called and the query answers no content. Leave it out.
+The query refuses to stream: with `OnStream` set it answers `StreamNotSupported` (501) and the goal is never called. Leave `OnStream` out, and the whole answer comes at once.
 
 ## Conversation Continuity
 

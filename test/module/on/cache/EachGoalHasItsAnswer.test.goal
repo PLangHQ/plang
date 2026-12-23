@@ -1,0 +1,21 @@
+/ A cached step with no key is told apart by where it stands: two goals of one file, each with the same cached step first,
+/ do their own work, and each is answered from its own the second time.
+Start
+- set %count% = 0
+- call First
+- call Second
+- assert %first% equals 1, "the first goal's own work"
+- assert %second% equals 2, "the second goal is not given the first one's answer"
+- call First
+- assert %first% equals 1, "the first goal again is from the cache"
+- assert %count% equals 2, "the work was done once for each goal"
+
+First
+- call Count, cache for 10 minutes, write to %first%
+
+Second
+- call Count, cache for 10 minutes, write to %second%
+
+Count
+- set %count% = %count% + 1
+- return %count%

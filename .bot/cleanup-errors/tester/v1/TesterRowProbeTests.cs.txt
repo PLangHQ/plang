@@ -1,0 +1,38 @@
+namespace PLang.Tests.App.Settings;
+
+public class TesterRowProbeTests
+{
+    [Test]
+    [Arguments("dict", "{\"name\":\"dict\"}", "{\"a\":{\"@schema\":\"data\",\"type\":{\"name\":\"gone\"},\"value\":\"x\"}}")]
+    [Arguments("list", "{\"name\":\"list\"}", "[{\"@schema\":\"data\",\"type\":{\"name\":\"gone\"},\"value\":\"x\"}]")]
+    [Arguments("kind of gone", "{\"name\":\"text\",\"kind\":\"gone\"}", "\"x\"")]
+    [Arguments("list in list", "{\"name\":\"list\",\"kind\":{\"name\":\"list\",\"kind\":\"gone\"}}", "[[\"x\"]]")]
+    [Arguments("dict kind gone", "{\"name\":\"dict\",\"kind\":\"gone\"}", "{\"a\":1}")]
+    [Arguments("choice gone", "{\"name\":\"choice\",\"kind\":\"gone\"}", "\"x\"")]
+    [Arguments("path gone scheme", "{\"name\":\"path\",\"kind\":\"gone\"}", "\"x\"")]
+    [Arguments("number gone", "{\"name\":\"number\",\"kind\":\"gone\"}", "1")]
+    public async Task AnUnknownNameDeeperInARow(string label, string type, string value)
+    {
+        var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tester_row_" + System.Guid.NewGuid().ToString("N")[..8]);
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(dir, ".data", "setting"));
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={System.IO.Path.Combine(dir, ".data", "setting", "data.sqlite")};Pooling=False"))
+        {
+            connection.Open();
+            var write = connection.CreateCommand();
+            write.CommandText = "CREATE TABLE \"setting.user\" (key TEXT PRIMARY KEY, data TEXT); INSERT INTO \"setting.user\" VALUES ('app.module.llm.setting', @data);";
+            write.Parameters.AddWithValue("@data", $$"""{"@schema":"data","type":{{type}},"value":{{value}}}""");
+            write.ExecuteNonQuery();
+        }
+        string line;
+        try
+        {
+            await using var app = global::PLang.Tests.Root.App(dir);
+            var load = await app.actor.list.User.Setting.Load();
+            var read = await new global::app.type.item.variable.parser.@this("%!app.module.llm.setting.model%", app.type.list).Whole!
+                .Start(app.actor.list.User.Context);
+            line = $"{label}: load={load.Success} read={(read.Success ? "ok " + (await read.Value())?.ToString() : read.Error!.Key + " <- " + string.Join(",", read.Error.list.Select(e => e.Key + " " + e.Message)))}";
+        }
+        catch (System.Exception e) { line = $"{label}: THREW {e.GetType().Name} {e.Message}"; }
+        System.IO.File.AppendAllText("/tmp/claude-0/s/439009745962/scratchpad/row.log", line + "\n");
+    }
+}

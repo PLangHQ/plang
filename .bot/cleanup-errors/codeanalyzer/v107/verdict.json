@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "status code and contracts pinned and both claims confirmed in code and by probe; only .Distinct() on the contracts is unpinned" }

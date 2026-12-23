@@ -54,6 +54,34 @@ public class AnUnreadableSettingRowIsNamedLoudlyTests
         await Assert.That(err.list.Count).IsEqualTo(1);
     }
 
+    // a row of a type the app doesn't hold (its module went, an older plang wrote it) is unreadable as any other: the
+    // settings load, and only a read of that setting answers why, naming the type
+    [Test]
+    [Arguments("{\"name\":\"gone\"}", "{\"model\":\"x\"}")]
+    [Arguments("{\"name\":\"gone\",\"kind\":\"old\"}", "{\"model\":\"x\"}")]
+    [Arguments("{\"name\":\"list\",\"kind\":\"gone\"}", "[{\"model\":\"x\"}]")]
+    [Arguments("{\"name\":\"choice\",\"kind\":\"gone\"}", "\"x\"")]
+    [Arguments("{\"name\":\"gone\",\"kind\":{\"name\":\"text\"}}", "[\"x\"]")]
+    public async Task ARowOfATypeTheAppDoesntHold_NeverStopsTheLoad(string type, string value)
+    {
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={System.IO.Path.Combine(_dir, ".data", "setting", "data.sqlite")};Pooling=False"))
+        {
+            connection.Open();
+            var write = connection.CreateCommand();
+            write.CommandText = "UPDATE \"setting.user\" SET data = @data";
+            write.Parameters.AddWithValue("@data", $$"""{"@schema":"data","type":{{type}},"value":{{value}}}""");
+            write.ExecuteNonQuery();
+        }
+        await using var app = global::PLang.Tests.Root.App(_dir);
+
+        await (await app.actor.list.User.Setting.Load()).IsSuccess();
+
+        var read = await Model(app);
+        await Assert.That(read.Error?.Key).IsEqualTo("SettingsUnreadable");
+        await Assert.That(read.Error!.list.Single().Key).IsEqualTo("UnknownType");
+        await Assert.That(read.Error.list.Single().Message).Contains("'gone'");
+    }
+
     // whether a refused setting is on answers the refusal too, never its default; C# reads it loud
     [Test] public async Task AnUnreadableSettingRow_ReadThroughAnOption_OrFromCSharp_IsTheRefusal()
     {

@@ -83,7 +83,7 @@ Cancel **User** -> only user context stops, System and Service keep running.
 Cancel **System** -> cascades to User and Service (everything stops).
 `app.RequestShutdown()` -> cancels the root, cascades through everything.
 
-Per-action timeouts layer on top via a push/pop stack on Context — the `timeout.after` modifier creates a linked CancellationTokenSource for the wrapped action's duration without affecting the actor token.
+Per-action timeouts layer on top via a push/pop stack on Context — the `on.timeout` clause creates a linked CancellationTokenSource for each attempt of its action without affecting the actor token.
 
 ---
 
@@ -97,7 +97,7 @@ Context
   .App                  back-reference to App
   .Actor                owning actor
   .Variables            %variable% storage (thread-safe)
-  .CallStack            optional frame tracking
+  .call                 the frames running now (`%!call%`)
   .Goal                 currently executing goal
   .Step                 currently executing step
   .CancellationToken    from actor (with timeout stack on top)
@@ -116,7 +116,9 @@ Context
 All prefixed with `!`. Two live in the context's memory, resolved on access via `DynamicData`: `%!app%` and
 `%!context%`. The place in play is the system's shortcuts (`/system/shortcut/*.goal`, each a goal returning its
 asker's place): `%!goal%`, `%!step%`, `%!error%`, `%!test%`, `%!channel%`. Any other `%!x%` is the app's member
-(`%!callStack%`, `%!event%`, `%!trace%`, …).
+(`%!call%`, `%!event%`, `%!trace%`, …).
+
+With nothing in play (no error, event or test current) the name is unset: a question (`if`, `assert`) reads null, a use is `VariableNotFound`, and a text keeps the `%!x%` as written. A node's `current` answers an uninitialized Data (`type/node/current/this.cs`), and a shortcut whose goal returns what isn't set is unset too (`shortcut/this.cs`); a goal that fails is that failure. `%!goal%` read from C# with no goal running is a null, not unset.
 
 ### Child contexts
 
@@ -182,31 +184,33 @@ Run(action, context)
 
 ```
 Goal
-  .Name, .Description
-  .Steps          Steps collection (owns the loop)
-  .Goals          sub-goals (nested)
-  .Path / .PrPath file locations
+  .Name, .Comment the name, and the comment written above it
+  .Step           its steps (the list owns the loop)
+  .Child          the goals written after it in its file
+  .Path / .Pr     its .goal file and its .pr
   .Visibility     Public or Private
   .Parent         back-reference
 
 Step
   .Text           the PLang instruction
-  .Actions        Actions collection
-  .Index          position in goal
-  .Indent         sub-step nesting level
+  .Comment        the comment written above it
+  .Code           its actions
+  .Index          its number in the goal
+  .Line           where it is written: number and indent
   .Goal           back-reference
 
 Action
-  .Module         "file", "variable", "http", etc.
-  .ActionName     "read", "set", "request", etc.
-  .Parameters     List<Data> (named inputs)
-  .Modifiers      Modifiers collection — per-action wrappers (cache/timeout/error)
+  .Module         the module: file, variable, http, …
+  .Name           read, set, request, …
+  .Property       what the step gave it, each a named property
+  .Child          the steps under it, for one that has a body
   .Step           back-reference
+  its on moments  its own clauses (on.error, on.cache, on.timeout)
 ```
 
-Navigation reads naturally: `goal.Steps[0].Actions[0].Module` — "goal's first step's first action's module."
+Navigation reads naturally: `goal.Step[0].Code[0].Module` — "goal's first step's first action's module."
 
-Collections own their loops (OBP rule 5). Steps iterates its own steps, Actions runs its own actions. Parents delegate, never iterate children directly.
+Collections own their loops (OBP rule 5). A goal's step list runs its steps, a step's code runs its actions. Parents delegate, never iterate children directly.
 
 ---
 
@@ -214,7 +218,7 @@ Collections own their loops (OBP rule 5). Steps iterates its own steps, Actions 
 
 Flat `module.action` registry. No hierarchy, no inheritance.
 
-The catalog rendered for the LLM builder is derived from these registered handlers via `app.Module.Describe()` plus `app.module.builder.Types.@this.Build()`. Describe() reads class shape from C# attributes (`[Action]`, `[Modifier]`, `[Default]`, `[Code]`) and per-action prose (Description / Notes / Examples) from markdown files at `os/system/modules/<module>/{module,<action>}.{description,notes,examples}.md` via `MarkdownTeaching.Load(...)`. Per-action Notes/Examples render in the **user message** of the writer's `llm.query` (the Properties stage) only for the actions the decider listed for a step — the cross-cutting system prompt (`Properties.llm`) carries only the kernel (formal grammar + rules). See [catalog.md](../../os/system/modules/catalog.md) for the full attribute + markdown contract. Variable-name slots are typed via `Data<app.variable.Variable>` (no attribute) and render as a variable name based on the wrapped type.
+The catalog rendered for the LLM builder is derived from these registered handlers via `app.Module.Describe()` plus `app.module.builder.Types.@this.Build()`. Describe() reads class shape from C# attributes (`[Action]`, `[Default]`, `[Code]`) and per-action prose (Description / Notes / Examples) from markdown files at `os/system/modules/<module>/{module,<action>}.{description,notes,examples}.md` via `MarkdownTeaching.Load(...)`. Per-action Notes/Examples render in the **user message** of the writer's `llm.query` (the Properties stage) only for the actions the decider listed for a step — the cross-cutting system prompt (`Properties.llm`) carries only the kernel (formal grammar + rules). See [catalog.md](../../os/system/modules/catalog.md) for the full attribute + markdown contract. Variable-name slots are typed via `Data<app.variable.Variable>` (no attribute) and render as a variable name based on the wrapped type.
 
 ### Discovery
 
@@ -280,63 +284,39 @@ All handlers register through this. The generator adds it automatically — hand
 
 ---
 
-## Action Modifiers
+## Clauses
 
-Modifiers wrap a single action with cross-cutting behavior — caching, timeouts, error handling — without touching the action's own logic. They are regular actions whose handlers implement `IModifier` and carry a `[Modifier(Order = N)]` attribute.
+A clause is an action written after the one it belongs to: `on.error`, `on.cache`, `on.timeout`. It sits in the step's code as that action's sibling, is attached to that action's own moments when the program is read (`action/list/this.cs`, `Attach`), and is never started as a step, so it doesn't answer `%!data%`. It runs for every actor running the program. A clause with no action before it is refused when the code is read.
 
-### Shape
+A handler is a clause by implementing `IClause` (`module/IClause.cs`): it answers the event it runs at a moment, and binds it. See [events.md](events.md) for moments and events.
 
-A modifier is an action that appears in an action's `Modifiers` collection (not in the step's `Actions` list) in the `.pr` file. At build time, modifier actions are grouped onto the preceding executable action and sorted by `Order`.
+| Clause | Runs on | Does |
+|---|---|---|
+| `on.timeout` | before and after each attempt | gives the attempt a deadline; past it the attempt fails with `Timeout` (408) |
+| `on.cache` | before and after each attempt | a hit answers in the action's place; a success of the work is stored |
+| `on.error` | the failure, after the attempt | retries, recovers or ignores |
 
-```
-Step
-  Actions: [
-    Action("file", "read") {
-      Modifiers: [
-        Action("timeout", "after") { Ms = 1000 },   // Order = 1 (outermost)
-        Action("cache",   "wrap")  { DurationMs = 60000 }, // Order = 2
-        Action("error",   "handle") { RetryCount = 3 }     // Order = 3 (innermost)
-      ]
-    }
-  ]
-```
+One frame spans the action's whole run (`goal/step/action/this.cs`, `Start`): the attempt, then on a failure the action's own `on.error` clauses, then the actor's error events. A retry is another attempt in the same frame, with a fresh deadline and a fresh cache lookup. Several `on.error` clauses are asked in the order written, and the first whose filters match takes the failure.
 
-### Runtime: right-to-left fold
+An `on.event` step can hold a clause and run it on a moment it names; a clause that doesn't answer that moment is refused (`ClauseNoEvent`).
 
-`Action.RunAsync` builds an innermost dispatch delegate and asks its `Modifiers` collection to fold the list around it:
+---
 
-```csharp
-Func<Task<Data>> dispatch = () => context.App!.Run(this, context);
-var result = await Modifiers.RunAsync(dispatch, context);
-```
+## The step cache's key
 
-`Modifiers.RunAsync` walks the list right-to-left. Each action resolves its own handler via `Action.WrapAround`, which populates the source-generated parameters and returns the wrapped delegate. First in the list = outermost wrapper.
+`on.cache` (`module/on/cache.cs`) keeps a success under `step:key:<name>` when the step names a key, else under `step:goal:<fingerprint>`, so a named key never reads another step's own entry. A named key is the whole key, shared by every actor and step that names it.
 
-### IModifier
+The fingerprint (`goal/step/action/this.Fingerprint.cs`) is the actor's name, the goal's address, the step, the action's place in it, its module and name, and a sha256 of what it runs with. For each option every source that may answer it goes in (what C# gave, what the step wrote, the settings, what the build froze), so whichever wins is covered. The values are never in the key, only the digest, written as it goes (`crypto/type/hash/digest/this.cs`).
 
-One contract:
+The rule for what goes in: **what a step can read of what it is handed can change its answer, so it is in the key.** A value is added whole (type, content, properties, who signed it and the contracts it was signed for, what it came from); a file is what it holds, its bytes and where it is; text with variables is the text as written plus what each variable holds, with nothing rendered; an option naming a variable adds what the variable holds, when the action is cacheable; a held action adds what it would run with. A url counts as a file does, by what it holds, so it is fetched once for each reference, also on a hit: by its address alone a changed page would answer as before. A value with no written form is `CacheKeyNeeded`.
 
-```csharp
-public interface IModifier
-{
-    Func<Task<Data>> Wrap(Func<Task<Data>> next, Context context);
-}
-```
+A step that checks a signature shouldn't be cached: a kept "valid" outlives the signature's expiry. A message that arrives is checked by the read that brings it, before any step, so the cache never stands in for that check.
 
-- `cache.wrap` (Order = 2) — check the cache before `next`; store the result after if it succeeded.
-- `timeout.after` (Order = 1) — cap `next` with a CTS on the context's cancellation stack.
-- `error.handle` (Order = 3) — await `next`; on failure, match filters → retry → call error goal → ignore.
+Left out: a signature's nonce, times, hash and `!signature.expired` (new at every signing, or the clock), the signer's name, how the run that made a value went on (`!handled`, `!returned`), plang's bookkeeping, and the dates a disk would answer. A goal that reads the outside (a disk, a table, the clock) or a variable it isn't passed is not seen by the key.
 
-### Builder grouping
+Every different value keeps its own entry until it expires, and nothing bounds the cache's size. The whole value is read and hashed at each attempt, hit or miss.
 
-The LLM returns a flat action list. `Actions.GroupModifiers(modules)` walks that list and attaches every modifier action (any action whose handler carries `[Modifier]`) to the nearest preceding executable action. Inside each action, modifiers are sorted by `Order` so runtime gets a pre-ordered fold input. A leading modifier with no preceding executable is dropped and recorded as a `DroppedLeadingModifier` warning on the step.
-
-### Adding a modifier
-
-1. Write a handler class with `[Modifier(Order = N)]` and implement `IModifier.Wrap`.
-2. Give it an `[Action(...)]` name so it registers through normal module discovery.
-
-No Step changes, no runtime changes, no prompt changes — the new modifier appears in the action registry and the LLM can pick it like any other action.
+A new fact a step can read of a value goes into `Fingerprint` with it, pinned in `CacheWrapTests` by a step read from `.pr` text, as the loader reads one.
 
 ---
 
@@ -437,22 +417,21 @@ Modules define `IConfig` types. The source generator wires `app.Config.For<T>(co
 
 ---
 
-## CallStack
+## Calls
 
-Optional frame tracking for debugging and error reporting.
+A context's calls (`context.call`, `%!call%`, `call/list/this.cs`) are the chain of frames running now: a goal's, a step's, an action's, or one that only binds names (a loop's item, a handler's error). Frames are always pushed; there is no off switch.
 
 ```csharp
-CallStack.Push(action)              // create CallFrame, check MaxDepth (1000)
-CallStack.PopAsync()                // remove frame
-CallStack.PushError(action, error)  // create frame on error (even when disabled)
-CallStack.Errors                    // all errors that occurred (collection, not proxy)
+await using var frame = context.call.Push(action, setting);  // current until disposed
+context.call.Current                // the innermost frame
+context.call.Error                  // %!error%: the first unrecovered error, from Current outward
+context.call.Audit                  // every error this run observed, handled or not
+frame.Record(error, context)        // files an error on the frame and in Audit, once
 ```
 
-Each `CallFrame` captures: Action (navigate trace on demand: `action.Step.Goal.Parent...`), Parent frame, Variables snapshot, Errors, Phase, timing.
+A frame (`call/this.cs`) has its `Caller` and `Children`, `Goal`, `Step` and `Action`, its own variables (`Parameter`), `Errors`, `Handled`, `Tags` and `Depth`. Past `MaxDepth` (1500), or with the thread's stack run short, a push is the error `CallStackOverflow`. What costs more is asked for in the call settings (`call/setting/this.cs`): `Timing`, `Diff` (the variables a frame changed) and `History` (frames stay among their caller's children after they end).
 
-Can be disabled for performance (`IsEnabled = false`). When disabled, zero overhead on happy path — error frames are created on demand via `PushError()`.
-
-`%!error%` is not a context variable — it's passed as a parameter to the error goal via the `error.handle` modifier's `Goal.Parameters`.
+`%!error%` is not a context variable, and nothing passes it on: it is the first unrecovered error on the live call chain, read from the frames outward (`call/list/this.cs`, `Error`; `os/system/shortcut/error.goal`).
 
 ---
 
@@ -480,9 +459,9 @@ run is shown once by `App.Start`; the process prints `[Key] Message` only when t
 - Constructor / void -> throw
 - `string` / `Type?` -> null
 
-Error handling is a per-action **modifier** (`error.handle`), written as `on error ...` in the step text. Each modifier carries its own match filters (StatusCode/Key/Message), retry count, retry budget, error-goal call, and ignore flag. Multiple actions in the same step can have independent handlers.
+Error handling is a per-action [clause](#clauses) (`on.error`), written as `on error ...` in the step text. Each carries its own filters (Status, Key, Message), retry count and the time the retries are spread over, its recovery actions, their order and an ignore flag. Multiple actions in the same step can have independent handlers.
 
-When an error goal is called, the error is passed as `%!error%` parameter to the goal call — it flows in as data, not as context state. After the error goal returns, `%!error%` is scoped to that goal's variables.
+A recovery runs inside the frame that failed, so it and every goal it calls read that error as `%!error%`. Once the clause recovers or ignores, the frame is marked handled and the error is out of play.
 
 ---
 

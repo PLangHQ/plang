@@ -59,9 +59,10 @@ public class CurrentNodeTests
     [Test] public async Task Error_WithNoneInPlay_HasNoCurrent()
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
-        var read = await Read("%!app.error.current%", app.actor.list.User.Context);
-        await read.IsFailure();
-        await Assert.That(read.Error!.Status.Code.ToInt32()).IsEqualTo(404);
+        var context = app.actor.list.User.Context;
+        await Assert.That(app.error.current(context).IsInitialized).IsFalse();
+        await Assert.That(app.error.current(context).Error).IsNull();
+        await Assert.That((await Read("%!app.error.current%", context)).IsInitialized).IsFalse();
     }
 
     // The app's module: its own .list is the collection; any other key is a module by name, an item's inner

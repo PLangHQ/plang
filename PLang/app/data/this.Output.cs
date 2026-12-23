@@ -24,10 +24,9 @@ public partial class @this
     internal async System.Threading.Tasks.ValueTask<global::app.module.crypto.type.hash.@this> Digest(View view,
         global::app.module.crypto.type.hash.kind.@this kind, global::app.actor.context.@this context)
     {
-        using var bytes = new System.IO.MemoryStream();
-        await using (var utf8 = new System.Text.Json.Utf8JsonWriter(bytes))
-            await Output(new global::app.type.item.wire.kind.plang.Writer(utf8, view, context) { Hashed = true }, layer: true);
-        return global::app.module.crypto.type.hash.@this.Of(bytes.ToArray(), kind);
+        var digest = kind.Digest();
+        await digest.Add(this, view, context);
+        return digest.Hash;
     }
 
     /// <summary>

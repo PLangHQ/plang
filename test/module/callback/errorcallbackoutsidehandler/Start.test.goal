@@ -1,8 +1,8 @@
-/ Reading %!error.callback% outside an error handler: no error is current, and reading a %!…% node that
-/ isn't there is an error — it never reads as null.
+/ Outside an error handler no error is current, so %!error.callback% isn't set: a question about it is asked of null,
+/ and set refuses it.
 Start
 - set %callbackOutsideScope% = %!error.callback%, on error call Caught
-- assert %caught% equals "NotFound"
+- assert %caught% equals "VariableNotFound"
 
 Caught
 - set %caught% = %!error.Key%

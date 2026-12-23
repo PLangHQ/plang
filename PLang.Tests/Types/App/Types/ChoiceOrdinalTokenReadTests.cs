@@ -10,7 +10,40 @@ public class ChoiceOrdinalTokenReadTests
         public global::app.type.item.choice.@this<global::app.module.debug.Level>? Level { get; set; }
     }
 
-    private static Box Read(global::app.@this app, string json)
+    // a host holding the bare enum
+    public sealed class Bare
+    {
+        [global::app.Store]
+        public global::app.module.debug.Level Level { get; set; }
+    }
+
+    // one member, by its name in any case or by its number
+    [Test]
+    [Arguments("\"action\"")]
+    [Arguments("1")]
+    public async Task ABareEnum_ReadsTheMemberNamed(string written)
+    {
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.GetTempPath()).Testing();
+
+        await Assert.That(Read<Bare>(app, $"{{\"level\": {written}}}").Level).IsEqualTo(global::app.module.debug.Level.Action);
+    }
+
+    // several names, and a number no member has, name none: refused, saying the options
+    [Test]
+    [Arguments("\"Step, Action\"")]
+    [Arguments("99")]
+    public async Task ABareEnum_WrittenAsNoMember_IsRefused(string written)
+    {
+        await using var app = global::PLang.Tests.Parent.App(System.IO.Path.GetTempPath()).Testing();
+
+        var refused = await Assert.That(() => Read<Bare>(app, $"{{\"level\": {written}}}")).Throws<global::app.error.DeclinedException>();
+        await Assert.That(refused!.Error.Key).IsEqualTo("ChoiceInvalid");
+        await Assert.That(refused.Error.Message).Contains("Action");
+    }
+
+    private static Box Read(global::app.@this app, string json) => Read<Box>(app, json);
+
+    private static T Read<T>(global::app.@this app, string json)
     {
         var context = app.actor.list.User.Context;
         var bytes = System.Text.Encoding.UTF8.GetBytes(json);
@@ -19,7 +52,7 @@ public class ChoiceOrdinalTokenReadTests
         var reader = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Store, context);
         var reflection = (global::app.type.item.kind.reflection.@this)app.type.list["item"].kind["*"]!;
         // the box's members are what plang's store keeps, so it is read as the store wrote it
-        return (Box)reflection.Read(ref reader, typeof(Box))!;
+        return (T)reflection.Read(ref reader, typeof(T))!;
     }
 
     [Test]

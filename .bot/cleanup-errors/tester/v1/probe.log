@@ -1,0 +1,30 @@
+list.join(ListName=%x%): same key for two values = True
+list.count(ListName=%x%): same key for two values = True
+list.get(ListName=%x%, Index=0): same key for two values = True
+list.first(ListName=%x%): same key for two values = True
+list.last(ListName=%x%): same key for two values = True
+list.contains(ListName=%x%, Value="a"): same key for two values = True
+list.indexof(ListName=%x%, Value="a"): same key for two values = True
+list.flatten(ListName=%x%): same key for two values = True
+variable.get(Name=%x%): same key for two values = True
+variable.exists(Name=%x%): same key for two values = True
+on error message %m%='' : error taken=True
+assert.isFalse(Value=%p%): success=True true
+assert.isTrue(Value=%p%): success=False AssertionFailed Expected truthy value — Expected: true, Actual: "/nothing.txt"
+assert.isNull(Value=%p%): success=False AssertionFailed null — Expected: (null), Actual: "/nothing.txt"
+condition.compare(Left=%p%, Operator="==", Right=false): success=True true
+condition.compare(Left=%gone%, Operator="isempty"): success=False NotFound File not found: /gone.txt
+condition.compare(Left=%gone%, Operator="==", Right=true): success=False NotFound File not found: /gone.txt
+condition.compare(Left=%gone%, Operator="==", Right=null): success=False NotFound File not found: /gone.txt
+http header one: success=True requests=2 
+http header two: success=True requests=3 
+condition.compare(Left=%gone%, Operator=">", Right=1): success=False NotFound File not found: /gone.txt
+http header one: success=True requests=3 
+http header two: success=True requests=3 
+condition.compare(Left=%gone%, Operator="is", Right="text"): success=False NotFound File not found: /gone.txt
+condition.compare(Left=%gone%, Operator="and", Right=true): success=False NotFound File not found: /gone.txt
+llm cats: success=True calls=1 answer=answer 1
+llm dogs: success=True calls=2 answer=answer 2
+llm cats again: success=True calls=2 answer=answer 1
+llm cats, module model setting changed: success=True calls=3 answer=answer 3
+llm cats, endpoint setting changed: success=True calls=3 answer=answer 3

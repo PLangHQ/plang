@@ -12,11 +12,11 @@ public class @this<T, L> : global::app.type.node.@this<T, L>
 {
     public @this(global::app.@this app) : base(app) { }
 
-    /// <summary>The one in play for the asker — the running goal, the acting actor; NotFound where
+    /// <summary>The one in play for the asker — the running goal, the acting actor; unset where
     /// nothing is inside one. Its Data is born with the asker's context.</summary>
     public data.@this<T> current(actor.context.@this context)
         => T.Current(context) is { } one ? new data.@this<T>("current", one, context: context)
-            : data.@this<T>.FromError(new global::app.error.@this($"no {type.Name} is current", "NotFound", 404), context);
+            : data.@this<T>.Uninitialized("current", context);
 
     /// <summary>Written alone, the node is the one in play for the writer's asker (<c>%!app.goal%</c> the running goal);
     /// with nothing in play, nothing.</summary>
@@ -35,6 +35,6 @@ public class @this<T, L> : global::app.type.node.@this<T, L>
         if (await Own(parent, key) is { } member) return member;
         // with nothing inside one, a member of it is unset, as any miss is
         var now = current(parent.Context);
-        return now.Success ? await now.Peek().Get(now, key) : parent.Context.NotFound(key);
+        return now.IsInitialized ? await now.Peek().Get(now, key) : parent.Context.NotFound(key);
     }
 }

@@ -1,1 +1,1 @@
-Encrypt input bytes — v1 returns input unchanged
+Encrypt input bytes. plang can't encrypt yet, so the step refuses (`EncryptNotSupported`, 501): nothing is encrypted, and nothing that goes through it is protected. Never write a step that relies on it to keep data secret.

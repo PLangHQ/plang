@@ -37,12 +37,12 @@ public sealed class Variable : Hop
     }
 
     /// <summary>Whether the name names something a program can read — a name the program sets is its own, always; a
-    /// <c>!</c> name is one a run binds (an action's answer <c>%!data%</c>, the event in play <c>%!event%</c>), else what
-    /// <see cref="Start"/> would read: a binding, a shortcut, the app's member, a module. <c>%!photo.png%</c> names
-    /// none of them.</summary>
+    /// <c>!</c> name is one a run binds (an action's answer <c>%!data%</c>), a shortcut, whether or not it has an answer
+    /// here (<c>%!error%</c> with no error in play), else what <see cref="Start"/> would read: a binding, the app's
+    /// member, a module. <c>%!photo.png%</c> names none of them.</summary>
     internal async System.Threading.Tasks.ValueTask<bool> Names(global::app.actor.context.@this context)
         => IsProgram || Bound.Contains(Name, global::app.type.item.variable.list.@this.Comparer)
-           || (await Start(null, context)).IsInitialized;
+           || await Runs(context) || (await Start(null, context)).IsInitialized;
 
     /// <summary>Whether reading the name runs a goal of plang's: a <c>!</c> name the memory doesn't bind that is a
     /// shortcut (<c>%!goal%</c>). The app's member, a module or a binding is read, nothing run.</summary>
@@ -51,7 +51,7 @@ public sealed class Variable : Hop
            && await context.App.shortcut.Get(Name[1..], context) is { Success: true };
 
     // the ! names a run binds as it goes — never there before it runs
-    private static readonly string[] Bound = ["!data", "!event", "!buildData"];
+    private static readonly string[] Bound = ["!data", "!buildData"];
 
     /// <summary>What the name holds — <paramref name="previous"/> when handed one, the binding read at a moment the
     /// asker keeps — then the steps after it, the first of them stepping on that binding.</summary>

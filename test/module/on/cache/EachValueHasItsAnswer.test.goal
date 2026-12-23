@@ -1,0 +1,18 @@
+/ A cached step with no key is told apart by what it runs with: one step run for two ids answers each its own, and the
+/ first id again is answered from the cache (Find runs twice, not three times).
+Start
+- set %found% = 0
+- call Ask id=1
+- assert %answer% equals "user 1", "the first id's answer"
+- call Ask id=2
+- assert %answer% equals "user 2", "the second id is not given the first one's answer"
+- call Ask id=1
+- assert %answer% equals "user 1", "the first id again"
+- assert %found% equals 2, "the first id again is from the cache"
+
+Ask
+- call Find id=%id%, cache for 10 minutes, write to %answer%
+
+Find
+- set %found% = %found% + 1
+- return "user %id%"

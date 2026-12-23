@@ -1,0 +1,2 @@
+'variable.set(Name=%a%, Value=1); variable.set(Name=%b%, Value=2)' reads as 2 actions: this answers one, so the rest would be dropped
+ropped

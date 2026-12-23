@@ -17,9 +17,9 @@ public sealed class Snapshot : global::app.type.reader.ITypeReader
         where TReader : global::app.type.format.IReader, allows ref struct
     {
         var name = reader.String();
-        return System.Enum.TryParse<Name>(name, ignoreCase: true, out var named)
-            ? reader.Context.App.actor.list[named]
-            : throw new global::app.error.DeclinedException(new global::app.error.@this(
-                $"the saved actor '{name}' is no actor of this app", "ActorNotFound", 404));
+        foreach (var actor in reader.Context.App.actor.list.Items())
+            if (string.Equals(actor.Name, name, System.StringComparison.OrdinalIgnoreCase)) return actor;
+        throw new global::app.error.DeclinedException(new global::app.error.@this(
+            $"the saved actor '{name}' is no actor of this app", "ActorNotFound", 404));
     }
 }
