@@ -1,0 +1,44 @@
+--- goal.call(Name="Flaky"); on.error(RetryCount=7, Ignore=true)
+success=False key=HttpError message=400 Bad Request: {"error":{"message":"decider is down"}}
+chain=HttpError: 400 Bad Request: {"error":{"message":"decider is down"}}
+written=2 asked=4 pr=False
+decider 1: s0_@module,s0_variable.set,s0_goal.call,s0_loop.foreach,s0_goal.return,s0_output.write
+decider 2: s0_@option.on.error.Order
+writer 1: (first)
+decider 3: s0_on.error.RetryCount=7
+writer 2: te(Data=\u0022b\u0022)"},{"role":"user","content":"Steps %!error.Details.steps% were refused: 400 Bad Request: {\u0022error\u0022:{\u0022message\u0022:\u0022decider is down\u0022}}. Answer again only these steps, one line each, starting with its [i], in formal."}],"temperature":1,"max_completion_tokens":16000}
+decider 4: s0_on.error.RetryCount=7
+
+--- goal.call(Name="Flaky"); on.error(RetryCount=7, Ignore=true)
+success=False key=HttpError message=400 Bad Request: {"error":{"message":"decider is down"}}
+chain=HttpError: 400 Bad Request: {"error":{"message":"decider is down"}}
+written=2 asked=4 pr=False
+decider 1: s0_@module,s0_variable.set,s0_goal.call,s0_loop.foreach,s0_goal.return,s0_output.write
+decider 2: s0_@option.on.error.Order
+writer 1: (first)
+decider 3: s0_on.error.RetryCount=7
+writer 2: te(Data=\u0022b\u0022)"},{"role":"user","content":"Steps %!error.Details.steps% were refused: 400 Bad Request: {\u0022error\u0022:{\u0022message\u0022:\u0022decider is down\u0022}}. Answer again only these steps, one line each, starting with its [i], in formal."}],"temperature":1,"max_completion_tokens":16000}
+decider 4: s0_on.error.RetryCount=7
+
+--- goal.call(Name="Flaky"); on.error(Recovery=[variable.clear()])
+success=False key=HttpError message=400 Bad Request: {"error":{"message":"decider is down"}}
+chain=HttpError: 400 Bad Request: {"error":{"message":"decider is down"}}
+written=2 asked=4 pr=False
+decider 1: s0_@module,s0_variable.set,s0_goal.call,s0_loop.foreach,s0_goal.return,s0_output.write
+decider 2: s0_@option.on.error.Order
+writer 1: (first)
+decider 3: s0_@recovery.variable.clear
+writer 2: te(Data=\u0022b\u0022)"},{"role":"user","content":"Steps %!error.Details.steps% were refused: 400 Bad Request: {\u0022error\u0022:{\u0022message\u0022:\u0022decider is down\u0022}}. Answer again only these steps, one line each, starting with its [i], in formal."}],"temperature":1,"max_completion_tokens":16000}
+decider 4: s0_@recovery.variable.clear
+
+--- goal.call(Name="Flaky"); on.error(Recovery=[variable.clear()])
+success=False key=HttpError message=400 Bad Request: {"error":{"message":"decider is down"}}
+chain=HttpError: 400 Bad Request: {"error":{"message":"decider is down"}}
+written=2 asked=4 pr=False
+decider 1: s0_@module,s0_variable.set,s0_goal.call,s0_loop.foreach,s0_goal.return,s0_output.write
+decider 2: s0_@option.on.error.Order
+writer 1: (first)
+decider 3: s0_@recovery.variable.clear
+writer 2: te(Data=\u0022b\u0022)"},{"role":"user","content":"Steps %!error.Details.steps% were refused: 400 Bad Request: {\u0022error\u0022:{\u0022message\u0022:\u0022decider is down\u0022}}. Answer again only these steps, one line each, starting with its [i], in formal."}],"temperature":1,"max_completion_tokens":16000}
+decider 4: s0_@recovery.variable.clear
+

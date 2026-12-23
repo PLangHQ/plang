@@ -1,0 +1,9 @@
+set null ok: []
+member: CannotSetChild a null can't hold an added member yet ('apple'); a dict can: %Value% is a null inside another value, and has nowhere to keep a property
+stock=[] apple=[%!app.stock.apple%]
+never member: VariableNotFound %!app.never% holds nothing, so %!app.never.apple% has nowhere to be written
+never=[%!app.never%]
+d=[{"k":["c"]}]
+m: VariableNotFound
+d=[{"k":["c"]}]
+END

@@ -114,6 +114,25 @@
         "status": "measured; tester can start",
         "notes": "see builder/summary.md Open"
       }
+    },
+    {
+      "id": "3a9e5c71-8b24-4d6f-a1c3-7e0f2b9d5a48",
+      "bot": "tester",
+      "timestamp_start": "2026-12-23T11:29:00Z",
+      "timestamp_end": "2026-12-23T12:00:00Z",
+      "intent": "Verify build-checks' tests against the plan and run the gate against the parent",
+      "before": { "assumptions": "the C# passed the codeanalyzer; the builder measured the teaching", "risk": "goal wiring and tests no mutation reaches" },
+      "plan": ".bot/build-checks/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [".bot/build-checks/tester/v1/result.md", ".bot/build-checks/test-report.json"],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "findings 1-4; no production or test file changed"
+        }
+      ],
+      "after": { "status": "FAIL small", "health": "no new red name", "notes": "a decider failure reaches FixSteps; test 15 is a false green for remove; two plan cases untested" }
     }
   ]
 }

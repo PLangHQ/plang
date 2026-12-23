@@ -1,0 +1,76 @@
+using PLang.Tests.App.Modules.llm;
+using System.Text.Json.Nodes;
+
+namespace PLang.Tests.App.Modules.builder;
+
+public class TesterDeciderFailsProbe : System.IAsyncDisposable
+{
+    private readonly string _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tprobe-" + System.Guid.NewGuid().ToString("N")[..8]);
+    private readonly global::app.@this _app;
+    private string[] _certain = [];
+    private string _answer = "";
+    private int _failFrom = 99;
+    private readonly System.Text.StringBuilder _log = new();
+    private readonly List<List<string>> _asked = new();
+    private int _written;
+
+    public TesterDeciderFailsProbe()
+    {
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_root, ".build"));
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_root, ".build", "app.pr"),
+            System.Text.Json.JsonSerializer.Serialize(new { Id = System.Guid.NewGuid().ToString(), Created = System.DateTime.UtcNow }, global::app.Utils.Json.CamelCaseIndented));
+        _app = global::PLang.Tests.Parent.App(_root).Testing().Building();
+        LlmTestHelper.SetupMockHttp(_app).Handler = async request =>
+        {
+            var body = await request.Content!.ReadAsStringAsync();
+            if (request.RequestUri!.AbsolutePath.Contains("systemone"))
+                return Decide(JsonNode.Parse(body)!["questions"]!.AsObject());
+            _written++;
+            var messages = JsonNode.Parse(body)!.ToJsonString();
+            var at = messages.IndexOf("were refused", System.StringComparison.Ordinal);
+            _log.AppendLine($"writer {_written}: " + (at < 0 ? "(first)" : messages.Substring(System.Math.Max(0, at - 80), System.Math.Min(400, messages.Length - System.Math.Max(0, at - 80)))));
+            return _written > 6
+                ? LlmTestHelper.JsonResponse("""{"error":{"message":"asked too often"}}""", System.Net.HttpStatusCode.BadRequest)
+                : LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse(_answer));
+        };
+        _app.actor.list.System.Context.Setting.Set("app.module.llm.decider.setting.key", "test");
+    }
+
+    public async System.Threading.Tasks.ValueTask DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        System.IO.Directory.Delete(_root, true);
+    }
+
+    private System.Net.Http.HttpResponseMessage Decide(JsonObject questions)
+    {
+        _asked.Add(questions.Select(q => q.Key).ToList());
+        _log.AppendLine($"decider {_asked.Count}: " + string.Join(",", questions.Select(q => q.Key).Take(6)));
+        if (_asked.Count >= _failFrom)
+            return LlmTestHelper.JsonResponse("""{"error":{"message":"decider is down"}}""", System.Net.HttpStatusCode.BadRequest);
+        var answers = new JsonObject();
+        foreach (var (id, question) in questions)
+            answers[id] = question!["type"]!.GetValue<string>() == "noul"
+                ? new JsonObject { ["type"] = "noul", ["noul"] = _certain.Contains(id) ? 0.99 : 0.03 }
+                : new JsonObject { ["type"] = "choice", ["choice"] = "none", ["confidence"] = 0.9 };
+        return LlmTestHelper.JsonResponse(new JsonObject { ["answers"] = answers, ["usage"] = new JsonObject() }.ToJsonString());
+    }
+
+    [Test]
+    [Arguments("goal.call(Name=\"Flaky\"); on.error(RetryCount=7, Ignore=true)")]
+    [Arguments("goal.call(Name=\"Flaky\"); on.error(Recovery=[variable.clear()])")]
+    public async Task TheDeciderFailsAtTheConfirm(string code)
+    {
+        _certain = ["s0_goal.call", "s0_on.error", "s1_output.write"];
+        _answer = $"[0] {code}\n[1] output.write(Data=\"b\")";
+        _failFrom = 2;
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_root, "Start.goal"), "Start\n- call Flaky, on error retry, ignore\n- write out \"b\"\n");
+
+        var built = await _app.build!.Start(_app.actor.list.System.Context);
+
+        var pr = System.IO.Path.Combine(_root, ".build", "start.pr");
+        System.Console.Out.WriteLine(_log.ToString());
+        System.IO.File.AppendAllText("/tmp/claude-0/s/439009745962/scratchpad/decider-fails.txt",
+            $"--- {code}\nsuccess={built.Success} key={built.Error?.Key} message={built.Error?.Message}\nchain={string.Join(" | ", built.Error?.list?.Select(e => e.Key + ": " + e.Message) ?? [])}\nwritten={_written} asked={_asked.Count} pr={System.IO.File.Exists(pr)}\n{_log}\n");
+    }
+}

@@ -1,0 +1,42 @@
+== parameter
+in call: ["a"]
+caller after: []
+== loop item
+in row: ["a"]
+in row: ["a"]
+rows after: [null,null]
+== loop item, same goal
+in row: ["s"]
+in row: ["s"]
+rows after: [null,null]
+== task
+in task: ["a"]
+caller after task: []
+== foreach over null
+foreach done, n=[]
+== member of null member
+nested: CannotSetChild
+nested never: VariableNotFound
+user={"name":"Ingi","cart":["apple"],"stock":null}
+== add at index 0 on null
+at=["x"]
+== must not change
+empty text: [] %!error%
+zero: [0]
+false: [false]
+empty list: ["a"]
+empty text member: [] k=[{"id":"8b7d803df6cd","message":"cannot navigate .k: %e2% is text","key":"CantNavigateText","status":400,"createdUtc":"2026-12-23T11:34:36.1539194Z"}]
+== remove/sort/count on null
+remove: NotA 'm' is a null, not a list
+count: NotA
+m=[]
+== app name
+add: ["b","a","c"]
+remove: ["b","c"]
+sort: ["b","c"]
+reverse: ["c","b"]
+set: ["z","b"]
+null under app: ["c"]
+never under app: ["c"]
+member under app null: 
+END

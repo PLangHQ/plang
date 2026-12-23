@@ -1,0 +1,101 @@
+Start
+- output.write(Data="== parameter")
+- variable.set(Name=%cart%, Value=null)
+- goal.call(Name="Fill", Parameter=[{cart: %cart%}])
+- output.write(Data="caller after: [%cart%]")
+
+- output.write(Data="== loop item")
+- variable.set(Name=%rows%, Value=[null, null])
+- loop.foreach(Collection=%rows%, Item=%row%); goal.call(Name="FillRow", Parameter=[{row: %row%}])
+- output.write(Data="rows after: %rows%")
+
+- output.write(Data="== loop item, same goal")
+- loop.foreach(Collection=%rows%, Item=%r%); goal.call(Name="FillSame")
+- output.write(Data="rows after: %rows%")
+
+- output.write(Data="== task")
+- variable.set(Name=%t%, Value=null)
+- goal.call(Name="FillTask", Parallel=true); variable.set(Name=%job%, Value=%!data%)
+- task.wait(Task=%job%)
+- output.write(Data="caller after task: [%t%]")
+
+- output.write(Data="== foreach over null")
+- variable.set(Name=%n%, Value=null)
+- loop.foreach(Collection=%n%, Item=%i%); goal.call(Name="Never")
+- output.write(Data="foreach done, n=[%n%]")
+
+- output.write(Data="== member of null member")
+- variable.set(Name=%user%, Value={name: "Ingi", cart: null, stock: null})
+- list.add(ListName=%user.cart%, Value="apple")
+- variable.set(Name=%user.stock.apple%, Value=2); on.error(Recovery=[output.write(Data="nested: %!error.Key%")])
+- variable.set(Name=%user.never.apple%, Value=2); on.error(Recovery=[output.write(Data="nested never: %!error.Key%")])
+- output.write(Data="user=%user%")
+
+- output.write(Data="== add at index 0 on null")
+- variable.set(Name=%at%, Value=null)
+- list.add(ListName=%at%, Value="x", At=0)
+- output.write(Data="at=%at%")
+
+- output.write(Data="== must not change")
+- variable.set(Name=%e%, Value="")
+- list.add(ListName=%e%, Value="a"); on.error(Ignore=true)
+- output.write(Data="empty text: [%e%] %!error%")
+- variable.set(Name=%z%, Value=0)
+- list.add(ListName=%z%, Value="a"); on.error(Ignore=true)
+- output.write(Data="zero: [%z%]")
+- variable.set(Name=%f%, Value=false)
+- list.add(ListName=%f%, Value="a"); on.error(Ignore=true)
+- output.write(Data="false: [%f%]")
+- variable.set(Name=%el%, Value=[])
+- list.add(ListName=%el%, Value="a")
+- output.write(Data="empty list: %el%")
+- variable.set(Name=%e2%, Value="")
+- variable.set(Name=%e2.k%, Value=1); on.error(Ignore=true)
+- output.write(Data="empty text member: [%e2%] k=[%e2.k%]")
+
+- output.write(Data="== remove/sort/count on null")
+- variable.set(Name=%m%, Value=null)
+- list.remove(ListName=%m%, Value="a"); on.error(Recovery=[output.write(Data="remove: %!error.Key% %!error.Message%")])
+- list.count(ListName=%m%); on.error(Recovery=[output.write(Data="count: %!error.Key%")])
+- output.write(Data="m=[%m%]")
+
+- output.write(Data="== app name")
+- variable.set(Name=%!app.basket%, Value=["b", "a"])
+- list.add(ListName=%!app.basket%, Value="c")
+- output.write(Data="add: %!app.basket%")
+- list.remove(ListName=%!app.basket%, Value="a")
+- output.write(Data="remove: %!app.basket%")
+- list.query(List=%!app.basket%, Query={order: {}}); variable.set(Name=%!app.basket%, Value=%!data%)
+- output.write(Data="sort: %!app.basket%")
+- list.reverse(ListName=%!app.basket%)
+- output.write(Data="reverse: %!app.basket%")
+- list.set(ListName=%!app.basket%, Index=0, Value="z"); on.error(Ignore=true)
+- output.write(Data="set: %!app.basket%")
+- variable.set(Name=%!app.empty%, Value=null)
+- list.add(ListName=%!app.empty%, Value="c")
+- output.write(Data="null under app: %!app.empty%")
+- list.add(ListName=%!app.never%, Value="c"); on.error(Ignore=true)
+- output.write(Data="never under app: %!app.never%")
+- variable.set(Name=%!app.stock%, Value=null)
+- variable.set(Name=%!app.stock.apple%, Value=2); on.error(Ignore=true)
+- output.write(Data="member under app null: %!app.stock%")
+- output.write(Data="END")
+
+Fill
+- list.add(ListName=%cart%, Value="a")
+- output.write(Data="in call: %cart%")
+
+FillRow
+- list.add(ListName=%row%, Value="a")
+- output.write(Data="in row: %row%")
+
+FillSame
+- list.add(ListName=%r%, Value="s")
+- output.write(Data="in row: %r%")
+
+FillTask
+- list.add(ListName=%t%, Value="a")
+- output.write(Data="in task: %t%")
+
+Never
+- output.write(Data="NEVER")

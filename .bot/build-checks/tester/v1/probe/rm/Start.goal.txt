@@ -1,0 +1,7 @@
+Start
+- variable.set(Name=%cart%, Value=["pear", "plum"])
+- variable.remove(Name=%cart%)
+- assert.isNull(Value=%cart%)
+- list.add(ListName=%cart%, Value="apple")
+- assert.equals(Expected=1, Actual=%cart.count%)
+- output.write(Data="PASSED with remove")

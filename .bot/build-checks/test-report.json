@@ -1,0 +1,19 @@
+{
+  "tester": "tester",
+  "branch": "build-checks",
+  "timestamp": "2026-12-23T12:00:00Z",
+  "tested_version": "v1",
+  "test_run": {
+    "csharp": { "total": 6387, "passed": 6353, "failed": 2, "skipped": 32 },
+    "plang": { "total": 336, "passed": 335, "failed": 0, "skipped": 1 }
+  },
+  "coverage": null,
+  "findings": [
+    { "id": 1, "severity": "major", "type": "edge-case", "test_file": "PLang.Tests/Modules/App/Modules/builder/RefusedAnswerBuildTests.cs", "code_file": "os/system/builder/BuildGoal/Start.goal", "issue": "An HTTP failure of llm.decider in Confirm reaches Compile's FixSteps recovery", "impact": "The writer is told steps were refused, with %!error.Details.steps% unresolved, and asked again; a right first answer can be replaced", "suggestion": "Run FixSteps only for a refusal (StepsRefused); test a failing decider at the ask" },
+    { "id": 2, "severity": "major", "type": "false-green", "test_file": "test/plan/build-checks/module/variable/set/ClearThenAdd.test.goal", "code_file": "os/system/modules/variable/set.notes.md", "issue": "Passes when clear is built as variable.remove", "impact": "A rebuild that removes the variable stays green", "suggestion": "Assert the variable still exists after a clear" },
+    { "id": 3, "severity": "minor", "type": "missing-coverage", "test_file": "PLang.Tests/Data/App/VariablesTests/NullBirthTests.cs", "code_file": "PLang/app/type/item/variable/list/this.cs", "issue": "Plan test 12's loop item has no test", "impact": "An add to a loop's null item could write the looped list unnoticed", "suggestion": "foreach over [null, null], add to the item, assert the rows stay null" },
+    { "id": 4, "severity": "minor", "type": "missing-coverage", "test_file": "PLang.Tests/Modules/App/Modules/builder/RefusedAnswerBuildTests.cs", "code_file": "os/system/builder/BuildGoal/Start.goal", "issue": "No whole build where the decider says yes", "impact": "Confirm could drop the answers on a yes with no test on the headline behaviour", "suggestion": "A case with a yes: build succeeds, writer asked once, the .pr holds the code" }
+  ],
+  "verdict": "needs-fixes",
+  "summary": "The gate has no new red name against the parent. The null, event, app-name and missing-goal behaviour held in built goals. A decider failure during the new ask is handled as a refused answer, plan test 15 is a false green for remove, and two plan cases have no test."
+}

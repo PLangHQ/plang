@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "Gate has no new red name; a failing decider during the ask goes to FixSteps with a broken prompt, plan test 15 passes with clear built as remove, and two plan cases have no test." }

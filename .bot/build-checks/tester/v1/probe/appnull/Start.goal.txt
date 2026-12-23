@@ -1,0 +1,13 @@
+Start
+- variable.set(Name=%!app.stock%, Value=null)
+- output.write(Data="set null ok: [%!app.stock%]")
+- variable.set(Name=%!app.stock.apple%, Value=2); on.error(Recovery=[output.write(Data="member: %!error.Key% %!error.Message%")])
+- output.write(Data="stock=[%!app.stock%] apple=[%!app.stock.apple%]")
+- variable.set(Name=%!app.never.apple%, Value=2); on.error(Recovery=[output.write(Data="never member: %!error.Key% %!error.Message%")])
+- output.write(Data="never=[%!app.never%]")
+- variable.set(Name=%!app.d%, Value={k: null})
+- list.add(ListName=%!app.d.k%, Value="c"); on.error(Recovery=[output.write(Data="add member: %!error.Key% %!error.Message%")])
+- output.write(Data="d=[%!app.d%]")
+- variable.set(Name=%!app.d.m.apple%, Value=1); on.error(Recovery=[output.write(Data="m: %!error.Key%")])
+- output.write(Data="d=[%!app.d%]")
+- output.write(Data="END")
