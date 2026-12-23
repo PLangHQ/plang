@@ -29,3 +29,6 @@ The plan is `plan/start.md`: a build asks the decider plainly about one action b
 | 10 | A question is an answer, not an error: `build.match` answers the questions still open. An error from it means refused. Found while checking the plan: a failed recovery leaves the first error standing, so a denied question would have ended as "unconfirmed", which `LeaveBroken` doesn't take, and the whole goal would fail; a denied number does that today | the architect |
 | 11 | The line is Ingi's whole one, with security and the auditor. Stage 1 is measured before stage 3's teaching goes in | the architect |
 | 12 | The branch is cut from runtime2 0ea52f1b5 (the merge of `cleanup-errors`), 2026-12-23 | Ingi's "sounds good" |
+| 13 | A left-out action's question has its own words and reads the other way: a yes refuses, anything less and the answer stands. Measured by the builder before the template is written (2026-12-23) | the builder's reading, the architect |
+
+**identity's 11 plan tests are moved** (plang-builder, 32c52a7ad, 2026-12-23), each rebuilt and compared whole: only paths differ, but for two old misbuilds that now come out right (`Always`, `No`: `goal=Start` was left out) and one warning. plang: 334 of 335, one skipped.

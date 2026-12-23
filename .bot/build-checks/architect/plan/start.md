@@ -82,7 +82,9 @@ The decider's answers, asked live by the builder, 5 times each (`.bot/cleanup-er
   | the right action, in Icelandic or in words far from its name | 0.94-0.96 | 0.96-0.97 |
 
   A wrong action comes closer to the limit (0.53 against 0.9), so only 0.9 or more is a yes.
+- **A left-out action has words of its own** (the builder, 2026-12-23): the wording above says "in it, `<action>` is …", and an action the writer left out isn't in the code. So its question says the code leaves it out, and asks whether the sentence asks for it. The answer reads the other way: a yes (0.9 or more) means the step is refused as today, anything less and the writer's answer stands. The wording is the builder's, measured before the template is written.
 - An action's question has an id of its own shape, so it never meets a number's.
+- **What a template reads on a question:** its type (number or action), step index, id, the step's text, the writer's formal line, `module.action`, where the answer puts it (the main work, a recovery, or left out), and for a number its property and value. The module's other actions come from `%!app.module.list%`, as today. The coder confirms the names.
 
 **Limits.**
 - **A wrong yes lets a wrong answer stand.** Asked "does the step use it", `permission.check` gets a yes only because the words name it; the wording above tells a mention from a use. The builder's measuring asks it again on the real state.
