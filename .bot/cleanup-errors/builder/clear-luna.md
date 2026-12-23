@@ -4,7 +4,7 @@
 |---|---|---|
 | a list set in the step before | 5/5 `variable.set(Name=%cart%, Value=[])` | the decider offered `list.remove 0.90 (module list 0.88) (possible)` and `variable.set 0.63`; the writer's first answer was the right one in all 5, no retry |
 | a dict set in the step before | `variable.set(%cart%, null)` 1, `variable.remove(%cart%)` 2, StepBroken 2 | the decider offered `variable.clear 0.96–0.98 (module variable 0.74–0.81) (possible)`, `variable.set 0.63–0.69`, in one build `variable.remove 0.97`. The writer's first answer in 3 builds was `variable.clear()` with no %cart%; Cover refused it (`%cart% is in the step but not in your answer`). The retry: `variable.set(%cart%, null)` once, `variable.clear(Name=%cart%)` twice, which does not read (variable.clear takes no Name: StepUnread) and the step was saved StepBroken |
-| a goal's parameter (`call Empty cart=%items%` / `Empty` `- clear %cart%`) | `variable.remove(Name=%cart%)` 4, `variable.set(Name=%cart%, Value=[])` 1 | `variable.clear 0.90 (module list 0.52, variable 0.48) (possible)`, `variable.set 0.62`; the writer's first answer for the step was `variable.set(%cart%, [])`... see below |
+| a goal's parameter (`call Empty cart=%items%` / `Empty` `- clear %cart%`) | `variable.remove(Name=%cart%)` 4, `variable.set(Name=%cart%, Value=[])` 1 | `variable.clear 0.90 (module list 0.52, variable 0.48) (possible)`, `variable.set 0.62`; the writer's first answer was right in all 5 (no retry), the decider's `variable.clear` 0.90 sat below a module split (list 0.52, variable 0.48) and Agree did not ask for it |
 
 `variable.clear` is "remove all variables from the current scope" (it takes no Name), so a build of it for `clear %cart%` wipes every variable.
 
