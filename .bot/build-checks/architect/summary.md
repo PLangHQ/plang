@@ -7,6 +7,7 @@
 | 2: the questions are one error key, `Unconfirmed` | 10 | no key at all: `build.match` answers its questions, and its error only means refused |
 | 7, its first point: the retry ends because `Confirm` holds no recovery | 10 | it ends because only a refusal is an error and `FixSteps` runs once; a recovery that fails would have left the first error standing |
 | 6's question replaces "does step N use it" | (6 itself) | the plan's older wording is only in its table, as the measured comparison |
+| 13, its limit of 0.9 | 14 | 0.5 for an action the answer leaves out; 0.9 stays for one it holds |
 
 The rest of 1-9 stands, and `start.md` says only what holds. Checked against runtime2 0ea52f1b5: every line the plan names is where it says.
 
@@ -30,5 +31,6 @@ The plan is `plan/start.md`: a build asks the decider plainly about one action b
 | 11 | The line is Ingi's whole one, with security and the auditor. Stage 1 is measured before stage 3's teaching goes in | the architect |
 | 12 | The branch is cut from runtime2 0ea52f1b5 (the merge of `cleanup-errors`), 2026-12-23 | Ingi's "sounds good" |
 | 13 | A left-out action's question has its own words and reads the other way: a yes refuses, anything less and the answer stands. Measured by the builder before the template is written (2026-12-23) | the builder's reading, the architect |
+| 14 | The left-out question's wording stands (the builder's), and its limit is 0.5, not 0.9: nobody's actions score 0.05 at most, the missing ones 0.93 at least, and a missed yes loses an action without a word (2026-12-23) | the architect, on the builder's numbers |
 
 **identity's 11 plan tests are moved** (plang-builder, 32c52a7ad, 2026-12-23), each rebuilt and compared whole: only paths differ, but for two old misbuilds that now come out right (`Always`, `No`: `goal=Start` was left out) and one warning. plang: 334 of 335, one skipped.
