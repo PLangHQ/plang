@@ -39,8 +39,63 @@ Found by item 7's pin: null was read as the word "null", so `if %unset% starts w
 **The cache key (item 2).** A built step's key missed what its variables hold: a call's option from a `.pr` is an unread source, and a
 message's content is never filled through its type. Now an option that holds variables adds its text as written, then what each variable
 holds, written whole once into one running digest. A value is walked before it is written, so a file in a list counts by its content and a
-held action by what it would run with. Best of 5: 100 rows 2.4 ms / 0.63 MB, 1,000 rows 23 ms / 6.2 MB, 10,000 rows 156 ms / 61 MB (one
-digest of the same value: 98 ms / 37 MB). The pins read their action from `.pr` text.
+held action by what it would run with. A pin holds the cost of 1,000 rows under two digests of them
+(`ItsKey_TakesOneDigestOfWhatAVariableHolds`). The pins read their action from `.pr` text.
+
+## What a step can read of what it is handed, and the key
+
+After security's review. The key is `goal/step/action/this.Fingerprint.cs`; every pin is in `CacheWrapTests` and reads its step from `.pr` text.
+
+**A value (what `Data.Copy` carries, and what a hop reads)**
+
+| Read as | In the key | Pin, or why it can't change an answer |
+|---|---|---|
+| the value, `%x%`, `%x.a%`, its rows | yes, its store write (sensitive characters too) | `ItsKey_ReadsTheVariablesOfABuiltOption` |
+| type, kind, strict, template | yes, in the same write | `ItsKey_ReadsAValuesType` |
+| not there / null / can't be read | yes: `none`, a null's write, `unread` with key, message, status | `ItsKey_ReadsAValuesType`. A failure's id, time and place are new each time it fails |
+| `%x!note%` (properties) | yes, also on a row, an entry, an added member | `ItsKey_ReadsTheProperties` |
+| `%x.lang%` (added by a program) | yes, same places | `ItsKey_ReadsTheProperties` |
+| `%x!signature.identity%` | yes, the signer's public key, same places, and which row | `ItsKey_ReadsWhoSigned`, `ItsKey_ReadsWhichRowWasSigned` |
+| the signature's nonce, created, expires, hash, bytes | no | new each time a value is signed, so every read would miss. A step whose answer needs one names a key |
+| `%x!signature.expired%` | no | the clock, as `%Now%` read inside a called goal is |
+| the signer's name | no | the app's own word for the key that is in the key; a rename shows when the entry ends |
+| what it came from (`%x!path%`, `is file`, `is json` on a dict read from a file) | yes, each value it came from, written | `ItsKey_ReadsWhereAFileIs` (read = true) |
+| `%x!name%` | the variable's own name, in the text the step wrote; a row's in its record | `ItsKey_ReadsTheTextAroundAVariable`, `ItsKey_ReadsNames` |
+| `!handled`, `!returned`, `!returnDepth`, `!snapshot` | no | how the run that made the value went on; not facts of the value, taught to no step |
+| `!parent`, `!context`, `!isInitialized` | no | plang's own bookkeeping. The actor is in the key by name |
+
+**A file or a url**
+
+| Read as | In the key | Pin, or why |
+|---|---|---|
+| its content | yes, what it reads into | `WithNoKey_AFileThatChanged_HasItsOwnAnswer`, `ItsKey_ReadsAFileInAList` |
+| `!bytes` (two files that parse to the same) | yes | `ItsKey_ReadsAFilesBytes` |
+| its path, and so name, extension, kind, mime, host | yes | `ItsKey_ReadsWhereAFileIs` |
+| `!size` | through the bytes | |
+| before and after it was read | the same key | `ItsKey_OfAFile_IsTheSameOnceItWasRead` |
+| variables in it (`read …, resolve variables`) | yes, what it renders to now | `ItsKey_ReadsTheVariablesOfAFileThatHoldsThem` |
+| dates, `exists`, what `file.*` asks of its path | no | no fact of the value holds a date: a goal that asks the disk reads the outside, as a goal that queries a table does |
+| `!isLoaded` | no | whether plang has read it yet |
+| an image's and a folder's path | yes | `ItsKey_ReadsWhereAnImageAndAFolderAre` |
+
+**An option, by its kind**
+
+| Option | In the key | Pin |
+|---|---|---|
+| names a variable, on an action whose answer may be kept (the 11 reads) | its name and what it holds | `ItsKey_ReadsWhatANamedVariableHolds`, `WithNoKey_AJoinedListThatChanged_HasItsOwnAnswer` |
+| names a variable, on one that isn't cacheable (`variable.set`) | its name | `ItsKey_LeavesOutWhatTheWrittenVariableHeld` |
+| a value, or text around variables | as written, and what each variable holds | `ItsKey_ReadsTheTextAroundAVariable`, `ItsKey_ReadsTheVariablesOfABuiltOption` |
+| an action it holds (a call) | what it would run with | `ItsKey_ReadsTheVariablesOfACall`, `…OfACallAVariableHolds` |
+| left to a setting / frozen at build / given by C# | yes, each | `WithNoKey_AChangedSetting_…`, `ItsKey_ReadsTheFrozenDefaults`, `ItsKey_ReadsWhatCSharpGave` |
+
+`foreach` names its item and is cacheable, so what that variable held before counts too: at worst a miss, never a wrong answer.
+
+**A channel's `Encryption` and `Signing`** are refused when given (`EncryptNotSupported`, `SignNotSupported`, 501), in
+`channel/type/goal/this.cs` `Create`, before anything is registered; the channel that stood under the name still stands. The
+constructor's `encryption` and `signing` parameters are now unused: taking them out moves the locked surface, so they stay.
+
+**From the tester:** an empty `Message` filter matches no error (`module/on/error.cs`; an empty `Status` or `Key` already matched none);
+a saved row `{choice, gone}` answers `UnknownType` (`type/reader/Record.cs`); the assert pins make each side unreadable alone.
 
 **Nothing in play is unset** (decision 13). `%!error%`, `%!event%` and `%!test%` with none current are null to `if` and `assert`, and
 `set` refuses them (`VariableNotFound`). `type/node/current/this.cs`, `shortcut/this.cs` (a goal that really fails is still that failure),
@@ -52,11 +107,11 @@ its own standing rule, where it wrote a made-up error before. `%!goal%` with no 
 ## Gate (`dev.sh full`)
 
 - C#: every suite green but the known red, `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (root reads a mode-0 file).
-- plang: 334 tests, 331 pass, 0 fail, 1 skipped, 2 wait for a build (below).
+- plang: 334 tests, 333 pass, 0 fail, 1 skipped.
 
 ## Limits
 
-- The default cache key does not see a variable a called goal reads without being passed it, nor a template that uses one.
+- The default cache key does not see a variable a called goal reads without being passed it, nor a template file an action opens by its path that uses one.
 
 ## Asked only: `save %orders% to file.csv`
 
@@ -70,5 +125,5 @@ A list of dicts is written as JSON into the `.csv` file, and the save succeeds:
 
 ## What's left
 
-- plang-builder: build `test/app/callstack/ErrorVarIsNullOutsideHandler.test.goal` and `test/module/callback/errorcallbackoutsidehandler/Start.test.goal`; the key they expect changed.
-- Review: codeanalyzer, then security (1, 2, 4).
+- plang-builder: `os/system/modules/channel/set.notes.md:8` still teaches `Encryption` and `Signing`; docs: `io-channels.md:64,75,76,240`.
+- Review: codeanalyzer reads the key against the table, then security probes again.
