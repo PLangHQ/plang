@@ -11,6 +11,6 @@ public partial class encrypt : IContext
     public partial data.@this<global::app.type.item.binary.@this> Input { get; init; }
 
     public Task<data.@this<global::app.type.item.binary.@this>> Start()
-        => Task.FromResult(data.@this<global::app.type.item.binary.@this>.From(Context.Error(new global::app.error.@this(
-            "plang can't encrypt yet: nothing was encrypted", "EncryptNotSupported", 501))));
+        => Task.FromResult(Context.Error<global::app.type.item.binary.@this>(new global::app.error.@this(
+            "plang can't encrypt yet: nothing was encrypted", "EncryptNotSupported", 501)));
 }
