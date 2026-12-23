@@ -8,7 +8,7 @@ Script: `Tools/Build/measure-misbuilds.sh` (RIGHT = every expected shape in the 
 | `clear %x%, write to %y%`, %x% a list | variable.clear + output.write + set, 3/3 | **0/8 right**: list.remove(ListName=%x%, Value=null) 3, list.query(List=%x%, Query={}) 1, StepBroken 3, not built 1 | decider | the decider never lists variable.clear; it scores list.query / list.remove 0.93–0.96 (module list 0.72–0.85), the writer follows; no output.write any more |
 | `clear %x%, write to %y%`, %x% text | – | 3/3 `variable.set(Name=%x%, Value=""|null)` + `variable.set(Name=%y%)`; no variable.clear, no output.write | decider offers output.write 0.76–0.81 (possible), the writer drops it | what the step says; I judged it by what it does, not the old shape |
 | `…, return it` (os/always/yes handlers) | 4/5, 3/5, 1/5 | 3/3 `goal.return(Data=%!data%)` in both branches | – | – |
-| the os PermissionDenied event | 3/5 | 3/3 exact (the committed .pr's formal) | – | – |
+| the os PermissionDenied event | 3/5 | **2/3** (CORRECTED 2026-12-23: this said 3/3 exact; my comparison cut nested values at 80 characters and hid a wrong build). Build 1: first answer `permission.request(Error=%!error%)` (right) refused by the check "holds permission.request, which is not listed; only goal.call may be held without being listed"; the retry wrote `goal.call(Name="RequestPermission")`, which built with no warning. Builds 2 and 3 equal the committed .pr | the decider listed only on.event 0.97 and on.error 0.84; the refusal then taught goal.call | – |
 | `call Process, as system` loses its Actor (OtherActorDoesntSee) | about 2/3 | 3/3 equal to the committed .pr | – | – |
 | AfterEachLlmQuery | 2/3 | 3/3 | – | – |
 | EachFileAction | 2/3 (0/6 without examples) | 3/3 | – | – |
