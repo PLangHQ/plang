@@ -43,8 +43,15 @@ The decider's answers, asked live by the builder, 5 times each (`.bot/cleanup-er
 
 **The refusal's words after a no:** "`permission.give` isn't one of step 0's actions (on.event, on.error)", as `Unlisted` says today. It no longer names `goal.call`. A held `goal.call` stays allowed without being listed.
 
+**What the decider is shown** (the builder's reading of this plan):
+- Each kind is its own section of the state and prints only when it's asked about. With only numbers the text is byte for byte today's, so the numbers' pin doesn't move.
+- An action's section shows the step's words, the action's description, and its module's other actions with a line each: the clear no's came with them in view.
+- A question names the action **where the answer puts it** ("its code runs `permission.check` when the error comes; does the step say to do that there?"), not only whether the step uses it. The builder measures both wordings before the template is written.
+- An action's question has an id of its own shape, so it never meets a number's.
+
 **Limits.**
-- The question is asked only about an action the answer holds or leaves out, never "which of these does the step use": `permission.check` gets 0.97 on the step above, because the words name it.
+- **A wrong yes lets a wrong answer stand.** `permission.check` gets 0.97 on the step above when asked "does the step use it", because the words name it. No kept build put it in the wrong place, and the wording above is meant to tell a mention from a use. Measured, below.
+- **After a no, the writer sees the names of the listed actions,** whose teaching is already in its conversation. When the right action isn't listed either, nothing shows it, and the writer may still write a goal call. Stage 2's warning is what catches that.
 - A yes lets the answer through although the writer never saw that action's teaching. Its options are still read, typed and covered by the other checks.
 
 ## Stage 2: a call to a goal that isn't there
@@ -92,7 +99,10 @@ Red without the change:
 | `clear %x%, write to %y%` with a list, 8 builds | 0 of 8 | the writer's first answer is never turned wrong by a refusal |
 | the 14 other steps in `misbuilds-luna.md`, 3 builds each | 41 of 42 | none worse |
 
-And how many asks were made in all, with their time.
+| the decider asked about `permission.check` in the recovery, where the words only name it, 5 asks | 0.96-0.98 ("does the step use it") | a no |
+| the two numbers of the pin (`retry once`, `retry twice over 10 seconds`), alone and beside an action's question, 5 asks each | the pinned scores | the same side of the limit both ways |
+
+And how many asks were made in all, with the time of one real ask on the real state.
 
 ## Line
 
