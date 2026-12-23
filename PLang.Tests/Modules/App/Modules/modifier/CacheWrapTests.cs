@@ -359,6 +359,151 @@ public class CacheWrapTests
         await Assert.That(other.Peek().ToString()).IsNotEqualTo(one.Peek().ToString());
     }
 
+    private async Task<string> Key(PrAction action) => (await action.Fingerprint(Ctx)).Peek().ToString()!;
+
+    // where a run stands, and what it is, tell two apart that run with the same: each differs here in only one thing
+    [Test]
+    [Arguments("other", 1, 0, "add")]
+    [Arguments(null, 2, 0, "add")]
+    [Arguments(null, 1, 1, "add")]
+    [Arguments(null, 1, 0, "subtract")]
+    public async Task ItsKey_IsItsPlaceAndItsAction(string? child, int step, int before, string name)
+    {
+        PrAction Run(string? child = null, int step = 1, int before = 0, string name = "add")
+        {
+            var at = new Step(_app.type.list) { Index = step, Goal = child == null ? At("bar") : At(child, At("bar")) };
+            PrAction action = null!;
+            for (var i = 0; i <= before; i++)
+            {
+                action = new PrAction(_app.type.list)
+                {
+                    Module = Ctx.App.Module("math"), Name = name, Step = at,
+                    Property = global::PLang.Tests.Shared.Make.Action(Ctx, "math", name, ("A", 2), ("B", 3)).Property,
+                };
+                at.Code.Add(action);
+            }
+            return action;
+        }
+        var key = await Key(Run());
+
+        await Assert.That(await Key(Run())).IsEqualTo(key);
+        await Assert.That(await Key(Run(child, step, before, name))).IsNotEqualTo(key);
+    }
+
+    // an option the build froze counts: a step built with another default is another
+    [Test]
+    public async Task ItsKey_ReadsTheFrozenDefaults()
+    {
+        PrAction Frozen(string empty) => new(_app.type.list)
+        {
+            Module = Ctx.App.Module("list"), Name = "split",
+            Property = global::PLang.Tests.Shared.Make.Action(Ctx, "list", "split", ("Value", "a,,b")).Property,
+            Default = global::PLang.Tests.Shared.Make.Properties([new("Empty", empty, context: Ctx)]),
+        };
+
+        await Assert.That(await Key(Frozen("drop"))).IsNotEqualTo(await Key(Frozen("keep")));
+    }
+
+    // an action C# composed counts what C# gave it
+    [Test]
+    public async Task ItsKey_ReadsWhatCSharpGave()
+    {
+        PrAction Composed(long a) => new global::app.goal.step.action.composed.@this(
+            new global::app.module.math.Add(Ctx) { A = Ctx.Ok<global::app.type.item.number.@this>(a), B = Ctx.Ok<global::app.type.item.number.@this>(1L) }, Ctx);
+
+        await Assert.That(await Key(Composed(1))).IsNotEqualTo(await Key(Composed(2)));
+    }
+
+    // an argument is told apart by its name, and a variable an option names by its name, whatever it holds
+    [Test]
+    [Arguments("goal.call(Name=\"Find\", Parameter=[{min: 5}])", "goal.call(Name=\"Find\", Parameter=[{max: 5}])")]
+    [Arguments("variable.set(Name=%x%, Value=1)", "variable.set(Name=%y%, Value=1)")]
+    public async Task ItsKey_ReadsNames(string one, string other)
+        => await Assert.That(await Key(await Loaded(one))).IsNotEqualTo(await Key(await Loaded(other)));
+
+    // the variable a step writes is its name: what it held before the run is not what the step runs with
+    [Test]
+    public async Task ItsKey_LeavesOutWhatTheWrittenVariableHeld()
+    {
+        var action = await Loaded("variable.set(Name=%x%, Value=1)");
+        await Ctx.Variable.Set("x", "before");
+        var key = await Key(action);
+
+        await Ctx.Variable.Set("x", "after");
+
+        await Assert.That(await Key(action)).IsEqualTo(key);
+    }
+
+    // words are told apart by where each ends
+    [Test]
+    public async Task ADigestOfWords_IsOfEachWord()
+    {
+        string Of(params string[] words)
+        {
+            var digest = ((global::app.module.crypto.type.hash.kind.@this)_app.type.list["hash"].kind["sha256"]!).Digest();
+            digest.Add(words);
+            return digest.Hash.ToBase64();
+        }
+
+        await Assert.That(Of("ab", "c")).IsNotEqualTo(Of("a", "bc"));
+    }
+
+    // a file in a list a variable holds is what it holds, as one standing alone is
+    [Test]
+    public async Task ItsKey_ReadsAFileInAList()
+    {
+        var path = global::app.type.item.path.@this.Resolve("/listed.txt", Ctx);
+        var action = Kept("%orders%");
+        async Task<string> Holding(string characters)
+        {
+            await (await path.WriteText(characters, Ctx)).IsSuccess();
+            await Ctx.Variable.Set("orders", new List<object?> { 1L, (await path.Read(Ctx)).Peek() });
+            return await Key(action);
+        }
+
+        var first = await Holding("first");
+        await Assert.That(await Holding("second")).IsNotEqualTo(first);
+        await Assert.That(await Holding("first")).IsEqualTo(first);
+    }
+
+    // a call a variable holds is what it would run with
+    [Test]
+    public async Task ItsKey_ReadsTheVariablesOfACallAVariableHolds()
+    {
+        await Ctx.Variable.Set("n", 1L);
+        await Ctx.Variable.Set("call", new Data("call", global::PLang.Tests.Shared.Make.Call(Ctx, "Show", ("b", "%n%")), context: Ctx));
+        var action = Kept("%call%");
+
+        var one = await Key(action);
+        await Ctx.Variable.Set("n", 2L);
+        await Assert.That(await Key(action)).IsNotEqualTo(one);
+    }
+
+    // what a variable holds is written once, whole: a key over many rows takes less than two digests of them (one, and
+    // the walk that opens the rows), where a digest of each row takes over five
+    [Test]
+    public async Task ItsKey_TakesOneDigestOfWhatAVariableHolds()
+    {
+        var rows = new List<object?>();
+        for (var i = 0; i < 10_000; i++) rows.Add(new Dictionary<string, object?> { ["id"] = (long)i, ["name"] = $"user {i}" });
+        await Ctx.Variable.Set("rows", rows);
+        var action = Kept("%rows%");
+        var held = await Ctx.Variable.Get("rows");
+        var sha256 = (global::app.module.crypto.type.hash.kind.@this)_app.type.list["hash"].kind["sha256"]!;
+        async Task<long> Bytes(Func<Task> work)
+        {
+            await work();
+            var start = System.GC.GetTotalAllocatedBytes(precise: true);
+            await work();
+            return System.GC.GetTotalAllocatedBytes(precise: true) - start;
+        }
+
+        var one = await Bytes(async () => await held.Digest(global::app.View.Store, sha256, Ctx));
+        var key = await Bytes(async () => await Key(action));
+
+        await Assert.That(key).IsLessThan(2 * one);
+    }
+
     // the values themselves are never in the key
     [Test]
     public async Task ItsKey_HoldsNoValue()
