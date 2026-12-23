@@ -34,8 +34,9 @@ public class BuilderPinTests
     }
 
     // `goal.call(Name="Match"); on.error(Key="ElseWithoutIf", …SourceError); on.error(…FixSteps)` — its clauses follow it
-    // as siblings, asked in the order written: an else apart from its if goes to the programmer, any other refusal is
-    // fixed. A question the answer leaves is no error: Match answers it, so no clause asks for it.
+    // as siblings, asked in the order written: an else apart from its if goes to the programmer, a refusal of steps is
+    // fixed, and any other error goes up. A question the answer leaves is no error: Match answers it, so no clause
+    // asks for it.
     [Test]
     public async Task Compile_ARefusedAnswerIsFixed_InTheOrderWritten()
     {
@@ -44,7 +45,7 @@ public class BuilderPinTests
 
         var step = compile.Step.Items().Single(s => s.Code[0] is { Module.Name: "goal", Name: "call" } c && Value(c, "Name") == "Match");
         var clauses = step.Code.Items().Skip(1).Where(a => a.Module.Name == "on" && a.Name == "error").ToList();
-        await Assert.That(clauses.Select(c => Value(c, "Key") ?? "*")).IsEquivalentTo(new[] { "ElseWithoutIf", "*" },
+        await Assert.That(clauses.Select(c => Value(c, "Key") ?? "*")).IsEquivalentTo(new[] { "ElseWithoutIf", "StepsRefused" },
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(clauses.Select(c => Value(Recovery(c).Single(), "Name")))
             .IsEquivalentTo(new[] { "SourceError", "FixSteps" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
