@@ -447,3 +447,24 @@ of one goal are 5 rows.
 | 2026-12-23 | build-checks | d520d32ca | remove probe, build 1 (final words, remove %x% with nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
 | 2026-12-23 | build-checks | d520d32ca | remove probe, build 2 (final words, remove %x% with nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
 | 2026-12-23 | build-checks | d520d32ca | remove probe, build 3 (final words, remove %x% with nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry once, build 1 (must ask: the retry count is not a digit; debug filtered to Confirm) | 1 | 0 | 0 | 0 | http.request; on.error(RetryCount=1); first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry once, build 2 (must ask: the retry count is not a digit; debug filtered to Confirm) | 1 | 0 | 0 | 0 | http.request; on.error(RetryCount=1); first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry once, build 3 (must ask: the retry count is not a digit; debug filtered to Confirm) | 1 | 0 | 0 | 0 | http.request; on.error(RetryCount=1); first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry once, build 4 (must ask: the retry count is not a digit; debug filtered to Confirm) | 1 | 0 | 0 | 0 | http.request; on.error(RetryCount=1); first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry once, build 5 (must ask: the retry count is not a digit; debug filtered to Confirm) | 1 | 0 | 0 | 0 | http.request; on.error(RetryCount=1); first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry once, timing build 1 | 1 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry 1 times, control build 1 (nothing to ask) | 1 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry once, timing build 2 | 1 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry 1 times, control build 2 (nothing to ask) | 1 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry once, timing build 3 | 1 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry 1 times, control build 3 (nothing to ask) | 1 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry once, timing build 4 | 1 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry 1 times, control build 4 (nothing to ask) | 1 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry once, timing build 5 | 1 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry 1 times, control build 5 (nothing to ask) | 1 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry once, timing build 6 | 1 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry 1 times, control build 6 (nothing to ask) | 1 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry once, timing build 7 | 1 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry 1 times, control build 7 (nothing to ask) | 1 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry once, timing build 8 | 1 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry 1 times, control build 8 (nothing to ask) | 1 | 0 | 0 | 0 | first answer stood |
