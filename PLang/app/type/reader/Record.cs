@@ -40,6 +40,11 @@ internal sealed class Record : global::app.type.reader.ITypeReader
             throw new global::app.error.DeclinedException(new global::app.error.@this(
                 $"Unknown type '{_type}'", "UnknownType", 400));
         var owner = context.App.type.list[_type];
+        // a family whose kind names no member the app holds (a choice of a set that is gone) has no class to make one by
+        if (owner.ClrType is { ContainsGenericParameters: true })
+            throw new global::app.error.DeclinedException(new global::app.error.@this(
+                string.IsNullOrEmpty(kind) ? $"A '{_type}' names no kind to read it by" : $"Unknown type '{_type}' of kind '{kind}'",
+                "UnknownType", 400));
         var type = string.IsNullOrEmpty(kind) ? owner : new global::app.type.@this(_type, owner.ClrType, kind);
         // Construct, not Make: a settings class is an ICreate<setting> subtype whose own Make declines — its
         // base's Create makes it by its declared.ClrType.

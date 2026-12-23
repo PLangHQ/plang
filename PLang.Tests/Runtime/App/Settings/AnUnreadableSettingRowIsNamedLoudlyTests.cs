@@ -60,6 +60,7 @@ public class AnUnreadableSettingRowIsNamedLoudlyTests
     [Arguments("{\"name\":\"gone\"}", "{\"model\":\"x\"}")]
     [Arguments("{\"name\":\"gone\",\"kind\":\"old\"}", "{\"model\":\"x\"}")]
     [Arguments("{\"name\":\"list\",\"kind\":\"gone\"}", "[{\"model\":\"x\"}]")]
+    [Arguments("{\"name\":\"choice\",\"kind\":\"gone\"}", "\"x\"")]
     [Arguments("{\"name\":\"gone\",\"kind\":{\"name\":\"text\"}}", "[\"x\"]")]
     public async Task ARowOfATypeTheAppDoesntHold_NeverStopsTheLoad(string type, string value)
     {
