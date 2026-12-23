@@ -46,7 +46,8 @@ public class TesterDeciderFailsProbe : System.IAsyncDisposable
     {
         _asked.Add(questions.Select(q => q.Key).ToList());
         _log.AppendLine($"decider {_asked.Count}: " + string.Join(",", questions.Select(q => q.Key).Take(6)));
-        if (_asked.Count >= _failFrom)
+        // fail only the confirm exchange: the earlier decider calls (picks, options) answer
+        if (_failFrom < 99 && questions.Any(q => q.Key == "s0_on.error.RetryCount=7" || q.Key.StartsWith("s0_@recovery")))
             return LlmTestHelper.JsonResponse("""{"error":{"message":"decider is down"}}""", System.Net.HttpStatusCode.BadRequest);
         var answers = new JsonObject();
         foreach (var (id, question) in questions)
@@ -70,7 +71,7 @@ public class TesterDeciderFailsProbe : System.IAsyncDisposable
 
         var pr = System.IO.Path.Combine(_root, ".build", "start.pr");
         System.Console.Out.WriteLine(_log.ToString());
-        System.IO.File.AppendAllText("/tmp/claude-0/s/439009745962/scratchpad/decider-fails.txt",
+        System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"tester-decider-fails-{code.Length}.txt"),
             $"--- {code}\nsuccess={built.Success} key={built.Error?.Key} message={built.Error?.Message}\nchain={string.Join(" | ", built.Error?.list?.Select(e => e.Key + ": " + e.Message) ?? [])}\nwritten={_written} asked={_asked.Count} pr={System.IO.File.Exists(pr)}\n{_log}\n");
     }
 }
