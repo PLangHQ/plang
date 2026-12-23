@@ -444,3 +444,6 @@ of one goal are 5 rows.
 | 2026-12-23 | build-checks | a6aef859b | permevent probe, build 8 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
 | 2026-12-23 | build-checks | a6aef859b | permevent probe, build 9 (final words, the permission step, one step goal, whole .pr compared) | 1 | 0 | 0 | 0 | last step only; first answer stood |
 | 2026-12-23 | build-checks | a6aef859b | what the silent rows of the final-words runs built | 0 | 0 | 0 | 0 | removecart 3: variable.set(Name=%cart%, Value=null); variable.remove(Name=%cart%), an extra action; temalist 2, 3: list.count(ListName=%karfa%); permevent 12: permission.request(Error=%!error%); on.error(...) with the on.event on permission.check left out |
+| 2026-12-23 | build-checks | d520d32ca | remove probe, build 1 (final words, remove %x% with nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | d520d32ca | remove probe, build 2 (final words, remove %x% with nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | d520d32ca | remove probe, build 3 (final words, remove %x% with nothing set before) | 1 | 0 | 0 | 0 | last step only; first answer stood |

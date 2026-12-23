@@ -7,39 +7,113 @@
       "timestamp_start": "2026-12-23T00:00:00Z",
       "timestamp_end": "2026-12-23T03:06:25Z",
       "intent": "Stages 1-3 of the build-checks plan",
-      "before": { "assumptions": "a denied number ends the whole goal (seen red first)", "risk": "the builder's goals must follow the new answer of build.match" },
+      "before": {
+        "assumptions": "a denied number ends the whole goal (seen red first)",
+        "risk": "the builder's goals must follow the new answer of build.match"
+      },
       "plan": ".bot/build-checks/architect/plan/start.md",
       "actions": [
         {
-          "paths": ["PLang/app/goal/step/question", "PLang/app/goal/step/list/this.cs", "PLang/app/goal/step/pick/list/this.cs", "PLang/app/module/build/match.cs"],
+          "paths": [
+            "PLang/app/goal/step/question",
+            "PLang/app/goal/step/list/this.cs",
+            "PLang/app/goal/step/pick/list/this.cs",
+            "PLang/app/module/build/match.cs"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "stage 1: a question is an answer of build.match; numbers and actions are two types of one"
         },
         {
-          "paths": ["PLang/app/goal/this.Callee.cs", "PLang/app/goal/step/action/this.Callee.cs", "PLang/app/module/build/unreached.cs"],
+          "paths": [
+            "PLang/app/goal/this.Callee.cs",
+            "PLang/app/goal/step/action/this.Callee.cs",
+            "PLang/app/module/build/unreached.cs"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "stage 2: one walk answers each name called and what finding it answers; a miss is a warning"
         },
         {
-          "paths": ["PLang/app/type/item/variable/list/this.cs", "PLang/app/type/item/variable/code/this.cs", "PLang.Tests/Data/App/VariablesTests/NullBirthTests.cs"],
+          "paths": [
+            "PLang/app/type/item/variable/list/this.cs",
+            "PLang/app/type/item/variable/code/this.cs",
+            "PLang.Tests/Data/App/VariablesTests/NullBirthTests.cs"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "stage 3: a null's birth goes through Replace; a path writes over the binding it read, and reads again when it is newer"
         },
         {
-          "paths": ["PLang/app/goal/step/this.Judge.cs", "PLang/app/goal/step/list/this.cs"],
+          "paths": [
+            "PLang/app/goal/step/this.Judge.cs",
+            "PLang/app/goal/step/list/this.cs"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "a step reads and judges its own line; the list gathers"
         }
       ],
-      "after": { "status": "stages 1-3 done, in review", "health": "C# green but the known red, plang 334 of 335 with 1 skipped", "notes": "dev.sh full not run" }
+      "after": {
+        "status": "stages 1-3 done, in review",
+        "health": "C# green but the known red, plang 334 of 335 with 1 skipped",
+        "notes": "dev.sh full not run"
+      }
+    },
+    {
+      "id": "b7d1c5a2-3f64-4e0a-9c8b-5a2e1f7d4c90",
+      "bot": "builder",
+      "timestamp_start": "2026-12-23T04:00:00Z",
+      "timestamp_end": "2026-12-23T11:26:18Z",
+      "intent": "Stage 1 goals and templates, the clear/empty teaching, and the measurements",
+      "before": {
+        "assumptions": "the C# for stages 1-3 is in",
+        "risk": "teaching moves what every step is offered"
+      },
+      "plan": ".bot/build-checks/builder/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "os/system/builder/BuildGoal/Start.goal",
+            "os/system/builder/llm/templates/confirm.template",
+            "os/system/builder/llm/templates/confirm.state.template"
+          ],
+          "type": "modify",
+          "category": "code"
+        },
+        {
+          "paths": [
+            "os/system/modules/variable",
+            "os/system/modules/list",
+            "os/system/builder/llm/decider.json"
+          ],
+          "type": "modify",
+          "category": "doc"
+        },
+        {
+          "paths": [
+            "test/plan/build-checks",
+            "PLang.Tests/Wire/App/Decider"
+          ],
+          "type": "modify",
+          "category": "test"
+        },
+        {
+          "paths": [
+            "Tools/Build"
+          ],
+          "type": "modify",
+          "category": "code"
+        }
+      ],
+      "after": {
+        "status": "measured; tester can start",
+        "notes": "see builder/summary.md Open"
+      }
     }
   ]
 }
