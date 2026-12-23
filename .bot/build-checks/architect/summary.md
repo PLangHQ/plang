@@ -37,3 +37,7 @@ The plan is `plan/start.md`: a build asks the decider plainly about one action b
 **identity's 11 plan tests are moved** (plang-builder, 32c52a7ad, 2026-12-23), each rebuilt and compared whole: only paths differ, but for two old misbuilds that now come out right (`Always`, `No`: `goal=Start` was left out) and one warning. plang: 334 of 335, one skipped.
 
 **Stage 1's C#** (plang-coder, 91d3db8c8, 2026-12-23): in, read by the architect and right; the codeanalyzer has it. Run first: a denied number does fail the whole goal today, its good steps' code too. It doesn't go round, as the plan said; corrected. Two C# tests wait for the builder's goals. The coder is on stage 2, the builder on the goals and templates.
+
+**Stage 1's goals and templates** (plang-builder, 618d2f8a8, 2026-12-23): in, read by the architect and right. The numbers' text didn't move by a byte, and the two waiting C# tests are green. Asked for: a fixture for the action section (each place, no code, a number and an action together). The measuring waits for a calmer machine.
+
+**The codeanalyzer's v1 on stage 1** (817834ad6, 2026-12-23): the shape holds; FAIL for five missing pins. All nine findings are ruled: `Kind` stays (the templates read it), the pins are the coder's, a named place replaces a null, and what judges one step moves from the list's `Read` to the step after stage 3, as a commit of its own. They go in after stage 2.
