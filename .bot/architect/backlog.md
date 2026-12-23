@@ -225,6 +225,8 @@ A value opened into its text with `ToString()`, where the value should answer. C
 
 ### The value answers its own equality (Ingi, 2026-10-29: "check other places for this wrong pattern")
 
+- **`assert %path% equals '/a.txt'` fails and prints the same text on both sides** (the tester, run, `cleanup-errors` 739a95cb6, 2026-12-23; older than that branch): Expected "/a.txt", Actual "/a.txt". A path and a text can't be compared; `if %path% == '/a.txt'` says so, `assert` only says they differ. At least `assert` should give the reason `if` gives, or name the two types. Whether a path should equal its text is a question for Ingi. Belongs with the branch on text compares.
+
 Equality asked from outside, as strings, where the value has its own `Equals` (event-action 71–72 fixed the files that branch touched). Files no branch has touched yet:
 - `module/archive/type/archive/kind/this.cs:40`: `at.Absolute.TrimEnd('/') == into.Absolute.TrimEnd('/')`, two paths compared as trimmed strings.
 - `module/terminal/code/Sandbox.cs:92`: a regex over `path.Absolute` compared to a real path. The sandbox: security reads it first.
