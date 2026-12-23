@@ -27,19 +27,23 @@ Ingi, 2026-12-23: "isn't it strange that it works for if/assert (no failure), bu
 
 It would replace two older decisions, if he confirms: `if` and `assert` keep null for one never set, and `call Foo cc=%cc%` passes it on unset (it would stop in the caller).
 
+**What it turns red** (the codeanalyzer, run, `codeanalyzer/count.md`, 4f78bb750): 8 C# and 14 plang tests for a variable never set. Nearly all ask on purpose whether something is null or empty. Two are real mistakes the tests hid: `foreach %words%, call CountWord item=%word%` was built as a loop with no item name, so `%word%` is never set (`type/text/TextForEachDoesNotIterateChars`, `loop/foreach/dictionary`). A missing field adds three tests: two C# questions about a missing member, and `assert %!app.system% is null`. The other twelve it adds are `%!error%` with no error, which decision 1 mends. Our tests hold little data from other services, so the count says nothing about that cost.
+
 **Asked, not answered:** whether a missing field follows the same rule (`if %user.phone% is null`, `%user%` set with no `phone`). My suggestion was yes; the cost is data from other services, which often leaves empty fields out.
 
 ## The shape
 
-**The generated `__Live` asks, just before the handler starts** (`PLang.Generators/Emission/Action/this.cs:380`, called at `:447`). It already reads each required option's variable there, without touching the option. It's only at a run: the build's `Bind` never reaches it. For each option the step gave, each variable it names (`Peek().Variable`) is started, and one that answers nothing is the action's answer. A variable that calls a method is left to the action, so what the method does happens once.
+**The generated `__Live` asks, just before the handler starts** (`PLang.Generators/Emission/Action/this.cs:380`, called at `:447`). It already reads each required option's variable there, without touching the option. It's only at a run: the build's `Bind` never reaches it. For each option the step gave, each variable it names (`Peek().Variable`) is started, and one that answers nothing is the action's answer. A variable that calls a method is left to the action, so what the method does happens once. So is a shortcut: asking `%!goal%` runs its goal, a second time (`Names()` already tells them apart: `!Code.IsLookup || await Code.Root.Runs(context)`). A call's or a page's parameters hold their names on the rows, not on the list, so the rows are walked. It costs no bytes with names read off the option; the walk over rows is not measured.
 
 With the rule above, the options outside it are the ones that name a variable (`variable.set`'s, `variable.exists`'s, a loop's item), an action or a list of actions, and `on.event`'s `Event`, which listens and keeps its own answer (`EventUnreached`).
 
 **A real name with nothing in it answers null, not unset** (decision 1). By reading, these answer unset today: `current` on a node (`type/node/current/this.cs:17`) and a member read past it (`:38`), the event in play (`event/list/this.cs:41`), a shortcut whose goal answers unset (`shortcut/this.cs:62`). A null already prints nothing in a text (`type/item/text/writer.cs:60`), so the text's own rule for `!` names (`type/item/text/this.cs:163`) goes, and an unset one fails there as any variable does. `%!error.message%` with no error has to answer null too; `%!data%` before anything ran stays unset.
 
-**A value of the wrong type** (`timeout after %t%`, "abc") is not covered by that check. `timer.sleep` with "abc" answers a NullReferenceException today, and so does `math.subtract` with a bad overflow (the codeanalyzer, run). To find: whether the build's `Check` can be asked at the same spot.
+**A value of the wrong type** (`timeout after %t%`, "abc") is not covered by that check. `timer.sleep` with "abc" answers a NullReferenceException today, and so does `math.subtract` with a bad overflow (the codeanalyzer, run). The build's `Check` can't be asked at the same spot: it answers before the action can in its own words (11 C# red), calls a method twice, and opens a file a passing assert wouldn't. The fault is the actions' own, reading a value their option's type declined, so it's mended there. Which actions is not listed yet.
 
-**Clauses don't pass `__Live`.** `event/clause/this.cs:54` binds them at the fire and hands the handler on. Either the clause's start asks the same question, or `ICodeGenerated` gets a member, which is a locked surface. The first is wanted.
+**Clauses don't pass `__Live`.** `event/clause/this.cs:54` binds them at the fire and hands the handler on. One method that takes an option asks, on something both reach (the action), called by the step and by the clause's start; `ICodeGenerated` gets no member.
+
+**Decision 1 lands with the check:** `os/system/shortcut/error.goal` returns `%!app.error.current%`, which the check would refuse while it's unset instead of null.
 
 - `on error key=%k%`, `%k%` never set: the program's own error stays the answer, as Ingi ruled for a filter that doesn't read (2026-12-22: "it would just return the error like there was no error handler"). My addition: the missing variable joins that error's list, so it isn't lost.
 - `on timeout` and `on cache` fire before the action has run, so there the missing variable is the answer.
