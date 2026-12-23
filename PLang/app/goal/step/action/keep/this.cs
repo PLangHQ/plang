@@ -25,6 +25,14 @@ public class @this : global::app.goal.step.action.@this
     /// after a condition, which gives it no answer to keep: a branch taken ends the chain before it.</summary>
     internal override bool Belongs(global::app.goal.step.action.@this? before) => IsAnswer && before is { IsCondition: false };
 
+    /// <summary>A keep updates the action before it when it keeps that action's answer in the action's own
+    /// <c>[Input]</c>: <c>list.query(List=%people%); variable.set(Name=%people%, Value=%!data%)</c> is the sorted
+    /// <c>%people%</c>, built from <c>sort %people%</c> or from its <c>write to %people%</c>.</summary>
+    internal override bool Updates(global::app.goal.step.action.@this? before)
+        => IsAnswer && before?.Module[before.Name]?.Input is { } input
+           && before[input.Name]?.Value is { HasVariable: true } value
+           && string.Equals(value.ToString()?.Trim().Trim('%'), this["Name"]?.Value?.ToString()?.Trim().Trim('%'), System.StringComparison.OrdinalIgnoreCase);
+
     /// <summary>A program action of this keep's kind, in <paramref name="step"/>.</summary>
     internal override global::app.goal.step.action.@this Program(global::app.goal.step.@this? step)
         => new @this(Module.App.type.list) { Module = Module, Name = Name, Step = step };

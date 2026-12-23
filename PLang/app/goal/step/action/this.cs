@@ -288,6 +288,10 @@ public partial class @this
     /// is that action's) — a step action is its own, so after a condition it stands beside it.</summary>
     internal virtual bool Belongs(@this? before) => false;
 
+    /// <summary>Whether this action writes what <paramref name="before"/>, the step action it follows, answers back onto
+    /// the variable that action reads — a keep may; no other action.</summary>
+    internal virtual bool Updates(@this? before) => false;
+
     /// <summary>The step action the actions after this one belong to: this one, or — when this one belongs to the
     /// action before it — that one.</summary>
     internal @this? Anchor(@this? before) => Belongs(before) ? before : this;

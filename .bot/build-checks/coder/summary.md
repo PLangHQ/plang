@@ -69,7 +69,9 @@ there is asked about (`Recovery`); in a callback's or an event's body it is refu
 - Tests: `NullBirthTests` (Data), `AnAddToACallersNull_…` in `TaskTests`.
 
 ## What's left
-- The codeanalyzer's read of decisions 19 and 21 to 24; `dev.sh full` is the tester's.
+- The codeanalyzer's read of decisions 25 and 26, then the tester.
+- Not fixed, found by a run, older than the branch: a loop runs a clause in its body as an action, so
+  `foreach …; math.add(…); on.error(Ignore=true); variable.set(Name=%r%, Value=%!data%); …` sets `%r%` to null.
 
 ## `Read` split (done)
 `goal/step/this.Judge.cs`: a step reads its line (`Read`) and judges its code (`Judge`: refusals, questions, warnings).
@@ -90,6 +92,11 @@ to. The refusal `NoWriteBackTarget` is gone, so every refusal of
   condition's body and a recovery. Only the next action that runs (clauses skipped) can take the answer, by reading `%!data%`:
   then nothing is written back (decision 24). After a recovery's last action that is the action after its clause; a
   body's last answer is the answer of the chain that holds it, so it is taken only when that chain's is.
+- In a `foreach` step each item runs the sort and its write-back (decision 25): a keep of a query's answer in the query's own
+  input `Updates` that query (`action/keep/this.cs`), so `loop/foreach.cs` leaves it in the body. Any other keep at the
+  step's end holds the loop's answer.
+- Only `%!data%` itself is left alone among the `!` names (decision 26): `sort %!app.basket%` writes back, and one the app
+  only reads fails at run (`ReadOnly: 'module.list' is read-only`).
 - A `variable.set(…, Value=%!data%)` after an `if` is refused, `BodyBesideCondition` (decision 23, `action/keep/this.cs`
   `Belongs`): with the branch taken it never ran. `condition.compare` keeps its set.
 - It runs in `step.list.Read` where the step takes its code: after the judging (the step's words don't ask for that

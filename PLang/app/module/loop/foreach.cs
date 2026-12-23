@@ -42,9 +42,17 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
 
         // The actions after this foreach in the step's chain: the keeps at its end that hold the step's answer
         // (`write to %r%`) keep the loop's, and the actions between the loop and them are what each item runs (a
-        // `set %seen% = %item%` among them). The Handled flag below stops the outer chain from re-running them.
+        // `set %seen% = %item%` among them, and a sort's write-back: it updates the list the sort read). The Handled
+        // flag below stops the outer chain from re-running them.
         var bodyActions = Step?.Code.After(__action!) ?? [];
-        var keeps = bodyActions.Reverse().TakeWhile(action => action.IsAnswer).Reverse().ToList();
+        var keeps = new List<global::app.goal.step.action.@this>();
+        global::app.goal.step.action.@this? before = null;
+        foreach (var action in bodyActions)
+        {
+            if (action.IsAnswer && !action.Updates(before)) keeps.Add(action);
+            else keeps.Clear();
+            before = action.Anchor(before);
+        }
         var body = bodyActions.Take(bodyActions.Count - keeps.Count).ToList();
 
         // in parallel the loop answers a task at once; one after another, {count, complete} once the items have run

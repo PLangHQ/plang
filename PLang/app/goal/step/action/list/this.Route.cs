@@ -7,7 +7,7 @@ public sealed partial class @this
     /// <summary>Writes back each answer of this chain that would leave its input as it was: an action with an
     /// <c>[Input]</c> property (list.query's List) answers a new value of it and changes nothing, so
     /// <c>sort %people% by age</c> with no destination gets a variable.set of <c>%people%</c> right after it — in the
-    /// step's own chain, in a condition's body and in a recovery. An input that is no single variable of the program's own
+    /// step's own chain, in a condition's body and in a recovery. An input that is no single variable that can be written
     /// (a literal, several variables, <c>%!data%</c>, <c>%people.first()%</c>) is left alone: the answer is in
     /// <c>%!data%</c>, for the step after to read.</summary>
     /// <param name="step">The step this chain is in.</param>
@@ -30,11 +30,11 @@ public sealed partial class @this
 
             // the input is read from the catalog element: a built action's own properties don't say which it is
             if (read || action.Module?[action.Name]?.Input is not { } slot) continue;
-            // it is exactly one variable, whole, of the program's own, and its path calls no method: what a call answers
+            // it is exactly one variable, whole, not %!data% itself, and its path calls no method: what a call answers
             // can't be written to
             if (action[slot.Name]?.Value is not { HasVariable: true } input || input.Variable.Count != 1) continue;
             var variable = input.Variable[0];
-            if (!variable.Code.Root.IsProgram || !variable.Code.IsLookup
+            if (IsData(variable) || !variable.Code.IsLookup
                 || !string.Equals(variable.Text, input.ToString()?.Trim(), System.StringComparison.Ordinal)) continue;
             var set = await new global::app.goal.step.action.formal.Reader(step, context.App.module)
                 .Read($"variable.set(Name={variable.Text}, Value=%!data%)", context);
@@ -46,7 +46,9 @@ public sealed partial class @this
         }
 
         static bool ReadsData(Action action)
-            => action.Property.Any(p => p.Value is { } value && value.Variable.Any(
-                v => string.Equals(v.Code.Root.Name, "!data", System.StringComparison.OrdinalIgnoreCase)));
+            => action.Property.Any(p => p.Value is { } value && value.Variable.Any(IsData));
+
+        static bool IsData(global::app.type.item.variable.@this variable)
+            => string.Equals(variable.Code.Root.Name, "!data", System.StringComparison.OrdinalIgnoreCase);
     }
 }

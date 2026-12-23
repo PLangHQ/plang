@@ -152,17 +152,70 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
         await Assert.That(await AfterRun("sorted")).IsEqualTo("1,2,3");
     }
 
-    // what the built goal leaves in a list, run with %people% = 3, 1, 2 and %x% true
-    private async Task<string> AfterRun(string name)
+    // the built goal, run in an app with %people% = 3, 1, 2 and %x% true
+    private static async Task<global::app.data.@this> Run(global::app.@this app)
     {
-        await using var app = global::PLang.Tests.Parent.App(_root).Testing();
         var context = app.actor.list.User.Context;
         await context.Variable.Set("people", new List<object?> { 3, 1, 2 });
         await context.Variable.Set("x", true);
         var goal = (global::app.goal.@this)(await (await app.goal.Load("/Start.goal")).Value())!;
-        await (await goal.Start(context)).IsSuccess();
-        return await context.Variable.GetValue(name) is global::app.type.item.list.@this list
-            ? string.Join(",", list.Items(context).Select(row => row.Peek())) : "no list";
+        return await goal.Start(context);
+    }
+
+    // what a variable holds after that run, a list as its rows
+    private async Task<string> AfterRun(string name)
+    {
+        await using var app = global::PLang.Tests.Parent.App(_root).Testing();
+        await (await Run(app)).IsSuccess();
+        var context = app.actor.list.User.Context;
+        var value = await new global::app.type.item.variable.parser.@this($"%{name}%", context.App.type.list).Variable.Single().Start(context);
+        return await value.Value() is global::app.type.item.list.@this list
+            ? string.Join(",", list.Items(context).Select(row => row.Peek())) : value.Peek().ToString()!;
+    }
+
+    private const string Sort = "list.query(List=%people%, Query={order: {}})";
+    private const string Loop = "loop.foreach(Collection=[5, 4], Item=%person%)";
+    private const string Add = "list.add(ListName=%people%, Value=%person%)";
+
+    // in a loop's step each item runs the sort and its write-back, however the sorted list came to be written back; any
+    // other write of the answer at the step's end keeps the loop's
+    [Test]
+    [Arguments($"{Loop}; {Add}; {Sort}", "people", "1,2,3,4,5")]
+    [Arguments($"condition.if(Left=%x%) {{ {Loop}; {Add}; {Sort} }}", "people", "1,2,3,4,5")]
+    [Arguments($"{Loop}; {Add}; {Sort}; variable.set(Name=%people%, Value=%!data%)", "people", "1,2,3,4,5")]
+    [Arguments($"{Loop}; {Add}; {Sort}; on.error(Ignore=true)", "people", "1,2,3,4,5")]
+    [Arguments($"{Loop}; {Sort}; {Add}", "people", "1,2,3,5,4")]
+    [Arguments($"{Loop}; {Add}; variable.set(Name=%r%, Value=%!data%)", "r.count", "2")]
+    [Arguments($"{Loop}; {Sort}; variable.set(Name=%r%, Value=%!data%)", "r.count", "2")]
+    [Arguments($"{Loop}; {Sort}; variable.set(Name=%r%, Value=%!data%)", "people", "3,1,2")]
+    public async Task ASortInALoopsStep_IsWrittenBackByEachItem(string step, string name, string holds)
+    {
+        await (await Build($"Start\n- {step}\n")).IsSuccess();
+
+        await Assert.That(await AfterRun(name)).IsEqualTo(holds);
+    }
+
+    // the app's own variable is written back as the program's is
+    [Test]
+    public async Task ASortOfAnAppsVariable_WritesBack()
+    {
+        await (await Build("Start\n- variable.set(Name=%!app.basket%, Value=[3, 1, 2])\n- list.query(List=%!app.basket%, Query={order: {}})\n"
+            + "- variable.set(Name=%basket%, Value=%!app.basket%)\n")).IsSuccess();
+
+        await Assert.That(await AfterRun("basket")).IsEqualTo("1,2,3");
+    }
+
+    // one the app only reads fails when it is run, by its name
+    [Test]
+    public async Task ASortOfWhatTheAppOnlyReads_FailsByItsName()
+    {
+        await (await Build("Start\n- list.query(List=%!app.module.list%, Query={order: \"name\"})\n")).IsSuccess();
+
+        await using var app = global::PLang.Tests.Parent.App(_root).Testing();
+        var ran = await Run(app);
+
+        await Assert.That(ran.Error?.Key).IsEqualTo("ReadOnly");
+        await Assert.That(ran.Error!.Message).Contains("module.list");
     }
 
     // a set of the answer after an if never holds it (a branch taken ends the step), so it is refused, and the writer puts

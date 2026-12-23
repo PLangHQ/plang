@@ -378,7 +378,7 @@ public class MatchTests
         await Assert.That(goal.Step[0].Code.Own).IsEquivalentTo(new[] { "list.query", "variable.set" });
     }
 
-    // an input that is no single variable of the program's own, or whose path calls a method, has nothing to write back to: the answer is in %!data%
+    // an input that is no single variable, is %!data% itself, or whose path calls a method, has nothing to write back to: the answer is in %!data%
     [Test]
     [Arguments("[3, 1, 2]")]
     [Arguments("%!data%")]
