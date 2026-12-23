@@ -97,7 +97,7 @@ Context
   .App                  back-reference to App
   .Actor                owning actor
   .Variables            %variable% storage (thread-safe)
-  .CallStack            optional frame tracking
+  .call                 the frames running now (`%!call%`)
   .Goal                 currently executing goal
   .Step                 currently executing step
   .CancellationToken    from actor (with timeout stack on top)
@@ -116,7 +116,7 @@ Context
 All prefixed with `!`. Two live in the context's memory, resolved on access via `DynamicData`: `%!app%` and
 `%!context%`. The place in play is the system's shortcuts (`/system/shortcut/*.goal`, each a goal returning its
 asker's place): `%!goal%`, `%!step%`, `%!error%`, `%!test%`, `%!channel%`. Any other `%!x%` is the app's member
-(`%!callStack%`, `%!event%`, `%!trace%`, …).
+(`%!call%`, `%!event%`, `%!trace%`, …).
 
 With nothing in play (no error, event or test current) the name is unset: a question (`if`, `assert`) reads null, a use is `VariableNotFound`, and a text keeps the `%!x%` as written. A node's `current` answers an uninitialized Data (`type/node/current/this.cs`), and a shortcut whose goal returns what isn't set is unset too (`shortcut/this.cs`); a goal that fails is that failure. `%!goal%` read from C# with no goal running is a null, not unset.
 
@@ -184,31 +184,33 @@ Run(action, context)
 
 ```
 Goal
-  .Name, .Description
-  .Steps          Steps collection (owns the loop)
-  .Goals          sub-goals (nested)
-  .Path / .PrPath file locations
+  .Name, .Comment the name, and the comment written above it
+  .Step           its steps (the list owns the loop)
+  .Child          the goals written after it in its file
+  .Path / .Pr     its .goal file and its .pr
   .Visibility     Public or Private
   .Parent         back-reference
 
 Step
   .Text           the PLang instruction
-  .Actions        Actions collection
-  .Index          position in goal
-  .Indent         sub-step nesting level
+  .Comment        the comment written above it
+  .Code           its actions
+  .Index          its number in the goal
+  .Line           where it is written: number and indent
   .Goal           back-reference
 
 Action
-  .Module         "file", "variable", "http", etc.
-  .ActionName     "read", "set", "request", etc.
-  .Parameters     List<Data> (named inputs)
-  its on moments  its own clauses (on.error, on.cache, on.timeout)
+  .Module         the module: file, variable, http, …
+  .Name           read, set, request, …
+  .Property       what the step gave it, each a named property
+  .Child          the steps under it, for one that has a body
   .Step           back-reference
+  its on moments  its own clauses (on.error, on.cache, on.timeout)
 ```
 
-Navigation reads naturally: `goal.Steps[0].Actions[0].Module` — "goal's first step's first action's module."
+Navigation reads naturally: `goal.Step[0].Code[0].Module` — "goal's first step's first action's module."
 
-Collections own their loops (OBP rule 5). Steps iterates its own steps, Actions runs its own actions. Parents delegate, never iterate children directly.
+Collections own their loops (OBP rule 5). A goal's step list runs its steps, a step's code runs its actions. Parents delegate, never iterate children directly.
 
 ---
 
@@ -413,20 +415,19 @@ Modules define `IConfig` types. The source generator wires `app.Config.For<T>(co
 
 ---
 
-## CallStack
+## Calls
 
-Optional frame tracking for debugging and error reporting.
+A context's calls (`context.call`, `%!call%`, `call/list/this.cs`) are the chain of frames running now: a goal's, a step's, an action's, or one that only binds names (a loop's item, a handler's error). Frames are always pushed; there is no off switch.
 
 ```csharp
-CallStack.Push(action)              // create CallFrame, check MaxDepth (1000)
-CallStack.PopAsync()                // remove frame
-CallStack.PushError(action, error)  // create frame on error (even when disabled)
-CallStack.Errors                    // all errors that occurred (collection, not proxy)
+await using var frame = context.call.Push(action, setting);  // current until disposed
+context.call.Current                // the innermost frame
+context.call.Error                  // %!error%: the first unrecovered error, from Current outward
+context.call.Audit                  // every error this run observed, handled or not
+frame.Record(error, context)        // files an error on the frame and in Audit, once
 ```
 
-Each `CallFrame` captures: Action (navigate trace on demand: `action.Step.Goal.Parent...`), Parent frame, Variables snapshot, Errors, Phase, timing.
-
-Can be disabled for performance (`IsEnabled = false`). When disabled, zero overhead on happy path — error frames are created on demand via `PushError()`.
+A frame (`call/this.cs`) has its `Caller` and `Children`, `Goal`, `Step` and `Action`, its own variables (`Parameter`), `Errors`, `Handled`, `Tags` and `Depth`. Past `MaxDepth` (1500), or with the thread's stack run short, a push is the error `CallStackOverflow`. What costs more is asked for in the call settings (`call/setting/this.cs`): `Timing`, `Diff` (the variables a frame changed) and `History` (frames stay among their caller's children after they end).
 
 `%!error%` is not a context variable, and nothing passes it on: it is the first unrecovered error on the live call chain, read from the frames outward (`call/list/this.cs`, `Error`; `os/system/shortcut/error.goal`).
 
