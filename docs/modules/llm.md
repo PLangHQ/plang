@@ -1,6 +1,6 @@
 # LLM Module
 
-Query large language models with tool calling, streaming, structured output, conversation continuity, and caching. The default implementation is OpenAI-compatible and works with any API that follows the OpenAI chat completions format.
+Query large language models with tool calling, structured output, conversation continuity, and caching. The default implementation is OpenAI-compatible and works with any API that follows the OpenAI chat completions format.
 
 ## Actions
 

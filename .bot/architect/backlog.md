@@ -197,6 +197,7 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 - **A callback's own argument silently replaces the injected value** (2026-09-23): an authored argument row named like the one a slot injects (`%chunk%`, `%progress%`, `%status%`, `%response%`) binds after it. Wanted: a build warning "row 'chunk' shadows the value the callback injects"; the slots carry `[GoalCallback]` (`module/http/request.cs:47`, `download.cs:33`, `upload.cs:47`, `module/llm/query.cs:47,52,57`). Builder / coder.
 
 ### Speed
+- **The default cache key's cost for big values** (codeanalyzer, `cleanup-errors` v106, 2026-12-23): 10,000 rows cost 109 MB through a variable and 127 MB from a build file (1.98 and 2.3 times one digest); a 5 MB file that was read costs 80 ms and 63 MB per lookup, since its bytes and its parsed content are both added. If its bytes and place alone say what it holds, the content needn't be added; a value changed after the read is the catch. Until then: name a key.
 - **Root request ms above the record (bench v77, 2026-12-20).** Both `identity` and `identity-immutable` ran 22.8–39.7 ms per root request against the record's 20.8–21.3, alike, under load 3–35. Re-run the request part on a quiet machine, `identity` against runtime2, to tell load from a real slowdown.
 
 
@@ -258,6 +259,9 @@ Equality asked from outside, as strings, where the value has its own `Equals` (e
 ### Docs, a later pass
 
 - `Documentation/v0.2/builder-runtime.md:164` names `IClass.SetAction`, which doesn't exist in PLang/ (plang-docs, at call-cost's merge).
+
+- **`Documentation/v0.2/architecture.md` mostly predates the current runtime** (plang-docs, read against the code, 2026-12-23, `cleanup-errors` 16dab77be). Wrong all through: the overview's tree, "Everything is Data", Context, Execution Flow, the handler pattern with the generator, event types, Channels, Variables, Config, the wire paragraph under Callbacks, Directory Structure. Right now: Clauses, Calls, the Goal/Step/Action block, the step cache's key. **The architect's suggestion:** not a rewrite but a short map, where each section says one thing and points to the doc that owns it (`app-tree.md`, `events.md`, `io-channels.md`, `variables.md`, `data-internals.md`, `execution-flow.md`), so there is one place to keep right. A docs-only branch, which can run beside a code branch. Bots read this file, so what's wrong there misleads them.
+- **Three docs still describe the old modifiers** (`IModifier`, `error.handle`, `cache.wrap`, `timeout.after`; plang-docs and the architect, by grep, 2026-12-23): `execution-flow.md:60,179-201`, `builder-runtime.md:88-98`, `debug.md:252,258`. The code has clauses (`on.error`, `on.cache`, `on.timeout`, `IClause`). `architecture.md` is fixed on `cleanup-errors`; these three go with the docs of `build-checks`, which is about the builder anyway.
 
 - **Comments that point at the deleted todo files** (docs bot, 2026-12-22): `module/crypto/encrypt.cs:6`, `type/item/number/this.Arithmetic.cs:53`, `PLang.Tests/Wire/App/Serialization/IWriterFormatTests.cs:28` and `PathSerializerMigrationTests.cs:81`. Point them here or drop the pointer. The coder's, with the next branch that touches them.
 - **CLAUDE.md and `data-internals.md` name `data.@this<object>.Ok(value)`, which doesn't exist** (docs bot, 2026-12-22, by grep): no static `Ok` is left under `PLang/app/data/`; an owned result is made through the context (`context.Ok<T>(value)`). The docs bot's.

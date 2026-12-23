@@ -61,7 +61,7 @@ Reach the registry from an actor: `actor.Channels`. Every channel registered is 
 
 ## The channel: `app.channel.Channel.@this`
 
-Abstract base. Carries config (Buffer, Timeout, Mime, Encoding, Encryption, Signing), wires the public `WriteAsync` / `ReadAsync` / `Ask` to the abstract `Write` / `Read` / `Ask` hooks that concretes implement, and runs the channel-event lifecycle (Before/After Read/Write, OnAsk). The `Core` suffix on the hooks was dropped in `data-serialize-cleanup` — the public orchestrators keep the `Async` suffix; the hooks are bare verbs.
+Abstract base. Carries config (Buffer, Timeout, Mime, Encoding, Encryption, Signing), wires the public `WriteAsync` / `ReadAsync` / `Ask` to the abstract `Write` / `Read` / `Ask` hooks that concretes implement, and runs the channel-event lifecycle (Before/After Read/Write, OnAsk). The public orchestrators carry the `Async` suffix; the hooks are bare verbs. `Encryption` and `Signing` are members nothing fills and nothing uses: a channel can't encrypt or sign with a key of its own, and `channel.set` refuses a step that names one.
 
 ```csharp
 public abstract class @this : IAsyncDisposable, IDisposable
@@ -237,7 +237,7 @@ Two actions in the `channel` module:
 - remove channel "logger"
 ```
 
-**`channel.set`** registers (or replaces — always upserts) a goal-backed channel on the current actor or an explicitly-named one. Direction precedence: an explicit `direction:` parameter wins; otherwise the channel name `"input"` / `"output"` decides; otherwise `Bidirectional`. Optional config: `buffer`, `timeout` (ISO 8601 like `PT30S`), `mime`, `encoding`, `encryption`, `signing`.
+**`channel.set`** registers (or replaces — always upserts) a goal-backed channel on the current actor or an explicitly-named one. Direction precedence: an explicit `direction:` parameter wins; otherwise the channel name `"input"` / `"output"` decides; otherwise `Bidirectional`. Optional config: `buffer`, `timeout` (ISO 8601 like `PT30S`), `mime`, `encoding`. A step that names `encryption` or `signing` fails with `EncryptNotSupported` or `SignNotSupported` (501) before anything is registered, so a channel already standing under the name stays (`channel/type/goal/this.cs`, `Create`).
 
 A write to a goal-backed channel runs its goal the way `goal.call` runs one, in the writer's flow: the context the written value carries (`data.Context`), so a parallel iteration's write is its own and a variable never crosses flows. The goal gets the written value as `%message%`. The channel's actor runs it through `context.Run(actor, then)` (`actor/context/this.cs:77`, the one door): right there when the writer is the channel's own actor, else in a child context with a fresh memory, ended with the run, so no actor reads another's variables. A failure of the goal is the write's answer, whole (an `AppException` keeps its Error; anything else is a `GoalChannelError` holding `Error.FromException`).
 

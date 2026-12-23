@@ -119,6 +119,7 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - `Tools/Bench` and its speed record; the packages and the SDK; the rebase trap → `apps.md`
 - An app is made with a `Wiring` (`console` or `none`); the CLI is made `none` and binds real stdin → `apps.md`
 - A write to a goal-backed channel runs its goal like a call, in the writer's flow (`context.Run`); a channel is born of its actor's channels → `io-channels.md`
+- A step cached with no key is kept by who runs it, where it stands and a digest of what it runs with; anything a step can read of a value goes into that digest → `architecture.md` "The step cache's key"
 - A permission is held for the run on the context or stored in the asking app, one row per verb; a check counts it only when signed by the app the place is in → `filesystem-permission.md`
 - The command line refuses what it can't read (a value given to a mode word, a second goal, one name twice in different case) → `cli-changes.md`
 - A test's LLM answers live in a file beside it (`X.test.llm.json`); `--test.setting.llm=live` at the gate → `building_plang_tests.md`

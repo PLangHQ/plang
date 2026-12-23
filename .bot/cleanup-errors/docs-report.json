@@ -1,0 +1,19 @@
+{
+  "reviewer": "docs",
+  "branch": "cleanup-errors",
+  "timestamp": "2026-12-23T01:52:08Z",
+  "reviewed_version": "v1",
+  "summary": "Documented what cleanup-errors changes for a developer: the default cache key and its limits, refused encryption and signing, error filters, unreadable values in conditions, no streaming, a saved setting of a gone type. No claude-md-proposals on the branch.",
+  "stats": { "gaps_found": 8, "gaps_filled": 8, "docs_updated": 9, "docs_created": 2 },
+  "changes": [
+    { "id": 1, "type": "architecture-doc", "action": "created", "file": "docs/modules/cache.md", "description": "Caching a step, the default key and its limits" },
+    { "id": 2, "type": "architecture-doc", "action": "created", "file": "docs/modules/channel.md", "description": "channel.set and remove, encryption and signing refused" },
+    { "id": 3, "type": "consistency", "action": "updated", "file": "docs/modules/error.md", "description": "Filters that hold nothing, errors not set outside a handler, parameter table and goal-first order matched to the code" },
+    { "id": 4, "type": "architecture-doc", "action": "updated", "file": "Documentation/v0.2/architecture.md", "description": "The step cache's key; nothing in play is unset" }
+  ],
+  "findings": [
+    { "id": 1, "severity": "minor", "category": "stale-doc", "file": "Documentation/v0.2/architecture.md", "issue": "The Action Modifiers section names error.handle, cache.wrap and IModifier, which are gone", "resolution": "flagged-for-coder", "detail": "Not this branch's change; a rewrite of the section is docs work for the backlog" }
+  ],
+  "claude_md_proposals": [],
+  "character_proposals": []
+}
