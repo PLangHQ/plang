@@ -32,5 +32,8 @@ The plan is `plan/start.md`: a build asks the decider plainly about one action b
 | 12 | The branch is cut from runtime2 0ea52f1b5 (the merge of `cleanup-errors`), 2026-12-23 | Ingi's "sounds good" |
 | 13 | A left-out action's question has its own words and reads the other way: a yes refuses, anything less and the answer stands. Measured by the builder before the template is written (2026-12-23) | the builder's reading, the architect |
 | 14 | The left-out question's wording stands (the builder's), and its limit is 0.5, not 0.9: nobody's actions score 0.05 at most, the missing ones 0.93 at least, and a missed yes loses an action without a word (2026-12-23) | the architect, on the builder's numbers |
+| 15 | An unlisted action in a body inside a recovery is asked about, as the recovery's; today nothing checks it (2026-12-23) | the coder's finding, the architect |
 
 **identity's 11 plan tests are moved** (plang-builder, 32c52a7ad, 2026-12-23), each rebuilt and compared whole: only paths differ, but for two old misbuilds that now come out right (`Always`, `No`: `goal=Start` was left out) and one warning. plang: 334 of 335, one skipped.
+
+**Stage 1's C#** (plang-coder, 91d3db8c8, 2026-12-23): in, read by the architect and right; the codeanalyzer has it. Run first: a denied number does fail the whole goal today, its good steps' code too. It doesn't go round, as the plan said; corrected. Two C# tests wait for the builder's goals. The coder is on stage 2, the builder on the goals and templates.
