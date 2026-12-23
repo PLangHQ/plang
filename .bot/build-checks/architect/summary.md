@@ -1,5 +1,16 @@
 # build-checks: the architect's log
 
+## Replaced decisions (the collision check, 2026-12-23, before the plan was sent)
+
+| Was | Replaced by | What changed |
+|---|---|---|
+| 2: the questions are one error key, `Unconfirmed` | 10 | no key at all: `build.match` answers its questions, and its error only means refused |
+| 7, its first point: the retry ends because `Confirm` holds no recovery | 10 | it ends because only a refusal is an error and `FixSteps` runs once; a recovery that fails would have left the first error standing |
+| 6's question replaces "does step N use it" | (6 itself) | the plan's older wording is only in its table, as the measured comparison |
+
+The rest of 1-9 stands, and `start.md` says only what holds. Checked against runtime2 0ea52f1b5: every line the plan names is where it says.
+
+
 ## 2026-12-23 — the plan
 
 The plan is `plan/start.md`: a build asks the decider plainly about one action before it refuses an answer because of it, and a call to a goal that doesn't exist is a warning. It waits for `cleanup-errors`, which it is cut from.
@@ -15,3 +26,6 @@ The plan is `plan/start.md`: a build asks the decider plainly about one action b
 | 7 | The coder's six points (2026-12-23): the retry ends because `Confirm` holds no recovery; only the main work and a recovery ask; a missing goal is read from each file's own steps, before the early return; GoalNotFound and GoalNameClimbs warn, GoalNotBuilt doesn't | the coder's reading, the architect |
 | 8 | `add "apple" to %x%` starts a new list when `%x%` is null, as when it was never set (2026-12-23). `set %x.apple% = 2` on a null: decision 9 | Ingi |
 | 9 | `set %x.apple% = 2` starts a dict when `%x%` is null ("yes", 2026-12-23). With 8 and `clear %cart%` taught as a set to null (his idea, the same day), it is the plan's stage 3 | Ingi |
+| 10 | A question is an answer, not an error: `build.match` answers the questions still open. An error from it means refused. Found while checking the plan: a failed recovery leaves the first error standing, so a denied question would have ended as "unconfirmed", which `LeaveBroken` doesn't take, and the whole goal would fail; a denied number does that today | the architect |
+| 11 | The line is Ingi's whole one, with security and the auditor. Stage 1 is measured before stage 3's teaching goes in | the architect |
+| 12 | The branch is cut from runtime2 0ea52f1b5 (the merge of `cleanup-errors`), 2026-12-23 | Ingi's "sounds good" |
