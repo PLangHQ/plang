@@ -468,3 +468,5 @@ of one goal are 5 rows.
 | 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry 1 times, control build 7 (nothing to ask) | 1 | 0 | 0 | 0 | first answer stood |
 | 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry once, timing build 8 | 1 | 0 | 0 | 0 | first answer stood |
 | 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry 1 times, control build 8 (nothing to ask) | 1 | 0 | 0 | 0 | first answer stood |
+| 2026-12-23 | build-checks | fc3ef7ec5+ | ClearThenAdd.test with exists asserted after each clear | 21 | 0 | 0 | 0 | every step read from the .pr |
+| 2026-12-23 | build-checks | fc3ef7ec5+ | scratch Red.test: test 15 with `remove` in place of `clear`, to see it red | 5 | 0 | 0 | 0 | remove %cart% built variable.remove |
