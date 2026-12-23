@@ -125,3 +125,4 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - A test's LLM answers live in a file beside it (`X.test.llm.json`); `--test.setting.llm=live` at the gate → `building_plang_tests.md`
 - json is written `formatted` or `compact` (`%!app.type.kind.json.setting.layout%`), every character as itself; `.jsonl` / `.ndjson` is one json value per line, a list a line per element; a kind is walkable at `%!app.type.kind.json%` → `type-system.md`
 - `date` / `datetime` / `time` ship an `ITypeReader` (`serializer/Reader.cs`) so `as date`/`as datetime`/`as time` literals materialize through `source` + the reader, not an eager `Convert` hook. → `type-system.md`
+- A step's answer is in `%!data%` until the next action succeeds, so the next step can read it: `- sort [3, 1, 2]` with no `write to` is a whole step → `goals-steps.md`
