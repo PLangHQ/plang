@@ -1,0 +1,203 @@
+namespace PLang.Tests.App.VariablesTests;
+
+/// <summary>
+/// A variable that holds null takes an <c>add</c> or a write on a member as one never set does: <c>add</c> starts a list,
+/// a member a dict. The birth lands where the name is kept, and runs what is bound on the set. An empty text is a text.
+/// </summary>
+public class NullBirthTests : System.IAsyncDisposable
+{
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/null-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
+    public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
+
+    private global::app.actor.context.@this Ctx => _app.actor.list.User.Context;
+
+    private global::app.type.item.variable.@this Variable(string name)
+        => new global::app.type.item.variable.parser.@this(name, _app.type.list).Whole!;
+
+    private async Task<global::app.data.@this> Set(string name, object? value) => await Variable(name).Set(Ctx.Ok(value), Ctx);
+
+    private async Task<global::app.data.@this> Add(string name, string value)
+        => await new global::app.module.list.Add(Ctx) { ListName = Variable(name), Value = Ctx.Ok(Ctx.Text(value)) }.Start();
+
+    private async Task<global::app.type.item.@this> Held(string name) => await (await Variable(name).Start(Ctx)).Value();
+
+    // the rows a list variable holds, as text
+    private async Task<List<string?>> Rows(string name)
+        => ((global::app.type.item.list.@this)await Held(name)).Items(Ctx).Select(row => row.Peek().ToString()).ToList();
+
+    // what is bound on the set of any variable, before or after it
+    private async Task Bind(global::app.@event.When when, System.Func<string, global::app.data.@this, global::app.data.@this> answer)
+        => await _app.actor.list.User.@event.Add(new global::app.@event.code.@this(_app.variable.type, "set", when,
+            (item, value, _) => Task.FromResult(answer(((global::app.type.item.variable.@this)item).Name, value)),
+            _app.actor.list.User, global::app.@event.code.@this.Always));
+
+    [Test]
+    public async Task AnAddToANull_StartsAList()
+    {
+        await Set("cart", null);
+
+        await (await Add("cart", "apple")).IsSuccess();
+
+        await Assert.That(await Rows("cart")).IsEquivalentTo(new[] { "apple" });
+    }
+
+    [Test]
+    public async Task AnAddToANullMember_StartsAListThere()
+    {
+        await Set("user", new Dictionary<string, object?> { ["name"] = "Ingi", ["cart"] = null });
+
+        await (await Add("user.cart", "apple")).IsSuccess();
+
+        await Assert.That(await Rows("user.cart")).IsEquivalentTo(new[] { "apple" });
+        await Assert.That((await Held("user.name")).ToString()).IsEqualTo("Ingi");
+    }
+
+    [Test]
+    public async Task AMemberWrittenOnANull_StartsADict()
+    {
+        await Set("stock", null);
+
+        await (await Set("stock.apple", 2)).IsSuccess();
+
+        var stock = await Held("stock") as global::app.type.item.dict.@this;
+        await Assert.That(stock).IsNotNull();
+        await Assert.That(stock!.KeyNames).IsEquivalentTo(new[] { "apple" });
+        await Assert.That((await Held("stock.apple")).ToString()).IsEqualTo("2");
+    }
+
+    // a member kept beside a text goes with the text: after a null, the dict's own is the only one
+    [Test]
+    public async Task AMemberKeptBesideTheValueBeforeTheNull_IsGone()
+    {
+        await Set("name", "Ingi");
+        await Set("name.lang", "is");
+        await Set("name", null);
+        await Assert.That((await Variable("name.lang").Start(Ctx)).IsInitialized).IsFalse();
+
+        await Set("name.city", "Reykjavik");
+
+        await Assert.That((await Variable("name.lang").Start(Ctx)).IsInitialized).IsFalse();
+        await Assert.That((await Ctx.Variable.Get("name")).HasProperty).IsFalse();
+    }
+
+    // the variable's `!` properties are the variable's: the birth keeps them
+    [Test]
+    public async Task TheVariablesOwnProperties_AreKept()
+    {
+        await Set("cart", null);
+        await Set("cart!cost", 5);
+
+        await Add("cart", "apple");
+
+        await Assert.That((await Held("cart!cost")).ToString()).IsEqualTo("5");
+    }
+
+    [Test]
+    public async Task AnEmptyText_IsStillRefused()
+    {
+        await Set("cart", "");
+
+        await (await Add("cart", "apple")).IsFailure();
+
+        await Assert.That((await Held("cart")).ToString()).IsEqualTo("");
+    }
+
+    [Test]
+    [Arguments("cart")]
+    [Arguments("user.cart")]
+    public async Task ManyAddsAtOnceOnANull_KeepEveryRow(string name)
+    {
+        for (var round = 0; round < 20; round++)
+        {
+            await Set("cart", null);
+            await Set("user", new Dictionary<string, object?> { ["cart"] = null });
+
+            var added = await Task.WhenAll(Enumerable.Range(0, 20).Select(i => Task.Run(() => Add(name, $"row{i}"))));
+
+            foreach (var one in added) await one.IsSuccess();
+            await Assert.That((await Rows(name)).Count).IsEqualTo(20);
+        }
+    }
+
+    // another add lands while this one's list is being made: its row is what the variable holds, never written over
+    [Test]
+    [Arguments("cart")]
+    [Arguments("user.cart")]
+    public async Task ARowAddedWhileTheListIsBorn_IsKept(string name)
+    {
+        await Set("cart", null);
+        await Set("user", new Dictionary<string, object?> { ["cart"] = null });
+
+        var held = await Variable(name).Ensure(async () =>
+        {
+            await (await Add(name, "first")).IsSuccess();
+            return await _app.type.list["list"].Create(System.Array.Empty<object?>(), Ctx);
+        }, Ctx);
+
+        await Assert.That(((global::app.type.item.list.@this)held.Peek()).Count).IsEqualTo(1);
+        await Assert.That(await Rows(name)).IsEquivalentTo(new[] { "first" });
+    }
+
+    // a call's parameter or a loop's item: the list is born in the frame that keeps the name
+    [Test]
+    public async Task ANullACallKeeps_IsBornInTheCall_TheCallersStaysNull()
+    {
+        await Set("cart", null);
+        await using (Ctx.call.Push(new[] { new global::app.data.@this("cart", null, context: Ctx) }, await Ctx.call.Setting()))
+        {
+            await (await Add("cart", "apple")).IsSuccess();
+            await Assert.That(await Rows("cart")).IsEquivalentTo(new[] { "apple" });
+        }
+
+        await Assert.That((await Held("cart")).IsNull).IsTrue();
+    }
+
+    [Test]
+    public async Task WhatIsBoundOnTheSet_RunsOnceForTheBirth_AndOnceForTheRow()
+    {
+        await Set("cart", null);
+        var ran = new List<string>();
+        await Bind(global::app.@event.When.after, (name, value) => { ran.Add($"{name} {((global::app.type.item.list.@this)value.Peek()).Count}"); return value; });
+
+        await Add("cart", "apple");
+
+        await Assert.That(ran).IsEquivalentTo(new[] { "cart 0", "cart 1" });
+    }
+
+    [Test]
+    public async Task WhatIsBoundOnTheSetRefusingTheBirth_LeavesTheNull()
+    {
+        await Set("cart", null);
+        await Bind(global::app.@event.When.before, (_, _) => Ctx.Error(new global::app.error.@this("not today", "Refused", 403)));
+
+        var add = await Add("cart", "apple");
+        var set = await Set("cart.apple", 2);
+
+        await Assert.That(add.Error?.Key).IsEqualTo("Refused");
+        await Assert.That(set.Error?.Key).IsEqualTo("Refused");
+        await Assert.That((await Held("cart")).IsNull).IsTrue();
+    }
+
+    // an event that answers the birth itself ends the write there
+    [Test, Timeout(20_000)]
+    public async Task WhatIsBoundOnTheSetHandlingTheBirth_IsTheAnswer_TheNullLeft(CancellationToken cancellationToken)
+    {
+        await Set("cart", null);
+        await Bind(global::app.@event.When.before, (_, _) => { var instead = Ctx.Ok(Ctx.Text("instead")); instead.Handled = true; return instead; });
+
+        var set = await Task.Run(() => Set("cart.apple", 2), cancellationToken).WaitAsync(cancellationToken);
+
+        await Assert.That(set.Handled).IsTrue();
+        await Assert.That((await Held("cart")).IsNull).IsTrue();
+    }
+
+    // a write two levels down has no member to land in, on a null as on a variable never set
+    [Test]
+    public async Task AWriteTwoLevelsDown_IsRefused()
+    {
+        await Set("stock", null);
+
+        await Assert.That((await Set("stock.apple.count", 2)).Error?.Key).IsEqualTo("VariableNotFound");
+        await Assert.That((await Set("never.apple.count", 2)).Error?.Key).IsEqualTo("VariableNotFound");
+    }
+}

@@ -184,9 +184,9 @@ public partial class @this
         return (await Moments(variable))?.set is { after.Count: > 0 } set ? await set.after.Start(variable!, stored, _context) : stored;
     }
 
-    /// <summary>What <paramref name="name"/> holds — or, when it holds nothing, the value
+    /// <summary>What <paramref name="name"/> holds — or, when it holds nothing or a null, the value
     /// <paramref name="value"/> gives birth to, stored under it in one step: runs asking at once all answer
-    /// the same Data, never each a value of their own. A birth that is refused or answered otherwise is the
+    /// the same Data, never each a value of their own. A null's birth takes its place (<see cref="Replace"/>). A birth that is refused or answered otherwise is the
     /// answer, nothing stored. A name a call's frame keeps follows <see cref="Set(string, object?)"/>'s rules. What it
     /// answers is held where a write to the name lands (the frame that keeps it, else this memory): a name read from
     /// beyond that — a frame with memory of its own (a task's run) reading what its caller holds — is bound there first,
@@ -198,6 +198,11 @@ public partial class @this
         var existing = await Get(name);
         if (existing.IsInitialized)
         {
+            if (existing.Peek().IsNull)
+            {
+                var birth = await value();
+                return !birth.Success || birth.Handled ? birth : await Replace(name, existing, birth.Peek());
+            }
             if (held != null) return existing;
             var landed = existing.Copy(_context);
             if (frame == null) return Rows.GetOrAdd(name, landed);

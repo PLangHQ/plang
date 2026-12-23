@@ -59,5 +59,15 @@ there is asked about (`Recovery`); in a callback's or an event's body it is refu
   `'Start' in /Start.goal step 2 calls SendMial: goal 'SendMial' was not found in /: …`
 - A setup goal's calls aren't asked, since the walk leaves setup goals out.
 
+## Stage 3: a null takes an `add` and a member write (done)
+
+- `variable/list/this.cs` `Ensure`: a name that holds null gets its birth through `Replace`.
+- `variable/code/this.cs` `Ensure`: a path (`%user.cart%`) writes its birth only over the binding it was read from, and reads
+  again when that is newer. Before, a row added between the read and the write was lost.
+- A member kept beside a text goes when the variable is set to null. One saved beside a null (before this change) stays
+  beside it; the dict's own member is read first.
+- Tests: `NullBirthTests` (Data), `AnAddToACallersNull_…` in `TaskTests`.
+
 ## What's left
-- Stage 3: a null takes an `add` and a member write.
+- The codeanalyzer's v1 on stage 1, as the architect ruled: the pins, `Place`'s named value, `questions` typed.
+- Then `Read` split so a step judges its own line, in a commit of its own.
