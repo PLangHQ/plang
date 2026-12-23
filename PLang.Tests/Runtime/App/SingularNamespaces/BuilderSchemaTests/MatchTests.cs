@@ -383,6 +383,7 @@ public class MatchTests
     [Arguments("[3, 1, 2]")]
     [Arguments("%!data%")]
     [Arguments("[%a%, %b%]")]
+    [Arguments("[1, %people%]")]
     [Arguments("%people.first()%")]
     public async Task AQueryOfNoVariableOfItsOwn_IsLeftAlone(string input)
     {
