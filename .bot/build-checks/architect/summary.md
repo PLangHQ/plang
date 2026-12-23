@@ -12,3 +12,4 @@ The plan is `plan/start.md`: a build asks the decider plainly about one action b
 | 4 | A yes lets the writer's answer stand, with no second answer from the writer | the builder's trace |
 | 5 | A missing goal is a warning, never a refusal: a goal may be made at run | the architect |
 | 6 | The decider is asked about an action where the answer puts it, not whether the step uses it: a mention drops from 0.98 to 0.30, the right action stays at 0.96 (the builder, live, 5 asks each). A yes is 0.9 or more | the architect, on the builder's numbers |
+| 7 | The coder's six points (2026-12-23): the retry ends because `Confirm` holds no recovery; only the main work and a recovery ask; a missing goal is read from each file's own steps, before the early return; GoalNotFound and GoalNameClimbs warn, GoalNotBuilt doesn't | the coder's reading, the architect |

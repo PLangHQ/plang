@@ -39,9 +39,11 @@ The decider's answers, asked live by the builder, 5 times each (`.bot/cleanup-er
 - `unconfirmed` (`goal/step/list/this.cs`) holds questions: a number (as today) or an action. Each knows its step, its id, its words, and what a no says. A type per kind, one shape; no `if number … else action`.
 - The error's key is `Unconfirmed`, its `Details.questions` the list.
 - `ConfirmNumbers` becomes `Confirm`, and the two confirm templates write each question by its own words.
+- **The retry ends.** Today a number the decider denies can go round: `ConfirmNumbers` → `FixSteps` → `ConfirmNumbers` …, a writer call each lap, for as long as the writer repeats itself. `Confirm` holds no recovery of its own: it asks and reads the answer again. `Compile` recovers a refusal from it with `FixSteps`; `FixSteps` calls the same `Confirm` and recovers nothing, so a second no is the step's refusal and the step is left broken. No flag says which read is the last.
+- **Two places ask:** the step's main work, and a recovery. They have words the decider was measured on. An action held anywhere else (an option's call, an event's, a body) is refused as today, without naming `goal.call`.
 - `Agree` (`goal/step/pick/list/this.cs:209`) answers its questions beside its refusals and warnings, and reads `Confirmed` as the numbers do.
 
-**The refusal's words after a no:** "`permission.give` isn't one of step 0's actions (on.event, on.error)", as `Unlisted` says today. It no longer names `goal.call`. A held `goal.call` stays allowed without being listed.
+**The refusal's words after a no:** "`permission.give` isn't one of step 0's actions (on.event, on.error)", as `Unlisted` says today. It no longer names `goal.call`. A held `goal.call` stays allowed without being listed. A line that doesn't parse says only why it doesn't: today it adds "X isn't one of step N's actions" (the `Unlisted(named)` loop in `goal/step/list/this.cs`), which tells the writer to drop an action that may be right.
 
 **What the decider is shown** (the builder's reading of this plan):
 - Each kind is its own section of the state and prints only when it's asked about. With only numbers the text is byte for byte today's, so the numbers' pin doesn't move.
@@ -68,13 +70,17 @@ The decider's answers, asked live by the builder, 5 times each (`.bot/cleanup-er
 
 After a build, `build.unreached` walks every goal of the app and warns about a private goal nothing reaches. On the way, `action.Callee` (`goal/step/action/this.Callee.cs:17-20`) looks up each goal a call names (`goal.list.Find`), and drops the ones it doesn't find. `Find` already answers why ("goal 'SendMial' was not found in /: …").
 
-So the same pass writes each of those as a `GoalNotFound` warning, with the goal, the step and `Find`'s own words. Never a refusal: a goal may be made while the app runs. A name that is a `%variable%` is left alone, as `Callee` leaves it today.
+So the same pass writes each of those as a warning, with the goal, the step and `Find`'s own words. Never a refusal: a goal may be made while the app runs.
+
+- **Each file's own steps are asked, once, before `Unreached`'s early return.** `Callee` walks on into every goal it reaches, plang's own too, and a test's reach is made from it, so the misses don't come from there: an app isn't warned about plang's goals, nor twice about one call. And `Unreached` answers nothing for a file with one `call %name%`, so a `call SendMial` beside it would never be told.
+- **Two of `Find`'s errors warn,** each under its own key: `GoalNotFound` and `GoalNameClimbs` (a `..` in the name). `GoalNotBuilt` doesn't: building one file would warn about every neighbour that isn't built yet.
+- A name that is a `%variable%` is left alone, and so is a pattern (`call orders/*`).
 
 ## Goes away
 
 - "only goal.call may be held without being listed" (`pick/list/this.cs:241-242`)
 - the key `UnwrittenNumber` from a match, `Details.numbers`, and the goal `ConfirmNumbers` (each replaced)
-- `Callee` dropping a goal it can't find
+- "X isn't one of step N's actions" on a line that doesn't parse
 
 ## Patterns
 
@@ -97,9 +103,11 @@ Red without the change:
 4. An action certain on its own, left out: refused at once, nothing asked.
 5. A number and an action in one goal: both asked in one call.
 6. A build with nothing to ask makes no decider call.
-7. `call SendMial` (no such goal) warns; the same inside `on error call …` and inside an `if`; `call %name%` doesn't; a goal in the app's own `/system/` folder that takes an os goal's place is found.
+7. A denied answer the writer repeats ends after one retry: the step is broken, and the writer was asked twice in all. The same for a number.
+8. An unlisted action held in an option's call is refused, nothing asked.
+9. `call SendMial` (no such goal) warns once; the same inside `on error call …`, inside an `if`, and in a file that also holds `call %name%`. No warning for `call %name%`, `call orders/*`, a neighbour not built yet, a miss inside one of plang's own goals, or a goal in the app's own `/system/` folder that takes an os goal's place.
 
-`ConfirmTemplateTests` is re-pinned, and its diff read.
+`ConfirmTemplateTests` and `BuilderPinTests` (the key and the goal's name) are re-pinned, and their diffs read.
 
 ## Measured by the builder, before and after
 
