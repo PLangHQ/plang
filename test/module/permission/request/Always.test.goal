@@ -1,4 +1,4 @@
 / a: a sub app refused a file of the app that made it gets it when that app's own HandlePermissionDenied gives with no
 / end; the same sub app run again, a new app, reads it without asking (A's checks are in A's Start).
 Start
-- run app '/plan/identity/module/permission/request/always/A', goal=Start
+- run app '/module/permission/request/always/A', goal=Start

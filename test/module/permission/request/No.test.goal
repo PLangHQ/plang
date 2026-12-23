@@ -1,4 +1,4 @@
 / n: a sub app refused a file of the app that made it stays refused when that app's own HandlePermissionDenied refuses
 / (A's checks are in A's Start).
 Start
-- run app '/plan/identity/module/permission/request/no/A', goal=Start
+- run app '/module/permission/request/no/A', goal=Start

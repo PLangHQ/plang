@@ -1,0 +1,39 @@
+{
+  "name": "Start",
+  "comment": "y: a sub app refused a file of the app that made it gets it when that app's own HandlePermissionDenied gives for this\nrun; the same sub app run again, a new app, is asked again (A's checks are in A's Start).",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/module/permission/request/yes/A', goal=Start",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/module/permission/request/yes/A"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Yes.test.goal",
+  "hash": "3c6986d939e198031d885f45a04b44094f0d4682b007d47088aadac6eacf22d2"
+}

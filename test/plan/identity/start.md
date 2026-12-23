@@ -88,7 +88,7 @@ What the decisions take out of or change in the locked core, each named by the d
 
 ## Tests (each red without its stage)
 
-The plang proof is `start.goal`: one goal per stage, each behaviour a comment with the step that runs its test. C# pins what plang can't reach (the door, the tree walk, the signature check). Ingi's wording is high level, and the coder rewrites each test in plang that builds, keeping what it proves.
+The plang proof is `start.goal`: one goal per stage, each behaviour a comment with the step that runs its test. C# pins what plang can't reach (the door, the tree walk, the signature check). Ingi's wording is high level, and the coder rewrites each test in plang that builds, keeping what it proves. The plan is done: its 11 plang tests live in the concept tree at their own paths (`test/module/permission/…`, `test/app/variable/…`, `test/app/type/path/…`, `test/module/app/start/…`, `test/module/file/read/…`), and `start.goal` calls them there.
 
 ## Demolition (verdicts are the contract; order inside a stage is the coder's)
 

@@ -16,7 +16,7 @@ Start
 Stage1
 / in a local run %Identity% is none, so `if %Identity% is %MyIdentity%` is false; %MyIdentity% read twice is the
 / same identity
-- call /plan/identity/app/variable/system/IdentityIsNoneLocally
+- call /app/variable/system/IdentityIsNoneLocally
 / two identities with the same public key are the same identity, with the private key or without; a key differing only
 / in case is another identity; an identity and a text holding its key are the same, with the text on either side
 / of `is`, and a text differing only in case is not — C# test (text's case-blind compare drives today)
@@ -70,11 +70,11 @@ Stage3
 / the command line's flags and variables reach the requested app, not the root — C# test
 / the app started under the root owns the terminal: its `ask user` reads what the user types — C# test
 / `- run app '/myapp', goal=Start` runs that app as a sub app, its identity its own — plang test
-- call /plan/identity/module/app/start/RunAppStartsASubApp
+- call /module/app/start/RunAppStartsASubApp
 
 Stage6
 / a value the app signed says who signed it: `if %x!signature.identity% is %MyIdentity%` is true
-- call /plan/identity/app/variable/ValueSaysWhoSignedIt
+- call /app/variable/ValueSaysWhoSignedIt
 / a tampered value's %x!signature.identity% is the verify's failure, never a name — C# test
 / the signature writes its signer by public key, never the identity whole; a changed public key breaks the signature
 / — C# test
@@ -83,14 +83,14 @@ Stage6
 
 Stage4
 / a step writes and reads its own folder, as the System and as the User, and nothing asks — plang test
-- call /plan/identity/app/type/path/OwnFolderNeedsNoAccess
+- call /app/type/path/OwnFolderNeedsNoAccess
 / a step reading its own .data/system.sqlite by a file verb, as the System or the User, gets PermissionDenied; the
 / app's stores still open their files there — C# test (after stage 4 without 71, the read is a yes)
 / a read outside the app's folder, with no permission held and no PermissionDenied event, fails with
 / PermissionDenied and asks nobody
-- call /plan/identity/app/type/path/OutsidePermissionDenied
+- call /app/type/path/OutsidePermissionDenied
 / `check permission to /x for write` answers PermissionDenied, and ok once a permission is given — plang test
-- call /plan/identity/module/permission/CheckPermission
+- call /module/permission/CheckPermission
 / a permission signed by the app the path is in, for this app, covers the read until it expires — C# test
 / a permission on /data/** covers /data/x; a permission on /data/x covers only it — C# test
 / the same permission read by another app is refused: it is for the first app — C# test
@@ -109,13 +109,13 @@ Stage5
 / B (a sub app A made) reads a file in A's folder: the os event requests permission, A's own
 / system/permission/HandlePermissionDenied.goal gives for this run, and the read runs again by itself; B's step names
 / no retry. "y" counts this run and not after a new app: B run again is asked again
-- call /plan/identity/module/permission/request/Yes
+- call /module/permission/request/Yes
 / the same, A's handler giving with no end: "a" survives a new app, so B run again reads it asking nobody
-- call /plan/identity/module/permission/request/Always
+- call /module/permission/request/Always
 / the same, A's handler refusing: the refusal it throws is B's read's error, and nothing is retried
-- call /plan/identity/module/permission/request/No
+- call /module/permission/request/No
 
 Stage10
 / a value is a value: a variable set from another holds its own copy, so a write through one never changes the other;
 / a signed value keeps the value its signature covers; a step's literal is never changed by a run
-- call /plan/identity/app/variable/AValueIsAValue
+- call /app/variable/AValueIsAValue
