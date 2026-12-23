@@ -1,0 +1,79 @@
+Start
+- output.write(Data="== top: sort in loop (people)")
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- loop.foreach(Collection=[1, 2], Item=%i%); list.query(List=%people%, Query={order: {}})
+- output.write(Data=%people%)
+
+- output.write(Data="== item sort: lists unchanged, last item sorted")
+- variable.set(Name=%lists%, Value=[[3, 1, 2], [9, 8]])
+- loop.foreach(Collection=%lists%, Item=%l%); list.query(List=%l%, Query={order: {}}); list.add(ListName=%seen%, Value=%l%)
+- output.write(Data=%seen%)
+
+- output.write(Data="== loop in if")
+- variable.set(Name=%x%, Value=true)
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- condition.if(Left=%x%) { loop.foreach(Collection=[1, 2], Item=%i%); list.query(List=%people%, Query={order: {}}) }
+- output.write(Data=%people%)
+
+- output.write(Data="== if in loop")
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- loop.foreach(Collection=[1, 2], Item=%i%); condition.if(Left=%i%, Operator=">", Right=1) { list.query(List=%people%, Query={order: {}}) }
+- output.write(Data=%people%)
+
+- output.write(Data="== if-else in loop, people then other")
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- variable.set(Name=%other%, Value=[6, 5])
+- loop.foreach(Collection=[1, 2], Item=%i%); condition.if(Left=%i%, Operator=">", Right=1) { list.query(List=%people%, Query={order: {}}) }; condition.else() { list.query(List=%other%, Query={order: {}}) }
+- output.write(Data=%people%)
+- output.write(Data=%other%)
+
+- output.write(Data="== nested loop: people, outer count")
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- variable.set(Name=%n%, Value=0)
+- loop.foreach(Collection=[1, 2], Item=%i%); loop.foreach(Collection=[10, 20], Item=%j%); list.query(List=%people%, Query={order: {}}); list.add(ListName=%!app.log%, Value=%j%)
+- output.write(Data=%people%)
+- output.write(Data=%!app.log%)
+
+- output.write(Data="== write to people in loop")
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- loop.foreach(Collection=[1, 2], Item=%i%); list.query(List=%people%, Query={order: {}}); variable.set(Name=%people%, Value=%!data%)
+- output.write(Data=%people%)
+
+- output.write(Data="== write to other name on a loop: sorted, people")
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- variable.set(Name=%sorted%, Value="none")
+- loop.foreach(Collection=[1, 2], Item=%i%); list.query(List=%people%, Query={order: {}}); variable.set(Name=%sorted%, Value=%!data%)
+- output.write(Data=%sorted%)
+- output.write(Data=%people%)
+
+- output.write(Data="== clause on the sort, then write to on loop: r, people")
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- loop.foreach(Collection=[1, 2], Item=%i%); list.query(List=%people%, Query={order: {}}); on.error(Ignore=true)
+- output.write(Data=%people%)
+
+- output.write(Data="== app list: top")
+- variable.set(Name=%!app.basket%, Value=[3, 1, 2])
+- list.query(List=%!app.basket%, Query={order: {}})
+- output.write(Data=%!app.basket%)
+- output.write(Data="== app list: in if, in loop, in recovery")
+- variable.set(Name=%!app.basket%, Value=[3, 1, 2])
+- condition.if(Left=%x%) { list.query(List=%!app.basket%, Query={order: {}}) }
+- output.write(Data=%!app.basket%)
+- variable.set(Name=%!app.basket%, Value=[3, 1, 2])
+- loop.foreach(Collection=[1, 2], Item=%i%); list.query(List=%!app.basket%, Query={order: {}})
+- output.write(Data=%!app.basket%)
+- variable.set(Name=%!app.basket%, Value=[3, 1, 2])
+- error.throw(Message="x", Key="X"); on.error(Recovery=[list.query(List=%!app.basket%, Query={order: {}})])
+- output.write(Data=%!app.basket%)
+
+- output.write(Data="== app list, named place: sorted, basket")
+- variable.set(Name=%!app.basket%, Value=[3, 1, 2])
+- list.query(List=%!app.basket%, Query={order: {}}); variable.set(Name=%s%, Value=%!data%)
+- output.write(Data=%s%)
+- output.write(Data=%!app.basket%)
+
+- output.write(Data="== member under app")
+- variable.set(Name=%!app.shop%, Value={cart: [3, 1, 2]})
+- list.query(List=%!app.shop.cart%, Query={order: {}})
+- output.write(Data=%!app.shop%)
+- output.write(Data="END")

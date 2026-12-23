@@ -137,3 +137,26 @@ Modules 1957 / 1 / 6, Data 963 / 0 / 7, Wire 694 / 0 / 5, Runtime 1503 / 0 / 6 (
 ### Older than the branch
 
 Two lists in one text fail: `"%a% and %b%"` with two lists is `MaterializeFailed: failed to read %Data% as text`, on the parent too (run).
+
+## Short run for 25-27: PASS
+
+Code 22cc4770a (tested at 3b2d9de7d). Findings 5 and 6 (the loop, `!app.basket`) are closed.
+
+### Held (built and run, formal steps; `probe/loops`, `probe/par`)
+
+- A sort in a loop's step is written back: at the top, on the item, a loop inside an `if`, an `if` inside a loop, `if`/`else` in a loop, a nested loop (the inner body ran 10,20,10,20), with a clause on the sort, with `write to %people%`.
+- `in parallel`: each item sorts and sees its own copy (`[1,2,3]` in both); the caller's `%people%` stays, as with any write in a task. An app's list is written through.
+- `!app.basket`: written back at the top, in an `if`, in a loop, in a recovery, in parallel; a member (`%!app.shop.cart%`) too; left alone when the step names another place.
+
+### Changed projects (Gate configuration)
+
+Modules 1978 / 1 / 6, Data 963 / 0 / 7, Wire 694 / 0 / 5, Runtime 1504 / 0 / 6 (run / failed / skipped); plang 336: 335 pass, 1 skipped, 0 stale. The one red is `ATeachingFileThatCantBeRead…` (root). No new red name.
+
+### Not blocking, for the architect
+
+1. **A query of one of plang's own read-only lists with no destination now fails at run** (from 26). `where %!app.type.list% …` or `sort %!app.goal.list% …` builds clean and ends `CannotSetChild`; `%!error.list%` in a recovery ends `'error.list' is read-only`, so the recovery fails. The step's own `on error` doesn't catch the write-back. The next step can't read `%!data%`. The parent refused these at build.
+2. **`foreach …, sort %people%, write to %sorted%` loses the sort.** `%sorted%` is the loop's `{count, complete}` (25) and `%people%` stays unsorted: `Route` sees the next action read `%!data%`, but that keep is the loop's and takes no item's answer. Older than the branch (read, not run on the parent).
+
+### Older than the branch
+
+`task.wait(Task=%job%)` after a step whose last action answers a list (`loop …, list.query …`) crashes the build: `InvalidCastException: cannot lower a List<Object> into app.task`. The same on the parent (run).

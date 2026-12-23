@@ -1,6 +1,6 @@
 # tester: build-checks
 
-**Version:** v1. **Latest verdict:** FAIL (small) on the short run for 19 and 21-24 (de314bf4c): a sort in a `foreach` step replaces the list with the loop's result; `sort %!app.basket%` is a silent no-op. Before that: PASS at 323872e1a (first FAIL small; the four findings below are closed). Decisions 19-22 had no code yet and are not covered. Details: `v1/result.md`.
+**Version:** v1. **Latest verdict:** PASS on 22cc4770a (25-27); two non-blocking notes at the end of `v1/result.md`. Before that: FAIL (small) on the short run for 19 and 21-24 (de314bf4c): a sort in a `foreach` step replaces the list with the loop's result; `sort %!app.basket%` is a silent no-op. Before that: PASS at 323872e1a (first FAIL small; the four findings below are closed). Decisions 19-22 had no code yet and are not covered. Details: `v1/result.md`.
 
 ## What this is
 A build asks the decider about one action before refusing for it, warns about calls to goals that aren't there, and a null takes `add` and a member write.

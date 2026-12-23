@@ -1,0 +1,9 @@
+== a list of plang's own: the goals, filtered with no destination
+1
+== types
+== the caught error's list
+X (400): x
+  - 'error.list' is read-only (in /Start.goal)
+  at /Start.goal:7
+    - error.throw(Message="x", Key="X"); on.error(Recovery=[list.query(List=%!error.list%, Query={order: {field: "key"}}), output.write(Data="recovered")])
+

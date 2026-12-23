@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "19 and 21-24 hold, but a sort in a foreach step replaces the list with the loop's result (old at the top of a step, new inside an if since 22)." }
+{ "status": "pass", "summary": "25-27 hold and no new red name; two non-blocking notes: a query of plang's read-only lists now fails at run, and a loop's write-to still loses the sort." }

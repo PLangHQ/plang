@@ -1,0 +1,20 @@
+Start
+- output.write(Data="== parallel: caller's people after wait")
+- variable.set(Name=%people%, Value=[3, 1, 2])
+- loop.foreach(Collection=[1, 2], Item=%i%, Parallel={cpu: 1}); list.query(List=%people%, Query={order: {}}); goal.call(Name="Note"); variable.set(Name=%job%, Value=%!data%)
+- task.wait(Task=%job%); on.error(Recovery=[output.write(Data="wait: %!error.Key% %!error.Message%")])
+- output.write(Data=%people%)
+- output.write(Data=%!app.log%)
+
+- output.write(Data="== parallel: app list")
+- variable.set(Name=%!app.basket%, Value=[3, 1, 2])
+- loop.foreach(Collection=[1, 2], Item=%i%, Parallel={cpu: 1}); list.query(List=%!app.basket%, Query={order: {}}); goal.call(Name="Nothing"); variable.set(Name=%job2%, Value=%!data%)
+- task.wait(Task=%job2%); on.error(Recovery=[output.write(Data="wait: %!error.Key%")])
+- output.write(Data=%!app.basket%)
+- output.write(Data="END")
+
+Note
+- list.add(ListName=%!app.log%, Value=%people%)
+
+Nothing
+- output.write(Data="item")
