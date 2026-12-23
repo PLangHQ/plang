@@ -485,23 +485,26 @@ public class CacheWrapTests
     public async Task ItsKey_TakesOneDigestOfWhatAVariableHolds()
     {
         var rows = new List<object?>();
-        for (var i = 0; i < 10_000; i++) rows.Add(new Dictionary<string, object?> { ["id"] = (long)i, ["name"] = $"user {i}" });
+        for (var i = 0; i < 1_000; i++) rows.Add(new Dictionary<string, object?> { ["id"] = (long)i, ["name"] = $"user {i}" });
         await Ctx.Variable.Set("rows", rows);
         var action = Kept("%rows%");
         var held = await Ctx.Variable.Get("rows");
         var sha256 = (global::app.module.crypto.type.hash.kind.@this)_app.type.list["hash"].kind["sha256"]!;
-        async Task<long> Bytes(Func<Task> work)
+        // counted on this thread, so what runs beside it isn't: the work must end on it, never waiting
+        (long Bytes, bool Here) Taken(Func<Task> work)
         {
-            await work();
-            var start = System.GC.GetTotalAllocatedBytes(precise: true);
-            await work();
-            return System.GC.GetTotalAllocatedBytes(precise: true) - start;
+            work().GetAwaiter().GetResult();
+            var start = System.GC.GetAllocatedBytesForCurrentThread();
+            var done = work();
+            var here = done.IsCompletedSuccessfully;
+            return (System.GC.GetAllocatedBytesForCurrentThread() - start, here);
         }
 
-        var one = await Bytes(async () => await held.Digest(global::app.View.Store, sha256, Ctx));
-        var key = await Bytes(async () => await Key(action));
+        var one = Taken(async () => await held.Digest(global::app.View.Store, sha256, Ctx));
+        var key = Taken(async () => await Key(action));
 
-        await Assert.That(key).IsLessThan(2 * one);
+        await Assert.That(one.Here && key.Here).IsTrue();
+        await Assert.That(key.Bytes).IsLessThan(2 * one.Bytes);
     }
 
     // the values themselves are never in the key
