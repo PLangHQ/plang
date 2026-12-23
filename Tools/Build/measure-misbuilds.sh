@@ -2,16 +2,16 @@
 # Measures the builder's known misbuilds (the backlog's "The builder" and "The builder bot's" lists), cache off.
 #   Tools/Build/measure-misbuilds.sh [ids...]        every case, or just the ids given
 #   RUNS=3 JOBS=2 KEEP=1 Tools/Build/measure-misbuilds.sh remove clear
-# Each case is a small goal written into a temp folder (never the repo), built RUNS times in fresh apps (the builder
-# reuses prior steps by position otherwise). Per build one line: RIGHT/MISS against the case's words, the writer's
+# Each case is a small goal written into a temp folder (never the repo), built RUNS times in a lasting app cleared of
+# the run before (app.sh; the builder reuses prior steps by position otherwise). Per build one line: RIGHT/MISS against the case's words, the writer's
 # tokens, Cost and time. A MISS keeps its files: the formal built (`formal.txt`), the writer's raw answer
 # (`answer.txt`, from `--debug llm.response`) and the decider's scores per step (`decider.txt`, the `=> decider:` part of
 # the writer's user message). With KEEP=1 the whole temp folder stays. The key comes from the vault, never echoed.
 # Right = every EXPECT regex matches the built goal's formal (one line per step with its actions) and no FORBID does;
 # a case with SAME is right when the formal equals that of a committed, known-right .pr.
 set -u
-export PATH=$HOME/.claude/keys/getsecret/bin:$PATH
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$ROOT/Tools/Build/app.sh"
 PLANG="$ROOT/PlangConsole/bin/Debug/net10.0/plang"
 RUNS=${RUNS:-3}; JOBS=${JOBS:-2}
 TMP=${OUT:-$(mktemp -d)}; mkdir -p "$TMP"
@@ -116,16 +116,8 @@ one() { # <id> <run>
   for f in $FILES; do
     var="G_$(echo "${f%.goal}" | tr '/.' '__')"; mkdir -p "$(dirname "$f")"; printf '%s\n' "${!var}" > "$f"
   done
-  for try in 1 2 3 4 5 6 7 8; do
-    rm -rf .build */.build
-    getsecret typesafe_api_key | "$PLANG" build --app.setting.create=true --build.setting='{"cache":"skip"}' \
-      --debug.setting='{"llm":{"user":true,"response":true},"goal":"/system/builder/BuildGoal/Properties","step":3,"length":{"max":2000000}}' \
-      2>err.txt >out.txt
-    local vault=${PIPESTATUS[0]}
-    [ "$vault" = 0 ] || echo "$(date +%H:%M:%S) $id run $i getsecret exit $vault" >> "$TMP/vault.log"
-    grep -q 'no one gave one' out.txt || break
-    sleep $((5 + RANDOM % 15))
-  done
+  app_build "$d" "$d" --app.setting.create=true --build.setting='{"cache":"skip"}' \
+      --debug.setting='{"llm":{"user":true,"response":true},"goal":"/system/builder/BuildGoal/Properties","step":3,"length":{"max":2000000}}'
   local pr; pr=$(ls .build/*.pr 2>/dev/null | grep -v '/app.pr' | head -1)
   local u t verdict
   u=$(grep -m4 -E '^\s+(PromptTokens|CompletionTokens|CachedTokens|Cost) = ' err.txt | tr -d ' ' | tr '\n' ' ')
@@ -151,13 +143,13 @@ one() { # <id> <run>
   grep -m1 -oE '"Role":"user","Content":"([^"\\]|\\.)*' err.txt | sed 's/\\n/\n/g' | grep 'decider:' > decider.txt 2>/dev/null
   echo "$id run $i: $verdict | $(head -c 300 formal.txt 2>/dev/null | tr '\n' ' ' ) | writer=$t $u" > "$TMP/res_${id}_$i.txt"
 }
-export -f one caseof
+export -f one caseof app_build app_clear
 export ALL
 
 IDS=${*:-$ALL}
 : > "$TMP/jobs.txt"
 for id in $IDS; do for i in $(seq 1 "$RUNS"); do echo "$id $i" >> "$TMP/jobs.txt"; done; done
-xargs -a "$TMP/jobs.txt" -P "$JOBS" -L1 bash -c 'one "$0" "$1"'
+xargs -a "$TMP/jobs.txt" -P "$JOBS" --process-slot-var=SLOT -L1 bash -c 'one "$0" "$1"'
 for f in $(ls "$TMP"/res_*.txt 2>/dev/null | sort -V); do cut -c1-700 "$f"; done
 echo
 for id in $IDS; do

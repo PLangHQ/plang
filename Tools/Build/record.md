@@ -261,3 +261,13 @@ of one goal are 5 rows.
 | 2026-12-23 | build-checks | 0af925723+ | removecart probe, build 4 (old teaching of ea1baf201, baseline) | 1 | 1 | 0 | 1 | the last step only; |
 | 2026-12-23 | build-checks | 0af925723+ | removecart probe, build 5 (old teaching of ea1baf201, baseline) | 1 | 1 | 0 | 1 | the last step only; |
 | 2026-12-23 | build-checks | 0af925723+ | removecart probe, the 5 baseline builds (CORRECTS nothing counted; adds setup and kind) | 0 | 0 | 0 | 0 | setup `set %cart% = ["apple","pear"]` then `remove %cart%`; with the old teaching all 5 built list.remove(ListName=%cart%, Value=%cart%) with nothing said, no broken step |
+| 2026-12-23 | build-checks | c318f9d98 | clearall probe, build 1 (teaching of e0be2488c, lasting apps) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | c318f9d98 | clearall probe, build 10 (teaching of e0be2488c, lasting apps) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | c318f9d98 | clearall probe, build 2 (teaching of e0be2488c, lasting apps) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | c318f9d98 | clearall probe, build 3 (teaching of e0be2488c, lasting apps) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | c318f9d98 | clearall probe, build 4 (teaching of e0be2488c, lasting apps) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | c318f9d98 | clearall probe, build 5 (teaching of e0be2488c, lasting apps) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | c318f9d98 | clearall probe, build 6 (teaching of e0be2488c, lasting apps) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | c318f9d98 | clearall probe, build 7 (teaching of e0be2488c, lasting apps) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | c318f9d98 | clearall probe, build 8 (teaching of e0be2488c, lasting apps) | 1 | 0 | 0 | 0 | last step only; first answer stood |
+| 2026-12-23 | build-checks | c318f9d98 | clearall probe, build 9 (teaching of e0be2488c, lasting apps) | 1 | 0 | 0 | 0 | last step only; first answer stood |
