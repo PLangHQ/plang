@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "Gate has no new red name; a failing decider during the ask goes to FixSteps with a broken prompt, plan test 15 passes with clear built as remove, and two plan cases have no test." }
+{ "status": "pass", "summary": "Rerun at 323872e1a: the four findings are closed and no new red name. Decisions 19-22 are not in the code yet and are not covered." }

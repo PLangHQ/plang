@@ -14,6 +14,7 @@
     { "id": 3, "severity": "minor", "type": "missing-coverage", "test_file": "PLang.Tests/Data/App/VariablesTests/NullBirthTests.cs", "code_file": "PLang/app/type/item/variable/list/this.cs", "issue": "Plan test 12's loop item has no test", "impact": "An add to a loop's null item could write the looped list unnoticed", "suggestion": "foreach over [null, null], add to the item, assert the rows stay null" },
     { "id": 4, "severity": "minor", "type": "missing-coverage", "test_file": "PLang.Tests/Modules/App/Modules/builder/RefusedAnswerBuildTests.cs", "code_file": "os/system/builder/BuildGoal/Start.goal", "issue": "No whole build where the decider says yes", "impact": "Confirm could drop the answers on a yes with no test on the headline behaviour", "suggestion": "A case with a yes: build succeeds, writer asked once, the .pr holds the code" }
   ],
-  "verdict": "needs-fixes",
+  "rerun": { "code": "323872e1a", "findings_closed": [1, 2, 3, 4], "new_red_names": [], "not_covered": "decisions 19-22, no code yet" },
+  "verdict": "approved",
   "summary": "The gate has no new red name against the parent. The null, event, app-name and missing-goal behaviour held in built goals. A decider failure during the new ask is handled as a refused answer, plan test 15 is a false green for remove, and two plan cases have no test."
 }

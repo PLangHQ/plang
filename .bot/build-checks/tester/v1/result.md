@@ -71,3 +71,28 @@ I did not mutate the C#; the codeanalyzer did. The goals can't be mutated (a .pr
 
 - Nothing live (no key).
 - No coverage report.
+
+## Rerun at 323872e1a: PASS
+
+The four findings are closed. This covers code up to 323872e1a; the branch's later commits (57c2062e9) are plan decisions 20-22, whose code, with 19's, has not arrived and is not covered.
+
+| Finding | Now |
+|---|---|
+| 1. Decider down in `Confirm` | Both probes (number, action): writer asked once, the build ends with the decider's `HttpError`, no .pr. `Compile` sends only `StepsRefused` to `FixSteps`. |
+| 2. Test 15 passes with `remove` | 47a2962a6: `exists` asserted after each clear; the `remove` variant fails there (run). |
+| 3. Loop item | `ANullALoopIsAt_IsBornOnTheItem_TheRowsStayNull`. |
+| 4. Whole build with a yes | `AConfirmedAnswer_IsSaved_TheWriterAskedOnce`. |
+
+Gate, the changed projects (Gate configuration, analyzers on):
+
+| Project | run / failed / skipped |
+|---|---|
+| Modules | 1949 / 1 / 6 |
+| Data | 963 / 0 / 7 |
+| Wire | 694 / 0 / 5 |
+| Runtime | 1497 / 0 / 6 |
+| plang | 336: 335 pass, 1 skipped, 0 stale |
+
+The one red is `ATeachingFileThatCantBeRead…` (root). Types and Generator were not rerun: no test or source of theirs changed.
+
+One small note: in `ADeciderDownWhileItConfirmsTheRetry_EndsTheBuild_NoStepSavedEmpty` the "no step saved empty" loop runs zero times, since no .pr is written. The failure and the two writer calls are asserted; if "nothing saved" is what is meant, `Assert(Steps()).IsNull()` says it.
