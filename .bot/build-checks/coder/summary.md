@@ -70,8 +70,9 @@ there is asked about (`Recovery`); in a callback's or an event's body it is refu
 
 ## What's left
 - The codeanalyzer's read of decisions 28 and 29, and security's repros on them.
-- With the architect: `sort %people%, on error ignore` whose sort fails sets `%people%` to null. The write-back after the
-  query writes what the ignored failure answered. Run on a list `[3, 1]`; from this branch's write-back.
+- Not this branch: `sort %people%, on error ignore` whose sort fails sets `%people%` to null, as the write-back after the
+  query writes what the ignored failure answered. The parent does it too at the top of a step (the architect's reading);
+  here it also happens in a body, a recovery and a loop. The architect brings the fix to Ingi, for a branch of its own.
 - From reading, not run: an ask waiting on a message channel inside a loop's item ends that item's turn, and the loop goes on
   to the next item instead of leaving the goal.
 
