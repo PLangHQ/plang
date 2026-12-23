@@ -145,14 +145,11 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
         // how a cause reads in the retry: under its step, with the reasons it holds
         string Said(int i, global::app.error.@this cause) => $"step {i} (\"{this[i].Text}\") — {cause.Message}"
             + (cause.list is { Count: > 0 } inner ? $": {string.Join("; ", inner.Select(c => c.FixSuggestion ?? c.Message))}" : "");
-        string? key = null;
         // what is left for the decider to say, step by step
         var questions = new List<question.@this>();
 
         // Each open step's line, read.
         var read = new Dictionary<int, global::app.goal.step.action.list.@this>();
-        // The modules every line is read against.
-        var modules = context.App.module;
         for (int i = 0; i < CountRaw; i++)
         {
             var step = this[i];
@@ -162,31 +159,9 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
                     await (context.App.debug?.Write($"build.match: step {i} already has its code; its line in the answer is set aside", context) ?? System.Threading.Tasks.Task.CompletedTask);
                 continue;
             }
-            // a step written in formal is its own line: read as written, whatever the answer says
-            string? line = step.IsFormal ? step.Text : null;
-            if (line == null && !lines.TryGetValue(i, out line)) { Refuse(i, new global::app.error.@this("has no entry", "StepUnanswered", 400)); continue; }
-            global::app.data.@this formal;
-            // a value that refuses itself while it is read (a query that names no part) is this step's refusal; the
-            // read goes on to the other steps
-            try { formal = await new global::app.goal.step.action.formal.Reader(step, modules).Read(line, context); }
-            catch (global::app.error.AppException refusal)
-            {
-                Refuse(i, new global::app.error.@this($"does not read, in: [{i}] {line.Trim()}", "StepUnread", 400) { list = [refusal.Error] });
-                continue;
-            }
-            if (!formal.Success && step.IsFormal)
-            {
-                Refuse(i, new global::app.error.@this("is written in formal and does not read", "FormalUnread", 400) { list = [formal.Error!] });
-                continue;
-            }
-            if (!formal.Success)
-            {
-                Refuse(i, new global::app.error.@this($"does not parse, in: [{i}] {line.Trim()}", "StepUnread", 400) { list = [formal.Error!] });
-                continue;
-            }
-            var actions = (global::app.goal.step.action.list.@this)formal.Peek()!;
-            foreach (var action in actions.Items()) await action.Reduce(context);
-            read[i] = actions;
+            var (code, unread) = await step.Read(lines.GetValueOrDefault(i), context);
+            if (code == null) Refuse(i, unread!);
+            else read[i] = code;
         }
 
         // Each read step, checked — every problem it shows, at once — in the goal's order, walked over
@@ -213,76 +188,39 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
                 for (int i = 0; i < CountRaw; i++)
                 {
                     var step = this[i];
-                    if (!read.TryGetValue(i, out var actions)) { await step.Scope(scratch); continue; }
-                    try { await Check(i, step, actions); }
-                    catch (global::app.error.AppException refusal)
-                    {
-                        // a value that refuses itself while its step is checked is this step's refusal; the step opens
-                        // again and the check goes on to the other steps
-                        Refuse(i, new global::app.error.@this($"does not read, in: [{i}] {step.Text}", "StepUnread", 400) { list = [refusal.Error] });
-                        step.Code = new global::app.goal.step.action.list.@this(step.Code.Type);
-                    }
+                    if (!read.TryGetValue(i, out var code)) { await step.Scope(scratch); continue; }
+                    // a value that refuses itself on the way is this step's refusal; the check goes on to the others
+                    try { await Check(i, step, code); }
+                    catch (global::app.error.AppException refusal) { Refuse(i, step.Unread(step.Text, refusal.Error)); }
+                    if (refused.ContainsKey(i)) step.Code = new global::app.goal.step.action.list.@this(step.Code.Type);   // open again
                 }
         }
 
-        // One read step checked: its body, its code's own verdict, what its words hold, its build, its picks, its
-        // questions and its scope — each problem refused under its index; the step takes its code or opens again.
-        async System.Threading.Tasks.Task Check(int i, global::app.goal.step.@this step, global::app.goal.step.action.list.@this actions)
+        // One read step checked: it judges its code, its questions are gathered or answered, and it leaves its
+        // variables to the steps after it — each problem refused under its index; one with nothing open takes its code.
+        async System.Threading.Tasks.Task Check(int i, global::app.goal.step.@this step, global::app.goal.step.action.list.@this code)
         {
-            // A step with steps indented under it gets its body from that layout (build.fold places it):
-            // a body written over it that holds only what the indented steps do is a copy, dropped; one
-            // that holds anything else is invented.
-            var body = Body(i);
-            if (body.CountRaw > 0)
-            {
-                var below = body.Items().SelectMany(b => (read.TryGetValue(b.Index, out var r) ? r : b.Code).Own).ToList();
-                foreach (var action in actions.Items().Where(a => a.Child.Count > 0))
-                {
-                    var inside = action.Child.Items().SelectMany(c => c.Code.Own).ToList();
-                    var spare = below.ToList();
-                    if (inside.All(spare.Remove)) action.Child = new @this(action.Child.Type);
-                    else Refuse(i, new global::app.error.@this($"step {i}'s body is the steps indented under it ({string.Join(", ", body.Items().Select(b => b.Index))}); " +
-                                   $"the builder places them — write step {i} without {{ }} and each indented step on its own line", "BodyIndented", 400));
-                }
-            }
-            step.Code = actions;
-            var invalid = await step.Validate(check);
-            if (invalid != null)
-            {
-                key ??= invalid.Key == "ElseWithoutIf" ? invalid.Key : null;
-                foreach (var cause in invalid.list) Refuse(i, cause);
-            }
-            // the answer holds what the step's words say — checked on the answer as written, before the
-            // handlers' Build may change it
-            foreach (var uncovered in await step.Cover(check)) Refuse(i, new global::app.error.@this(uncovered, "NotCovered", 400));
-            var line = step.IsFormal ? step.Text : lines[i];
-            // the numbers are the answer's as written too
-            var open = new List<question.@this>(await step.Unwritten(line, check));
-            // only code that judged itself sound is built
-            if (invalid == null && await actions.Build(check) is { } failed)
-                foreach (var cause in failed.list) Refuse(i, cause);
-            var warnings = new List<global::app.warning.@this>();
-            // a step written in formal was asked of no decider: there are no picks to agree with
-            if (!step.IsFormal)
-            {
-                var agreed = await step.Pick.Agree(actions, line, context);
-                foreach (var why in agreed.Refused) Refuse(i, new global::app.error.@this(why, "PickDisagrees", 400));
-                open.AddRange(agreed.Question);
-                warnings = agreed.Warning;
-            }
+            // the steps below haven't taken their code yet: what they run is what was read
+            var below = Body(i).Items().Select(b => (b.Index, (read.TryGetValue(b.Index, out var r) ? r : b.Code).Own)).ToList();
+            var (causes, open, warnings) = await step.Judge(code, lines.GetValueOrDefault(i), below, check, context);
+            foreach (var cause in causes) Refuse(i, cause);
+            // left open: a value of its code refused itself, so there is no code to walk
+            if (step.Code.Count == 0) return;
             // each question is the decider's to answer, or is answered
             if (confirmed == null) questions.AddRange(open);
             else
                 foreach (var question in open)
                     if (await question.Refused(confirmed, check) is { } denied) Refuse(i, denied);
             foreach (var declined in await step.Scope(scratch)) Refuse(i, declined);
-            if (refused.ContainsKey(i) || (confirmed == null && open.Count > 0)) step.Code = new global::app.goal.step.action.list.@this(step.Code.Type);   // open again
-            else
+            if (refused.ContainsKey(i)) return;
+            if (confirmed == null && open.Count > 0)
             {
-                // the step takes its code: with its warnings, and its defaults frozen
-                foreach (var warning in warnings) step.Warning.Add(warning);
-                foreach (var action in actions.Items()) action.Freeze(context);
+                step.Code = new global::app.goal.step.action.list.@this(step.Code.Type);   // open until they are answered
+                return;
             }
+            // the step takes its code: with its warnings, and its defaults frozen
+            foreach (var warning in warnings) step.Warning.Add(warning);
+            foreach (var action in code.Items()) action.Freeze(context);
         }
 
         // each step now says why it is refused, or that it is not: a step that stays refused after the retry is
@@ -300,7 +238,9 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
         if (questions.Count > 0 || (whole.Count == 0 && refused.Count == 0))
             return context.Ok(new global::app.type.item.list.@this(new List<object?>(questions), context.App.type.list[typeof(global::app.type.item.list.@this)]));
         var problems = whole.Concat(refused.SelectMany(p => p.Value.Select(cause => Said(p.Key, cause)))).ToList();
-        return context.Error<global::app.type.item.list.@this>(new global::app.error.@this(string.Join("; ", problems), key ?? "StepsRefused", 400)
+        // an else with no if before it is the programmer's to fix, so it keeps its own key
+        var key = refused.Values.SelectMany(causes => causes).Any(cause => cause.Key == "ElseWithoutIf") ? "ElseWithoutIf" : "StepsRefused";
+        return context.Error<global::app.type.item.list.@this>(new global::app.error.@this(string.Join("; ", problems), key, 400)
         {
             // the goal whose steps these are: a build that ends on it names the goal by its path
             Goal = CountRaw > 0 ? this[0].Goal : null,
