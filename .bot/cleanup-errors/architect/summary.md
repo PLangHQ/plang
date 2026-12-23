@@ -35,3 +35,11 @@ Open: the table of options that can't be read (codeanalyzer), what a `.csv` save
 **Correction (2026-12-23):** the os PermissionDenied event builds right 2 of 3 on Luna, not 3 of 3 (the builder's own check cut long values short). I had taken it off the backlog; it's back, with its cause: the check's refusal names goal.call as the way out. Of the 96 builds kept, 2 had a right first answer turned wrong by a refusal.
 
 **Decision 12** (the architect, 2026-12-23, on the codeanalyzer's v104 and my notes, 14 findings): item 2 FAILS, 1, 3, 4, 5 and 6 pass. To the coder: the unread option (the bug); one running digest instead of one per leaf (a hit with 10,000 rows is 450-700 ms and 199 MB, before 3 ms), walking only what the step wrote and writing what a reference names whole; pins for the place, the frozen defaults, the seed and the marks; the action answers its own `Rows`; the helpers move to the digest; three small ones in items 1 and 6. No new `item` virtual. **No change:** a value that is new every time (`%NowUtc%`) never hits, which is what the step says; its entries stay until they expire. **Waits for Ingi:** item 7, with `assert` reading each operand twice.
+
+**Decision 13** (Ingi, 2026-12-23: "1. yes"): `%!error%` and `%!event%` are null in `if` and `assert` when there is no error or event, and the same for the current goal and test. `set` still refuses it. Built here, after the item 2 list, as the coder traced it (a to d), with `assert` reading each operand once.
+
+**Decision 14** (Ingi, 2026-12-23: "2. yes"): the never-set rule is the small check just before an action starts, with no locked core. A name that doesn't exist (`%!app.nosuch%`) becomes an error in the same branch.
+
+**Decision 15** (Ingi, 2026-12-23: "3 yes"): the two build fixes come first, in their own branch, `build-checks`: an action the writer holds that isn't listed is asked of the decider instead of refused, and a call to a goal that doesn't exist is a warning after the build. The builder traces the first; for the second, `action.Callee` already looks up every named goal and drops the ones it doesn't find, so the pass that writes GoalUnreached can say it.
+
+**Order now:** cleanup-errors, `build-checks`, the never-set branch, then `ToString()` and text compares, then dead code and the finished plans' tests.
