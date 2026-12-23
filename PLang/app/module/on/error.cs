@@ -137,7 +137,7 @@ public partial class OnError : IContext, IClause, IAction
     /// <summary>
     /// Whether this clause takes <paramref name="error"/>: every filter the step gave (Status, Key, Message) matches it.
     /// A clause with no filter takes every error; a filter that was given and reads to no value (its variable holds
-    /// nothing, or what is no status) matches none.
+    /// nothing, an empty text, or what is no status) matches none.
     /// </summary>
     private async Task<bool> Matches(global::app.error.@this error)
     {
@@ -146,7 +146,7 @@ public partial class OnError : IContext, IClause, IAction
         if (Key is { IsInitialized: true }
             && (await Key.Value() is not { IsNull: false } key || !key.AreEqual(error.Key))) return false;
         if (Message is { IsInitialized: true }
-            && (await Message.Value() is not { IsNull: false } message
+            && (await Message.Value() is not { IsNull: false } message || !message.IsTruthy()
                 || !error.Message.Contains(message.ToString()!, StringComparison.OrdinalIgnoreCase))) return false;
         return true;
     }

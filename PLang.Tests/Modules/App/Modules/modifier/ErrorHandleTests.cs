@@ -232,6 +232,9 @@ public class ErrorHandleTests
     [Arguments("Key", "nothing")]
     [Arguments("Message", "missing")]
     [Arguments("Message", "nothing")]
+    [Arguments("Status", "")]
+    [Arguments("Key", "")]
+    [Arguments("Message", "")]
     public async Task Handle_AFilterThatReadsToNoValue_MatchesNothing(string filter, string wanted)
     {
         if (wanted == "nothing") await Ctx.Variable.Set("wanted", new global::app.data.@this("wanted", (object?)null, context: Ctx));
