@@ -107,7 +107,7 @@ public class OptionQuestionTests : System.IAsyncDisposable
         var read = await new global::app.goal.step.action.formal.Reader(step, _app.module).Read(code, Ctx);
         await read.IsSuccess();
 
-        var (refusals, _) = await step.Pick.Agree((global::app.goal.step.action.list.@this)read.Peek()!, Ctx);
+        var refusals = (await step.Pick.Agree((global::app.goal.step.action.list.@this)read.Peek()!, code, Ctx)).Refused;
 
         await Assert.That(refusals.Any(r => r.Contains($"leaves out {option}"))).IsEqualTo(refused);
     }

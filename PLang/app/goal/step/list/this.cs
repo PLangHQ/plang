@@ -105,9 +105,6 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
     private static readonly System.Text.RegularExpressions.Regex Head =
         new(@"^\[(\d+)\][ \t]*", System.Text.RegularExpressions.RegexOptions.Multiline);
 
-    // An action a line names (module.name( …) — a line that doesn't read is still checked for them.
-    private static readonly System.Text.RegularExpressions.Regex Named = new(@"\b([a-z]+)\.([A-Za-z_]+)\(");
-
     /// <summary>
     /// Reads the stage-3 answer — one line per step in formal, <c>[i] module.action(…); …</c> — into the
     /// steps still open (a step without code). Each open step's line is read and checked: it reads
@@ -116,15 +113,15 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
     /// themselves, it agrees with the decider's picks, and it holds what its words say. A step that
     /// passes takes its code (the warnings it builds with, its unset defaults frozen); a step already
     /// holding code keeps it —
-    /// a retry answers only the refused steps. Null when every step has code; otherwise one error
-    /// holding each refused step's problems, every one at once, and the steps under Details["steps"].
-    /// <para>A number the code writes that the words don't write as digits (<c>step.Unwritten</c>) is the
-    /// decider's to confirm: when those numbers are the answer's only problems, the error is
-    /// <c>UnwrittenNumber</c> with them under Details["numbers"], and their steps stay open; read again with the
-    /// decider's <paramref name="confirmed"/> answers, a number it denies is refused as invented. Among other
-    /// problems, an unconfirmed number is refused with them.</para>
+    /// a retry answers only the refused steps.
+    /// <para>The answer is the questions left for the decider (<see cref="question.@this"/>): a number the words
+    /// don't write as digits (<c>step.Unwritten</c>), an action the picks and the code disagree on
+    /// (<c>step.Pick.Agree</c>). Their steps stay open, and nothing is refused before they are answered; none left is
+    /// an empty list. Read again with the decider's <paramref name="confirmed"/> answers, each question refuses its
+    /// step or lets the code stand, and none is left. An error means refused: it holds each refused step's
+    /// problems, every one at once, and the steps under Details["steps"].</para>
     /// </summary>
-    public async System.Threading.Tasks.Task<global::app.error.@this?> Read(string answer, actor.context.@this context,
+    public async System.Threading.Tasks.Task<data.@this<global::app.type.item.list.@this>> Read(string answer, actor.context.@this context,
         global::app.type.item.dict.@this? confirmed = null)
     {
         var whole = new List<string>();
@@ -149,8 +146,8 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
         string Said(int i, global::app.error.@this cause) => $"step {i} (\"{this[i].Text}\") — {cause.Message}"
             + (cause.list is { Count: > 0 } inner ? $": {string.Join("; ", inner.Select(c => c.FixSuggestion ?? c.Message))}" : "");
         string? key = null;
-        // numbers the words don't write as digits, still to be confirmed by the decider
-        var unconfirmed = new List<global::app.goal.step.unwritten.@this>();
+        // what is left for the decider to say, step by step
+        var questions = new List<object?>();
 
         // Each open step's line, read.
         var read = new Dictionary<int, global::app.goal.step.action.list.@this>();
@@ -185,10 +182,6 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
             if (!formal.Success)
             {
                 Refuse(i, new global::app.error.@this($"does not parse, in: [{i}] {line.Trim()}", "StepUnread", 400) { list = [formal.Error!] });
-                var named = Named.Matches(line).Select(m => (m.Groups[1].Value, m.Groups[2].Value))
-                    .Where(a => modules.Named(a.Item1)?[a.Item2] != null)
-                    .Select(a => $"{a.Item1}.{a.Item2}");
-                foreach (var why in step.Pick.Unlisted(named)) Refuse(i, new global::app.error.@this(why, "ActionUnlisted", 400));
                 continue;
             }
             var actions = (global::app.goal.step.action.list.@this)formal.Peek()!;
@@ -232,8 +225,8 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
                 }
         }
 
-        // One read step checked: its body, its code's own verdict, what its words hold, its numbers, its build, its
-        // picks and its scope — each problem refused under its index; the step takes its code or opens again.
+        // One read step checked: its body, its code's own verdict, what its words hold, its build, its picks, its
+        // questions and its scope — each problem refused under its index; the step takes its code or opens again.
         async System.Threading.Tasks.Task Check(int i, global::app.goal.step.@this step, global::app.goal.step.action.list.@this actions)
         {
             // A step with steps indented under it gets its body from that layout (build.fold places it):
@@ -262,22 +255,28 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
             // the answer holds what the step's words say — checked on the answer as written, before the
             // handlers' Build may change it
             foreach (var uncovered in await step.Cover(check)) Refuse(i, new global::app.error.@this(uncovered, "NotCovered", 400));
-            // a number the words don't write as digits: confirmed by the decider, or asked
-            var asked = false;
-            foreach (var number in await step.Unwritten(check, step.IsFormal ? step.Text : lines.GetValueOrDefault(i)))
-            {
-                if (confirmed == null) { unconfirmed.Add(number); asked = true; }
-                else if (!await number.Given(confirmed, check)) Refuse(i, new global::app.error.@this(number.Message, "UnwrittenNumber", 400));
-            }
+            var line = step.IsFormal ? step.Text : lines[i];
+            // the numbers are the answer's as written too
+            var open = new List<question.@this>(await step.Unwritten(line, check));
             // only code that judged itself sound is built
             if (invalid == null && await actions.Build(check) is { } failed)
                 foreach (var cause in failed.list) Refuse(i, cause);
+            var warnings = new List<global::app.warning.@this>();
             // a step written in formal was asked of no decider: there are no picks to agree with
-            var (disagree, warnings) = step.IsFormal
-                ? (new List<string>(), new List<global::app.warning.@this>()) : await step.Pick.Agree(actions, context);
-            foreach (var why in disagree) Refuse(i, new global::app.error.@this(why, "PickDisagrees", 400));
+            if (!step.IsFormal)
+            {
+                var agreed = await step.Pick.Agree(actions, line, context);
+                foreach (var why in agreed.Refused) Refuse(i, new global::app.error.@this(why, "PickDisagrees", 400));
+                open.AddRange(agreed.Question);
+                warnings = agreed.Warning;
+            }
+            // each question is the decider's to answer, or is answered
+            if (confirmed == null) questions.AddRange(open);
+            else
+                foreach (var question in open)
+                    if (await question.Refused(confirmed, check) is { } denied) Refuse(i, denied);
             foreach (var declined in await step.Scope(scratch)) Refuse(i, declined);
-            if (refused.ContainsKey(i) || asked) step.Code = new global::app.goal.step.action.list.@this(step.Code.Type);   // open again
+            if (refused.ContainsKey(i) || (confirmed == null && open.Count > 0)) step.Code = new global::app.goal.step.action.list.@this(step.Code.Type);   // open again
             else
             {
                 // the step takes its code: with its warnings, and its defaults frozen
@@ -296,28 +295,17 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
                     { list = why }
                 : null;
 
-        if (whole.Count == 0 && refused.Count == 0 && unconfirmed.Count == 0) return null;
-        // numbers to confirm are asked of the decider first (the builder's ConfirmNumbers), whatever else is wrong: a
-        // number it confirms is no problem, so nothing is refused before it answers — the confirmed read refuses only
-        // what is really wrong, and a step whose number is confirmed keeps its answer
-        if (unconfirmed.Count > 0)
-            return new global::app.error.@this(
-                $"{unconfirmed.Count} number(s) the steps don't write as digits: {string.Join("; ", unconfirmed.Select(n => $"step {n.Step} {n.Action}.{n.Property}={n.Value}"))}",
-                "UnwrittenNumber", 400)
-            {
-                Details = new()
-                {
-                    ["numbers"] = unconfirmed,
-                    ["steps"] = string.Join(", ", unconfirmed.Select(n => n.Step).Distinct()),
-                },
-            };
+        // the questions come first, whatever else is wrong: one answered well is no problem, so the read with the
+        // answers refuses only what is really wrong, and its other steps keep their answer
+        if (questions.Count > 0 || (whole.Count == 0 && refused.Count == 0))
+            return context.Ok(new global::app.type.item.list.@this(questions, context.App.type.list[typeof(global::app.type.item.list.@this)]));
         var problems = whole.Concat(refused.SelectMany(p => p.Value.Select(cause => Said(p.Key, cause)))).ToList();
-        return new global::app.error.@this(string.Join("; ", problems), key ?? "StepsRefused", 400)
+        return context.Error<global::app.type.item.list.@this>(new global::app.error.@this(string.Join("; ", problems), key ?? "StepsRefused", 400)
         {
             // the goal whose steps these are: a build that ends on it names the goal by its path
             Goal = CountRaw > 0 ? this[0].Goal : null,
             Details = new() { ["steps"] = string.Join(", ", refused.Keys) },
-        };
+        });
     }
 
     /// <summary>The build's walk over the steps, in order, before the LLM answers: each step's code

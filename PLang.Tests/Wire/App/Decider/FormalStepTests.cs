@@ -7,8 +7,8 @@ public class FormalStepTests
     private static global::app.goal.@this Parse(string text, global::app.actor.context.@this context)
         => global::app.goal.@this.Parse(text, global::app.type.item.path.@this.Resolve("/Start.goal", context), context)!;
 
-    private static Task<global::app.error.@this?> Read(global::app.goal.@this goal, string answer, global::app.actor.context.@this context)
-        => goal.Step.Read(answer, context);
+    private static async Task<global::app.error.@this?> Read(global::app.goal.@this goal, string answer, global::app.actor.context.@this context)
+        => (await goal.Step.Read(answer, context)).Error;
 
     [Test]
     public async Task AFormalStep_IsTakenAsWritten_AndAskedNothing()

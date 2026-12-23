@@ -159,7 +159,7 @@ public class PickOptionTests : System.IAsyncDisposable
             await step.Pick.Take(Answer(options), [], Ctx);
             var read = await new global::app.goal.step.action.formal.Reader(step, _app.module).Read(formal, Ctx);
             await read.IsSuccess();
-            return (await step.Pick.Agree((global::app.goal.step.action.list.@this)read.Peek()!, Ctx)).Refused;
+            return (await step.Pick.Agree((global::app.goal.step.action.list.@this)read.Peek()!, formal, Ctx)).Refused;
         }
         const string retry = "read 'x.txt', on error retry 2 times, then call Rollback";
         string[] readAndRetry = ["file.read", "on.error"];
@@ -230,7 +230,7 @@ public class PickOptionTests : System.IAsyncDisposable
         var read = await new global::app.goal.step.action.formal.Reader(capture, _app.module)
             .Read("""math.random(Min=1, Max=100); variable.set(Name=%rand%, Value=%!data%)""", Ctx);
         await read.IsSuccess();
-        var refused = (await capture.Pick.Agree((global::app.goal.step.action.list.@this)read.Peek()!, Ctx)).Refused;
+        var refused = (await capture.Pick.Agree((global::app.goal.step.action.list.@this)read.Peek()!, "", Ctx)).Refused;
         await Assert.That(refused.Any(r => r.Contains("Type"))).IsFalse();
 
         // a set's own Type, answered, is held: left out, it is refused
@@ -238,7 +238,7 @@ public class PickOptionTests : System.IAsyncDisposable
         var typeless = await new global::app.goal.step.action.formal.Reader(set, _app.module)
             .Read("""variable.set(Name=%x%, Value="5")""", Ctx);
         await typeless.IsSuccess();
-        var held = (await set.Pick.Agree((global::app.goal.step.action.list.@this)typeless.Peek()!, Ctx)).Refused;
+        var held = (await set.Pick.Agree((global::app.goal.step.action.list.@this)typeless.Peek()!, "", Ctx)).Refused;
         await Assert.That(held.Any(r => r.Contains("leaves out Type"))).IsTrue();
     }
 

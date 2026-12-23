@@ -208,7 +208,7 @@ public class Default : IBuilder
 
     // --- Match ---
 
-    public async Task<data.@this> Match(match action)
+    public async Task<data.@this<global::app.type.item.list.@this>> Match(match action)
     {
         var context = action.Context;
         var goal = (await action.Goal.Value())!;
@@ -216,18 +216,16 @@ public class Default : IBuilder
         var confirmed = action.Confirmed == null ? null : await action.Confirmed.Value();
 
         // The goal's steps read and judge the answer; the builder only reacts.
-        if (await goal.Step.Read(answer.ToString(), context, confirmed is { IsNull: false } ? confirmed : null) is { } refusal)
-            return context.Error(refusal);
+        var read = await goal.Step.Read(answer.ToString(), context, confirmed is { IsNull: false } ? confirmed : null);
+        // refused, or questions left for the decider: nothing more is judged before they are answered
+        if (!read.Success || (await read.Value())!.CountRaw > 0) return read;
 
         // A result-only action (one with an [Input] property — it reads its input and answers a new value of
         // it, changing nothing, e.g. list.query's List) whose result goes nowhere is a silent no-op: a query
         // never changes its input, so `sort %people% by age` with no destination must write the answer back to
         // %people%. Inserted here, AFTER Read, so Cover's "is it listed?" check (which refuses the writer's own
         // variable.set) doesn't apply. A literal input has no name to write back to — refused, so FixSteps retries.
-        if (await Route(goal, context) is { } refused)
-            return context.Error(refused);
-
-        return context.Ok(true);
+        return await Route(goal, context) is { } refused ? context.Error<global::app.type.item.list.@this>(refused) : read;
     }
 
     // Routes each destination-less result-only action's answer back to its input: a variable.set inserted right after
