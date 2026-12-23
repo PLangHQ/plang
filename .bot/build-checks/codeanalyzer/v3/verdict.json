@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "write-back whole-variable guard unpinned (would overwrite %people%); ItsKey byte bound at 1.9987 of 2; code held 19/21-24" }
+{ "status": "pass", "summary": "both v3 findings pinned at af7655517: whole-variable row red without the guard, byte bound 2.5" }

@@ -17,3 +17,7 @@ Verdict: **FAIL, small**: one guard of the write-back has no test, and one byte 
 
 ## Bench
 Not run: what moved since v2 is the build's read, and `keep.Belongs` at a program's read, which adds one name comparison and allocates nothing. None of the bench's parts measure either.
+
+## Recheck at af7655517 (67cf47ccf, tests only): PASS
+1. `[1, %people%]` row: with the guard removed it is the one red of 67 (MatchTests).
+2. The bound is 2.5 (good 2.00; the coder measured a digest of each row at 3.09, which I did not rebuild). CacheWrapTests 90 green.
