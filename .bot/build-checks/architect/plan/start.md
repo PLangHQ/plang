@@ -1,6 +1,6 @@
 # build-checks
 
-Two fixes to how a build judges the writer's answer. Ingi's yes, 2026-12-23 (cleanup-errors, decision 15). The branch is cut from `cleanup-errors` when that one is done.
+Two fixes to how a build judges the writer's answer (Ingi's yes, 2026-12-23: cleanup-errors, decision 15), and one to what a null does, so that `clear %cart%` can be taught as a set to null (Ingi, 2026-12-23: decisions 8 and 9 here). The branch is cut from `cleanup-errors` when that one is done.
 
 ## Why
 
@@ -23,6 +23,9 @@ Of the 96 builds the builder kept, a refusal turned a right first answer wrong i
 | The step above | right 2 of 3, silently wrong otherwise | right every time |
 | `call SendMial` | builds with no warning, fails when it runs | the build says: `'Start' step 2 calls SendMial: goal 'SendMial' was not found in /` |
 | A build where nothing is refused | | the same, no extra call |
+| `clear %cart%` | set to null, removed, or a broken step, by chance | `%cart%` is null, whatever it held |
+| `add "apple" to %cart%`, `%cart%` null | "'cart' is a null, not a list" | `["apple"]` |
+| `set %stock.apple% = 2`, `%stock%` null | says ok, `%stock%` stays null | `{apple: 2}` |
 
 ## Stage 1: ask before refusing
 
@@ -76,6 +79,18 @@ So the same pass writes each of those as a warning, with the goal, the step and 
 - **Two of `Find`'s errors warn,** each under its own key: `GoalNotFound` and `GoalNameClimbs` (a `..` in the name). `GoalNotBuilt` doesn't: building one file would warn about every neighbour that isn't built yet.
 - A name that is a `%variable%` is left alone, and so is a pattern (`call orders/*`).
 
+## Stage 3: adding to a null
+
+**The rule:** a variable that holds null takes an `add` or a write on a member as one that was never set does: `add` starts a list, `set %x.name%` starts a dict. Only null: an empty text is a text, and `add` to it is refused as today.
+
+What asks today is `Ensure`: "what the variable holds, or, when it holds nothing, the value born there". Its two "holds nothing" checks (`variable/list/this.cs:199`, a whole name; `variable/code/this.cs:99`, a path) ask `IsInitialized`, which a null has. Both also ask whether the value is null.
+
+- **A null's birth is a replace, not a new row.** `GetOrAdd` would hand the null row back. The store's `Replace(name, expected, value)` (`variable/list/this.cs:228`) already does what this needs: it writes only if the name still holds the exact Data that was read, lands in the frame that keeps the name, leaves a task's caller as it was, runs the set's events, and keeps the binding's `!` properties. A lost race answers the newer value. Check that by running it; if something doesn't hold, tell the architect.
+- **What sits beside the null.** Today `set %x.apple% = 2` on a null keeps the 2 as a member beside it. After this none is made there. One that is there already (`set %name.lang% = "is"`, then `%name%` set to null) must not hide or double the dict's own member: say what happens.
+- Not changed: `foreach` over a null (no rows), `list.remove`, `count` and `contains` on a null (refused), and a write two levels down (`set %x.apple.count% = 2`, refused).
+
+**The teaching** (the builder's): `clear %cart%` is `variable.set(Name=%cart%, Value=null)`. No new action. `variable.clear` takes no name and removes every variable, so it stays for `clear all variables` only; `remove %cart%` stays `variable.remove`.
+
 ## Goes away
 
 - "only goal.call may be held without being listed" (`pick/list/this.cs:241-242`)
@@ -91,8 +106,9 @@ So the same pass writes each of those as a warning, with the goal, the step and 
 | The value answers | each question writes its own words and says what a no means |
 | Replace, never add beside | `ConfirmNumbers` becomes `Confirm` |
 | The first asker loads it | nothing is asked in a build where nothing would be refused |
+| One door | a null's birth goes through the store's `Replace`, as every change does |
 
-Nothing on a locked surface: the steps, the picks and the build module aren't in it. If a stage needs something there, it stops.
+**The locked core.** Stages 1 and 2 don't touch it: the steps, the picks and the build module aren't in it. Stage 3 changes how variable memory behaves, with Ingi's yes (decisions 8 and 9), and adds no member: `SurfaceTests` doesn't move. If a stage needs something more there, it stops.
 
 ## Tests
 
@@ -107,6 +123,13 @@ Red without the change:
 8. An unlisted action held in an option's call is refused, nothing asked.
 9. `call SendMial` (no such goal) warns once; the same inside `on error call …`, inside an `if`, and in a file that also holds `call %name%`. No warning for `call %name%`, `call orders/*`, a neighbour not built yet, a miss inside one of plang's own goals, or a goal in the app's own `/system/` folder that takes an os goal's place.
 
+10. `%cart%` null, then `add`: a list of one; the same for `%user.cart%`. `%stock%` null, then `set %stock.apple% = 2`: `%stock%` is `{apple: 2}`.
+11. Two adds at once on a null: both rows are there.
+12. A null in a call's parameter or a loop's item: the list is born there, and the caller's variable stays null. The same for a task that reads its caller's null.
+13. An event bound on the variable's set runs once for the birth; one that refuses it leaves the null.
+14. An empty text, then `add`: refused, as today.
+15. In plang, built from the words: `clear %cart%`, `add "apple" to %cart%`, for a cart that was a list, a dict and a text.
+
 `ConfirmTemplateTests` and `BuilderPinTests` (the key and the goal's name) are re-pinned, and their diffs read.
 
 ## Measured by the builder, before and after
@@ -116,7 +139,8 @@ Red without the change:
 | the permission step, 10 builds | 2 of 3 | 10 of 10, each compared whole with the committed one |
 | `clear %x%, write to %y%` with a list, 8 builds | 0 of 8 | the writer's first answer is never turned wrong by a refusal |
 | the 14 other steps in `misbuilds-luna.md`, 3 builds each | 41 of 42 | none worse |
-
+| `clear %cart%` after a list, after a dict, and as a goal's parameter, 5 builds each | `[]` 5 of 5; null 1, removed 2, broken 2; removed 4, `[]` 1 | set to null, 15 of 15 |
+| `remove %cart%` and `clear all variables`, 5 builds each | `remove` 5 of 5; the other not measured | right, 10 of 10 |
 | the decider asked about `permission.check` in the recovery, where the words only name it, 5 asks | 0.96-0.98 ("does the step use it") | a no |
 | the two numbers of the pin (`retry once`, `retry twice over 10 seconds`), alone and beside an action's question, 5 asks each | the pinned scores | the same side of the limit both ways |
 
