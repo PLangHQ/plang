@@ -1,0 +1,74 @@
+{
+  "analyst": "security",
+  "branch": "cleanup-errors",
+  "timestamp": "2026-12-23T00:00:00Z",
+  "phase": "both",
+  "attack_surface": [
+    {
+      "area": "step cache",
+      "exposure": "One run's answer given to another",
+      "trust_boundary": "Values a user controls",
+      "mitigations": ["actor, place, action and a digest in the key"],
+      "gaps": ["variable-typed options", "who signed a value"]
+    },
+    {
+      "area": "channel config",
+      "exposure": "Encryption and Signing accepted by channel.set",
+      "trust_boundary": "What the developer believes is protected",
+      "mitigations": [],
+      "gaps": ["neither is read"]
+    }
+  ],
+  "findings": [
+    {
+      "id": 1, "severity": "medium", "category": "info-disclosure",
+      "vector": "cached list.* / variable.get keyed by the variable's name",
+      "preconditions": "A cached step of such an action",
+      "impact": "A wrong or another user's answer",
+      "affected_files": ["PLang/app/goal/step/action/this.Fingerprint.cs"],
+      "exploit_sketch": "join %users%, cache; change %users%; the same answer",
+      "proposed_fix": "Add what the name holds for a cacheable action",
+      "status": "open"
+    },
+    {
+      "id": 2, "severity": "medium", "category": "info-disclosure",
+      "vector": "the signature is left out of the cache key",
+      "preconditions": "A signed value passed to a cached call that reads its signer",
+      "impact": "Another signer's answer",
+      "affected_files": ["PLang/app/goal/step/action/this.Fingerprint.cs"],
+      "exploit_sketch": "Same content, two signatures, one key",
+      "proposed_fix": "Add the signer's public key",
+      "status": "open"
+    },
+    {
+      "id": 3, "severity": "medium", "category": "cryptography",
+      "vector": "channel.set Encryption and Signing do nothing",
+      "preconditions": "A step names them",
+      "impact": "The developer believes the channel is encrypted or signed",
+      "affected_files": ["PLang/app/module/channel/set.cs", "PLang/app/channel/this.cs", "os/system/modules/channel/set.notes.md"],
+      "exploit_sketch": "channel.set with Encryption succeeds",
+      "proposed_fix": "Refuse, as encrypt does",
+      "status": "open"
+    },
+    {
+      "id": 4, "severity": "low", "category": "info-disclosure",
+      "vector": "equal content at two paths shares a key",
+      "preconditions": "A goal that answers with the file's path or name",
+      "impact": "The first file's answer",
+      "affected_files": ["PLang/app/goal/step/action/this.Fingerprint.cs"],
+      "exploit_sketch": "Two files, same text, one key",
+      "proposed_fix": "Add the path",
+      "status": "open"
+    },
+    {
+      "id": 5, "severity": "low", "category": "dos",
+      "vector": "unbounded cache, one entry per distinct input",
+      "preconditions": "A cached step keyed on user input",
+      "impact": "Memory growth",
+      "affected_files": ["PLang/app/module/cache/Memory.cs"],
+      "exploit_sketch": "Vary the input",
+      "proposed_fix": "A docs line",
+      "status": "open"
+    }
+  ]
+}
