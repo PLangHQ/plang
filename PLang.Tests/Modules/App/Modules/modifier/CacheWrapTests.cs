@@ -596,6 +596,8 @@ public class CacheWrapTests
 
         await Assert.That(keys.Count).IsEqualTo(4);
         await Assert.That(await Asserting("User", "admin")).IsEqualTo(await Asserting("admin", "user"));
+        // one asserted twice is asserted once
+        await Assert.That(await Asserting("a", "A")).IsEqualTo(await Asserting("a"));
     }
 
     // which row was signed counts: the same rows, another of them signed, is another run
