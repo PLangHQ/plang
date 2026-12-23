@@ -113,7 +113,7 @@ What asks today is `Ensure`: "what the variable holds, or, when it holds nothing
 - **What sits beside the null.** Today `set %x.apple% = 2` on a null keeps the 2 as a member beside it. After this none is made there. One that is there already (`set %name.lang% = "is"`, then `%name%` set to null) must not hide or double the dict's own member: say what happens.
 - Not changed: `foreach` over a null (no rows), `list.remove`, `count` and `contains` on a null (refused), and a write two levels down (`set %x.apple.count% = 2`, refused).
 
-**The teaching** (the builder's): `clear %cart%` is `variable.set(Name=%cart%, Value=null)`. No new action. `variable.clear` takes no name and removes every variable, so it stays for `clear all variables` only; `remove %cart%` stays `variable.remove`.
+**The teaching** (the builder's): `clear %cart%` and `empty %cart%` are the same thing, `variable.set(Name=%cart%, Value=null)` (Ingi, 17). No new action. `variable.clear` takes no name and removes every variable, so it stays for `clear all variables` only; `remove %cart%` stays `variable.remove`.
 
 ## Goes away
 
@@ -165,6 +165,7 @@ Red without the change:
 | `clear %x%, write to %y%` with a list, 8 builds | 0 of 8 | after stage 1: the writer's first answer is never turned wrong by a refusal. After stage 3's teaching: `%x%` set to null and written to `%y%` |
 | the 14 other steps in `misbuilds-luna.md`, 3 builds each | 41 of 42 | none worse |
 | `clear %cart%` after a list, after a dict, and as a goal's parameter, 5 builds each | `[]` 5 of 5; null 1, removed 2, broken 2; removed 4, `[]` 1 | set to null, 15 of 15 |
+| `empty %cart%`, the same three, 5 builds each | after a list `list.remove` in most (certain in 4 of 6 builds); the others not measured | set to null, 15 of 15 |
 | `remove %cart%` and `clear all variables`, 5 builds each | `remove` 5 of 5; the other not measured | right, 10 of 10 |
 | the decider asked about `permission.check` in the recovery, where the words only name it, 5 asks | 0.96-0.98 ("does the step use it") | a no |
 | the two numbers of the pin (`retry once`, `retry twice over 10 seconds`), alone and beside an action's question, 5 asks each | the pinned scores | the same side of the limit both ways |

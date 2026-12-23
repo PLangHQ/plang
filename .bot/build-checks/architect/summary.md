@@ -34,6 +34,7 @@ The plan is `plan/start.md`: a build asks the decider plainly about one action b
 | 14 | The left-out question's wording stands (the builder's), and its limit is 0.5, not 0.9: nobody's actions score 0.05 at most, the missing ones 0.93 at least, and a missed yes loses an action without a word (2026-12-23) | the architect, on the builder's numbers |
 | 15 | An unlisted action in a body inside a recovery is asked about, as the recovery's; today nothing checks it (2026-12-23) | the coder's finding, the architect |
 | 16 | The limit for an action held or used stays 0.9, in the main work and in a recovery: the groups overlap (right ones the sentence doesn't name 0.65-0.78, wrong ones up to 0.86), and at 0.9 no wrong one passes (2026-12-23) | the builder's measuring, the architect |
+| 17 | `empty %cart%` is the same as `clear %cart%`: set to null, whatever it holds; taught to the builder's model, no new action (2026-12-23) | Ingi: "it is the same thing, just teach builder llm that clear and empty do the same" |
 
 **identity's 11 plan tests are moved** (plang-builder, 32c52a7ad, 2026-12-23), each rebuilt and compared whole: only paths differ, but for two old misbuilds that now come out right (`Always`, `No`: `goal=Start` was left out) and one warning. plang: 334 of 335, one skipped.
 
