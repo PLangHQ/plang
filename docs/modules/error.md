@@ -1,6 +1,6 @@
 # Error Module
 
-Throw errors with `error.throw`, handle them with the `error.handle` modifier (written as `on error ...`).
+Throw errors with `error.throw`, handle them with `on.error` (written as `on error ...`).
 
 ## Actions
 
@@ -28,7 +28,7 @@ Throw an error that stops execution of the current goal.
 
 ## Error Handling — `on error`
 
-Error handling is an **action modifier**: write the handling clause after the action it guards. Under the hood it maps to the `error.handle` modifier, which wraps the preceding action and reacts when the action fails.
+Error handling is a **clause**: write it after the action it guards. It is the `on.error` action, and it answers when the action before it fails.
 
 ```plang
 / Ignore the error and continue
@@ -47,7 +47,7 @@ Error handling is an **action modifier**: write the handling clause after the ac
     on error retry 3 times, call HandleFailure
 ```
 
-Because modifiers attach to a **single action**, two actions in the same step get two independent handlers:
+Because a clause belongs to a **single action**, two actions in the same step get two independent handlers:
 
 ```plang
 - call MayFail
@@ -76,6 +76,8 @@ By default `on error` catches every error from the action. You can narrow the ma
 
 Multiple filters can combine — all must match. If no filters are supplied, all errors match.
 
+A filter the step gives has to hold something. One that can't be read, or is empty (`on error status %s%`, `key %k%` or `message %m%` with the variable unset or empty), takes no error: the error goes on as if this handler weren't there.
+
 ### Passing the error to the handler goal
 
 When an error goal is called, the original error is passed as `%!error%`:
@@ -87,33 +89,39 @@ CaptureError
 - set %capturedStatus% = %!error.StatusCode%
 ```
 
+Outside a handler there is no error, so `%!error%` isn't set: `if` and `assert` see null, and `set` refuses it (`VariableNotFound`). `%!event%` outside an event and `%!test%` outside a test work the same way.
+
+```plang
+- if %!error% is null, write out 'all fine'
+```
+
 ### Retry + goal ordering
 
-When both a retry count and an error goal are supplied, `error.handle` decides which runs first from an `Order` parameter:
+When both a retry count and an error goal are supplied, the `Order` parameter says which runs first:
 
 - **`retry first` (default)** — retry up to `N` times; only if every retry still fails does the error goal run.
-- **`goal first`** — call the error goal first; if it succeeds the error is considered handled and retries are **skipped**. Retries only run if the goal itself fails.
+- **`goal first`** — fix, then retry: call the error goal, then retry. A retry that succeeds is the answer; if none does and the goal succeeded, the goal's result stands.
 
 Final fallback: `on error ignore` clears whatever error remains after retry and goal both fail.
 
-**Parameters (on the underlying `error.handle` action):**
+**Parameters of `on.error`:**
 
 | Name | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| StatusCode | int | no | — | Match errors with this status code |
-| Key | string | no | — | Match errors with this key (case-insensitive) |
-| Message | string | no | — | Match errors whose message contains this substring |
-| Goal | goal.call | no | — | Goal to call when a matched error occurs |
-| RetryCount | int | no | — | Maximum retry attempts |
-| RetryOverMs | int | no | — | Total retry budget — `RetryOverMs / RetryCount` between attempts |
-| Order | enum | no | RetryFirst | `RetryFirst` or `GoalFirst` |
-| IgnoreError | bool | no | false | Consume the error after retry/goal are exhausted |
+| Status | status | no | — | Match errors with this status |
+| Key | text | no | — | Match errors with this key (case-insensitive) |
+| Message | text | no | — | Match errors whose message contains this text |
+| Recovery | actions | no | — | What runs when a matched error occurs, such as a goal call |
+| RetryCount | number | no | — | How many times to run the action again |
+| RetryOver | duration | no | — | The time the retries are spread over |
+| Order | choice | no | RetryFirst | `RetryFirst` or `GoalFirst` |
+| Ignore | bool | no | false | Carry on past the error after retry and recovery |
 
 ## Error Propagation
 
 When an action fails and nothing catches it, the error bubbles up:
 
-1. Action fails → its `on error` modifier (if any) runs
+1. Action fails → its `on error` clauses are asked, in the order written; the first whose filters match takes it
 2. Error not consumed → step returns the failure → goal fails
 3. Goal's caller has no handler → program stops with error output
 

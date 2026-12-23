@@ -118,6 +118,8 @@ All prefixed with `!`. Two live in the context's memory, resolved on access via 
 asker's place): `%!goal%`, `%!step%`, `%!error%`, `%!test%`, `%!channel%`. Any other `%!x%` is the app's member
 (`%!callStack%`, `%!event%`, `%!trace%`, …).
 
+With nothing in play (no error, event or test current) the name is unset: a question (`if`, `assert`) reads null, a use is `VariableNotFound`, and a text keeps the `%!x%` as written. A node's `current` answers an uninitialized Data (`type/node/current/this.cs`), and a shortcut whose goal returns what isn't set is unset too (`shortcut/this.cs`); a goal that fails is that failure. `%!goal%` read from C# with no goal running is a null, not unset.
+
 ### Child contexts
 
 `context.Child(runner, token)` (`actor/context/this.cs:71`) — the context a task runs in: its own calls, whose first frame keeps every write the task makes and reads through to the parent context's frames and memory, live; its own cancellation; its settings chained to the parent's. The app is the same.
@@ -337,6 +339,22 @@ The LLM returns a flat action list. `Actions.GroupModifiers(modules)` walks that
 2. Give it an `[Action(...)]` name so it registers through normal module discovery.
 
 No Step changes, no runtime changes, no prompt changes — the new modifier appears in the action registry and the LLM can pick it like any other action.
+
+---
+
+## The step cache's key
+
+`on.cache` (`module/on/cache.cs`) keeps a success under `step:key:<name>` when the step names a key, else under `step:goal:<fingerprint>`, so a named key never reads another step's own entry. A named key is the whole key, shared by every actor and step that names it.
+
+The fingerprint (`goal/step/action/this.Fingerprint.cs`) is the actor's name, the goal's address, the step, the action's place in it, its module and name, and a sha256 of what it runs with. For each option every source that may answer it goes in (what C# gave, what the step wrote, the settings, what the build froze), so whichever wins is covered. The values are never in the key, only the digest, written as it goes (`crypto/type/hash/digest/this.cs`).
+
+The rule for what goes in: **what a step can read of what it is handed can change its answer, so it is in the key.** A value is added whole (type, content, properties, who signed it, what it came from); a file is what it holds, its bytes and where it is; text with variables is the text as written plus what each variable holds, with nothing rendered; an option naming a variable adds what the variable holds, when the action is cacheable; a held action adds what it would run with. A value with no written form is `CacheKeyNeeded`.
+
+Left out: a signature's nonce, times, hash and `!signature.expired` (new at every signing, or the clock), the signer's name, how the run that made a value went on (`!handled`, `!returned`), plang's bookkeeping, and the dates a disk would answer. A goal that reads the outside (a disk, a table, the clock) or a variable it isn't passed is not seen by the key.
+
+Every different value keeps its own entry until it expires, and nothing bounds the cache's size. The whole value is read and hashed at each attempt, hit or miss.
+
+A new fact a step can read of a value goes into `Fingerprint` with it, pinned in `CacheWrapTests` by a step read from `.pr` text, as the loader reads one.
 
 ---
 

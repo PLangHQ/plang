@@ -20,7 +20,7 @@ An event (`PLang/app/event/this.cs`) is an item's moment, the side it runs on (`
 
 A moment is an `on` (`event/on/this.cs`): an item's `before` and `after` are its start, and the named moments (`load`, `create`, `set`, `write`, `error`, …) are each an `on` with their own `before` and `after`. A step binds with the item's path to the moment: `%!app.type.goal.on.start%`, `%!channel.audit.on.write%` (`module/on/event.cs`).
 
-Inside the called goal `%!event%` is the event (`%!app.event.current%`, `event/list/this.cs:41`, through `os/system/shortcut/event.goal`): `%!event.name%`, `%!event.when%`, `%!event!item%` (what it ran for) and `%!event!data%` (the value so far; a failure is `%!error%`).
+Inside the called goal `%!event%` is the event (`%!app.event.current%`, `event/list/this.cs:41`, through `os/system/shortcut/event.goal`): `%!event.name%`, `%!event.when%`, `%!event!item%` (what it ran for) and `%!event!data%` (the value so far; a failure is `%!error%`). With no event running, `%!event%` isn't set.
 
 ## Where events live: on the actor
 
