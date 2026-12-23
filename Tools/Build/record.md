@@ -470,3 +470,7 @@ of one goal are 5 rows.
 | 2026-12-23 | build-checks | c17a1f651 | get %url%, on error retry 1 times, control build 8 (nothing to ask) | 1 | 0 | 0 | 0 | first answer stood |
 | 2026-12-23 | build-checks | fc3ef7ec5+ | ClearThenAdd.test with exists asserted after each clear | 21 | 0 | 0 | 0 | every step read from the .pr |
 | 2026-12-23 | build-checks | fc3ef7ec5+ | scratch Red.test: test 15 with `remove` in place of `clear`, to see it red | 5 | 0 | 0 | 0 | remove %cart% built variable.remove |
+| 2026-12-23 | build-checks | 3e8281f43+ | BuildGoal/Start.goal rebuilt for the StepsRefused clause | 1 | 0 | 0 | 0 | whole .pr compared with the committed one: the new Key, the comment, line numbers and decider scores only |
+| 2026-12-23 | build-checks | 3e8281f43+ | sort [3, 1, 2] by size, no destination, build 1 | 1 | 1 | 1 | 0 | refused (no destination), written again with variable.set(Name=%result%), refused again (NotCovered, PickDisagrees), step broken |
+| 2026-12-23 | build-checks | 3e8281f43+ | sort [3, 1, 2] by size, no destination, build 2 | 1 | 1 | 1 | 0 | refused (no destination), written again with variable.set(Name=%result%), refused again (NotCovered, PickDisagrees), step broken |
+| 2026-12-23 | build-checks | 3e8281f43+ | sort [3, 1, 2] by size, no destination, build 3 | 1 | 1 | 1 | 0 | refused (no destination), written again with variable.set(Name=%result%), refused again (NotCovered, PickDisagrees), step broken |

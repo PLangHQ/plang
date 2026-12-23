@@ -28,7 +28,8 @@ Start
 / The three stages for the goal in %goal% — shared by the top goal and every sub-goal. The decider
 / answers WHICH actions a step may use; the LLM writes each step's actions in formal; the steps read
 / the answer, each checking its own line, and take their code. A step refused goes back to the LLM
-/ alone; an else written apart from its if is the programmer's to fix, not the LLM's.
+/ alone; an else written apart from its if is the programmer's to fix, not the LLM's; any other error (the
+/ decider not answering, say) is no refusal and ends the goal's build.
 Compile
 / Steps that are all cached have nothing to ask.
 - if %goal.Step.IsCached%, return
@@ -36,7 +37,7 @@ Compile
 - condition.if(Left=%goal.Step.IsAnswered%) { build.match(Goal=%goal%, Answer=""); goal.return() }
 - goal.call(Name="/system/builder/BuildGoal/Decide")
 - goal.call(Name="/system/builder/BuildGoal/Properties")
-- goal.call(Name="Match"); on.error(Key="ElseWithoutIf", Recovery=[goal.call(Name="SourceError")]); on.error(Recovery=[goal.call(Name="FixSteps")])
+- goal.call(Name="Match"); on.error(Key="ElseWithoutIf", Recovery=[goal.call(Name="SourceError")]); on.error(Key="StepsRefused", Recovery=[goal.call(Name="FixSteps")])
 
 
 / The answer was refused for some steps — each refusal names its step and every problem at once.
