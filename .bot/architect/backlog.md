@@ -353,6 +353,7 @@ From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor
 
 ### Tests, tooling, runs
 
+- **A memory test that goes red under load** (the tester, `cleanup-errors` gate, 2026-12-23): `TenThousandDistinctNames_WithAnEventBound_HoldNoMoreThanWithNone` compares the whole process's memory twice (`GC.GetTotalMemory`) and allows 200,000 bytes; at load 33 it was 421,768 apart, and green 10 times otherwise. It guards that an event bound adds no list per name. It should measure that at the ask (bytes allocated by the sets on this thread, as the class's other test does), so nothing else in the process counts.
 - **The decision guard** (doc2): `scripts/verify-decisions.sh` fails `variable-ref-binds-instance` (it greps a moved file); `core.hooksPath` is unset so `.githooks/pre-commit` never runs. The architect's.
 - **The Windows runs** (item-doors 8, bugs, windows): LinkSpotTests, StoresFolderTests, RealPathGateReCheckProbeTests, the sub app containment probes on a case-blind disk, APatchBeforeTheFirstFrame, a stores probe for a case variant (`.DATA\setting`). No full Windows sweep was run at windows' final tip.
 - **The real window** (host): waits on Ingi's yes to touch data.vhd; the window's keyboard is Ingi's.
