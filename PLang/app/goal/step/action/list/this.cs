@@ -31,12 +31,17 @@ public sealed partial class @this : global::app.type.item.list.bare.@this<Action
     /// iterates ITSELF (the typed positional face), never a harvested element list. A resume after an action hands in
     /// that action's <paramref name="result"/>, the chain's result as it stood, so the actions after it read it as they
     /// would have; with nothing left to start, it is the chain's answer.</summary>
-    public async System.Threading.Tasks.Task<data.@this> Start(actor.context.@this context, int from = 0, data.@this? result = null)
+    public System.Threading.Tasks.Task<data.@this> Start(actor.context.@this context, int from = 0, data.@this? result = null)
+        => Start(context, from, CountRaw, result);
+
+    /// <summary>Starts the chain from <paramref name="from"/> up to <paramref name="to"/>, which is not started: a loop's
+    /// item runs the actions between the loop and the keeps of the loop's own answer.</summary>
+    internal async System.Threading.Tasks.Task<data.@this> Start(actor.context.@this context, int from, int to, data.@this? result = null)
     {
         result ??= context.Ok();
         try
         {
-            for (int i = from; i < CountRaw; i++)
+            for (int i = from; i < to; i++)
             {
                 var action = this[i];
                 context.CancellationToken.ThrowIfCancellationRequested();

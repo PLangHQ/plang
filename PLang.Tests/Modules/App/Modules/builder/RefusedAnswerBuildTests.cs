@@ -184,6 +184,7 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
     [Arguments($"condition.if(Left=%x%) {{ {Loop}; {Add}; {Sort} }}", "people", "1,2,3,4,5")]
     [Arguments($"{Loop}; {Add}; {Sort}; variable.set(Name=%people%, Value=%!data%)", "people", "1,2,3,4,5")]
     [Arguments($"{Loop}; {Add}; {Sort}; on.error(Ignore=true)", "people", "1,2,3,4,5")]
+    [Arguments($"{Loop}; {Add}; {Sort}; on.error(Ignore=true); variable.set(Name=%people%, Value=%!data%)", "people", "1,2,3,4,5")]
     [Arguments($"{Loop}; {Sort}; {Add}", "people", "1,2,3,5,4")]
     [Arguments($"{Loop}; {Add}; variable.set(Name=%r%, Value=%!data%)", "r.count", "2")]
     [Arguments($"{Loop}; {Sort}; variable.set(Name=%r%, Value=%!data%)", "r.count", "2")]

@@ -30,8 +30,8 @@ public class @this : global::app.goal.step.action.@this
     /// <c>%people%</c>, built from <c>sort %people%</c> or from its <c>write to %people%</c>.</summary>
     internal override bool Updates(global::app.goal.step.action.@this? before)
         => IsAnswer && before?.Module[before.Name]?.Input is { } input
-           && before[input.Name]?.Value is { HasVariable: true } value
-           && string.Equals(value.ToString()?.Trim().Trim('%'), this["Name"]?.Value?.ToString()?.Trim().Trim('%'), System.StringComparison.OrdinalIgnoreCase);
+           && before[input.Name]?.Value is { IsVariable: true, Variable: [var read] }
+           && this["Name"]?.Value?.Variable is [var kept] && kept.Equals(read);
 
     /// <summary>A program action of this keep's kind, in <paramref name="step"/>.</summary>
     internal override global::app.goal.step.action.@this Program(global::app.goal.step.@this? step)
