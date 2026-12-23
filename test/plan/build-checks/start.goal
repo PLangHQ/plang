@@ -1,0 +1,5 @@
+/ build-checks: what a null takes after it. This goal is the plan's index: each comment a behaviour, the step under it
+/ runs its test. The text is start.md.
+Start
+/ a variable that was cleared holds nothing, whether it held a list, a dict or a text, and an add starts a list in it
+- run app '/module/variable/set/ClearThenAdd.test.goal'

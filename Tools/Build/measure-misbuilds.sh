@@ -19,9 +19,9 @@ TMP=${OUT:-$(mktemp -d)}; mkdir -p "$TMP"
 export TMP PLANG ROOT RUNS
 
 # one line per step: [i] text => module.action(Name=value, …) { children }
-FORMAL='def act: .module+"."+.name+"("+([.property[]?|.name+"="+(.value|tostring|.[0:80])]|join(", "))+")"
+FORMAL='def act: .module+"."+.name+"("+([.property[]?|.name+"="+(.value|tostring|.[0:4000])]|join(", "))+")"
   +(if (.child // [])|length>0 then " { "+([.child[]|[.code[]|act]|join("; ")]|join(" | "))+" }" else "" end);
-  .step[]|"["+(.index|tostring)+"] "+([.code[]|act]|join("; "))'
+  recurse(.child[]?)|.step[]|"["+(.index|tostring)+"] "+([.code[]|act]|join("; "))'
 export FORMAL
 
 # cases: id | goal files (path<TAB>text, in the case dir) | EXPECT (; separated regexes) | FORBID (; separated) | SAME (a .pr)
@@ -31,25 +31,49 @@ caseof() {
 - remove %x%'; EXPECT='variable\.remove'; FORBID='file\.delete';;
   clear)   FILES="Start.goal"; G_Start='Start
 - set %x% = [1, 2, 3]
-- clear %x%, write to %y%'; EXPECT='variable\.clear;variable\.set\(Name=%y%'; FORBID='output\.write';;
+- clear %x%, write to %y%'; EXPECT='variable\.set\(Name=%x%, Value=null;variable\.set\(Name=%y%'; FORBID='output\.write;variable\.clear;list\.remove;list\.query';;
   returnit) FILES="Start.goal"; G_Start='Start
 - ask user "Allow it? y or n", write to %answer%
 - if %answer% is '"'y'"', give %identity% permission to %verb% %path% for this run only, return it
 - if %answer% is '"'a'"', give %identity% permission to %verb% %path%, return it'; EXPECT='Right=y\).*goal\.return\(Data=%!data%\);Right=a\).*goal\.return\(Data=%!data%\)'; FORBID='';;
   clearscalar) FILES="Start.goal"; G_Start='Start
 - set %x% = "hello"
-- clear %x%, write to %y%'; EXPECT='variable\.clear;variable\.set\(Name=%y%'; FORBID='output\.write';;
-  clearlist) FILES="Start.goal"; G_Start='Start
-- set %cart% = ["apple", "pear"]
-- clear %cart%'; EXPECT='variable\.set\(Name=%cart%'; FORBID='variable\.clear;list\.query;list\.remove';;
-  cleardict) FILES="Start.goal"; G_Start='Start
-- set %cart% = {"apple": 2, "pear": 1}
-- clear %cart%'; EXPECT='variable\.set\(Name=%cart%'; FORBID='variable\.clear;list\.query;list\.remove';;
-  clearparam) FILES="Start.goal"; G_Start='Start
-- call Empty cart=%items%
+- clear %x%, write to %y%'; EXPECT='variable\.set\(Name=%x%, Value=null;variable\.set\(Name=%y%'; FORBID='output\.write;variable\.clear;list\.remove;list\.query';;
+  clearlist|cleardict|clearparam|emptylist|emptydict|emptyparam|temalist)
+    local word=clear; case "$1" in empty*) word=empty;; tema*) word='tæma';; esac
+    local cart='["apple", "pear"]'; case "$1" in *dict) cart='{"apple": 2, "pear": 1}';; esac
+    FILES="Start.goal"
+    case "$1" in
+      *param) G_Start="Start
+- call Reset cart=%items%
 
-Empty
-- clear %cart%'; EXPECT='variable\.set\(Name=%cart%'; FORBID='variable\.clear;list\.query;list\.remove';;
+Reset
+- $word %cart%";;
+      temalist) G_Start="Start
+- set %karfa% = $cart
+- $word %karfa%";;
+      *) G_Start="Start
+- set %cart% = $cart
+- $word %cart%";;
+    esac
+    local v=cart; [ "$1" = temalist ] && v=karfa
+    EXPECT="variable\.set\(Name=%$v%, Value=null"; FORBID='variable\.clear;list\.query;list\.remove;variable\.remove';;
+  removecart) FILES="Start.goal"; G_Start='Start
+- set %cart% = ["apple", "pear"]
+- remove %cart%'; EXPECT='variable\.remove\(Name=%cart%'; FORBID='variable\.clear;list\.remove;Value=null';;
+  clearall) FILES="Start.goal"; G_Start='Start
+- set %a% = 1
+- set %b% = 2
+- clear all variables'; EXPECT='variable\.clear'; FORBID='variable\.remove;list\.remove;Value=null';;
+  additem) FILES="Start.goal"; G_Start='Start
+- set %cart% = ["pear"]
+- add "apple" to %cart%'; EXPECT='list\.add'; FORBID='variable\.set\(Name=%cart%, Value=(?!\[).*list\.add';;
+  removeitem) FILES="Start.goal"; G_Start='Start
+- set %cart% = ["apple", "pear"]
+- remove "apple" from %cart%'; EXPECT='list\.remove'; FORBID='';;
+  sortpeople) FILES="Start.goal"; G_Start='Start
+- set %people% = [{"name": "b"}, {"name": "a"}]
+- sort %people% by name'; EXPECT='list\.(sort|query)'; FORBID='';;
   permevent) FILES="PermissionDenied.goal"; G_PermissionDenied="$(cat "$ROOT/os/system/event/PermissionDenied.goal")"; SAME_PR="$ROOT/os/system/event/.build/permissiondenied.pr"; EXPECT=''; FORBID='';;
   actor)   FILES="Start.test.goal"; G_Start_test="$(cat "$ROOT/test/app/event/OtherActorDoesntSee/OtherActorDoesntSee.test.goal")"; SAME_PR="$ROOT/test/app/event/OtherActorDoesntSee/.build/otheractordoesntsee.test.pr"; EXPECT=''; FORBID='';;
   llmquery) FILES="Start.test.goal"; G_Start_test="$(cat "$ROOT/test/app/event/AfterEachLlmQuery/AfterEachLlmQuery.test.goal")"; SAME_PR="$ROOT/test/app/event/AfterEachLlmQuery/.build/aftereachllmquery.test.pr"; EXPECT=''; FORBID='';;
@@ -95,8 +119,10 @@ one() { # <id> <run>
   for try in 1 2 3 4 5 6 7 8; do
     rm -rf .build */.build
     getsecret typesafe_api_key | "$PLANG" build --app.setting.create=true --build.setting='{"cache":"skip"}' \
-      --debug.setting='{"llm":{"response":true},"goal":"/system/builder/BuildGoal/Properties","step":3,"length":{"max":2000000}}' \
+      --debug.setting='{"llm":{"user":true,"response":true},"goal":"/system/builder/BuildGoal/Properties","step":3,"length":{"max":2000000}}' \
       2>err.txt >out.txt
+    local vault=${PIPESTATUS[0]}
+    [ "$vault" = 0 ] || echo "$(date +%H:%M:%S) $id run $i getsecret exit $vault" >> "$TMP/vault.log"
     grep -q 'no one gave one' out.txt || break
     sleep $((5 + RANDOM % 15))
   done
@@ -122,7 +148,7 @@ one() { # <id> <run>
   # the writer's raw answer and the decider's scores, for a look when it missed
   awk '/^=== LLM RESPONSE ===/{p=1;print "--- answer";next}/^=== END LLM RESPONSE ===/{p=0}p' err.txt > answer.txt 2>/dev/null
   grep -h 'rejected — retrying\|refused' out.txt err.txt 2>/dev/null | cut -c1-400 | sort -u > retry.txt
-  grep -m1 -o '"Role":"user","Content":"[^}]*' err.txt | sed 's/\\n/\n/g' | grep 'decider:' > decider.txt 2>/dev/null
+  grep -m1 -oE '"Role":"user","Content":"([^"\\]|\\.)*' err.txt | sed 's/\\n/\n/g' | grep 'decider:' > decider.txt 2>/dev/null
   echo "$id run $i: $verdict | $(head -c 300 formal.txt 2>/dev/null | tr '\n' ' ' ) | writer=$t $u" > "$TMP/res_${id}_$i.txt"
 }
 export -f one caseof
