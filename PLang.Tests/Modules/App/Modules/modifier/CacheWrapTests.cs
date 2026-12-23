@@ -421,6 +421,18 @@ public class CacheWrapTests
     public async Task ItsKey_ReadsNames(string one, string other)
         => await Assert.That(await Key(await Loaded(one))).IsNotEqualTo(await Key(await Loaded(other)));
 
+    // what is written around a variable counts: a step edited at its place, its variable holding the same, is another
+    [Test]
+    public async Task ItsKey_ReadsTheTextAroundAVariable()
+    {
+        await Ctx.Variable.Set("n", 1L);
+
+        var a = await Key(await Loaded("variable.set(Name=%x%, Value=\"a %n%\")"));
+
+        await Assert.That(await Key(await Loaded("variable.set(Name=%x%, Value=\"a %n%\")"))).IsEqualTo(a);
+        await Assert.That(await Key(await Loaded("variable.set(Name=%x%, Value=\"b %n%\")"))).IsNotEqualTo(a);
+    }
+
     // the variable a step writes is its name: what it held before the run is not what the step runs with
     [Test]
     public async Task ItsKey_LeavesOutWhatTheWrittenVariableHeld()
