@@ -1,1 +1,1 @@
-{ "status": "pass", "summary": "25-27 hold and no new red name; two non-blocking notes: a query of plang's read-only lists now fails at run, and a loop's write-to still loses the sort." }
+{ "status": "pass", "summary": "Whole gate at a1e4d241e: no new red name against parent 0ea52f1b5; plang 335 pass, 1 skipped." }

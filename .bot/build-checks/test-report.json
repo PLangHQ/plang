@@ -24,6 +24,7 @@
     ]
   },
   "last_run": { "code": "22cc4770a", "findings_closed": [5, 6], "new_red_names": [], "open_not_blocking": ["a query of a read-only %!...% list with no destination fails at run", "foreach, sort, write to another name loses the sort"] },
+  "final_gate": { "code": "a1e4d241e", "parent": "0ea52f1b5", "csharp": { "total": 5449, "failed": 1, "skipped": 32 }, "plang": { "total": 336, "passed": 335, "failed": 0, "skipped": 1 }, "new_red_names": [] },
   "verdict": "approved",
   "summary": "The gate has no new red name against the parent. The null, event, app-name and missing-goal behaviour held in built goals. A decider failure during the new ask is handled as a refused answer, plan test 15 is a false green for remove, and two plan cases have no test."
 }

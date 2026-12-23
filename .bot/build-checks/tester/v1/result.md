@@ -166,3 +166,17 @@ Modules 1978 / 1 / 6, Data 963 / 0 / 7, Wire 694 / 0 / 5, Runtime 1504 / 0 / 6 (
 - `add` on `%identity%`, a member `set` and a member `add`: `VariableNotWritable`, "'identity' is plang's own and holds nothing here" (`probe/nulls`). A plain `set %identity% = "mine"` is taken.
 - The program's own null: `add` makes `["x"]`, a member `set` makes `{"name":"a"}`, `set` replaces it; `add` to a never set name too.
 - A `before` set event that nulls `%cart%` again: `add` ends `WriteUndone` after 1,000 tries, caught by `on error` (`probe/undone`).
+
+## Last gate: PASS (`./dev.sh full` at a1e4d241e, parent runtime2 0ea52f1b5)
+
+| Project | Branch: run / failed / skipped | Parent |
+|---|---|---|
+| Modules | 1989 / 1 / 6 | 1929 / 1 / 6 |
+| Types | 1096 / 0 / 4 | 1096 / 0 / 4 |
+| Wire | 694 / 0 / 5 | 692 / 0 / 5 |
+| Data | 971 / 0 / 7 | 938 / 0 / 7 |
+| Generator | 195 / 0 / 4 | 195 / 0 / 4 |
+| Runtime | 1504 / 0 / 6 | 1479 / 0 / 6 |
+| plang | 336: 335 pass, 1 skipped, 0 stale | 335: 334 pass, 1 skipped |
+
+The one red, `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, is red on the parent (root). No new red name. Neither load flake showed, though other bots' builds brought the load from 3 to 17 during the run. The tree was clean after.
