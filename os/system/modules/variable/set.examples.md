@@ -1,6 +1,9 @@
 Step text: `set %x% = 5`
 Formal: `variable.set(Name=%x%, Value=5)` — no `Type`; the value is plainly a number.
 
+Step text: `clear %cart%`
+Formal: `variable.set(Name=%cart%, Value=null)` — one variable made to hold nothing, whatever it held (clearing it and emptying it are the same); the variable stays.
+
 Step text: `set default %enabled% = true`
 Formal: `variable.set(Name=%enabled%, Value=true, Default=true)` — "default" is what `Default` means.
 

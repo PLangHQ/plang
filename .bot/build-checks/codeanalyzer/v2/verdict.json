@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "stage 3 retry-on-lost and the ! root branch unpinned, index-to-null-row born unspecified; stage 2, the split (exception at six points identical old and new) and v1 pins hold; two Called walks per build" }

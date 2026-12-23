@@ -1,1 +1,1 @@
-Read, write, and inspect PLang runtime variables in the current scope
+Set, read, remove and inspect variables in the current scope; making one variable hold nothing, whatever it holds, is done here

@@ -1,7 +1,6 @@
 namespace PLang.Tests.App.Decider;
 
-// BuildGoal/Start.goal ConfirmNumbers: the numbers build.match found unwritten (UnwrittenNumber's Details.numbers)
-// render into one decider noul each (confirm.template) and a state naming their steps and actions
+// The numbers build.match leaves for the decider (goal.step.question.number) render into one decider noul each (confirm.template) and a state naming their steps and actions
 // (confirm.state.template).
 public class ConfirmTemplateTests
 {
@@ -30,14 +29,14 @@ public class ConfirmTemplateTests
     {
         await using var os = global::PLang.Tests.Parent.App(System.IO.Path.Combine(RepoRoot(), "os")).Testing();
         var context = os.actor.list.User.Context;
-        var numbers = new List<global::app.goal.step.unwritten.@this>
+        var numbers = new List<global::app.goal.step.question.number.@this>
         {
-            new(1, "on.error", "RetryCount", "1", "call Flaky, on error retry once, ignore"),
+            new(1, "on.error", "RetryCount", "1", "call Flaky, on error retry once, ignore", ""),
         };
-        await context.Variable.Set(new global::app.data.@this("numbers", numbers, context: context));
+        await context.Variable.Set(new global::app.data.@this("questions", numbers, context: context));
         await context.Variable.Set(new global::app.data.@this("modules", context.App.module.list, context: context));
 
-        var questions = System.Text.Json.Nodes.JsonNode.Parse(await Rendered("confirm.template", context))!.AsObject();
+        var questions =System.Text.Json.Nodes.JsonNode.Parse(await Rendered("confirm.template", context))!.AsObject();
         var state = await Rendered("confirm.state.template", context);
 
         var asked = questions["s1_on.error.RetryCount=1"]!;
@@ -51,13 +50,13 @@ public class ConfirmTemplateTests
     private const string Pinned = "PLang.Tests/Wire/App/Decider/confirm_golden.json";
 
     // The pinned numbers rendered: the confirm state and its questions.
-    private static async Task<(string State, System.Text.Json.Nodes.JsonNode Questions, List<global::app.goal.step.unwritten.@this> Numbers)> Render(
+    private static async Task<(string State, System.Text.Json.Nodes.JsonNode Questions, List<global::app.goal.step.question.number.@this> Numbers)> Render(
         System.Text.Json.JsonElement golden, global::app.actor.context.@this context)
     {
-        var numbers = golden.GetProperty("numbers").EnumerateArray().Select(n => new global::app.goal.step.unwritten.@this(
+        var numbers = golden.GetProperty("numbers").EnumerateArray().Select(n => new global::app.goal.step.question.number.@this(
             n.GetProperty("step").GetInt32(), n.GetProperty("action").GetString()!, n.GetProperty("property").GetString()!,
-            n.GetProperty("value").GetString()!, n.GetProperty("text").GetString()!)).ToList();
-        await context.Variable.Set(new global::app.data.@this("numbers", numbers, context: context));
+            n.GetProperty("value").GetString()!, n.GetProperty("text").GetString()!, "")).ToList();
+        await context.Variable.Set(new global::app.data.@this("questions", numbers, context: context));
         await context.Variable.Set(new global::app.data.@this("modules", context.App.module.list, context: context));
         return (await Rendered("confirm.state.template", context),
             System.Text.Json.Nodes.JsonNode.Parse(await Rendered("confirm.template", context))!, numbers);

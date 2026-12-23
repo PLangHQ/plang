@@ -10,20 +10,26 @@ public partial class @this
         global::app.actor.context.@this context)
     {
         var callee = new System.Collections.Generic.List<global::app.goal.@this>();
+        await foreach (var (_, found) in Called(context))
+            if (found.Peek() is global::app.goal.@this goal) callee.Add(goal);
+        return callee;
+    }
 
+    /// <summary>Each name this action, or an action it holds, calls a goal by, with what finding it answers now: the
+    /// goal, or the error that says why there is none. A %variable% name names none now.</summary>
+    internal async System.Collections.Generic.IAsyncEnumerable<(string Name, global::app.data.@this<global::app.goal.@this> Found)> Called(
+        global::app.actor.context.@this context)
+    {
         // each named goal, as written, selected from the goal this action sits in
         foreach (var property in Property)
-            if (Declares(property) && property.Value is { HasVariable: false, RawText: { Length: > 0 } key }
-                && (await context.App.goal.list.Find(key, Step?.Goal)).Peek() is global::app.goal.@this goal)
-                callee.Add(goal);
+            if (Declares(property) && property.Value is { HasVariable: false, RawText: { Length: > 0 } key })
+                yield return (key, await context.App.goal.list.Find(key, Step?.Goal));
 
         foreach (var (_, action) in Action)
-            callee.AddRange(await action.Callee(context));
+            await foreach (var called in action.Called(context)) yield return called;
         for (int i = 0; i < Child.Count; i++)
             foreach (var branch in Child[i].Code.Items())
-                callee.AddRange(await branch.Callee(context));
-
-        return callee;
+                await foreach (var called in branch.Called(context)) yield return called;
     }
 
     /// <summary>True when this action, or an action it holds, calls a goal named only at run — a goal-typed

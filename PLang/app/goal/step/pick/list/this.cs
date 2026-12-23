@@ -1,5 +1,6 @@
 using number = global::app.type.item.number.@this;
 using Kind = global::app.goal.step.pick.question.Kind;
+using Place = global::app.goal.step.question.action.Place;
 
 namespace app.goal.step.pick.list;
 
@@ -202,20 +203,30 @@ public sealed class @this
 
     // ---------------------------------------------------------------- the answer against the picks
 
-    /// <summary>Where the step's code and the decider disagree: what refuses the code (a certain pick
-    /// left out, an action the decider did not list, an action held as a value that is not listed —
-    /// goal.call excepted), and the warnings it builds with (an action the decider was not sure of,
-    /// one from the popular choice).</summary>
-    public async Task<(List<string> Refused, List<global::app.warning.@this> Warning)> Agree(
-        global::app.goal.step.action.list.@this code, global::app.actor.context.@this context)
+    /// <summary>Where the step's code and the decider disagree: what refuses the code (a certain pick left out, an
+    /// action held as a value or in a body that the decider did not list — a held goal.call excepted), the questions
+    /// it is asked again before the code is refused for one action, and the warnings the code builds with (an action
+    /// the decider was not sure of, one from the popular choice). A question is asked of an action the step's main
+    /// work or a recovery runs unlisted, and of one left out that is certain only by its module's part of the work
+    /// (<see cref="Part"/>). <paramref name="line"/> is the code as the answer writes it.</summary>
+    public async Task<(List<string> Refused, List<global::app.goal.step.question.@this> Question, List<global::app.warning.@this> Warning)> Agree(
+        global::app.goal.step.action.list.@this code, string line, global::app.actor.context.@this context)
     {
         var i = _step.Index;
         var used = code.Own.Distinct().ToList();
         // a certain action may sit anywhere in the step — `on error set %x% = …` sets inside the recovery
         var every = Every(code.Items()).ToList();
         var anywhere = every.Select(a => $"{a.Module.Name}.{a.Name}").Concat(used).ToHashSet();
-        var refused = _listed.Where(l => l.Mark == listed.Mark.Certain && !anywhere.Contains(l.Name))
-            .Select(l => $"step {i} leaves out {l.Name}, which the decider is certain of ({l.Shown})").ToList();
+        var refused = new List<string>();
+        var question = new List<global::app.goal.step.question.@this>();
+        void Ask(string action, Place place, string why)
+            => question.Add(new global::app.goal.step.question.action.@this(i, action, place, _step.Text, line, why));
+        foreach (var l in _listed.Where(l => l.Mark == listed.Mark.Certain && !anywhere.Contains(l.Name)))
+        {
+            var why = $"step {i} leaves out {l.Name}, which the decider is certain of ({l.Shown})";
+            if (Through(l.Name) && Share(l.Name) < (number)Near) Ask(l.Name, Place.Left, why);
+            else refused.Add(why);
+        }
         // an option the decider says the step gives is in the code: chosen and left out refuses it, as a certain action
         // left out does — unless the value chosen is the option's default, which the code holds by leaving it out
         foreach (var (key, (property, value)) in _option)
@@ -237,9 +248,18 @@ public sealed class @this
             if (every.Any(a => $"{a.Module.Name}.{a.Name}" == name && a[property.Name] != null))
                 refused.Add($"step {i}'s {name} writes {property.Name}, which the step doesn't give: leave {property.Name} out");
         }
-        refused.AddRange(Unlisted(used));
-        refused.AddRange(Held(code.Items()).Distinct().Where(a => a != "goal.call" && _listed.All(l => l.Name != a))
-            .Select(a => $"step {i} holds {a}, which is not listed; only goal.call may be held without being listed"));
+        // each action the code runs that the decider didn't list, by its place: one inside another action is refused, any
+        // other is asked about
+        var body = code.Items().SelectMany(a => a.Child.Items()).SelectMany(c => c.Code.Own);
+        var placed = code.Items().Select(a => (Action: $"{a.Module.Name}.{a.Name}", Place: Place.Main))
+            .Concat(body.Select(name => (Action: name, Place: Place.Inside)))
+            .Concat(Held(code.Items()).Where(h => h.Action != "goal.call"));
+        foreach (var (action, place) in placed.Distinct().Where(p => _listed.All(l => l.Name != p.Action)))
+        {
+            var why = $"{action} isn't one of step {i}'s actions ({string.Join(", ", _listed.Select(l => l.Name))})";
+            if (place == Place.Inside) refused.Add(why);
+            else Ask(action, place, why);
+        }
         // the variable the step's words write is written by a variable.set somewhere in the step's code
         if (Writes() is { } variable && !every.Any(a => a.Module.Name == "variable" && a.Name == "set"
                 && string.Equals(a["Name"]?.Value?.ToString()?.Trim('%', '"'), variable.Trim('%'), StringComparison.OrdinalIgnoreCase)))
@@ -250,27 +270,25 @@ public sealed class @this
                 warnings.Add(new(context.App.type.list) { Key = "Unsure", Message = $"step {i} uses {l.Name}, which the decider was not sure of ({l.Shown})" });
             else if (l.Mark == listed.Mark.Popular)
                 warnings.Add(new(context.App.type.list) { Key = "Popular", Message = $"step {i} uses {l.Name} from the decider's popular-action choice ({l.Shown}): unsure" });
-        return (refused, warnings);
+        return (refused, question, warnings);
     }
 
-    /// <summary>The actions named that the decider did not list for the step — each refusal names the
-    /// step's list, so the retry has what it needs.</summary>
-    public IEnumerable<string> Unlisted(IEnumerable<string> names) =>
-        names.Distinct().Where(a => _listed.All(l => l.Name != a))
-            .Select(a => $"{a} isn't one of step {_step.Index}'s actions ({string.Join(", ", _listed.Select(l => l.Name))})");
-
-    // The actions held as values: a property's action, a recovery's actions — and what those hold.
-    private static IEnumerable<string> Held(IEnumerable<global::app.goal.step.action.@this> actions)
+    // The actions held as values — a property's action, a recovery's actions — with their bodies, and what those hold,
+    // each with its place: what a clause holds is its recovery.
+    private static IEnumerable<(string Action, Place Place)> Held(IEnumerable<global::app.goal.step.action.@this> actions)
     {
         foreach (var a in actions)
         {
             foreach (var (_, action) in a.Action)
             {
-                yield return $"{action.Module.Name}.{action.Name}";
-                foreach (var name in Held([action])) yield return name;
+                var place = a is global::app.goal.step.action.clause.@this ? Place.Recovery : Place.Inside;
+                yield return ($"{action.Module.Name}.{action.Name}", place);
+                foreach (var child in action.Child.Items())
+                    foreach (var name in child.Code.Own) yield return (name, place);
+                foreach (var held in Held([action])) yield return held;
             }
             foreach (var child in a.Child.Items())
-                foreach (var name in Held(child.Code.Items())) yield return name;
+                foreach (var held in Held(child.Code.Items())) yield return held;
         }
     }
 
@@ -290,7 +308,6 @@ public sealed class @this
         // an action picked through its module is certain only when its module is too: its score answers whether the
         // step uses the module (or which of its actions), and a module the decider is unsure of leaves the step's
         // words to decide
-        bool Through(string name) => _items.FirstOrDefault(i => i.Name == name)?.From is From.YesNo or From.Choice;
         bool Certain(string name) => !Through(name) || Part(name.Split('.')[0]) >= (number)Near;
         // most certain first; equal scores keep their order
         var listing = new List<listed.@this>();
@@ -307,6 +324,12 @@ public sealed class @this
             });
         return listing;
     }
+
+    // Whether `name` was picked through its module (stage 2), not by its own stage-1 score.
+    private bool Through(string name) => _items.FirstOrDefault(i => i.Name == name)?.From is From.YesNo or From.Choice;
+
+    // The stage-1 share of `name`'s module.
+    private number Share(string name) => _module.GetValueOrDefault(name.Split('.')[0]) ?? (number)0.0;
 
     // The popular choice's options at the choice floor or more.
     private Dictionary<string, number> Popular() =>

@@ -24,14 +24,11 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - Actor owns its CallStack — reach via context, never CurrentActor → `conventions.md`
 - Goal Resolution & Relative Paths → `conventions.md`
 - A Flag Is False By Default → `conventions.md`
-- Event Override (skipAction) → `builder-runtime.md`
 - Test Architecture → `test-architecture.md`
 - Mock Module Architecture → `test-architecture.md`
 - Libraries Replaces ActionRegistry → `code-modules.md`
-- GoalFirst Retry Behavior → `builder-runtime.md`
+- The order of retry and recovery → `builder-runtime.md`
 - Error Reporting — When to use what → `builder-runtime.md`
-- Sub-Step Execution — Condition-Gated Skipping → `builder-runtime.md`
-- Condition Orchestration — if/elseif/else in One Step → `builder-runtime.md`
 - Data.Compare — Structural JSON Diff → `data-internals.md`
 - Security Hardening — Defense-in-Depth Limits → `bans.md`
 - [Sensitive] Attribute — Two-Mode Serialization → `wire-serialization.md`
@@ -39,7 +36,6 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - Identity — a value that compares by its key → `data-internals.md`
 - %MyIdentity% and %Identity% — answered at the read → `code-modules.md`
 - app.module.code — Pluggable Module Implementations → `code-modules.md`
-- Condition Evaluation — Type Normalization → `builder-runtime.md`
 - Signing Module — Architecture → `code-modules.md`
 - Signing — Lazy Verification on Property Access → `code-modules.md`
 - ILlm — LLM Implementation in app.module.code → `code-modules.md`
@@ -48,9 +44,8 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - TransportPropertyFilter — [In] / [Out] Attributes → `wire-serialization.md`
 - ISettings → IConfig Rename → `code-modules.md`
 - IConfigure\<T\> — Build-Time Defaults Pattern → `code-modules.md`
-- Action Modifiers — Fold + Grouping → `builder-runtime.md`
-- GoalCall — Clone, Never Mutate → `builder-runtime.md`
-- Modifier Hardening Backlog → `builder-runtime.md`
+- Clauses → `builder-runtime.md`
+- Known limits (retry counts, durations) → `builder-runtime.md`
 - Test Module — Cross-Cutting Invariants → `test-architecture.md`
 - Source Generator — OBP shape and incremental cache → `data-internals.md`
 - Action property kinds (PLNG001 build-time gate) → `data-internals.md`
@@ -73,7 +68,7 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - Action `Run()` returns are typed — and the `Data<T>` implicit-operator footgun → `data-internals.md`
 - Truthiness — `IBooleanResolvable` and async condition evaluation → `data-internals.md`
 - Per-action LLM teaching lives in markdown, not attributes → `builder-runtime.md`
-- Build()-time type stamping — `IClass.Build()`, `(type)` hints, and `BuildWarning` → `builder-runtime.md`
+- Build(): what an action settles at build time → `builder-runtime.md`
 - `Serializers/ISerializer` returns `Data` — no throws → `wire-serialization.md`
 - Multi-segment serializer extension matching → `wire-serialization.md`
 - `IExitsGoal.ShouldExit()` — Value-side opt-out for resolved sentinels → `type-system.md`
@@ -125,3 +120,4 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - A test's LLM answers live in a file beside it (`X.test.llm.json`); `--test.setting.llm=live` at the gate → `building_plang_tests.md`
 - json is written `formatted` or `compact` (`%!app.type.kind.json.setting.layout%`), every character as itself; `.jsonl` / `.ndjson` is one json value per line, a list a line per element; a kind is walkable at `%!app.type.kind.json%` → `type-system.md`
 - `date` / `datetime` / `time` ship an `ITypeReader` (`serializer/Reader.cs`) so `as date`/`as datetime`/`as time` literals materialize through `source` + the reader, not an eager `Convert` hook. → `type-system.md`
+- A step's answer is in `%!data%` until the next action succeeds, so the next step can read it: `- sort [3, 1, 2]` with no `write to` is a whole step → `goals-steps.md`

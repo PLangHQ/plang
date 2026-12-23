@@ -41,6 +41,10 @@ public class UnreachedTests : System.IAsyncDisposable
     private async Task<global::app.goal.@this> File(global::PLang.Tests.Shared.Make.StepDef[] main, params string[] subs)
         => await File(main, subs.Select(s => Sub(s)).ToArray());
 
+    // One file holding its public goal alone.
+    private async Task<global::app.goal.@this> File(global::PLang.Tests.Shared.Make.StepDef[] main)
+        => await File(main, System.Array.Empty<global::app.goal.@this>());
+
     private static global::PLang.Tests.Shared.Make.StepDef[] Steps(params global::PLang.Tests.Shared.Make.StepDef[] steps) => steps;
 
     // Each warning's message, as the builder channel wrote it ({action, key, message} per line).
@@ -122,6 +126,95 @@ public class UnreachedTests : System.IAsyncDisposable
         await Unreached();
         await Assert.That(Written).Contains("'Bind' in /Main.goal is not reached by any goal");
         await Assert.That(Written).Contains("'Handler' in /Main.goal is reached only from 'Bind', which nothing reaches");
+    }
+
+    // the warnings about a call to a goal that isn't there
+    private async Task<List<string>> Missed()
+    {
+        await Unreached();
+        return Written.Split('\n').Where(w => w.StartsWith("GoalNotFound") || w.StartsWith("GoalNameClimbs") || w.StartsWith("GoalNotBuilt")).ToList();
+    }
+
+    // a call to a goal that isn't there is warned once, with the goal, the step and where it was looked for; the step
+    // it sits in may hold it in a recovery or a body, and may be a private goal's
+    [Test] public async Task ACallToAGoalThatIsNotThere_IsWarnedOnce()
+    {
+        await File(Steps(Make.Step("write out hi", Write("hi")), Make.Step("call SendMial", Make.Call(Ctx, "SendMial"))), "Lonely");
+
+        var missed = await Missed();
+        await Assert.That(missed.Count).IsEqualTo(1);
+        await Assert.That(missed[0]).StartsWith("GoalNotFound: 'Main' in /Main.goal step 1 calls SendMial: goal 'SendMial' was not found in /");
+    }
+
+    [Test] public async Task ACallToAGoalThatIsNotThere_InARecovery_IsWarnedOnce()
+    {
+        await File(Steps(Make.Step("write out hi, on error call SendMial", Write("hi"),
+            Make.Action(Ctx, "on", "error", Make.Recovery(Ctx, Make.Call(Ctx, "SendMial"))))));
+
+        await Assert.That((await Missed()).Single()).Contains("step 0 calls SendMial");
+    }
+
+    [Test] public async Task ACallToAGoalThatIsNotThere_InAnIfsBody_IsWarnedOnce()
+    {
+        var gate = Make.Action(Ctx, "condition", "if", ("Left", true));
+        gate.Child.Add(Make.Goal(Ctx, "Body", "/Main.goal", Make.Step("call SendMial", Make.Call(Ctx, "SendMial"))).Step[0]);
+        await File(Steps(Make.Step("if true, call SendMial", gate)));
+
+        await Assert.That((await Missed()).Single()).Contains("step 0 calls SendMial");
+    }
+
+    [Test] public async Task ACallToAGoalThatIsNotThere_InAPrivateGoal_NamesThatGoal()
+    {
+        await File(Steps(Make.Step("call Sub", Make.Call(Ctx, "Sub"))), Sub("Sub", Make.Step("call SendMial", Make.Call(Ctx, "SendMial"))));
+
+        await Assert.That((await Missed()).Single()).Contains("'Sub' in /Main.goal step 0 calls SendMial");
+    }
+
+    // a call named at run says nothing of the others in its file
+    [Test] public async Task ACallToAGoalThatIsNotThere_BesideADynamicCall_IsWarned()
+    {
+        await File(Steps(Make.Step("call %which%", Make.Call(Ctx, "%which%")), Make.Step("call SendMial", Make.Call(Ctx, "SendMial"))));
+
+        await Assert.That((await Missed()).Single()).Contains("step 1 calls SendMial");
+    }
+
+    [Test] public async Task ACallThatClimbs_IsWarnedUnderItsOwnKey()
+    {
+        await File(Steps(Make.Step("call ../Other", Make.Call(Ctx, "../Other"))));
+
+        await Assert.That((await Missed()).Single()).StartsWith("GoalNameClimbs: 'Main' in /Main.goal step 0 calls ../Other: ");
+    }
+
+    // a name given at run, a pattern of names, and a neighbour not built yet
+    [Test]
+    [Arguments("%which%")]
+    [Arguments("orders/*")]
+    [Arguments("Neighbour")]
+    public async Task ACallThatMayStillFindItsGoal_IsNotWarned(string name)
+    {
+        System.IO.File.WriteAllText(System.IO.Path.Combine(app.filesystem.root.Absolute, "Neighbour.goal"), "Neighbour\n- write out hi\n");
+        await File(Steps(Make.Step("call it", Make.Call(Ctx, name))));
+
+        await Assert.That(await Missed()).IsEmpty();
+    }
+
+    // plang's own goals are plang's to build: one that this app calls is not asked about its calls
+    [Test] public async Task AMissInsideOneOfPlangsOwnGoals_IsNotWarned()
+    {
+        app.goal.list.Add(Make.Goal(Ctx, "Os", "/system/builder/Os.goal", Make.Step("call SendMial", Make.Call(Ctx, "SendMial"))));
+        await File(Steps(Make.Step("call it", Make.Call(Ctx, "/system/builder/Os"))));
+
+        await Assert.That(await Missed()).IsEmpty();
+    }
+
+    // a /system/ goal is the os's, or the app's own in its place: a call finds either
+    [Test] public async Task ACallToASystemGoal_IsNotWarned()
+    {
+        app.goal.list.Add(Make.Goal(Ctx, "EmitBuildEvent", "/system/builder/EmitBuildEvent.goal", Make.Step("write out hi", Write("hi"))));
+        await File(Steps(Make.Step("call the app's own", Make.Call(Ctx, "/system/builder/EmitBuildEvent")),
+            Make.Step("call the os's", Make.Call(Ctx, "/system/builder/BuildGoal"))));
+
+        await Assert.That(await Missed()).IsEmpty();
     }
 
     [Test] public async Task APrivateGoal_AnswersNone()

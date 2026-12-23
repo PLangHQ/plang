@@ -1,0 +1,6 @@
+GoalBroken (400): goal '/Start.goal' has 1 broken step(s): 2
+  - step 2 ("condition.if(Left=%x%) { list.query(List=%people%, Query={order: {}}) }; variable.set(Name=%sorted%, Value=%!data%)") is broken
+      - step 2 "condition.if(Left=%x%) { list.query(List=%people%, Query={order: {}}) }; variable.set(Name=%sorted%, Value=%!data%)" — `variable.set` is after the if — a branch's body goes in its child.
+  in /Start.goal
+  Fix: fix the words and build again
+

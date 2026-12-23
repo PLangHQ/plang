@@ -1,0 +1,56 @@
+Start
+- on.event(Event=%!app.variable["ref"].on.set%, When="before", Action=goal.call(Name="Refuse"))
+- on.event(Event=%!app.variable["can"].on.set%, When="before", Action=goal.call(Name="Cancel"))
+- on.event(Event=%!app.variable["chg"].on.set%, When="after", Action=goal.call(Name="Change"))
+- on.event(Event=%!app.variable["cnt"].on.set%, When="after", Action=goal.call(Name="Count"))
+
+- output.write(Data="== refuse")
+- variable.set(Name=%armed%, Value=false)
+- variable.set(Name=%ref%, Value=null)
+- variable.set(Name=%armed%, Value=true)
+- list.add(ListName=%ref%, Value="a"); on.error(Recovery=[output.write(Data="refused: %!error.Key% %!error.Message%")])
+- output.write(Data="ref=[%ref%]")
+- variable.set(Name=%ref.k%, Value=1); on.error(Recovery=[output.write(Data="refused: %!error.Key%")])
+- output.write(Data="ref=[%ref%]")
+
+- output.write(Data="== cancel with another value")
+- variable.set(Name=%armed%, Value=false)
+- variable.set(Name=%can%, Value=null)
+- variable.set(Name=%armed%, Value=true)
+- list.add(ListName=%can%, Value="a"); on.error(Recovery=[output.write(Data="can err: %!error.Key% %!error.Message%")])
+- output.write(Data="can=[%can%]")
+- variable.set(Name=%can.k%, Value=1); on.error(Recovery=[output.write(Data="can err: %!error.Key%")])
+- output.write(Data="can=[%can%]")
+
+- output.write(Data="== after event changes the variable")
+- variable.set(Name=%chg%, Value=null)
+- list.add(ListName=%chg%, Value="a"); on.error(Recovery=[output.write(Data="chg err: %!error.Key% %!error.Message%")])
+- output.write(Data="chg=%chg%")
+
+- output.write(Data="== count of runs")
+- variable.set(Name=%runs%, Value=0)
+- variable.set(Name=%cnt%, Value=null)
+- variable.set(Name=%runs%, Value=0)
+- list.add(ListName=%cnt%, Value="a")
+- output.write(Data="cnt=%cnt% runs=%runs%")
+- output.write(Data="END")
+
+Cancel
+- condition.if(Left=%armed%, Operator="==", Right=true) { on.cancel(Value="other") }
+
+Refuse
+- condition.if(Left=%armed%, Operator="==", Right=true) { error.throw(Message="not today", Key="Nope") }
+
+Change
+- condition.if(Left=%!event%, Operator="isnotempty") { variable.set(Name=%seen%, Value=true) }
+- condition.if(Left=%chg%, Operator="isnotempty") { goal.call(Name="ChangeOnce") }
+
+ChangeOnce
+- condition.if(Left=%changed%, Operator="isempty") { goal.call(Name="DoChange") }
+
+DoChange
+- variable.set(Name=%changed%, Value=true)
+- variable.set(Name=%chg%, Value=["event"])
+
+Count
+- math.add(A=%runs%, B=1); variable.set(Name=%runs%, Value=%!data%)

@@ -1,0 +1,3 @@
+from null:  ["event","a"]
+from empty: ["event"]
+from never: ["event","a"]

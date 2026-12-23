@@ -18,7 +18,7 @@ public class BuildInGoalFrameTests
 
         var goal = global::app.goal.@this.Parse("Start\n- file.read(Path=\"data.json\")\n",
             global::app.type.item.path.@this.Resolve("/sub/Start.goal", context), context)!;
-        var refused = await goal.Step.Read("", context);
+        var refused = (await goal.Step.Read("", context)).Error;
 
         await Assert.That(refused?.Message).IsNull();
         await Assert.That(System.Text.Encoding.UTF8.GetString(warned.ToArray())).DoesNotContain("does not exist");
@@ -42,7 +42,7 @@ public class BuildInGoalFrameTests
         var goal = global::app.goal.@this.Parse(
             $"Start\n- file.save(Path=\"note.txt\", Value=\"Buy milk\")\n- file.read(Path=\"{read}\")\n",
             global::app.type.item.path.@this.Resolve("/Start.goal", context), context)!;
-        var refused = await goal.Step.Read("", context);
+        var refused = (await goal.Step.Read("", context)).Error;
 
         await Assert.That(refused?.Message).IsNull();
         await Assert.That(System.Text.Encoding.UTF8.GetString(warned.ToArray()).Contains("does not exist")).IsEqualTo(warns);
@@ -58,7 +58,7 @@ public class BuildInGoalFrameTests
 
         var goal = global::app.goal.@this.Parse("Start\n- file.save(Path=\"note.txt\", Value=\"Buy milk\")\n",
             global::app.type.item.path.@this.Resolve("/Start.goal", context), context)!;
-        await Assert.That((await goal.Step.Read("", context))?.Message).IsNull();
+        await Assert.That((await goal.Step.Read("", context)).Error?.Message).IsNull();
 
         var note = context.File(System.IO.Path.Combine(root, "note.txt"));
         await Assert.That(app.build!.Files(app.actor.list.System.Context).IsFile(note)).IsTrue();
@@ -76,7 +76,7 @@ public class BuildInGoalFrameTests
 
         var goal = global::app.goal.@this.Parse("Start\n- file.read(Path=\"mock.txt\")\n",
             global::app.type.item.path.@this.Resolve("/Start.goal", context), context)!;
-        await Assert.That((await goal.Step.Read("", context))?.Message).IsNull();
+        await Assert.That((await goal.Step.Read("", context)).Error?.Message).IsNull();
         await Assert.That(System.Text.Encoding.UTF8.GetString(warned.ToArray())).DoesNotContain("does not exist");
     }
 
@@ -95,8 +95,8 @@ public class BuildInGoalFrameTests
             global::app.type.item.path.@this.Resolve("/Clean.goal", context), context)!;
         var reads = global::app.goal.@this.Parse("Start\n- file.read(Path=\"old.txt\")\n",
             global::app.type.item.path.@this.Resolve("/Start.goal", context), context)!;
-        await Assert.That((await deletes.Step.Read("", context))?.Message).IsNull();
-        await Assert.That((await reads.Step.Read("", context))?.Message).IsNull();
+        await Assert.That((await deletes.Step.Read("", context)).Error?.Message).IsNull();
+        await Assert.That((await reads.Step.Read("", context)).Error?.Message).IsNull();
 
         await Assert.That(System.Text.Encoding.UTF8.GetString(warned.ToArray())).Contains("does not exist");
         await Assert.That(System.IO.File.Exists(old)).IsTrue();

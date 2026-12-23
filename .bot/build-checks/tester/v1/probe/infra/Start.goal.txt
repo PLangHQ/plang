@@ -1,0 +1,11 @@
+Start
+- output.write(Data="== a list of plang's own: the goals, filtered with no destination")
+- list.count(ListName=%!app.goal.list%); variable.set(Name=%before%, Value=%!data%)
+- output.write(Data=%before%)
+- output.write(Data="== types")
+- output.write(Data="== the caught error's list")
+- error.throw(Message="x", Key="X"); on.error(Recovery=[list.query(List=%!error.list%, Query={order: {field: "key"}}), output.write(Data="recovered")])
+- output.write(Data="END")
+
+Other
+- output.write(Data="other ran")

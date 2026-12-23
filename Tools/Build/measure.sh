@@ -8,13 +8,13 @@
 #                 PLang.Tests/Wire/App/Decider/pick_golden.json) and Decide, EmitBuildEvent, BuilderChannel,
 #                 HandlePermissionDenied (copied from their own files under os/system/): no second copy.
 # The goals are written into a temp folder when this runs (never into the repo, so `plang build` of the
-# repo never picks them up). The key comes from the vault, never echoed: getsecret typesafe_api_key | plang build …
+# repo never picks them up). Builds run in a lasting app that keeps the key (app.sh).
 # Per build (m2/m4/m10/weekly): Signature of each read step, the steps' shape, StepBroken count, the writer's
 # time (ms) from the debug trace, and the writer's PromptTokens, CompletionTokens and CachedTokens.
 # Add the rows to record.md by hand after judging the .pr against the goal (`?` with a word on why, never a guess).
 set -u
-export PATH=$HOME/.claude/keys/getsecret/bin:$PATH
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$ROOT/Tools/Build/app.sh"
 PLANG="$ROOT/PlangConsole/bin/Debug/net10.0/plang"
 FIXTURE="$ROOT/PLang.Tests/Wire/App/Decider/pick_golden.json"
 WHAT=${1:-all}; RUNS=${2:-5}
@@ -67,16 +67,11 @@ osgoal EmitBuildEvent system/builder/EmitBuildEvent.goal
 osgoal BuilderChannel system/builder/BuilderChannel.goal
 osgoal HandlePermissionDenied system/permission/HandlePermissionDenied.goal
 
-build() { # <dir> <run> -> builds $TMP/<dir>, leaves the trace in err<run>.txt; the vault sometimes doesn't answer under load: up to 4 tries
-  cd "$TMP/$1"
-  for try in 1 2 3 4; do
-    rm -rf .build
-    getsecret typesafe_api_key | "$PLANG" build --app.setting.create=true --build.setting='{"cache":"skip"}' \
-      --debug.setting='{"goal":"/system/builder/BuildGoal/Properties","step":3,"length":{"max":2000000}}' \
-      2>"$TMP/$1/err$2.txt" >"$TMP/$1/out$2.txt"
-    grep -q 'no one gave one' "$TMP/$1/out$2.txt" || break
-    sleep 10
-  done
+build() { # <dir> <run> -> builds $TMP/<dir> in the lasting app (app.sh), leaves the trace in err<run>.txt
+  rm -rf "$TMP/$1/.build"
+  app_build "$TMP/$1" "$TMP/$1" --app.setting.create=true --build.setting='{"cache":"skip"}' \
+      --debug.setting='{"goal":"/system/builder/BuildGoal/Properties","step":3,"length":{"max":2000000}}'
+  mv "$TMP/$1/err.txt" "$TMP/$1/err$2.txt"; mv "$TMP/$1/out.txt" "$TMP/$1/out$2.txt"
 }
 
 # every step with its actions, the bodies of a condition nested in { }

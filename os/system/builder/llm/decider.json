@@ -1,8 +1,8 @@
 {
   "common": {
     "variable.set": {
-      "true": "the step sets a variable or keeps a result in one: `set %x% = 5`, `set default %x% = …`, `…, write to %x%`",
-      "false": "the step keeps no value in a variable"
+      "true": "the step gives a variable a value or keeps a result in one, or clears or empties one variable that stays, in any language: `set %x% = 5`, `set default %x% = …`, `…, write to %x%`, `clear %x%`",
+      "false": "the step gives no variable a value and leaves none holding nothing; adding to a list or taking an item out of it is not setting a variable, and neither is removing a variable or clearing all variables at once"
     },
     "goal.call": {
       "true": "the step itself calls a goal now, alone or inside its condition or loop: `call SendMail to=%x%`, `if %n% > 5, call Big`, `foreach %list%, call X`, `call Compile, on error call Fix` (it calls Compile)",

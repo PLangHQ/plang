@@ -42,10 +42,21 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
 
         // The actions after this foreach in the step's chain: the keeps at its end that hold the step's answer
         // (`write to %r%`) keep the loop's, and the actions between the loop and them are what each item runs (a
-        // `set %seen% = %item%` among them). The Handled flag below stops the outer chain from re-running them.
+        // `set %seen% = %item%` among them, and a sort's write-back: it updates the list the sort read). The Handled
+        // flag below stops the outer chain from re-running them.
         var bodyActions = Step?.Code.After(__action!) ?? [];
-        var keeps = bodyActions.Reverse().TakeWhile(action => action.IsAnswer).Reverse().ToList();
-        var body = bodyActions.Take(bodyActions.Count - keeps.Count).ToList();
+        var keeps = new List<global::app.goal.step.action.@this>();
+        global::app.goal.step.action.@this? before = null;
+        foreach (var action in bodyActions)
+        {
+            if (action.IsAnswer && !action.Updates(before)) keeps.Add(action);
+            else keeps.Clear();
+            before = action.Anchor(before);
+        }
+        // an item's turn is the step's own chain, from the action after this one up to those keeps
+        System.Func<global::app.actor.context.@this, Task<data.@this>> body = context => Step is { Code: var code } && bodyActions.Count > 0
+            ? code.Start(context, code.CountRaw - bodyActions.Count, code.CountRaw - keeps.Count)
+            : Task.FromResult(context.Ok());
 
         // in parallel the loop answers a task at once; one after another, {count, complete} once the items have run
         var answered = Parallel != null && await Parallel.ToBooleanAsync() && await Parallel.Value() is { } side && Step?.Goal is { } goal
@@ -67,9 +78,10 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
     /// <summary>The items one after another, each run of the body a call whose frame binds %item% (and %key%): the
     /// loop's own names end with it — an outer loop's %item% is its own again after a nested one — while the body's
     /// other writes (a running total) reach the caller. Answers <c>{count, complete}</c>, or the first return or
-    /// failure of the body.</summary>
+    /// failure of the body; what an event stopped (Handled) ends that item's turn only. A cancel inside an item leaves
+    /// the rest of it, and it isn't counted.</summary>
     private async Task<data.@this> Run(global::app.type.item.variable.@this itemVariable,
-        global::app.type.item.variable.@this? keyVariable, System.Collections.Generic.IReadOnlyList<global::app.goal.step.action.@this> body)
+        global::app.type.item.variable.@this? keyVariable, System.Func<global::app.actor.context.@this, Task<data.@this>> body)
     {
         int count = 0;
         // one ask for the loop: every item's frame is pushed through this door, on this context
@@ -79,16 +91,25 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
             if (failed != null) return failed;
             if (Context.CancellationToken.IsCancellationRequested)
                 return await Result(count, complete: false);
-            await using (Context.call.Push(names, setting))
-                foreach (var action in body)
+            try
+            {
+                await using (Context.call.Push(names, setting))
                 {
-                    var result = await action.Start(Context);
-                    if (result.Returned || !result.Success) return result;
+                    var result = await body(Context);
+                    if (Ends(result)) return result;
                 }
+            }
+            catch (System.OperationCanceledException) when (Context.CancellationToken.IsCancellationRequested)
+            {
+                return await Result(count, complete: false);
+            }
             count++;
         }
         return await Result(count, complete: true);
     }
+
+    // what an item's turn answers ends the loop with it: a return or a failure
+    private bool Ends(data.@this result) => result.Returned || !result.Success;
 
     /// <summary>Each element of the collection as the names a run of the body binds — %item%, and %key% when one is
     /// named — or, for an element that fails to read, that failure (and no more). The collection is read here, in the
@@ -117,7 +138,7 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
     /// first item's failure.</summary>
     private global::app.task.@this Started(global::app.goal.@this goal, global::app.type.item.parallel.@this side,
         global::app.type.item.variable.@this itemVariable, global::app.type.item.variable.@this? keyVariable,
-        System.Collections.Generic.IReadOnlyList<global::app.goal.step.action.@this> body)
+        System.Func<global::app.actor.context.@this, Task<data.@this>> body)
     {
         var from = Context.call.Current;
         var actor = Context.Actor;
@@ -136,12 +157,10 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
                     {
                         using var child = Context.Child(actor, token);
                         await using (child.call.Isolate(names, await child.call.Setting(), caller: from))
-                            foreach (var action in body)
-                            {
-                                var result = await action.Start(child);
-                                if (result.Returned || !result.Success) return result;
-                            }
-                        return child.Ok();
+                        {
+                            var result = await body(child);
+                            return Ends(result) ? result : child.Ok();
+                        }
                     }
                     finally { places.Release(); }
                 }));

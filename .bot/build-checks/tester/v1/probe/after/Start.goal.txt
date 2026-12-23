@@ -1,0 +1,37 @@
+Start
+- variable.set(Name=%done%, Value=false)
+- variable.set(Name=%isnull%, Value=null)
+- variable.set(Name=%empty%, Value=[])
+- on.event(Event=%!app.variable["isnull"].on.set%, When="after", Action=goal.call(Name="ChangeNull"))
+- on.event(Event=%!app.variable["empty"].on.set%, When="after", Action=goal.call(Name="ChangeEmpty"))
+- on.event(Event=%!app.variable["never"].on.set%, When="after", Action=goal.call(Name="ChangeNever"))
+
+- list.add(ListName=%isnull%, Value="a")
+- output.write(Data="from null:  %isnull%")
+- variable.set(Name=%done%, Value=false)
+- list.add(ListName=%empty%, Value="a")
+- output.write(Data="from empty: %empty%")
+- variable.set(Name=%done%, Value=false)
+- list.add(ListName=%never%, Value="a")
+- output.write(Data="from never: %never%")
+
+ChangeNull
+- condition.if(Left=%done%, Operator="==", Right=false) { goal.call(Name="DoNull") }
+
+DoNull
+- variable.set(Name=%done%, Value=true)
+- variable.set(Name=%isnull%, Value=["event"])
+
+ChangeEmpty
+- condition.if(Left=%done%, Operator="==", Right=false) { goal.call(Name="DoEmpty") }
+
+DoEmpty
+- variable.set(Name=%done%, Value=true)
+- variable.set(Name=%empty%, Value=["event"])
+
+ChangeNever
+- condition.if(Left=%done%, Operator="==", Right=false) { goal.call(Name="DoNever") }
+
+DoNever
+- variable.set(Name=%done%, Value=true)
+- variable.set(Name=%never%, Value=["event"])

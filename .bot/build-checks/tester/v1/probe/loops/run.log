@@ -1,0 +1,33 @@
+== top: sort in loop (people)
+[1,2,3]
+== item sort: lists unchanged, last item sorted
+[1,2,3,8,9]
+== loop in if
+[1,2,3]
+== if in loop
+[1,2,3]
+== if-else in loop, people then other
+[1,2,3]
+[5,6]
+== nested loop: people, outer count
+[1,2,3]
+[10,20,10,20]
+== write to people in loop
+[1,2,3]
+== write to other name on a loop: sorted, people
+{"count":2,"complete":true}
+[3,1,2]
+== clause on the sort, then write to on loop: r, people
+[1,2,3]
+== app list: top
+[1,2,3]
+== app list: in if, in loop, in recovery
+[1,2,3]
+[1,2,3]
+[1,2,3]
+== app list, named place: sorted, basket
+[1,2,3]
+[3,1,2]
+== member under app
+{"cart":[1,2,3]}
+END

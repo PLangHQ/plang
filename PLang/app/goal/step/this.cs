@@ -103,8 +103,8 @@ public sealed partial class @this
     [Store, Out, Debug]
     public global::app.warning.list.@this Warning { get; private set; }
 
-    /// <summary>Why the build could not write this step: the reasons that still refuse it after the step-fixer's
-    /// retry, one cause each in its <c>list</c>. Null for a step that built. A goal holding a step with an Error
+    /// <summary>Why this step has no code: the reasons that refuse it, or what of its answer was not confirmed, one
+    /// cause each in its <c>list</c>. Null for a step that built. A goal holding a step with an Error
     /// does not start. Written, it tells its goal, which judges its steps again at its next start.</summary>
     [Store, Out, Debug]
     public global::app.error.@this? Error

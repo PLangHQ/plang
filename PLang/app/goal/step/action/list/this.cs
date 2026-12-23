@@ -16,7 +16,7 @@ namespace app.goal.step.action.list;
 // formal — the actions written as calls — is a format of list (a list of actions is what its reader makes), so the
 // kind is {list, formal}; its encode and decode are this class's: decoding formal makes an action list
 [global::app.Attributes.Format(global::app.goal.step.action.formal.Writer.Token, Text = true)]
-public sealed class @this : global::app.type.item.list.bare.@this<Action>, global::app.type.item.ICreate<@this>
+public sealed partial class @this : global::app.type.item.list.bare.@this<Action>, global::app.type.item.ICreate<@this>
 {
     // Two ways to be born: EMPTY (callers Add each action in — the reader, Nest), or ADOPT a list
     // value's rows (the value→slot materialization, set %step.action% = %json%).
@@ -31,12 +31,17 @@ public sealed class @this : global::app.type.item.list.bare.@this<Action>, globa
     /// iterates ITSELF (the typed positional face), never a harvested element list. A resume after an action hands in
     /// that action's <paramref name="result"/>, the chain's result as it stood, so the actions after it read it as they
     /// would have; with nothing left to start, it is the chain's answer.</summary>
-    public async System.Threading.Tasks.Task<data.@this> Start(actor.context.@this context, int from = 0, data.@this? result = null)
+    public System.Threading.Tasks.Task<data.@this> Start(actor.context.@this context, int from = 0, data.@this? result = null)
+        => Start(context, from, CountRaw, result);
+
+    /// <summary>Starts the chain from <paramref name="from"/> up to <paramref name="to"/>, which is not started: a loop's
+    /// item runs the actions between the loop and the keeps of the loop's own answer.</summary>
+    internal async System.Threading.Tasks.Task<data.@this> Start(actor.context.@this context, int from, int to, data.@this? result = null)
     {
         result ??= context.Ok();
         try
         {
-            for (int i = from; i < CountRaw; i++)
+            for (int i = from; i < to; i++)
             {
                 var action = this[i];
                 context.CancellationToken.ThrowIfCancellationRequested();

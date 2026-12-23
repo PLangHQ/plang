@@ -1,0 +1,39 @@
+{
+  "name": "Start",
+  "comment": "n: a sub app refused a file of the app that made it stays refused when that app's own HandlePermissionDenied refuses\n(A's checks are in A's Start).",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/module/permission/request/no/A', goal=Start",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/module/permission/request/no/A"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "No.test.goal",
+  "hash": "d860c5d3418a412bc939a1589850c4f2f2ac5c6103854fdd0ebcb29840da3624"
+}

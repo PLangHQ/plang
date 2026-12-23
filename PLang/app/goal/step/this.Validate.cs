@@ -136,16 +136,15 @@ public sealed partial class @this
 
     /// <summary>The numbers the code writes that the step's words don't write as digits, each with the action and
     /// property writing it — a value the words may give in any language ("retry once"), or an invented one. Only
-    /// digits are read: whether the words give it is the decider's to say (<see cref="unwritten.@this"/>).</summary>
-    public async System.Threading.Tasks.Task<List<unwritten.@this>> Unwritten(global::app.actor.context.@this context,
-        string? answer = null)
+    /// digits are read: whether the words give it is the decider's to say (<see cref="question.number.@this"/>).
+    /// <paramref name="line"/> is the code as the answer writes it.</summary>
+    public async System.Threading.Tasks.Task<List<question.number.@this>> Unwritten(string line, global::app.actor.context.@this context)
     {
         var said = Number.Matches(Text).Select(m => double.Parse(m.Value, System.Globalization.CultureInfo.InvariantCulture)).ToHashSet();
         // only a number the answer's own text writes is the answer's: a member its type filled by default (a record's
         // other fields) is no number it wrote
-        var answered = answer == null ? null
-            : Number.Matches(Quoted.Replace(answer, "")).Select(m => double.Parse(m.Value, System.Globalization.CultureInfo.InvariantCulture)).ToHashSet();
-        var numbers = new List<unwritten.@this>();
+        var answered = Number.Matches(Quoted.Replace(line, "")).Select(m => double.Parse(m.Value, System.Globalization.CultureInfo.InvariantCulture)).ToHashSet();
+        var numbers = new List<question.number.@this>();
         await Walk(Code.Items());
         return numbers.Distinct().ToList();
 
@@ -160,8 +159,8 @@ public sealed partial class @this
                     await p.Value.Output(writer);
                     foreach (var n in Number.Matches(Quoted.Replace(writer.ToString(), "")).Select(m => m.Value))
                         if (double.Parse(n, System.Globalization.CultureInfo.InvariantCulture) is var number
-                            && !said.Contains(number) && (answered == null || answered.Contains(number)))
-                            numbers.Add(new unwritten.@this(Index, $"{a.Module.Name}.{a.Name}", p.Name, n, Text));
+                            && !said.Contains(number) && answered.Contains(number))
+                            numbers.Add(new question.number.@this(Index, $"{a.Module.Name}.{a.Name}", p.Name, n, Text, line));
                 }
                 await Walk(a.Action.Select(held => held.Action));
                 foreach (var child in a.Child.Items()) await Walk(child.Code.Items());

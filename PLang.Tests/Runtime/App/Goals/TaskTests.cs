@@ -113,6 +113,22 @@ public class TaskTests
         await Assert.That(_app.actor.list.User.Task.list.Any()).IsFalse();
     }
 
+    // A task reads its caller's null, and what it adds starts a list of its own: the caller's stays null
+    [Test]
+    public async Task AnAddToACallersNull_StartsTheTasksOwnList()
+    {
+        await Load("Fill", Make.Step("add apple to cart", Make.Action(Ctx, "list", "add",
+                Make.Param(Ctx, "ListName", "cart", "variable"), ("Value", "apple"))),
+            Make.Step("return cart", Return("%cart%")));
+        await Ctx.Variable.Set("cart", null);
+
+        var done = await (await Started("Fill")).Wait();
+
+        await done.IsSuccess();
+        await Assert.That(((global::app.type.item.list.@this)await done.Value()).Count).IsEqualTo(1);
+        await Assert.That((await Ctx.Variable.Get("cart")).Peek().IsNull).IsTrue();
+    }
+
     // A call's parameters are settled when it is made, in the caller — a call in parallel too: two in a row, the
     // caller's variable changed between them, each gets what it was given, never what the variable holds by the time
     // its task runs

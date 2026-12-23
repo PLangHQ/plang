@@ -1,0 +1,13 @@
+== refuse
+refused: Nope not today
+ref=[]
+refused: Nope
+ref=[]
+== cancel with another value
+can=[]
+can=[]
+== after event changes the variable
+chg=["event"]
+== count of runs
+cnt=["a"] runs=2
+END

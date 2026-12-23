@@ -1,0 +1,23 @@
+Start
+- output.write(Data="== identity: add, then set member, then add to member")
+- list.add(ListName=%identity%, Value="x"); on.error(Recovery=[output.write(Data="add: %!error.Key% %!error.Message%")])
+- variable.set(Name=%identity.nick%, Value="x"); on.error(Recovery=[output.write(Data="member: %!error.Key% %!error.Message%")])
+- list.add(ListName=%identity.tags%, Value="x"); on.error(Recovery=[output.write(Data="member add: %!error.Key%")])
+- variable.set(Name=%identity%, Value="mine"); on.error(Recovery=[output.write(Data="set: %!error.Key% %!error.Message%")])
+- output.write(Data="after set: %identity%")
+
+- output.write(Data="== the program's own null: add, member set, key")
+- variable.set(Name=%cart%, Value=null)
+- list.add(ListName=%cart%, Value="x")
+- output.write(Data=%cart%)
+- variable.set(Name=%user%, Value=null)
+- variable.set(Name=%user.name%, Value="a")
+- output.write(Data=%user%)
+- variable.set(Name=%c2%, Value=null)
+- variable.set(Name=%c2%, Value="now")
+- output.write(Data=%c2%)
+
+- output.write(Data="== a list add of a never set name")
+- list.add(ListName=%fresh%, Value="x")
+- output.write(Data=%fresh%)
+- output.write(Data="END")

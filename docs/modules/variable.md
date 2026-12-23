@@ -36,7 +36,7 @@ Store a value in a variable.
 | Name | string | yes | — | Variable name |
 | Value | object | no | — | Value to store |
 | Type | string | no | — | Type hint (int, string, bool, etc.) |
-| AsDefault | bool | no | false | When true, only sets if the variable doesn't already exist; existing value wins |
+| Default | bool | no | false | When true, only sets if the variable doesn't already exist; existing value wins |
 
 #### `set default`
 
@@ -48,7 +48,7 @@ ProcessFolder
 - list files in %path%, write to %files%
 ```
 
-A caller passing `path=/data` overrides the default; a caller passing nothing falls through to `'.'`. Internally this maps to `variable.set` with `AsDefault=true` — the action checks the variable's `IsInitialized` state before writing.
+A caller passing `path=/data` overrides the default; a caller passing nothing falls through to `'.'`. It is `variable.set` with `Default=true`.
 
 #### Lists and dictionaries are independent copies
 
@@ -107,6 +107,15 @@ Remove a variable from the memory stack.
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
 | Name | string | yes | Variable name to remove |
+
+### Clear or empty one variable
+
+`clear %cart%` and `empty %cart%` set the variable to null, whatever it held. The variable stays, and a following `add` starts a list in it. This is `variable.set`, not `variable.clear`.
+
+```plang
+- clear %cart%
+- add "apple" to %cart%
+```
 
 ### clear
 

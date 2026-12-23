@@ -214,10 +214,8 @@ Picks out only the diagnostic lines you care about, hiding the rest of the per-s
 
 ## CallStack (`--call.setting`)
 
-Each actor keeps its **own** call tree at `Actor.CallStack` (a cross-actor call starts a
-separate tree — actor-model style). Structural data (Action / Caller / Cause / Errors) is
-**always on** — every action's push/pop is ~50ns and gives error traces a useful chain
-without any flag. Richer per-knob capture is its **own flag**, `--call.setting={...}` — it is
+A context keeps its own calls (`context.call`, `%!call%`). The structure (action, caller, errors) is
+**always on** and gives error traces a useful chain without any flag. Richer per-knob capture is its **own flag**, `--call.setting={...}` — it is
 no longer carried on `--debug`. The knobs apply to the run's startup actors (System + User):
 
 ```bash
@@ -232,27 +230,26 @@ plang '--call.setting={"timing":true,"diff":true,"tags":true,"history":true,"fra
 | `diff.deep` | false | Only meaningful with `diff:true` (write both as `"diff":{"enabled":true,"deep":true}`). When on, the `Before` value of each diff is a deep-clone of the prior value. When off, non-scalar values render as a summary string (`"<List<int> @ 5042 items>"`) — scalar-only capture is the default to mitigate OOM under tight loops over large collections. |
 | `tags` | false | Renderer-meaningful flag — the `tag` PLang action and C# `call.Tag(k,v)` always succeed (lazy-allocate the `Tags` dict on first write); the flag controls whether the renderer surfaces them. |
 | `history` | false | When on, popped Calls stay in `Caller.Children` instead of being removed on dispose. Combined with `frame.max` for retention cap (FIFO eviction). Off → live tree only; popped Calls are removed from Children. |
-| `frame.max` | 1000 | Sibling retention cap when `history:true`. The (N+1)th Push under the same Caller evicts the oldest from Children. Also doubles as the runaway-recursion guard for the Caller chain length — Push throws `CallStackOverflowException` when the chain reaches this depth. |
+| `frame.max` | 1000 | How many returned calls `history:true` keeps under one caller; the next one evicts the oldest. The depth of the chain has its own fixed limit (1500, `call/list/this.cs` `MaxDepth`), past which a push is the error `CallStackOverflow`. |
 
 There is no shorthand — name each knob explicitly. `--callstack={...}` is refused; the knobs are written at `--call.setting`.
 
 ### Reading from PLang
 
-PLang code reaches the live tree through `%!callStack%`:
+PLang code reaches the live calls through `%!call%`:
 
 | Path | Type | Notes |
 |------|------|-------|
-| `%!callStack.Current%` | `Call` | Current execution scope. Null at top of run. |
-| `%!callStack.Current.Caller%` | `Call?` | Sync parent. Null at root. |
-| `%!callStack.Current.Cause%` | `Call?` | Async origin (recovery body, event publish). Null for normal goal.call. |
-| `%!callStack.Current.Depth%` | int | Caller-chain length (1 = root). Derived. |
-| `%!call.current.list%` | List | The call and its callers: `[Current, Caller, ..., Root]`. **Foreach-friendly** — `- foreach %!call.current.list%, call DoFrame frame=%frame%`. |
-| `%!callStack.Current.Children%` | List | Live siblings under Current. |
-| `%!callStack.Current.Errors%` | List | Errors observed at this scope. |
-| `%!callStack.Current.Handled%` | bool | Set by error.handle.Wrap on recovery success. |
-| `%!callStack.Current.Tags%` | dict? | Tag dict — null until first `tag` write. |
-| `%!callStack.Current.Diffs%` | List? | Variable mutations (when `diff:true`). |
-| `%!callStack.Audit%` | List | Run-wide accumulator of every error. Survives Pop. |
-| `%!callStack.Root%` | `Call?` | First Call pushed in this run. |
+| `%!call.current%` | `call` | The frame running now. |
+| `%!call.current.caller%` | `call` | The frame that started it. Null at the root. |
+| `%!call.current.depth%` | number | Length of the caller chain (1 = root). |
+| `%!call.current.list%` | list | The call and its callers, innermost first: `- foreach %!call.current.list%, call DoFrame frame=%frame%`. |
+| `%!call.current.children%` | list | The calls made under this one. |
+| `%!call.current.errors%` | list | Errors filed on this frame. |
+| `%!call.current.handled%` | bool | Set when `on error` recovered or ignored the frame's error. |
+| `%!call.current.tags%` | dict | What `tag` wrote on the frame. |
+| `%!call.current.diffs%` | list | Variable changes (when `diff` is on). |
+| `%!call.audit%` | list | Every error of the run, handled or not. |
+| `%!call.root%` | `call` | The first frame of the run. |
 
-`%!error%` is a separate channel — AsyncLocal-flowed via `app.Errors.Push` in `error.handle.Wrap`, **not** read off the call tree. Inside a recovery body `%!error%` is the caught error; outside any handler, it's null.
+`%!error%` is the first unrecovered error on the live call chain, read from the frames outward (`call/list/this.cs`, `Error`). Inside a recovery it is the caught error; with no error in play it is null.

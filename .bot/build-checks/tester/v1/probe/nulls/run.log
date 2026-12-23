@@ -1,0 +1,12 @@
+== identity: add, then set member, then add to member
+add: VariableNotWritable 'identity' is plang's own and holds nothing here
+member: VariableNotWritable 'identity' is plang's own and holds nothing here
+member add: VariableNotWritable
+after set: mine
+== the program's own null: add, member set, key
+["x"]
+{"name":"a"}
+now
+== a list add of a never set name
+["x"]
+END

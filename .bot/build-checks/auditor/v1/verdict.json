@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "goals, templates and C# meet; 14-18 and 22-27 hold; minor: a failed sort with any recovery leaves the recovery's answer in the list (parent has it at the top of a step)", "next_bot": "docs", "next_scope": "the plan's docs list, with build-checks.md's Agree part (unlisted and held actions are asked, the questions, the write-back)" }

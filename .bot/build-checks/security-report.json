@@ -1,0 +1,49 @@
+{
+  "analyst": "security",
+  "branch": "build-checks",
+  "timestamp": "2026-12-23T13:52:00Z",
+  "phase": "both",
+  "attack_surface": [
+    {
+      "area": "variable-memory",
+      "exposure": "add and a member write on a null now bear a value",
+      "trust_boundary": "the program's own steps",
+      "mitigations": ["!-name births use the same door as variable.set", "built-ins are never filled and every retry is bounded (2b8713349)"],
+      "gaps": ["more than about 1,000 simultaneous writers to one name would get WriteUndone (read only)"]
+    },
+    {
+      "area": "builder-pipeline",
+      "exposure": "a decider yes lets an unlisted action into a step",
+      "trust_boundary": "the step's words and the writer's line, at build",
+      "mitigations": ["no answer refuses", "0.9 limit for a held or used action", "bodies, recoveries and held actions are walked"],
+      "gaps": ["a needed certain action left out stands under 0.5 (decision 14)"]
+    }
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "medium",
+      "category": "resource-exhaustion",
+      "vector": "add or a member write on %identity%, a built-in that is null for a user: Ensure and Replace never agree and recurse",
+      "preconditions": "the program's own step",
+      "impact": "stack overflow, the whole process dies, uncatchable",
+      "affected_files": ["PLang/app/type/item/variable/list/this.cs"],
+      "exploit_sketch": "- list.add(ListName=%identity%, Value=\"x\")",
+      "proposed_fix": "decision 28: only a memory-held null is filled; a built-in's null is an error by that name",
+      "status": "fixed"
+    },
+    {
+      "id": 2,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "a before-set event sets the null again on each birth: unbounded recursion (path form: unbounded loop, read only)",
+      "preconditions": "the program writes that event",
+      "impact": "stack overflow or a spin",
+      "affected_files": ["PLang/app/type/item/variable/list/this.cs", "PLang/app/type/item/variable/code/this.cs"],
+      "exploit_sketch": "before set of %cart% -> set %cart% = null; then add to a null %cart%",
+      "proposed_fix": "a bounded retry that answers an error",
+      "status": "fixed"
+    }
+  ],
+  "summary": "PASS at 2b8713349. Both findings on the null birth fixed, repros run. The yes/no, the missing-goal lookup and the loop chain have no finding."
+}

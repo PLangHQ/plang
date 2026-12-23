@@ -44,6 +44,16 @@ Early
 
 A plain call waits for the goal to end. A call with `Parallel=true` answers a task at once and the next step runs while the goal is still going. `task.wait(Task=%task%)` waits for it. Both are tests that pass: `test/module/goal/call/PlainCallWaits.test.goal`, `ParallelAnswersATask.test.goal`. They use the action form (`goal.call(Name="Slow", Parallel=true)`); the words that make the builder pick it were not tried.
 
+## A call to a goal that isn't there
+
+The build warns about it, and goes on, since a goal may be made while the app runs. The warning is keyed `GoalNotFound`:
+
+```
+'Start' in /Start.goal step 0 calls SendMial: goal 'SendMial' was not found in /: a name without a leading '/' is the calling goal's folder's; '/SendMial' is the app root's
+```
+
+A call by a variable (`call %name%`) is not checked. The run fails when it reaches a call to a goal that isn't there.
+
 ## A call that builds wrong
 
 A step can build and still mean the wrong thing. In one build, `call Early done=true, write to %got%` was saved with the goal name `Early done=true`, and the run stopped:

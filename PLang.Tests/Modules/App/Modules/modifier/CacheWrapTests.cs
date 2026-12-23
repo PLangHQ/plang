@@ -840,8 +840,8 @@ public class CacheWrapTests
         await Assert.That(await Key(action)).IsNotEqualTo(one);
     }
 
-    // what a variable holds is written once, whole: a key over many rows takes less than two digests of them (one, and
-    // the walk that opens the rows), where a digest of each row takes over five
+    // what a variable holds is written once, whole: a key over many rows takes 2.0 digests of them (one, and the walk that
+    // opens the rows), where a digest of each row beside it takes 3.1. The bound is halfway
     [Test]
     public async Task ItsKey_TakesOneDigestOfWhatAVariableHolds()
     {
@@ -865,7 +865,7 @@ public class CacheWrapTests
         var key = Taken(async () => await Key(action));
 
         await Assert.That(one.Here && key.Here).IsTrue();
-        await Assert.That(key.Bytes).IsLessThan(2 * one.Bytes);
+        await Assert.That(key.Bytes).IsLessThan(one.Bytes * 5 / 2);
     }
 
     // the values themselves are never in the key

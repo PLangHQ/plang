@@ -1,0 +1,5 @@
+Ship
+- output.write(Data="ship")
+- goal.call(Name="../Other")
+- goal.call(Name="/Other")
+- goal.call(Name="Ship")

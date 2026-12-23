@@ -1,0 +1,4 @@
+{"action":"build.unreached","key":"GoalNotFound","message":"\u0027Start\u0027 in /Start.goal step 4 calls orders: goal \u0027orders\u0027 was not found in /: a name without a leading \u0027/\u0027 is the calling goal\u0027s folder\u0027s; \u0027/orders\u0027 is the app root\u0027s"}
+{"action":"build.unreached","key":"GoalNotFound","message":"\u0027Start\u0027 in /Start.goal step 5 calls Other/Helper: goal \u0027Helper\u0027 was not found in /Other/: a name without a leading \u0027/\u0027 is the calling goal\u0027s folder\u0027s; \u0027/Other/Helper\u0027 is the app root\u0027s"}
+{"action":"build.unreached","key":"GoalUnreached","message":"\u0027Helper\u0027 in /Other.goal is not reached by any goal"}
+{"action":"build.unreached","key":"GoalNameClimbs","message":"\u0027Ship\u0027 in /orders/Ship.goal step 1 calls ../Other: \u0027../Other\u0027 climbs out of its folder (\u0027..\u0027): a goal is called by its name from where it is written, never above it"}

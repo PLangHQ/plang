@@ -93,7 +93,7 @@ public class BrokenStepTests : System.IAsyncDisposable
         var context = os.actor.list.User.Context;
         var goal = Parse(OneBroken, context);
 
-        var refused = await goal.Step.Read("", context);
+        var refused = (await goal.Step.Read("", context)).Error;
 
         // a build that ends on this refusal names the goal by its path
         await Assert.That(refused).IsNotNull();
@@ -120,7 +120,7 @@ public class BrokenStepTests : System.IAsyncDisposable
             ["s0_output.write"] = new Dictionary<string, object?> { ["type"] = "noul", ["noul"] = 0.99 },
         }, context);
         await goal.Step[0].Pick.Take(picks, [], context);
-        var refused = await goal.Step.Read("[0] output.write(Data=\"b\")", context);
+        var refused = (await goal.Step.Read("[0] output.write(Data=\"b\")", context)).Error;
 
         await Assert.That(refused?.Message).IsNull();
         await Assert.That(goal.Step[0].Code.Count).IsEqualTo(1);

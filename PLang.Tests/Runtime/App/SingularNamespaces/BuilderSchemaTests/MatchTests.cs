@@ -77,11 +77,229 @@ public class MatchTests
 
         var result = await Match(goal, RetryOnceAnswer, app.actor.list.System.Context);
 
-        await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("UnwrittenNumber");
-        var numbers = (List<global::app.goal.step.unwritten.@this>)result.Error.Details!["numbers"]!;
-        await Assert.That(numbers.Single().Id).IsEqualTo("s0_on.error.RetryCount=1");
+        await Assert.That(await Asked(result)).IsEquivalentTo(new[] { "s0_on.error.RetryCount=1" });
         await Assert.That(goal.Step[0].Code.Count).IsEqualTo(0);
+    }
+
+    // `request permission …` in a recovery, the decider listing only the clauses: the writer's own answer for plang's
+    // PermissionDenied event
+    private const string PermissionText = "on error key 'PermissionDenied' in action permission.check, request permission for %!error%, then retry";
+    private static string PermissionAnswer(string action = "permission.request")
+        => "[0] on.event(Event=%!app.module.permission.check.on.error%, When=before, Action=on.error(Key=\"PermissionDenied\", RetryCount=1, Order=GoalFirst, "
+           + $"Recovery=[{action}(Error=%!error%)]))";
+    private const string PermissionId = "s0_@recovery.permission.request", RetryId = "s0_on.error.RetryCount=1";
+
+    private static async Task<Goal> Permission(global::app.@this app)
+    {
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step(PermissionText));
+        await Picked(goal, app.actor.list.System.Context, (0, "on.event"), (0, "on.error"));
+        return goal;
+    }
+
+    // the ids a match leaves for the decider
+    private static async Task<List<string>> Asked(global::app.data.@this result)
+    {
+        await result.IsSuccess();
+        var list = (global::app.type.item.list.@this)(await result.Value())!;
+        var questions = new List<string>();
+        foreach (var row in list.Items(result.Context!))
+            questions.Add(((global::app.goal.step.question.@this)(await row.Value())!.Clr<object>()!).Id);
+        return questions;
+    }
+
+    // an action of a recovery the decider didn't list, and a number the words don't write: both are asked in one
+    // match, and the step stays open
+    [Test]
+    public async Task AnUnlistedActionInARecovery_IsAskedOfTheDecider_BesideANumber()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = await Permission(app);
+
+        var result = await Match(goal, PermissionAnswer(), app.actor.list.System.Context);
+
+        await Assert.That(await Asked(result)).IsEquivalentTo(new[] { RetryId, PermissionId });
+        await Assert.That(goal.Step[0].Code.Count).IsEqualTo(0);
+    }
+
+    // a sure yes and the step takes the writer's code; anything less, or no answer, and it is refused, with no way out
+    // named
+    [Test]
+    [Arguments(0.9, true)]
+    [Arguments(0.89, false)]
+    [Arguments(null, false)]
+    public async Task AnUnlistedAction_StandsOnASureYes(double? yes, bool stands)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = await Permission(app);
+        var confirmed = Confirm(RetryId, 0.97);
+        if (yes is { } said) confirmed[PermissionId] = Confirm(PermissionId, said)[PermissionId];
+
+        var result = await Match(goal, PermissionAnswer(), app.actor.list.System.Context, confirmed);
+
+        await Assert.That(goal.Step[0].Code.Count > 0).IsEqualTo(stands);
+        if (stands) { await Assert.That((await Asked(result)).Count).IsEqualTo(0); return; }
+        await Assert.That(result.Error!.Key).IsEqualTo("StepsRefused");
+        await Assert.That(result.Error.Message).Contains("permission.request isn't one of step 0's actions (on.event, on.error)");
+        await Assert.That(result.Error.Message).DoesNotContain("goal.call");
+    }
+
+    // the step's own action is asked in its place too
+    [Test]
+    public async Task AnUnlistedActionTheStepUses_IsAsked_AndStandsOnAYes()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step("empty %cart%"));
+        // listed, and only possible: leaving it out refuses nothing
+        await goal.Step[0].Pick.Take(Make.Dict(new Dictionary<string, object?>
+        {
+            ["s0_condition.else"] = new Dictionary<string, object?> { ["type"] = "noul", ["noul"] = 0.6 },
+        }, app.actor.list.System.Context), [], app.actor.list.System.Context);
+        const string answer = "[0] variable.set(Name=%cart%, Value=null)", id = "s0_@main.variable.set";
+
+        await Assert.That(await Asked(await Match(goal, answer, app.actor.list.System.Context))).IsEquivalentTo(new[] { id });
+        var refused = await Match(goal, answer, app.actor.list.System.Context, Confirm(id, 0.04));
+        await Assert.That(refused.Error!.Message).Contains("variable.set isn't one of step 0's actions (condition.else)");
+        var taken = await Match(goal, answer, app.actor.list.System.Context, Confirm(id, 0.96));
+
+        await Assert.That((await Asked(taken)).Count).IsEqualTo(0);
+        await Assert.That(goal.Step[0].Code.Count).IsEqualTo(1);
+    }
+
+    // an action held anywhere else (a callback, an event's) is refused as it is, and asked of no one
+    [Test]
+    public async Task AnUnlistedActionACallbackHolds_IsRefused_NothingAsked()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step("on start of %!app.goal%, write out 'x'"));
+        await Picked(goal, app.actor.list.System.Context, (0, "on.event"));
+
+        var result = await Match(goal, "[0] on.event(Event=%!app.goal.on.start%, When=before, Action=output.write(Data=\"x\"))", app.actor.list.System.Context);
+
+        await Assert.That(result.Error?.Key).IsEqualTo("StepsRefused");
+        await Assert.That(result.Error!.Message).Contains("output.write isn't one of step 0's actions (on.event)");
+        await Assert.That(result.Error.Message).DoesNotContain("goal.call");
+    }
+
+    // so is one in the body of the step's own action
+    [Test]
+    public async Task AnUnlistedActionInABody_IsRefused_NothingAsked()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step("if %x%, write out %x%"));
+        await Picked(goal, app.actor.list.System.Context, (0, "condition.if"));
+
+        var result = await Match(goal, "[0] condition.if(Left=%x%) { output.write(Data=%x%) }", app.actor.list.System.Context);
+
+        await Assert.That(result.Error?.Key).IsEqualTo("StepsRefused");
+        await Assert.That(result.Error!.Message).Contains("output.write isn't one of step 0's actions (condition.if)");
+    }
+
+    // what a recovery runs is the recovery's, its bodies too: an unlisted action there is asked about, a goal.call let
+    // through as a held one is; in a callback's body it is refused
+    [Test]
+    public async Task AnUnlistedActionInABodyOfARecovery_IsAsked_ACallbacksIsRefused()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var system = app.actor.list.System.Context;
+        const string gate = "condition.if(Left=%!error%) { output.write(Data=%!error%); goal.call(Name=\"Tell\") }";
+        async Task<Goal> Goal(string text, params (int, string)[] picks)
+        {
+            var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step(text));
+            await Picked(goal, system, picks);
+            // listed, and only possible: its place in the code refuses nothing
+            await goal.Step[0].Pick.Take(Make.Dict(new Dictionary<string, object?>
+                { ["s0_condition.if"] = new Dictionary<string, object?> { ["type"] = "noul", ["noul"] = 0.6 } }, system), [], system);
+            return goal;
+        }
+
+        var recovery = await Match(await Goal("read 'a.txt', on error if %!error%, write out %!error% and call Tell", (0, "file.read"), (0, "on.error")),
+            $"[0] file.read(Path=\"a.txt\"); on.error(Recovery=[{gate}])", system);
+        var callback = await Match(await Goal("on start of %!app.goal%, if %!error%, write out %!error% and call Tell", (0, "on.event")),
+            $"[0] on.event(Event=%!app.goal.on.start%, When=before, Action={gate})", system);
+
+        await Assert.That(await Asked(recovery)).IsEquivalentTo(new[] { "s0_@recovery.output.write" });
+        await Assert.That(callback.Error?.Key).IsEqualTo("StepsRefused");
+        await Assert.That(callback.Error!.Message).Contains("output.write isn't one of step 0's actions");
+        await Assert.That(callback.Error.Message).DoesNotContain("goal.call isn't one of");
+    }
+
+    // `clear %x%, write to %y%`: variable.set is certain on its own, and takes 0.2 of the work; list's 0.75 of what is
+    // left makes list.query certain, on a forced choice among list's actions
+    private static async Task<Goal> Cleared(global::app.@this app, double list = 0.75)
+    {
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step("clear %x%, write to %y%"));
+        Dictionary<string, object?> Choice(string choice, double confidence, Dictionary<string, object?>? shares = null)
+            => new() { ["type"] = "choice", ["choice"] = choice, ["confidence"] = confidence, ["probabilities"] = shares };
+        var yes = new Dictionary<string, object?> { ["type"] = "noul", ["noul"] = 0.95 };
+        await goal.Step[0].Pick.Take(Make.Dict(new Dictionary<string, object?>
+        {
+            ["s0_@module"] = Choice("list", list, new() { ["list"] = list, ["variable"] = 0.95 - list }),
+            ["s0_variable.set"] = yes, ["s0_@also.list"] = yes, ["s0_list"] = Choice("query", 0.94),
+        }, app.actor.list.System.Context), [], app.actor.list.System.Context);
+        return goal;
+    }
+    private const string ClearedAnswer = "[0] variable.set(Name=%x%, Value=null); variable.set(Name=%y%, Value=%x%)";
+    private const string LeftId = "s0_@left.list.query";
+
+    // one certain only because a settled module's part of the work was taken away, left out: asked plainly. The code
+    // stands unless the answer leans to a yes
+    [Test]
+    [Arguments(0.06, true)]
+    [Arguments(0.5, false)]
+    [Arguments(null, false)]
+    public async Task ALeftOutAction_CertainOnlyByItsPart_IsAsked_AndANoLetsTheCodeStand(double? yes, bool stands)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = await Cleared(app);
+        await Assert.That(goal.Step[0].Pick.Listed.Single(l => l.Name == "list.query").Mark).IsEqualTo(global::app.goal.step.pick.listed.Mark.Certain);
+
+        var asked = await Match(goal, ClearedAnswer, app.actor.list.System.Context);
+        await Assert.That(await Asked(asked)).IsEquivalentTo(new[] { LeftId });
+
+        var result = await Match(goal, ClearedAnswer, app.actor.list.System.Context, yes is { } said ? Confirm(LeftId, said) : new());
+        await Assert.That(goal.Step[0].Code.Count > 0).IsEqualTo(stands);
+        if (!stands) await Assert.That(result.Error!.Message).Contains("step 0 leaves out list.query, which the decider is certain of");
+    }
+
+    // one whose module the decider is certain of at stage 1, before any part is taken away: refused at once
+    [Test]
+    public async Task ALeftOutAction_WhoseModuleIsCertain_IsRefused_NothingAsked()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = await Cleared(app, list: 0.9);
+
+        var result = await Match(goal, ClearedAnswer, app.actor.list.System.Context);
+
+        await Assert.That(result.Error?.Key).IsEqualTo("StepsRefused");
+        await Assert.That(result.Error!.Message).Contains("step 0 leaves out list.query, which the decider is certain of");
+    }
+
+    // one certain on its own, left out: refused at once
+    [Test]
+    public async Task ALeftOutAction_CertainOnItsOwn_IsRefused_NothingAsked()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step("clear %x%"));
+        await Picked(goal, app.actor.list.System.Context, (0, "variable.set"), (0, "variable.remove"));
+
+        var result = await Match(goal, "[0] variable.set(Name=%x%, Value=null)", app.actor.list.System.Context);
+
+        await Assert.That(result.Error?.Key).IsEqualTo("StepsRefused");
+        await Assert.That(result.Error!.Message).Contains("leaves out variable.remove");
+    }
+
+    // a line that doesn't parse says why, and nothing of the actions it names
+    [Test]
+    public async Task ALineThatDoesNotParse_SaysOnlyWhy()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step("write out \"b\""));
+        await Picked(goal, app.actor.list.System.Context, (0, "output.write"));
+
+        var result = await Match(goal, "[0] file.read(Path=\"b\"", app.actor.list.System.Context);
+
+        await Assert.That(result.Error!.Message).Contains("does not parse");
+        await Assert.That(result.Error.Message).DoesNotContain("isn't one of");
     }
 
     [Test]
@@ -111,6 +329,88 @@ public class MatchTests
         await Assert.That(result.Error.Message).Contains("your answer writes 1, which the step doesn't");
     }
 
+    // a step with no code always says why: one left open by its questions holds what was not confirmed, until they are
+    // answered
+    [Test]
+    public async Task AStepLeftOpenByItsQuestions_SaysWhatWasNotConfirmed_UntilTheyAreAnswered()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = RetryOnce(app.actor.list.User.Context);
+        await Picked(goal, app.actor.list.System.Context, (0, "goal.call"), (0, "on.error"));
+
+        await Match(goal, RetryOnceAnswer, app.actor.list.System.Context);
+
+        await Assert.That(goal.Step[0].Error?.Key).IsEqualTo("StepUnconfirmed");
+        await Assert.That(goal.Step[0].Error!.list.Single().Message).Contains("your answer writes 1");
+
+        await Match(goal, RetryOnceAnswer, app.actor.list.System.Context, Confirm("s0_on.error.RetryCount=1", 0.97));
+
+        await Assert.That(goal.Step[0].Error).IsNull();
+    }
+
+    // a number stands from the half up
+    [Test]
+    [Arguments(0.5, true)]
+    [Arguments(0.49, false)]
+    public async Task ANumber_StandsFromTheHalfUp(double yes, bool stands)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = RetryOnce(app.actor.list.User.Context);
+        await Picked(goal, app.actor.list.System.Context, (0, "goal.call"), (0, "on.error"));
+
+        await Match(goal, RetryOnceAnswer, app.actor.list.System.Context, Confirm("s0_on.error.RetryCount=1", yes));
+
+        await Assert.That(goal.Step[0].Code.Count > 0).IsEqualTo(stands);
+    }
+
+    // a query's answer is written back to its list when its step takes the code, once, whatever is asked of or refused in
+    // the steps beside it
+    [Test]
+    public async Task AQueryBesideARefusedStep_IsWrittenBack()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step("sort %people%"), Make.Step("write out \"b\""));
+        await Picked(goal, app.actor.list.System.Context, (0, "list.query"), (1, "output.write"));
+
+        var result = await Match(goal, "[0] list.query(List=%people%, Query={order: {}})", app.actor.list.System.Context);   // step 1 has no line
+
+        await Assert.That(result.Error!.Details!["steps"]?.ToString()).IsEqualTo("1");
+        await Assert.That(goal.Step[0].Code.Own).IsEquivalentTo(new[] { "list.query", "variable.set" });
+    }
+
+    // an input that is no single variable, is %!data% itself, or whose path calls a method, has nothing to write back to: the answer is in %!data%
+    [Test]
+    [Arguments("[3, 1, 2]")]
+    [Arguments("%!data%")]
+    [Arguments("[%a%, %b%]")]
+    [Arguments("[1, %people%]")]
+    [Arguments("%people.first()%")]
+    public async Task AQueryOfNoVariableOfItsOwn_IsLeftAlone(string input)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step($"sort {input}"));
+        await Picked(goal, app.actor.list.System.Context, (0, "list.query"));
+
+        await (await Match(goal, $"[0] list.query(List={input}, Query={{order: {{}}}})", app.actor.list.System.Context)).IsSuccess();
+
+        await Assert.That(goal.Step[0].Code.Own).IsEquivalentTo(new[] { "list.query" });
+    }
+
+    [Test]
+    public async Task AQueryBesideAnOpenQuestion_IsWrittenBackOnce()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step("sort %people%"), Make.Step("call Flaky, on error retry once, ignore"));
+        await Picked(goal, app.actor.list.System.Context, (0, "list.query"), (1, "goal.call"), (1, "on.error"));
+        var answer = "[0] list.query(List=%people%, Query={order: {}})\n" + RetryOnceAnswer.Replace("[0]", "[1]");
+
+        await Assert.That(await Asked(await Match(goal, answer, app.actor.list.System.Context))).IsEquivalentTo(new[] { "s1_on.error.RetryCount=1" });
+        await Assert.That(goal.Step[0].Code.Own).IsEquivalentTo(new[] { "list.query", "variable.set" });
+
+        await (await Match(goal, answer, app.actor.list.System.Context, Confirm("s1_on.error.RetryCount=1", 0.97))).IsSuccess();
+        await Assert.That(goal.Step[0].Code.Own).IsEquivalentTo(new[] { "list.query", "variable.set" });
+    }
+
     // A number is confirmed before anything is refused: among other problems it is still asked of the decider first, and
     // the confirmed read refuses only what is really wrong — the step whose number the decider confirms keeps its answer.
     [Test]
@@ -122,9 +422,7 @@ public class MatchTests
 
         var asked = await Match(goal, RetryOnceAnswer, app.actor.list.System.Context);   // step 1 has no line
 
-        await asked.IsFailure();
-        await Assert.That(asked.Error!.Key).IsEqualTo("UnwrittenNumber");
-        await Assert.That(asked.Error.Message).DoesNotContain("your answer writes 1, which the step doesn't");
+        await Assert.That(await Asked(asked)).IsEquivalentTo(new[] { "s0_on.error.RetryCount=1" });
 
         var confirmed = await Match(goal, RetryOnceAnswer, app.actor.list.System.Context, Confirm("s0_on.error.RetryCount=1", 0.97));
 
@@ -179,8 +477,7 @@ public class MatchTests
             "[0] llm.query(Message=%m%, Temperature=0.5, Limit={\"token\":50}); variable.set(Name=%answer%, Value=%!data%)",
             app.actor.list.System.Context);
 
-        await Assert.That(result.Error?.Key).IsNotEqualTo("UnwrittenNumber");
-        await result.IsSuccess();
+        await Assert.That((await Asked(result)).Count).IsEqualTo(0);
         await Assert.That(goal.Step[0].Code.Count).IsGreaterThan(0);
     }
 
@@ -519,7 +816,8 @@ public class MatchTests
         var goal = MenuModule(app.actor.list.User.Context);
         await Picked(goal, app.actor.list.System.Context, MenuModulePicks);
 
-        var result = await Match(goal, MiniMergedAnswer, app.actor.list.System.Context);
+        // the merged else is asked about first
+        var result = await Match(goal, MiniMergedAnswer, app.actor.list.System.Context, Confirm("s2_@main.condition.else", 0.03));
 
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("StepsRefused");
@@ -593,7 +891,7 @@ public class MatchTests
         var answer = NanoChildOverIndentAnswer.Replace("{ goal.call(Name=\"ProcessItems\") }", "{ variable.set(Name=%x%, Value=1) }");
         // its number is asked first; the confirmed read refuses the body
         var asked = await Match(goal, answer, app.actor.list.System.Context);
-        await Assert.That(asked.Error!.Key).IsEqualTo("UnwrittenNumber");
+        await Assert.That(await Asked(asked)).IsEquivalentTo(new[] { "s0_variable.set.Value=1" });
         var result = await Match(goal, answer, app.actor.list.System.Context, Confirm("s0_variable.set.Value=1", 0.03));
 
         await result.IsFailure();
@@ -636,7 +934,7 @@ public class MatchTests
 
         var result = await Match(goal,
             "[4] condition.if(Left=%order.coupon%, Operator=isempty, Right=null) { } ; condition.else() { goal.call(Name=\"ApplyCoupon\", Parameter=[{code: %order.coupon%}, {order: %order%}]) }",
-            app.actor.list.System.Context);
+            app.actor.list.System.Context, Confirm("s4_@main.condition.else", 0.03));
 
         await result.IsFailure();
         await Assert.That(result.Error!.Message).Contains(

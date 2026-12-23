@@ -1,0 +1,31 @@
+/ a cleared variable is still there and holds nothing, whatever it held, and the next add starts a list in it
+Start
+- set %cart% = ["pear", "plum"]
+- clear %cart%
+- check if %cart% exists, write to %exists%
+- assert %exists% is true
+- assert %cart% is null
+- add "apple" to %cart%
+- assert %cart.count% equals 1
+- set %cart% = {"pear": 2}
+- clear %cart%
+- check if %cart% exists, write to %exists%
+- assert %exists% is true
+- assert %cart% is null
+- add "apple" to %cart%
+- assert %cart.count% equals 1
+- set %cart% = "pear"
+- clear %cart%
+- check if %cart% exists, write to %exists%
+- assert %exists% is true
+- assert %cart% is null
+- add "apple" to %cart%
+- assert %cart.count% equals 1
+/ "empty" says the same as "clear"
+- set %cart% = ["pear", "plum"]
+- empty %cart%
+- check if %cart% exists, write to %exists%
+- assert %exists% is true
+- assert %cart% is null
+- add "apple" to %cart%
+- assert %cart.count% equals 1

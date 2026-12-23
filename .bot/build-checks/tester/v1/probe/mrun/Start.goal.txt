@@ -1,0 +1,12 @@
+Start
+- goal.call(Name="private"); on.error(Recovery=[output.write(Data="private: %!error.Key%")])
+- goal.call(Name="Other.goal"); on.error(Recovery=[output.write(Data="Other.goal: %!error.Key%")])
+- goal.call(Name="other"); on.error(Recovery=[output.write(Data="other: %!error.Key%")])
+- goal.call(Name="X.test"); on.error(Recovery=[output.write(Data="X.test: %!error.Key%")])
+- goal.call(Name="orders"); on.error(Recovery=[output.write(Data="orders: %!error.Key%")])
+- goal.call(Name="Other/Helper"); on.error(Recovery=[output.write(Data="Other/Helper: %!error.Key%")])
+- goal.call(Name="/system/Own"); on.error(Recovery=[output.write(Data="own: %!error.Key%")])
+- output.write(Data="END")
+
+Private
+- output.write(Data="private ran")

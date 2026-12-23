@@ -16,7 +16,7 @@ public class TagStampTests
         var goal = global::app.goal.@this.Parse("Start\n- test.tag(Tags=[\"skip\"])\n",
             global::app.type.item.path.@this.Resolve("/Start.test.goal", context), context)!;
 
-        var refused = await goal.Step.Read("", context);
+        var refused = (await goal.Step.Read("", context)).Error;
 
         await Assert.That(refused?.Message).IsNull();
         await Assert.That(goal.Tag.Has(new global::app.type.item.tag.@this("skip", app.type.list[typeof(global::app.type.item.tag.@this)]))).IsTrue();
