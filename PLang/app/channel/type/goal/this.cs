@@ -20,7 +20,8 @@ public class @this : global::app.channel.type.session.@this, global::app.type.it
     /// <summary>The goal channel <paramref name="raw"/>'s settings describe, read by this channel's own property names,
     /// for the actor whose context it is born in: Name and Goal (a <c>goal.call</c>) are required; a setting not
     /// there keeps the channel's own default. Anything else declines; settings missing a required one decline
-    /// naming it (<c>GoalChannelIncomplete</c>).</summary>
+    /// naming it (<c>GoalChannelIncomplete</c>), and ones naming a key to encrypt or sign with decline, as no channel
+    /// does either yet (<c>EncryptNotSupported</c>, <c>SignNotSupported</c>).</summary>
     public static @this? Create(object? raw, global::app.type.@this? type, global::app.data.@this data)
     {
         if (raw is @this self) return self;
@@ -31,6 +32,11 @@ public class @this : global::app.channel.type.session.@this, global::app.type.it
             return Incomplete($"a goal channel needs its {nameof(Name)}");
         if (Setting(nameof(Goal)) is not global::app.goal.step.action.@this goal)
             return Incomplete($"goal channel '{name}' needs its {nameof(Goal)}: the goal.call each write runs");
+        // a key named for what no channel does yet is refused, never taken and left unused
+        if (Setting(nameof(Encryption)) != null)
+            return Refused($"a channel can't encrypt yet: channel '{name}' was not set", "EncryptNotSupported", 501);
+        if (Setting(nameof(Signing)) != null)
+            return Refused($"a channel can't sign with a key of its own yet: channel '{name}' was not set", "SignNotSupported", 501);
         // Direction, buffer and mime are plang values the channel holds as they are; the rest are lowered here
         // to what the transport uses.
         return new @this(ctx.Actor.Channel, name, goal,
@@ -38,13 +44,13 @@ public class @this : global::app.channel.type.session.@this, global::app.type.it
             buffer: Setting(nameof(Buffer)) as global::app.type.item.number.@this,
             timeout: Setting(nameof(Timeout)) is global::app.type.item.duration.@this after ? (TimeSpan)after : null,
             mime: Setting(nameof(Mime)) as global::app.type.item.text.@this,
-            encoding: Setting(nameof(Encoding))?.ToString(),
-            encryption: (Setting(nameof(Encryption)) as global::app.type.item.variable.@this)?.Name,
-            signing: (Setting(nameof(Signing)) as global::app.type.item.variable.@this)?.Name);
+            encoding: Setting(nameof(Encoding))?.ToString());
 
-        @this? Incomplete(string why)
+        @this? Incomplete(string why) => Refused(why, "GoalChannelIncomplete", 400);
+
+        @this? Refused(string why, string key, int status)
         {
-            data.Fail(new global::app.error.@this(why, "GoalChannelIncomplete", 400));
+            data.Fail(new global::app.error.@this(why, key, status));
             return null;
         }
     }
@@ -89,8 +95,7 @@ public class @this : global::app.channel.type.session.@this, global::app.type.it
         if (mime is { } m) Mime = m;
         if (encoding is { } e) Encoding = e;
         if (encryption is { } key) Encryption = key;
-        if (signing is { } s) Signing = s;
-    }
+        if (signing is { } s) Signing = s;    }
 
     public override async Task<global::app.data.@this> Write(global::app.data.@this data, CancellationToken ct = default)
     {
