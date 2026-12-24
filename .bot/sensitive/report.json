@@ -83,6 +83,46 @@
           "context": "1c: the llm key, the decider's key and an identity's private key are sensitive values; saved rows keep their form"
         }
       ]
+    },
+    {
+      "id": "8a1f4c2e-5b3d-4f7a-9c61-2e0d7b9a4c15",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-24T09:20:00Z",
+      "timestamp_end": "2026-12-24T10:20:00Z",
+      "intent": "Review sensitive stage 0, 1a, 1d and 1c",
+      "before": {
+        "assumptions": "A secret is used as what it is or the step stops",
+        "risk": "A place that writes a value as text writes a secret as ****, and one secret passes for another"
+      },
+      "plan": ".bot/sensitive/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [".bot/sensitive/codeanalyzer/v1/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Stage 0: FAIL, a secret kept as a property comes out"
+        },
+        {
+          "paths": [".bot/sensitive/codeanalyzer/v2/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "1a+1d: FAIL, list.join and `as text` give plain **** text"
+        },
+        {
+          "paths": [".bot/sensitive/codeanalyzer/v3/report.md", "Tools/Bench/record.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "1c: the asked-key check is unpinned; a program's own request sends **** until stage 2"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "Findings with the coder; the table of decision 37 is next",
+        "notes": "A probe printed the container's OPENAI_API_KEY into the session transcript; the log was deleted, nothing committed holds it"
+      }
     }
   ]
 }
