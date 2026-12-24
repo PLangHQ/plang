@@ -88,21 +88,20 @@
     },
     {
       "index": 2,
-      "text": "assert %!app.system% is null, \"the app doesn't hold its actors twice\"",
+      "text": "check if variable %!app.system% exists, write to %twice%",
       "line": {
         "number": 6,
         "indent": 0
       },
       "code": [
         {
-          "module": "assert",
-          "name": "isNull",
+          "module": "variable",
+          "name": "exists",
           "property": [
             {
-              "name": "Value",
+              "name": "Name",
               "type": {
-                "name": "item",
-                "template": "plang"
+                "name": "variable"
               },
               "value": "%!app.system%",
               "variable": [
@@ -114,6 +113,96 @@
                     },
                     {
                       "property": "system"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%twice%",
+              "variable": [
+                {
+                  "text": "%twice%",
+                  "code": [
+                    {
+                      "variable": "twice"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 2 uses variable.set, which the decider was not sure of (0.71)"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %twice% is false, \"the app doesn't hold its actors twice\"",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "isFalse",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%twice%",
+              "variable": [
+                {
+                  "text": "%twice%",
+                  "code": [
+                    {
+                      "variable": "twice"
                     }
                   ]
                 }
@@ -133,5 +222,5 @@
   ],
   "visibility": "Public",
   "file": "OneDoorToAnActor.test.goal",
-  "hash": "ee55f78f56bf5db611c2f8bfbc72ff27e6d472d9df897ebcbb92dbdd99d1fe11"
+  "hash": "e3c60ce5ee4b1d0680b5c47fd209fd801a09a1f41ed50c01d09fcf5da5071c38"
 }

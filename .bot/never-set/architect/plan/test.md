@@ -44,6 +44,14 @@ Added after stage 1 (2026-12-24), for the options that take a variable's name:
 | A17 | `first` and `remove` on `%user.items%`, `%user%` set with no `items` | as today: a field | green, and must stay so |
 | A18 | `variable.get` of one never set | stops | check: succeeds with nothing, by reading |
 
+Added after the stage 1 review, for a text that can't read a name (decision 17):
+
+| # | Step | Expected | Today |
+|---|---|---|---|
+| A19 | `write out "Hi %name.first%"`, `%name%` = "Jon" | stops with `CantNavigateText`, nothing written | check: writes the error as JSON, by reading |
+| A20 | the same with `on error set %k% = %!error.key%` | the recovery ran, `%k%` is `CantNavigateText` | check |
+| A21 | `write out "Last: %!error%"` inside a recovery | writes the error in play, as today | green, and must stay so |
+
 ## B. Questions stop too
 
 | # | Step | Expected | Today |

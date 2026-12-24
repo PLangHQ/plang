@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %count% = 0",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "set %words% = [\"abc\", \"de\"]",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -102,7 +104,8 @@
       "index": 2,
       "text": "foreach %words%, call CountWord item=%word%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -126,21 +129,19 @@
                   ]
                 }
               ]
-            }
-          ],
-          "default": [
+            },
             {
-              "name": "item",
+              "name": "Item",
               "type": {
                 "name": "variable"
               },
-              "value": "%item%",
+              "value": "%word%",
               "variable": [
                 {
-                  "text": "%item%",
+                  "text": "%word%",
                   "code": [
                     {
-                      "variable": "item"
+                      "variable": "word"
                     }
                   ]
                 }
@@ -174,7 +175,8 @@
       "index": 3,
       "text": "assert %count% equals 2",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -184,9 +186,9 @@
             {
               "name": "Expected",
               "type": {
-                "name": "text"
+                "name": "number"
               },
-              "value": "2"
+              "value": 2
             },
             {
               "name": "Actual",
@@ -219,7 +221,8 @@
           "index": 0,
           "text": "math.add A=%count% B=1, write to %count%",
           "line": {
-            "number": 10
+            "number": 10,
+            "indent": 0
           },
           "code": [
             {
@@ -324,15 +327,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/app/type/text/TextForEachDoesNotIterateChars.test.goal",
-      "prPath": "/app/type/text/.build/textforeachdoesnotiteratechars.test.pr",
       "hash": "e1695628d824bd1273a90d9972af9706333043a88c2c860330b191a51b2ef4d7"
     }
   ],
   "visibility": "Public",
-  "path": "/app/type/text/TextForEachDoesNotIterateChars.test.goal",
-  "prPath": "/app/type/text/.build/textforeachdoesnotiteratechars.test.pr",
+  "file": "TextForEachDoesNotIterateChars.test.goal",
   "hash": "ca9a4858abf2e47971c59896d76f15077f62860fe38cf8a5778bc38d73ad7818"
 }

@@ -533,3 +533,26 @@ of one goal are 5 rows.
 | 2026-12-24 | never-set | e2761d329+ | app/type/text/TextForEachDoesNotIterateChars | 5 | 1 | 0 | 1 | foreach ... item=%word% built no loop item, item=%word% as the call's parameter; .pr left at HEAD |
 | 2026-12-24 | never-set | e2761d329+ | module/loop/foreach/dictionary | 5 | 1 | 0 | 1 | foreach ... item=%entry%, key=%key% built no loop item or key, both as call parameters; the .pr is unchanged |
 | 2026-12-24 | never-set | e2761d329+ | module/variable/op/VariableOps | 11 | 0 | 0 | 0 | first answer stood; variable.exists 3 of 3 |
+| 2026-12-24 | never-set | 05f426771+ | correction: module/math/OverflowPromoteWidens (part A row) | 0 | 0 | 0 | 0 | not wrong: a value equal to its default is dropped and stands in the .pr's defaults (architect) |
+| 2026-12-24 | never-set | 05f426771+ | correction: plan/kind-is-type JsonIsItemsKind (part A row) | 0 | 0 | 0 | 0 | not wrong: a null on an option that may be left out is dropped (architect) |
+| 2026-12-24 | never-set | 05f426771+ | B: plan/never-set/start | 8 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | 05f426771+ | B: plan/never-set NeverSetStops (if, AskIt) | 7 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | 05f426771+ | B: plan/never-set DefaultThenAsk (empty words) | 5 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | 05f426771+ | B: plan/never-set AsksFromTheWords, 5 builds | 40 | 3 | 1 | 2 | step 2: Default=true on 'is not set, set %notSet%' in 2 builds (silent); 1 build refused (retry after the forced Default broke step 5); build 3 of the last round right, committed |
+| 2026-12-24 | never-set | 05f426771+ | B: app/actor/OneDoorToAnActor | 4 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | 05f426771+ | B: app/type/text/TextForEachDoesNotIterateChars | 5 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | 05f426771+ | B: module/loop/foreach/dictionary | 5 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: if variable %x% exists / %x% is set / is not set / is defined / nobody gave a %x% / Icelandic er ekki skilgreint, 5 each | 30 | 0 | 0 | 0 | old teaching: 5, 0, 2, 1, 3, 5 of 5 |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: check if %x% exists; check if variable %!app.system% exists; assert %x% does not exist, 5 each | 15 | 0 | 0 | 0 | variable.exists all |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: if 'a.txt' exists; if %path% exists, 5 each | 10 | 0 | 0 | 0 | stay file.exists |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: if %x% is empty / is blank / Icelandic er tómt, 5 each | 15 | 0 | 0 | 0 | isempty |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: if %x% has not been filled in | 5 | 5 | 0 | 5 | builds as never set (variable.exists); was isempty 5 of 5 before; reads either way |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: if there's no phone on %user% | 5 | 4 | 0 | 4 | Left=%user% notcontains "phone"; reads either way |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: if there's no phone (no variable) | 5 | 5 | 0 | 5 | no variable to ask: Left is the words or true |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: set default %cc% to empty / set %x% to empty / Icelandic stilltu á ekkert / call Save phone=empty, 5 each | 20 | 0 | 0 | 0 | Value=null |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: foreach item=%word%; item=%entry%, key=%key%; with key %sku%, call X code=%sku%, 5 each | 15 | 0 | 0 | 0 | item and key named, the call keeps its arguments |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: guards: set %seen% = %item%; call X item=%item%; customer=%customer% set before the loop, 5 each | 15 | 0 | 0 | 0 | no item named by the guards |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: foreach %orders%, call Ship order=%order% (not taught) | 5 | 0 | 0 | 0 | loop.foreach Item=%order%, the call keeps order=%order% |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: call by path (assert/isNull, output/write in the name), 10 builds of each of 2 cases | 20 | 0 | 0 | 0 | goal.call alone; before: 8 of 10 wrong |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: tæma %karfa% | 5 | 2 | 0 | 2 | was 1 of 5 right before; list.reverse or list.count in the misses |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: older cases (clear, empty, remove, sort, add, return, early), 3 each, without tæma | 63 | 0 | 0 | 0 | all as before |

@@ -38,7 +38,7 @@ window module itself{% endcomment -%}
 {%- when "Use" -%}
 {%- if q.Also %}{% assign also = " also" %}{% else %}{% assign also = "" %}{% endif -%}
 {%- assign about = q.Module.Description | strip -%}
-{%- capture ask %}Step {{ s.Index }} is `{{ text }}`.{{ typed }} Does step {{ s.Index }}{{ also }} use the plang module `{{ q.Module.Name }}`?{% endcapture %}
+{%- capture ask %}Step {{ s.Index }} is `{{ text }}`.{{ typed }} Does step {{ s.Index }}{{ also }} use the plang module `{{ q.Module.Name }}`? Words that only name a goal to call are not work the step does.{% endcapture %}
 {%- capture yes %}the step{{ also }} uses the `{{ q.Module.Name }}` module: {{ about }}{% endcapture %}
 {%- capture no %}the step does not use the `{{ q.Module.Name }}` module{% endcapture %}
     "type": "noul",
