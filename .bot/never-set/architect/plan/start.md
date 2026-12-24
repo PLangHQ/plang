@@ -116,7 +116,11 @@ After:
 ## Stage 4: the words and our own goals (the builder)
 
 - **Asking whether a variable exists.** `check if %cart% exists` builds right today. `condition/if.notes.md` says of a bare `if %x%`: "is it true, does it exist, is it set", which is wrong after stage 1. To teach: `if variable %x% exists`, `if %x% is set`, `if %x% is not set` are `variable.exists(Name=%x%); condition.if(Left=%!data%) { … }`. A bare `if %x%` asks only whether it's true.
-- **The words say empty**: `set default %cc% to empty`, `set %x% to empty` and `call Save phone=empty` are Value=null. The plang tests of this branch say it so (`if %nme% is empty`), and so does the error's fix.
+- **Teach what is meant, not a phrase** (Ingi, 2026-12-24: "remember plang is intent based programming language"). There are two intents here, and any words a person uses for one build to it:
+  - *nothing in it*: empty, null, blank, has no phone, not filled in. As a value (`set default %cc% to empty`, `call Save phone=empty`) it is null; as a question in an `if` it is `isempty`, as today. `if %x% is null` keeps its compare in this branch: it joins `isempty` when that no longer takes 0 (backlog, "Empty is one intent").
+  - *never set*: whether the variable exists, is set, is defined. It is `variable.exists`.
+
+  The steps quoted in this plan are examples. The plang tests of this branch say empty, and so does the error's fix.
 - **`assert.isNull`**: "null or unset" becomes "null". Asking that a variable isn't there is `variable.exists`, then `assert … is false`.
 - **`foreach %words%, call CountWord item=%word%`** was built with no item name. Right is a loop whose item is `%word%`. Is the teaching at fault, or were these two built before it was right?
 - **The plang tests that pin the old rule** (named in `test.md`): 15 for the rule, of which 13 ask on purpose and 2 are the `foreach` ones, and 2 for plang's own names. One that means "was never set" asks `exists`. One that only needed something empty sets it to null first. The test designer changes the words, the builder rebuilds the goal; nobody edits a `.pr`.
@@ -157,7 +161,7 @@ In `test.md`, a row for each behaviour. The test designer writes them first, and
 ## Measured
 
 - Bytes per run of a call with 0, 1 and 3 parameters: no difference in the probe (`codeanalyzer/probe.md`), and names read off the option cost nothing (`count.md`, E). The coder's code is measured the same way.
-- By the builder, 5 builds each: `if variable %x% exists`, `if %x% is set`, `if %x% is not set`, `check if %x% exists`, and `if 'a.txt' exists` and `if %path% exists` beside them, so the file ones stay `file.exists`; the two `foreach` steps.
+- By the builder, 5 builds each: `if variable %x% exists`, `if %x% is set`, `if %x% is not set`, `check if %x% exists`, and `if 'a.txt' exists` and `if %path% exists` beside them, so the file ones stay `file.exists`; the two `foreach` steps. And wordings the teaching doesn't quote, for both intents ("if there's no phone", "if nobody gave a %phone%", one in Icelandic): they show whether the intent was taught or the phrase.
 
 ## Line
 
