@@ -62,7 +62,7 @@ First of all in this branch, on its own tests, and before 1c: from then on the r
 
 A message from another app holds its secret as `****`. Read here, that becomes a secret whose characters are the four stars, so two different passwords from two messages would be equal, and hash the same.
 
-**The rule:** a secret whose characters are the mask itself was never received. `hash`, `verify` and `==` with it on either side stop, and the message says what it saw: the value is `****`, which is how a hidden secret looks, so whoever sent it didn't send the real one. `is empty` stays false for it. It writes itself as `****`, as now, so a relayed message is unchanged. It needs no mark on the value: the characters say it, also when it was saved and read back. A real password of four stars is refused the same way.
+**The rule:** a secret whose characters contain the mask was never received (a built text arrives as `Hello Jón, your code is ****`). `hash`, `verify` and `==` with it on either side stop, and the message says what it saw: the value is `****`, which is how a hidden secret looks, so whoever sent it didn't send the real one. `is empty` stays false for it. It writes itself as `****`, as now, so a relayed message is unchanged. It needs no mark on the value: the characters say it, also when it was saved and read back. A real password with four stars in a row is refused the same way.
 
 **What this doesn't close:** a sender that writes plain json sends the text `"****"`, with no type, so here it is an ordinary text. `verify` against its hash stops (above), but two such texts are equal. Only the sender can stop that, and does in stage 2: sending `%form%` with a secret inside stops the step.
 

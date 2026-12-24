@@ -91,6 +91,51 @@ public class SensitiveBuiltTextTests : SensitiveFixture
         await Assert.That(Output).DoesNotContain(Password);
     }
 
+    // what only shows is no use of the secret: a thrown or asserted message prints the built text piece by piece
+    [Test]
+    [Arguments("error.throw(Message=\"bad code %password%\")", "bad code ****")]
+    [Arguments("assert.equals(Expected=1, Actual=2, Message=\"bad code %password%\")", "bad code ****")]
+    [Arguments("assert.equals(Expected=1, Actual=2, Message=\"for %name%\")", "for Jón")]
+    public async Task AMessageThatOnlyShows_PrintsPieceByPiece(string step, string message)
+    {
+        await Ctx.Variable.Set("name", "Jón");
+        await Secret("password");
+
+        var result = await Run(step);
+
+        await StopsKeeping(result);
+        await Assert.That(result.Error!.Message).Contains(message);
+    }
+
+    [Test]
+    public async Task AThrowsFixSuggestion_PrintsPieceByPiece()
+    {
+        await Ctx.Variable.Set("name", "Jón");
+        await Secret("password");
+
+        var result = await Run("error.throw(Message=\"no\", FixSuggestion=\"%name%, try %password%\")");
+
+        await StopsKeeping(result);
+        await Assert.That(result.Error!.FixSuggestion).IsEqualTo("Jón, try ****");
+    }
+
+    [Test]
+    public async Task AQuestionAsked_PrintsPieceByPiece()
+    {
+        Listen();
+        var user = App.actor.list.User;
+        user.Channel.Register(new global::app.channel.type.stream.@this(user.Channel, global::app.channel.list.@this.Input,
+            new System.IO.MemoryStream(System.Text.Encoding.UTF8.GetBytes("yes\n")), global::app.channel.ChannelDirection.Input, ownsStream: true));
+        await Ctx.Variable.Set("name", "Jón");
+        await Secret("password");
+
+        var result = await Run("output.ask(Question=\"%name%, is your code %password%?\")");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(Output).Contains("Jón, is your code ****?");
+        await Assert.That(Output).DoesNotContain(Password);
+    }
+
     [Test]
     [Arguments("\"Got %form%\"")]
     [Arguments("%got%")]

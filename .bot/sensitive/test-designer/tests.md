@@ -44,7 +44,10 @@ A secret saved in a setting, read in the next run and sent on unread — `Sensit
 | `==` reads it whole | `ABuiltText_IsEqualByItsWholeCharacters` | yes (other case: green) |
 | `write out` shows only the secret piece as `****` | `WriteOut_ShowsOnlyTheSecretPiece_AsTheMask` | green, stays |
 | `"Got %form%"`, a secret in the form, stops when used | `ATextBuiltFromAValueHoldingOne_…` | yes |
-| a step that takes a text stops, nothing sent | `AStepThatTakesAText_…` (an http url) | yes |
+| a step that takes a text never gets `****` (stops; from stage 2 sends the characters) | `AStepThatTakesAText_…` (an http url) | yes |
+| what only shows prints a built text piece by piece (26): `throw`'s message and fix suggestion, `ask`'s question | `AMessageThatOnlyShows_…`, `AThrowsFixSuggestion_…`, `AQuestionAsked_…` | green, stays |
+| the same for an assert's message, also a plain `"for %name%"` | `AMessageThatOnlyShows_…` (assert rows) | yes: both print the reference unfilled today |
+| a secret that contains the mask is hidden: `hash`, `==` stop (27) | `SensitiveHiddenTests.ASecretThatContainsTheMask_…` | yes |
 
 ## 1c — `SensitiveKeyTests` (11: 8 red)
 

@@ -74,8 +74,9 @@ public class SensitiveHashTests : SensitiveFixture
         var result = await Run("crypto.verify(Data=%password%, Hash=\"5Q96wkKd2ylpaEyqAw++SoX0KpbdB0Hf+GXG4+RHR3c=\")",
             "variable.set(Name=%ok%, Value=%!data%)");
 
-        await Assert.That(result.Success).IsTrue().Because(Why(result));
-        await Assert.That(await Held("ok")).IsEqualTo("false");
+        await StopsKeeping(result);
+        await Assert.That(result.Error!.Key).IsEqualTo("HashOfMask").Because(result.Error.Message);
+        await Assert.That(await IsSet("ok")).IsFalse();
     }
 
     // a dict or list holding one, however deep
