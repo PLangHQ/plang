@@ -236,6 +236,51 @@ public class SchemaNameTests : SchemaFixture
         await Assert.That(await IsSet("form")).IsFalse();
     }
 
+    // 45g: a dict or a list as text is the text a template gives for it
+    [Test]
+    [Arguments("{\"name\": \"a\", \"age\": 1}")]
+    [Arguments("{\"at\": {\"street\": \"s\"}, \"tags\": [1, 2]}")]
+    [Arguments("[1, \"two\"]")]
+    [Arguments("[{\"a\": 1}, 2]")]
+    [Arguments("{}")]
+    [Arguments("[]")]
+    public async Task S45g_AContainerAsText_IsTheTextATemplateGives(string value)
+    {
+        await Succeeds($"variable.set(Name=%request%, Value={value})",
+            "variable.set(Name=%said%, Value=\"form: %request%\")",
+            "variable.set(Name=%form%, Value=%request%, Type=\"text\")");
+
+        await Assert.That(await Type("form")).IsEqualTo("text");
+        await Assert.That("form: " + await Text("form")).IsEqualTo(await Text("said"));
+    }
+
+    // 45i: only `as` changes: a dict beside its own json is still not comparable (green, must stay)
+    [Test]
+    public async Task S45i_ADictBesideItsJson_AnswersAsBefore()
+    {
+        // a lone "%form%" is the dict itself, so the text is taken from beside a word
+        await Succeeds("variable.set(Name=%form%, Value={\"a\": 1})", "variable.set(Name=%said%, Value=\"form: %form%\")",
+            "variable.set(Name=%ran%, Value=false)");
+        await Ctx.Variable.Set("json", (await Text("said"))!["form: ".Length..]);
+        await Assert.That(await Type("json")).IsEqualTo("text");
+
+        await Stops(["condition.if(Left=%form%, Operator=\"==\", Right=%json%) { variable.set(Name=%ran%, Value=true) }"],
+            "cannot be compared");
+
+        await Assert.That(await Text("ran")).IsEqualTo("false");
+    }
+
+    // 45j: plang writes no dict as yaml or md, and says which it was asked for
+    [Test]
+    [Arguments("yaml")]
+    [Arguments("md")]
+    public async Task S45j_ADictAsATextOfAKindItCantBeWrittenIn_Stops(string kind)
+    {
+        await Stops(Make("{\"a\": 1}", $"{{name: \"text\", kind: \"{kind}\"}}"), kind);
+
+        await Assert.That(await IsSet("form")).IsFalse();
+    }
+
     private async Task<string> Formal(global::app.goal.@this goal)
     {
         var lines = new List<string>();
