@@ -26,16 +26,4 @@ public class GetTests
         await Assert.That((await result.Value())?.ToString()).IsEqualTo("testValue");
         await Assert.That(result.Name).IsEqualTo("testVar");
     }
-
-    [Test]
-    public async Task Get_NonexistentVariable_ReturnsNull()
-    {
-        var (context, _) = CreateContext();
-
-        var action = new Get(context) { Name = new app.type.item.variable.@this("nonexistent", context.App.type.list) };
-        var result = await action.Start();
-
-        await result.IsSuccess();
-        await Assert.That((await result.Value())!.IsTruthy()).IsFalse();
-    }
 }

@@ -86,7 +86,7 @@ public class NeverSetClauseTests : NeverSetFixture
     {
         Listen();
 
-        var result = await Run("output.write(Data=\"ran\"); on.cache(Duration=60000, Key=%k%)");
+        var result = await Run("output.write(Data=\"ran\"); on.cache(Duration=\"60s\", Key=%k%)");
 
         await Stops(result, "%k%");
         await Assert.That(Output).IsEqualTo("");
@@ -95,7 +95,7 @@ public class NeverSetClauseTests : NeverSetFixture
     // H7
     [Test]
     [Arguments("on.timeout(After=%t%)")]
-    [Arguments("on.cache(Duration=60000, Key=%t%)")]
+    [Arguments("on.cache(Duration=\"60s\", Key=%t%)")]
     public async Task H7_TheStepsOnError_TakesTheClausesStop(string clause)
     {
         Listen();
@@ -181,7 +181,7 @@ public class NeverSetClauseTests : NeverSetFixture
         await Assert.That(Output).IsEqualTo("");
 
         // nothing was kept under the key: the same key with a duration runs the action
-        var again = await (await Goal("Again", "output.write(Data=\"ran\"); on.cache(Duration=60000, Key=\"k5\")")).Start(Ctx);
+        var again = await (await Goal("Again", "output.write(Data=\"ran\"); on.cache(Duration=\"60s\", Key=\"k5\")")).Start(Ctx);
         await Assert.That(again.Success).IsTrue().Because(Why(again));
         await Assert.That(Output).IsEqualTo("ran\n");
     }
