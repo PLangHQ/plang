@@ -278,7 +278,8 @@ public sealed class @this : global::app.type.item.note.IAbout
         // or both in a dump)
         if (Value is { } value)
         {
-            await writer.View.Write(value, writer);
+            try { await writer.View.Write(value, writer); }
+            catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under($"!{Name}"); }
             await writer.View.Variables(value, writer);
         }
         else writer.Null();

@@ -8,6 +8,8 @@ namespace app;
 ///         kept as written (<c>%name%</c>).</item>
 ///   <item><b>Out</b> — the wire, what others see: the <c>[Out]</c> members, <c>[Sensitive]</c> left out,
 ///         <c>[Masked]</c> as <c>****</c>; a value used (rendered, resolved).</item>
+///   <item><b>Use</b> — a value a step uses (hashes, signs): what Out shows, but a secret inside stops the write and
+///         the error names its field; its characters are never written.</item>
 ///   <item><b>Debug</b> — a dump: every member, sensitive and masked ones as <c>****</c>; a value as written beside the
 ///         value it resolves to, with its type, or <c>not set</c>.</item>
 ///   <item><b>Snapshot</b> — a run's state at rest: what Store keeps, with <c>[Sensitive]</c> members left out and a
@@ -22,6 +24,9 @@ public abstract class View
 
     /// <summary>What crosses to others.</summary>
     public static readonly View Out = new @out();
+
+    /// <summary>What a step uses: as Out, but a secret stops the write.</summary>
+    public static readonly View Use = new use();
 
     /// <summary>A dump.</summary>
     public static readonly View Debug = new debug();
@@ -40,6 +45,14 @@ public abstract class View
     /// <summary>A secret (a key, a password), written as this view shows it: what it says of itself.</summary>
     internal virtual void Sensitive(global::app.type.item.sensitive.@this secret, global::app.type.format.IWriter writer)
         => writer.String(secret.ToString());
+
+    /// <summary>The view whose written bytes are this one's too: a slice written for it is pasted here as it stands.</summary>
+    internal virtual View Bytes => this;
+
+    /// <summary>Asked before <paramref name="slice"/>, bytes nobody has read, is pasted as it stands: by default nothing
+    /// in it matters to the view.</summary>
+    internal virtual System.Threading.Tasks.ValueTask Check(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
+        => default;
 
     /// <summary>The name <paramref name="data"/> shows under in this view, or none: a Data's name is plang's own store's
     /// (a server's binding label is not API surface).</summary>
@@ -350,7 +363,7 @@ public abstract class View
         public override string ToString() => "Snapshot";
     }
 
-    private sealed class @out : View
+    private class @out : View
     {
         // a sensitive member never leaves
         internal override bool Shows(System.Reflection.PropertyInfo property, bool tagged)
@@ -397,6 +410,25 @@ public abstract class View
         }
 
         public override string ToString() => "Out";
+    }
+
+    // what Out writes, byte for byte, for a value with no secret in it; one with a secret is not written
+    private sealed class use : @out
+    {
+        internal override void Sensitive(global::app.type.item.sensitive.@this secret, global::app.type.format.IWriter writer)
+            => throw new global::app.type.item.sensitive.InsideException();
+
+        internal override View Bytes => Out;
+
+        // a received slice is read and written once aside, to meet a secret in it: what is pasted stays its own bytes
+        internal override async System.Threading.Tasks.ValueTask Check(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
+        {
+            using var aside = new System.IO.MemoryStream();
+            await using var utf8 = new System.Text.Json.Utf8JsonWriter(aside);
+            await slice.Write((global::app.type.format.IWriter)new global::app.type.item.wire.kind.plang.Writer(utf8, this, context));
+        }
+
+        public override string ToString() => "Use";
     }
 
     private sealed class debug : View

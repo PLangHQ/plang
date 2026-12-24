@@ -305,8 +305,13 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     {
         // an array whose elements each self-describe (@schema).
         writer.BeginArray(CountRaw);
+        int at = 0;
         foreach (var element in Items(writer.Context))
-            await element.Output(writer);
+        {
+            try { await element.Output(writer); }
+            catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under($"[{at}]"); }
+            at++;
+        }
         writer.EndArray();
     }
 

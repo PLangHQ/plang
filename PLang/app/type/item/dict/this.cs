@@ -175,7 +175,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         foreach (var entry in Entries(writer.Context))
         {
             writer.Name(entry.Name);
-            await entry.Output(writer);
+            try { await entry.Output(writer); }
+            catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under(entry.Name); }
         }
         writer.EndObject();
     }
@@ -423,9 +424,10 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     internal override bool IsFinal => false;
 
     /// <summary>The item membership hook — key membership (a dict "contains"
-    /// a name when it has that key; values answer through navigation).</summary>
-    public override System.Threading.Tasks.ValueTask<bool> Contains(Data needle)
-        => System.Threading.Tasks.ValueTask.FromResult(Has(needle.ToString()));
+    /// a name when it has that key; values answer through navigation). The needle is read through its value door; one
+    /// that holds nothing is no key.</summary>
+    public override async System.Threading.Tasks.ValueTask<bool> Contains(Data needle)
+        => await needle.Value() is { IsNull: false } value && Has(value.Letters);
 
     /// <summary>A dict's field is its entry.</summary>
     public override System.Threading.Tasks.Task<Data?> Field(string name, actor.context.@this context)

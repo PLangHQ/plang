@@ -25,7 +25,11 @@ public class @this<T> : global::app.type.item.list.structure<T>
     {
         var items = Items().ToList();
         writer.BeginArray(items.Count);
-        foreach (var item in items) await item.Output(writer);
+        for (int at = 0; at < items.Count; at++)
+        {
+            try { await items[at].Output(writer); }
+            catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under($"[{at}]"); }
+        }
         writer.EndArray();
     }
 }

@@ -30,7 +30,13 @@ public class Default : ICrypto
         // other tool's. The value IS then a hash (a digest that knows its algorithm), stamped {name: hash, kind:
         // <algorithm>}, so the builder annotates the write-to as `%x% (hash)` and verify reads the algorithm off it.
         using var digest = chosen.Value.Digest();
-        var poured = await value!.Pour(digest, action.Context);
+        data.@this poured;
+        try { poured = await value!.Pour(digest, action.Context); }
+        // a secret inside: the field, by the name the step gave what holds it
+        catch (global::app.type.item.sensitive.InsideException secret)
+        {
+            return action.Context.Error<global::app.module.crypto.type.hash.@this>(secret.Of((await data.Follow(action.Context)).Name).Error);
+        }
         if (!poured.Success) return global::app.data.@this<global::app.module.crypto.type.hash.@this>.From(poured);
         var hash = digest.Hash;
         return action.Context.Ok<global::app.module.crypto.type.hash.@this>(hash,

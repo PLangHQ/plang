@@ -40,6 +40,7 @@ abstract class app.View
   static readonly Out : app.View
   static readonly Snapshot : app.View
   static readonly Store : app.View
+  static readonly Use : app.View
 
 enum app.Wiring
   static const console : app.Wiring

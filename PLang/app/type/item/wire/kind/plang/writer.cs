@@ -78,8 +78,12 @@ public sealed class Writer : global::app.type.format.IWriter
                 // type named), so it reads back as itself — one read off the wire unopened among them: its form is its
                 // type's, so it is written as it came
                 var value = global::app.type.item.@this.Create(kvp.Value, Context);
-                if (value.IsLeaf && value.IsFinal) await value.Output(this);
-                else await new global::app.data.@this("", value, context: Context).Output(this, layer: true);
+                try
+                {
+                    if (value.IsLeaf && value.IsFinal) await value.Output(this);
+                    else await new global::app.data.@this("", value, context: Context).Output(this, layer: true);
+                }
+                catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under($"!{kvp.Key}"); }
             }
             _json.EndObject();
         }

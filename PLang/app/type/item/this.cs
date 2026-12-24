@@ -746,6 +746,10 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// </summary>
     public virtual string? RawText => null;
 
+    /// <summary>The value's letters, as a step asks about them (<c>startswith</c>, <c>endswith</c>, a text or a dict that
+    /// <c>contains</c> it): what it says as text. A secret answers nothing about its own, and stops.</summary>
+    internal virtual string Letters => ToString()!;
+
     /// <summary>
     /// The raw byte form this value carries (binary's bytes, an image's loaded bytes,
     /// text's UTF-8 content), or null when the value has no byte face — a container
@@ -798,11 +802,11 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// <summary>This value's own bytes, poured into <paramref name="into"/> as they come — what a digest of the value
     /// takes, so it matches any other tool's: a value's json text in its own key order (a dict's entries as they were
     /// added); a text, binary or file answers its own. Ok, or why the bytes could not be had (a file the actor may not
-    /// read).</summary>
+    /// read); a secret inside a value stops the write, naming its field.</summary>
     public virtual async System.Threading.Tasks.Task<global::app.data.@this> Pour(System.IO.Stream into, actor.context.@this context)
     {
         await using (var utf8 = new System.Text.Json.Utf8JsonWriter(into))
-            await Output(new global::app.type.item.kind.json.Writer(utf8, global::app.View.Out, context));
+            await Output(new global::app.type.item.kind.json.Writer(utf8, global::app.View.Use, context));
         return context.Ok();
     }
 
@@ -890,14 +894,16 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
             if (value is global::app.data.@this data)
             {
                 writer.Name(entry.WireName);
-                await data.Output(writer);
+                try { await data.Output(writer); }
+                catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under(entry.WireName); }
                 continue;
             }
             var member = Create(value, writer.Context);
             // an empty list says nothing, as a null says nothing
             if (member.IsSequence && !member.IsTruthy()) continue;
             writer.Name(entry.WireName);
-            await writer.View.Member(entry, member, writer);
+            try { await writer.View.Member(entry, member, writer); }
+            catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under(entry.WireName); }
         }
         writer.EndObject();
     }
