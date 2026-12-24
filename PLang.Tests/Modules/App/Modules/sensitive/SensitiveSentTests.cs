@@ -263,26 +263,99 @@ public class SensitiveSentTests : SensitiveFixture
         await Succeeds("variable.set(Name=%!llm.setting.key%, Value=\"sk-made-up\")");
     }
 
+    // an llm reads, as a person does: it is always shown the mask (decision 41), and never stops for a secret
     [Test]
-    [Arguments("llm.query(Message=[{Role: \"user\", Content: \"my code is %password%\"}])")]
-    [Arguments("llm.query(Message=[{Role: \"user\", Content: %password%}])")]
-    public async Task AMessageToAnLlm_NamingTheSecret_HoldsItsCharacters(string step)
+    [Arguments("\"my code is %password%\"", "my code is ****")]
+    [Arguments("%password%", "****")]
+    [Arguments("\"Got %form%\"", "****")]
+    [Arguments("%form%", "ingi")]
+    [Arguments("%list%", "ingi")]
+    public async Task AMessageToAnLlm_IsShownTheMask(string content, string said)
     {
         await Asking();
+        await Run("variable.set(Name=%list%, Value=[\"ingi\", %password%])");
 
-        await Succeeds(step);
+        await Succeeds($"llm.query(Message=[{{Role: \"user\", Content: {content}}}])");
 
-        await Assert.That(_wire.Body!).Contains(Password);
-        await Assert.That(_wire.Body!).DoesNotContain("****");
+        await Assert.That(_wire.Body!).Contains(said);
+        await Assert.That(_wire.Body!).Contains("****");
+        await Assert.That(_wire.Body!).DoesNotContain(Password);
     }
 
-    // a text built from the form: a dict as a message's content fails today, secret or not
+    // what is kept of the message holds the same text (decision 49): a test's saved answers hold the question
     [Test]
-    public async Task AMessageToAnLlm_OfAValueHoldingOne_Stops_AndSendsNothing()
+    [Arguments("%password%")]
+    [Arguments("%form%")]
+    [Arguments("%list%")]
+    public async Task WhatIsKeptOfAMessage_HoldsTheMask(string content)
     {
         await Asking();
+        await Run("variable.set(Name=%list%, Value=[\"ingi\", %password%])");
+        var saved = new global::app.module.llm.code.Saved(global::app.type.item.path.@this.Resolve("/Kept.test.goal", Ctx),
+            App.Code.Get<IAnswer>().Provider!);
+        App.Code.Register<IAnswer>(saved);
+        App.Code.SetDefault<IAnswer>(saved.Name);
 
-        await StopsNamingTheField("llm.query(Message=[{Role: \"user\", Content: \"Got %form%\"}])");
+        await Succeeds($"llm.query(Message=[{{Role: \"user\", Content: {content}}}], Cache=\"skip\")");
+        await (await saved.Keep(Ctx)).IsSuccess();
+
+        var kept = await System.IO.File.ReadAllTextAsync(System.IO.Path.Combine(Dir, "Kept.test.llm.json"));
+        await Assert.That(kept).Contains("****");
+        await Assert.That(kept).DoesNotContain(Password);
+    }
+
+    // ── named is what the step wrote (decision 51) ──
+
+    [Test]
+    [Arguments("Body={\"data\": %form%}")]
+    [Arguments("Body=\"Got %form%\"")]
+    [Arguments("Body={\"a\": %password%, \"b\": %form%}")]
+    public async Task ASecretInsideSomethingBigger_Stops_NamingItsField(string body)
+    {
+        await Held();
+
+        var result = await Run($"http.request(Url=\"http://api.test/x\", Method=\"POST\", {body}, Unsigned=true)");
+
+        await StopsKeeping(result);
+        await Assert.That(result.Error!.Message).Contains("form.password");
+        await Assert.That(_wire.Calls).IsEqualTo(0);
+    }
+
+    // ── a setting's secret was named by whoever wrote the setting (decision 53) ──
+
+    [Test]
+    [Arguments("{\"Authorization\": \"Bearer %password%\"}", "Bearer " + Password)]
+    [Arguments("{\"X-Key\": %password%, \"X-Other\": \"plain\"}", Password)]
+    public async Task ADefaultHeader_HoldingASecret_IsSentWithIt(string headers, string sent)
+    {
+        await Held();
+        await Succeeds($"variable.set(Name=%!http.request.setting.defaultheaders%, Value={headers})");
+
+        await Succeeds("http.request(Url=\"http://api.test/x\", Unsigned=true)");
+
+        await Assert.That(_wire.Headers).Contains(sent);
+        await Assert.That(_wire.Headers).DoesNotContain("****");
+    }
+
+    [Test]
+    public async Task ATerminalSettingsSecret_ReachesTheProgram()
+    {
+        await App.GivePrograms();
+        await Held();
+        await Succeeds("variable.set(Name=%!terminal.setting.environment%, Value={\"TOKEN\": %password%})");
+
+        await Succeeds($"terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"echo $TOKEN > {Marker}\"])");
+
+        await Ran();
+    }
+
+    [Test]
+    public async Task AStepsOwnHeaders_WithASecretInside_Stop()
+    {
+        await Held();
+        await Run("variable.set(Name=%headers%, Value={\"X-Key\": %password%})");
+
+        await StopsNamingTheField("http.request(Url=\"http://api.test/x\", Header=%headers%, Unsigned=true)");
 
         await Assert.That(_wire.Calls).IsEqualTo(0);
     }

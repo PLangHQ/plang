@@ -101,7 +101,7 @@ Today a header, a body, a query, a saved file and a text built from a secret (`"
 | The step | What goes out |
 |---|---|
 | names the secret: `%key%`, `%form.password%`, `"Bearer %key%"` | the real characters |
-| names something with a secret inside: `%form%` | nothing: the step stops and names the field (`View.Use`) |
+| names something with a secret inside: `%form%` | nothing: the step stops and names the field |
 | writes it itself in something bigger: `{password: %password%}` | the real characters: the step named it (51) |
 | uses a setting that names it: the http default headers, the terminal's environment | the real characters: the setting was written for it (53) |
 | only shows it: `write out`, a log, debug, an error, an llm message | `****`, as today |
@@ -116,7 +116,7 @@ The steps: an http request (address, query, headers, body, form), `file.save`, t
 
 ## The surface
 
-On the locked core, all with Ingi's yes: `View.Use` and one internal member on `item`, a value's letters (decision 19), and `IWriter.Sensitive` takes the secret itself instead of its characters (decision 25). The rest is overrides on `sensitive`, with the surface pin moving with them (decisions 2, 3, 10 and 16), and the type of three members the modules own (decision 11). Anything more on a locked surface goes to the architect first. No type check for a secret outside its own class, and no `ToString()` as a value's characters.
+On the locked core, all with Ingi's yes: `View.Use` and one internal member on `item`, a value's letters (decision 19), `View.Send`, which a request, a file and a program are written in (decision 51), and `IWriter.Sensitive` takes the secret itself instead of its characters (decision 25). The rest is overrides on `sensitive`, with the surface pin moving with them (decisions 2, 3, 10 and 16), and the type of three members the modules own (decision 11). Anything more on a locked surface goes to the architect first. No type check for a secret outside its own class, and no `ToString()` as a value's characters.
 
 ## The order
 
