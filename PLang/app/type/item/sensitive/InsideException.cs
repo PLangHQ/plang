@@ -19,6 +19,9 @@ internal sealed class InsideException : global::app.error.AppException
                 : $"{path} is a secret, name it by itself",
             "SecretInside", 400) => _path = path;
 
+    /// <summary>Where the secret is (<c>form.users[0].password</c>); empty when the value is the secret.</summary>
+    internal string Path => _path;
+
     /// <summary>The value is the secret, with nothing around it.</summary>
     internal bool IsWhole => _path.Length == 0;
 

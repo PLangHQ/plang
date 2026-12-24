@@ -355,7 +355,10 @@ public class SensitiveSentTests : SensitiveFixture
         await Held();
         await Run("variable.set(Name=%headers%, Value={\"X-Key\": %password%})");
 
-        await StopsNamingTheField("http.request(Url=\"http://api.test/x\", Header=%headers%, Unsigned=true)");
+        var result = await Run("http.request(Url=\"http://api.test/x\", Header=%headers%, Unsigned=true)");
+
+        await StopsKeeping(result);
+        await Assert.That(result.Error!.Message).Contains("X-Key");
 
         await Assert.That(_wire.Calls).IsEqualTo(0);
     }

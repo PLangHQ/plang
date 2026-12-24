@@ -107,6 +107,38 @@ public class SensitiveLeavingTests : SensitiveFixture
         await Assert.That(up).IsEmpty();
     }
 
+    // the same link the other way: a call down to a plang this app started
+    [Test]
+    [Arguments("%password%", false)]
+    [Arguments("%form%", false)]
+    [Arguments("\"code %password%\"", false)]
+    [Arguments("\"hello\"", true)]
+    public async Task ACallToAStartedPlang_WithASecret_Stops_AndSendsNothing(string value, bool goes)
+    {
+        await Held();
+        var process = new global::app.module.terminal.type.process.@this(App.type.list[typeof(global::app.module.terminal.type.process.@this)]);
+        var down = new List<string>();
+        process.Remote.Link = json =>
+        {
+            down.Add(json);
+            var id = System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("call").GetProperty("id").GetString();
+            process.Remote.Answered(System.Text.Json.JsonDocument.Parse("{\"id\":\"" + id + "\",\"result\":\"ok\"}").RootElement.Clone());
+            return Task.CompletedTask;
+        };
+        await Ctx.Variable.Set("container", process);
+
+        var result = await Run("goal.call(Name=\"%container.goal[\\\"Question\\\"]%\", Parameter=[{code: VALUE}])".Replace("VALUE", value));
+
+        if (goes)
+        {
+            await Assert.That(result.Success).IsTrue().Because(Why(result));
+            await Assert.That(down.Single()).Contains("hello");
+            return;
+        }
+        await StopsSayingWhatTakesOne(result);
+        await Assert.That(down).IsEmpty();
+    }
+
     // ── a url written as a file ──
 
     private async Task Allowing(string url)

@@ -295,8 +295,9 @@ public sealed class @this : screen.@this
                 await Answer(new() { ["error"] = ran.Error?.Message ?? "failed" });
                 return;
             }
+            // an answer with a secret in it goes up as the error: it would arrive as a text
             using var stream = new MemoryStream();
-            var encoded = await context.App.type.list.Mime("application/json").Encode(stream, ran, context);
+            var encoded = await context.App.type.list.Mime("application/json").Encode(stream, ran, context, global::app.View.Bare);
             if (!encoded.Success) { await Answer(new() { ["error"] = encoded.Error?.Message ?? "its answer couldn't be written" }); return; }
             var text = Encoding.UTF8.GetString(stream.ToArray());
             JsonNode? result;
