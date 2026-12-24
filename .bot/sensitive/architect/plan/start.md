@@ -21,6 +21,14 @@ The cause under it: **showing and using are asked in one way.** Writing a value 
 
 A showing is `write out`, a log, debug, an error, a trace. Those stay as they are.
 
+## Stage 0: a stored secret that goes out unread
+
+A value holding a secret, read from plang's own store and written out before anything opened it, shows the real characters (the coder, run on the encoders: in a dict, a dict in a dict and a list, also after the outer value is opened; a bare one until it is opened). The unread bytes are pasted as they stand, whoever the write is for (`type/item/wire/this.cs`, its two `Write`s).
+
+**The rule:** unread bytes are pasted only where they were written for the same view, and what was written for others may be pasted in a write for use too (it holds nothing others may not see). Any other time they are read, and the value writes itself. A received message still goes on byte for byte, so its signature holds.
+
+First of all in this branch, on its own tests. Which steps of a program reach it: security finds out. The bench is watched: a step's own literal comes from the `.pr`, which is the store's view, so writing one out now reads it first.
+
 ## Stage 1: hash, compare, sign
 
 | | Today | After |
@@ -33,7 +41,7 @@ A showing is `write out`, a log, debug, an error, a trace. Those stay as they ar
 | `contains`, `starts with`, `ends with`, with a secret on either side | false, whatever it holds; true for every password when the text holds `****` | the step stops: a secret answers only whether it is empty and whether it is equal |
 | `%passwords%` (a list) `contains %password%` | false for an equal one | true for an equal one |
 | `if %password% < "b"` | stops | stops: a secret has no order (two equal ones answer `<=`, as two equal dicts do; left so) |
-| `sign %password%`, or a value holding one, in its rows, its properties or a failed result's error data | a signature that covers `****` | the step stops |
+| `sign %password%`, or a value holding one, in its rows or its properties | a signature that covers `****` | the step stops |
 | a signed message whose secret's characters were altered on the way | refused | refused, and pinned: it holds by how the digest reads an unopened value |
 | what plang signs itself when it sends a value that shows `****` | covers what is sent | the same: the signature covers what the other side gets |
 
@@ -46,11 +54,16 @@ A showing is `write out`, a log, debug, an error, a trace. Those stay as they ar
 ### Two parts
 
 - **1a, now:** a secret by itself: `hash`, `verify`, `==`, a list that contains it. Only `sensitive`'s own overrides of members every value has.
-- **1b, waits for Ingi:** a value that holds a secret, `sign`, and `contains` / `starts with` / `ends with`. Each asks a value for its bytes or its text in the way a log does, so nothing in them can tell a use from a showing. What is missing is that difference: a way to write a value for use, the same as for others to see, but where a secret stops the write. It is one more `View`, and the serializer is locked, so it is Ingi's. It needs no walk, no second pass and no check of the type anywhere.
+- **1a, too:** `%password% contains "x"` stops (an override of a member every value has). A secret on the right side is 1b's.
+- **1b, waits for Ingi:** a value that holds a secret, `sign`, and `starts with` / `ends with` / `contains` with a secret in them. Each asks a value for its bytes or its text in the way a log does, so nothing in them can tell a use from a showing. What is missing is that difference: a way to write a value for use, the same as for others to see, but where a secret stops the write. It is one more `View`, and the serializer is locked, so it is Ingi's. It needs no walk, no second pass and no check of the type anywhere.
 
-## Stage 2: what a step sends (waits for Ingi)
+**What a value's letters are, when a step asks about them** (`starts with`, `ends with`, and `contains` of a text and a dict), is asked in three places through `ToString()`, where a secret says `****`. They ask one internal member of `item` instead: by default what `ToString()` says today, so no other value changes; a secret stops there. The new view isn't used for it: a list and a number would be compared by their json, which changes what programs get today.
 
-Today a header, a body, a query, a saved file and a text built from a secret (`"Bearer %key%"`) hold `****`. The step succeeds, and the service gets four stars. Security's wish and mine: a step that names the secret sends its characters, and a text built from one is a secret itself, so it is used whole and shown as `****`. Nothing is built here until he has said.
+**`sign`:** a failed result's error data is never written, so no signature covers it and nobody receives it (the coder, by reading). It is out of the table.
+
+## Stage 2: what a step sends
+
+Today a header, a body, a query, a saved file and a text built from a secret (`"Bearer %key%"`) hold `****`. The step succeeds, and the service gets four stars. A request whose step names the secret sends its characters, and a text built from one is a secret itself, used whole and shown as `****` (Ingi, 2026-12-24: "yes when step defines it"). One only carried inside something bigger stops the step, which names the field. Asked: the same for a file, the terminal and an llm message, and the view it needs. Nothing is built here until he has answered.
 
 ## The surface
 
