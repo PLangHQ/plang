@@ -93,6 +93,19 @@ public class SensitiveHiddenTests : SensitiveFixture
         await Assert.That(Output).Contains("****");
     }
 
+    // a text built from a secret arrives with the mask in it: that was hidden too
+    [Test, Category("1d")]
+    [Arguments("crypto.hash(Data=%got%)")]
+    [Arguments("condition.if(Left=%got%, Operator=\"==\", Right=\"abc\") { variable.set(Name=%ran%, Value=true) }")]
+    [Arguments("condition.if(Left=\"Hello Jón, your code is ****\", Operator=\"==\", Right=%got%) { variable.set(Name=%ran%, Value=true) }")]
+    public async Task ASecretThatContainsTheMask_IsHiddenToo(string step)
+    {
+        await Secret("got", "Hello Jón, your code is ****");
+
+        await StopsAsHidden(step);
+        await Assert.That(await IsSet("ran")).IsFalse();
+    }
+
     // there is one, it just isn't here
     [Test, Category("1a")]
     public async Task AHiddenSecret_IsNotEmpty()
@@ -132,7 +145,8 @@ public class SensitiveHiddenTests : SensitiveFixture
 
         await Assert.That(result.Success).IsFalse().Because("a hash of **** was made from a hidden secret");
         // the programmer is told to set the password again
-        await Assert.That(result.Error!.Message).Contains("password");
+        await Assert.That(result.Error!.Key).IsEqualTo("HashOfMask").Because(result.Error.Message);
+        await Assert.That(result.Error.Message).Contains("password");
         await Assert.That(await IsSet("ok")).IsFalse();
         await Keeps(result, Password);
     }
