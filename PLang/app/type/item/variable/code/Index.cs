@@ -75,9 +75,10 @@ public sealed class Index : Hop
         var key = await named.Start(context);
         if (key.IsInitialized && key.Peek() is not global::app.type.item.@null.@this) return key;
 
-        var root = named.Code.Root.Name;
-        var held = await context.Variable.Get(root);
-        var why = held.IsInitialized ? $" — %{root}% holds {held.Type.Name} = '{held.Peek().ToString()?.Split('\n')[0]}'" : "";
+        // a key that is a path says what its root is, by its type and never its value, which may be a secret
+        var root = named.Code.Root;
+        var why = root.Next != null && await context.Variable.Get(root.Name) is { IsInitialized: true } held
+            ? $" (%{root.Name}% is a {held.Type.Name})" : "";
         return context.Error(new global::app.error.@this(
             $"cannot navigate {Text}: the index {named.Text} holds nothing{why}", "IndexNotSet", 400));
     }
