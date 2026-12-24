@@ -468,3 +468,4 @@ Ingi, 2026-10-25: "very far into future (this is not something you should sugges
 - Metadata built into plang (MetadataExtractor; `%photo.metadata.…%`, read lazily; owner image or content reference; security reads it first).
 - Readers for formats Skia can't read, each a kind of image, added when a step needs one: TIFF, PDF pages, animated GIF writing, camera RAW, HEIC; Magick.NET under packages 6's four rules.
 - **A secret into a window's page, an archive, or over the parent link** (2026-12-24, `sensitive` 45): all three stop. If someone needs one (filling in a login form in a plang window is the likely one), security has read how each is made safe: `.bot/sensitive/security/v1/ruling-43.md`.
+- **`contains` and `size` on a plang text in a template file** (2026-12-24, the coder on `sensitive`; older): `{% if name contains "a" %}` is false for any text, and `{{ name.size }}` fails (`CantNavigateText`). `ui/code/Fluid.cs`.
