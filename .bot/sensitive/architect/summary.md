@@ -45,6 +45,7 @@ Cut from runtime2 d200c5ae4, 2026-12-24, while the schema branch was being talke
 | 37 | Before stage 2, one table of every place that makes text or bytes from a value, each marked a showing or a use, from the codeanalyzer. Three findings so far were the same mistake in a new place | the architect |
 | 38 | An assert whose message can't be written (a variable in it is not set) still fails as an assert, with its own words, and holds why the message couldn't be written as its cause. Today the message is dropped and nothing says so | the architect, on codeanalyzer v2, finding 4 |
 | 39 | From 1c until stage 2, a program's own request that names the llm key sends `****` with no error, in a header and in a body (codeanalyzer, run). As planned: the branch isn't merged between the two, and stage 2 covers both | the architect, on codeanalyzer v3, finding 1 |
+| 40 | Corrects 33: `set %t% = %form%, type=text` makes no text. The value stays a dict (`type/this.cs`, `if (!Takes(native.Type)) return native;`; the test designer ran it on a plain dict), so the hash that verified another secret was the hash of a dict, which 1b stops. In 33 only the template asks the writer now. A test pins the step: hashing `%t%` stops. Making a dict a text is the schema branch's (its 21) | the architect. I took the finding without tracing it |
 
 ## Open
 
