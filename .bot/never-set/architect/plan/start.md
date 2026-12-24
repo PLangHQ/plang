@@ -120,9 +120,10 @@ After:
   - *nothing in it*: empty, null, blank, has no phone, not filled in. As a value (`set default %cc% to empty`, `call Save phone=empty`) it is null; as a question in an `if` it is `isempty`, as today. `if %x% is null` keeps its compare in this branch: it joins `isempty` when that no longer takes 0 (backlog, "Empty is one intent").
   - *never set*: whether the variable exists, is set, is defined. It is `variable.exists`.
 
-  The steps quoted in this plan are examples. The plang tests of this branch say empty, and so does the error's fix.
+  The steps quoted in this plan are examples. The plang tests of this branch say empty, and so does the error's fix. The one on `assert … is null` keeps its words: that action changes in the later branch, with the rest of the asserts.
 - **`assert.isNull`**: "null or unset" becomes "null". Asking that a variable isn't there is `variable.exists`, then `assert … is false`.
-- **`foreach %words%, call CountWord item=%word%`** was built with no item name. Right is a loop whose item is `%word%`. Is the teaching at fault, or were these two built before it was right?
+- **`foreach %words%, call CountWord item=%word%`** means: call CountWord with each word. So the loop's item is `%word%` (`Item=%word%`), and the call gets `item=%word%` too: what the step gives the goal is not dropped, and a goal that reads `%item%` works as well as one that reads `%word%`. The same for `key=%key%`. It is the syntax in the repo's CLAUDE.md. The teaching is at fault (the builder, 2026-12-24): `loop/foreach.notes.md` takes only `as %word%` as the name. What the narrowing was made for stays right: `foreach %x%, set %seen% = %item%` names no item, and `with key %sku%` names the key.
+- **A call's name is a name.** `call /plan/never-set/module/assert/isNull/NeverSetStops` got an `assert.isNull()` of its own, 5 of 5: the decider took the path's words as things to do. What follows `call` says which goal, whatever words are in it.
 - **The plang tests that pin the old rule** (named in `test.md`): 15 for the rule, of which 13 ask on purpose and 2 are the `foreach` ones, and 2 for plang's own names. One that means "was never set" asks `exists`. One that only needed something empty sets it to null first. The test designer changes the words, the builder rebuilds the goal; nobody edits a `.pr`.
 - **`test/app/actor/OneDoorToAnActor`** asserts that `%!app.system%` is null, and `assert/isNull.examples.md` teaches with the same step. Both become `exists`.
 - The `os/` goals read no variable that may be unset, by reading all 22. The builder's own build is the proof.
@@ -161,7 +162,7 @@ In `test.md`, a row for each behaviour. The test designer writes them first, and
 ## Measured
 
 - Bytes per run of a call with 0, 1 and 3 parameters: no difference in the probe (`codeanalyzer/probe.md`), and names read off the option cost nothing (`count.md`, E). The coder's code is measured the same way.
-- By the builder, 5 builds each: `if variable %x% exists`, `if %x% is set`, `if %x% is not set`, `check if %x% exists`, and `if 'a.txt' exists` and `if %path% exists` beside them, so the file ones stay `file.exists`; the two `foreach` steps. And wordings the teaching doesn't quote, for both intents ("if there's no phone", "if nobody gave a %phone%", one in Icelandic): they show whether the intent was taught or the phrase.
+- By the builder, 5 builds each: `if variable %x% exists`, `if %x% is set`, `if %x% is not set`, `check if %x% exists`, and `if 'a.txt' exists` and `if %path% exists` beside them, so the file ones stay `file.exists`; the two `foreach` steps, with the guards `foreach %x%, set %seen% = %item%`, `call X item=%item%`, `call X customer=%customer%` with `%customer%` set before the loop, and `with key %sku%`; the plan's `start.goal`. And wordings the teaching doesn't quote, for both intents ("if there's no phone", "if nobody gave a %phone%", one in Icelandic): they show whether the intent was taught or the phrase.
 
 ## Line
 
