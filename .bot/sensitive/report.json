@@ -397,6 +397,20 @@
           "category": "code",
           "confidence": "high",
           "context": "88: a dict where a list is taken is a list of one; the screen's answer goes through the parent's Json"
+        },
+        {
+          "paths": ["PLang/app/type/item/this.cs", "PLang/app/module/terminal/type/program/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "89: a number is held by a row as it is written; what is no name to keep is said in plang's words"
+        },
+        {
+          "paths": ["PLang/app/type/item/variable/code/this.cs", "PLang/app/View.cs", "PLang/app/type/item/kind/reflection/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "91, 94: a write on a name of plang's own is judged as a send is; 93: a record's member that can't be made is declined naming it"
         }
       ]
     },

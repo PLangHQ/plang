@@ -96,7 +96,7 @@ public abstract class View
     /// <summary>Whether this view takes all that is in <paramref name="value"/>: written once for it, and nothing
     /// written is kept. What it doesn't take stops the write (a secret, in <see cref="Use"/>).</summary>
     internal System.Threading.Tasks.ValueTask Look(global::app.type.item.@this value, global::app.actor.context.@this context)
-        => new look(this, context).Write(value);
+        => value.Output(new look(this, context));
 
     // What a look writes into: nothing is kept of what it is given. A value goes through it as through plang's own
     // format, with each record's properties, and a secret in it is the view's to take or stop.

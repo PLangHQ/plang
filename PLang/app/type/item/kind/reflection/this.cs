@@ -217,12 +217,30 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
             values.Add((member, context != null && typeof(global::app.type.item.@this).IsAssignableFrom(type)
                 ? slot != null ? Made(slot, context.App.type.list[type], context, view) : null
                 : context != null && type == typeof(global::app.data.@this) ? slot
-                : slots.Clr(key, type)));
+                : Lowered(slots, key, type)));
         }
         foreach (var (property, value) in values)
             property.SetValue(host, value, System.Reflection.BindingFlags.DoNotWrapExceptions, null, null, null);
         foreach (var (value, dict) in hosts) Read(dict, value, context, view);
         return host;
+    }
+
+    // What a slot holds, as the member's C# type; one that has no such form is the error, naming the member and what kind
+    // of value it was given, never the value (it may be a secret).
+    private object? Lowered(global::app.type.item.dict.@this slots, string key, global::System.Type type)
+    {
+        try { return slots.Clr(key, type); }
+        catch (global::System.InvalidCastException cast)
+        {
+            var given = slots.Stored(key) switch
+            {
+                global::app.data.@this data => data.Peek().Type.Name,
+                global::app.type.item.@this item => item.Type.Name,
+                _ => null,
+            };
+            throw new global::app.error.AppException(new global::app.error.@this(
+                $"'{key}' can't be made from the {given ?? "value"} it was given", "CreateItemDeclined", 400) { Exception = cast });
+        }
     }
 
     // What a slot holds, made as the member's type, or as its own when it was written with one below the member's: a

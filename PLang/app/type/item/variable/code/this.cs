@@ -43,15 +43,16 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
     /// written into it; a <c>!</c> name written straight on the root needs the variable to exist. A node on
     /// the way that holds nothing leaves the write nowhere to land: an error naming that node, never a
     /// quiet success. A value that holds variables is written as it reads now, as a root's is (the store settles
-    /// it): a template renders here, a reference writes what it names, a name it can't read fails the write.</summary>
+    /// it): a template renders here, a reference writes what it names, a name it can't read fails the write. One written on
+    /// a name of plang's own is judged first, as a send is: a secret inside what the step names stops it.</summary>
     public async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(object? value, global::app.actor.context.@this context)
     {
         // a bare root sets its whole value in one step: there is nothing of another write's in it to lose
         if (CountRaw == 1) return await Root.Set(null, value, context);
 
-        if (value is global::app.data.@this given && given.HasVariable)
+        if (value is global::app.data.@this given)
         {
-            var settled = await given.Settle();
+            var settled = Root.IsApp ? await Judged(given, context) : await given.Settle();
             if (!settled.Success) return settled;
             value = settled;
         }
@@ -72,6 +73,21 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
             if (!lost) return answer;
         }
         return context.Variable.Undone(Root.Name);
+    }
+
+    // What the step writes on a name of plang's own, settled once and judged as a send is: what a setting holds goes out
+    // with every request, or to every program, long after this step. A secret the step names is taken; one inside what it
+    // names is the error, saying where it is.
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Judged(global::app.data.@this given,
+        global::app.actor.context.@this context)
+    {
+        try
+        {
+            var (judged, view) = await global::app.View.Send.Judge(given, context);
+            await view.Look(judged.Peek(), context);
+            return judged;
+        }
+        catch (global::app.error.AppException stopped) { return context.Error(stopped.Error); }
     }
 
     // One write onto what the root held: the root's next value made on a Data of the write's own over `held` (a value
