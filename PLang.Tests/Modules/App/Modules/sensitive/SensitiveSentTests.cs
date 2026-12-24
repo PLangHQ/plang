@@ -362,6 +362,21 @@ public class SensitiveSentTests : SensitiveFixture
         await Assert.That(_wire.Body!).DoesNotContain("app.type");
     }
 
+    // a message whose content is no text yet is never written as one with no content
+    [Test]
+    public async Task AMessageNotYetMadeText_IsNotWritten()
+    {
+        var action = await Ctx.Action("llm.query(Message=[{Role: \"user\", Content: {\"a\": 1.5}}])");
+        var list = await action["Message"]!.Data(Ctx).As<global::app.type.item.list.@this<LlmMessage>>().Value();
+        using var stream = new MemoryStream();
+
+        var written = await App.type.list.Mime("application/json").Encode(stream, Ctx.Ok(list!.Clr<List<LlmMessage>>()![0]), Ctx, global::app.View.Store);
+
+        await Assert.That(written.Success).IsFalse();
+        await Assert.That(written.Error!.Key).IsEqualTo("ContentNotText").Because(Why(written));
+        await Assert.That(stream.Length).IsEqualTo(0);
+    }
+
     // bytes are no text to read: an image has its own place in a message
     [Test]
     [Arguments(true)]

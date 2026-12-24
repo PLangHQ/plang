@@ -87,6 +87,11 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         return message;
     }
 
+    /// <summary>A message is written by its members; one whose content is no text yet has none to write, and says so.</summary>
+    protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
+        => _content == null ? base.Write(writer) : throw new global::app.error.AppException(new global::app.error.@this(
+            $"a message's {nameof(Content)} is a {_content.Peek().Type.Name}, not yet made the text the llm reads: it can't be written", "ContentNotText", 400));
+
     // made by this type's own birth, or why it declined
     private static async System.Threading.Tasks.Task<global::app.data.@this> Made(global::app.data.@this data,
         global::app.actor.context.@this context)
