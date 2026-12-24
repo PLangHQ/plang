@@ -20,9 +20,16 @@ the teaching under `os/system/modules/{variable,condition,loop,goal,assert}/`. P
 ## Code example
 `if %x% is set, call Go` builds `variable.exists(Name=%x%); condition.if(Left=%!data%) { goal.call(Name="Go") }`.
 
+## Second round (`b051c66c1`): two silent misses, accepted by the architect
+- `Default` asks only about the variable being written: `if %x% is not set, set %y% = true` never gets it, 10 of 10
+  (was wrong in 2 of 5).
+- `variable.exists` only when the step clearly asks about the variable itself; words that could mean either ask what
+  it holds. `if %x% has not been filled in` is isempty, 10 of 10 (was 0 of 5). The teaching does not quote the
+  measured words.
+
 ## Open
-- `if %x% has not been filled in` builds as never set (was isempty before). `there's no phone on %user%` builds
-  `notcontains "phone"`. Both read either way.
-- `if %x% is not set, set %y% = true` sometimes gets `Default=true` (the decider reads "not set").
-- `tæma %karfa%`: 3 of 5.
+- On `has not been filled in` the decider still scores `variable.exists` 0.78-0.90 and the writer leaves it out. At
+  0.90 and up the build may challenge that. No more tuning unless a real build goes wrong (record.md would show it).
+- `there's no phone on %user%` builds `notcontains "phone"` (a field: waits for the schema branch). `there's no
+  phone` with no variable, and `tæma %karfa%` (3 of 5): the architect puts them in the backlog.
 - The three plang tests that say `is null` were not rebuilt for part B (their `.pr` from part A stands).
