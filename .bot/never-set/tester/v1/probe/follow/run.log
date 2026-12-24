@@ -1,0 +1,14 @@
+G1 (list count) NotA: 'rows' is a null, not a list
+G2 (math) InvalidInput: math.add requires two numbers
+G3 (index) IndexNotSet: cannot navigate [%i%]: the index %i% holds nothing — %i% holds null = 'null'
+G4 (field) VariableNotFound: Variable %user.phone% is not set: navigated as far as 'user' (a null), but '.phone' resolved to nothing on it. Check the dot-path matches the value's actual shape.
+G5 ok
+G6 (first) NotA: 'queue' is a null, not a list
+I1 no content
+I1 ok
+I2 (set in if) VariableNotFound: Variable %big% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+M1 before
+M1 VariableNotFound: Variable %never1% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+M2 ignored
+
+END

@@ -1,0 +1,7 @@
+Start
+- on.event(Event=%later.on.set%, When="after", Action=goal.call(Name="Log")); on.error(Recovery=[output.write(Data="bind: %!error.Key% %!error.Message%")])
+- variable.set(Name=%later%, Value=1)
+- output.write(Data="END")
+
+Log
+- output.write(Data="the event ran")

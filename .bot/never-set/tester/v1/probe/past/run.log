@@ -1,0 +1,25 @@
+C01 stopped: VariableNotFound Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+C02 stopped: VariableNotFound Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+C03 stopped: VariableNotFound Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+C04 stopped: VariableNotFound Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+C05 stopped: VariableNotFound Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+C06 stopped: X m
+C07 stopped: X m
+body
+C08 went on
+C09 stopped: VariableNotFound Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+C10 stopped: VariableNotFound Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+C11 stopped: VariableNotFound Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+C12 stopped: VariableNotFound Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+C13 stopped: VariableNotFound Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+C14 stopped: VariableNotFound Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+C15 stopped: VariableNotFound Variable %nope?% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+C16 stopped: VariableNotFound Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+C17 stopped: VariableNotFound Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+C18 stopped: VariableNotFound Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+C19 written (a write): {"a":1}
+C20 went on: [1,{"a":1}]
+C21 went on
+hi {"a":1}
+C22 ignored, then: 
+END

@@ -1,0 +1,58 @@
+Start
+- goal.call(Name="F1"); on.error(Recovery=[output.write(Data="F1: %!error.Message% | FIX: %!error.FixSuggestion%")])
+- goal.call(Name="F2"); on.error(Recovery=[output.write(Data="F2: %!error.Message% | FIX: %!error.FixSuggestion%")])
+- goal.call(Name="F3"); on.error(Recovery=[output.write(Data="F3: %!error.Message% | FIX: %!error.FixSuggestion%")])
+- goal.call(Name="F4"); on.error(Recovery=[output.write(Data="F4: %!error.Message% | FIX: %!error.FixSuggestion%")])
+- goal.call(Name="F5"); on.error(Recovery=[output.write(Data="F5: %!error.Message% | FIX: %!error.FixSuggestion%")])
+- goal.call(Name="R1"); on.error(Recovery=[output.write(Data="R1: %!error.Key% %!error.Message%")])
+- goal.call(Name="R2"); on.error(Recovery=[output.write(Data="R2: %!error.Key% %!error.Message%")])
+- goal.call(Name="R3"); on.error(Recovery=[output.write(Data="R3: %!error.Key% %!error.Message%")])
+- goal.call(Name="R4"); on.error(Recovery=[output.write(Data="R4: %!error.Key% %!error.Message%")])
+- goal.call(Name="R5"); on.error(Recovery=[output.write(Data="R5: %!error.Key% %!error.Message%")])
+- goal.call(Name="R6"); on.error(Recovery=[output.write(Data="R6: %!error.Key% %!error.Message%")])
+- goal.call(Name="R7"); on.error(Recovery=[output.write(Data="R7: %!error.Key% %!error.Message%")])
+- goal.call(Name="R8"); on.error(Recovery=[output.write(Data="R8: %!error.Key% %!error.Message%")])
+- output.write(Data="END")
+
+F1
+- output.write(Data=%user.phone%)
+
+F2
+- variable.set(Name=%items%, Value=[1])
+- output.write(Data=%items[i]%)
+
+F3
+- output.write(Data=%!app.nosuch%)
+
+F4
+- variable.set(Name=%t%, Value="ab")
+- output.write(Data=%t.replace("a", %b%)%)
+
+F5
+- list.count(ListName=%rows%)
+
+R1
+- output.write(Data="R1 %nope%"); on.error(RetryCount=3)
+
+R2
+- output.write(Data="R2 %nope%"); on.error(RetryCount=2, Ignore=true)
+- output.write(Data="R2 ignored")
+
+R3
+- output.write(Data="R3 %nope%"); on.timeout(After="5s")
+
+R4
+- timer.sleep(Duration="10ms"); on.timeout(After="5s"); on.cache(Duration="1m", Key="k-%nope%")
+
+R5
+- output.write(Data="R5"); on.timeout(After=%t5%); on.error(Recovery=[output.write(Data="R5 rec %!error.Key% %!error.Message%")])
+
+R6
+- output.write(Data="R6 %nope%"); on.timeout(After=%t6%); on.cache(Duration=%d6%); on.error(Recovery=[output.write(Data="R6 rec %!error.Key% %!error.Message% / %!error.list.count%")])
+
+R7
+- error.throw(Message="own", Key="Own"); on.error(Key=%k%, Recovery=[output.write(Data="R7 should not run")])
+
+R8
+- error.throw(Message="own", Key="Own"); on.error(Recovery=[output.write(Data="R8 rec %nope%")])
+- output.write(Data="R8 went on")

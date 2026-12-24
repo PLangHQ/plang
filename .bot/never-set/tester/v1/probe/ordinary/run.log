@@ -1,0 +1,38 @@
+== loops
+STOP Loops: Variable %n% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+== a called goal sets, the caller reads
+made yes
+got 3
+y 5, caller's x 5
+== set in a body, a recovery, an event, read after
+in if
+in recovery: X
+d
+no maybe
+== parallel
+show 1 o
+show 2 o
+show async o
+== error in play and none
+none: [] [] []
+last []
+caught boom at error.throw(Message="boom", Key="Boom"); on.error(Key="Boom", Recovery=[output.write(Data="caught %!error.Message% at %!error.step.text%")])
+after retry
+== paths, indexes, methods
+a b 2 v v
+JON Jan 3
+no field
+phone [] cc [nocc]
+== plang's own
+/tmp/claude-0/s/439009745962/scratchpad/ns/run2/ordinary-plang
+b09bfb61-18d4-47a9-9760-2ab209158473 default
+mine 1
+["x"]
+== event on a variable never set
+seen set now
+100% sure, 50% done
+https://x.is/?q=a%20b%20c
+STOP Percent3: Variable %Y-% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+STOP Percent4: Variable %abc% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+from 10% to 20%
+END

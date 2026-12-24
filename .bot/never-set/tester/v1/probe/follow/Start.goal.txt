@@ -1,0 +1,65 @@
+Start
+- goal.call(Name="G1"); on.error(Recovery=[output.write(Data="G1 (list count) %!error.Key%: %!error.Message%")])
+- goal.call(Name="G2"); on.error(Recovery=[output.write(Data="G2 (math) %!error.Key%: %!error.Message%")])
+- goal.call(Name="G3"); on.error(Recovery=[output.write(Data="G3 (index) %!error.Key%: %!error.Message%")])
+- goal.call(Name="G4"); on.error(Recovery=[output.write(Data="G4 (field) %!error.Key%: %!error.Message%")])
+- goal.call(Name="G5"); on.error(Recovery=[output.write(Data="G5 (foreach) %!error.Key%: %!error.Message%")])
+- goal.call(Name="G6"); on.error(Recovery=[output.write(Data="G6 (first) %!error.Key%: %!error.Message%")])
+- goal.call(Name="I1"); on.error(Recovery=[output.write(Data="I1 (ignored read) %!error.Key%: %!error.Message%")])
+- goal.call(Name="I2"); on.error(Recovery=[output.write(Data="I2 (set in if) %!error.Key%: %!error.Message%")])
+- goal.call(Name="M1"); on.error(Recovery=[output.write(Data="M1 %!error.Key%: %!error.Message%")])
+- goal.call(Name="M2"); on.error(Recovery=[output.write(Data="M2 %!error.Key%: %!error.Message%")])
+- goal.call(Name="D1"); on.error(Recovery=[output.write(Data="D1 %!error.Key%: %!error.Message%")])
+- output.write(Data="END")
+
+G1
+- variable.set(Name=%rows%, Value=null, Default=true)
+- list.count(ListName=%rows%)
+- output.write(Data="G1 ok: %!data%")
+
+G2
+- variable.set(Name=%total%, Value=null, Default=true)
+- math.add(A=%total%, B=1)
+- output.write(Data="G2 ok: %!data%")
+
+G3
+- variable.set(Name=%items%, Value=[1])
+- variable.set(Name=%i%, Value=null, Default=true)
+- output.write(Data="G3 ok: %items[i]%")
+
+G4
+- variable.set(Name=%user%, Value=null, Default=true)
+- output.write(Data="G4 ok: [%user.phone%]")
+
+G5
+- variable.set(Name=%coll%, Value=null, Default=true)
+- loop.foreach(Collection=%coll%, Item=%c%); output.write(Data=%c%)
+- output.write(Data="G5 ok")
+
+G6
+- variable.set(Name=%queue%, Value=null, Default=true)
+- list.first(ListName=%queue%)
+- output.write(Data="G6 ok: [%!data%]")
+
+I1
+- file.read(Path="missing.txt"); on.error(Ignore=true); variable.set(Name=%content%, Value=%!data%)
+- condition.if(Left=%content%, Operator="isempty") { output.write(Data="I1 no content") }
+- output.write(Data="I1 ok")
+
+I2
+- variable.set(Name=%n%, Value=1)
+- condition.if(Left=%n%, Operator=">", Right=5) { variable.set(Name=%big%, Value=true) }
+- condition.if(Left=%big%, Operator="==", Right=true) { output.write(Data="big") }
+- output.write(Data="I2 ok")
+
+M1
+- output.write(Data="M1 before")
+- assert.isTrue(Value=true, Message="m %never1%")
+- output.write(Data="M1 went on")
+
+M2
+- output.write(Data="hi %never2%"); on.error(Ignore=true)
+- output.write(Data="M2 ignored")
+
+D1
+- output.write(Data=%!data%)

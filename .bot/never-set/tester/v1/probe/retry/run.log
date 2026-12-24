@@ -1,0 +1,5 @@
+set by recovery
+went on, late set by recovery
+Fix Own list 1 Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+default 0 works: 1
+END

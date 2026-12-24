@@ -1,0 +1,121 @@
+Start
+- goal.call(Name="C01"); on.error(Recovery=[output.write(Data="C01 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C02"); on.error(Recovery=[output.write(Data="C02 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C03"); on.error(Recovery=[output.write(Data="C03 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C04"); on.error(Recovery=[output.write(Data="C04 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C05"); on.error(Recovery=[output.write(Data="C05 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C06"); on.error(Recovery=[output.write(Data="C06 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C07"); on.error(Recovery=[output.write(Data="C07 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C08"); on.error(Recovery=[output.write(Data="C08 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C09"); on.error(Recovery=[output.write(Data="C09 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C10"); on.error(Recovery=[output.write(Data="C10 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C11"); on.error(Recovery=[output.write(Data="C11 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C12"); on.error(Recovery=[output.write(Data="C12 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C13"); on.error(Recovery=[output.write(Data="C13 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C14"); on.error(Recovery=[output.write(Data="C14 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C15"); on.error(Recovery=[output.write(Data="C15 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C16"); on.error(Recovery=[output.write(Data="C16 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C17"); on.error(Recovery=[output.write(Data="C17 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C18"); on.error(Recovery=[output.write(Data="C18 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C19"); on.error(Recovery=[output.write(Data="C19 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C20"); on.error(Recovery=[output.write(Data="C20 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C21"); on.error(Recovery=[output.write(Data="C21 stopped: %!error.Key% %!error.Message%")])
+- goal.call(Name="C22"); on.error(Recovery=[output.write(Data="C22 stopped: %!error.Key% %!error.Message%")])
+- output.write(Data="END")
+
+C01
+- variable.set(Name=%people%, Value=[{a: 1}])
+- list.query(List=%people%, Query={where: {field: "a", op: "==", value: %nope%}})
+- output.write(Data="C01 went on: %!data%")
+
+C02
+- variable.set(Name=%people%, Value=[{a: 1}])
+- list.query(List=%people%, Query={order: {field: %nope%}})
+- output.write(Data="C02 went on: %!data%")
+
+C03
+- variable.set(Name=%x%, Value=1)
+- variable.set(Name=%x%, Value=%nope%, Default=true)
+- output.write(Data="C03 went on: %x% (default on a set one)")
+
+C04
+- goal.return(Data=%nope%)
+- output.write(Data="C04 went on")
+
+C05
+- error.throw(Message="m %nope%", Key="X")
+
+C06
+- error.throw(Message="m", Key="X"); on.error(Message=%nope%, Ignore=true)
+- output.write(Data="C06 went on")
+
+C07
+- error.throw(Message="m", Key="X"); on.error(Recovery=[output.write(Data="C07 rec %nope%")])
+- output.write(Data="C07 went on")
+
+C08
+- variable.set(Name=%x%, Value=1)
+- condition.if(Left=%x%, Operator="==", Right=1) { output.write(Data="body") }; condition.elseif(Left=%nope%) { output.write(Data="elseif") }
+- output.write(Data="C08 went on")
+
+C09
+- variable.set(Name=%x%, Value=0)
+- condition.if(Left=%x%, Operator="==", Right=1) { output.write(Data="body") }; condition.elseif(Left=%nope%) { output.write(Data="elseif") }
+- output.write(Data="C09 went on")
+
+C10
+- loop.foreach(Collection=%nope%, Item=%n%); output.write(Data=%n%)
+- output.write(Data="C10 went on")
+
+C11
+- loop.foreach(Collection=[1], Item=%n%, Parallel=%nope%); output.write(Data="C11 item %n%")
+- output.write(Data="C11 went on")
+
+C12
+- goal.call(Name=%nope%)
+- output.write(Data="C12 went on")
+
+C13
+- goal.call(Name="Target", Parameter=[{p: {q: ["a", %nope%]}}])
+- output.write(Data="C13 went on")
+
+C14
+- variable.set(Name=%x%, Value={a: {b: ["t %nope%"]}})
+- output.write(Data="C14 went on: %x%")
+
+C15
+- output.write(Data=%nope?%)
+- output.write(Data="C15 went on")
+
+C16
+- on.event(Event=%!app.variable["v16"].on.set%, When="after", Action=goal.call(Name="Target", Parameter=[{p: %nope%}]))
+- variable.set(Name=%v16%, Value=1)
+- output.write(Data="C16 went on")
+
+C17
+- variable.set(Name=%x%, Value=1, Type=%nope%)
+- output.write(Data="C17 went on")
+
+C18
+- math.add(A=%nope%, B=1)
+- output.write(Data="C18 went on: %!data%")
+
+C19
+- variable.set(Name=%nope.a%, Value=1)
+- output.write(Data="C19 written (a write): %nope%")
+
+C20
+- variable.set(Name=%l%, Value=[1])
+- list.add(ListName=%l%, Value=%nope%)
+- output.write(Data="C20 went on: %l%")
+
+C21
+- assert.isTrue(Value=true, Message="m %nope%")
+- output.write(Data="C21 went on")
+
+C22
+- output.write(Data="hi %nope%"); on.error(Ignore=true)
+- output.write(Data="C22 ignored, then: %!data%")
+
+Target
+- output.write(Data="target ran")

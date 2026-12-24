@@ -1,0 +1,14 @@
+F1: Variable %user% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape. | FIX: If %user% may be missing here, give it a value first (`set default %user% to empty`), or ask whether it is there (`if variable %user% exists, …`).
+F2: Variable %i% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape. | FIX: If %i% may be missing here, give it a value first (`set default %i% to empty`), or ask whether it is there (`if variable %i% exists, …`).
+F3: Variable %!app.nosuch% is not set: navigated as far as '!app' (a app), but '.nosuch' resolved to nothing on it. Check the dot-path matches the value's actual shape. | FIX: 
+F4: Variable %b% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape. | FIX: If %b% may be missing here, give it a value first (`set default %b% to empty`), or ask whether it is there (`if variable %b% exists, …`).
+F5: Variable %rows% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape. | FIX: If %rows% may be missing here, give it a value first (`set default %rows% to empty`), or ask whether it is there (`if variable %rows% exists, …`).
+R1: VariableNotFound Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+R2 ignored
+R3: VariableNotFound Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+R4: VariableNotFound Variable %nope% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+R5 rec VariableNotFound Variable %t5% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+R6 rec VariableNotFound Variable %t6% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape. / 0
+R7: Own own
+R8: Own own
+END

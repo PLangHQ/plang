@@ -1,0 +1,14 @@
+Start
+- output.write(Data="%late%"); on.error(RetryCount=2, Recovery=[variable.set(Name=%late%, Value="set by recovery")], Order="GoalFirst")
+- output.write(Data="went on, late %late%")
+- goal.call(Name="Fix"); on.error(Recovery=[output.write(Data="Fix %!error.Key% list %!error.list.count% %!error.list[0].message%")])
+- goal.call(Name="Total"); on.error(Recovery=[output.write(Data="Total %!error.Key%: %!error.Message%")])
+- output.write(Data="END")
+
+Fix
+- error.throw(Message="own", Key="Own"); on.error(Recovery=[output.write(Data="rec %nope%")])
+
+Total
+- variable.set(Name=%total%, Value=0, Default=true)
+- math.add(A=%total%, B=1)
+- output.write(Data="default 0 works: %!data%")

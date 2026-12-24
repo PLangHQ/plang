@@ -1,0 +1,11 @@
+{"%nope1%":1}
+P1 went on
+P2 VariableNotFound: Variable %nope2% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+P3 VariableNotFound: Variable %nope3% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+P4 GoalBroken: goal '/Start.goal' has 1 broken step(s): 0
+P5 Timeout: Timed out after 00:00:00.0100000
+P6 went on: 2
+P7 VariableNotFound: Variable %nope7% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+P8 VariableNotFound: Variable %nope8% is not set, or is not reachable in the current context. Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.
+P9 VariableNotFound: Variable %!app.shop.nothing% is not set: navigated as far as '!app.shop' (a dict), but '.nothing' resolved to nothing on it. Check the dot-path matches the value's actual shape.
+END

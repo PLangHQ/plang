@@ -1,0 +1,56 @@
+Start
+- goal.call(Name="P1"); on.error(Recovery=[output.write(Data="P1 %!error.Key%: %!error.Message%")])
+- goal.call(Name="P2"); on.error(Recovery=[output.write(Data="P2 %!error.Key%: %!error.Message%")])
+- goal.call(Name="P3"); on.error(Recovery=[output.write(Data="P3 %!error.Key%: %!error.Message%")])
+- goal.call(Name="P4"); on.error(Recovery=[output.write(Data="P4 %!error.Key%: %!error.Message%")])
+- goal.call(Name="P5"); on.error(Recovery=[output.write(Data="P5 %!error.Key%: %!error.Message%")])
+- goal.call(Name="P6"); on.error(Recovery=[output.write(Data="P6 %!error.Key%: %!error.Message%")])
+- goal.call(Name="P7"); on.error(Recovery=[output.write(Data="P7 %!error.Key%: %!error.Message%")])
+- goal.call(Name="P8"); on.error(Recovery=[output.write(Data="P8 %!error.Key%: %!error.Message%")])
+- goal.call(Name="P9"); on.error(Recovery=[output.write(Data="P9 %!error.Key%: %!error.Message%")])
+- output.write(Data="END")
+
+P1
+- output.write(Data={"%nope1%": 1})
+- output.write(Data="P1 went on")
+
+P2
+- variable.set(Name=%items%, Value=[1])
+- output.write(Data="P2 %items[%nope2%]%")
+- output.write(Data="P2 went on")
+
+P3
+- output.write(Data="P3", Channel=%nope3%)
+- output.write(Data="P3 went on")
+
+P4
+- output.write(Data=%late4%); on.error(RetryCount=2, Recovery=[variable.set(Name=%late4%, Value="P4 set by recovery")], Order="RecoveryFirst")
+- output.write(Data="P4 went on")
+
+P5
+- timer.sleep(Duration="2s"); on.timeout(After="10ms"); on.error(Recovery=[output.write(Data="P5 %!error.Key% %nope5%")])
+- output.write(Data="P5 went on")
+
+P6
+- variable.set(Name=%a%, Value=1)
+- math.add(A=%a%, B=1); on.cache(Duration="1m", Key="p6")
+- variable.remove(Name=%a%)
+- math.add(A=%a%, B=1); on.cache(Duration="1m", Key="p6")
+- output.write(Data="P6 went on: %!data%")
+
+P7
+- loop.foreach(Collection=[1, 2], Item=%n%, Parallel={cpu: 2}); output.write(Data="P7 %nope7%")
+- variable.set(Name=%job%, Value=%!data%)
+- task.wait(Task=%job%)
+- output.write(Data="P7 went on")
+
+P8
+- goal.call(Name="Child", Parameter=[{q: %nope8%}], Parallel=true)
+- output.write(Data="P8 went on")
+
+P9
+- variable.set(Name=%!app.shop%, Value={cart: []})
+- output.write(Data="P9 [%!app.shop.cart%] [%!app.shop.nothing%]")
+
+Child
+- output.write(Data="child ran")

@@ -1,0 +1,132 @@
+Start
+- goal.call(Name="Loops"); on.error(Recovery=[output.write(Data="STOP Loops: %!error.Message%")])
+- goal.call(Name="CalleeSets"); on.error(Recovery=[output.write(Data="STOP CalleeSets: %!error.Message%")])
+- goal.call(Name="Bodies"); on.error(Recovery=[output.write(Data="STOP Bodies: %!error.Message%")])
+- goal.call(Name="Parallel"); on.error(Recovery=[output.write(Data="STOP Parallel: %!error.Message%")])
+- goal.call(Name="Recovery"); on.error(Recovery=[output.write(Data="STOP Recovery: %!error.Message%")])
+- goal.call(Name="Paths"); on.error(Recovery=[output.write(Data="STOP Paths: %!error.Message%")])
+- goal.call(Name="Plang"); on.error(Recovery=[output.write(Data="STOP Plang: %!error.Message%")])
+- goal.call(Name="Events"); on.error(Recovery=[output.write(Data="STOP Events: %!error.Message%")])
+- goal.call(Name="Percent1"); on.error(Recovery=[output.write(Data="STOP Percent1: %!error.Message%")])
+- goal.call(Name="Percent2"); on.error(Recovery=[output.write(Data="STOP Percent2: %!error.Message%")])
+- goal.call(Name="Percent3"); on.error(Recovery=[output.write(Data="STOP Percent3: %!error.Message%")])
+- goal.call(Name="Percent4"); on.error(Recovery=[output.write(Data="STOP Percent4: %!error.Message%")])
+- goal.call(Name="Percent5"); on.error(Recovery=[output.write(Data="STOP Percent5: %!error.Message%")])
+- output.write(Data="END")
+
+Loops
+- output.write(Data="== loops")
+- variable.set(Name=%list%, Value=[1, 2])
+- variable.set(Name=%total%, Value=0)
+- loop.foreach(Collection=%list%, Item=%n%); math.add(A=%total%, B=%n%); variable.set(Name=%total%, Value=%!data%)
+- output.write(Data="total %total%, last %n%")
+- variable.set(Name=%d%, Value={a: 1, b: 2})
+- loop.foreach(Collection=%d%, Item=%v%, Key=%k%); output.write(Data="%k%=%v%")
+- loop.foreach(Collection=%list%); output.write(Data="item %item%")
+- variable.set(Name=%empty%, Value=[])
+- loop.foreach(Collection=%empty%, Item=%z%); output.write(Data=%z%)
+- loop.foreach(Collection=%list%, Item=%a%); loop.foreach(Collection=%list%, Item=%b%); output.write(Data="%a%%b%")
+
+CalleeSets
+- output.write(Data="== a called goal sets, the caller reads")
+- goal.call(Name="MakeIt")
+- output.write(Data="made %made%")
+- goal.call(Name="ReturnIt"); variable.set(Name=%got%, Value=%!data%)
+- output.write(Data="got %got%")
+- variable.set(Name=%x%, Value=5)
+- goal.call(Name="ReadIt", Parameter=[{y: %x%}])
+
+MakeIt
+- variable.set(Name=%made%, Value="yes")
+
+ReturnIt
+- variable.set(Name=%r%, Value=3)
+- goal.return(Data=%r%)
+
+ReadIt
+- output.write(Data="y %y%, caller's x %x%")
+
+Bodies
+- output.write(Data="== set in a body, a recovery, an event, read after")
+- variable.set(Name=%flag%, Value=true)
+- condition.if(Left=%flag%) { variable.set(Name=%inif%, Value="in if") }
+- output.write(Data=%inif%)
+- error.throw(Message="x", Key="X"); on.error(Recovery=[variable.set(Name=%inrec%, Value="in recovery: %!error.Key%")])
+- output.write(Data=%inrec%)
+- variable.set(Name=%dflt%, Value="d", Default=true)
+- output.write(Data=%dflt%)
+- variable.exists(Name=%maybe%); condition.if(Left=%!data%) { output.write(Data=%maybe%) }; condition.else() { output.write(Data="no maybe") }
+
+Parallel
+- output.write(Data="== parallel")
+- variable.set(Name=%outer%, Value="o")
+- variable.set(Name=%list%, Value=[1, 2])
+- loop.foreach(Collection=%list%, Item=%p%, Parallel={cpu: 1}); goal.call(Name="Show", Parameter=[{q: %p%}])
+- variable.set(Name=%job%, Value=%!data%)
+- task.wait(Task=%job%)
+- goal.call(Name="Show", Parameter=[{q: "async"}], Parallel=true); variable.set(Name=%job2%, Value=%!data%)
+- task.wait(Task=%job2%)
+
+Show
+- output.write(Data="show %q% %outer%")
+
+Recovery
+- output.write(Data="== error in play and none")
+- output.write(Data="none: [%!error%] [%!error.message%] [%!event%]")
+- variable.set(Name=%last%, Value=%!error%)
+- output.write(Data="last [%last%]")
+- error.throw(Message="boom", Key="Boom"); on.error(Key="Boom", Recovery=[output.write(Data="caught %!error.Message% at %!error.step.text%")])
+- error.throw(Message="boom", Key="Boom"); on.error(RetryCount=2, Ignore=true)
+- output.write(Data="after retry")
+
+Paths
+- output.write(Data="== paths, indexes, methods")
+- variable.set(Name=%items%, Value=["a", "b"])
+- variable.set(Name=%i%, Value=1)
+- variable.set(Name=%m%, Value={k: "v"})
+- variable.set(Name=%key%, Value="k")
+- output.write(Data="%items[0]% %items[i]% %items.count% %m.k% %m[key]%")
+- variable.set(Name=%name%, Value="Jon")
+- variable.set(Name=%swapped%, Value=%name.replace("o", %items[0]%)%)
+- output.write(Data="%name.ToUpper()% %swapped% %name.length%")
+- condition.if(Left=%m.nothing%, Operator="isempty") { output.write(Data="no field") }
+- variable.set(Name=%user%, Value={name: "u", phone: null})
+- goal.call(Name="Save", Parameter=[{phone: %user.phone%}, {cc: %user.cc%}])
+
+Save
+- variable.set(Name=%cc%, Value="nocc", Default=true)
+- output.write(Data="phone [%phone%] cc [%cc%]")
+
+Plang
+- output.write(Data="== plang's own")
+- output.write(Data="%!app.filesystem.root%")
+- variable.set(Name=%t%, Value=%Now%)
+- output.write(Data="%GUID% %MyIdentity.name%")
+- variable.set(Name=%!app.mine%, Value=1)
+- output.write(Data="mine %!app.mine%")
+- list.add(ListName=%fresh%, Value="x")
+- output.write(Data=%fresh%)
+
+Events
+- output.write(Data="== event on a variable never set")
+- on.event(Event=%!app.variable["later"].on.set%, When="after", Action=goal.call(Name="Seen"))
+- variable.set(Name=%later%, Value="set now")
+
+Seen
+- output.write(Data="seen %later%")
+
+Percent1
+- output.write(Data="100% sure, 50% done")
+
+Percent2
+- output.write(Data="https://x.is/?q=a%20b%20c")
+
+Percent3
+- variable.set(Name=%fmt%, Value="%Y-%m-%d")
+- output.write(Data=%fmt%)
+
+Percent4
+- output.write(Data="select * from t where a like '%abc%'")
+
+Percent5
+- output.write(Data="from 10% to 20%")
