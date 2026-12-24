@@ -133,7 +133,7 @@ public class SensitiveSendTests : SensitiveFixture
     [Test]
     [Arguments("application/octet-stream")]
     [Arguments("image/png")]
-    public async Task AsPlainBytes_ASecretInsideStops_AndANamedOneIsNeverTheMask(string mime)
+    public async Task AsBytes_ASecretInsideStops_AndANamedOneIsNeverTheMask(string mime)
     {
         await Holding();
 

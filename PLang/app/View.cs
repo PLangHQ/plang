@@ -62,10 +62,14 @@ public abstract class View
     /// <summary>Asked of <paramref name="data"/> once, where a write of it begins, before anything in it is used: the view
     /// to write it in, or what this view doesn't take of it stops the write. By default nothing does, and it is written
     /// in this view.</summary>
-    internal virtual System.Threading.Tasks.ValueTask<View> Judge(global::app.data.@this data) => new(this);
+    internal virtual System.Threading.Tasks.ValueTask<View> Judge(global::app.data.@this data, global::app.actor.context.@this context) => new(this);
 
     /// <summary>Asked of a value a record holds as a property, before it is written: by default it is taken.</summary>
     internal virtual System.Threading.Tasks.ValueTask Property(global::app.type.item.@this value, global::app.actor.context.@this context) => default;
+
+    /// <summary>The view a step's own send of what this one writes goes in: what it writes for others is sent (a secret the
+    /// step names whole), any other is itself (what plang keeps).</summary>
+    internal virtual View Sent => this;
 
     /// <summary>The view what arrived in this one is held to its signature in: as it came, each secret by the characters
     /// that came, stopping at none. By default this one.</summary>
@@ -80,6 +84,34 @@ public abstract class View
         var json = new global::app.type.item.kind.json.Writer(utf8, this, context) { Unread = true };
         // the value's own write: a slice is read here, never pasted
         await value.Write((global::app.type.format.IWriter)new global::app.type.item.wire.kind.plang.Writer(json, this, context));
+    }
+
+    /// <summary>What <paramref name="data"/> holds as text, for a place that takes only text (a url, a header, a program's
+    /// argument): what its value says, and a secret as this view writes one. One inside it stops; null when it holds
+    /// nothing.</summary>
+    internal async System.Threading.Tasks.ValueTask<string?> Text(global::app.data.@this data, global::app.actor.context.@this context)
+    {
+        var view = await Judge(data, context);
+        var value = await data.Value();
+        if (data.Error is { } failed) throw new global::app.error.AppException(failed);
+        // a value .NET has a form for says it as .NET does (True, 1.234); any other says its own letters
+        var lowered = value?.Clr<object>();
+        if (lowered is not global::app.type.item.@this item) return lowered?.ToString();
+        return await view.Secret(item, context) ?? await item.Letters(context);
+    }
+
+    /// <summary><paramref name="value"/> as this view writes it, when it is a secret itself (its characters in a send,
+    /// **** where it is shown); null for any other value.</summary>
+    internal async System.Threading.Tasks.ValueTask<string?> Secret(global::app.type.item.@this value, global::app.actor.context.@this context)
+    {
+        try { await value.Letters(context); return null; }
+        catch (global::app.type.item.sensitive.InsideException secret) when (secret.IsWhole) { }
+        // one that holds a secret, or can't be read, is none itself
+        catch (global::app.error.AppException) { return null; }
+        using var stream = new System.IO.MemoryStream();
+        await value.Output(new global::app.type.item.text.Writer(stream, System.Text.Encoding.UTF8,
+            (await context.Setting.Get<global::app.setting.@this>()).Culture, this, context));
+        return System.Text.Encoding.UTF8.GetString(stream.ToArray());
     }
 
     /// <summary>The name <paramref name="data"/> shows under in this view, or none: a Data's name is plang's own store's
@@ -421,6 +453,8 @@ public abstract class View
             return true;
         }
 
+        internal override View Sent => Send;
+
         // shown as the mask, a secret changed on the way would hash as the one sent
         internal override View Arrived => new whole();
 
@@ -478,7 +512,8 @@ public abstract class View
         internal override async System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
         {
             if (!ReferenceEquals(slice.Type.View ?? Out, slice.View)) return false;
-            await Look(slice, context);
+            // a snapshot's leave every secret out
+            if (ReferenceEquals(slice.View, Out)) await Look(slice, context);
             return true;
         }
 
@@ -494,11 +529,10 @@ public abstract class View
 
         // What the step wrote names its variables: each may be a secret itself, and none may hold one. A Data naming none
         // is one value, judged the same.
-        internal override async System.Threading.Tasks.ValueTask<View> Judge(global::app.data.@this data)
+        internal override async System.Threading.Tasks.ValueTask<View> Judge(global::app.data.@this data, global::app.actor.context.@this context)
         {
             if (!data.Success) return this;
             View judged = _named;
-            var context = data.Context;
             // held as it is, never opened: bytes nobody has read stay the bytes that are sent
             if (!data.HasVariable) await Named(data.Peek(), data.Name, context);
             else foreach (var variable in data.Peek().Variable)

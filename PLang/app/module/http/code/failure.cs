@@ -7,7 +7,14 @@ namespace app.module.http.code;
 /// </summary>
 internal sealed class failure : global::app.error.ServiceError
 {
-    public failure(Exception ex) : this(ex, ex switch
+    public failure(Exception ex) : this(ex, ex.Message) { }
+
+    /// <summary>The transport's refusal of a request whose url holds a secret, as <paramref name="shown"/> shows it: the
+    /// exception's own words name the host, which may be the secret's.</summary>
+    public failure(System.Net.Http.HttpRequestException ex, string shown)
+        : this((Exception)ex, $"the request to {shown} failed: {ex.HttpRequestError}") { }
+
+    private failure(Exception ex, string message) : this(message, ex switch
     {
         TaskCanceledException => ("Timeout", 408),
         System.Net.Http.HttpRequestException hre => ("HttpError", (int)(hre.StatusCode ?? 0)),
@@ -16,5 +23,5 @@ internal sealed class failure : global::app.error.ServiceError
         _ => ("HttpError", 500),
     }) { }
 
-    private failure(Exception ex, (string key, int status) of) : base(ex.Message, of.key, of.status) { }
+    private failure(string message, (string key, int status) of) : base(message, of.key, of.status) { }
 }

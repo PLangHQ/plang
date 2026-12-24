@@ -135,14 +135,19 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         global::app.data.@this data, global::app.actor.context.@this context, global::app.View view,
         System.Text.Encoding? encoding, System.Threading.CancellationToken ct)
     {
-        // bytes show no secret, but what isn't bytes is judged as in any format
-        try { await view.Judge(data); }
+        try { view = await view.Judge(data, context); }
         catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
         var value = await data.Value();
         if (!data.Success) return context.Error(data.Error!);
         if (value is not @this bytes)
         {
-            var born = await context.App.type.list[typeof(@this)].Create(value, context, data.Name);
+            // a secret is written as a text is, by its characters: the view says which
+            string? secret;
+            try { secret = await view.Secret(value, context); }
+            catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
+            var born = secret != null
+                ? context.Ok(new @this(System.Text.Encoding.UTF8.GetBytes(secret), context.App.type.list[typeof(@this)]))
+                : await context.App.type.list[typeof(@this)].Create(value, context, data.Name);
             if (born.Success && !born.Exits && born.Peek() is @this binary) bytes = binary;
             else return born.Success ? context.Error(new global::app.error.@this(
                 $"%{data.Name}% holds a {data.Type?.Name ?? "value"}, not bytes — nothing writes it as binary content", "NoEncoder", 400))

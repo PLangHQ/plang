@@ -44,7 +44,9 @@ public sealed partial class @this(IProgram asked)
         var context = asked.Context;
         // the folders the step gives the program, each verb its own list: any named holds the program, none runs it free
         var fence = new Sandbox(asked);
-        if (await Locate(sandbox: fence.Held) is { } failed) return failed;
+        // a value it can't be given (a secret inside something bigger) stops the start
+        try { if (await Locate(sandbox: fence.Held) is { } failed) return failed; }
+        catch (AppException ex) { return context.Error(ex.Error); }
         // a start trusted by its origin runs by the terminal's defaults, none of the actor's settings
         Setting = Trusted ? new(context.App.type.list[typeof(setting.@this)]) : await context.Setting.Get<setting.@this>();
         if (!fence.Held) return null;
@@ -109,8 +111,12 @@ public sealed partial class @this(IProgram asked)
         }
 
         var info = new ProcessStartInfo(program.Absolute) { WorkingDirectory = folder?.Absolute ?? context.App.filesystem.root.Absolute };
-        var parameters = parameter == null || !await parameter.ToBooleanAsync() ? null : (await parameter.Value())!.Clr<List<object?>>();
-        foreach (var p in parameters ?? []) info.ArgumentList.Add(p?.ToString() ?? "");
+        if (parameter != null && await parameter.ToBooleanAsync())
+        {
+            await global::app.View.Send.Judge(parameter, context);
+            foreach (var argument in (await parameter.Value())!.Items(context))
+                info.ArgumentList.Add(await global::app.View.Send.Text(argument, context) ?? "");
+        }
 
         // a program held to permissions, or started clean, starts with none of plang's own environment (its keys among
         // it): only the sandbox's base, what it keeps of plang's by name, and what the step gives it
@@ -128,14 +134,19 @@ public sealed partial class @this(IProgram asked)
         // inside what started unasked. Its environment is plang's own and what the step names, nothing else. A clean
         // start takes no environment setting either.
         var trusted = named && global::app.type.item.path.@this.AskedByOs(context);
-        var env = trusted || cleanStart ? new() : (await context.Setting.Get<setting.@this>()).Environment.Clr<Dictionary<string, object?>>() ?? new();
+        // Each one's own secret goes to the program: whoever wrote the setting named it.
+        if (!trusted && !cleanStart)
+            foreach (var entry in (await context.Setting.Get<setting.@this>()).Environment.Entries(context))
+                info.Environment[entry.Name] = await global::app.View.Send.Text(entry, context);
         // a step that writes no Environment reads the setting's through its property — for a trusted or clean start that
         // is the same side door: it takes only what the step itself wrote
         var isStep = asking?.Property["Environment"] != null || environment?.Peek() is { IsNull: false } && asking == null;
         if (environment != null && (isStep || !(trusted || cleanStart)) && await environment.ToBooleanAsync())
-            foreach (var (key, value) in (await environment.Value())!.Clr<Dictionary<string, object?>>() ?? new())
-                env[key] = value;
-        foreach (var (key, value) in env) info.Environment[key] = value?.ToString();
+        {
+            if (isStep) await global::app.View.Send.Judge(environment, context);
+            foreach (var entry in (await environment.Value())!.Entries(context))
+                info.Environment[entry.Name] = await global::app.View.Send.Text(entry, context);
+        }
         (File, Info, Trusted) = (program, info, trusted);
         return null;
     }

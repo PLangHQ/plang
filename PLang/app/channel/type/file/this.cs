@@ -38,7 +38,9 @@ public sealed class @this : global::app.channel.@this
             var opened = await data.Peek().Open(context);
             if (opened != null) return context.Error(opened);
             using var encoded = new MemoryStream();
-            var result = await Path.Kind(context).kind.Encode(encoded, data, context, ct: ct);
+            var format = Path.Kind(context).kind;
+            // a step sends the value here: a secret it names lands whole, one inside something bigger stops the write
+            var result = await format.Encode(encoded, data, context, format.View.Sent, ct: ct);
             if (!result.Success) return result;
             return await Path.WriteBytes(encoded.ToArray(), context);
         }

@@ -34,7 +34,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         global::app.data.@this data, global::app.actor.context.@this context, global::app.View view,
         System.Text.Encoding? encoding, System.Threading.CancellationToken ct)
     {
-        try { await view.Judge(data); }
+        try { await view.Judge(data, context); }
         catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
         var value = await data.Value();
         if (!data.Success) return context.Error(data.Error!);

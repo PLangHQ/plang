@@ -81,8 +81,13 @@ public sealed partial class @this
             if (given is Text t) input = t.Clr<string>();
             else
             {
+                // judged as the step wrote it: a secret it names goes to the program, one inside something bigger stops
+                global::app.View view;
+                try { view = await global::app.View.Send.Judge(step.Input, context); }
+                catch (global::app.error.AppException ex) { return global::app.data.@this<Text>.From(context.Error(ex.Error)); }
                 using var stream = new MemoryStream();
-                await Text.Encode(stream, context.Ok(given), context, global::app.View.Out, null, CancellationToken.None);
+                var written = await Text.Encode(stream, context.Ok(given), context, view, null, CancellationToken.None);
+                if (!written.Success) return global::app.data.@this<Text>.From(written);
                 input = Encoding.UTF8.GetString(stream.ToArray());
             }
         }

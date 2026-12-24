@@ -332,7 +332,7 @@ public sealed partial class @this : global::app.type.item.path.@this
         if (!value.Success) return data.@this<global::app.type.item.path.@this>.From(value);
         if (item.Plain is { } plain) return await WriteBytes(plain, context);
         using var text = new System.IO.MemoryStream();
-        var written = await context.App.type.list.Mime("text/plain").Encode(text, value, context);
+        var written = await context.App.type.list.Mime("text/plain").Encode(text, value, context, global::app.View.Send);
         if (!written.Success) return data.@this<global::app.type.item.path.@this>.From(written);
         return await WriteText(System.Text.Encoding.UTF8.GetString(text.ToArray()), context);
     }

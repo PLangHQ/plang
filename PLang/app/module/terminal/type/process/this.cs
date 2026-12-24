@@ -84,12 +84,17 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     {
         if (Os is not { HasExited: false } os)
             return context.Error(new ActionError($"The program isn't running: {this}", "ProgramNotRunning", 409));
+        // judged as the step wrote it: a secret it names goes to the program, one inside something bigger stops
+        global::app.View view;
+        try { view = await global::app.View.Send.Judge(data, context); }
+        catch (AppException ex) { return context.Error(ex.Error); }
         string line;
         if (Plang)
         {
             using var stream = new MemoryStream();
-            // what is sent is the value itself (what %answer% names), signed as it is — never the reference
-            var encoded = await PlangFormat(context).Encode(stream, context.Ok(await data.Value()), context);
+            // what is sent is the value itself (what %answer% names), signed as it is — never the reference; a secret
+            // stays typed as one
+            var encoded = await PlangFormat(context).Encode(stream, context.Ok(await data.Value()), context, view);
             if (!encoded.Success) return encoded;
             line = Encoding.UTF8.GetString(stream.ToArray()).TrimEnd('\r', '\n');
         }
@@ -100,7 +105,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             else
             {
                 using var stream = new MemoryStream();
-                await Text.Encode(stream, context.Ok(value), context, global::app.View.Out, null, CancellationToken.None);
+                var written = await Text.Encode(stream, context.Ok(value), context, view, null, CancellationToken.None);
+                if (!written.Success) return written;
                 line = Encoding.UTF8.GetString(stream.ToArray()).ReplaceLineEndings(" ");
             }
         }

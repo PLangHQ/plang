@@ -49,6 +49,10 @@ public class @this : global::app.channel.type.session.@this
     /// newline (<c>printf out</c>). Unset, it was never a message and is dropped (a pipe's half-written message).</summary>
     [global::app.Debug] public bool KeepsLast { get; init; }
 
+    /// <summary>What a step writes here it sends out of the program (a request's body, a program's input): a secret it
+    /// names goes whole, where a channel that shows writes ****.</summary>
+    internal bool Sends { private get; init; }
+
     public override bool CanRead => IsOpen && Direction.Value != ChannelDirection.Output && Stream.CanRead;
     public override bool CanWrite => IsOpen && Direction.Value != ChannelDirection.Input && Stream.CanWrite;
 
@@ -73,7 +77,7 @@ public class @this : global::app.channel.type.session.@this
             await _writing.WaitAsync(ct);
             try
             {
-                var result = await format.Encode(Stream, data, context, encoding: ResolveEncoding(), ct: ct);
+                var result = await format.Encode(Stream, data, context, Sends ? format.View.Sent : format.View, ResolveEncoding(), ct);
                 // A framed channel ends each message its format writes in lines with its end — text, and plang's own
                 // (one whole Data per line, for the program reading it). Bytes are not framed.
                 if (result.Success && Framed && format.IsText)
