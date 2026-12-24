@@ -50,6 +50,7 @@ public sealed class @this : global::app.type.item.text.@this, global::app.type.i
     {
         if (raw is @this separator) return separator;
         if (global::app.type.item.text.@this.Create(raw, null, data) is null) return null;
+        // the value's own text: a text made of true is "True"
         var text = raw!.ToString()!;
         type = type is { kind.IsEmpty: false } ? type : data.Context.App.type.list[typeof(@this)];
         return Names.TryGetValue(text, out var chars) ? new @this(text, chars, type) : new @this(text, type);

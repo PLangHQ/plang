@@ -104,7 +104,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         global::app.module.crypto.type.hash.@this digest;
         try
         {
-            settled =await data.Settle(view ?? global::app.View.Use);
+            settled = await data.Settle(view ?? global::app.View.Use);
             digest = await settled.Digest(view ?? settled.Type?.View ?? global::app.View.Use,
                 hash ?? (await context.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value, context);
         }

@@ -18,7 +18,7 @@ public sealed record @this(
     string? InnerType,    // T inside Data<T>; null for plain Data
     string? DefaultValue, // [Default(...)] literal expression; null when absent
     bool IsSensitive,    // [Sensitive] — masks PrValue/FinalValue in __SnapshotParams
-    bool IsName,  // T : app.type.item.variable.IName — emit MissingRequiredProperty guard on null .Value
+    bool IsName,  // T : app.type.item.variable.IName — the slot names a variable, never judged as a literal
     bool IsWhole) // [Whole] — the Data is taken as it is, a failed one included (no short-circuit on failure)
     : Base(Name, TypeName)
 {
@@ -179,7 +179,12 @@ public sealed record @this(
         else if (DefaultValue != null)
             sb.AppendLine($"        else {Local} = {Defaulted("context")};");
         else
-            sb.AppendLine($"        else {Local} = __d{Name} ?? global::app.data.@this.NotFound(\"{ParamName}\", context).As<{InnerType}>();");
+        {
+            // required: one the step, the settings and the build all leave out is why the step stops
+            sb.AppendLine($"        else if (__d{Name} is null) return (null, new global::app.error.ServiceError("
+                + $"\"Required property '{ParamName}' is missing or null\", __step, \"MissingRequiredProperty\", 400));");
+            sb.AppendLine($"        else {Local} = __d{Name};");
+        }
         sb.AppendLine($"        if (!{Local}.Success) return (null, __PrefixActionContext({Local}.Error!, action));");
         // [Default] also fires when the step value resolves to null (`mime: %unsetVar%`).
         if (DefaultValue != null)

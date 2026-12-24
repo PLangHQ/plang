@@ -42,20 +42,19 @@ public sealed class Default : IEvaluator
     private static async Task<data.@this<global::app.type.item.@bool.@this>> EvaluateOperator(
         data.@this<global::app.type.item.choice.@this<Operator>> operatorData, data.@this? left, data.@this? right)
     {
-        if (!operatorData.Success || await operatorData.Value() == null)
-            return global::app.data.@this<global::app.type.item.@bool.@this>.From(operatorData);
-        try
+        var evaluated = await operatorData.Use(async choice =>
         {
+            Operator op = choice!;
             // The operator answers a plang bool — true, false, or the developer's error. Each operator
             // reads its operands as it asks: truthiness and equality read a reference to nothing as null,
             // ordering refuses it (its VariableNotFound is the answer).
-            Operator op = (await operatorData.Value())!;
-            return await op.Evaluate(left, right, operatorData.Context);
-        }
-        catch (Exception ex) when (ex is ArgumentException or OverflowException or InvalidCastException)
-        {
-            return EvaluationError(operatorData.Context, left, (await operatorData.Value())!, right, ex);
-        }
+            try { return await op.Evaluate(left, right, operatorData.Context); }
+            catch (Exception ex) when (ex is ArgumentException or OverflowException or InvalidCastException)
+            {
+                return EvaluationError(operatorData.Context, left, op, right, ex);
+            }
+        });
+        return global::app.data.@this<global::app.type.item.@bool.@this>.From(evaluated);
     }
 
     private static data.@this<global::app.type.item.@bool.@this> EvaluationError(global::app.actor.context.@this ctx, data.@this? left, Operator op, data.@this? right, Exception ex)

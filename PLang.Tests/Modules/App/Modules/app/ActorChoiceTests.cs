@@ -38,7 +38,7 @@ public class ActorChoiceTests
     }
 
     [Test] public async Task GoalCall_System_SelectsSystem()
-        => await SelectsSystem((await Bound<global::app.module.goal.Call>("goal", "call", "system")).Actor);
+        => await SelectsSystem((await Bound<global::app.module.goal.Call>("goal", "call", "system", ("Name", "G"))).Actor);
 
     [Test] public async Task ChannelSet_System_SelectsSystem()
         => await SelectsSystem((await ChannelSet("system")).Actor);

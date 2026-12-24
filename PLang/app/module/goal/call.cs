@@ -54,12 +54,10 @@ public partial class Call : IContext
             "ParameterUnnamed", 400);
     }
 
-    public async Task<data.@this> Start()
+    // The goal is the one the name selects, as seen from the goal this call sits in; a %variable% name selects here,
+    // in the caller's context.
+    public Task<data.@this> Start() => Name.Use(async goal =>
     {
-        // The goal is the one the name selects, as seen from the goal this call sits in; a %variable% name
-        // selects here, in the caller's context.
-        if (await Name.Value() is not { } goal) return Name;
-
         // the actor named runs it; none named, this one — to its end, or in parallel as one of its tasks, in a context
         // of its own whose first frame keeps every write the task makes and reads through to the frame this call is
         // in, then this context's memory
@@ -81,7 +79,7 @@ public partial class Call : IContext
                 }))
                 : await goal.Start(runs, bound);
         });
-    }
+    });
 
     // the call's parameters into bound, settled in the caller; the failure that stops the call, or null
     private async Task<data.@this?> Bind(global::app.actor.context.@this execContext, List<data.@this> bound)

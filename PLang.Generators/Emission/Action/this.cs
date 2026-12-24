@@ -245,29 +245,6 @@ public static class @this
             sb.AppendLine("        }");
         }
 
-        // Missing-required-parameter validation for name slots (Data<variable>, non-nullable).
-        var nameProps = info.Properties
-            .OfType<DataProperty>()
-            .Where(p => p.IsName && !p.IsNullable)
-            .ToList();
-        if (nameProps.Count > 0)
-        {
-            sb.AppendLine("        if (action != null)");
-            sb.AppendLine("        {");
-            foreach (var prop in nameProps)
-            {
-                var lower = prop.Name.ToLowerInvariant();
-                sb.Append($$"""
-                                if (__seed?.{{prop.Name}} is not { IsInitialized: true } &&
-                                    action["{{lower}}"]?.Value == null)
-                                    return (null, new global::app.error.ServiceError(
-                                        "Required property '{{lower}}' is missing or null", __step, "MissingRequiredProperty", 400));
-
-                    """);
-            }
-            sb.AppendLine("        }");
-        }
-
         // Resolve each parameter into a local (decode %var%/literal in this context).
         var dataProps = info.Properties.OfType<DataProperty>().ToList();
         foreach (var prop in dataProps)
