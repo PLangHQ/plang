@@ -44,7 +44,8 @@ A secret saved in a setting, read in the next run and sent on unread — `Sensit
 | `==` reads it whole | `ABuiltText_IsEqualByItsWholeCharacters` | yes (other case: green) |
 | `write out` shows only the secret piece as `****` | `WriteOut_ShowsOnlyTheSecretPiece_AsTheMask` | green, stays |
 | `"Got %form%"`, a secret in the form, stops when used | `ATextBuiltFromAValueHoldingOne_…` | yes |
-| a step that takes a text stops, nothing sent | `AStepThatTakesAText_…` (an http url) | yes |
+| a step that takes a text never gets `****` (stops; from stage 2 sends the characters) | `AStepThatTakesAText_…` (an http url) | yes |
+| a thrown or asserted message prints as it did (decision 26) | `AMessageThatOnlyShows_…` | green, stays |
 
 ## 1c — `SensitiveKeyTests` (11: 8 red)
 

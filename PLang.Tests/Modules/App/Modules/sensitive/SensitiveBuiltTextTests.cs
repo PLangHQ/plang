@@ -91,6 +91,21 @@ public class SensitiveBuiltTextTests : SensitiveFixture
         await Assert.That(Output).DoesNotContain(Password);
     }
 
+    // stays green: an option that only shows (a thrown or asserted message) is no use of the secret
+    [Test]
+    // (an assert's message keeps the reference as written today)
+    [Arguments("error.throw(Message=\"bad code %password%\")", "bad code ****")]
+    [Arguments("assert.equals(Expected=1, Actual=2, Message=\"bad code %password%\")", "bad code ")]
+    public async Task AMessageThatOnlyShows_PrintsAsItDid(string step, string message)
+    {
+        await Secret("password");
+
+        var result = await Run(step);
+
+        await StopsKeeping(result);
+        await Assert.That(result.Error!.Message).Contains(message);
+    }
+
     [Test]
     [Arguments("\"Got %form%\"")]
     [Arguments("%got%")]
