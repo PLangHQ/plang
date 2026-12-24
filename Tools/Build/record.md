@@ -563,3 +563,6 @@ of one goal are 5 rows.
 | 2026-12-24 | never-set | 283446802+ | never-set guards: set default, the words goal, is empty, is blank, er tómt, the two file ones, 10 builds each | 70 | 0 | 0 | 0 | after round 2 |
 | 2026-12-24 | never-set | 283446802+ | never-set and older cases, 5 builds each (18 cases, after round 2) | 90 | 0 | 0 | 0 | all right; the script printed one emptylist MISS that is only argument order |
 | 2026-12-24 | never-set | eaa736e3b | new scratch app as a developer writes it (orders: Start, AddOrder, CountNote, Summarize), untaught words, one first build | 17 | 0 | 0 | 0 | first answer stood, no retry; ran twice, both as meant; the set-before branch was only run unset |
+| 2026-12-24 | runtime2 | d200c5ae4 | scratch app: a query whose tools are written `Greet %name%, %title%` | 5 | 1 | 0 | 1 | Tool built as that one text, not a goal call; the build saved it, the run stopped VariableNotFound on %name% |
+| 2026-12-24 | runtime2 | d200c5ae4 | scratch app: tools written `call Greet, which takes name and title` | 5 | 1 | 0 | 1 | Tool built as the text "Greet"; the run skipped it without a word and the model answered "done" with no tool call |
+| 2026-12-24 | runtime2 | d200c5ae4 | scratch app: the query written in formal with Tool=[goal.call(...)] | 5 | 1 | 1 | 0 | refused, twice asked: an action can't be a value here |
