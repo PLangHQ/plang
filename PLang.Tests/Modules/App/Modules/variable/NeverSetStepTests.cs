@@ -22,7 +22,7 @@ public class NeverSetStepTests : NeverSetFixture
     private const string Index = "%items[i]%", Method = "%nme.trim()%", Argument = "%text.replace(\"a\", %b%)%";
 
     // what is there beside the one never set
-    private async Task<string[]> Beside(string name) => name switch
+    private static string[] Beside(string name) => name switch
     {
         Index => ["variable.set(Name=%items%, Value=[\"pear\"])"],
         Argument => ["variable.set(Name=%text%, Value=\"banana\")"],
@@ -44,7 +44,7 @@ public class NeverSetStepTests : NeverSetFixture
     {
         Listen();
 
-        var result = await Run([.. await Beside(name),
+        var result = await Run([.. Beside(name),
             $"condition.if(Left={name}, Operator=\"isempty\") {{ output.write(Data=\"ran\") }}; condition.else() {{ output.write(Data=\"else\") }}"]);
 
         await StopsInside(result, name, missing);
@@ -59,7 +59,7 @@ public class NeverSetStepTests : NeverSetFixture
     {
         await App.GivePrograms();
 
-        var result = await Run([.. await Beside(name),
+        var result = await Run([.. Beside(name),
             $"terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"echo ran > {Marker}\", \"sh\", {name}])"]);
 
         await StopsInside(result, name, missing);
