@@ -307,6 +307,28 @@
         }
       ],
       "after": { "status": "pass", "notes": "two small findings" }
+    },
+    {
+      "id": "9b1e5c2a-7d34-4f6b-9a1e-3c5d8f2b6a40",
+      "bot": "security",
+      "timestamp_start": "2026-12-24T04:20:00Z",
+      "timestamp_end": "2026-12-24T04:46:00Z",
+      "intent": "Security review of never-set.",
+      "before": {
+        "assumptions": "codeanalyzer and tester passed",
+        "risk": "a callee reading a caller's variable; errors carrying values"
+      },
+      "plan": ".bot/never-set/security/v1/plan.md",
+      "actions": [
+        {
+          "paths": [".bot/never-set/security/v1/result.md", ".bot/never-set/security-report.json"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "formal-step probes through the built plang; no production edits"
+        }
+      ],
+      "after": { "status": "pass", "notes": "one Medium open: IndexNotSet prints a variable's contents" }
     }
   ]
 }

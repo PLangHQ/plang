@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "No critical or high. One Medium to fix in this round: IndexNotSet prints a variable's contents (older than the branch, in a method it changed)." }
