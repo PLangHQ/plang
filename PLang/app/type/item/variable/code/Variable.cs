@@ -102,18 +102,16 @@ public sealed class Variable : Hop
     }
 
     // A write that lands where the name's value stands (Stands): on the memory's own Data, or on what plang answers (a
-    // module's setting, a member the app takes). That Data is this read's alone, so what its value has no place for, or a
-    // value that isn't there, has nowhere to be kept: refused, as a write into %Now% is.
+    // module's setting, a member the app takes). What plang answers is this read's alone, so nothing is kept on it: a
+    // member its value has no place for is the value's refusal, and a write into a value that isn't there, or onto its
+    // binding, is refused as one into %Now% is.
     private async System.Threading.Tasks.ValueTask<global::app.data.@this> Land(object? value, global::app.actor.context.@this context)
     {
         var data = await Start(null, context);
         if (!data.Success) return data;
         if (ReferenceEquals(context.Variable.Peek(Name), data)) return await Next!.Write(data, value, context, binding: true);
         if (!data.IsInitialized || data.Peek().IsNull || !Next!.IsInto) return context.Variable.Unwritable(Name, data);
-        var written = await Next.Write(data, value, context);
-        // the member right after the name, which the value has no place for
-        return Next is Property { Next: null } && written.Error is { Key: "CannotSetChild" }
-            ? context.Variable.Unwritable(Name, data) : written;
+        return await Next.Write(data, value, context);
     }
 
     /// <summary>Whether a write further in makes <paramref name="held"/>, the root's binding, a dict: it goes into the

@@ -49,5 +49,4 @@ many steps went on with nothing (`assert %x% is null` passed on a misspelled nam
 - `Index.Resolve` asks the key's `Missing`: a never-set `%i%` is `VariableNotFound`, one holding nothing `IndexNotSet`.
 
 ## Left
-Two tests wait for the architect: J9's `%!goal.x%` row (the goal keeps the property, and it reads back) and
-`GeneratedExecuteAsync_WrapsRunInTryCatch` (pins the generated catch, which is gone). The old static helpers in `OpenAi.cs` wait for a decision on whether they ride this branch.
+The codeanalyzer's final review. The old static helpers in `OpenAi.cs` wait for a decision on whether they ride this branch.
