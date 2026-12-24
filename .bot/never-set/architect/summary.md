@@ -29,7 +29,7 @@ It would replace two older decisions, if he confirms: `if` and `assert` keep nul
 
 **What it turns red** (the codeanalyzer, run, `codeanalyzer/count.md`, 4f78bb750): 8 C# and 14 plang tests for a variable never set. Nearly all ask on purpose whether something is null or empty. Two are real mistakes the tests hid: `foreach %words%, call CountWord item=%word%` was built as a loop with no item name, so `%word%` is never set (`type/text/TextForEachDoesNotIterateChars`, `loop/foreach/dictionary`). A missing field adds three tests: two C# questions about a missing member, and `assert %!app.system% is null`. The other twelve it adds are `%!error%` with no error, which decision 1 mends. Our tests hold little data from other services, so the count says nothing about that cost.
 
-**Asked, not answered:** whether a missing field follows the same rule (`if %user.phone% is null`, `%user%` set with no `phone`). My suggestion was yes; the cost is data from other services, which often leaves empty fields out.
+**A missing field** (`if %user.phone% is null`, `%user%` set with no `phone`), in talk 2026-12-24, nothing decided. Ingi doesn't want it to half work: an error everywhere means endless `if %x.y% exists`, no error hides a typo, and "defining a variable is important to having a solid language, so I want the defining". My suggestion: the program may define the fields once, where the data comes in; a defined field left out is null, an undefined one is an error in every step. That's its own branch (backlog, "To discuss with Ingi"). This branch would then make variables strict and leave fields as they are today. Not confirmed by him yet.
 
 ## The shape
 
