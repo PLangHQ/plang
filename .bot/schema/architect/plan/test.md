@@ -88,6 +88,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 45b | `Type={name: "text", phone: "text"}` | stops, naming `phone` | red: a text, `phone` dropped |
 | 45c | `{name: "list", kind: "order.schema.json"}` on a dict | the error, one problem, no field | red: succeeds, and it stays a dict |
 | 45d | each form in 18, a step written to its `.pr` and read back, and its formal read again | the same type, the file's letters as written | red |
+| 45e | no schema: `{…} as number`, `{…} as list`, `{…} as list of text`, `[1] as dict` | stops: cannot make a number from a dict; the variable as it was (21) | red: succeeds, unchanged |
 
 **The file**
 

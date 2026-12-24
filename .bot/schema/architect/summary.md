@@ -35,6 +35,7 @@ plang can't tell a typo from a field a service left out unless the program says 
 | 18 | How a step holds a type with a schema, in formal and in the `.pr`. A file is the type's name, as written: `Type="createUser.schema.json"`. A list or a dict of one is what it is today, `{name: "list", kind: "order.schema.json"}`, `{name: "dict", kind: "number"}`. The short form's fields go under `schema`: `as {name: text, phone: text}` is `Type={name: "dict", schema: {name: "text", phone: "text"}}`, and a field's type is written as any type is, so one inside has a `schema` of its own. It is the form the store keeps, so there is one reader. Why: written straight, `{name: "text", phone: "text"}` is read as the type text, and `phone` is dropped (the test designer, run). What the developer writes doesn't change | the architect's |
 | 19 | A type written with a word types don't have (`phone` above) is an error that names it. Today it is skipped, so a builder's mistake would quietly make a text | the architect's |
 | 20 | Until stage 2 a rule's word (`minLength`, `minimum`, `format`) is refused as one plang doesn't know, never skipped. Stage 1's tests use a file without them | the architect's; `test.md` had said the whole file, my mistake |
+| 21 | `as` a type the value isn't and can't be made stops the step, for a dict and a list as it does for a text or a number today ("cannot make a 'dict' from a text value"). Now `{…} as number`, `{…} as list` and `[1] as dict` succeed and change nothing (the test designer, run; `type/this.cs`, `if (!Takes(native.Type)) return native;`). In stage 1, since `as order.schema.json` on a list asks the same line. The same door also makes parameters, where holding the value as it is may be needed: the coder looks first, and stops only the `as` if so | the architect's |
 
 ### Replaced decisions
 
@@ -46,6 +47,7 @@ plang can't tell a typo from a field a service left out unless the program says 
 
 ## Open
 
+- **`%form% as text`, a dict or a list:** succeeds and stays a dict today. An error, or its json as a text? The architect's suggestion: its json, which is what the words ask for. Ingi's to say, asked when the llm writer talk is done. Until then it stays as it is, and 21 leaves it alone. With a secret inside, the text is then a secret (`sensitive` 33).
 - **Hashing a sensitive value hashes its mask:** has a branch of its own, `sensitive`, cut from runtime2 the same day. It merges before this one's stage with sensitive fields. Its rule meets this one's: a step that sends or hashes a whole `%form%` with a sensitive field stops and names the field.
 - **No hash made for passwords:** the kinds are `keccak256` and `sha256`, both fast and unsalted. A form with a password needs one that is slow and salted. To Ingi, not for this branch unless he says so.
 - **`%!error.list%` reads as every error**, as Ingi read it. `%!error.cause.list%` would say what it holds (`throw …, cause %errors%` already uses the word). A rename for a cleanup branch, his to say.
