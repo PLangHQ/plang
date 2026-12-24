@@ -106,7 +106,7 @@ Today a header, a body, a query, a saved file and a text built from a secret (`"
 
 **An llm message is a showing** (41, Ingi's yes): `****` for a named secret, for one inside `%form%`, in a prompt a template file made and in a tool's answer the llm is given. It never stops for a secret. The message is written in `View.Out`, so the view does it. Two different secrets make the same message, so they may share a cached answer.
 
-The steps: an http request (address, query, headers, body, form), `file.save`, the terminal (parameters, environment, input). The codeanalyzer's table of every such place (37, `../../codeanalyzer/v4/report.md`) adds four: `file.save` to a url, `archive.pack` (a packed secret is a secret again when unpacked), a message or a call's arguments to a window's page, and a value a sub app sends to its parent (43). Each is a test.
+The steps: an http request (address, query, headers, body, form), `file.save`, the terminal (parameters, environment, input). The codeanalyzer's table of every such place (37, `../../codeanalyzer/v4/report.md`) adds `file.save` to a url, which follows the same rule. Three more places stop for a secret, named or inside something bigger, and the error says what does take one (45): `archive.pack` of a value, a message or a call's arguments to a window's page, and the link between an app and its parent, a call and its answer both ways. Each is a test.
 
 **What plang keeps about it still shows `****`:** the request kept on the answer (`%response!Url%`, `%response!RequestHeaders%`; `module/http/code/Default.cs:518-524` copies them as plain text today), a process's own text, an error, a trace, and a test's saved llm answers (`X.test.llm.json`, committed with the test, and the lookup must still find its answer).
 
