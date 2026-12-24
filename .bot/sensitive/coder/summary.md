@@ -62,6 +62,16 @@ else await Write((global::app.type.format.IWriter)writer);
 
 A dict or list read from the store holds the signature the store made over its own bytes. Sent on to another plang unopened, it was accepted before; now it is refused (`DataHashMismatch`), as it already was when opened first. The receiver refuses, so it fails closed. The architect decides (sign again for the new view?).
 
+A `null` inside a list another plang sent arrives as a dict, `{value: null}`. Seen while testing; not checked on runtime2.
+
+## Stage 2, part 1: `View.Send` and `Pastes` (46 to 48, 51, 52, 57 to 59)
+
+- `View.Send`: what a step sends. Every encode asks `view.Judge(data)` first: each variable the step wrote may be a secret itself (sent whole), and none may hold one (stops, names the field). A value naming no variable is judged as one. A secret in a property stops.
+- `View.Pastes(slice, context)` says whether unread bytes are written as they stand, in place of `Bytes`, `Check` and `Stands`' comparison. In `Out` they are looked into first: one with a secret is read and shows `****`; one that can't be read is the write's error.
+- `View.Sent`: the view a message that arrived is held to its signature in, by its characters. As the mask, a changed secret would pass.
+- An unread slice's `ToString()` is its type. A dict's and a list's `Letters` are made of their parts' letters, each read, so `Look` is only `Pastes`' and `Send`'s.
+- A required option nobody gave is `MissingRequiredProperty`, from the generated `Resolve` (`Emission/Property/Data/this.cs`).
+
 ## Left
 
-Stage 2 (decisions 20, 30, 39, 41, 45), when the architect says. Its tests are the ones red now, two of them changed by 41. Before it: read the plang-to-plang send, and trace why an llm message with a dict as its content fails ("%onstream% holds a null").
+Stage 2: the senders (http, `file.save`, the terminal, the two settings, 53 and 60), the stops (45), the llm message (41, 49). Their tests are the red ones.

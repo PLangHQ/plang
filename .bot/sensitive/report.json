@@ -116,6 +116,20 @@
           "category": "code",
           "confidence": "high",
           "context": "50, 54: an option nobody gave makes nothing and leaves no error"
+        },
+        {
+          "paths": ["PLang.Generators/Emission/Property/Data/this.cs", "PLang.Generators/Emission/Action/this.cs", "PLang/app/module/goal/call.cs", "PLang/app/module/condition/code/Default.cs", "PLang.Tests/Modules/App/Modules/RequiredOptionTests.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "59: a required option nobody gave stops the step, in the generated Resolve"
+        },
+        {
+          "paths": ["PLang/app/View.cs", "PLang/app/type/item/wire/this.cs", "PLang/app/type/item/wire/template.cs", "PLang/app/type/item/signature/this.cs", "PLang/app/type/item/dict/this.cs", "PLang/app/type/item/list/this.cs", "PLang/app/type/item/kind/json/writer.cs", "PLang.Tests/Modules/App/Modules/sensitive/SensitiveSendTests.cs", "PLang.Tests/Modules/App/Modules/sensitive/SensitiveArrivedTests.cs", "PLang.Tests/Modules/App/Modules/sensitive/LettersUnreadTests.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Stage 2 part 1 (46 to 48, 51, 52, 57, 58): View.Send, Pastes, an unread slice's ToString and letters"
         }
       ]
     },
