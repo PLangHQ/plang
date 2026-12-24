@@ -270,9 +270,8 @@ public class SchemaNameTests : SchemaFixture
         await Assert.That(await Text("ran")).IsEqualTo("false");
     }
 
-    // 45j: plang writes no dict as yaml or md, and says which it was asked for
+    // 45j: plang writes no dict as md, and says which it was asked for
     [Test]
-    [Arguments("yaml")]
     [Arguments("md")]
     public async Task S45j_ADictAsATextOfAKindItCantBeWrittenIn_Stops(string kind)
     {

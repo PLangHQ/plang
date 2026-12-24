@@ -5,7 +5,7 @@ plang: `test/plan/schema/`, 6 goals and `start.goal`. No `.pr` yet: `plang --tes
 
 ## Now (after decisions 18-20), on ca35f0bab, no production change
 
-**117 C# tests, 106 red, 11 green** (rows 45g, 45i, 45j added: 45g's six values stay a dict or list today, 45j's `yaml` and `md` succeed, 45i is green: the step stops, "'dict' and 'text' values cannot be compared").
+**116 C# tests, 105 red, 11 green** (rows 45g, 45i, 45j added: 45g's six values stay a dict or list today, 45j's `md` succeeds (`yaml` taken out: `as yaml` is an item of kind yaml, and valid), 45i is green: the step stops, "'dict' and 'text' values cannot be compared").
 
 **Owed: row 45h** (`as text` with a secret inside shows `****`, `hash` of it stops), written when `sensitive` is merged into this branch.
 
