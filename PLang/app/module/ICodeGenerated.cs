@@ -16,8 +16,8 @@ namespace app.module;
 ///     C#-composed) handlers whose params are already set. The build binds through it, so it looks
 ///     up nothing a step registers while the app runs.
 ///   Start — find what exists only at run (the Channel; a missing one fails the run), then start
-///     the handler's typed Start(), wrapping bare exceptions with the action's
-///     module.action context. Generated handlers implement it explicitly, beside their own Start().
+///     the handler's typed Start(). What it throws is the action's Dispatch's to catch. Generated
+///     handlers implement it explicitly, beside their own Start().
 ///
 /// All handlers must implement this interface — App requires it (no fallback path).
 /// </summary>
