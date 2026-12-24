@@ -1,6 +1,6 @@
 # never-set: the architect's log
 
-Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. No plan written or sent yet: the rule is being talked through with Ingi, and what it turns red is being counted.
+Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. The plan is a draft for Ingi (`plan/start.md`, 2026-12-24), not sent to the coder. The codeanalyzer is measuring two points of it: a missing field handed to a call binds null, and an option its type refused.
 
 ## What this is
 
@@ -11,6 +11,9 @@ Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. No plan w
 | Was | Replaced by | What changed |
 |---|---|---|
 | The first shape: each option is replaced by its settled Data (`data.Settle()`) before the action runs | The shape below | The codeanalyzer broke it by running it (`codeanalyzer/settle.md`, e7abc69d0): handlers read an option as the step wrote it, two of them permission checks. A fenced program with `Write=["%given%"]` and `%given%` null ran free and wrote outside its folders |
+| `if` and `assert` read null for a variable never set (Ingi, 2026-12-22) | 3 | they stop, as every step does |
+| `call Foo cc=%cc%`, never set, runs with `%cc%` unset in Foo | 3 | it stops in the caller |
+| My suggestion that a missing field is an error too | 4 | fields stay as they are in this branch; the schema branch settles them |
 
 ## Decisions
 
@@ -18,18 +21,18 @@ Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. No plan w
 |---|---|---|
 | 1 | A `%!…%` name that is real and holds nothing now (`%!error%` with no error) prints nothing in a text, and an option may name it. Today a text prints the name itself. | Ingi, 2026-12-23: "yes agree, it's basically empty/null, so as you suggest" |
 | 2 | No option is replaced or opened by the check: it asks each variable the option names whether it's there, and leaves the option as the step wrote it | the codeanalyzer's finding, the architect |
+| 3 | Reading a variable that was never set is an error in every kind of step. Outside it: writing it, listening to it, asking whether it exists | Ingi, 2026-12-23: "but shouldn't we always throw error if variable isn't initialized except for variable.set and when listening to a variable"; 2026-12-24, asked with this scope and this order of branches: "Ok, I agree". Asking whether it exists is my addition |
+| 4 | Variables only: a missing field stays as it is today until the schema branch, which comes right after this one | Ingi, 2026-12-24: "Ok, I agree" |
 
 From before the branch (in the backlog, with his words): an option naming a variable that was never set stops the step; empty and null are allowed; a `%!app…%` name that doesn't exist is an error (2026-10-12), in this branch (2026-12-23).
 
-## The rule, being talked through
+## The rule, and how it was reached
 
-Ingi, 2026-12-23: "isn't it strange that it works for if/assert (no failure), but for other types of steps it fails", then "but shouldn't we always throw error if variable isn't initialized except for variable.set and when listening to a variable". I agreed: **reading a variable that was never set is an error, in every kind of step.** What names a variable without reading it is outside the rule: a write (`set`, `write to`, `add`), listening to it, asking whether it exists.
-
-It would replace two older decisions, if he confirms: `if` and `assert` keep null for one never set, and `call Foo cc=%cc%` passes it on unset (it would stop in the caller).
+Ingi, 2026-12-23: "isn't it strange that it works for if/assert (no failure), but for other types of steps it fails". That led to decision 3.
 
 **What it turns red** (the codeanalyzer, run, `codeanalyzer/count.md`, 4f78bb750): 8 C# and 14 plang tests for a variable never set. Nearly all ask on purpose whether something is null or empty. Two are real mistakes the tests hid: `foreach %words%, call CountWord item=%word%` was built as a loop with no item name, so `%word%` is never set (`type/text/TextForEachDoesNotIterateChars`, `loop/foreach/dictionary`). A missing field adds three tests: two C# questions about a missing member, and `assert %!app.system% is null`. The other twelve it adds are `%!error%` with no error, which decision 1 mends. Our tests hold little data from other services, so the count says nothing about that cost.
 
-**A missing field** (`if %user.phone% is null`, `%user%` set with no `phone`), in talk 2026-12-24, nothing decided. Ingi doesn't want it to half work: an error everywhere means endless `if %x.y% exists`, no error hides a typo, and "defining a variable is important to having a solid language, so I want the defining". Settled the same day as its own branch (backlog, "A schema is a plang type"; "yes, I think I'm happy with this"): the program may define the fields once, in a schema `variable.set` takes as its type; a defined field left out is null, an undefined one is an error in every step. This branch would then make variables strict and leave fields as they are today: asked, not confirmed by him yet.
+**A missing field** (`if %user.phone% is null`, `%user%` set with no `phone`), 2026-12-24. Ingi doesn't want it to half work: an error everywhere means endless `if %x.y% exists`, no error hides a typo, and "defining a variable is important to having a solid language, so I want the defining". Settled the same day as its own branch (backlog, "A schema is a plang type"; "yes, I think I'm happy with this"): the program may define the fields once, in a schema `variable.set` takes as its type; a defined field left out is null, an undefined one is an error in every step. This branch makes variables strict and leaves fields as they are today (decision 4).
 
 ## The shape
 
