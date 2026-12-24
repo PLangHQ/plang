@@ -171,8 +171,8 @@ public partial class @this
             if (asked.Success) return new @this(Name, rendered, context: _context) { Attachment = Carried?.Copy() };
             why = asked.Error!;
         }
-        // a partial template throws for a name it can't read; here that is this value's answer, on the Data
-        catch (global::app.error.VariableNotFoundException missing) { why = missing.Error; }
+        // a partial template throws the error of a name it can't read; here that is this value's answer, on the Data
+        catch (global::app.error.AppException ex) { why = ex.Error; }
         var failed = new @this(Name, Empty, context: _context);
         failed.Fail(why);
         return failed;

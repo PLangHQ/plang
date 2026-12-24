@@ -143,8 +143,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     // The template rendered: one pass in order — each literal written as it is, each variable written
     // in place through its value's own door (its Output into a text writer: a wire materializes to
-    // bare content, a container renders its json text, a null prints nothing). A variable that holds
-    // nothing is an error at the reference.
+    // bare content, a container renders its json text, a null prints nothing). A variable whose read
+    // fails stops the render with that read's error; one that isn't there is an error at the reference.
     private async System.Threading.Tasks.ValueTask<string> Rendered(global::app.actor.context.@this context)
     {
         using var ms = new System.IO.MemoryStream();
@@ -158,6 +158,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
             w.String(_value[pos..at]);
             pos = at + variable.Text.Length;
             var bound = await variable.Start(context);
+            if (!bound.Success) throw new global::app.error.AppException(bound.Error!);
             if (!bound.IsInitialized) throw new global::app.error.VariableNotFoundException(await variable.Unreached(context));
             // The crash net for this render's door (Start + Output, not the variable's Value door, which has its
             // own): a value reached again while it is being written into a template would recurse until the

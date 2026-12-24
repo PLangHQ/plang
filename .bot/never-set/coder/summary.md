@@ -1,6 +1,6 @@
 # never-set, coder
 
-**Version:** v1, stages 1 to 3 written. Review of stage 1 is still to come.
+**Version:** v1, stages 1 to 3 written, stage 1's review answered.
 
 ## What this is
 A step that reads a variable that was never set stops with `VariableNotFound`, naming it, whatever the step does. Before,
@@ -35,10 +35,12 @@ many steps went on with nothing (`assert %x% is null` passed on a misspelled nam
 - wait %t%   (%t% = "abc")    → DurationParseFailed
 ```
 
-## Left
-Three tests pin something else than the plan and wait for the architect:
-- `ADictAnsweredForTheBirth_EndsAWriteTwoLevelsDown`: a set event for the empty dict itself.
-- `Get_NonexistentVariable_ReturnsNull`: `variable.get` succeeding with nothing.
-- `K5_…`: writes `Duration=60000`; a number is no duration. With `"60s"` it passes.
+**Stage 1's review**
+- `code.Runs` answers whether reading a variable runs something (a method, a goal of plang's, also inside an index). Such
+  a path is read once, by the action.
+- `error/VariableNotFound.cs` is the error a variable answers; `VariableNotFoundException` only carries it.
+- A text stops with the error of a variable whose read failed, or that holds a failure (`text.Rendered`); `data.Rendered`
+  answers any error a render throws.
 
-Two plang tests wait for a rebuild: `TextForEachDoesNotIterateChars`, `ForeachDictionary` (no loop item in the .pr).
+## Left
+The review of stages 2 and 3. The old static helpers in `OpenAi.cs` wait for a decision on whether they ride this branch.
