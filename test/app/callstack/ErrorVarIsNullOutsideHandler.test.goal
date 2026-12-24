@@ -1,4 +1,4 @@
-/ Outside any on.error scope no error is current, so %!error% answers empty: a set takes it. Nothing leaks from
+/ Outside any on.error scope no error is current, so %!error% answers null: a set takes the null. Nothing leaks from
 / recovery scopes that have already closed.
 TestErrorVarIsNullOutsideHandler
 - set %check% = %!error%
