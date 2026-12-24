@@ -109,6 +109,47 @@ public class NeverSetStepTests : NeverSetFixture
         await Stops(result, "%nope%");
     }
 
+    // A19: a text that can't read a name stops, it never prints the error
+    [Test]
+    public async Task A19_ATextThatCantReadAName_Stops_AndWritesNothing()
+    {
+        Listen();
+
+        var result = await Run("variable.set(Name=%name%, Value=\"Jon\")", "output.write(Data=\"Hi %name.first%\")");
+
+        await Assert.That(result.Success).IsFalse().Because($"printed '{Output}'");
+        await Assert.That(result.Error!.Key).IsEqualTo("CantNavigateText");
+        await Assert.That(Output).IsEqualTo("");
+    }
+
+    // A20
+    [Test]
+    public async Task A20_TheStepsOnError_GetsTheTextsFailedRead()
+    {
+        Listen();
+
+        var result = await Run("variable.set(Name=%name%, Value=\"Jon\")",
+            "output.write(Data=\"Hi %name.first%\"); on.error(Recovery=[variable.set(Name=%k%, Value=%!error.key%)])");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await IsSet("k")).IsTrue().Because($"the recovery didn't run; printed '{Output}'");
+        await Assert.That(await Held("k")).IsEqualTo("CantNavigateText");
+        await Assert.That(Output).IsEqualTo("");
+    }
+
+    // A21: an error in play is a value, a text writes it
+    [Test]
+    public async Task A21_TheErrorInPlay_IsWrittenInARecoverysText()
+    {
+        Listen();
+
+        var result = await Run("output.write(Data=%nme%); on.error(Recovery=[output.write(Data=\"Last: %!error%\")])");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(Output).StartsWith("Last: ");
+        await Assert.That(Output).Contains("VariableNotFound");
+    }
+
     // A2
     [Test]
     public async Task A2_ARequestWithAHeaderNeverSet_IsNotSent()
