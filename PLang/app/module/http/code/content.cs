@@ -20,7 +20,9 @@ internal sealed class content : System.Net.Http.HttpContent
 
     protected override async Task SerializeToStreamAsync(System.IO.Stream stream, System.Net.TransportContext? transport)
     {
-        await using var source = await _inner.ReadAsStreamAsync();
+        // the inner content's one stream, read from its start: a redirect may ask for the content to be sent again
+        var source = await _inner.ReadAsStreamAsync();
+        source.Position = 0;
         await using var body = new body(source, _inner.Headers.ContentLength, max: null, sent: true, _report, tee: null, _context);
         await body.CopyToAsync(stream);
         await body.Done();

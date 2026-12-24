@@ -179,6 +179,27 @@
           "category": "test",
           "confidence": "high",
           "context": "Asks View.Use.Look where it asked Send.Judge, which no longer looks (73); its assertions are unchanged"
+        },
+        {
+          "paths": ["PLang/app/module/http/code/Default.cs", "PLang/app/module/http/code/content.cs", "PLang/app/module/http/type/redirect/this.cs", "PLang/app/type/item/path/http/this.cs", "PLang/app/View.cs", "PLang/app/channel/type/stream/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "77: plang follows redirects itself, by .NET's rules; an origin the step didn't name gets no secret header, and a secret body that would be sent again stops the step"
+        },
+        {
+          "paths": ["PLang/app/module/llm/type/message/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "78: a message whose content isn't text yet refuses to be written"
+        },
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/http/RedirectTests.cs", "PLang.Tests/Modules/App/Modules/sensitive/SensitiveRedirectTests.cs"],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "77: following compared with .NET's own client on the same server; the secret rules on both clients"
         }
       ]
     },

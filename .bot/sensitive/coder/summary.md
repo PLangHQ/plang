@@ -103,6 +103,17 @@ var (judged, view) = await View.Send.Judge(data, context);
 await format.Encode(stream, judged, context, view);
 ```
 
+## Redirects (77) and the half-made message (78)
+
+- plang follows every redirect of `request`, `download` and `upload` itself (`http/code/Default.cs` `Send`, `Hop`), with one client that follows none. `redirect.Next` and `redirect.Method` say what comes next, by .NET's rules; `RedirectTests` asks .NET's own client on the same server and compares what the server got (50 rows).
+- `path.http.IsOrigin(address)`: scheme, host and port of the url the step named, asked at every hop; http to https on default ports is the same origin.
+- To another origin: a header that holds a secret is left out and stays out (the content's headers too), and a body that holds one and would be sent again stops with `SecretRedirected`, which names only the origin. The method is decided first, so a POST answered with 303 is followed.
+- A save to a url (`path/http/this.cs`) has its own client, which keeps a POST's body on 301 and 302 too: those stop as well.
+- `View.HoldsSecret`: whether a secret the step named goes in what the view writes. The request's body channel passes it on.
+- A request that held a secret, wherever in it, keeps the step's own url in `!Url`.
+- An upload that reports its progress can be sent again (`http/code/content.cs` reads its content from the start).
+- An llm message whose content isn't text yet (made only when the generated check opens a literal `Message` slot before the run) refuses to be written (`ContentNotText`).
+
 ## What is next
 
-77: a redirect to an origin the step didn't name gets no secret. In a commit of its own.
+The codeanalyzer's review of 66 to 78, and its bench; the builder runs the llm live.

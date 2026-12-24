@@ -53,6 +53,9 @@ public class @this : global::app.channel.type.session.@this
     /// names goes whole, where a channel that shows writes ****.</summary>
     internal bool Sends { private get; init; }
 
+    /// <summary>Whether what was sent here holds a secret the step named: whoever sends it on asks where it may go.</summary>
+    internal bool HoldsSecret { get; private set; }
+
     public override bool CanRead => IsOpen && Direction.Value != ChannelDirection.Output && Stream.CanRead;
     public override bool CanWrite => IsOpen && Direction.Value != ChannelDirection.Input && Stream.CanWrite;
 
@@ -73,6 +76,7 @@ public class @this : global::app.channel.type.session.@this
             {
                 try { (data, view) = await view.Sent.Judge(data, context); }
                 catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
+                HoldsSecret |= view.HoldsSecret;
             }
             // What leaves through the stream is what the value stands for: it is read now, as the writer, at the
             // last moment — the format then decides how it looks.

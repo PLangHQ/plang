@@ -89,6 +89,10 @@ public abstract class View
     /// that came, stopping at none. By default this one.</summary>
     internal virtual View Arrived => this;
 
+    /// <summary>Whether what is written in this view holds a secret's characters because the step named it: a send's view
+    /// answers for its own send.</summary>
+    internal virtual bool HoldsSecret => false;
+
     /// <summary>Whether this view takes all that is in <paramref name="value"/>: written once for it, and nothing
     /// written is kept. What it doesn't take stops the write (a secret, in <see cref="Use"/>).</summary>
     internal System.Threading.Tasks.ValueTask Look(global::app.type.item.@this value, global::app.actor.context.@this context)
@@ -692,6 +696,8 @@ public abstract class View
     {
         private readonly System.Collections.Generic.HashSet<global::app.type.item.sensitive.@this> _secret
             = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+
+        internal override bool HoldsSecret => _secret.Count > 0;
 
         // each other value the step named, and the name: a secret inside it is said to be in that
         private readonly System.Collections.Generic.Dictionary<global::app.type.item.@this, string> _name

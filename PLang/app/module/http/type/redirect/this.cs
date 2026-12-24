@@ -31,6 +31,31 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     }
 
     public override bool IsLeaf => false;
+
+    /// <summary>The address <paramref name="response"/> sends <paramref name="request"/> on to, as .NET's own client
+    /// takes it: a relative one is the request's server's, a fragment carries over, and https never goes on to http.
+    /// Null when the response is the answer.</summary>
+    internal System.Uri? Next(System.Net.Http.HttpRequestMessage request, System.Net.Http.HttpResponseMessage response)
+    {
+        if (!Follow.Value || (int)response.StatusCode is not (300 or 301 or 302 or 303 or 307 or 308)
+            || response.Headers.Location is not { } location) return null;
+        var address = request.RequestUri!;
+        if (!location.IsAbsoluteUri) location = new System.Uri(address, location);
+        if (address.Fragment.Length > 0 && location.Fragment.Length == 0)
+            location = new System.UriBuilder(location) { Fragment = address.Fragment }.Uri;
+        return address.Scheme == System.Uri.UriSchemeHttps && location.Scheme != System.Uri.UriSchemeHttps ? null : location;
+    }
+
+    /// <summary>The method a request of <paramref name="method"/> goes on with after <paramref name="status"/>: a POST
+    /// that moved, and any but a HEAD told to see another address, becomes a GET, which sends no body; any other stays.</summary>
+    internal System.Net.Http.HttpMethod Method(System.Net.Http.HttpMethod method, System.Net.HttpStatusCode status)
+        => (int)status switch
+        {
+            300 or 301 or 302 when method == System.Net.Http.HttpMethod.Post => System.Net.Http.HttpMethod.Get,
+            303 when method != System.Net.Http.HttpMethod.Head => System.Net.Http.HttpMethod.Get,
+            _ => method,
+        };
+
     /// <summary>A redirect is made from a dict of its members — any left out keeps its default; a member that is
     /// no member of a redirect, or a value it can't take, declines with why.</summary>
     public static @this? Create(object? raw, global::app.type.@this? type, Data data)
