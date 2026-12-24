@@ -74,34 +74,47 @@ public sealed class Variable : Hop
     }
 
     /// <summary>Writes <paramref name="value"/> onto <paramref name="parent"/>, a binding of the write's own: the value
-    /// itself at the root, else through the steps after it. With none, the variable rebinds to the value, or — with
-    /// steps after it — the next writes on the binding it says it writes on (an app's member takes the write where it
-    /// stands).</summary>
+    /// itself at the root, else through the steps after it, a parent that holds nothing made an empty dict first when the
+    /// write goes into it. With none, the variable rebinds to the value, or — with steps after it — the next writes on
+    /// the root's binding (an app's member takes the write where it stands).</summary>
     internal override async System.Threading.Tasks.ValueTask<global::app.data.@this> Write(
         global::app.data.@this? parent, object? value, global::app.actor.context.@this context, bool binding = false)
     {
         if (parent is null)
             return Next is null
                 ? await Set(null, value, context)
-                : await Next.Write(await Next.Binding(this, context), value, context, binding: true);
-        if (Next is not null) return await Next.Write(parent, value, context, binding: true);
+                : await Next.Write(await Binding(context), value, context, binding: true);
+        if (Next is not null)
+        {
+            if (IsBirth(parent)) parent.SetValue((await Empty(context)).Peek());
+            return await Next.Write(parent, value, context, binding: true);
+        }
         parent.SetValue(value);
         return parent;
     }
+
+    /// <summary>Whether a write further in makes <paramref name="held"/>, the root's binding, a dict: it goes into the
+    /// value, and there is none.</summary>
+    internal bool IsBirth(global::app.data.@this held) => Next!.IsInto && (!held.IsInitialized || held.Peek().IsNull);
+
+    // what a root that holds nothing becomes, for a write further in
+    private System.Threading.Tasks.ValueTask<global::app.data.@this> Empty(global::app.actor.context.@this context)
+        => context.App.type.list["dict"].Create(new System.Collections.Generic.Dictionary<string, object?>(), context);
 
     /// <summary>The variable rebinds to <paramref name="value"/>.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(
         global::app.data.@this? parent, object? value, global::app.actor.context.@this context)
         => await context.Variable.Set(Name, value);
 
-    /// <summary>What the name holds, or — when it holds nothing — an empty dict stored under it,
-    /// so a write deeper in (<c>set %x.a% = 1</c> on a new <c>%x%</c>) has a place to land. A <c>!</c>
-    /// name the memory doesn't bind that is the app's or a module (<c>%!http.request.setting.timeout%</c>) is
-    /// that, which takes the write itself.</summary>
-    internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Ensure(global::app.actor.context.@this context)
+    /// <summary>The binding a write further in starts from. One of the program's: what the name holds where a write to it
+    /// lands, nothing stored when it holds nothing (the write makes the dict, <see cref="IsBirth"/>, and stores it whole).
+    /// A <c>!</c> name takes the write where it stands: the app's or a module
+    /// (<c>%!http.request.setting.timeout%</c>), else an empty dict stored under it.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Binding(global::app.actor.context.@this context)
     {
-        if (Name.StartsWith('!') && await Start(null, context) is { IsInitialized: true } data) return data;
-        return await context.Variable.Ensure(Name,
-            () => context.App.type.list["dict"].Create(new System.Collections.Generic.Dictionary<string, object?>(), context));
+        if (!Next!.IsInto) return await Start(null, context);
+        if (IsProgram) return context.Variable.Landed(Name);
+        if (await Start(null, context) is { IsInitialized: true } data) return data;
+        return await context.Variable.Ensure(Name, () => Empty(context));
     }
 }

@@ -70,10 +70,9 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
     internal virtual System.Threading.Tasks.ValueTask<global::app.data.@this> Slot(
         global::app.data.@this parent, global::app.actor.context.@this context) => Start(parent, context);
 
-    /// <summary>The binding this step writes on, when it is the step right after <paramref name="root"/>: what the root
-    /// holds, born an empty dict when it holds nothing, so the write has a place to land.</summary>
-    internal virtual System.Threading.Tasks.ValueTask<global::app.data.@this> Binding(
-        Variable root, global::app.actor.context.@this context) => root.Ensure(context);
+    /// <summary>Whether a write through this step, right after the root, goes into the value the root holds — a root that
+    /// holds nothing becomes an empty dict for it — rather than onto the binding itself.</summary>
+    internal virtual bool IsInto => true;
 
     /// <summary>Writes <paramref name="value"/>: the last step sets itself on <paramref name="parent"/>; any other step
     /// takes its slot in the parent and hands it to the next. A slot holding nothing leaves the write nowhere to land.

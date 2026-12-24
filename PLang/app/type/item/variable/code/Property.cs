@@ -65,10 +65,8 @@ public sealed class Property : Hop
         => IsBinding ? await Start(parent, context) : await parent.Peek().Child(parent, Name, isIndex: false);
 
     /// <summary>A <c>!</c> name written straight on the root (it is the last step) writes on the variable as it is — it
-    /// must exist; any other write goes into what the root holds, born when it holds nothing.</summary>
-    internal override System.Threading.Tasks.ValueTask<global::app.data.@this> Binding(
-        Variable root, global::app.actor.context.@this context)
-        => IsBinding && Next is null ? root.Start(null, context) : root.Ensure(context);
+    /// must exist; any other write goes into what the root holds.</summary>
+    internal override bool IsInto => !IsBinding || Next is not null;
 
     /// <summary>A member takes the value as the parent's child; a <c>!</c> name lands in the
     /// binding's Properties.</summary>
