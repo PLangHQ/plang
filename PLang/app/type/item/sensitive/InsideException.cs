@@ -1,8 +1,10 @@
 namespace app.type.item.sensitive;
 
 /// <summary>
-/// A secret met in a write that uses the value (<see cref="global::app.View.Use"/>): the write stops. Each value it passes
-/// out through adds where the secret was held in it, so the error names the field: <c>form.users[0].password</c>.
+/// A secret met where its characters would be used, in a write that uses the value (<see cref="global::app.View.Use"/>)
+/// or by who asks a value's letters: the step stops. Each value it passes out through adds where the secret was held in
+/// it, so the error names the field: <c>users[0].password</c>. A step that knows the variable it was given adds its name
+/// (<see cref="Of"/>): <c>form.users[0].password</c>.
 /// </summary>
 internal sealed class InsideException : global::app.error.AppException
 {
@@ -13,7 +15,7 @@ internal sealed class InsideException : global::app.error.AppException
 
     private InsideException(string path)
         : base(path.Length == 0
-                ? $"the value is a secret, and this step would use it as {@this.Mask}"
+                ? $"the value is a secret, and this step would use it as {@this.Mask}: a secret answers only whether it is empty and whether it is equal"
                 : $"{path} is a secret, name it by itself",
             "SecretInside", 400) => _path = path;
 

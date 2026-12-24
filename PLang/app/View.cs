@@ -54,6 +54,16 @@ public abstract class View
     internal virtual System.Threading.Tasks.ValueTask Check(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
         => default;
 
+    /// <summary>Whether this view takes all that is in <paramref name="value"/>: written once for it, and nothing
+    /// written is kept. What it doesn't take stops the write (a secret, in <see cref="Use"/>).</summary>
+    internal async System.Threading.Tasks.ValueTask Look(global::app.type.item.@this value, global::app.actor.context.@this context)
+    {
+        // straight into the one buffer a json writer needs, which ends with the look
+        await using var utf8 = new System.Text.Json.Utf8JsonWriter(new System.Buffers.ArrayBufferWriter<byte>());
+        // the value's own write: a slice is read here, never pasted
+        await value.Write((global::app.type.format.IWriter)new global::app.type.item.wire.kind.plang.Writer(utf8, this, context));
+    }
+
     /// <summary>The name <paramref name="data"/> shows under in this view, or none: a Data's name is plang's own store's
     /// (a server's binding label is not API surface).</summary>
     internal virtual string? Name(global::app.data.@this data) => null;
@@ -419,13 +429,9 @@ public abstract class View
 
         internal override View Bytes => Out;
 
-        // a received slice is read and written once aside, to meet a secret in it: what is pasted stays its own bytes
-        internal override async System.Threading.Tasks.ValueTask Check(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
-        {
-            using var aside = new System.IO.MemoryStream();
-            await using var utf8 = new System.Text.Json.Utf8JsonWriter(aside);
-            await slice.Write((global::app.type.format.IWriter)new global::app.type.item.wire.kind.plang.Writer(utf8, this, context));
-        }
+        // a received slice is looked into, to meet a secret in it: what is pasted stays its own bytes
+        internal override System.Threading.Tasks.ValueTask Check(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
+            => Look(slice, context);
 
         public override string ToString() => "Use";
     }

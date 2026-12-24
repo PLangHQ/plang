@@ -102,6 +102,20 @@
           "category": "code",
           "confidence": "high",
           "context": "1b with 34, 35, 36 and 42: a value used is written in View.Use and asked its letters; a secret in it stops the step"
+        },
+        {
+          "paths": ["PLang/app/View.cs", "PLang/app/type/item/list/this.cs", "PLang/app/type/item/dict/this.cs", "PLang/app/type/item/separator/this.cs", "PLang/app/type/item/directory/this.cs", "PLang/app/type/item/sensitive/this.cs", "PLang/app/type/item/sensitive/InsideException.cs", "PLang/app/module/identity/type/identity.cs", "PLang/app/module/list/type/query/group/this.cs", "PLang/app/module/list/type/query/order/key/this.cs", "PLang/app/module/list/type/query/where/condition/compare/this.cs", "PLang/app/module/ui/code/Fluid.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "56: the second round of 1b; a separator, a query's field and a directory's needle stop at a secret; a value that can't be read answers its error"
+        },
+        {
+          "paths": ["PLang/app/data/this.cs", "PLang.Tests/Modules/App/Modules/list/ListTests.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "50, 54: an option nobody gave makes nothing and leaves no error"
         }
       ]
     },

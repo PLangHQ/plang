@@ -83,17 +83,28 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
         if (signer == null) return context.Error(missing!);
 
-        // the data as the view it is signed in takes it, settled once — plang's own store as written, anything that
-        // crosses a copy of what it names: the variable changing afterwards changes nothing it holds
-        global::app.data.@this settled;
-        global::app.module.crypto.type.hash.@this digest;
         // a contract goes out readable, so the signature is born with their letters: a secret stops the sign
         global::app.type.item.list.@this? asserted;
         try
         {
             asserted = contracts == null ? null
                 : new(System.Collections.Immutable.ImmutableList.CreateRange<object?>(await contracts.Words(context)), contracts.Type);
-            settled = await data.Settle(view ?? global::app.View.Use);
+        }
+        catch (global::app.type.item.sensitive.InsideException inside)
+        {
+            return context.Error(new global::app.error.@this(
+                $"a contract goes out readable in the signature, and one of these holds a secret: {inside.Error.Message}",
+                "SecretInContract", 400) { list = [inside.Error] });
+        }
+        catch (global::app.error.AppException exception) { return context.Error(exception.Error); }
+
+        // the data as the view it is signed in takes it, settled once — plang's own store as written, anything that
+        // crosses a copy of what it names: the variable changing afterwards changes nothing it holds
+        global::app.data.@this settled;
+        global::app.module.crypto.type.hash.@this digest;
+        try
+        {
+            settled =await data.Settle(view ?? global::app.View.Use);
             digest = await settled.Digest(view ?? settled.Type?.View ?? global::app.View.Use,
                 hash ?? (await context.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value, context);
         }

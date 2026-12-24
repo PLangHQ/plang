@@ -78,15 +78,12 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>What its characters hold is never told.</summary>
     public override System.Threading.Tasks.ValueTask<bool> Contains(global::app.data.@this needle)
-        => throw new global::app.error.AppException(Asked);
+        => throw new InsideException();
 
-    /// <summary>Its letters are never told, whichever side of the question it is on.</summary>
+    /// <summary>Its letters are never told: to a question, whichever side of it it is on, a join, a key, a
+    /// contract.</summary>
     internal override System.Threading.Tasks.ValueTask<string> Letters(actor.context.@this context)
-        => throw new global::app.error.AppException(Asked);
-
-    // why its letters can't be asked about
-    private static global::app.error.@this Asked => new(
-        "a secret answers only whether it is empty and whether it is equal, never what it contains", "SecretAsked", 400);
+        => throw new InsideException();
 
     // why a hidden one can't be used
     private static global::app.error.@this Hidden => new(

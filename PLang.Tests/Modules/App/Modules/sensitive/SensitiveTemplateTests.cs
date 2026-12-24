@@ -61,6 +61,21 @@ public class SensitiveTemplateTests : SensitiveFixture
         await Assert.That(await IsSet("page")).IsFalse();
     }
 
+    // the one who wants it shown is told how
+    [Test]
+    [Arguments("{{ form | json }}")]
+    [Arguments("{{ form | text }}")]
+    [Arguments("{{ form | raw }}")]
+    [Arguments("{{ password | sha256 }}")]
+    public async Task AFilterStoppedByASecret_SaysHowItIsShown(string template)
+    {
+        var result = await Render(template);
+
+        await StopsKeeping(result);
+        await Assert.That(result.Error!.Key).IsEqualTo("SecretInside");
+        await Assert.That(result.Error.Message).Contains("{{ form }}");
+    }
+
     // liquid asks these of what a value is to it, never of a plang value's text: they tell nothing of a secret, not even
     // that it shows as ****
     [Test]

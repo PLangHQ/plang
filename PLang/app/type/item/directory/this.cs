@@ -76,9 +76,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         return data.Empty;
     }
 
-    /// <summary>The item membership hook — routes to the listing rule below.</summary>
+    /// <summary>The item membership hook — routes to the listing rule below. The needle is read through its value door;
+    /// one that holds nothing is no name.</summary>
     public override async System.Threading.Tasks.ValueTask<bool> Contains(global::app.data.@this needle)
-        => await Contains(needle.ToString() ?? "", needle.Context);
+        => await needle.Value() is { IsNull: false } value && await Contains(await value.Letters(needle.Context), needle.Context);
 
     /// <summary>Membership is over the LISTING's locations (a directory "contains"
     /// a name when some child's location carries it) — never over content.</summary>

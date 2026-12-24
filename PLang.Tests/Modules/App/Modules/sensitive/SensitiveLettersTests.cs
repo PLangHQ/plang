@@ -35,6 +35,184 @@ public class SensitiveLettersTests : SensitiveFixture
         await Assert.That(result.Error!.Message).Contains("\"%salt%%password%\"");
     }
 
+    // what goes between the elements is text too
+    [Test]
+    [Arguments("%password%")]
+    [Arguments("\"-%password%-\"")]
+    [Arguments("%form%")]
+    public async Task Join_WithASecretBetween_Stops(string separator)
+    {
+        await Holding();
+        await Run("variable.set(Name=%list%, Value=[\"a\", \"b\"])");
+
+        await Stopped($"list.join(ListName=%list%, Separator={separator})");
+    }
+
+    [Test]
+    [Arguments("5", "a5b")]
+    [Arguments("true", "atrueb")]
+    [Arguments("\"comma\"", "a,b")]
+    [Arguments("\" - \"", "a - b")]
+    public async Task Join_WithATextBetween_IsAsItWas(string separator, string text)
+    {
+        var result = await Run($"variable.set(Name=%between%, Value={separator})", "variable.set(Name=%list%, Value=[\"a\", \"b\"])",
+            "list.join(ListName=%list%, Separator=%between%)", "variable.set(Name=%out%, Value=%!data%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("out")).IsEqualTo(text);
+    }
+
+    // an element that can't be read is the join's error, whole, and no advice about secrets; one that holds nothing is
+    // an empty text
+    [Test]
+    public async Task Join_OfAnElementThatCantBeRead_SaysWhy()
+    {
+        await Unreadable();
+
+        var result = await Run("list.join(ListName=%list%, Separator=\",\")");
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Key).IsEqualTo("Broken");
+        await Assert.That(result.Error.Message).DoesNotContain("secret");
+    }
+
+    [Test]
+    public async Task Group_ByAFieldThatCantBeRead_SaysWhy()
+    {
+        await Unreadable();
+
+        var result = await Run("list.query(List=%rows%, Query={group: \"name\"})");
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Message).Contains("it broke");
+    }
+
+    [Test]
+    public async Task AContract_ThatCantBeRead_SaysWhy()
+    {
+        App.TestIdentity();
+        await Unreadable();
+
+        var result = await Run("signing.sign(Data=\"an order\", Contracts=%list%)");
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Key).IsEqualTo("Broken");
+    }
+
+    // %list% whose second element's read failed, and %rows% whose name did
+    private async Task Unreadable()
+    {
+        var broken = Ctx.Error(new global::app.error.@this("it broke", "Broken", 500));
+        var type = App.type.list["list"];
+        await Ctx.Variable.Set(new global::app.data.@this("list", new global::app.type.item.list.@this(new List<object?> { "a", broken }, type), context: Ctx));
+        var row = new global::app.type.item.dict.@this(App.type.list["dict"]).Set("name", broken);
+        await Ctx.Variable.Set(new global::app.data.@this("rows", new global::app.type.item.list.@this(new List<object?> { row }, type), context: Ctx));
+    }
+
+    [Test]
+    public async Task Join_OfAnElementThatHoldsNothing_IsAsItWas()
+    {
+        var result = await Run("variable.set(Name=%list%, Value=[\"a\", null, \"b\"])", "list.join(ListName=%list%, Separator=\",\")",
+            "variable.set(Name=%out%, Value=%!data%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("out")).IsEqualTo("a,null,b");
+    }
+
+    // a field's name is text: a secret there would name the field ****
+    [Test]
+    [Arguments("{group: %password%}")]
+    [Arguments("{order: %password%}")]
+    [Arguments("{order: {field: %password%, desc: true}}")]
+    [Arguments("{where: {field: %password%, op: \"==\", value: 1}}")]
+    [Arguments("{where: {field: \"****\", op: %password%, value: 1}}")]
+    [Arguments("{group: \"x%password%\"}")]
+    [Arguments("{group: %form%}")]
+    [Arguments("{where: {field: %form%, op: \"==\", value: 1}}")]
+    public async Task AQuery_NamingAFieldByASecret_Stops(string query)
+    {
+        await Holding();
+        await Run("variable.set(Name=%list%, Value=[{\"****\": 1, \"x****\": 1, \"{p: ****}\": 1}, {\"****\": 2, \"x****\": 2, \"{p: ****}\": 2}])");
+
+        await Stopped($"list.query(List=%list%, Query={query})");
+    }
+
+    [Test]
+    [Arguments("{group: %name%}")]
+    [Arguments("{order: %name%}")]
+    [Arguments("{where: {field: %name%, op: \"==\", value: 1}}")]
+    [Arguments("{group: 7}")]
+    [Arguments("{where: {field: 7, op: \"==\", value: 1}}")]
+    public async Task AQuery_NamingAFieldByAVariable_IsAsItWas(string query)
+    {
+        var result = await Run("variable.set(Name=%name%, Value=\"n\")", "variable.set(Name=%list%, Value=[{\"n\": 1, \"7\": 1}])",
+            $"list.query(List=%list%, Query={query})", "variable.set(Name=%out%, Value=%!data%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(((global::app.type.item.list.@this)(await (await Ctx.Variable.Get("out")).Value())!).Items(Ctx).Count()).IsEqualTo(1);
+    }
+
+    [Test]
+    [Arguments("%password%")]
+    [Arguments("%form%")]
+    public async Task ADict_AskedWhetherItHasASecretAsAKey_Stops(string key)
+    {
+        await Holding();
+        await Run("variable.set(Name=%users%, Value={\"****\": 1, \"{p: ****}\": 1})");
+
+        var result = await Stopped($"condition.if(Left=%users%, Operator=\"contains\", Right={key}) {{ variable.set(Name=%ran%, Value=true) }}");
+
+        await Assert.That(result.Error!.Key).IsEqualTo("SecretInside");
+        await Assert.That(await IsSet("ran")).IsFalse();
+    }
+
+    [Test]
+    [Arguments("%password%")]
+    [Arguments("%form%")]
+    public async Task ADirectory_AskedWhetherItHoldsASecret_Stops(string name)
+    {
+        await Holding();
+        await Directory();
+
+        await Stopped($"condition.if(Left=%dir%, Operator=\"contains\", Right={name}) {{ variable.set(Name=%ran%, Value=true) }}");
+
+        await Assert.That(await IsSet("ran")).IsFalse();
+    }
+
+    [Test]
+    [Arguments("\"notes\"", true)]
+    [Arguments("2024", true)]
+    [Arguments("\"nothing-like-it\"", false)]
+    public async Task ADirectory_AskedWhetherItHoldsAName_IsAsItWas(string name, bool answer)
+    {
+        await Directory();
+
+        await Answers($"Left=%dir%, Operator=\"contains\", Right={name}", answer);
+    }
+
+    // %dir%, holding notes-2024.txt and ****.txt
+    private async Task Directory()
+    {
+        var folder = System.IO.Path.Combine(Dir, "held");
+        System.IO.Directory.CreateDirectory(folder);
+        await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(folder, "notes-2024.txt"), "a");
+        await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(folder, "{p ****}.txt"), "a");
+        await Ctx.Variable.Set(new global::app.data.@this("dir", new global::app.type.item.directory.@this(
+            global::app.type.item.path.@this.Resolve("/held", Ctx), App.type.list[typeof(global::app.type.item.directory.@this)]), context: Ctx));
+    }
+
+    // a path's letters are where it is: its file is never read for them
+    [Test]
+    public async Task APath_AskedHowItStarts_ReadsNoFile()
+    {
+        await Ctx.Variable.Set(new global::app.data.@this("path",
+            global::app.type.item.path.@this.Resolve("/not/there.txt", Ctx), context: Ctx));
+        var written = (await (await Ctx.Variable.Get("path")).Value())!.ToString()!;
+
+        await Answers($"Left=%path%, Operator=\"startswith\", Right=\"{written[..4]}\"", true);
+        await Answers("Left=%path%, Operator=\"startswith\", Right=\"zzz\"", false);
+    }
+
     [Test]
     [Arguments("[1.2345, \"a\", true]", "1.2345,a,true")]
     [Arguments("[{\"a\": 1}, [1, 2]]", "{a: 1},[1, 2]")]
@@ -80,10 +258,12 @@ public class SensitiveLettersTests : SensitiveFixture
     public async Task AnIndex_ThatIsASecret_Stops(string step)
     {
         await Holding();
-        await Run("variable.set(Name=%users%, Value={\"****\": \"someone\", \"a\": \"b\"})");
+        // each key as it would show, holding a dict: without the stop the step reads or writes it
+        await Run("variable.set(Name=%users%, Value={\"****\": {\"name\": \"someone\"}, \"{p: ****}\": {\"name\": \"other\"}})");
 
-        await Stopped(step);
+        var result = await Stopped(step);
 
+        await Assert.That(result.Error!.Key).IsEqualTo("SecretInside").Because(result.Error.Message);
         await Assert.That(await IsSet("x")).IsFalse();
         await Assert.That(await Written(await Ctx.Variable.Get("users"), global::app.View.Out)).Contains("someone");
     }
@@ -156,7 +336,24 @@ public class SensitiveLettersTests : SensitiveFixture
         App.TestIdentity();
         await Holding();
 
-        await Stopped($"signing.sign(Data=\"an order\", Contracts={contracts})");
+        var result = await Stopped($"signing.sign(Data=\"an order\", Contracts={contracts})");
+
+        await Assert.That(result.Error!.Message).Contains("contract");
+        await Assert.That(result.Error.Message).DoesNotContain("an order");
+    }
+
+    // the data is a variable, and the secret is in the contract: the data is not what is named
+    [Test]
+    public async Task ASecretContract_IsNotSaidToBeInTheData()
+    {
+        App.TestIdentity();
+        await Holding();
+        await Run("variable.set(Name=%order%, Value={\"id\": 1})");
+
+        var result = await Stopped("signing.sign(Data=%order%, Contracts=[%form%])");
+
+        await Assert.That(result.Error!.Message).DoesNotContain("order");
+        await Assert.That(result.Error.Message).Contains("contract");
     }
 
     [Test]

@@ -484,11 +484,10 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         return true;
     }
 
-    /// <summary>Written once for use first, which stops at a secret in it and names its field.</summary>
+    /// <summary>Looked into for use first, which stops at a secret in it and names its field.</summary>
     internal override async System.Threading.Tasks.ValueTask<string> Letters(actor.context.@this context)
     {
-        using var stream = new System.IO.MemoryStream();
-        await Pour(stream, context);
+        await global::app.View.Use.Look(this, context);
         return ToString();
     }
 

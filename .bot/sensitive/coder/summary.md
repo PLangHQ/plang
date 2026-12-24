@@ -47,6 +47,17 @@ else await Write((global::app.type.format.IWriter)writer);
 - `item.Letters(context)`: what a step that works with a value's text asks. A secret stops, and so does a dict or list holding one. Asked by startswith, endswith, contains, `list.join`, a group's field, an index (read, slot, set) and a signature's contracts (at the sign and at the verify).
 - `ui/code/Fluid.cs`: a shown secret is `****` and the page is then a secret itself; a filter or an index that takes a secret stops the render; so does one written into a json template. A template that asked a secret's liquid type used to recurse until the process died.
 
+## Stage 1b, the second round (56)
+
+- `View.Look(value, context)`: whether a view takes all that is in a value: written once for it, nothing kept. A dict's and a list's `Letters` ask it, and so does the check of an unread slice. Every other value answers its `ToString()`.
+- A secret asked for its letters throws `InsideException`, as one met in a write does, so there is one error (`SecretInside`), whose words fit a question, a join, a key and a contract. `SecretAsked` is gone.
+- `separator.Create` asks text to make itself of the value first, so a secret or a dict is refused as a text option refuses it.
+- A query's field (`group`, `order`, `where`) is kept as written and read as a text where the query runs. A `where` field written as a variable works now; before, it was looked up as the literal `%name%`.
+- `directory.Contains` asks the needle's letters. `list.Words` and `list.Group` answer the error of an element that couldn't be read; before, it was an empty text.
+- `identity.Sign` reads the contracts in their own place: a secret there is `SecretInContract`, never said to be in the data.
+- `ui/code/Fluid.cs`: the page answers what it is (`Page.Answer`); a filter stopped by a secret says that `{{ form }}` shows it.
+- The variable is named by hash and sign only: no one place knows it for the others.
+
 ## Found, not fixed
 
 A dict or list read from the store holds the signature the store made over its own bytes. Sent on to another plang unopened, it was accepted before; now it is refused (`DataHashMismatch`), as it already was when opened first. The receiver refuses, so it fails closed. The architect decides (sign again for the new view?).

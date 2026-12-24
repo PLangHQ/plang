@@ -68,8 +68,27 @@ public class Fluid : ITemplate
     {
         public global::app.type.item.culture.@this Culture => culture;
 
-        /// <summary>A secret was shown: what the render answers is one too, never a text.</summary>
-        public bool HasSecret { get; set; }
+        // a secret was shown in it
+        private bool _secret;
+
+        /// <summary>The characters <paramref name="value"/> shows, what one value was written as: a text, or a secret when
+        /// one was written into it.</summary>
+        public string Show(global::app.type.item.@this value)
+        {
+            if (value is not global::app.type.item.text.@this) _secret = true;
+            return value.ToString()!;
+        }
+
+        /// <summary>The page, once <paramref name="rendered"/>: a text, or a secret when it showed one, which holds what
+        /// was written: shown it is the page, used it stops. (Should the page no longer hold the mask, as when a filter
+        /// took it from a capture, the mask alone is what it holds.)</summary>
+        public global::app.type.item.@this Answer(string rendered, global::app.type.list.@this types)
+        {
+            if (!_secret) return new global::app.type.item.text.@this(rendered, types[typeof(global::app.type.item.text.@this)]);
+            const string mask = global::app.type.item.sensitive.@this.Mask;
+            return new global::app.type.item.sensitive.@this(rendered.Contains(mask) ? rendered : mask, rendered,
+                types[typeof(global::app.type.item.sensitive.@this)]);
+        }
     }
 
     /// <summary><paramref name="value"/> in the liquid shape it holds its children in.</summary>
@@ -233,19 +252,7 @@ public class Fluid : ITemplate
                 ?? NullEncoder.Default;
             await fluidTemplate.RenderAsync(writer, encoder, fluidContext);
             var rendered = writer.ToString();
-            // One that showed a secret is a secret, holding what was written: shown it is the page, used it stops. (Should
-            // the page no longer hold the mask, as when a filter took it from a capture, the mask alone is what it holds.)
-            // A structure can't say it holds one, so a render into a format read as one stops.
-            if (options.HasSecret)
-            {
-                const string mask = global::app.type.item.sensitive.@this.Mask;
-                return format is { Name: "item" }
-                    ? action.Context.Error(new global::app.error.@this(
-                        $"the template '{sourceFile}' writes a secret into its {format.kind.Name}, which would hold {mask} in its place",
-                        "SecretInTemplate", 400))
-                    : action.Context.Ok(new global::app.type.item.sensitive.@this(rendered.Contains(mask) ? rendered : mask,
-                        rendered, action.Context.App.type.list[typeof(global::app.type.item.sensitive.@this)]));
-            }
+            var page = options.Answer(rendered, action.Context.App.type.list);
             // The rendered characters go through the declared format's OWN birth (kind.Decode — the same door a
             // url served that format decodes through, content.@this): a .json template is born an unread
             // {item, json}. A plain or inline template has no format and is born a text. Never a late
@@ -255,20 +262,24 @@ public class Fluid : ITemplate
             // unread {item, json}. Any other format (html, md: a code/text format) is the rendered characters
             // themselves, a plain text — never a late stamp, and never a non-text value that a text comparison
             // then refuses.
-            return format is { Name: "item" }
-                ? await format.kind.Decode(System.Text.Encoding.UTF8.GetBytes(rendered), action.Context)
-                : action.Context.Ok(new global::app.type.item.text.@this(rendered,
-                    action.Context.App.type.list[typeof(global::app.type.item.text.@this)]));
+            if (format is not { Name: "item" }) return action.Context.Ok(page);
+            // a structure can't say it holds a secret, so a render into a format read as one stops
+            if (page is not global::app.type.item.text.@this)
+                return action.Context.Error(new global::app.error.@this(
+                    $"the template '{sourceFile}' writes a secret into its {format.kind.Name}, which would hold "
+                    + global::app.type.item.sensitive.@this.Mask + " in its place",
+                    "SecretInTemplate", 400));
+            return await format.kind.Decode(System.Text.Encoding.UTF8.GetBytes(rendered), action.Context);
         }
         // a program's error inside the template — an unknown goal, a failed include — is the render's answer, whole
         catch (AppException ex)
         {
-            return action.Context.Error(ex.Error);
+            return action.Context.Error(Stopped(ex.Error));
         }
         // Fluid reaches a member by reflection, which wraps what the member threw
         catch (System.Reflection.TargetInvocationException ex) when (ex.InnerException is AppException thrown)
         {
-            return action.Context.Error(thrown.Error);
+            return action.Context.Error(Stopped(thrown.Error));
         }
         catch (Exception ex) when (ex is not (NullReferenceException or OutOfMemoryException or StackOverflowException))
         {
@@ -279,6 +290,11 @@ public class Fluid : ITemplate
         }
     }
 
+    // the error a render stopped with; one that met a secret says how a template shows one, with that error its cause
+    private Error Stopped(Error error)
+        => error.Key != "SecretInside" ? error : new(
+            error.Message + ". A filter, a condition or an index in a template uses the value; written alone, as {{ form }}, it shows "
+            + global::app.type.item.sensitive.@this.Mask, error.Key, error.Status) { list = [error] };
 
     /// <summary>
     /// Member access for plang values goes through <c>Data.Get</c> — the value's OWN
@@ -404,9 +420,7 @@ public class Fluid : ITemplate
         {
             var writer = new global::app.type.item.text.Writer(page.Culture, view, context);
             await item.Output(writer);
-            var answer = writer.Answer(context.App.type.list[typeof(global::app.type.item.text.@this)]);
-            if (answer is not global::app.type.item.text.@this) page.HasSecret = true;
-            return answer.ToString()!;
+            return page.Show(writer.Answer(context.App.type.list[typeof(global::app.type.item.text.@this)]));
         }
 
         /// <summary>Whether the value is true — its own truthiness (0, "", false and null are not).</summary>
