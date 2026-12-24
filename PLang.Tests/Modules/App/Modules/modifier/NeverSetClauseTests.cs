@@ -169,6 +169,17 @@ public class NeverSetClauseTests : NeverSetFixture
         await Assert.That(Output).IsEqualTo("");
     }
 
+    // an option the .pr holds in a form its type can't read answers the option's own refusal, not a C# fault
+    [Test]
+    public async Task K7_AnOptionThePrHoldsInAFormItsTypeCantRead_IsItsRefusal()
+    {
+        // in a clause, so the step's on.error shows the refusal came as an answer and not as a C# fault
+        var result = await Run("output.write(Data=\"ran\"); on.timeout(After=60000); on.error(Recovery=[variable.set(Name=%k%, Value=%!error.key%)])");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("k")).IsEqualTo("MaterializeFailed");
+    }
+
     // K5
     [Test]
     public async Task K5_ACacheDurationThatIsNone_StopsBeforeTheActionAndKeepsNothing()

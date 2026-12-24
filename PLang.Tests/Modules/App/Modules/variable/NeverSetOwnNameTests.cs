@@ -92,6 +92,16 @@ public class NeverSetOwnNameTests : NeverSetFixture
         await Assert.That(Output).IsEqualTo("");
     }
 
+    // F5: nothing to suggest for a name of plang's own, a program can't set it
+    [Test]
+    public async Task F5_ANameOfTheAppThatIsNotThere_HasNoFix()
+    {
+        var result = await Run("output.write(Data=%!app.nosuch%)");
+
+        await Stops(result, "%!app.nosuch%");
+        await Assert.That(((global::app.error.@this)result.Error!).FixSuggestion).IsNull();
+    }
+
     // F7
     [Test]
     public async Task F7_AskingWhetherAnAppNameThatIsNotThereExists_IsFalse()
@@ -143,6 +153,85 @@ public class NeverSetOwnNameTests : NeverSetFixture
             "file.delete(Path=\"/gone.txt\")", "assert.equals(Expected=1, Actual=1, Message=%f%)");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
+    }
+
+    // a value whose method counts its calls, and answers what it is told to
+    private sealed class Counter(global::app.type.@this type, string answer) : global::app.type.item.@this(type)
+    {
+        internal int Calls;
+        [global::app.LlmBuilder] public global::app.type.item.@this Next()
+        {
+            Calls++;
+            if (answer == "dict")
+                return global::app.type.item.@this.Create(new Dictionary<string, object?> { ["a"] = 1 }, Context!);
+            return int.TryParse(answer, out var number) ? (global::app.type.item.number.@this)number : (global::app.type.item.text.@this)answer;
+        }
+
+        internal global::app.actor.context.@this? Context;
+    }
+
+    private async Task<Counter> Counting(string answer)
+    {
+        var counter = new Counter(App.type.list["item"], answer) { Context = Ctx };
+        await Ctx.Variable.Set("counter", counter);
+        return counter;
+    }
+
+    // G: what runs inside a path of plang's own runs once
+    [Test]
+    public async Task G6_AMethodInAnAppPathsIndex_IsCalledOnce()
+    {
+        var counter = await Counting("user");
+        Listen();
+
+        var result = await Run("output.write(Data=%!app.actor[%counter.next()%].name%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(counter.Calls).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task G7_AShortcutInAnAppPathsIndex_RunsItsGoalOnce()
+    {
+        var started = 0;
+        await App.actor.list.User.@event.Add(new global::app.@event.code.@this(App.type.list["goal"], "start", global::app.@event.When.before,
+            (item, result, _) => { if (((global::app.goal.@this)item).Name == "Goal") started++; return Task.FromResult(result); },
+            App.actor.list.User, global::app.@event.code.@this.Always));
+        await Run("variable.set(Name=%!app.event.setting.goal%, Value=\"all\")");
+
+        var result = await (await Goal("Asks", "variable.set(Name=%seen%, Value=%!app.goal[%!goal.name%].name%)")).Start(Ctx);
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(started).IsEqualTo(1);
+    }
+
+    // G: a required option's variable is read once
+    [Test]
+    [Arguments("output.write(Data=%items[%counter.next()%]%)")]
+    [Arguments("list.any(ListName=%rows%, Key=%items[%counter.next()%]%, Operator=\"==\", Value=\"x\")")]
+    public async Task G8_AMethodInARequiredOptionsIndex_IsCalledOnce(string step)
+    {
+        var counter = await Counting("0");
+        Listen();
+
+        var result = await Run("variable.set(Name=%items%, Value=[\"name\"])", "variable.set(Name=%rows%, Value=[{\"name\": \"x\"}])", step);
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(counter.Calls).IsEqualTo(1);
+    }
+
+    // a read that fails is not read again to say why
+    [Test]
+    public async Task G9_AFailedReadThroughAMethod_CallsItOnce()
+    {
+        var counter = await Counting("dict");
+        Listen();
+
+        var result = await Run("output.write(Data=\"v: %counter.next().nope%\")");
+
+        await Stops(result, "nope");
+        await Assert.That(Output).IsEqualTo("");
+        await Assert.That(counter.Calls).IsEqualTo(1);
     }
 
     // G5: a build reads steps naming variables set only at run

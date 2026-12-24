@@ -1,6 +1,10 @@
 # never-set — tests
 
-C#: `PLang.Tests/Modules/App/Modules/{variable,modifier}/NeverSet*.cs` — `./dev.sh test NeverSet` gives **182 tests: 154 green, 28 red** on 0fedada38 (stage 1 in). Red: A16 (12, `NotA` today), A18 (succeeds today), J1, J2, J5 (2), J6 (2) (stage 2), K1, K2 (4), K4, K5, K6 (2) (stage 3). The "Seen" column below is from before stage 1.
+C#: `PLang.Tests/Modules/App/Modules/{variable,modifier}/NeverSet*.cs` — `./dev.sh test NeverSet` gives **189 tests: 186 green, 3 red** on 674828326 (stages 1-3 in). Red now: G6, G7, G8 (list.any's Key). The line below is from 0fedada38 (stage 1 in).
+
+After the stage 1 review: G6/G7 (a method / a shortcut inside an app path's index) red, run twice; G8 (required option) red for list.any's Key (3 calls), green for output.write's Data; G9 (failed read through a method) green, red with `Unreached`'s guard removed; F5 no-FixSuggestion green; K7 (a .pr value its type can't read, in a clause) green, red with the try/catch in `property.Variable` removed. Found: `v: %counter.next().nope%` where next() answers a text succeeds and writes the error object, as JSON, into the text.
+
+On 0fedada38: Red: A16 (12, `NotA` today), A18 (succeeds today), J1, J2, J5 (2), J6 (2) (stage 2), K1, K2 (4), K4, K5, K6 (2) (stage 3). The "Seen" column below is from before stage 1.
 
 After stage 1: A17 green (`NotA: 'items' is a null, not a list`, both actions), F3c is now `%!test%` (green), SecurityFixTests.Template_ABangNameThatIsNotThere_Stops (green, turned around), TimeoutAfterTests.After_ParentCancellation_PropagatesException mended (the events are asked under a live token; class 7/7). The coder's NeverSetClauseTests.ATimeoutsVariable_RemovedByTheAction_StillEndsItsDeadline: kept as is.
 
