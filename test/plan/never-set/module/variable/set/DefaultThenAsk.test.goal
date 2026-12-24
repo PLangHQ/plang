@@ -1,7 +1,7 @@
 / The two ways out for a variable that may not be there: a default, and asking whether it exists.
 Start
-- set default %cc% = null
-- if %cc% is null, set %empty% = true
-- assert %empty% is true
+- set default %cc% to empty
+- if %cc% is empty, set %asked% = true
+- assert %asked% is true
 - check if variable %nobody% exists, write to %there%
 - assert %there% is false
