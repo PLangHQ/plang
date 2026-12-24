@@ -32,6 +32,9 @@ plang can't tell a typo from a field a service left out unless the program says 
 | 15 | `is createUser` on any other value: the word is known when the app has a file of that name anywhere, so the answer never hangs on what ran before | the architect's, from decision 10 |
 | 16 | The additions to the locked core, as listed last in `plan/start.md` | Ingi, 2026-12-24: "2 and 3 I agree" (the list was question 2) |
 | 17 | `default` in the file fills a field that wasn't sent, a sixth difference from json schema, where it is only a note | Ingi, the same answer (question 3) |
+| 18 | How a step holds a type with a schema, in formal and in the `.pr`. A file is the type's name, as written: `Type="createUser.schema.json"`. A list or a dict of one is what it is today, `{name: "list", kind: "order.schema.json"}`, `{name: "dict", kind: "number"}`. The short form's fields go under `schema`: `as {name: text, phone: text}` is `Type={name: "dict", schema: {name: "text", phone: "text"}}`, and a field's type is written as any type is, so one inside has a `schema` of its own. It is the form the store keeps, so there is one reader. Why: written straight, `{name: "text", phone: "text"}` is read as the type text, and `phone` is dropped (the test designer, run). What the developer writes doesn't change | the architect's |
+| 19 | A type written with a word types don't have (`phone` above) is an error that names it. Today it is skipped, so a builder's mistake would quietly make a text | the architect's |
+| 20 | Until stage 2 a rule's word (`minLength`, `minimum`, `format`) is refused as one plang doesn't know, never skipped. Stage 1's tests use a file without them | the architect's; `test.md` had said the whole file, my mistake |
 
 ### Replaced decisions
 

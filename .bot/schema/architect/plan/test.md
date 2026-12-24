@@ -11,7 +11,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 - The plang tests live in `test/plan/schema/`, each at the path of what it tests, with the schema files beside them. The index is `test/plan/schema/start.goal`. The C# ones stand beside the class's others. An existing test that covers a row is named, not written again.
 - The `.pr` is the builder's. Until the builder is taught `as createUser.schema.json` (stage 1), the plang tests' steps are written in formal.
 
-`createUser` below is the file in `start.md`. "The error" is one `ValidationError`, 400, with its problems in `%!error.validation.list%`.
+`createUser` below is the file in `start.md`, in stage 1 without its `minLength`, `format` and `minimum`: those are stage 2's, and until then a file with one is refused (20). A type is written as `start.md` says a step holds it (18). "The error" is one `ValidationError`, 400, with its problems in `%!error.validation.list%`.
 
 ## Stage 1: a file is a type
 
@@ -59,10 +59,10 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 28 | `%form.address.street%`, no address sent | empty | red |
 | 29 | `%form.address.stret%`, no address sent | stops | red |
 | 30 | a field called `count`, sent and not sent | the field; empty, never the number of fields | red when not sent |
-| 31 | `if variable %form.phone% exists`: not sent, sent, sent empty (`""`) | false, true, true | green, red once 26 is built without it |
+| 31 | `if variable %form.phone% exists`: not sent, sent, sent empty (`""`) | false, true, true | red: no such type; green on a plain dict |
 | 32 | `set default %form.phone% = "none"`: not sent, sent | written; left alone | red |
 | 33 | `where phone is empty` on a list of createUser, no row with a phone | all rows, no "no such field" error | red |
-| 34 | the names of `%form%`'s fields, and its count | only what is there | green |
+| 34 | the names of `%form%`'s fields, and its count | only what is there | red: no such type; green on a plain dict |
 
 **Its name**
 
@@ -84,6 +84,10 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 43 | a list, a dict and a file inside the short form | each made | red |
 | 44 | a type nobody knows in it (`{name: txet}`) | stops, naming `txet` and `name` | red |
 | 45 | `as dict of number` | `"3"` is 3; any name; a missing one is empty; "abc" is the error | red |
+| 45a | fields called `name`, `kind`, `strict` and `template` in the short form | four ordinary fields | red |
+| 45b | `Type={name: "text", phone: "text"}` | stops, naming `phone` | red: a text, `phone` dropped |
+| 45c | `{name: "list", kind: "order.schema.json"}` on a dict | the error, one problem, no field | red: succeeds, and it stays a dict |
+| 45d | each form in 18, a step written to its `.pr` and read back, and its formal read again | the same type, the file's letters as written | red |
 
 **The file**
 

@@ -56,6 +56,18 @@ After: a field the schema has and the data doesn't is empty. A field neither has
 
 **The type is chosen the way a goal is.** A step holds a goal by its name, and the goal is loaded when the step asks for it (`IsSelected` and `Select`, `type/item/ICreate.cs:88-93`; `goal/this.Item.cs:88`). A type written as a file is held as written, and loaded when `variable.set` reads its `Type`. Nothing is read at start or at bind.
 
+**How a step holds it** (18), in formal and in the `.pr`. The developer writes the left side, the builder the right:
+
+| The step | `Type=` |
+|---|---|
+| `as createUser.schema.json` | `"createUser.schema.json"`, its letters as written |
+| `as list of order.schema.json` | `{name: "list", kind: "order.schema.json"}` |
+| `as dict of number` | `{name: "dict", kind: "number"}` |
+| `as {name: text, phone: text}` | `{name: "dict", schema: {name: "text", phone: "text"}}` |
+| `as {tags: list of text, at: {street: text}}` | `{name: "dict", schema: {tags: {name: "list", kind: "text"}, at: {name: "dict", schema: {street: "text"}}}}` |
+
+A field's type is written as any type is, so a field may be called `name` or `kind`. The type's own reader reads it, and refuses a word types don't have (19).
+
 **The value makes itself, then the rules look at it.** A type makes its values through one door (`type.Make(raw, data)`, `type/this.cs:497`). A dict with a schema makes each defined field by the field's type through that same door, so nesting needs nothing of its own. Then each rule checks the value made.
 
 **A rule is a small class under the type it is about:** `minLength` under text, `minimum` under number, `items` under list, `required` under dict. There is no validator that knows all types. The file's reader picks the class by the word. A word it doesn't know, or one that isn't that type's (`minLength` on an integer), is an error that names the word and where it stands.
@@ -125,7 +137,7 @@ The rules about the whole (`if`, `anyOf`, `dependentRequired`, the counts) are c
 
 ### Kept, and sent
 
-Plang's own store and a snapshot write the type with its schema's file: `{"name": "dict", "schema": "/users/createUser.schema.json"}`. The short form writes its fields. Every other view writes nothing about it. Reading it back checks nothing, and doesn't open the file until somebody asks for a field that isn't there. A file deleted since is an error then.
+Plang's own store and a snapshot write the type with its schema's file: `{"name": "dict", "schema": "/users/createUser.schema.json"}`. The short form writes its fields, as a step holds them (18); that much is stage 1's, since a `.pr` is written in the store's view. Every other view writes nothing about it. Reading it back checks nothing, and doesn't open the file until somebody asks for a field that isn't there. A file deleted since is an error then.
 
 ### The file
 
