@@ -19,3 +19,9 @@ The tables in `result.md` (../), `sign-ruling.md` and `leak.md`, again, plus:
     301 and 302, .NET's doesn't.
   - http → https followed, default ports only; subdomain is another origin; https → http still not followed.
   - `!Url` and the error show no secret from a `Location`.
+- **Rulings 91 to 93** (only these are asked again):
+  - 91: every door that writes a setting (whole, one member, a dict of options, `list.add` / a dict change on it);
+    an unread value (`%m%`) is read to be judged; what is stored is what was judged, one read.
+  - 92: a `.plang` file that doesn't parse, or has more after its first value, isn't pasted; `"got %m%"`, `as text`
+    after the read, `base64` and a prompt with `%m%` don't carry the characters; read `as text` / `as binary` does.
+  - 93: an llm message's `role` and `images`, plang's error.
