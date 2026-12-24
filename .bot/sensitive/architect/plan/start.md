@@ -25,7 +25,9 @@ A showing is `write out`, a log, debug, an error, a trace. Those stay as they ar
 
 A value holding a secret, read from plang's own store and written out before anything opened it, shows the real characters (the coder, run on the encoders: in a dict, a dict in a dict and a list, also after the outer value is opened; a bare one until it is opened). The unread bytes are pasted as they stand, whoever the write is for (`type/item/wire/this.cs`, its two `Write`s).
 
-**The rule:** unread bytes are pasted only where they were written for the same view, and what was written for others may be pasted in a write for use too (it holds nothing others may not see). Any other time they are read, and the value writes itself. A received message still goes on byte for byte, so its signature holds.
+**The rule:** unread bytes are pasted only into a write for the view they were written for. Any other time they are read, and the value writes itself. A received message still goes on byte for byte, so its signature holds. There are three such writes: json, plang's format, and a bare text in formal (`wire/text.cs`).
+
+**The coder checks as it builds:** a value signed for others, kept in the store, read back and sent on, still verifies.
 
 First of all in this branch, on its own tests. Which steps of a program reach it: security finds out. The bench is watched: a step's own literal comes from the `.pr`, which is the store's view, so writing one out now reads it first.
 
@@ -51,10 +53,20 @@ First of all in this branch, on its own tests. Which steps of a program reach it
 
 **Plang's own store** signs and checks over the real characters, so a changed secret is refused there (security, by reading: `../security/v1/sign-ruling.md`). The test designer runs it once.
 
-### Two parts
+### A secret that was hidden on the way
+
+A message from another app holds its secret as `****`. Read here, that becomes a secret whose characters are the four stars, so two different passwords from two messages would be equal, and hash the same.
+
+**The rule:** a secret whose characters are the mask itself was never received. `hash`, `verify` and `==` with it on either side stop: "the password was hidden by who sent it". It writes itself as `****`, as now, so a relayed message is unchanged. It needs no mark on the value: the characters say it, also when it was saved and read back. A real password of four stars is refused the same way.
+
+Inside something bigger (`hash %msg%`) it stops too, whether `%msg%` was opened before or not. So in a write for use, a value received and not yet read is read first to find a secret, and then its own bytes are written, so what `sign` covers is what is sent. That is 1b.
+
+### Parts
 
 - **1a, now:** a secret by itself: `hash`, `verify`, `==`, a list that contains it. Only `sensitive`'s own overrides of members every value has.
 - **1a, too:** `%password% contains "x"` stops (an override of a member every value has). A secret on the right side is 1b's.
+- **1a, too:** the hidden secret above, by itself.
+- **1c, after 1a:** the keys are secrets. `write out %!llm.setting.key%` prints the llm key today (security, run), because the key is a text whose setting leaves it out when written whole. The llm key, the decider's key and an identity's private key become `sensitive` values (`llm/setting/this.cs:22`, `IKey`, `llm/decider.setting.cs:23`, `identity/type/identity.cs:51`), as app-systems 681 planned. A key saved as a text is read as a secret, and a key asked for secretly is kept as it came. `[Sensitive]` stays on the three, so a setting written whole looks as it does today; removing the attribute touches `View` and is not in this branch.
 - **1b, waits for Ingi:** a value that holds a secret, `sign`, and `starts with` / `ends with` / `contains` with a secret in them. Each asks a value for its bytes or its text in the way a log does, so nothing in them can tell a use from a showing. What is missing is that difference: a way to write a value for use, the same as for others to see, but where a secret stops the write. It is one more `View`, and the serializer is locked, so it is Ingi's. It needs no walk, no second pass and no check of the type anywhere.
 
 **What a value's letters are, when a step asks about them** (`starts with`, `ends with`, and `contains` of a text and a dict), is asked in three places through `ToString()`, where a secret says `****`. They ask one internal member of `item` instead: by default what `ToString()` says today, so no other value changes; a secret stops there. The new view isn't used for it: a list and a number would be compared by their json, which changes what programs get today.
@@ -67,7 +79,7 @@ Today a header, a body, a query, a saved file and a text built from a secret (`"
 
 ## The surface
 
-1a adds nothing: overrides on `sensitive` only, and the surface pin moves with them (decisions 2 and 3). 1b waits for the one addition above. No type check for a secret outside its own class, and no `ToString()` as a value's characters.
+1a adds nothing: overrides on `sensitive` only, and the surface pin moves with them (decisions 2, 3 and 10). 1c changes the type of three members the modules own (decision 11). 1b waits for the one addition above. No type check for a secret outside its own class, and no `ToString()` as a value's characters.
 
 ## The order
 
