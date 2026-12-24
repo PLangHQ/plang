@@ -177,12 +177,27 @@ public class VariableCodeTests
         await Assert.That((await (await One("%items[%idx%]%").Start(Context)).Value()).ToString()).IsEqualTo("b");
     }
 
+    // an index never set is the variable that isn't there, in every kind of step
     [Test]
-    public async Task Start_AnUnsetIndexVariable_IsIndexNotSet()
+    public async Task Start_AnUnsetIndexVariable_IsVariableNotFound()
     {
         await Context.Variable.Set("items", List("a", "b"));
 
         var missing = await One("%items[nothere]%").Start(Context);
+
+        await missing.IsFailure();
+        await Assert.That(missing.Error!.Key).IsEqualTo("VariableNotFound");
+        await Assert.That(missing.Error.Message).Contains("%nothere%");
+    }
+
+    // an index that is there and holds nothing is its own error
+    [Test]
+    public async Task Start_AnIndexVariableHoldingNothing_IsIndexNotSet()
+    {
+        await Context.Variable.Set("items", List("a", "b"));
+        await Context.Variable.Set("idx", new global::app.data.@this("idx", (object?)null, context: Context));
+
+        var missing = await One("%items[idx]%").Start(Context);
 
         await missing.IsFailure();
         await Assert.That(missing.Error!.Key).IsEqualTo("IndexNotSet");

@@ -129,7 +129,30 @@ public class NeverSetClauseTests : NeverSetFixture
         var result = await Run("variable.set(Name=%t%, Value=\"abc\")", "timer.sleep(Duration=%t%)");
 
         await Assert.That(result.Error!.Key).IsEqualTo("DurationParseFailed").Because(Why(result));
-        await Assert.That(((global::app.error.@this)result.Error).list.Any()).IsTrue().Because("the exception's own error is in its list");
+        // the fault is recorded on the action's frame before the refusal, and the refusal isn't changed by it
+        await Assert.That(((global::app.error.@this)result.Error).list.Any()).IsFalse().Because("the refusal is answered as it is");
+        var recorded = Ctx.call.Audit.ToList();
+        var fault = recorded.FindIndex(error => error.Message.Contains("NullReference"));
+        var refusal = recorded.FindIndex(error => error.Key == "DurationParseFailed");
+        await Assert.That(fault).IsGreaterThanOrEqualTo(0).Because("the C# fault is recorded: " + string.Join(" | ", recorded.Select(e => e.Key + " " + e.Message)));
+        await Assert.That(fault).IsLessThan(refusal);
+    }
+
+    // K8: a variable holding a failed result, on a handler that ends in a C# fault: that failure, unchanged
+    [Test]
+    public async Task K8_AFailedResultInAnOption_IsAnsweredAsItIs_HoweverOftenItRuns()
+    {
+        var held = new global::app.error.@this("earlier", "Earlier", 500);
+        await Ctx.Variable.Set("t", Ctx.Error(held));
+        var goal = await Goal("Start", "timer.sleep(Duration=%t%)");
+
+        for (var i = 0; i < 3; i++)
+        {
+            var result = await goal.Start(Ctx);
+            await Assert.That(result.Error!.Key).IsEqualTo("Earlier").Because(Why(result));
+        }
+
+        await Assert.That(held.list.Count()).IsEqualTo(0).Because("a value never changes");
     }
 
     // K2

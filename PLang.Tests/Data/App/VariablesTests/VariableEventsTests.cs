@@ -59,26 +59,27 @@ public class VariableEventsTests
         await Assert.That((watched - nothing) / 1000).IsLessThan(500L);
     }
 
-    // the process's memory is measured, so nothing else runs beside it
-    [Test, NotInParallel] public async Task TenThousandDistinctNames_WithAnEventBound_HoldNoMoreThanWithNone()
+    // counted on this thread, so nothing running beside it moves the number
+    [Test] public async Task TenThousandDistinctNames_WithAnEventBound_HoldNoMoreThanWithNone()
     {
-        async Task<long> Held(bool bound)
+        async Task<long> Allocated(bool bound)
         {
             await using var app = global::PLang.Tests.Parent.App("/test").Testing();
             var context = app.actor.list.User.Context;
             if (bound) await Watch(app, "count", new List<string>());
-            var before = GC.GetTotalMemory(true);
+            for (var i = 0; i < 200; i++) await context.Variable.Set($"warm{i}", i);
+            var from = GC.GetAllocatedBytesForCurrentThread();
             for (var i = 0; i < 10_000; i++) await context.Variable.Set($"name{i}", i);
-            return GC.GetTotalMemory(true) - before;
+            return (GC.GetAllocatedBytesForCurrentThread() - from) / 10_000;
         }
 
         // the first app made in the run warms what every app shares; the two measured come after it
-        await Held(false);
-        var bound = await Held(true);
-        var none = await Held(false);
+        await Allocated(false);
+        var bound = await Allocated(true);
+        var none = await Allocated(false);
 
-        // what the 10,000 values hold is the same either way; an event bound must not add a list per name
-        await Assert.That(Math.Abs(bound - none)).IsLessThan(200_000L);
+        // an event bound must not add a list per name: measured 133 bytes a set apart without one, 770 with one
+        await Assert.That(bound - none).IsLessThan(450L);
     }
 
     [Test] public async Task AnEventBoundOnCount_RunsOnCountsNextSet_AndNotOnAnotherName()

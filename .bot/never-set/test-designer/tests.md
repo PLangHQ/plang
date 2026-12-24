@@ -1,6 +1,8 @@
 # never-set — tests
 
-C#: `PLang.Tests/Modules/App/Modules/{variable,modifier}/NeverSet*.cs` — `./dev.sh test NeverSet` gives **189 tests: 186 green, 3 red** on 674828326 (stages 1-3 in). Red now: G6, G7, G8 (list.any's Key). The line below is from 0fedada38 (stage 1 in).
+C#: `PLang.Tests/Modules/App/Modules/{variable,modifier}/NeverSet*.cs` — `./dev.sh test NeverSet` gives **203 tests: 193 green, 10 red** on f92326663 (review of stages 2 and 3). Red: J9 (5), J10 (deep write), J11 (2), K1 (refusal's list holds the fault), K8 (held error's list grows). VariableCodeTests.Start_AnUnsetIndexVariable_IsVariableNotFound red too; Start_AnIndexVariableHoldingNothing_IsIndexNotSet added, green. VariableEventsTests.TenThousandDistinctNames now counts its own thread's bytes (bound 450; 133 without a list per name, 770 with).
+
+**Earlier: 189 tests: 186 green, 3 red** on 674828326 (stages 1-3 in). Red now: G6, G7, G8 (list.any's Key). The line below is from 0fedada38 (stage 1 in).
 
 After the stage 1 review: G6/G7 (a method / a shortcut inside an app path's index) red, run twice; G8 (required option) red for list.any's Key (3 calls), green for output.write's Data; G9 (failed read through a method) green, red with `Unreached`'s guard removed; F5 no-FixSuggestion green; K7 (a .pr value its type can't read, in a clause) green, red with the try/catch in `property.Variable` removed. Found: `v: %counter.next().nope%` where next() answers a text succeeds and writes the error object, as JSON, into the text.
 

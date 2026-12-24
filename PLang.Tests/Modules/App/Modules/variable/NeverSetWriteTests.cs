@@ -88,6 +88,59 @@ public class NeverSetWriteTests : NeverSetFixture
         await Assert.That(second).IsNotEqualTo(first);
     }
 
+    // J9: a write into what plang answers for a ! name lands nowhere, so it is refused
+    [Test]
+    [Arguments("%!error.x%")]
+    [Arguments("%!test.x%")]
+    [Arguments("%!event.x%")]
+    [Arguments("%!error.message%")]
+    [Arguments("%!goal.x%")]
+    public async Task J9_AWriteIntoPlangsOwnAnswer_IsNotWritable(string name)
+    {
+        var result = await Run($"variable.set(Name={name}, Value=1)");
+
+        await Assert.That(result.Success).IsFalse().Because("it answered OK and kept nothing");
+        await Assert.That(result.Error!.Key).IsEqualTo("VariableNotWritable").Because(Why(result));
+    }
+
+    // J10: a failed deep write on a ! name keeps nothing; a shallow one is kept
+    [Test]
+    public async Task J10_AFailedDeepWriteOnABangName_LeavesItNotThere()
+    {
+        var result = await Run("variable.set(Name=%!foo.a.b%, Value=1)");
+
+        await Assert.That(result.Success).IsFalse();
+        var asked = await (await Goal("Ask", "variable.exists(Name=%!foo%); variable.set(Name=%r%, Value=%!data%)")).Start(Ctx);
+        await Assert.That(asked.Success).IsTrue().Because(Why(asked));
+        await Assert.That(await Held("r")).IsEqualTo("false");
+    }
+
+    [Test]
+    public async Task J10_AShallowWriteOnABangName_IsKept()
+    {
+        Listen();
+
+        var result = await Run("variable.set(Name=%!foo.a%, Value=1)", "output.write(Data=%!foo.a%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(Output).IsEqualTo("1\n");
+    }
+
+    // J11: a write through an index variable never set stops as a read of it does
+    [Test]
+    [Arguments("variable.set(Name=%items[i]%, Value=1)")]
+    [Arguments("list.add(ListName=%items[i]%, Value=1)")]
+    public async Task J11_AWriteThroughAnIndexNeverSet_Stops_NamingIt(string step)
+    {
+        var result = await Run("variable.set(Name=%items%, Value=[\"a\"])", step);
+
+        await Stops(result, "%i%");
+        Listen();
+        var after = await (await Goal("After", "output.write(Data=%items%)")).Start(Ctx);
+        await Assert.That(after.Success).IsTrue().Because(Why(after));
+        await Assert.That(Output.Replace(" ", "")).IsEqualTo("[\"a\"]\n");
+    }
+
     // J8
     [Test]
     public async Task J8_AWriteInATask_LeavesTheCallersAsItWas()
