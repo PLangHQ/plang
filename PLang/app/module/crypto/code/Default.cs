@@ -53,10 +53,10 @@ public class Default : ICrypto
         // the kind of hash to check with: the bound hash's own, else the kind its type declares, else Algorithm
         global::app.module.crypto.type.hash.@this expected;
         global::app.module.crypto.type.hash.kind.@this algorithm;
-        if (await action.Hash.Value() is global::app.module.crypto.type.hash.@this { Algorithm: { } own } bound)
+        if (await action.Hash.Value() is global::app.module.crypto.type.hash.@this { Algorithm: { } kind } hash)
         {
-            expected = bound;
-            algorithm = own;
+            expected = hash;
+            algorithm = kind;
         }
         else
         {
@@ -70,9 +70,11 @@ public class Default : ICrypto
             try { expected = global::app.module.crypto.type.hash.@this.FromBase64((await action.Hash.Value())?.ToString() ?? "", algorithm); }
             catch (FormatException) { return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError("Hash string is not valid base64", "InvalidHash", 400)); }
         }
+        if (expected.IsMask)
+            return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError(
+                "this hash was made from a hidden secret, not from the password; set the password again", "HashOfMask", 400));
 
-        // Recompute through crypto.hash so the algorithm switch stays in one
-        // place (no forked digest logic here).
+        // The value's digest is crypto.hash's to take, by the same algorithm.
         var hashResult = await Hash(new Hash(action.Context)
         {
             Data = action.Data,

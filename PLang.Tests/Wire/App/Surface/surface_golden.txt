@@ -2483,9 +2483,13 @@ class app.type.item.sensitive.serializer.Reader : app.type.reader.ITypeReader
 
 class app.type.item.sensitive.this : app.type.item.this, app.type.item.ICreate<app.type.item.sensitive.this> [PlangType]
   ctor(System.String characters, app.type.this type)
+  override Contains(app.data.this needle) : System.Threading.Tasks.ValueTask<System.Boolean>
   override IsLeaf : System.Boolean { get; }
   override IsTruthy() : System.Boolean
+  override Pour(System.IO.Stream into, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this>
+  override Rank : System.Int32 { get; }
   override ToString() : System.String
+  protected override Order(app.type.item.this other, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.Comparison>
   protected override Write(app.type.format.IWriter w) : System.Threading.Tasks.ValueTask
   static Create(System.Object raw, app.type.this type, app.data.this data) : app.type.item.sensitive.this
   static Shape : System.String { get; }
