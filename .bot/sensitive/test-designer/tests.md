@@ -99,6 +99,26 @@ Reworded so they hold at every stage: `SensitiveSettingTests` (the mask, or a st
 | what plang signs on send covers `****` | `AValueThatIsOnlyShown_…` (Sign) | 1b | green, stays |
 | a signed message with the secret altered is refused | `ASignedMessage_WhoseSecretWasAltered_IsRefused` (Sign) | 1b | green, stays |
 
+## Stage 2, decisions 43-53 (2026-12-24)
+
+`Sensitive` runs 328, 71 red.
+
+| Decision | Tests | Red |
+|---|---|---|
+| 51 named in a body; inside something bigger names `form.password` | `ARequest_NamingTheSecret_…` (had), `ASecretInsideSomethingBigger_…` | yes |
+| 53 default headers, terminal environment setting; a step's own `%headers%` stops | `ADefaultHeader_…`, `ATerminalSettingsSecret_…`, `AStepsOwnHeaders_…` | yes |
+| 45 `archive.pack`, a window's page, a call to the parent | `SensitiveLeavingTests` | yes; a call with no secret is green |
+| 20 `file.save` to a url | `AUrlSaved_…` | yes |
+| 46 a received secret in a dict nobody opened | `AReceivedDict_…` | yes: the characters go out to both today |
+| 47 plang to plang | `ASecretSentToAPlang_…`, `ASecretChangedOnTheWay_…` | yes, both at the send |
+| 41, 49 an llm is shown `****`; what is kept too | `AMessageToAnLlm_IsShownTheMask`, `WhatIsKeptOfAMessage_…` | yes |
+
+- The two older llm rows said an llm gets the characters, or stops. Decision 41 reversed both; they are rewritten.
+- The llm rows fail today as `%onstream% holds a null` (decision 50); a plain content in the same setup succeeds.
+- Window rows take 30 s each while red (the window is never shown). `window.post` reports `%browser% holds a null`, decision 50 again, for `Browser`.
+- 45's four directions: only a call going up is tested. A parent calling its child runs the same `parent.Run`. The two
+  answers are composed outside C# or need a screen (`display.Called`), so they have no test.
+
 Constant time and "nor how long it is" have no test. The llm key in a request is `llm.MissingKeyTests`.
 
 ## Goal tests — `test/plan/sensitive/`
