@@ -18,10 +18,21 @@ else if (Stands(writer.View)) writer.Raw((string)Raw);
 else await Write((global::app.type.format.IWriter)writer);
 ```
 
+## Stage 1a: a secret by itself
+
+`type/item/sensitive/this.cs` answers for itself: its bytes are its characters (`Pour`), it is equal by them, exactly and in constant time (`Order`), `contains` stops, and one whose characters hold `****` is hidden (`IsHidden`) and stops. `crypto/type/hash/this.cs` `IsMask`: a hash made from the mask, which `verify` refuses.
+
+## Stage 1d: a text built from a secret
+
+- `text/writer.cs` notes a secret written into it; `text/this.cs` `Rendered` then answers a `sensitive` holding the whole characters and what it shows (`Hello Jón, your code is ****`). `source.cs`: a declared text that renders to a secret is that secret.
+- `IWriter.Sensitive(secret)` hands a writer the secret itself (decision 25). `****` is on `sensitive`, still also in `View` for a `[Masked]` member (`item/this.cs`).
+- What is only shown (throw's message and fix, ask's question, an assert's message) writes itself as text for others. An assert's message now fills its variables.
+- A step that takes a text and is given a built secret stops until stage 2.
+
 ## Found, not fixed
 
 A dict or list read from the store holds the signature the store made over its own bytes. Sent on to another plang unopened, it was accepted before; now it is refused (`DataHashMismatch`), as it already was when opened first. The receiver refuses, so it fails closed. The architect decides (sign again for the new view?).
 
 ## Left
 
-1a, 1d, 1c, each on its red tests. 1b and stage 2 wait for Ingi.
+1c, 1b, stage 2, in that order, each on its red tests. Before stage 2: read the plang-to-plang send, and trace why an llm message with a dict as its content fails ("%onstream% holds a null").
