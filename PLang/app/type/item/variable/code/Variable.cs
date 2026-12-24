@@ -19,8 +19,8 @@ public sealed class Variable : Hop
 
     /// <summary>What the name holds. A <c>!</c> name the memory doesn't bind is the app's shortcut by that name
     /// (<c>%!goal%</c>: what its goal answers for this asker), else the app's member (<c>%!build%</c> while
-    /// building), else the module by that name (<c>%!llm%</c>) — a member holding nothing is not the app's. The
-    /// bindings (<c>!app</c>, <c>!data</c>, …) answer first.</summary>
+    /// building), else the module by that name (<c>%!llm%</c>); a member that holds nothing and is no module's name
+    /// is null (<c>%!test%</c> with no test running). The bindings (<c>!app</c>, <c>!data</c>, …) answer first.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Start(
         global::app.data.@this? previous, global::app.actor.context.@this context)
     {
@@ -33,7 +33,8 @@ public sealed class Variable : Hop
         var member = await app.Peek().Get(app, name);
         if (member.IsInitialized && !member.Peek().IsNull) return member;
         var module = await context.App.module.Get(name, context);
-        return module.Success ? new global::app.data.@this(name, await module.Value(), context: context) : context.NotFound(name);
+        if (module.Success) return new global::app.data.@this(name, await module.Value(), context: context);
+        return IsApp && member.IsInitialized ? member : context.NotFound(name);
     }
 
     /// <summary>Whether the name names something a program can read — a name the program sets is its own, always; a
@@ -41,8 +42,7 @@ public sealed class Variable : Hop
     /// here (<c>%!error%</c> with no error in play), else what <see cref="Start"/> would read: a binding, the app's
     /// member, a module. <c>%!photo.png%</c> names none of them.</summary>
     internal async System.Threading.Tasks.ValueTask<bool> Names(global::app.actor.context.@this context)
-        => IsProgram || Bound.Contains(Name, global::app.type.item.variable.list.@this.Comparer)
-           || await Runs(context) || (await Start(null, context)).IsInitialized;
+        => !IsApp || await Runs(context) || (await Start(null, context)).IsInitialized;
 
     /// <summary>Whether reading the name runs a goal of plang's: a <c>!</c> name the memory doesn't bind that is a
     /// shortcut (<c>%!goal%</c>). The app's member, a module or a binding is read, nothing run.</summary>
@@ -53,13 +53,24 @@ public sealed class Variable : Hop
     // the ! names a run binds as it goes — never there before it runs
     private static readonly string[] Bound = ["!data", "!buildData"];
 
+    /// <summary>A name of plang's own (<c>%!app%</c>, <c>%!error%</c>): a <c>!</c> name that is no answer a run binds.
+    /// plang knows every path under it.</summary>
+    internal bool IsApp => !IsProgram && !Bound.Contains(Name, global::app.type.item.variable.list.@this.Comparer);
+
     /// <summary>What the name holds — <paramref name="previous"/> when handed one, the binding read at a moment the
-    /// asker keeps — then the steps after it, the first of them stepping on that binding.</summary>
+    /// asker keeps — then the steps after it, the first of them stepping on that binding. A step that fails or reaches
+    /// nothing answers there; on a name of plang's own a member of null is null (<c>%!error.message%</c> with no error
+    /// in play).</summary>
     internal override async System.Threading.Tasks.ValueTask<global::app.data.@this> Read(
         global::app.data.@this? previous, global::app.actor.context.@this context)
     {
-        var binding = previous ?? await Start(null, context);
-        return Next is null || !binding.Success || !binding.IsInitialized ? binding : await Next.Read(binding, context);
+        var data = previous ?? await Start(null, context);
+        for (var hop = Next; hop != null && data.Success && data.IsInitialized; hop = hop.Next)
+        {
+            if (IsApp && data.Peek().IsNull) return data;
+            data = await hop.Start(data, context);
+        }
+        return data;
     }
 
     /// <summary>Writes <paramref name="value"/> onto <paramref name="parent"/>, a binding of the write's own: the value

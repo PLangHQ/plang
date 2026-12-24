@@ -37,6 +37,10 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
     /// method's call, which may do something each time it is read.</summary>
     internal virtual bool IsLookup => true;
 
+    /// <summary>The variables written inside this step: an index's key (<c>[i]</c>), a method's values
+    /// (<c>.replace("a", %b%)</c>); most steps hold none.</summary>
+    internal virtual IEnumerable<variable.@this> Inside => [];
+
     /// <summary>Its one step on <paramref name="previous"/> — the root has none.</summary>
     public abstract System.Threading.Tasks.ValueTask<global::app.data.@this> Start(
         global::app.data.@this? previous, global::app.actor.context.@this context);

@@ -120,6 +120,43 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         return false;
     }
 
+    /// <summary>Why a step that reads this variable can't: it isn't there, or a variable written inside it (<c>[i]</c>, a
+    /// method's value) isn't; null when each is. One of the program's, and an answer a run binds (<c>%!data%</c>), is
+    /// there when the memory holds its name, whatever it holds: a field of it that is missing, or a method on it, is the
+    /// action's to read, and nothing is read or called here. A name of plang's own is asked by its whole path — but one
+    /// that calls a method or runs a goal is left to the action, so it happens once — and one that fails to read is the
+    /// action's to answer.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.error.VariableNotFoundException?> Missing(actor.context.@this context)
+    {
+        if (!Code.Root.IsApp && !context.Variable.Contains(Code.Root.Name))
+            return new global::app.error.VariableNotFoundException(Code.Root.Name);
+        for (code.Hop? hop = Code.Root; hop != null; hop = hop.Next)
+            foreach (var variable in hop.Inside)
+                if (await variable.Missing(context) is { } missing) return missing;
+        if (!Code.Root.IsApp || !Code.IsLookup || await Code.Root.Runs(context)) return null;
+        return await Start(context) is { Success: true, IsInitialized: false } ? await Unreached(context) : null;
+    }
+
+    /// <summary>Why this variable read to nothing: the hop that answered nothing and how far the ones before it reached,
+    /// or the name itself when the memory has nothing under it. One that calls a method or runs a goal is not walked
+    /// again to say it.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.error.VariableNotFoundException> Unreached(actor.context.@this context)
+    {
+        if (!Code.IsLookup || await Code.Root.Runs(context)) return new global::app.error.VariableNotFoundException(Name);
+        var data = await Code.Root.Start(null, context);
+        if (!data.IsInitialized) return new global::app.error.VariableNotFoundException(Code.Root.Name);
+        var reached = Code.Root.Text;
+        for (var hop = Code.Root.Next; hop != null; hop = hop.Next)
+        {
+            var type = data.Type.Name;
+            data = await hop.Start(data, context);
+            if (!data.IsInitialized)
+                return new global::app.error.VariableNotFoundException(Name, reached, type, hop.Text.TrimStart('.'));
+            reached += hop.Text;
+        }
+        return new global::app.error.VariableNotFoundException(Name);
+    }
+
     /// <summary>Runs the code: what the variable holds.</summary>
     public System.Threading.Tasks.ValueTask<global::app.data.@this> Start(actor.context.@this context)
         => Code.Start(context);
@@ -227,9 +264,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 }
                 resolved = use;
             }
-            data.Fail(resolved.IsInitialized ? resolved.Error! : new global::app.error.@this(
-                $"Variable %{Name}% is not set, or is not reachable in the current context. Check that it was assigned before this point.",
-                "VariableNotFound", 404));
+            data.Fail(resolved.IsInitialized ? resolved.Error! : (await Unreached(data.Context)).Error);
             return data.Empty;
         }
         finally { resolving.Value--; }

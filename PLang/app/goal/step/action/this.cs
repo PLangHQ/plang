@@ -362,7 +362,7 @@ public partial class @this
                 call.Record(stale, context);
                 return context.Error(stale);
             }
-            result = await real!.Start();
+            result = await Missing(context) is { } missing ? context.Error(missing) : await real!.Start();
         }
         // a program's error that travelled as an exception is the action's answer, whole
         catch (global::app.error.AppException ex) { result = context.Error(ex.Error); }
@@ -431,6 +431,24 @@ public partial class @this
     }
 
     private Task<global::app.error.@this?>? _stale;
+
+    /// <summary>Why this action can't run as it stands: the first variable the step's options read, in the order the
+    /// action declares them, that isn't there (<see cref="global::app.type.item.variable.@this.Missing"/>); null when
+    /// each is. The variable is asked, never the option, which stays unopened and as the step wrote it. Asked before the
+    /// action's handler starts, and by a clause's event before the clause runs.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.error.@this?> Missing(actor.context.@this context)
+    {
+        foreach (var variable in _read ?? Read(context))
+            if (await variable.Missing(context) is { } missing) return missing.Error;
+        return null;
+    }
+
+    // The variables the step's options read, in the catalog's order: a fact of this loaded action, found once.
+    private global::app.type.item.variable.@this[] Read(actor.context.@this context)
+        => System.Threading.Interlocked.CompareExchange(ref _read,
+            (Module[Name]?.Property ?? []).Where(property => !property.IsName)
+                .SelectMany(property => this[property.Name]?.Variable(context) ?? []).ToArray(), null) ?? _read!;
+    private global::app.type.item.variable.@this[]? _read;
 
     /// <summary>This action bound: its handler minted and its parameters bound as typed views —
     /// nothing resolved. What the build pass needs to ask the handler, and what a runner needs to read

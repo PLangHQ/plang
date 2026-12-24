@@ -87,9 +87,15 @@ public class VariableNotFoundException : AppException
     public string VariableName { get; }
 
     public VariableNotFoundException(string variableName)
-        : base($"Variable %{variableName}% is not set, or is not reachable in the current context. "
+        : base(new Error($"Variable %{variableName}% is not set, or is not reachable in the current context. "
              + "Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.",
                "VariableNotFound", 404)
+          {
+              // a `!` name is plang's to set, never the program's
+              FixSuggestion = variableName.StartsWith('!') ? null
+                  : $"If %{variableName}% may be missing here, give it a value first (`set default %{variableName}% to empty`), "
+                    + $"or ask whether it is there (`if variable %{variableName}% exists, …`)."
+          })
     {
         VariableName = variableName;
     }
@@ -98,7 +104,7 @@ public class VariableNotFoundException : AppException
     // runtime type, and the next segment that returned nothing. Turns an opaque "not reachable"
     // into "goal resolved to X, but .step was not found on it".
     public VariableNotFoundException(string variableName, string reachedPrefix, string reachedType, string failedSegment)
-        : base($"Variable %{variableName}% is not reachable: navigated as far as '{reachedPrefix}' "
+        : base($"Variable %{variableName}% is not set: navigated as far as '{reachedPrefix}' "
              + $"(a {reachedType}), but '.{failedSegment}' resolved to nothing on it. "
              + "Check the dot-path matches the value's actual shape.",
                "VariableNotFound", 404)

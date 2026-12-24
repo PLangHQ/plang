@@ -107,6 +107,19 @@ public class NeverSetClauseTests : NeverSetFixture
         await Assert.That(Output).IsEqualTo("");
     }
 
+    // a timeout's %t% that the action itself removes: the clause was asked before, so its deadline still ends
+    [Test]
+    public async Task ATimeoutsVariable_RemovedByTheAction_StillEndsItsDeadline()
+    {
+        var token = Ctx.CancellationToken;
+
+        var result = await Run("variable.set(Name=%t%, Value=\"30s\")", "variable.remove(Name=%t%); on.timeout(After=%t%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await IsSet("t")).IsFalse();
+        await Assert.That(Ctx.CancellationToken).IsEqualTo(token);
+    }
+
     // ---- K: an option its type refuses (stage 3) ----
 
     // K1

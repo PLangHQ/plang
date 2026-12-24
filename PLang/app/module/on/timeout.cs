@@ -59,8 +59,6 @@ public partial class OnTimeout : IContext, IClause
         // Parent cancelled — the cancellation propagates up (not our timeout).
         if (deadline.Parent.IsCancellationRequested) throw new OperationCanceledException(deadline.Parent);
         if (!cts.IsCancellationRequested) return Task.FromResult(result);
-        var timedOut = new ServiceError($"Timed out after {deadline.After}", "Timeout", 408);
-        frame.Record(timedOut, context);
-        return Task.FromResult(context.Error(timedOut));
+        return Task.FromResult(context.Error(new ServiceError($"Timed out after {deadline.After}", "Timeout", 408)));
     }
 }

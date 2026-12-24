@@ -22,8 +22,10 @@ public sealed class Method : Hop
     public override string Kind => "method";
 
     /// <summary>A call on the value is own when every value handed to it is — a literal holds no variable.</summary>
-    internal override bool IsProgram => Parameter.Slots().Cast<global::app.type.item.@this>()
-        .SelectMany(value => value.Variable).All(v => v.IsProgram);
+    internal override bool IsProgram => Inside.All(v => v.IsProgram);
+
+    internal override IEnumerable<variable.@this> Inside => Parameter.Slots().Cast<global::app.type.item.@this>()
+        .SelectMany(value => value.Variable);
 
     /// <summary>A method's call may do something each time it is read.</summary>
     internal override bool IsLookup => false;

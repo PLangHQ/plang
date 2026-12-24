@@ -503,9 +503,8 @@ public sealed class OpenAi : ILlm
             return context.Error(new ServiceError($"unknown tool '{toolCall.Name}'", "UnknownTool", 404));
 
         // The model's arguments are what this invocation supplies: the held call runs inside a
-        // frame born with them, FOR it — its declaration rows bind nothing, its valued rows are
-        // defaults that yield to a supplied name, and a parallel sibling sees its own frame (a task
-        // keeps the frame it was started in).
+        // frame born with them, FOR it — its valued rows are defaults that yield to a supplied name,
+        // and a parallel sibling sees its own frame (a task keeps the frame it was started in).
         var parameters = tool.Arguments(toolCall.Arguments, context);
         if (parameters.Find(p => !p.Success) is { } unread) return unread;
         await using (context.call.Isolate(parameters, setting, tool.Held))
@@ -909,21 +908,23 @@ public sealed class OpenAi : ILlm
         /// The model's JSON arguments as this tool takes them — only the names it declares. A name the tool
         /// doesn't declare is never bound (the frame is read before the caller's memory, so an undeclared
         /// name would shadow the caller's own variable): it answers the model as an error, like invalid JSON.
-        /// A declared row with a value is a default the held call binds itself where the model was silent.
+        /// Where the model was silent, a declared row with a value is a default the held call binds itself, and one
+        /// with none is supplied as a name that has no value.
         /// The arguments are json, opened by the json kind: each member is born the plang value it is (text, a
         /// number, a bool, null, or a json value navigated by its keys); json that doesn't read, or a value that
         /// isn't an object of named members, answers the model as an error.
         /// </summary>
         public List<data.@this> Arguments(string json, actor.context.@this context)
         {
+            var declared = Declared;
             var arguments = new List<data.@this>();
-            if (string.IsNullOrEmpty(json)) return arguments;
+            if (string.IsNullOrEmpty(json)) return Supplied();
             var opened = context.App.type.list["item"].kind["json"]!.Open(json, context)!;
             if (!opened.Success) return [opened];
             if (opened.Peek() is not { IsSequence: false, IsLeaf: false } members)
                 return [context.Error(new ServiceError($"the arguments of {Name} are not an object of named arguments", "ArgumentsNotAnObject", 400))];
 
-            var names = Declared.Select(d => d.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var names = declared.Select(d => d.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var (_, argument) in members.EnumerateItems(context))
             {
                 if (!names.Contains(argument.Name))
@@ -932,7 +933,15 @@ public sealed class OpenAi : ILlm
                         "UnknownArgument", 400))];
                 arguments.Add(argument);
             }
-            return arguments;
+            return Supplied();
+
+            // the model's arguments, then each name declared with no value it left out
+            List<data.@this> Supplied() =>
+            [
+                .. arguments,
+                .. declared.Where(d => d.Peek().IsNull && !arguments.Exists(a => string.Equals(a.Name, d.Name, StringComparison.OrdinalIgnoreCase)))
+                    .Select(d => context.NotFound(d.Name)),
+            ];
         }
     }
 

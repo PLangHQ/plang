@@ -36,10 +36,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.s
 
     /// <summary>The event in play for the asker — <c>%!app.event.current%</c>, which <c>%!event%</c> reads: the running
     /// event's call's Data whole, its value the event, its properties what it ran for (<c>!item</c>) and the value so far
-    /// (<c>!data</c>). Unset where no event's call is running.</summary>
+    /// (<c>!data</c>). Null where no event's call is running.</summary>
     [global::app.LlmBuilder]
     public global::app.data.@this current(global::app.actor.context.@this context)
-        => context.call.Event ?? context.NotFound("current");
+        => context.call.Event ?? global::app.data.@this.Null("current", context);
 
     /// <summary>Every event this actor bound, in the order bound, as they stand (<c>%!app.event</c> loads them first).</summary>
     [global::app.LlmBuilder]
