@@ -567,3 +567,4 @@ of one goal are 5 rows.
 | 2026-12-24 | sensitive | e8693216f | plan/sensitive/start.goal (plain words), first build | 6 | 0 | 0 | 0 | first answer stood |
 | 2026-12-24 | runtime2 | d200c5ae4 | scratch app setting %!llm.setting.key%, prompt says `key: text`, 11 builds | 55 | 0 | 0 | 0 | five steps each; all 11 .pr code alike, no retry |
 | 2026-12-24 | sensitive | 122897829 | the same app, prompt says `key: sensitive`, 11 builds | 55 | 0 | 0 | 0 | same .pr code as runtime2's, no retry |
+| 2026-12-24 | sensitive | aa16a85b7 | scratch app: an llm call, then an http get with `Bearer %!llm.setting.key%`, two builds | 13 | 0 | 0 | 0 | first answer stood both times |
