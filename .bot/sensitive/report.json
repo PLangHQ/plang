@@ -116,6 +116,13 @@
           "category": "code",
           "confidence": "high",
           "context": "1c: the asked-key check is unpinned; a program's own request sends **** until stage 2"
+        },
+        {
+          "paths": [".bot/sensitive/codeanalyzer/v4/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "medium",
+          "context": "Decision 37's table; contracts collision run; several showing rows are by reading"
         }
       ],
       "after": {
