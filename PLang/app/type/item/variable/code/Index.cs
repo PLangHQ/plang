@@ -17,6 +17,9 @@ public sealed class Index : Hop
     /// <summary>A literal key holds no variable; a variable key is own when it is.</summary>
     internal override bool IsProgram => Inside.All(v => v.IsProgram);
 
+    /// <summary>A lookup when its key is one: a key that calls a method calls it at each read.</summary>
+    internal override bool IsLookup => Inside.All(v => v.Code.IsLookup);
+
     internal override IEnumerable<variable.@this> Inside => Key.Variable;
 
     /// <summary><c>{"number": 0}</c>, <c>{"text": "k"}</c>, or <c>{"variable": [the key]}</c>.</summary>

@@ -80,37 +80,16 @@ public class ModuleNotFoundException : AppException
 }
 
 /// <summary>
-/// Exception thrown when a variable is not found in memory.
+/// A <see cref="VariableNotFound"/> met where no result can be answered: a text rendering its variables.
 /// </summary>
 public class VariableNotFoundException : AppException
 {
+    /// <summary>The variable, without its % signs.</summary>
     public string VariableName { get; }
 
-    public VariableNotFoundException(string variableName)
-        : base(new Error($"Variable %{variableName}% is not set, or is not reachable in the current context. "
-             + "Check that it was assigned before this point, or that the dot-path navigation matches the value's actual shape.",
-               "VariableNotFound", 404)
-          {
-              // a `!` name is plang's to set, never the program's
-              FixSuggestion = variableName.StartsWith('!') ? null
-                  : $"If %{variableName}% may be missing here, give it a value first (`set default %{variableName}% to empty`), "
-                    + $"or ask whether it is there (`if variable %{variableName}% exists, …`)."
-          })
-    {
-        VariableName = variableName;
-    }
+    public VariableNotFoundException(VariableNotFound error) : base(error) => VariableName = error.Name;
 
-    // Dotted-path failure: name WHERE the walk broke — the deepest prefix that resolved, its
-    // runtime type, and the next segment that returned nothing. Turns an opaque "not reachable"
-    // into "goal resolved to X, but .step was not found on it".
-    public VariableNotFoundException(string variableName, string reachedPrefix, string reachedType, string failedSegment)
-        : base($"Variable %{variableName}% is not set: navigated as far as '{reachedPrefix}' "
-             + $"(a {reachedType}), but '.{failedSegment}' resolved to nothing on it. "
-             + "Check the dot-path matches the value's actual shape.",
-               "VariableNotFound", 404)
-    {
-        VariableName = variableName;
-    }
+    public VariableNotFoundException(string variableName) : this(new VariableNotFound(variableName)) { }
 }
 
 /// <summary>

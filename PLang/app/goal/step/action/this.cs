@@ -252,7 +252,7 @@ public partial class @this
         else if (answer is { Success: false })
             data = answer;
         else
-            data = await DispatchAsync(context, context.call.Current!);
+            data = await Dispatch(context, context.call.Current!);
         // The result leaves the attempt as it is here, inside the frame: a reference is bound to what it names,
         // read where it is written (`return %!goal%` is this goal, `%Now%` the moment of the return, a call
         // argument the callee's), not where the caller opens it after the frame is gone. Nothing is read through
@@ -335,7 +335,7 @@ public partial class @this
     /// detects the timeout via CTS state + failed result; this catch is the safety net for a handler
     /// that bubbles it differently. Step.Start's catch DOES exclude OCE — that asymmetry is intentional.</para>
     /// </summary>
-    private async Task<global::app.data.@this> DispatchAsync(
+    private async Task<global::app.data.@this> Dispatch(
         actor.context.@this context, global::app.call.@this call)
     {
         // Uniform dispatch: always resolve the shell + run Resolve (the seam). A C#-composed
@@ -451,17 +451,17 @@ public partial class @this
     /// action's handler starts, and by a clause's event before the clause runs.</summary>
     internal async System.Threading.Tasks.ValueTask<global::app.error.@this?> Missing(actor.context.@this context)
     {
-        foreach (var variable in _read ?? Read(context))
-            if (await variable.Missing(context) is { } missing) return missing.Error;
+        foreach (var variable in _variables ?? Variables(context))
+            if (await variable.Missing(context) is { } missing) return missing;
         return null;
     }
 
     // The variables the step's options read, in the catalog's order: a fact of this loaded action, found once.
-    private global::app.type.item.variable.@this[] Read(actor.context.@this context)
-        => System.Threading.Interlocked.CompareExchange(ref _read,
+    private global::app.type.item.variable.@this[] Variables(actor.context.@this context)
+        => System.Threading.Interlocked.CompareExchange(ref _variables,
             (Module[Name]?.Property ?? []).Where(property => !property.IsName)
-                .SelectMany(property => this[property.Name]?.Variable(context) ?? []).ToArray(), null) ?? _read!;
-    private global::app.type.item.variable.@this[]? _read;
+                .SelectMany(property => this[property.Name]?.Variable(context) ?? []).ToArray(), null) ?? _variables!;
+    private global::app.type.item.variable.@this[]? _variables;
 
     /// <summary>This action bound: its handler minted and its parameters bound as typed views —
     /// nothing resolved. What the build pass needs to ask the handler, and what a runner needs to read

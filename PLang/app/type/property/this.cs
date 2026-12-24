@@ -50,7 +50,7 @@ public sealed class @this : global::app.type.item.note.IAbout
             : attribute ?? @interface;
         IsInput = prop.GetCustomAttribute<global::app.Attributes.InputAttribute>() != null;
         Binds = prop.GetCustomAttribute<global::app.module.BindsAttribute>() != null;
-        IsName = typeof(global::app.type.item.variable.IName).IsAssignableFrom(value) || value == typeof(global::app.@event.on.@this);
+        _isMoment = value == typeof(global::app.@event.on.@this);
     }
 
     /// <summary>A property built by hand — a type's field, the synthetic channel property, a .pr row, a builder's.</summary>
@@ -205,9 +205,12 @@ public sealed class @this : global::app.type.item.note.IAbout
     /// <c>[Binds]</c>, <c>on.event</c>'s Action): a clause may stand alone in it.</summary>
     public bool Binds { get; init; }
 
-    /// <summary>A variable in this slot is a name the action works with, not a value it reads: where a set writes, a
-    /// loop's item, the moment an <c>on.event</c> listens to.</summary>
-    internal bool IsName { get; }
+    /// <summary>This slot takes a name: its type is one (where a set writes, a loop's item; read by it, the variable
+    /// answers whether it is there), or it takes the path of a moment (what an <c>on.event</c> listens to).</summary>
+    internal bool IsName => Type.IsName || _isMoment;
+
+    // it takes a moment (event.on), reached by its item's path
+    private readonly bool _isMoment;
 
     /// <summary>The variables this property's value names: its own, and its rows' (a call's named arguments, whose
     /// names stand on the rows), however deep. An action held as a value names none: it is asked when it runs. A slice the
@@ -223,7 +226,8 @@ public sealed class @this : global::app.type.item.note.IAbout
         {
             if (item is not global::app.type.item.wire.@this slice) return item.Rows(context);
             try { return slice.Read(context).Rows(context)?.ToList(); }
-            // a slice that doesn't read names none: the action's own read of it answers why
+            // a slice that doesn't read names none, and the action's own read of it answers why: these are the exceptions
+            // that read answers as MaterializeFailed (source.Value), and the type's own refusal
             catch (System.Exception ex) when (ex is global::app.error.AppException or System.Text.Json.JsonException
                 or System.FormatException or System.InvalidOperationException or System.NotSupportedException) { return null; }
         }

@@ -20,6 +20,17 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
     /// <summary>Whether reading it only looks up what is there: no step of it is a method's call.</summary>
     internal bool IsLookup => Items().All(hop => hop.IsLookup);
 
+    /// <summary>Whether reading it runs something, so it is read once, by the action: a method, or a goal of plang's (a
+    /// shortcut), in its own steps or in a variable written inside one.</summary>
+    internal async System.Threading.Tasks.ValueTask<bool> Runs(global::app.actor.context.@this context)
+    {
+        if (!IsLookup || await Root.Runs(context)) return true;
+        for (Hop? hop = Root; hop != null; hop = hop.Next)
+            foreach (var variable in hop.Inside)
+                if (await variable.Code.Runs(context)) return true;
+        return false;
+    }
+
     /// <summary>Runs every hop: what the variable holds — or, for a path read from a value
     /// (<see cref="parser.@this.Path"/>, no root), what <paramref name="from"/> holds there.</summary>
     public System.Threading.Tasks.ValueTask<global::app.data.@this> Start(global::app.actor.context.@this context,

@@ -103,12 +103,12 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>Whether this variable names <paramref name="variable"/>: it is that one (as variables compare, by name),
     /// or it is a path (<c>%!app.variable["count"].on.set%</c>) whose hops, each only a lookup, reach that variable — the
-    /// app's variables answering what their key selects. A path whose root runs a goal of plang's (a shortcut) is never
-    /// read to answer this.</summary>
+    /// app's variables answering what their key selects. A path whose read runs something (<see cref="code.@this.Runs"/>)
+    /// is never read to answer this.</summary>
     internal async System.Threading.Tasks.ValueTask<bool> Names(@this variable, global::app.actor.context.@this context)
     {
         if (Equals(variable)) return true;
-        if (!Code.IsLookup || await Code.Root.Runs(context)) return false;
+        if (await Code.Runs(context)) return false;
         global::app.data.@this? at = null;
         foreach (var hop in Code.Items())
         {
@@ -126,35 +126,35 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// action's to read, and nothing is read or called here. A name of plang's own is asked by its whole path — but one
     /// that calls a method or runs a goal is left to the action, so it happens once — and one that fails to read is the
     /// action's to answer.</summary>
-    internal async System.Threading.Tasks.ValueTask<global::app.error.VariableNotFoundException?> Missing(actor.context.@this context)
+    internal async System.Threading.Tasks.ValueTask<global::app.error.VariableNotFound?> Missing(actor.context.@this context)
     {
         if (!Code.Root.IsApp && !context.Variable.Contains(Code.Root.Name))
-            return new global::app.error.VariableNotFoundException(Code.Root.Name);
+            return new global::app.error.VariableNotFound(Code.Root.Name);
         for (code.Hop? hop = Code.Root; hop != null; hop = hop.Next)
             foreach (var variable in hop.Inside)
                 if (await variable.Missing(context) is { } missing) return missing;
-        if (!Code.Root.IsApp || !Code.IsLookup || await Code.Root.Runs(context)) return null;
+        if (!Code.Root.IsApp || await Code.Runs(context)) return null;
         return await Start(context) is { Success: true, IsInitialized: false } ? await Unreached(context) : null;
     }
 
     /// <summary>Why this variable read to nothing: the hop that answered nothing and how far the ones before it reached,
     /// or the name itself when the memory has nothing under it. One that calls a method or runs a goal is not walked
     /// again to say it.</summary>
-    internal async System.Threading.Tasks.ValueTask<global::app.error.VariableNotFoundException> Unreached(actor.context.@this context)
+    internal async System.Threading.Tasks.ValueTask<global::app.error.VariableNotFound> Unreached(actor.context.@this context)
     {
-        if (!Code.IsLookup || await Code.Root.Runs(context)) return new global::app.error.VariableNotFoundException(Name);
+        if (await Code.Runs(context)) return new global::app.error.VariableNotFound(Name);
         var data = await Code.Root.Start(null, context);
-        if (!data.IsInitialized) return new global::app.error.VariableNotFoundException(Code.Root.Name);
+        if (!data.IsInitialized) return new global::app.error.VariableNotFound(Code.Root.Name);
         var reached = Code.Root.Text;
         for (var hop = Code.Root.Next; hop != null; hop = hop.Next)
         {
             var type = data.Type.Name;
             data = await hop.Start(data, context);
             if (!data.IsInitialized)
-                return new global::app.error.VariableNotFoundException(Name, reached, type, hop.Text.TrimStart('.'));
+                return new global::app.error.VariableNotFound(Name, reached, type, hop.Text.TrimStart('.'));
             reached += hop.Text;
         }
-        return new global::app.error.VariableNotFoundException(Name);
+        return new global::app.error.VariableNotFound(Name);
     }
 
     /// <summary>Runs the code: what the variable holds.</summary>
@@ -185,7 +185,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// isn't a TAs is the answer.</summary>
     public async System.Threading.Tasks.Task<global::app.data.@this> Use<TAs>(actor.context.@this context,
         System.Func<TAs, System.Threading.Tasks.Task<global::app.data.@this>> then)
-        => await Missing(context) is { } missing ? context.Error(missing.Error)
+        => await Missing(context) is { } missing ? context.Error(missing)
             : await (await Content(await Start(context))).Use(then);
 
     /// <summary>What the variable holds, as a <typeparamref name="TAs"/>, handed to <paramref name="then"/>, which
@@ -197,7 +197,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public async System.Threading.Tasks.Task<global::app.data.@this> Change<TAs>(actor.context.@this context,
         System.Func<TAs, System.Threading.Tasks.Task<global::app.data.@this>> then) where TAs : global::app.type.item.@this
     {
-        if (await Missing(context) is { } missing) return context.Error(missing.Error);
+        if (await Missing(context) is { } missing) return context.Error(missing);
         for (var at = 0; at < list.@this.Tries; at++)
         {
             // the root's binding read once and the variable read from it, so what is changed and what the change is
@@ -268,7 +268,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 }
                 resolved = use;
             }
-            data.Fail(resolved.IsInitialized ? resolved.Error! : (await Unreached(data.Context)).Error);
+            data.Fail(resolved.IsInitialized ? resolved.Error! : await Unreached(data.Context));
             return data.Empty;
         }
         finally { resolving.Value--; }

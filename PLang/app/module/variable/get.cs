@@ -11,7 +11,7 @@ public partial class Get : IContext
     public async Task<data.@this> Start()
     {
         var variable = (await Name.Value())!;
-        if (await variable.Missing(Context) is { } missing) return Context.Error(missing.Error);
+        if (await variable.Missing(Context) is { } missing) return Context.Error(missing);
         return await variable.Start(Context);
     }
 }
