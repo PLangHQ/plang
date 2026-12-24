@@ -2,7 +2,7 @@
 
 Reading a variable that was never set is an error, in every kind of step (Ingi, 2026-12-23 and 24). The branch is cut from runtime2 aec406663.
 
-**Status: Ingi is happy with it (2026-12-24). Not sent yet.** Two points are being measured by the codeanalyzer and are marked *measured first*; when they're in, it goes to the test designer.
+**Status:** Ingi is happy with it (2026-12-24), and the codeanalyzer has measured the two open points (`codeanalyzer/probe.md`, bfa4c8a47). It's with the test designer (`test.md`). The coder starts when the tests are written and seen red.
 
 ## Why
 
@@ -63,22 +63,28 @@ They land together: `os/system/shortcut/error.goal` returns `%!app.error.current
 
 **The words.** Why a variable didn't resolve is written in two places today: `text.Unreachable` (`type/item/text/this.cs:193`) and `variable.Value` (`type/item/variable/this.cs`, "is not set, or is not reachable in the current context"). It becomes the variable's own answer, used by both and by the check.
 
-**What a call gives is set.** `call SendSms phone=%user.phone%`, with no `phone` in the data: `goal/call.cs` hands the callee an unset `%phone%` today, and `if %phone% is null` inside is true. With the check it would stop there, though the caller did give it. So a parameter whose value is a missing field binds null, and a loop's item the same (`loop/foreach.cs`, `Bound`). *Measured first.* After it, no row in memory should hold an unset Data; `variable/list/this.cs:103` is the third maker I found. If one can still be there, tell the architect.
+**What a call gives is set.** `call SendSms phone=%user.phone%`, with no `phone` in the data: `goal/call.cs` hands the callee an unset `%phone%` today, and `if %phone% is null` inside is true. With the check it would stop there, though the caller did give it. So a parameter whose value is a missing field binds null, and a loop's item the same (`loop/foreach.cs`, `Bound`). Run by the codeanalyzer for the call: it mends the case and turns nothing red. After it, no row in memory should hold an unset Data; `variable/list/this.cs:103` is the third maker I found, though a `set` and a `return` of a missing field are refused before they reach it. If one can still be there, tell the architect.
 
 **Plang's own name with nothing in it answers null** (decision 1). These answer unset today:
 
 | Where | When |
 |---|---|
 | `type/node/current/this.cs:17` | `%!app.error.current%` with no error |
-| `type/node/current/this.cs:38` | `%!error.message%` with no error |
-| `event/list/this.cs:41` | `%!event%` with no event |
-| `shortcut/this.cs:62` | a shortcut whose goal answers nothing |
+| `type/node/current/this.cs:38` | `%!app.error.message%` with no error |
+| `event/list/this.cs:41` | `%!app.event.current%` with no event |
+| `shortcut/this.cs:62` | `%!error%`, `%!event%`: a shortcut whose goal answers nothing |
+| `type/item/variable/code/Variable.cs:36` | `%!version%`, an app's member that holds nothing |
+
+**On a name of plang's own, a member of nothing is nothing.** `%!error.message%` with no error doesn't pass `current/this.cs`: `%!error%` answers null, and `.message` is then read off that null, which is unset. It must be null too, or `if %!error.message% is null` stops and `"Failed: %!error.message%"` fails its step. So on these names, a path that reaches a null is null. `%user.phone%` with `%user%` null, and `%!data.phone%`, stay as they are: those are fields. The price: a typo like `%!error.mesage%` is caught only while an error is in play.
+
+So `set %y% = %!error%` with no error sets null. Today it's refused.
 
 A null already prints nothing in a text (`type/item/text/writer.cs:60`), so the text's own rule for `!` names (`type/item/text/this.cs:163`) goes. `%!data%` before anything ran stays unset.
 
 **Clauses.** They're asked when they fire: `retry %n% times` may have `%n%` set after the step that binds it.
 - `on error …`: the program's own error stays the answer, as if there were no handler (Ingi, 2026-12-22, for a filter that doesn't read). The missing variable joins that error's list, so it isn't lost.
-- `on timeout`, `on cache`: they fire before the action, so the missing variable is the answer.
+- `on timeout`, `on cache`: they fire before the action, so the missing variable is the answer, and the action doesn't run. The step's own `on error` can take it.
+- **Such an answer is recorded on the action's frame** (`call.Record`), as the timeout's own error is (`module/on/timeout.cs`, `End`). By reading, only the dispatch records today, so a clause's refusal isn't the error in play: inside the recovery `%!error%` would hold nothing, and after decision 1 that is a quiet null.
 
 ## Stage 2: a failed write changes nothing
 
@@ -89,16 +95,18 @@ A null already prints nothing in a text (`type/item/text/writer.cs:60`), so the 
 
 `wait %t%`, with `%t%` = "abc", fails today with a NullReferenceException: the handler reads an option its type refused and uses the null. 99 lines in `PLang/app/module` read that way.
 
-After: the error is the type's own ("abc" isn't a duration), said in one place, the generated dispatcher, with no handler edited. When a handler ended in an exception plang didn't raise, and an option the step gave was refused by its type, that refusal is the answer.
+After:
+1. **In a step's action:** the error is the type's own ("abc" isn't a duration), said in one place, the generated dispatcher, with no handler edited. When the handler ended in an exception plang didn't raise, and an option the step gave was refused by its type, that refusal is the answer, whole, with the exception's own error in its list so nothing is hidden. Run by the codeanalyzer: it mends `wait` and math's overflow and precision, and turns nothing red.
+2. **In `timeout after %t%` and `cache for %t%`:** a clause never passes the dispatcher. Its NullReferenceException goes past the action to the step's walk (`goal/step/action/list/this.cs:60`), so the step's `on error` doesn't run, and `cache` fails only after the work is done. Each opens its duration in its `Begin`, before the action, and answers the slot when its type refused it, as `foreach` does with its item (`if (await Item!.Value() is not { } itemVariable) return Item;`). It's recorded as in stage 1.
 
-*Measured first:* whether the same can hold when the handler succeeded although an option was refused (`temperature "abc"` is left out without a word today). Asking before the run is out: it broke 11 tests, opened files and called methods twice (`codeanalyzer/count.md`, D).
+**Not in this branch:** an option its type refused on a handler that goes on without it (`foreach … in parallel` with "abc" runs one after another; `on error ignore=%t%` with "abc" ignores the error). Saying it after the run is out: the work is done by then, and a retry would do it twice. Asking before the run is out too: it broke 11 tests, opened files and called methods twice (`codeanalyzer/count.md`, D). Each handler has to say it where it opens the option. In the backlog.
 
 ## Stage 4: the words and our own goals (the builder)
 
 - **Asking whether a variable exists.** `check if %cart% exists` builds right today. `condition/if.notes.md` says of a bare `if %x%`: "is it true, does it exist, is it set", which is wrong after stage 1. To teach: `if variable %x% exists`, `if %x% is set`, `if %x% is not set` are `variable.exists(Name=%x%); condition.if(Left=%!data%) { … }`. A bare `if %x%` asks only whether it's true.
 - **`assert.isNull`**: "null or unset" becomes "null". Asking that a variable isn't there is `variable.exists`, then `assert … is false`.
 - **`foreach %words%, call CountWord item=%word%`** was built with no item name. Right is a loop whose item is `%word%`. Is the teaching at fault, or were these two built before it was right?
-- **The 14 plang tests that turn red** (`codeanalyzer/count.md`): 12 ask on purpose and 2 are the `foreach` ones. One that means "was never set" asks `exists`. One that only needed something empty sets it to null first. The test designer changes the words, the builder rebuilds the goal; nobody edits a `.pr`.
+- **The plang tests that pin the old rule** (named in `test.md`): 15 for the rule, of which 13 ask on purpose and 2 are the `foreach` ones, and 2 for plang's own names. One that means "was never set" asks `exists`. One that only needed something empty sets it to null first. The test designer changes the words, the builder rebuilds the goal; nobody edits a `.pr`.
 - **`test/app/actor/OneDoorToAnActor`** asserts that `%!app.system%` is null, and `assert/isNull.examples.md` teaches with the same step. Both become `exists`.
 - The `os/` goals read no variable that may be unset, by reading all 22. The builder's own build is the proof.
 
@@ -108,7 +116,7 @@ After: the error is the type's own ("abc" isn't a duration), said in one place, 
 - `text.Unreachable`, and the sentence in `variable.Value`
 - the unset row a call and a loop bind
 - in `Ensure`: the copy of plang's own answer
-- `AParameterNamingAnUnsetVariable_DoesNotFailTheCall`, and `…_IsUnsetInTheCallee_…`, which pin the old rule
+- the tests that pin the old rule, named in `test.md`; the test designer turns each around
 
 The operators and the asserts keep reading a missing field as null.
 
@@ -135,7 +143,7 @@ In `test.md`, a row for each behaviour. The test designer writes them first, and
 
 ## Measured
 
-- Bytes per run of a call with 0, 1 and 3 parameters, before and after: inside the band. Names read off the option itself cost nothing (`codeanalyzer/count.md`, E).
+- Bytes per run of a call with 0, 1 and 3 parameters: no difference in the probe (`codeanalyzer/probe.md`), and names read off the option cost nothing (`count.md`, E). The coder's code is measured the same way.
 - By the builder, 5 builds each: `if variable %x% exists`, `if %x% is set`, `if %x% is not set`, `check if %x% exists`, and `if 'a.txt' exists` and `if %path% exists` beside them, so the file ones stay `file.exists`; the two `foreach` steps.
 
 ## Line

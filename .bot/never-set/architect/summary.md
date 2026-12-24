@@ -1,6 +1,6 @@
 # never-set: the architect's log
 
-Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. The plan is a draft for Ingi (`plan/start.md`, 2026-12-24), not sent to the coder. The codeanalyzer is measuring two points of it: a missing field handed to a call binds null, and an option its type refused.
+Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. The plan (`plan/start.md`) and the tests (`plan/test.md`) went to the test designer 2026-12-24. The coder starts when the tests are written and seen red.
 
 ## What this is
 
@@ -14,6 +14,7 @@ Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. The plan 
 | `if` and `assert` read null for a variable never set (Ingi, 2026-12-22) | 3 | they stop, as every step does |
 | `call Foo cc=%cc%`, never set, runs with `%cc%` unset in Foo | 3 | it stops in the caller |
 | My suggestion that a missing field is an error too | 4 | fields stay as they are in this branch; the schema branch settles them |
+| "The fault is the actions' own, so it's mended there" (a value of the wrong type, below) | 9 | said once in the generated dispatcher, and by `timeout` and `cache` themselves |
 
 ## Decisions
 
@@ -25,6 +26,10 @@ Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. The plan 
 | 4 | Variables only: a missing field stays as it is today until the schema branch, which comes right after this one | Ingi, 2026-12-24: "Ok, I agree" |
 | 5 | A template file keeps printing nothing for a name never set (`{{ name }}`) | Ingi, 2026-12-24, shown the plan's table and this suggestion: "I'm happy, don't send to coder, first few questions" |
 | 6 | Tests first: the architect lists them (`plan/test.md`), the test designer writes them and they're seen red before the coder starts; the coder can't change one to make it pass. The coder gets no draft code; the architect's expected code goes to Ingi and is compared when the coder reports | Ingi asked ("should we send to test designer, full tdd??"), 2026-12-24, shown this: "Ok. go" |
+| 7 | On a name of plang's own, a member of nothing is nothing: `%!error.message%` with no error is null, as `%!error%` is. So `set %y% = %!error%` with no error sets null (refused today) | the architect, from decision 1; told Ingi 2026-12-24 |
+| 8 | A parameter or a loop's item given a missing field binds null in the callee | the architect; the codeanalyzer ran it for the call, nothing red (`codeanalyzer/probe.md`) |
+| 9 | An option its type refused is the answer when the handler ended in an exception plang didn't raise; `timeout` and `cache` say it before the action. Not when the handler succeeded: the work is done and a retry would do it twice. That half is in the backlog | the codeanalyzer's probe 2, the architect |
+| 10 | A clause's refusal is recorded on the action's frame, so `%!error%` in the step's recovery is that error | the architect, by reading |
 
 From before the branch (in the backlog, with his words): an option naming a variable that was never set stops the step; empty and null are allowed; a `%!app…%` name that doesn't exist is an error (2026-10-12), in this branch (2026-12-23).
 

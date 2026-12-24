@@ -92,9 +92,11 @@ Every "stops" below is `VariableNotFound`, naming the variable as written, unles
 
 | # | Step | Expected | Today |
 |---|---|---|---|
-| F1 | `%!error%`, `%!error.message%`, `%!event%` with none in play: `is null` | true | green, and must stay so |
-| F2 | the same in a text: `"Last error: %!error%"` | `Last error: ` | red: prints the name |
-| F3 | the same in an option | goes through, as a null does | check |
+| F1 | with none in play, `is null` on: `%!error%`, `%!error.message%`, `%!event%`, `%!event.name%`, `%!app.error.message%`, `%!app.error.current.message%` | true for each | green, and must stay so |
+| F2 | each of them in a text: `"Last error: %!error%"`, `"Failed: %!error.message%"` | `Last error: `, `Failed: ` | red: prints the name |
+| F3 | `set %y% = %!error%`, and `= %!error.callback%`, with none in play | `%y%` is there and holds null | red: refused |
+| F3b | an option that takes nothing for "left out" names `%!error.message%` | goes through, as a null does | check |
+| F3c | `%!version%` in an app with no version: `is null` | true | green, and must stay so |
 | F4 | `%!error%` inside a recovery | the error in play | green |
 | F5 | `%!app.nosuch%` in an `if`, an `assert`, a text, an option | stops | red in the first two |
 | F6 | `set %!app.home% = "x"`, then `%!app.home%` | `x` | green (`AddedPropertyTests`) |
@@ -123,6 +125,7 @@ Every "stops" below is `VariableNotFound`, naming the variable as written, unles
 | H4 | `retry %n% times`, `%n%` set after the step was bound and before it failed | retries | green |
 | H5 | `timeout after %t%`, never set | stops, the action didn't run | red |
 | H6 | `cache` with a key naming one never set | stops, the action didn't run, nothing is kept in the cache | red |
+| H7 | H5 and H6 with `on error set %k% = %!error.key%` | the recovery ran, `%k%` is `VariableNotFound` | red |
 
 ## J. A failed write changes nothing (stage 2)
 
@@ -139,17 +142,27 @@ Every "stops" below is `VariableNotFound`, naming the variable as written, unles
 
 ## K. An option its type refuses (stage 3)
 
-**Wait with these.** The codeanalyzer is measuring how far the rule goes.
+Measured by the codeanalyzer (`codeanalyzer/probe.md`), so Today is run here, not read.
 
 | # | Step | Expected | Today |
 |---|---|---|---|
-| K1 | `wait %t%`, `%t%` = "abc" | the duration's own refusal, naming the option | red: a NullReferenceException |
-| K2 | `subtract` with the overflow `%o%` = "abc" | the choice's own refusal | red: the same |
+| K1 | `wait %t%`, `%t%` = "abc" | `DurationParseFailed`; the exception's own error is in its list | red: a NullReferenceException |
+| K2 | `add` and `subtract` with the overflow, and with the precision, `%o%` = "abc" | `ChoiceInvalid` | red: the same |
+| K3 | an action that fails with an error of its own while another option was refused | its own error, as it is | green |
+| K4 | `timeout after %t%`, "abc" | `DurationParseFailed`, the action didn't run | red: a NullReferenceException |
+| K5 | `cache for %t%`, "abc" | `DurationParseFailed`, the action didn't run, nothing is kept in the cache | red: it runs, then fails |
+| K6 | K4 and K5 with `on error set %k% = %!error.key%` | the recovery ran, `%k%` is `DurationParseFailed` | red: `on error` doesn't run |
+
+Don't pin an option its type refused on a handler that goes on without it (`foreach` in parallel "abc", `on error ignore="abc"`): that is wrong today and changes later.
 
 ## Tests that pin the old rule
 
 The test designer changes these first, in the same way: one that means "was never set" asks whether the variable exists; one that only needed something empty sets it to null.
 
-**C#** (by name in `codeanalyzer/count.md`): `AVariableThatIsntSet_IsNull` (4 rows; it becomes B5), `IsEmpty_AnUnsetVariable_IsEmpty` (B1), `Run_FreshAppPerTest_IsolationBoundaryIsFileLevel`, `AParameterNamingAnUnsetVariable_DoesNotFailTheCall` and `…_IsUnsetInTheCallee_…` (E1), `ANamedKey_ThatHoldsNothing_IsTheStepsError(missing)` (H6: the key becomes `VariableNotFound`).
+**C#, the rule** (`codeanalyzer/probe.md`): `AVariableThatIsntSet_IsNull` (4 rows; it becomes B5), `IsEmpty_AnUnsetVariable_IsEmpty` (B1), `Run_FreshAppPerTest_IsolationBoundaryIsFileLevel`, `AParameterNamingAnUnsetVariable_DoesNotFailTheCall` and `…_IsUnsetInTheCallee_…` (E1), `ANamedKey_ThatHoldsNothing_IsTheStepsError(missing)` (H6: the key becomes `VariableNotFound`).
 
-**plang**, the words here and the `.pr` by the builder: `math/OverflowPromoteWidens`, `data/operator/IsType`, `foreach/LoopItemEndsWithTheLoop`, `goal/call/ParameterEndsWithTheCall`, `condition/if/MissingIsEmpty`, `test/run/TestRunIsolatesMemoryStackBetweenTests`, `channel/set/CallbackWriteReachesTheCaller`, `channel/set/explicitactor`, `file/exists/IfExists`, `variable/scoping`, `kind-is-type/…/JsonIsItemsKind`, `variable/op/VariableOps`, and `app/actor/OneDoorToAnActor`. `TextForEachDoesNotIterateChars` and `loop/foreach/dictionary` keep their words: the builder built them wrong.
+**C#, plang's own names:** each asserts "unset" where the answer becomes null: `Error_WithNoneInPlay_HasNoCurrent`, `Dot_WithNothingInside_IsNotFound`, `OutsideOne_IsUnset`, `Current_WithNothingInside_IsUnset`, `WithNoneInPlay_AUseIsRefused_AndATextKeepsItsName` (F2, F3), and `GoalsTypeNamesNoSettings_ItsListDoes`: what it guards, that a goal has no settings, is asked with a goal running.
+
+**plang, plang's own names:** `app/callstack/ErrorVarIsNullOutsideHandler` and `module/callback/errorcallbackoutsidehandler` want `set %x% = %!error…%` refused; it sets null (F3). What they guard, that nothing of an error leaks out of its handler, stays: the value is null.
+
+**plang, the rule**, the words here and the `.pr` by the builder: `math/OverflowPromoteWidens`, `data/operator/IsType`, `foreach/LoopItemEndsWithTheLoop`, `goal/call/ParameterEndsWithTheCall`, `condition/if/MissingIsEmpty`, `test/run/TestRunIsolatesMemoryStackBetweenTests`, `channel/set/CallbackWriteReachesTheCaller`, `channel/set/explicitactor`, `file/exists/IfExists`, `variable/scoping`, `kind-is-type/…/JsonIsItemsKind`, `variable/op/VariableOps`, and `app/actor/OneDoorToAnActor`. `TextForEachDoesNotIterateChars` and `loop/foreach/dictionary` keep their words: the builder built them wrong.
