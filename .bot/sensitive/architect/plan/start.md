@@ -106,7 +106,7 @@ The steps: an http request (address, query, headers, body, form), `file.save`, t
 
 ## The surface
 
-Two additions to the locked core, both with Ingi's yes (decision 19): `View.Use`, and one internal member on `item`, a value's letters. The rest is overrides on `sensitive`, with the surface pin moving with them (decisions 2, 3, 10 and 16), and the type of three members the modules own (decision 11). Anything more on a locked surface goes to the architect first. No type check for a secret outside its own class, and no `ToString()` as a value's characters.
+On the locked core, all with Ingi's yes: `View.Use` and one internal member on `item`, a value's letters (decision 19), and `IWriter.Sensitive` takes the secret itself instead of its characters (decision 25). The rest is overrides on `sensitive`, with the surface pin moving with them (decisions 2, 3, 10 and 16), and the type of three members the modules own (decision 11). Anything more on a locked surface goes to the architect first. No type check for a secret outside its own class, and no `ToString()` as a value's characters.
 
 ## The order
 
