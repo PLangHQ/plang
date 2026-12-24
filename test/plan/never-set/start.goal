@@ -8,7 +8,7 @@ Start
 TheRule
 / `if` on a variable never set stops
 - call /plan/never-set/module/condition/if/NeverSetStops
-/ `assert … is empty` on one stops as a missing variable
+/ `assert … is null` on one stops as a missing variable
 - call /plan/never-set/module/assert/isNull/NeverSetStops
 / a call handing one stops in the caller
 - call /plan/never-set/module/goal/call/NeverSetParameterStops

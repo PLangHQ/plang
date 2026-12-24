@@ -2,4 +2,4 @@
 / recovery scopes that have already closed.
 TestErrorVarIsNullOutsideHandler
 - set %check% = %!error%
-- assert %check% is empty
+- assert %check% is null

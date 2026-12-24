@@ -1,9 +1,12 @@
 / `if %nme% is empty` on a variable never set stops the step, it doesn't answer true.
 Start
-- if %nme% is empty, set %ran% = true, on error call Caught
+- call AskIt, on error call Caught
 - assert %caught% equals "VariableNotFound"
 - check if variable %ran% exists, write to %there%
 - assert %there% is false
+
+AskIt
+- if %nme% is empty, set %ran% = true
 
 Caught
 - set %caught% = %!error.Key%

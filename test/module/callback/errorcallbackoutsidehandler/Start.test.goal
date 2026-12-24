@@ -1,4 +1,4 @@
 / Outside an error handler no error is current, so %!error.callback% answers empty: nothing of an error leaks out.
 Start
 - set %callbackOutsideScope% = %!error.callback%
-- assert %callbackOutsideScope% is empty
+- assert %callbackOutsideScope% is null
