@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "PASS at 96a394551: one narrow minor (a clause's missing variable grows a held error's list), nits, architecture.md:121 wrong and not on the plan's docs list.", "next_bot": "docs", "next_scope": "report.md 'For plang-docs'" }

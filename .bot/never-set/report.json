@@ -329,6 +329,25 @@
         }
       ],
       "after": { "status": "pass", "notes": "the Medium (IndexNotSet) fixed in 8a20f517e and re-run; nothing open" }
+    },
+    {
+      "id": "c4a7e912-5b38-4d61-8f02-9a6c1e3d7b54",
+      "bot": "auditor",
+      "timestamp_start": "2026-12-24T05:00:00Z",
+      "timestamp_end": "2026-12-24T06:00:00Z",
+      "intent": "Audit never-set across the reviewers' seams.",
+      "before": { "assumptions": "codeanalyzer, tester and security passed", "risk": "a read that goes past the check" },
+      "plan": ".bot/never-set/auditor/v1/plan.md",
+      "actions": [
+        {
+          "paths": [".bot/never-set/auditor/v1/report.md", ".bot/never-set/auditor/v1/verdict.json"],
+          "type": "review",
+          "category": "code",
+          "confidence": "medium",
+          "context": "C# sweep and plang --test run; temporary probe tests removed; no mutations"
+        }
+      ],
+      "after": { "status": "pass", "notes": "one minor, nits, docs list" }
     }
   ]
 }
