@@ -47,7 +47,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
     {
         try
         {
-            view = await view.Judge(data, context);
+            (data, view) = await view.Judge(data, context);
             var setting = await context.Setting.Get<setting.@this>();
             await using var utf8 = new Utf8JsonWriter(stream, new JsonWriterOptions
             {
@@ -56,7 +56,9 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
                 NewLine = "\n",
                 Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
             });
-            await data.Output(new global::app.type.item.kind.json.Writer(utf8, view, context));
+            try { await data.Output(new global::app.type.item.kind.json.Writer(utf8, view, context)); }
+            // a write that stops halfway leaves nothing of the value in the stream
+            catch { utf8.Reset(); throw; }
             await utf8.FlushAsync(ct);
             return context.Ok();
         }

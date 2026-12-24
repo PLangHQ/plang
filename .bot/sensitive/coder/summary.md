@@ -81,13 +81,28 @@ A dict or list read from the store holds the signature the store made over its o
 - `View.Bare`: an archive, a window's page, and the link between two apps take no secret; the error says a request, a file and a program do.
 - `llm/query.cs` `Messages`: a content that is a dict, a list, a file or a secret becomes a text once, in `View.Out`.
 
-```csharp
-view = await view.Judge(data, context);   // every Encode, first
-```
-
 ## Left
 
-Nothing of the coder's in stage 2 until the reviews. Not run: `dev.sh full`, the bench, the live llm.
+Not run: the bench, the live llm.
 
 - The answer the shell sends its host (`screen/display/this.cs` `Called`) is written in `View.Bare` and has no test: it needs a display. The host's answer back is written by the host's own goal, not here.
 - Backlog, on runtime2 too: a property set right after its variable (`set %x% = …`, `set %x.y% = …`) is lost the first time; a text saved to a name with no extension fails (`NoEncoder`).
+
+## Stage 2, part 3: the reviews v7 and v8 (66 to 76)
+
+- **What is judged is what is written (66, 70, 73).** `View.Judge(data, context)` answers the Data to write and the view to write it in. `Send` settles the value once and writes it in a view of that one send (`sent`), which holds the secrets the step named, by reference, and stops at any other. There is no look before a send: the write is the check. Every sender writes the Data that `Judge` answered, never the one it had.
+- **All or nothing.** json, plang, jsonl and text make the whole message before any of it reaches a file, a request or a program.
+- **plang's bytes go into plang only (72).** In json and jsonl a received slice is read and its value writes itself, so a `.json` file is plain json. A template and a snapshot are still pasted (`wire/this.cs`).
+- **A relay (67).** `look.IsPlain` reads a slice's type names, and a slice that can't hold a secret isn't read into values. 2,000 records: 2.5 MB, against 36 MB without it (`AMessagePassedOn_IsNotReadIntoValues`, bound 18 MB).
+- **A dict or list as one header, parameter, environment value or form field is its json (74).** A single value is as before.
+- **An llm message is made in one place (75)**: `llm/type/message/this.cs` `From`, for every message. An image or bytes as content stop with `ContentNotText`, which names `Images`.
+- `where` and `order` read their fields through the value door (69). `[IsNotNull]` asks the option as `Resolve` worked it out, so a setting's value counts (`Emission/Property/Data/this.cs`).
+
+```csharp
+var (judged, view) = await View.Send.Judge(data, context);
+await format.Encode(stream, judged, context, view);
+```
+
+## What is next
+
+77: a redirect to an origin the step didn't name gets no secret. In a commit of its own.

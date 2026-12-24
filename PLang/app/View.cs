@@ -44,7 +44,14 @@ public abstract class View
     /// <summary>A run's state at rest.</summary>
     public static readonly View Snapshot = new snapshot();
 
+    // what arrived, as it came
+    private static readonly View Whole = new whole();
+
     private View() { }
+
+    /// <summary>The view whose members this one shows: by default itself. What a type shows is kept by it, so a view made
+    /// for one send keeps nothing of its own there.</summary>
+    internal virtual View Shown => this;
 
     /// <summary>Whether <paramref name="property"/> shows, on a type that is tag-aware (<paramref name="tagged"/>) or not.</summary>
     internal abstract bool Shows(System.Reflection.PropertyInfo property, bool tagged);
@@ -63,13 +70,16 @@ public abstract class View
     internal virtual System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
         => new(ReferenceEquals(slice.Type.View ?? this, slice.View));
 
-    /// <summary>Asked of <paramref name="data"/> once, where a write of it begins, before anything in it is used: the view
-    /// to write it in, or what this view doesn't take of it stops the write. By default nothing does, and it is written
-    /// in this view.</summary>
-    internal virtual System.Threading.Tasks.ValueTask<View> Judge(global::app.data.@this data, global::app.actor.context.@this context) => new(this);
+    /// <summary>Asked of <paramref name="data"/> once, where a write of it begins, before anything in it is used: the Data
+    /// to write and the view to write it in. Whoever asks writes that Data and never reads the one it gave again: a
+    /// variable may answer another value the next time. What the view doesn't take stops the write. By default the Data as
+    /// it is, in this view.</summary>
+    internal virtual System.Threading.Tasks.ValueTask<(global::app.data.@this data, View view)> Judge(
+        global::app.data.@this data, global::app.actor.context.@this context) => new((data, this));
 
-    /// <summary>Asked of a value a record holds as a property, before it is written: by default it is taken.</summary>
-    internal virtual System.Threading.Tasks.ValueTask Property(global::app.type.item.@this value, global::app.actor.context.@this context) => default;
+    /// <summary>Why <paramref name="secret"/>, met in the entry <paramref name="name"/> of what is sent, stops it: by
+    /// default as it was met.</summary>
+    internal virtual global::app.error.AppException Entry(global::app.type.item.sensitive.InsideException secret, string name) => secret;
 
     /// <summary>The view a step's own send of what this one writes goes in: what it writes for others is sent (a secret the
     /// step names whole), any other is itself (what plang keeps).</summary>
@@ -82,8 +92,7 @@ public abstract class View
     /// <summary>Whether this view takes all that is in <paramref name="value"/>: written once for it, and nothing
     /// written is kept. What it doesn't take stops the write (a secret, in <see cref="Use"/>).</summary>
     internal System.Threading.Tasks.ValueTask Look(global::app.type.item.@this value, global::app.actor.context.@this context)
-        // the value's own write: a slice is read here, never pasted
-        => value.Write((global::app.type.format.IWriter)new look(this, context));
+        => new look(this, context).Write(value);
 
     // What a look writes into: nothing is kept of what it is given. A value goes through it as through plang's own
     // format, with each record's properties, and a secret in it is the view's to take or stop.
@@ -93,11 +102,72 @@ public abstract class View
         public View View => view;
         public global::app.actor.context.@this Context => context;
 
-        // Each value is read, an unread slice too. Only one written in its type's own view (a snapshot's) isn't: that view
-        // leaves every secret out, and what it reads to writes itself as that slice again.
+        // Each value is read, an unread slice too, but for two that hold no secret: one written in its type's own view (a
+        // snapshot's), which leaves every secret out (what it reads to writes itself as that slice again), and one whose
+        // types say it.
         public System.Threading.Tasks.ValueTask Write(global::app.type.item.@this value)
-            => value is global::app.type.item.wire.@this slice && slice.Type.View is { } its && ReferenceEquals(its, slice.View)
-                ? default : value.Write((global::app.type.format.IWriter)this);
+        {
+            if (value is global::app.type.item.wire.@this slice
+                && (slice.Type.View is { } its && ReferenceEquals(its, slice.View) || IsPlain(slice))) return default;
+            return value.Write((global::app.type.format.IWriter)this);
+        }
+
+        // Whether no value the slice reads to can be a secret, told by its types and nothing made of it: each row in it
+        // names its type, and a row is what makes a value of one. Any doubt (a type or a list's kind not known here, an
+        // added property, bytes that are no json) is a no, and the slice is read.
+        private bool IsPlain(global::app.type.item.wire.@this slice)
+        {
+            if (slice.Type.Template != null || !IsPlain(slice.Type.Name)
+                || (IsContainer(slice.Type.Name) && !slice.Type.kind.IsEmpty) || slice.Raw is not string raw) return false;
+            if (!raw.StartsWith('{') && !raw.StartsWith('[')) return !IsContainer(slice.Type.Name);
+            var bytes = System.Buffers.ArrayPool<byte>.Shared.Rent(System.Text.Encoding.UTF8.GetByteCount(raw));
+            try
+            {
+                var reader = new System.Text.Json.Utf8JsonReader(bytes.AsSpan(0, System.Text.Encoding.UTF8.GetBytes(raw, bytes)));
+                while (reader.Read())
+                {
+                    if (reader.TokenType != System.Text.Json.JsonTokenType.PropertyName) continue;
+                    if (Names(reader, "property")) return false;
+                    if (Names(reader, "type") && reader.Read()
+                        && reader.TokenType == System.Text.Json.JsonTokenType.StartObject && !IsPlain(ref reader)) return false;
+                }
+                return true;
+            }
+            catch (System.Text.Json.JsonException) { return false; }
+            // the bytes are what is being sent: nothing of them stays in the shared pool
+            finally { System.Buffers.ArrayPool<byte>.Shared.Return(bytes, clearArray: true); }
+        }
+
+        // The type a row names ({name, kind?, …}), the reader at its start and left at its end.
+        private bool IsPlain(ref System.Text.Json.Utf8JsonReader reader)
+        {
+            bool isPlain = true, isContainer = false, hasKind = false;
+            while (reader.Read() && reader.TokenType == System.Text.Json.JsonTokenType.PropertyName)
+            {
+                var name = Names(reader, "name");
+                hasKind |= Names(reader, "kind");
+                reader.Read();
+                if (name)
+                {
+                    var type = reader.TokenType == System.Text.Json.JsonTokenType.String ? reader.GetString()! : "";
+                    isPlain &= IsPlain(type);
+                    isContainer |= IsContainer(type);
+                }
+                // anything held deeper in a type is one this doesn't know
+                else if (reader.TokenType is System.Text.Json.JsonTokenType.StartObject or System.Text.Json.JsonTokenType.StartArray) return false;
+            }
+            return isPlain && !(isContainer && hasKind);
+        }
+
+        // whether the property the reader is at is called `name`, as a row's reader takes one: escaped or not, whatever its case
+        private bool Names(System.Text.Json.Utf8JsonReader reader, string name)
+            => (reader.ValueIsEscaped || reader.ValueSpan.Length == name.Length)
+               && string.Equals(reader.GetString(), name, System.StringComparison.OrdinalIgnoreCase);
+
+        private bool IsPlain(string type)
+            => IsContainer(type) || type is "text" or "number" or "bool" or "null" or "date" or "time" or "datetime" or "duration" or "guid";
+
+        private bool IsContainer(string type) => type is "dict" or "list";
 
         public async System.Threading.Tasks.ValueTask EndRecord(global::app.data.@this record)
         {
@@ -141,31 +211,38 @@ public abstract class View
         public void Guid(System.Guid value) { }
         public void Enum(System.Enum value) { }
         public void Bytes(byte[] value, global::app.type.kind.@this kind) { }
-        public void Value(object? normalized) { }
+        // a C# object says nothing of the secrets in it: it isn't taken for one that has none
+        public void Value(object? normalized) => throw new System.InvalidOperationException("a look takes plang values, never a C# object");
     }
 
     /// <summary>What <paramref name="data"/> holds as text, for a place that takes only text (a url, a header, a program's
-    /// argument): what its value says, and a secret as this view writes one. One inside it stops; null when it holds
-    /// nothing.</summary>
+    /// argument): what its value says, a list or a dict its json, and a secret as this view writes one. One inside it
+    /// stops; null when it holds nothing.</summary>
     internal async System.Threading.Tasks.ValueTask<string?> Text(global::app.data.@this data, global::app.actor.context.@this context)
     {
-        var view = await Judge(data, context);
-        var value = await data.Value();
-        if (data.Error is { } failed) throw new global::app.error.AppException(failed);
-        // a value .NET has a form for says it as .NET does (True, 1.234); any other says its own letters
-        var lowered = value?.Clr<object>();
-        if (lowered is not global::app.type.item.@this item) return lowered?.ToString();
-        return await view.Secret(item, context) ?? await item.Letters(context);
+        try
+        {
+            var (judged, view) = await Judge(data, context);
+            var settled = await Settle(judged);
+            if (await view.Secret(settled, context) is { } secret) return secret;
+            var value = await settled.Value();
+            if (settled.Error is { } failed) throw new global::app.error.AppException(failed);
+            if (value.Rows(context) != null) return await view.Written(value, context);
+            // a value .NET has a form for says it as .NET does (True, 1.234); any other says its own letters
+            var lowered = value.Clr<object>();
+            return lowered is global::app.type.item.@this item ? await item.Letters(context) : lowered?.ToString();
+        }
+        catch (global::app.type.item.sensitive.InsideException secret) { throw Entry(secret, data.Name); }
     }
 
-    /// <summary><paramref name="value"/> as this view writes it, when it is a secret itself (its characters in a send,
-    /// **** where it is shown); null for any other value.</summary>
-    internal async System.Threading.Tasks.ValueTask<string?> Secret(global::app.type.item.@this value, global::app.actor.context.@this context)
+    /// <summary>What <paramref name="data"/> holds as this view writes it, when it is a secret itself (its characters in a
+    /// send, **** where it is shown); null for any other value.</summary>
+    internal async System.Threading.Tasks.ValueTask<string?> Secret(global::app.data.@this data, global::app.actor.context.@this context)
+        => await global::app.type.item.sensitive.@this.In(data) is { } secret ? await Written(secret, context) : null;
+
+    // the value written as text in this view
+    private async System.Threading.Tasks.ValueTask<string> Written(global::app.type.item.@this value, global::app.actor.context.@this context)
     {
-        try { await value.Letters(context); return null; }
-        catch (global::app.type.item.sensitive.InsideException secret) when (secret.IsWhole) { }
-        // one that holds a secret, or can't be read, is none itself
-        catch (global::app.error.AppException) { return null; }
         using var stream = new System.IO.MemoryStream();
         await value.Output(new global::app.type.item.text.Writer(stream, System.Text.Encoding.UTF8,
             (await context.Setting.Get<global::app.setting.@this>()).Culture, this, context));
@@ -504,8 +581,6 @@ public abstract class View
         internal override async System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
         {
             if (!await base.Pastes(slice, context)) return false;
-            // a snapshot's leave every secret out
-            if (!ReferenceEquals(slice.View, Out)) return true;
             try { await Use.Look(slice, context); }
             catch (global::app.type.item.sensitive.InsideException) { return false; }
             return true;
@@ -514,7 +589,10 @@ public abstract class View
         internal override View Sent => Send;
 
         // shown as the mask, a secret changed on the way would hash as the one sent
-        internal override View Arrived => new whole();
+        internal override View Arrived => Whole;
+
+        // a view made from this one (a send's) shows the members Out shows
+        internal override View Shown => Out;
 
         // How deep a write of values that name each other has gone, on this flow: using one can cycle (a=%b%, b=%a%), and
         // the cycle fails typed, not by stack overflow.
@@ -570,8 +648,7 @@ public abstract class View
         internal override async System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
         {
             if (!ReferenceEquals(slice.Type.View ?? Out, slice.View)) return false;
-            // a snapshot's leave every secret out
-            if (ReferenceEquals(slice.View, Out)) await Look(slice, context);
+            await Look(slice, context);
             return true;
         }
 
@@ -579,57 +656,171 @@ public abstract class View
     }
 
     // what Out writes, and stops at every secret, as Use does: a format that never asks for the value to be judged sends
-    // none. Judged, the value is written with each secret the step named whole.
+    // none. Judged, the value is written in a view of that one send, which takes the secrets the step named.
     private class send : use
     {
-        // a value that was judged is written in this one
-        private readonly View _named = new named();
+        private protected virtual sent Sending => new();
 
-        private protected virtual View Judged => _named;
-
-        // What the step wrote names its variables: each may be a secret itself, and none may hold one. A Data naming none
-        // is one value, judged the same.
-        internal override async System.Threading.Tasks.ValueTask<View> Judge(global::app.data.@this data, global::app.actor.context.@this context)
+        // Settled here, once: what is written is what was judged, whatever a variable answers the next time it is read. A
+        // name that can't be read is the write's own error.
+        internal override async System.Threading.Tasks.ValueTask<(global::app.data.@this data, View view)> Judge(
+            global::app.data.@this data, global::app.actor.context.@this context)
         {
-            if (!data.Success) return this;
-            var judged = Judged;
-            // held as it is, never opened: bytes nobody has read stay the bytes that are sent
-            if (!data.HasVariable) await Named(data.Peek(), data.Name, context);
-            else foreach (var variable in data.Peek().Variable)
-            {
-                // one that isn't there, or can't be read, is the write's own error: it wasn't judged, so no secret goes
-                var held = await (await variable.Start(context)).Settle();
-                if (!held.Success || await held.Peek().Open(context) != null) judged = this;
-                else await Named(held.Peek(), variable.Name, context);
-            }
-            return judged;
-        }
-
-        // a value the step names: the secret itself, or one with no secret in it
-        private async System.Threading.Tasks.ValueTask Named(global::app.type.item.@this value, string name, global::app.actor.context.@this context)
-        {
-            try { await Use.Look(value, context); }
-            catch (global::app.type.item.sensitive.InsideException secret) { Met(secret, name); }
-        }
-
-        // a secret in what <paramref name="name"/> names: itself is taken, one inside it stops
-        private protected virtual void Met(global::app.type.item.sensitive.InsideException secret, string name)
-        {
-            if (!secret.IsWhole) throw secret.Of(name);
+            if (!data.Success) return (data, this);
+            var settled = await Settle(data);
+            // a value given whole is held as it is, never opened: bytes nobody has read stay the bytes that are sent
+            if (data.HasVariable && await settled.Peek().Open(context) is { } error) throw new global::app.error.AppException(error);
+            var view = Sending;
+            await view.Take(data, settled, context);
+            return (settled, view);
         }
 
         public override string ToString() => "Send";
     }
 
-    // what Send judges, and takes no secret of: written in this view, one the judging can't see stops the write too
+    // what goes where a secret can't stay one: judged as Send, and no secret is taken
     private sealed class bare : send
     {
-        private protected override View Judged => this;
+        private protected override sent Sending => new unsecret();
 
-        private protected override void Met(global::app.type.item.sensitive.InsideException secret, string name)
+        public override string ToString() => "Bare";
+    }
+
+    // One send's view, made where its value was judged: a secret the step named is written whole, and any other stops the
+    // write, named as the step names what holds it.
+    private class sent : use
+    {
+        private readonly System.Collections.Generic.HashSet<global::app.type.item.sensitive.@this> _secret
+            = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+
+        // each other value the step named, and the name: a secret inside it is said to be in that
+        private readonly System.Collections.Generic.Dictionary<global::app.type.item.@this, string> _name
+            = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+
+        // the name of the value that is sent
+        private string _whole = "";
+
+        // the slices looked into: a signed send writes its value twice, to hash it and to send it
+        private readonly System.Collections.Generic.HashSet<global::app.type.item.wire.@this> _looked
+            = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+
+        /// <summary>Takes what the step wrote, <paramref name="written"/>, as what it <paramref name="settled"/> to.</summary>
+        internal async System.Threading.Tasks.ValueTask Take(global::app.data.@this written, global::app.data.@this settled,
+            global::app.actor.context.@this context)
+        {
+            _whole = Named(written);
+            await Take(written, settled, _whole, context);
+        }
+
+        // What was written beside what it settled to, row by row: they have the same rows, in the same order. A variable,
+        // and a value with no rows, is one value the step named; it is never looked into.
+        private async System.Threading.Tasks.ValueTask Take(global::app.data.@this written, global::app.data.@this settled,
+            string name, global::app.actor.context.@this context)
+        {
+            var secret = await global::app.type.item.sensitive.@this.In(settled);
+            if (settled.Error is { } failed) throw new global::app.error.AppException(failed);
+            if (secret is { IsHidden: true }) await Hidden(written, context);
+            if (secret != null && Takes(secret)) return;
+            if (written.HasVariable && !written.IsVariable && settled.Peek().Rows(context) is { } values)
+            {
+                var literal = written.Peek() is global::app.type.item.source source ? source.Read(context) : written.Peek();
+                foreach (var (row, value) in (literal.Rows(context) ?? []).Zip(values)) await Take(row, value, Named(row), context);
+                return;
+            }
+            _name.TryAdd(settled.Peek(), name);
+        }
+
+        // A text a value with a secret inside was written into: the secret is said to be where it is, when it can still be
+        // found there. The variables are read for the error alone, and nothing is sent.
+        private async System.Threading.Tasks.ValueTask Hidden(global::app.data.@this written, global::app.actor.context.@this context)
+        {
+            foreach (var variable in written.HasVariable ? written.Peek().Variable : [])
+            {
+                var held = await (await variable.Start(context)).Settle();
+                if (!held.Success) continue;
+                try { await Use.Look(held.Peek(), context); }
+                catch (global::app.type.item.sensitive.InsideException secret)
+                {
+                    if (!secret.IsWhole) throw Stopped(secret, variable.Name);
+                }
+            }
+        }
+
+        // what the step calls it: its variable, else the name it was given under; a literal holding variables has none
+        private string Named(global::app.data.@this written)
+            => written.IsVariable ? written.Peek().Variable[0].Name : written.HasVariable ? "" : written.Name;
+
+        // Whether a secret the step named goes; a hidden one is none to send.
+        private protected virtual bool Takes(global::app.type.item.sensitive.@this secret)
+        {
+            _ = secret.Whole;
+            _secret.Add(secret);
+            return true;
+        }
+
+        internal override void Sensitive(global::app.type.item.sensitive.@this secret, global::app.type.format.IWriter writer)
+        {
+            if (_inside > 0 || !_secret.Contains(secret)) throw new global::app.type.item.sensitive.InsideException();
+            writer.String(secret.Whole);
+        }
+
+        // How far into a value the step named the write is, or into what is beside one: nothing there is named by the step,
+        // the same secret named somewhere else among it.
+        private int _inside;
+
+        private protected override async System.Threading.Tasks.ValueTask Record(global::app.data.@this data, global::app.type.format.IWriter writer, bool layer)
+        {
+            await writer.BeginRecord(data, layer);
+            var value = (global::app.type.item.@this?)data.Error ?? data.Peek();
+            await value.Output(writer);
+            _inside++;
+            try { await writer.EndRecord(data); }
+            catch (global::app.type.item.sensitive.InsideException secret) when (_name.TryGetValue(value, out var name)) { throw Stopped(secret, name); }
+            finally { _inside--; }
+        }
+
+        // what was judged is judged
+        internal override System.Threading.Tasks.ValueTask<(global::app.data.@this data, View view)> Judge(
+            global::app.data.@this data, global::app.actor.context.@this context) => new((data, this));
+
+        internal override System.Threading.Tasks.ValueTask Output(global::app.type.item.@this value, global::app.type.format.IWriter writer)
+            => _name.TryGetValue(value, out var name) ? Output(value, name, writer) : base.Output(value, writer);
+
+        private async System.Threading.Tasks.ValueTask Output(global::app.type.item.@this value, string name, global::app.type.format.IWriter writer)
+        {
+            _inside++;
+            try { await base.Output(value, writer); }
+            catch (global::app.type.item.sensitive.InsideException secret) { throw Stopped(secret, name); }
+            finally { _inside--; }
+        }
+
+        internal override global::app.error.AppException Entry(global::app.type.item.sensitive.InsideException secret, string name)
+            => Stopped(name.Length == 0 ? secret : secret.Under(name), _whole);
+
+        // why a secret in what `name` names stops the write
+        private protected virtual global::app.error.AppException Stopped(global::app.type.item.sensitive.InsideException secret, string name)
+            => new(secret.Of(name).Error);
+
+        internal override async System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
+        {
+            if (_looked.Contains(slice)) return true;
+            var pastes = await base.Pastes(slice, context);
+            if (pastes) _looked.Add(slice);
+            return pastes;
+        }
+
+        public override string ToString() => "Send";
+    }
+
+    // a send that takes no secret, named by the step or not
+    private sealed class unsecret : sent
+    {
+        private protected override bool Takes(global::app.type.item.sensitive.@this secret) => false;
+
+        private protected override global::app.error.AppException Stopped(global::app.type.item.sensitive.InsideException secret, string name)
         {
             var named = secret.IsWhole && name.Length > 0 ? secret.Under(name) : secret.Of(name);
-            throw new global::app.error.AppException(new global::app.error.@this(
+            return new(new global::app.error.@this(
                 $"{(named.IsWhole ? "the value" : named.Path)} is a secret, and it would be plain text where this goes: "
                 + "a request, a file and a program take a secret", secret.Error.Key, secret.Error.Status) { list = [secret.Error] });
         }
@@ -639,7 +830,7 @@ public abstract class View
 
     // what Out writes, with each secret as its characters are, a hidden one's too, and nothing stopping the write: a
     // message is hashed in it where it arrives, as it came
-    private class whole : @out
+    private sealed class whole : @out
     {
         internal override void Sensitive(global::app.type.item.sensitive.@this secret, global::app.type.format.IWriter writer)
             => writer.String(secret.Characters);
@@ -649,19 +840,6 @@ public abstract class View
             => new(ReferenceEquals(slice.Type.View ?? Out, slice.View));
 
         public override string ToString() => "whole";
-    }
-
-    // a value Send judged: each secret in it is one the step named, and goes whole; a hidden one is none to send
-    private sealed class named : whole
-    {
-        internal override void Sensitive(global::app.type.item.sensitive.@this secret, global::app.type.format.IWriter writer)
-            => writer.String(secret.Whole);
-
-        // nobody names a property of what is sent: a secret there is inside it
-        internal override System.Threading.Tasks.ValueTask Property(global::app.type.item.@this value, global::app.actor.context.@this context)
-            => Use.Look(value, context);
-
-        public override string ToString() => "Send";
     }
 
     private sealed class debug : View

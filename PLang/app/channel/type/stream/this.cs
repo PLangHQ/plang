@@ -67,17 +67,25 @@ public class @this : global::app.channel.type.session.@this
             // The channel's Mime is a format, and the format writes the data (a text value on a text channel
             // is its characters, in the channel's encoding).
             var context = Context ?? data.Context;
+            var format = await Format(context);
+            var view = format.View;
+            if (Sends)
+            {
+                try { (data, view) = await view.Sent.Judge(data, context); }
+                catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
+            }
             // What leaves through the stream is what the value stands for: it is read now, as the writer, at the
             // last moment — the format then decides how it looks.
             var opened = await data.Peek().Open(context);
             if (opened != null) return context.Error(opened);
-            var format = await Format(context);
             // One message leaves whole, in order: its bytes and its frame, never interleaved with another writer's
             // (tasks writing side by side). Only the leaving is held — the value was opened above.
             await _writing.WaitAsync(ct);
             try
             {
-                var result = await format.Encode(Stream, data, context, Sends ? format.View.Sent : format.View, ResolveEncoding(), ct);
+                // a format makes a value whole before any of it goes: one that stops it (a secret the step didn't name)
+                // has sent nothing
+                var result = await format.Encode(Stream, data, context, view, ResolveEncoding(), ct);
                 // A framed channel ends each message its format writes in lines with its end — text, and plang's own
                 // (one whole Data per line, for the program reading it). Bytes are not framed.
                 if (result.Success && Framed && format.IsText)

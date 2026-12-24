@@ -77,16 +77,18 @@ public class @this : global::app.type.item.source
     private protected virtual System.Threading.Tasks.ValueTask<bool> Stands(global::app.type.format.IWriter writer)
         => writer.View.Pastes(this, writer.Context);
 
-    // Its characters already are json: into json and plang's own format, in the view it was written for, the slice is
-    // pasted (a byte-identical relay, signatures hold) — unless the one writing it out opened it, when it is the value
-    // it stands for.
+    // Its characters are plang's rows, which plain json doesn't show: there it is the value it stands for. Its bytes go
+    // into json too for a template, shown as it was written, and for a type written in a view of its own (a snapshot),
+    // which is how that one writes itself.
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.item.kind.json.Writer writer)
     {
         if (Pending(writer.Context) is { } value) await value.Output(writer);
-        else if (await Stands(writer)) writer.Raw((string)Raw);
+        else if (Type.Template != null || Type.View is { } its && ReferenceEquals(its, _view)) writer.Raw((string)Raw);
         else await Write((global::app.type.format.IWriter)writer);
     }
 
+    // Into plang's own format, in the view it was written for, the slice is pasted (a byte-identical relay, signatures
+    // hold) — unless the one writing it out opened it, when it is the value it stands for.
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.item.wire.kind.plang.Writer writer)
     {
         if (Pending(writer.Context) is { } value) await value.Output(writer);

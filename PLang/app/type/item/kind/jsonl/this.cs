@@ -25,9 +25,12 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
     {
         try
         {
-            view = await view.Judge(data, context);
-            await using var writer = new Writer(stream, view, context);
+            (data, view) = await view.Judge(data, context);
+            // the lines are made before any goes: a write that stops halfway leaves nothing of the value in the stream
+            using var lines = new System.IO.MemoryStream();
+            await using var writer = new Writer(lines, view, context);
             await data.Output(writer);
+            await stream.WriteAsync(lines.GetBuffer().AsMemory(0, (int)lines.Length), ct);
             return context.Ok();
         }
         // a record that refused itself is the encode's answer, as in json

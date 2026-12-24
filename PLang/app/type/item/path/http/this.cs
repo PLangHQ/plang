@@ -328,11 +328,14 @@ public sealed partial class @this : global::app.type.item.path.@this
     {
         if (value == null) return await WriteText("", context);
         // the save sends the value, so it opens it: a value its own open refuses is the answer, and nothing is sent
+        global::app.View view;
+        try { (value, view) = await global::app.View.Send.Judge(value, context); }
+        catch (global::app.error.AppException ex) { return data.@this<global::app.type.item.path.@this>.From(context.Error(ex.Error)); }
         var item = await value.Value();
         if (!value.Success) return data.@this<global::app.type.item.path.@this>.From(value);
         if (item.Plain is { } plain) return await WriteBytes(plain, context);
         using var text = new System.IO.MemoryStream();
-        var written = await context.App.type.list.Mime("text/plain").Encode(text, value, context, global::app.View.Send);
+        var written = await context.App.type.list.Mime("text/plain").Encode(text, value, context, view);
         if (!written.Success) return data.@this<global::app.type.item.path.@this>.From(written);
         return await WriteText(System.Text.Encoding.UTF8.GetString(text.ToArray()), context);
     }

@@ -80,7 +80,6 @@ public sealed class Writer : global::app.type.format.IWriter
                 var value = global::app.type.item.@this.Create(kvp.Value, Context);
                 try
                 {
-                    await View.Property(value, Context);
                     if (value.IsLeaf && value.IsFinal && value.Type.IsToken) await value.Output(this);
                     else await new global::app.data.@this("", value, context: Context).Output(this, layer: true);
                 }
@@ -92,7 +91,6 @@ public sealed class Writer : global::app.type.format.IWriter
         if (record.HasProperty)
         {
             _json.Name("property");
-            await View.Property(record.Property, Context);
             await record.Property.Output(this);
         }
         _json.EndObject();

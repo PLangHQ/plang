@@ -113,9 +113,9 @@ public sealed partial class @this(IProgram asked)
         var info = new ProcessStartInfo(program.Absolute) { WorkingDirectory = folder?.Absolute ?? context.App.filesystem.root.Absolute };
         if (parameter != null && await parameter.ToBooleanAsync())
         {
-            await global::app.View.Send.Judge(parameter, context);
-            foreach (var argument in (await parameter.Value())!.Items(context))
-                info.ArgumentList.Add(await global::app.View.Send.Text(argument, context) ?? "");
+            var (judged, view) = await global::app.View.Send.Judge(parameter, context);
+            foreach (var argument in ((global::app.type.item.list.@this)await judged.Value()).Items(context))
+                info.ArgumentList.Add(await view.Text(argument, context) ?? "");
         }
 
         // a program held to permissions, or started clean, starts with none of plang's own environment (its keys among
@@ -143,9 +143,9 @@ public sealed partial class @this(IProgram asked)
         var isStep = asking?.Property["Environment"] != null || environment?.Peek() is { IsNull: false } && asking == null;
         if (environment != null && (isStep || !(trusted || cleanStart)) && await environment.ToBooleanAsync())
         {
-            if (isStep) await global::app.View.Send.Judge(environment, context);
-            foreach (var entry in (await environment.Value())!.Entries(context))
-                info.Environment[entry.Name] = await global::app.View.Send.Text(entry, context);
+            var (judged, view) = isStep ? await global::app.View.Send.Judge(environment, context) : (environment, global::app.View.Send);
+            foreach (var entry in ((global::app.type.item.dict.@this)await judged.Value()).Entries(context))
+                info.Environment[entry.Name] = await view.Text(entry, context);
         }
         (File, Info, Trusted) = (program, info, trusted);
         return null;

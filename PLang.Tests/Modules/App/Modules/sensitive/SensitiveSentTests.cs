@@ -347,6 +347,43 @@ public class SensitiveSentTests : SensitiveFixture
         await Assert.That(_wire.Body!).DoesNotContain("app.type");
     }
 
+    // a message with no variable in it is made as any other is
+    [Test]
+    [Arguments("{\"a\": 1.5}", "1.5")]
+    [Arguments("[\"x\", \"y\"]", "x")]
+    [Arguments("\"hello\"", "hello")]
+    public async Task ALiteralContent_IsWhatItSays(string content, string said)
+    {
+        await Asking();
+
+        await Succeeds($"llm.query(Message=[{{Role: \"user\", Content: {content}}}])");
+
+        await Assert.That(_wire.Body!).Contains(said);
+        await Assert.That(_wire.Body!).DoesNotContain("app.type");
+    }
+
+    // bytes are no text to read: an image has its own place in a message
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task AnImageOrBytesAsContent_Stops_SayingWhereAnImageGoes(bool isImage)
+    {
+        await Asking();
+        var bytes = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+        await global::app.type.item.path.@this.Resolve("pixel.png", Ctx).WriteBytes(bytes, Ctx);
+        if (isImage) await Succeeds("file.read(Path=\"pixel.png\"); variable.set(Name=%content%, Value=%!data%)");
+        else await Ctx.Variable.Set(new global::app.data.@this("content", bytes, context: Ctx));
+
+        foreach (var message in new[] { "[{Role: \"user\", Content: %content%}]", "%content%" })
+        {
+            var result = await Run($"llm.query(Message={message})");
+
+            await Assert.That(result.Success).IsFalse();
+            await Assert.That(result.Error!.Message).Contains("Images").Because(Why(result));
+        }
+        await Assert.That(_wire.Calls).IsEqualTo(0);
+    }
+
     [Test]
     public async Task AContentThatLooksLikeAVariable_IsNeverRead()
     {

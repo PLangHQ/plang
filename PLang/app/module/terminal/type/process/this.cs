@@ -86,29 +86,26 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             return context.Error(new ActionError($"The program isn't running: {this}", "ProgramNotRunning", 409));
         // judged as the step wrote it: a secret it names goes to the program, one inside something bigger stops
         global::app.View view;
-        try { view = await global::app.View.Send.Judge(data, context); }
+        try { (data, view) = await global::app.View.Send.Judge(data, context); }
         catch (AppException ex) { return context.Error(ex.Error); }
+        var value = await data.Value();
         string line;
         if (Plang)
         {
             using var stream = new MemoryStream();
             // what is sent is the value itself (what %answer% names), signed as it is — never the reference; a secret
             // stays typed as one
-            var encoded = await PlangFormat(context).Encode(stream, context.Ok(await data.Value()), context, view);
+            var encoded = await PlangFormat(context).Encode(stream, context.Ok(value), context, view);
             if (!encoded.Success) return encoded;
             line = Encoding.UTF8.GetString(stream.ToArray()).TrimEnd('\r', '\n');
         }
+        else if (value is Text t) line = t.Clr<string>() ?? "";
         else
         {
-            var value = await (await data.Follow(context)).Value();
-            if (value is Text t) line = t.Clr<string>() ?? "";
-            else
-            {
-                using var stream = new MemoryStream();
-                var written = await Text.Encode(stream, context.Ok(value), context, view, null, CancellationToken.None);
-                if (!written.Success) return written;
-                line = Encoding.UTF8.GetString(stream.ToArray()).ReplaceLineEndings(" ");
-            }
+            using var stream = new MemoryStream();
+            var written = await Text.Encode(stream, context.Ok(value), context, view, null, CancellationToken.None);
+            if (!written.Success) return written;
+            line = Encoding.UTF8.GetString(stream.ToArray()).ReplaceLineEndings(" ");
         }
         var sent = await Write(line, context);
         return sent.Success ? context.Ok()

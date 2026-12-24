@@ -15,11 +15,10 @@ public interface IAddressed
     /// The Url is read once, so both are of the same one. A value in it with a secret inside stops.</summary>
     async System.Threading.Tasks.Task<(data.@this<global::app.type.item.path.http.@this> url, string? shown)> Target()
     {
-        await global::app.View.Send.Judge(Url, Context);
-        var settled = await Url.Settle();
+        var (settled, view) = await global::app.View.Send.Judge(Url, Context);
         // a url that can't be read, or holds nothing, is the slot's own error
-        if (!settled.Success || await settled.Peek().Open(Context) != null
-            || await global::app.View.Send.Text(settled, Context) is not { } sent)
+        if (!settled.Success || settled.Peek().IsNull || await settled.Peek().Open(Context) != null
+            || await view.Text(settled, Context) is not { } sent)
             return (data.@this<global::app.type.item.path.http.@this>.From(await Url.Use(Joined)), null);
         var target = await Joined((global::app.type.item.text.@this)sent);
         var shown = await global::app.View.Out.Text(settled, Context);

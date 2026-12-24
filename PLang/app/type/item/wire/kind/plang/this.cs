@@ -32,7 +32,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
     {
         try
         {
-            view = await view.Judge(data, context);
+            (data, view) = await view.Judge(data, context);
             // Sign-if-missing at the I/O boundary: a Data crossing in a real actor scope rides in ONE signature
             // layer; skipped with no actor (an internal write) or when it holds one already — a Data its owner signed
             // goes out with the layer it holds (changed after signing, it is refused where it arrives), never re-signed
@@ -52,10 +52,15 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             }
             await using var utf8 = new Utf8JsonWriter(stream);
             var writer = new Writer(utf8, view, context);
-            if (data.Signature is { } layer)
-                await layer.Over(data).Output(writer);
-            else
-                await data.Output(writer, layer: true);
+            try
+            {
+                if (data.Signature is { } layer)
+                    await layer.Over(data).Output(writer);
+                else
+                    await data.Output(writer, layer: true);
+            }
+            // a write that stops halfway leaves nothing of the value in the stream
+            catch { utf8.Reset(); throw; }
             await utf8.FlushAsync(ct);
             return context.Ok();
         }

@@ -142,8 +142,6 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             foreach (var argument in list.Items(context))
                 if (argument.Peek() is { IsNull: false })
                 {
-                    // judged as the step wrote it, so a secret is named by its variable
-                    await global::app.View.Bare.Judge(argument, context);
                     var named = await argument.Follow(context);
                     arguments = arguments.Set(new Data(argument.Name, await named.Value(), context: context));
                 }

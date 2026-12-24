@@ -158,6 +158,27 @@
           "category": "code",
           "confidence": "high",
           "context": "41, 49: a message's content becomes a text once, in View.Out"
+        },
+        {
+          "paths": ["PLang/app/View.cs", "PLang/app/type/item/wire/this.cs", "PLang/app/module/http/code/Default.cs", "PLang/app/module/terminal/type/program/this.cs", "PLang/app/module/llm/type/message/this.cs", "PLang/app/module/list/query.cs", "PLang.Generators/Emission/Property/Data/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Reviews v7 and v8 (66 to 76): a send settles its value once and writes it in a view of that one send, so the write is the check; plang's bytes are pasted into plang's format only; a slice whose types hold no secret is not read into values; one birth for an llm message"
+        },
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/sensitive/SensitiveReadOnceTests.cs", "PLang.Tests/Modules/App/Modules/sensitive/ReceivedTests.cs", "PLang.Tests/Modules/App/Modules/sensitive/ContainerAsTextTests.cs", "PLang.Tests/Modules/App/Modules/RequiredSettingTests.cs", "PLang.Tests/Modules/App/Modules/list/ArrivedQueryTests.cs"],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "Tests for v7 and v8"
+        },
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/sensitive/LookTests.cs"],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Asks View.Use.Look where it asked Send.Judge, which no longer looks (73); its assertions are unchanged"
         }
       ]
     },

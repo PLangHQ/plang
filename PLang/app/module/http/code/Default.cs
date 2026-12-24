@@ -67,11 +67,12 @@ public sealed class Default : IHttp
             mediaType.CharSet ??= encoding;
             // a form body IS a dict — materialize it (a form is key/value, never raw bytes to relay)
             if (string.Equals(mediaType.MediaType, "application/x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase)
-                && await Fields(action.Body, action.Context) is { } fields)
+                && await global::app.View.Send.Judge(action.Body, action.Context) is var (judged, view)
+                && await Fields(judged, action.Context) is { } fields)
             {
                 var form = new Dictionary<string, string>();
                 foreach (var field in fields.Entries(action.Context))
-                    form[field.Name] = await global::app.View.Send.Text(field, action.Context) ?? "";
+                    form[field.Name] = await view.Text(field, action.Context) ?? "";
                 httpContent = new FormUrlEncodedContent(form);
             }
             else
@@ -89,7 +90,8 @@ public sealed class Default : IHttp
 
         var requestMessage = Message(ToSystemMethod((await action.Method.Value())!.Value), url, httpContent, headers);
 
-        var completionOption = (action.OnStream == null ? null : await action.OnStream.Value()) != null
+        var onStream = action.OnStream == null ? null : await action.OnStream.Value();
+        var completionOption = onStream != null
             ? HttpCompletionOption.ResponseHeadersRead
             : HttpCompletionOption.ResponseContentRead;
 
@@ -98,11 +100,11 @@ public sealed class Default : IHttp
 
         var response = await SendHttpAsync(requestMessage, completionOption, redirect, cts.Token);
 
-        if ((action.OnStream == null ? null : await action.OnStream.Value()) != null)
+        if (onStream != null)
         {
             var maxSSEBuffer = (await action.MaxSSEBufferSize.Value())!.ToInt64();
             return await HandleStreamingAsync(
-                response, requestMessage, (await action.OnStream.Value()), (action.StreamAs == null ? null : await action.StreamAs.Value())?.Value,
+                response, requestMessage, onStream, (action.StreamAs == null ? null : await action.StreamAs.Value())?.Value,
                 unsigned, app, action.Context, maxSSEBuffer, cts.Token);
         }
 
@@ -345,11 +347,12 @@ public sealed class Default : IHttp
             if (given == null || !await given.ToBooleanAsync()) continue;
             // what the step wrote is judged as one: a secret inside a dict it only names stops. A setting's headers, and
             // plang's own (the llm's key), were named by whoever wrote each one, so each is judged by itself.
-            if (asking == null || asking.Property[name] != null) await global::app.View.Send.Judge(given, action.Context);
-            foreach (var entry in (await given.Value())?.Entries(action.Context) ?? [])
+            var (judged, send) = asking == null || asking.Property[name] != null
+                ? await global::app.View.Send.Judge(given, action.Context) : (given, global::app.View.Send);
+            foreach (var entry in (await judged.Value() as global::app.type.item.dict.@this)?.Entries(action.Context) ?? [])
             {
                 // a content type is read here, for the format it names: a secret there stops
-                var view = entry.Name.Equals("Content-Type", StringComparison.OrdinalIgnoreCase) ? global::app.View.Use : global::app.View.Send;
+                var view = entry.Name.Equals("Content-Type", StringComparison.OrdinalIgnoreCase) ? global::app.View.Use : send;
                 headers[entry.Name] = (await view.Text(entry, action.Context) ?? "", await global::app.View.Out.Text(entry, action.Context) ?? "");
             }
         }
@@ -384,18 +387,15 @@ public sealed class Default : IHttp
         return request;
     }
 
-    // What a form is made of: the dict a value is, judged as it is sent; null for a value that is none.
+    // What a form is made of: the dict a value is; null for a value that is none.
     private async Task<global::app.type.item.dict.@this?> Fields(data.@this value, actor.context.@this context)
-    {
-        await global::app.View.Send.Judge(value, context);
-        return await value.Value() switch
+        => await value.Value() switch
         {
             global::app.type.item.dict.@this dict => dict,
             { IsLeaf: false } item when item.Clr<Dictionary<string, object>>() is { } map
                 => global::app.type.item.@this.Create(map, context) as global::app.type.item.dict.@this,
             _ => null,
         };
-    }
 
     private static bool IsContentHeader(string name) =>
         name.Equals("Content-Type", StringComparison.OrdinalIgnoreCase) ||
@@ -764,8 +764,9 @@ public sealed class Default : IHttp
     {
         var context = action.Context;
         // whatever the content goes as: a secret the step names is sent, one inside something bigger stops the upload
-        await global::app.View.Send.Judge(action.Content, context);
-        var content = await action.Content.Value();
+        var (judged, view) = await global::app.View.Send.Judge(action.Content, context);
+        var characters = await view.Secret(judged, context);
+        var content = await judged.Value();
 
         // The value writes ITSELF in the body's format — no Lower + STJ (which emits the wrapper's C#
         // property bag), no type-shape branch. Text writes a leaf bare and a container as json; json writes json.
@@ -773,23 +774,23 @@ public sealed class Default : IHttp
         async Task<string> Body(string mime)
         {
             using var ms = new MemoryStream();
-            var written = await context.App.type.list.Mime(mime).Encode(ms, action.Content, context, global::app.View.Send, Encoding.GetEncoding(encoding));
+            var written = await context.App.type.list.Mime(mime).Encode(ms, judged, context, view, Encoding.GetEncoding(encoding));
             if (written.Error is { } error) throw new global::app.error.AppException(error);
             return Encoding.GetEncoding(encoding).GetString(ms.ToArray());
         }
 
-        if ((action.As == null ? null : await action.As.Value()) is { } asChoice && asChoice is { } && (ContentAs?)asChoice is { } contentAs)
+        if ((action.As == null ? null : await action.As.Value()) is { } asChoice && (ContentAs?)asChoice is { } contentAs)
         {
             switch (contentAs)
             {
                 // a file is found by its name: a secret names none
-                case ContentAs.File: return await CreateFileContentAsync(app, context, await global::app.View.Use.Text(action.Content, context) ?? "");
-                case ContentAs.Base64: return (CreateBase64Content(await global::app.View.Send.Text(action.Content, context) ?? ""), null);
-                case ContentAs.Form: return await Form(action.Content, context);
+                case ContentAs.File: return await CreateFileContentAsync(app, context, await global::app.View.Use.Text(judged, context) ?? "");
+                case ContentAs.Base64: return (CreateBase64Content(await view.Text(judged, context) ?? ""), null);
+                case ContentAs.Form: return await Form(judged, view, context);
                 case ContentAs.Text:
                     return (new StringContent(await Body("text/plain"), Encoding.GetEncoding(encoding)), null);
                 default:
-                    return (new StringContent(await global::app.View.Send.Text(action.Content, context) ?? "", Encoding.GetEncoding(encoding)), null);
+                    return (new StringContent(await view.Text(judged, context) ?? "", Encoding.GetEncoding(encoding)), null);
             }
         }
 
@@ -797,11 +798,11 @@ public sealed class Default : IHttp
         if (content is global::app.type.item.dict.@this
             || content is Clr { Value: Dictionary<string, object> })
         {
-            return await Form(action.Content, context);
+            return await Form(judged, view, context);
         }
 
         // a secret goes as a text does, bare; it is never tried as a file's name
-        if (content != null && await (await global::app.View.Send.Judge(action.Content, context)).Secret(content, context) is { } characters)
+        if (characters != null)
             return (new StringContent(characters, Encoding.GetEncoding(encoding)), null);
 
         if (content is global::app.type.item.text.@this)
@@ -850,8 +851,8 @@ public sealed class Default : IHttp
         return content;
     }
 
-    // A form of the content's fields; content that is no dict is its one field, data.
-    private async Task<(HttpContent? Content, global::app.error.@this? Error)> Form(data.@this content, actor.context.@this context)
+    // A form of the content's fields, each in the view the content is sent in; content that is no dict is its one field, data.
+    private async Task<(HttpContent? Content, global::app.error.@this? Error)> Form(data.@this content, global::app.View view, actor.context.@this context)
     {
         var form = new MultipartFormDataContent();
         var fields = await Fields(content, context) is { } dict
@@ -877,7 +878,7 @@ public sealed class Default : IHttp
             }
             else
             {
-                form.Add(new StringContent(await global::app.View.Send.Text(field, context) ?? ""), name);
+                form.Add(new StringContent(await view.Text(field, context) ?? ""), name);
             }
         }
 

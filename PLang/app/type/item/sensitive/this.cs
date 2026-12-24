@@ -39,6 +39,13 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>The characters, for a write that sends them; a hidden one stops it.</summary>
     internal string Whole => IsHidden ? throw new global::app.error.AppException(Hidden) : Characters;
 
+    /// <summary>The secret <paramref name="data"/> holds, one still unread told by its type and read; null for any other
+    /// value, which is never looked into.</summary>
+    internal static async System.Threading.Tasks.ValueTask<@this?> In(global::app.data.@this data)
+        => data.Peek() is global::app.type.item.source unread
+            ? unread.Type.ClrType == typeof(@this) ? await data.Value() as @this : null
+            : data.Peek() as @this;
+
     /// <summary>The characters hold the mask: whoever sent this one hid it, or it was built from a value with a secret
     /// inside, and the real ones aren't here.</summary>
     internal bool IsHidden => Characters.Contains(Mask);

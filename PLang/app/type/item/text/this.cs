@@ -51,24 +51,28 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         System.Text.Encoding? encoding, System.Threading.CancellationToken ct)
     {
         var characters = encoding ?? System.Text.Encoding.UTF8;
-        try { view = await view.Judge(data, context); }
+        try
+        {
+            // a result that had failed before it was written out is shown — its error is what is written; a value that
+            // fails here, as it is read (a %variable% not set), is the write's own failure, never written as the content
+            var failed = !data.Success;
+            (data, view) = await view.Judge(data, context);
+            // the value as it is held, opened to be written out (a reference's content sampled), never read through its
+            // value door: content not yet read writes its characters as they are
+            var settled = await data.Settle();
+            if (!failed && !settled.Success) return settled;
+            var value = settled.Peek();
+            if (await value.Open(context) is { } unopened) return context.Error(unopened);
+            if (value is @this text)
+                await stream.WriteAsync(characters.GetBytes(text.ToString()), ct);
+            else
+                await data.Output(new global::app.type.item.text.Writer(stream, characters,
+                    (await context.Setting.Get<global::app.setting.@this>()).Culture, view, context));
+            await stream.FlushAsync(ct);
+            return context.Ok();
+        }
+        // a write that refused itself is the encode's answer, as in json
         catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
-        // a result that had failed before it was written out is shown — its error is what is written; a value that
-        // fails here, as it is read (a %variable% not set), is the write's own failure, never written as the content
-        var failed = !data.Success;
-        // the value as it is held, opened to be written out (a reference's content sampled), never read through its
-        // value door: content not yet read writes its characters as they are
-        var settled = await data.Settle();
-        if (!failed && !settled.Success) return settled;
-        var value = settled.Peek();
-        if (await value.Open(context) is { } unopened) return context.Error(unopened);
-        if (value is @this text)
-            await stream.WriteAsync(characters.GetBytes(text.ToString()), ct);
-        else
-            await data.Output(new global::app.type.item.text.Writer(stream, characters,
-                (await context.Setting.Get<global::app.setting.@this>()).Culture, view, context));
-        await stream.FlushAsync(ct);
-        return context.Ok();
     }
 
     public static IReadOnlyList<string> Alias { get; } = ["string"];

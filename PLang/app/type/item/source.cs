@@ -357,8 +357,9 @@ public class source : @this
     // What it stands for, read when the one writing it out opened it, per context that opened it: a source is shared
     // by every run, and a read is born with the context that read it. Weakly held: a context gone takes its read with
     // it. Only its own write hands it on, once. Held here, beside the Data's kept value and json's per-context parse,
-    // because a write holds what it opened without changing the Data it writes (a Data the writer never owns).
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<global::app.actor.context.@this, global::app.type.item.@this> _read = new();
+    // because a write holds what it opened without changing the Data it writes (a Data the writer never owns). Made by
+    // the first that opens it: a message holds a source per value, and most are never opened.
+    private System.Runtime.CompilerServices.ConditionalWeakTable<global::app.actor.context.@this, global::app.type.item.@this>? _read;
 
     /// <summary>Opened to be written out (Out; plang's store never opens, so a .pr keeps it as written): a declared
     /// literal is a value whose bytes are not read yet (a dict, a list), read now as its type makes it, so it writes
@@ -366,11 +367,12 @@ public class source : @this
     /// reason.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.error.@this?> Open(global::app.actor.context.@this context)
     {
-        if (HasVariable || _read.TryGetValue(context, out _)) return null;
+        if (HasVariable || _read?.TryGetValue(context, out _) == true) return null;
         var read = new global::app.data.@this("", this, context: context);
         var value = await read.Value();
         if (!read.Success) return read.Error;
-        if (!ReferenceEquals(value, this)) _read.AddOrUpdate(context, value);
+        if (!ReferenceEquals(value, this))
+            System.Threading.LazyInitializer.EnsureInitialized(ref _read).AddOrUpdate(context, value);
         return null;
     }
 
@@ -382,7 +384,7 @@ public class source : @this
     /// Handed once, to the write that opened it: a later write (a store's) finds nothing and writes it as written.</summary>
     private protected global::app.type.item.@this? Pending(global::app.actor.context.@this context)
     {
-        if (!_read.TryGetValue(context, out var value)) return null;
+        if (_read == null || !_read.TryGetValue(context, out var value)) return null;
         _read.Remove(context);
         return value;
     }

@@ -108,8 +108,6 @@ public static class @this
             implementsIStep,
             implementsIStatic,
             new EquatableArray<PropertyBase>(properties),
-            HasIsNotNull(classSymbol),
-            new EquatableArray<string>(ScanIsNotNullProperties(classSymbol)),
             new EquatableArray<DiagnosticInfo>(diagnostics));
     }
 
@@ -200,7 +198,9 @@ public static class @this
                 defaultValue = $"{innerType}.Default";
             // [Whole] — the parameter takes its Data as it is, a failed one included.
             var isWhole = prop.GetAttributes().Any(a => a.AttributeClass?.Name == "WholeAttribute");
-            return new DataProperty(prop.Name, typeNameStr, isNullable, isPlainData, innerType, defaultValue, isSensitive, isName, isWhole);
+            // [IsNotNull] — the step stops when nobody gives the parameter a value.
+            var isNotNull = prop.GetAttributes().Any(a => a.AttributeClass?.Name == "IsNotNullAttribute");
+            return new DataProperty(prop.Name, typeNameStr, isNullable, isPlainData, innerType, defaultValue, isSensitive, isName, isWhole, isNotNull);
         }
 
         // No leaf matches — PLNG001 has already flagged this property; emit nothing
@@ -225,19 +225,6 @@ public static class @this
         return arg.Value.ToString()!.ToLowerInvariant();
     }
 
-    private static bool HasIsNotNull(INamedTypeSymbol classSymbol) =>
-        classSymbol.GetMembers().OfType<IPropertySymbol>()
-            .Any(p => p.GetAttributes().Any(a => a.AttributeClass?.Name == "IsNotNullAttribute")
-                      && !p.Type.IsValueType);
-
-    /// <summary>List of property names that carry [IsNotNull] AND aren't value types.</summary>
-    private static List<string> ScanIsNotNullProperties(INamedTypeSymbol classSymbol) =>
-        classSymbol.GetMembers().OfType<IPropertySymbol>()
-            .Where(p => p.GetAttributes().Any(a => a.AttributeClass?.Name == "IsNotNullAttribute")
-                        && !p.Type.IsValueType)
-            .Select(p => p.Name)
-            .ToList();
-
 }
 
 /// <summary>
@@ -256,8 +243,6 @@ public sealed record ActionClassInfo(
     bool ImplementsIStep,
     bool ImplementsIStatic,
     EquatableArray<PropertyBase> Properties,
-    bool HasAnyIsNotNull,
-    EquatableArray<string> IsNotNullProperties,
     EquatableArray<DiagnosticInfo> Diagnostics);
 
 /// <summary>
