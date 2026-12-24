@@ -1,1 +1,1 @@
-Ask whether a variable is there at all — it exists, is set, is defined, was ever given — whatever it holds, and answer true or false; what a variable that is there holds (nothing, empty) is a comparison, not this
+Ask whether a variable is there at all — it exists, is set, is defined, was ever given — whatever it holds, and answer true or false; what a variable that is there holds, or has had put into it (nothing, empty), is a comparison, not this — and so are words that could mean either

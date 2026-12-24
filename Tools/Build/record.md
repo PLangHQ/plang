@@ -556,3 +556,9 @@ of one goal are 5 rows.
 | 2026-12-24 | never-set | 05f426771+ | never-set wording: call by path (assert/isNull, output/write in the name), 10 builds of each of 2 cases | 20 | 0 | 0 | 0 | goal.call alone; before: 8 of 10 wrong |
 | 2026-12-24 | never-set | 05f426771+ | never-set wording: tæma %karfa% | 5 | 2 | 0 | 2 | was 1 of 5 right before; list.reverse or list.count in the misses |
 | 2026-12-24 | never-set | 05f426771+ | never-set wording: older cases (clear, empty, remove, sort, add, return, early), 3 each, without tæma | 63 | 0 | 0 | 0 | all as before |
+| 2026-12-24 | never-set | 283446802+ | never-set: if %x% is not set, set %y% = true, 10 builds (rounds 1 and 2, 10 each) | 20 | 0 | 0 | 0 | Default never true (was true in 2 of 5) |
+| 2026-12-24 | never-set | 283446802+ | never-set: if %x% has not been filled in, round 1, 10 builds | 10 | 6 | 0 | 6 | builds as never set; decider variable.exists 0.85-0.87, the writer took it |
+| 2026-12-24 | never-set | 283446802+ | never-set: if %x% has not been filled in, round 2, 10 builds | 10 | 0 | 0 | 0 | isempty; decider still 0.78-0.90, the writer leaves it out; was 0 of 5 |
+| 2026-12-24 | never-set | 283446802+ | never-set: exists, is set, is not set, is defined, nobody gave, er ekki skilgreint, check if exists, 10 builds each | 70 | 0 | 0 | 0 | after round 2 |
+| 2026-12-24 | never-set | 283446802+ | never-set guards: set default, the words goal, is empty, is blank, er tómt, the two file ones, 10 builds each | 70 | 0 | 0 | 0 | after round 2 |
+| 2026-12-24 | never-set | 283446802+ | never-set and older cases, 5 builds each (18 cases, after round 2) | 90 | 0 | 0 | 0 | all right; the script printed one emptylist MISS that is only argument order |

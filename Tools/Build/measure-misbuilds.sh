@@ -141,6 +141,9 @@ Save
 - call /a/condition/if/Stops
 - call /a/assert/isNull/Stops
 - call /a/output/write/Prints'; EXPECT='goal\.call'; FORBID='assert\.|output\.|condition\.';;
+  # never-set: a condition about another variable makes no default
+  nsnotsetset) FILES="Start.goal"; G_Start='Start
+- if %x% is not set, set %y% = true'; EXPECT='variable\.exists\(Name=%x%\);.*Right=false\).*variable\.set\(.*%y%'; FORBID='Default=true';;
   # never-set: what a loop's item and key are
   fetext) FILES="Start.goal"; G_Start='Start
 - set %words% = ["abc", "de"]
