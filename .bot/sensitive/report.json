@@ -269,6 +269,13 @@
           "category": "code",
           "confidence": "high",
           "context": "v7 (58, 59, 48, Send) FAIL, ruled in 66-69; v8 (stage 2 at 4de304de1) FAIL: json paste of typed rows, judge-then-read senders, type names for dicts"
+        },
+        {
+          "paths": [".bot/sensitive/codeanalyzer/v9/report.md", ".bot/sensitive/codeanalyzer/v10/report.md", "Tools/Bench/record.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "v9 (66-76) senders hold, three smaller findings, ruled 80; v10 (77-79) a content-named secret header crashes a redirect"
         }
       ],
       "timestamp_end": "2026-12-24T13:26:00Z",

@@ -56,6 +56,7 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-24 | sensitive | a0b9a1f24 (sensitive-77) | 14.97 | 0.42 ms, 53 KB | 20.33 ms, 2206 KB | 1.40 ms, 245 KB | 34.52 ms, 4040 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | 5.2 s (338 pass, 0 fail) | - | - | - |
 | 2026-12-24 | sensitive | 7b961b59a (sensitive-66) | 18.28 | 0.36 ms, 53 KB | 28.10 ms, 2204 KB | 2.02 ms, 243 KB | 41.10 ms, 4036 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | 4.2 s (338 pass, 0 fail) | - | - | - |
 | 2026-12-24 | sensitive | 91d03e384 (sensitive-stage2) | 20.40 | 0.26 ms, 53 KB | 22.86 ms, 2206 KB | 2.62 ms, 243 KB | 45.95 ms, 4079 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | 7.4 s (338 pass, 0 fail) | - | - | - |
 | 2026-12-24 | sensitive | 666c23525 (sensitive-1b-round2) | 18.75 | 0.40 ms, 53 KB | 20.01 ms, 2201 KB | 1.65 ms, 240 KB | 34.01 ms, 4080 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | 6.7 s (338 pass, 0 fail) | - | - | - |
