@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "sensitive 1c: code holds; the asked-key check is unpinned, and a program's own request sends **** until stage 2" }
