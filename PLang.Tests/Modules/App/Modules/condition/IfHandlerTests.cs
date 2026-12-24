@@ -308,8 +308,10 @@ public class IfHandlerTests : IDisposable
     }
 
     [Test]
-    public async Task IsEmpty_AnUnsetVariable_IsEmpty()
+    public async Task IsEmpty_AVariableSetToNull_IsEmpty()
     {
+        var ctx = _app.actor.list.User.Context;
+        await ctx.Variable.Set("nothere", new global::app.data.@this("nothere", (object?)null, context: ctx));
         await Assert.That(await Holds("%nothere%", "isempty")).IsTrue();
         await Assert.That(await Holds("%nothere%", "isnotempty")).IsFalse();
     }

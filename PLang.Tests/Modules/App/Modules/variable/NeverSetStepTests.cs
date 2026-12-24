@@ -1,0 +1,207 @@
+using PLang.Tests.App.Modules.llm;
+
+namespace PLang.Tests.App.Modules.variable;
+
+/// <summary>Section A of .bot/never-set/architect/plan/test.md: a variable never set stops the step that names it.</summary>
+public class NeverSetStepTests : NeverSetFixture
+{
+    private string Marker => System.IO.Path.Combine(Dir, "ran.txt");
+
+    // A1
+    [Test]
+    public async Task A1_AProgramWithAnArgumentNeverSet_DoesNotStart()
+    {
+        await App.GivePrograms();
+        var result = await Run($"terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"echo ran > {Marker}\", \"sh\", %branch%])");
+
+        await Stops(result, "%branch%");
+        await Assert.That(System.IO.File.Exists(Marker)).IsFalse().Because("the program must not have started");
+    }
+
+    // A2
+    [Test]
+    public async Task A2_ARequestWithAHeaderNeverSet_IsNotSent()
+    {
+        var sent = LlmTestHelper.Mock(App, new MockHttpMessageHandler());
+
+        var result = await Run("http.request(Url=\"http://api.test/x\", Header={\"Authorization\": %auth%}, Unsigned=true)");
+
+        await Stops(result, "%auth%");
+        await Assert.That(sent.CallCount).IsEqualTo(0);
+    }
+
+    // A3
+    [Test]
+    public async Task A3_AnLlmQueryWithAModelNeverSet_AsksNothing()
+    {
+        var sent = LlmTestHelper.SetupMockHttp(App);
+        sent.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse("ok")));
+
+        var result = await Run("llm.query(Message=[{Role: \"user\", Content: \"hi\"}], Model=%m%)");
+
+        await Stops(result, "%m%");
+        await Assert.That(sent.CallCount).IsEqualTo(0);
+    }
+
+    // A4: one deep inside a list, a dict in a list, a list in a list
+    [Test]
+    [Arguments("output.write(Data=[\"a\", %deep%])")]
+    [Arguments("output.write(Data=[{\"a\": %deep%}])")]
+    [Arguments("output.write(Data=[[1, [%deep%]]])")]
+    [Arguments("goal.call(Name=\"Callee\", Parameter=[{list: [1, {\"a\": %deep%}]}])")]
+    [Arguments("variable.set(Name=%x%, Value=[[{\"a\": %deep%}]])")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Header={\"a\": [1, %deep%]}, Unsigned=true)")]
+    public async Task A4_ANameDeepInsideAnOption_StopsTheStep(string step)
+    {
+        Listen();
+        LlmTestHelper.Mock(App, new MockHttpMessageHandler());
+        await Goal("Callee", "output.write(Data=\"callee ran\")");
+
+        var result = await Run(step);
+
+        await Stops(result, "%deep%");
+        await Assert.That(Output).IsEqualTo("");
+    }
+
+    // A5: a text holding a name, in an option that is optional, and in one that is not
+    [Test]
+    [Arguments("terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"cat\"], Input=\"user-%id%\")")]
+    [Arguments("assert.equals(Expected=1, Actual=1, Message=\"user-%id%\")")]
+    [Arguments("output.write(Data=\"user-%id%\")")]
+    [Arguments("variable.set(Name=%x%, Value=\"user-%id%\")")]
+    public async Task A5_ATextNamingOneNeverSet_StopsTheStep(string step)
+    {
+        await App.GivePrograms();
+        Listen();
+
+        var result = await Run(step);
+
+        await Stops(result, "%id%");
+        await Assert.That(Output).IsEqualTo("");
+    }
+
+    // A6
+    [Test]
+    public async Task A6_APageWithAParameterNeverSet_RendersNothing()
+    {
+        Listen();
+
+        var result = await Run("ui.render(Template=\"Hi {{ name }}\", Parameter=[{name: %nme%}], IsFile=false); output.write(Data=%!data%)");
+
+        await Stops(result, "%nme%");
+        await Assert.That(Output).IsEqualTo("");
+    }
+
+    // A7: the sub app's Start writes a file; it must not have run
+    [Test]
+    [Arguments("Setting={\"channel.setting.format\": %s%}")]
+    [Arguments("Setting=%s%")]
+    public async Task A7_ASubAppWithASettingNeverSet_DoesNotStart(string setting)
+    {
+        var sub = System.IO.Path.Combine(Dir, "sub");
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(sub, ".build"));
+        var start = await Goal("Start", "file.save(Path=\"/ran.txt\", Value=\"x\")");
+        System.IO.File.WriteAllText(System.IO.Path.Combine(sub, ".build", "start.pr"), await Ctx.Pr(start));
+
+        var result = await Run($"app.start(Path=\"/sub\", {setting})");
+
+        await Stops(result, "%s%");
+        await Assert.That(System.IO.File.Exists(System.IO.Path.Combine(sub, "ran.txt"))).IsFalse();
+    }
+
+    // A8
+    [Test]
+    public async Task A8_ASetWithATypeNeverSet_SetsNothing()
+    {
+        var result = await Run("variable.set(Name=%x%, Value=1, Type=%t%)");
+
+        await Stops(result, "%t%");
+        await Assert.That(await IsSet("x")).IsFalse();
+    }
+
+    // A9
+    [Test]
+    [Arguments("output.write(Data=%nme%)")]
+    [Arguments("output.write(Data=\"Hi %nme%\")")]
+    public async Task A9_WritingOutOneNeverSet_StopsWithNothingOnTheChannel(string step)
+    {
+        Listen();
+
+        var result = await Run(step);
+
+        await Stops(result, "%nme%");
+        await Assert.That(Output).IsEqualTo("");
+    }
+
+    // A10: the first in the action's declared order (A before B), whatever order the step writes them in
+    [Test]
+    public async Task A10_TwoInOneStep_NamesTheFirstDeclared()
+    {
+        var result = await Run("math.add(B=%b%, A=%a%)");
+
+        await Stops(result, "%a%");
+        await Assert.That(result.Error!.Message).DoesNotContain("%b%");
+    }
+
+    // A11
+    [Test]
+    [Arguments("variable.remove(Name=%x%)")]
+    [Arguments("variable.clear()")]
+    public async Task A11_AfterItIsRemoved_ReadingItStops(string gone)
+    {
+        Listen();
+
+        var result = await Run("variable.set(Name=%x%, Value=1)", gone,
+            "condition.if(Left=%x%, Operator=\"==\", Right=null) { output.write(Data=\"body\") }");
+
+        await Stops(result, "%x%");
+        await Assert.That(Output).IsEqualTo("");
+    }
+
+    // A12
+    [Test]
+    public async Task A12_AfterALoop_ItsItemIsGone()
+    {
+        Listen();
+
+        var result = await Run("loop.foreach(Collection=[1, 2], Item=%item%); variable.set(Name=%seen%, Value=%item%)",
+            "condition.if(Left=%item%, Operator=\"==\", Right=null) { output.write(Data=\"body\") }");
+
+        await Stops(result, "%item%");
+        await Assert.That(Output).IsEqualTo("");
+    }
+
+    // added (mine): a variable never set in a condition's Right option inside a body that runs
+    [Test]
+    public async Task Added_ABodyThatRuns_StopsOnOneNeverSet()
+    {
+        Listen();
+
+        var result = await Run("condition.if(Left=true, Operator=\"==\", Right=true) { output.write(Data=%nme%) }");
+
+        await Stops(result, "%nme%");
+        await Assert.That(Output).IsEqualTo("");
+    }
+
+    // added (mine): a loop over one never set stops; the body never ran
+    [Test]
+    public async Task Added_ALoopOverOneNeverSet_Stops()
+    {
+        Listen();
+
+        var result = await Run("loop.foreach(Collection=%nothing%, Item=%item%); output.write(Data=\"ran\")");
+
+        await Stops(result, "%nothing%");
+        await Assert.That(Output).IsEqualTo("");
+    }
+
+    // added (mine): the step's own on error takes the stop
+    [Test]
+    public async Task Added_TheStepsOnError_TakesIt()
+    {
+        var result = await Run("output.write(Data=%nme%); on.error(Recovery=[variable.set(Name=%k%, Value=%!error.key%)])");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("k")).IsEqualTo("VariableNotFound");
+    }
+}

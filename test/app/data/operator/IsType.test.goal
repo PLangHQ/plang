@@ -8,6 +8,7 @@ Start
 - variable.set(Name=%nIsText%, Value=false)
 - condition.if(Left=%n%, Operator="is", Right="text") { variable.set(Name=%nIsText%, Value=true) }
 - assert.equals(Expected=false, Actual=%nIsText%, Message="and not a text")
+- variable.set(Name=%nobody%, Value=null)
 - variable.set(Name=%nobodyIs%, Value=false)
 - condition.if(Left=%nobody%, Operator="is", Right="number") { variable.set(Name=%nobodyIs%, Value=true) }
 - assert.equals(Expected=false, Actual=%nobodyIs%, Message="a variable that holds nothing is no type")

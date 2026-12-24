@@ -62,15 +62,16 @@ public class AssertTests
         await Assert.That(result.Error!.Message).Contains("gone.txt");
     }
 
-    // a variable that isn't set is null, and asking so is no error
+    // a variable set to null is null, and asking so is no error (one never set stops: NeverSetQuestionTests)
     [Test]
-    [Arguments("assert.isNull(Value=%unset%)")]
-    [Arguments("assert.isFalse(Value=%unset%)")]
-    [Arguments("assert.notEquals(Expected=\"x\", Actual=%unset%)")]
-    [Arguments("assert.notContains(Container=%unset%, Value=\"x\")")]
-    public async Task AVariableThatIsntSet_IsNull(string formal)
+    [Arguments("assert.isNull(Value=%nothing%)")]
+    [Arguments("assert.isFalse(Value=%nothing%)")]
+    [Arguments("assert.notEquals(Expected=\"x\", Actual=%nothing%)")]
+    [Arguments("assert.notContains(Container=%nothing%, Value=\"x\")")]
+    public async Task AVariableSetToNull_IsNull(string formal)
     {
-        var (context, _) = CreateContext();
+        var (context, memory) = CreateContext();
+        await memory.Set("nothing", new Data("nothing", (object?)null, context: context));
 
         await (await (await context.Action(formal)).Start(context)).IsSuccess();
     }

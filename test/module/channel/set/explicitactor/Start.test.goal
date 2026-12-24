@@ -3,4 +3,5 @@
 Start
 - set system output channel as SystemOutputGoal
 - write 'u-msg'
-- assert %systemOutputCalled% is null
+- check if variable %systemOutputCalled% exists, write to %called%
+- assert %called% is false

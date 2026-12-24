@@ -1,0 +1,12 @@
+/ A call handing a variable never set stops in the caller: the goal doesn't run.
+Start
+- set %calls% = 0
+- call Foo cc=%cc%, on error call Caught
+- assert %caught% equals "VariableNotFound"
+- assert %calls% equals 0
+
+Foo
+- set %calls% = 1
+
+Caught
+- set %caught% = %!error.Key%

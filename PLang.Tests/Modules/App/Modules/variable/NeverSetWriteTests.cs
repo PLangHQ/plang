@@ -1,0 +1,101 @@
+namespace PLang.Tests.App.Modules.variable;
+
+/// <summary>Section J of .bot/never-set/architect/plan/test.md: a failed write changes nothing.
+/// J7 is BirthTests (a set of %Now%).</summary>
+public class NeverSetWriteTests : NeverSetFixture
+{
+    // J1
+    [Test]
+    public async Task J1_AWriteTwoDeepOnOneNeverSet_LeavesItNotThere()
+    {
+        var result = await Run("variable.set(Name=%x.apple.count%, Value=2)");
+
+        await Assert.That(result.Success).IsFalse().Because("there's nowhere to write it");
+        await Assert.That(await IsSet("x")).IsFalse().Because("a failed write changes nothing");
+    }
+
+    // J2
+    [Test]
+    public async Task J2_TheSetEvent_RunsOnceWithTheFinishedValue()
+    {
+        await Goal("Log", "output.write(Data=%x%)");
+        Listen();
+
+        var result = await Run("on.event(Event=%!app.variable[\"x\"].on.set%, When=\"after\", Action=goal.call(Name=\"Log\"))",
+            "variable.set(Name=%x.apple%, Value=2)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(Output.Replace(" ", "")).IsEqualTo("{\"apple\":2}\n");
+    }
+
+    // J3 (check)
+    [Test]
+    public async Task J3_ARefusedSet_LeavesItNotThere()
+    {
+        var result = await Run("on.event(Event=%!app.variable[\"x\"].on.set%, When=\"before\", Action=error.throw(Message=\"no\", Key=\"No\"))",
+            "variable.set(Name=%x.apple%, Value=2)");
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(await IsSet("x")).IsFalse();
+    }
+
+    // J4
+    [Test]
+    public async Task J4_TwoWritesAtOnce_AreBothThere()
+    {
+        // each write through the door a variable's write goes: the parsed path's Set
+        async Task Write(string path, long value)
+            => await (await new global::app.type.item.variable.parser.@this(path, App.type.list).Whole!.Set(Ctx.Ok(value), Ctx)).IsSuccess();
+
+        for (var i = 0; i < 100; i++)
+        {
+            await Ctx.Variable.Remove("x");
+            await Task.WhenAll(Task.Run(() => Write("%x.a%", 1)), Task.Run(() => Write("%x.b%", 2)));
+            await Assert.That(await Held("x.a")).IsEqualTo("1");
+            await Assert.That(await Held("x.b")).IsEqualTo("2");
+        }
+    }
+
+    // J5
+    [Test]
+    [Arguments("list.add(ListName=%Now%, Value=\"x\")")]
+    [Arguments("variable.set(Name=%Now.zz%, Value=1)")]
+    public async Task J5_AWriteOnPlangsOwnAnswer_IsNotWritable(string step)
+    {
+        var result = await Run(step);
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Key).IsEqualTo("VariableNotWritable").Because(Why(result));
+    }
+
+    // J6: a write refused and ignored leaves %Now% telling the time
+    [Test]
+    [Arguments("list.add(ListName=%Now%, Value=\"x\")")]
+    [Arguments("variable.set(Name=%Now.zz%, Value=1)")]
+    public async Task J6_AfterAnIgnoredWrite_NowStillMoves(string step)
+    {
+        var result = await Run($"{step}; on.error(Ignore=true)");
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+
+        var first = await Held("Now");
+        await Task.Delay(30);
+        var second = await Held("Now");
+
+        await Assert.That(second).IsNotEqualTo(first);
+    }
+
+    // J8
+    [Test]
+    public async Task J8_AWriteInATask_LeavesTheCallersAsItWas()
+    {
+        await Goal("Child", "variable.set(Name=%x.a%, Value=2)");
+        Listen();
+
+        var result = await Run("variable.set(Name=%x%, Value={\"a\": 1})",
+            "goal.call(Name=\"Child\", Parallel=true); variable.set(Name=%task%, Value=%!data%)",
+            "task.wait(Task=%task%)", "output.write(Data=%x.a%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(Output).IsEqualTo("1\n");
+    }
+}

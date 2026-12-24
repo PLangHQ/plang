@@ -4,5 +4,6 @@
 / Together the pair pins that the Overflow axis distinguishes outcome.
 Start
 - math.add A=9223372036854775807 B=9223372036854775807 Overflow=Promote, write to %sum%, on error set %err% = true
-- assert %err% is null
+- check if variable %err% exists, write to %failed%
+- assert %failed% is false, "no error was raised"
 - assert %sum% is not null

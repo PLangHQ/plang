@@ -3,4 +3,5 @@
 Start
 - assert %!app.actor["system"]% is not null
 - assert %!app.actor["user"]% is not null
-- assert %!app.system% is null, "the app doesn't hold its actors twice"
+- check if variable %!app.system% exists, write to %twice%
+- assert %twice% is false, "the app doesn't hold its actors twice"

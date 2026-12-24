@@ -114,12 +114,16 @@ public class RunActionTests
             })
         });
 
-        // TestB: asserts %shared% is null (should be unset if isolation works)
+        // TestB: asks whether %shared% exists (it doesn't, if isolation works)
         var testB = await BuildFixture("B.test.goal", "TestB", new (string, string, List<Data>)[]
         {
-            ("assert", "isNull", new List<Data>
+            ("variable", "exists", new List<Data>
             {
-                new("Value", "%shared%", new global::app.type.@this("variable"), context: _app.actor.list.User.Context)
+                new("Name", new global::app.type.item.variable.@this("shared", _app.type.list), context: _app.actor.list.User.Context)
+            }),
+            ("assert", "isFalse", new List<Data>
+            {
+                new("Value", "%!data%", new global::app.type.@this("variable"), context: _app.actor.list.User.Context)
             })
         });
 

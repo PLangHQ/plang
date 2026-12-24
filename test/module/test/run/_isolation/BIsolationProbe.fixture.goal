@@ -1,5 +1,6 @@
-/ Runs second (alphabetical, parallel=1). Asserts %shared_probe% is null
+/ Runs second (alphabetical, parallel=1). Asks whether %shared_probe% exists
 / at entry — proving the fresh App/MemoryStack per test was not leaked
 / from AIsolationPollute.
 BIsolationProbe
-- assert %shared_probe% is null
+- check if variable %shared_probe% exists, write to %leaked%
+- assert %leaked% is false

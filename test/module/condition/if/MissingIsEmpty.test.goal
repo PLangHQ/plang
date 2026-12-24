@@ -8,9 +8,10 @@ Start
 - variable.set(Name=%filled%, Value="no")
 - condition.if(Left=%event.guest%, Operator="isnotempty") { variable.set(Name=%filled%, Value="yes") }
 - assert.equals(Expected="no", Actual=%filled%, Message="a property its value hasn't is not 'not empty'")
+- variable.set(Name=%nothere%, Value=null)
 - variable.set(Name=%unset%, Value="no")
 - condition.if(Left=%nothere%, Operator="isempty") { variable.set(Name=%unset%, Value="yes") }
-- assert.equals(Expected="yes", Actual=%unset%, Message="an unset variable is empty")
+- assert.equals(Expected="yes", Actual=%unset%, Message="a variable set to null is empty")
 - variable.set(Name=%list%, Value=[])
 - variable.set(Name=%listEmpty%, Value="no")
 - condition.if(Left=%list%, Operator="isempty") { variable.set(Name=%listEmpty%, Value="yes") }

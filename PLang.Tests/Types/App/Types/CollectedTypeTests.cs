@@ -117,12 +117,13 @@ public class CollectedTypeTests
         await Assert.That(store).IsEqualTo("{\"name\":\"number\"}");
     }
 
-    // A concept execution is inside, while nothing is inside one (no goal is running): its current is NotFound.
-    [Test] public async Task Current_WithNothingInside_IsUnset()
+    // A concept execution is inside, while nothing is inside one (no goal is running): its current is null.
+    [Test] public async Task Current_WithNothingInside_IsNull()
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var current = app.goal.current(app.actor.list.User.Context);
-        await Assert.That(current.IsInitialized).IsFalse();
+        await Assert.That(current.IsInitialized).IsTrue();
+        await Assert.That(current.Peek().IsNull).IsTrue();
         await Assert.That(current.Error).IsNull();
     }
 }

@@ -53,12 +53,15 @@ public class ConceptSettingTests : System.IAsyncDisposable
         await Assert.That((await context.Setting.Get<global::app.test.setting.@this>()).Format.Value.ToString()).IsEqualTo("json");
     }
 
-    // The goal concept names no settings: past its own members a dot is the running goal's member, and outside a
-    // goal that is unset. The goal list's settings are its list's.
+    // The goal concept names no settings: past its own members a dot is the running goal's member, which a goal
+    // doesn't have. The goal list's settings are its list's.
     [Test] public async Task GoalsTypeNamesNoSettings_ItsListDoes()
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
+        var goal = new global::app.goal.@this(app.type.list) { Name = "Checkout",
+            Path = global::app.type.item.path.@this.Resolve("/Checkout.goal", context) };
+        await using var frame = context.call.Push(goal, await context.call.Setting());
         var none = await Read("%!app.goal.setting%", context);
         await Assert.That(none.IsInitialized).IsFalse();
         await (await Read("%!app.goal.list.setting.os%", context)).IsSuccess();

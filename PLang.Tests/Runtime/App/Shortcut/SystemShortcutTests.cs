@@ -83,21 +83,22 @@ public class SystemShortcutTests
         await (await (await Ctx.Action($"assert.isNull(Value={none})")).Start(Ctx)).IsSuccess();
     }
 
-    // and a use of it is refused, as a use of any variable that isn't set; a text names it as written, nothing made up
-    // in its place
+    // and a use of it is null: a set takes the null, a text prints nothing there
     [Test]
     [Arguments("%!error%")]
     [Arguments("%!event%")]
     [Arguments("%!test%")]
-    public async Task WithNoneInPlay_AUseIsRefused_AndATextKeepsItsName(string none)
+    public async Task WithNoneInPlay_AUseIsNull_AndATextPrintsNothing(string none)
     {
         var set = await (await Ctx.Action($"variable.set(Name=%y%, Value={none})")).Start(Ctx);
+
+        await set.IsSuccess();
+        await Assert.That((await Ctx.Variable.Get("y")).Peek().IsNull).IsTrue();
+
         var text = await (await Ctx.Action($"variable.set(Name=%y%, Value=\"is {none}\")")).Start(Ctx);
 
-        await set.IsFailure();
-        await Assert.That(set.Error!.Key).IsEqualTo("VariableNotFound");
         await text.IsSuccess();
-        await Assert.That((await (await Ctx.Variable.Get("y")).Value())!.ToString()).IsEqualTo($"is {none}");
+        await Assert.That((await (await Ctx.Variable.Get("y")).Value())!.ToString()).IsEqualTo("is ");
     }
 
     // a read of %!goal% runs the shortcut goal, whose return would write %!data%: the asker's stays as it was

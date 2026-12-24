@@ -2,7 +2,7 @@ namespace PLang.Tests.App.Events;
 
 /// <summary>
 /// <c>%!app.event.current%</c> (what the shortcut <c>%!event%</c> reads) answers as its asker: the running event's call's
-/// Data — its value the event, its properties what it ran for and the value so far. Unset outside one.
+/// Data — its value the event, its properties what it ran for and the value so far. Null outside one.
 /// </summary>
 public class AppEventTests
 {
@@ -32,10 +32,11 @@ public class AppEventTests
         await Assert.That((await (await Read("%!app.event.current!data%", ctx)).Value())?.ToString()).IsEqualTo("so far");
     }
 
-    [Test] public async Task OutsideOne_IsUnset()
+    [Test] public async Task OutsideOne_IsNull()
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var read = await Read("%!app.event.current%", app.actor.list.User.Context);
-        await Assert.That(read.IsInitialized).IsFalse();
+        await Assert.That(read.IsInitialized).IsTrue();
+        await Assert.That(read.Peek().IsNull).IsTrue();
     }
 }

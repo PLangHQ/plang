@@ -205,28 +205,32 @@ public class ReturnTests
         await Assert.That((await got.Value())?.ToString()).IsEqualTo("Ada Lovelace");
     }
 
-    // A parameter reads its value as a set does: a reference to nothing leaves it unset, a template that can't
-    // render fails the call, a variable holding a failure fails it with that failure.
+    // A parameter reads its value as a set does: a reference to a variable never set stops the call, as a template that
+    // can't render does; a variable holding a failure fails it with that failure.
     [Test]
-    public async Task AParameterNamingAnUnsetVariable_DoesNotFailTheCall()
+    public async Task AParameterNamingAVariableNeverSet_FailsTheCall()
     {
         await Load("Callee", Make.Step("return \"ok\"", Return("ok")));
-        var caller = await Load("Caller", Make.Step("call Callee name=%missing%", Make.Call(Ctx, "Callee", ("name", "%missing%"))));
-
-        await (await caller.Start(Ctx)).IsSuccess();
-    }
-
-    [Test]
-    public async Task AParameterNamingAnUnsetVariable_IsUnsetInTheCallee_NotTheCallersOfThatName()
-    {
-        await Ctx.Variable.Set("name", "outer");
-        await Load("Callee", Make.Step("return %name%", Return("%name%")));
         var caller = await Load("Caller", Make.Step("call Callee name=%missing%", Make.Call(Ctx, "Callee", ("name", "%missing%"))));
 
         var result = await caller.Start(Ctx);
 
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("VariableNotFound");
+        await Assert.That(result.Error.Message).Contains("%missing%");
+    }
+
+    [Test]
+    public async Task AParameterNamingAVariableNeverSet_DoesNotStartTheCallee()
+    {
+        await Ctx.Variable.Set("name", "outer");
+        await Load("Callee", Make.Step("set %ran% = true", Set("ran", true)));
+        var caller = await Load("Caller", Make.Step("call Callee name=%missing%", Make.Call(Ctx, "Callee", ("name", "%missing%"))));
+
+        var result = await caller.Start(Ctx);
+
+        await result.IsFailure();
+        await Assert.That((await Ctx.Variable.Get("ran")).IsInitialized).IsFalse();
     }
 
     [Test]

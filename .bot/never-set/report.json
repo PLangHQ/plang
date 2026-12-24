@@ -54,6 +54,32 @@
         }
       ],
       "after": { "status": "measured", "health": "tree clean" }
+    },
+    {
+      "id": "e1b6f0a9-52c3-4d17-9b8e-7a40c2d5f318",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-24T01:35:00Z",
+      "timestamp_end": "2026-12-24T02:35:00Z",
+      "intent": "Write never-set's tests before the code",
+      "before": { "assumptions": "test.md's rows are approved; formal steps reach every behaviour", "risk": "a row may not be what the list says" },
+      "plan": ".bot/never-set/test-designer/v1/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/variable", "PLang.Tests/Modules/App/Modules/modifier", "test/plan/never-set"],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "NeverSet* classes, one row per test; plang for what only words show"
+        },
+        {
+          "paths": ["PLang.Tests", "test"],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Turned around the tests that pin the old rule; .pr files left to plang-builder"
+        }
+      ],
+      "after": { "status": "153 NeverSet tests run: 61 green, 92 red", "health": "red by design until the coder", "notes": "E7 and J4 listed green are red" }
     }
   ]
 }

@@ -1,0 +1,9 @@
+/ `if %nme% is null` on a variable never set stops the step, it doesn't answer true.
+Start
+- if %nme% is null, set %ran% = true, on error call Caught
+- assert %caught% equals "VariableNotFound"
+- check if variable %ran% exists, write to %there%
+- assert %there% is false
+
+Caught
+- set %caught% = %!error.Key%
