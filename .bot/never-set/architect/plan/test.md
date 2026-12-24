@@ -169,6 +169,7 @@ Added after the stage 1 review, for a text that can't read a name (decision 17):
 | J9b | `set %!goal.x% = 1`, then read in the same goal | 1: a goal takes a program's own property (snapshot 66, 67) | green, and must stay so |
 | J10 | `set %!foo.a.b% = 1`, `%!foo%` never set; and `set %!foo.a% = 1` | the first fails and `%!foo%` doesn't exist; the second is kept, as today | red: `%!foo%` is `{}` |
 | J11 | `set %items[i]% = 1` and `add 1 to %items[i]%`, `%items%` set, `%i%` never | `VariableNotFound`, naming `%i%`; `%items%` unchanged | red: `IndexNotSet` |
+| J12 | `write out %prices[user.plan]%`, `%user%` = `{"name": "a", "password": "FAKE-SECRET-123"}`; the same through a write, and with `%user%` a json text not read yet | `IndexNotSet`, naming `%user.plan%`, `%user%` and its type; nothing of what `%user%` holds is in the error | red: the error prints the password (security, 2026-12-24) |
 
 ## K. An option its type refuses (stage 3)
 
