@@ -91,6 +91,9 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 45d | each form in 18, a step written to its `.pr` and read back, and its formal read again | the same type, the file's letters as written | red |
 | 45e | no schema: `{…} as number`, `{…} as list`, `{…} as list of text`, `[1] as dict` | stops: cannot make a number from a dict; the variable as it was (21) | red: succeeds, unchanged |
 | 45f | no schema: `as sensitive` on a dict, a list and a hash | stops: the program would think it is hidden (21) | red: succeeds, and it is shown |
+| 45g | no schema: a dict and a list `as text`, one with a dict inside it, and an empty one | a text, the same characters as `"%form%"` with a word beside it gives (25); `!type` is text | red: stays a dict |
+| 45h | the same with a secret inside | it shows `****`; `hash` of it stops (25). Written when `sensitive` is merged in | red |
+| 45i | `if %form% == "{…}"`, the dict's own json | as today, not comparable | green, and must stay so |
 
 **The file**
 

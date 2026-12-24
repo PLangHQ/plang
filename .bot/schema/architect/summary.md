@@ -39,6 +39,7 @@ plang can't tell a typo from a field a service left out unless the program says 
 | 22 | A call is a step like any other: `call Foo phone=%user.phone%` stops in the caller when there is no `phone` and nothing defines it. With a schema that defines it, Foo gets what `never-set` gave for any missing field (its 8): the name `%phone%` with nothing in it, so it reads as empty, `exists` is false and `set default` fills it. Its rows E4, E5, E6 and E11 move to a defined field, and E13 prints nothing there | the architect's, from 2 ("in every step"); `never-set` 4 left fields to this branch |
 | 23 | A field of something empty (`%user.phone%` with `%user%` empty, a dict with nothing in it the same) is missing: the step stops and says that `%user%` is empty. Empty is one intent. A schema that defines the field answers empty, as in an address that wasn't sent | the architect's, from 2 |
 | 24 | `if %event.guest% is empty`, no `guest` in the data, stops. It was true since app-systems 463, where Ingi said what isn't there is not truthy. A value that is empty stays so, and a variable or a field with nothing in it is still not truthy | the architect's reading of 2, which is Ingi's and newer; told to him |
+| 25 | A dict or a list `as text` is its json as a text, the same characters `"form: %form%"` gives for it today. It stays a dict now, and nothing says so. Only `as` changes: `%form% == "…"` is still not comparable (`type/item/text/this.cs`, `Order`). With a secret inside, the text is what a template gives: it shows `****`, and a step that uses it stops (`sensitive` 33 and 40, where this was left to this branch). In stage 1, beside 21 | Ingi: "yes", to the architect's suggestion |
 
 ### Replaced decisions
 
@@ -52,7 +53,6 @@ plang can't tell a typo from a field a service left out unless the program says 
 
 ## Open
 
-- **`%form% as text`, a dict or a list:** succeeds and stays a dict today. An error, or its json as a text? The architect's suggestion: its json, which is what the words ask for. Ingi's to say, asked when the llm writer talk is done. Until then it stays as it is, and 21 leaves it alone. With a secret inside, the text is then a secret (`sensitive` 33).
 - **Hashing a sensitive value hashes its mask:** has a branch of its own, `sensitive`, cut from runtime2 the same day. It merges before this one's stage with sensitive fields. Its rule meets this one's: a step that sends or hashes a whole `%form%` with a sensitive field stops and names the field.
 - **No hash made for passwords:** the kinds are `keccak256` and `sha256`, both fast and unsalted. A form with a password needs one that is slow and salted. To Ingi, not for this branch unless he says so.
 - **`%!error.list%` reads as every error**, as Ingi read it. `%!error.cause.list%` would say what it holds (`throw …, cause %errors%` already uses the word). A rename for a cleanup branch, his to say.
