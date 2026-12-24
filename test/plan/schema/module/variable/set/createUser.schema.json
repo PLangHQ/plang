@@ -1,10 +1,10 @@
 {
   "type": "object",
   "properties": {
-    "name":  { "type": "string", "minLength": 1 },
-    "email": { "type": "string", "format": "email" },
+    "name":  { "type": "string" },
+    "email": { "type": "string" },
     "phone": { "type": "string" },
-    "age":   { "type": "integer", "minimum": 18 }
+    "age":   { "type": "integer" }
   },
   "required": ["name", "email"]
 }

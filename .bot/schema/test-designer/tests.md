@@ -3,11 +3,19 @@
 C#: `PLang.Tests/Modules/App/Modules/schema/` (`SchemaMakeTests` rows 1-20, `SchemaFieldTests` 21-34, `SchemaNameTests` 35-45, `SchemaFileTests` 46-57, `SchemaStaysTests` 58-60). The method name starts with the row (`S27_…`; `Mine_…` for added ones).
 plang: `test/plan/schema/`, 6 goals and `start.goal`. No `.pr` yet: `plang --test` says 6 could not load.
 
-Run 2026-12-24 on 0ca91d368, no production change: **90 C# tests, 81 red, 9 green** (`./dev.sh test Schema` also takes 6 older tests with "Schema" in the name).
+## Now (after decisions 18-20), on ca35f0bab, no production change
 
-Green: row 38, row 58 (5), row 59 (2), row 60. Every red schema row fails with `Unknown type '…'` at the set, except row 44 (see finding 2).
+**98 C# tests, 88 red, 10 green.** Green: row 38, row 58 (5), row 59 (2), row 60, row 45d's `{name: "dict", kind: "number"}`.
 
-## Findings
+How the reds fail today:
+- a type that is a file (`"createUser.schema.json"`): `Unknown type` at the set, so nothing after the set is shown to work or fail yet;
+- the forms that are not refused today (`schema:` is dropped, a list kind on a dict is kept a dict): the row runs on and fails where it looks (rows 15, 20, 33, 35, 42-45c).
+
+No row fails for a reason that isn't its own.
+
+**`as <any type>` on a plain dict succeeds and stays a dict** (no schema): `{name: "list"}`, `{name: "list", kind: "text"}`, `"list"`, `{name: "number"}`, `{name: "text"}`. The same for `[1] as {name: "dict"}`, which stays a list. A bug of its own, older than the branch.
+
+## Findings from the first run (1-4 are ruled, 18-20)
 
 1. **The short form can't be told from a type's own written form.** `Type={name: "text", phone: "text"}` succeeds today and `phone` is dropped: it is read as the type `{name: text}`. The plan's own example `as {name: text, phone: text}` has a field called `name`, and `kind`, `strict`, `template` collide the same way. The tests write it as a quoted string, `Type="{name: text, age: number}"`. What the builder writes needs a decision.
 2. **Row 44 could pass without the work.** Today's `Unknown type '{name: txet}'` holds both words. The test also requires that the message doesn't quote the whole list.

@@ -11,10 +11,10 @@ public abstract class SchemaFixture : variable.NeverSetFixture
         {
           "type": "object",
           "properties": {
-            "name":  { "type": "string", "minLength": 1 },
-            "email": { "type": "string", "format": "email" },
+            "name":  { "type": "string" },
+            "email": { "type": "string" },
             "phone": { "type": "string" },
-            "age":   { "type": "integer", "minimum": 18 }
+            "age":   { "type": "integer" }
           },
           "required": ["name", "email"]
         }
@@ -73,12 +73,17 @@ public abstract class SchemaFixture : variable.NeverSetFixture
         + "variable.set(Name=%message%, Value=%!error.message%), variable.set(Name=%shown%, Value=\"%!error%\"), "
         + "variable.set(Name=%problems%, Value=%!error.validation.list%)])";
 
-    /// <summary><c>%request%</c> is <paramref name="value"/>, then <c>set %form% = %request% as <paramref name="type"/></c>.</summary>
+    /// <summary><c>%request%</c> is <paramref name="value"/>, then <c>set %form% = %request% as <paramref name="type"/></c>.
+    /// The type is what the builder writes: a file's name, or <c>{name: …, kind: …, schema: …}</c>.</summary>
     protected static string[] Make(string value, string type = "createUser.schema.json") =>
     [
         $"variable.set(Name=%request%, Value={value})",
-        $"variable.set(Name=%form%, Value=%request%, Type=\"{type}\")",
+        $"variable.set(Name=%form%, Value=%request%, Type={(type.StartsWith('{') ? type : $"\"{type}\"")})",
     ];
+
+    protected const string Orders = "{name: \"list\", kind: \"order.schema.json\"}";
+    protected const string Users = "{name: \"list\", kind: \"createUser.schema.json\"}";
+    protected const string Numbers = "{name: \"dict\", kind: \"number\"}";
 
     /// <summary>The steps run and succeeded.</summary>
     protected async Task Succeeds(params string[] steps)

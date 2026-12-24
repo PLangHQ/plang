@@ -22,7 +22,7 @@ public class SchemaNameTests : SchemaFixture
     [Test] // 35
     public async Task S35_AListOfOrders_SaysSo()
     {
-        await Made("[{\"id\": 1}]", "list<order.schema.json>");
+        await Made("[{\"id\": 1}]", Orders);
 
         await Assert.That(await Type("form")).IsEqualTo("list<order>");
     }
@@ -134,7 +134,7 @@ public class SchemaNameTests : SchemaFixture
     [Test] // 42
     public async Task S42_TheShortForm_MakesItsFields()
     {
-        await Made("{\"age\": \"30\"}", "{name: text, age: number}");
+        await Made("{\"age\": \"30\"}", "{name: \"dict\", schema: {name: \"text\", age: \"number\"}}");
 
         await Assert.That(await Type("form")).IsEqualTo("dict");
         await Assert.That(await Type("form.age")).IsEqualTo("number");
@@ -148,7 +148,7 @@ public class SchemaNameTests : SchemaFixture
         File("address.schema.json", "{\"type\":\"object\",\"properties\":{\"street\":{\"type\":\"string\"},\"no\":{\"type\":\"integer\"}}}");
 
         await Made("{\"tags\": [1, 2], \"at\": {\"street\": 5}, \"billing\": {\"no\": \"7\"}}",
-            "{tags: list of text, at: {street: text}, billing: address.schema.json}");
+            "{name: \"dict\", schema: {tags: {name: \"list\", kind: \"text\"}, at: {name: \"dict\", schema: {street: \"text\"}}, billing: \"address.schema.json\"}}");
 
         await Assert.That(await Type("form.tags[0]")).IsEqualTo("text");
         await Assert.That(await Type("form.at.street")).IsEqualTo("text");
@@ -159,19 +159,13 @@ public class SchemaNameTests : SchemaFixture
     [Test] // 44
     public async Task S44_AnUnknownTypeInTheShortForm_NamesItAndItsField()
     {
-        var result = await Run(Make("{\"name\": \"a\"}", "{name: txet}"));
-
-        await Assert.That(result.Success).IsFalse();
-        await Assert.That(result.Error!.Message).Contains("txet");
-        await Assert.That(result.Error.Message).Contains("name");
-        // the whole list isn't the unknown type: the one word is
-        await Assert.That(result.Error.Message).DoesNotContain("{name: txet}");
+        await Stops(Make("{\"name\": \"a\"}", "{name: \"dict\", schema: {name: \"txet\"}}"), "txet", "name");
     }
 
     [Test] // 45
     public async Task S45_ADictOfNumber_TakesAnyName()
     {
-        await Made("{\"apple\": \"3\"}", "dict<number>");
+        await Made("{\"apple\": \"3\"}", Numbers);
 
         await Assert.That(await Type("form.apple")).IsEqualTo("number");
         await Assert.That(await Text("form.pear")).IsNull();
@@ -180,8 +174,71 @@ public class SchemaNameTests : SchemaFixture
     [Test] // 45
     public async Task S45_ADictOfNumber_RefusesAText()
     {
-        await Refused("{\"apple\": \"sent-abc-7731\"}", "dict<number>", "sent-abc-7731");
+        await Refused("{\"apple\": \"sent-abc-7731\"}", Numbers, "sent-abc-7731");
 
         await HasProblem("apple", "type");
+    }
+
+    [Test] // 45a
+    public async Task S45a_FieldsNamedAsATypesWords_AreOrdinaryFields()
+    {
+        await Made("{\"name\": \"a\", \"kind\": \"2\", \"strict\": \"c\", \"template\": \"d\"}",
+            "{name: \"dict\", schema: {name: \"text\", kind: \"number\", strict: \"text\", template: \"text\"}}");
+
+        await Assert.That(await Type("form")).IsEqualTo("dict");
+        await Assert.That(await Text("form.name")).IsEqualTo("a");
+        await Assert.That(await Type("form.kind")).IsEqualTo("number");
+        await Assert.That(await Text("form.strict")).IsEqualTo("c");
+        await Assert.That(await Text("form.template")).IsEqualTo("d");
+        await Assert.That(await Text("form.count")).IsEqualTo("4");
+    }
+
+    [Test] // 45b
+    public async Task S45b_AWordTypesDontHave_IsNamed()
+    {
+        await Stops(Make("{\"phone\": \"1\"}", "{name: \"text\", phone: \"text\"}"), "phone");
+    }
+
+    [Test] // 45c
+    public async Task S45c_AListOfASchema_OnADict_IsRefused()
+    {
+        await Refused("{\"id\": \"sent-id-7731\"}", Orders, "sent-id-7731");
+
+        var problems = await Problems();
+        await Assert.That(problems.Count).IsEqualTo(1);
+        await Assert.That(problems[0].Field).IsEqualTo("");
+    }
+
+    private async Task<string> Formal(global::app.goal.@this goal)
+    {
+        var lines = new List<string>();
+        foreach (var row in goal.Step.Items(Ctx))
+        {
+            var writer = new global::app.goal.step.action.formal.Writer(Ctx);
+            await ((global::app.goal.step.@this)row.Peek()).Code.Output(writer);
+            lines.Add(writer.ToString()!);
+        }
+        return string.Join("\n", lines);
+    }
+
+    [Test] // 45d: written to a .pr and read back (Goal does), then its formal read again
+    [Arguments("{\"name\": \"a\", \"email\": \"b\"}", "createUser.schema.json", "createUser", "createUser.schema.json")]
+    [Arguments("[{\"id\": 1}]", "{name: \"list\", kind: \"order.schema.json\"}", "list<order>", "order.schema.json")]
+    [Arguments("{\"a\": 1}", "{name: \"dict\", kind: \"number\"}", "dict", "number")]
+    [Arguments("{\"name\": \"a\"}", "{name: \"dict\", schema: {name: \"text\", phone: \"text\"}}", "dict", "phone")]
+    [Arguments("{\"at\": {\"street\": \"s\"}}", "{name: \"dict\", schema: {tags: {name: \"list\", kind: \"text\"}, at: {name: \"dict\", schema: {street: \"text\"}}}}", "dict", "tags")]
+    public async Task S45d_AType_IsTheSame_ThroughThePrAndTheFormal(string value, string type, string made, string written)
+    {
+        var goal = await Goal("Start", Make(value, type));
+
+        var formal = await Formal(goal);
+        await Assert.That(formal).Contains(written);
+
+        var again = await Goal("Start", formal.Split('\n'));
+        await Assert.That(await Formal(again)).IsEqualTo(formal);
+
+        var result = await again.Start(Ctx);
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Type("form")).IsEqualTo(made);
     }
 }

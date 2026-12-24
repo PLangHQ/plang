@@ -25,7 +25,20 @@ public class SchemaStaysTests : SchemaFixture
     private global::app.type.item.variable.@this Variable(string path)
         => new global::app.type.item.variable.parser.@this(path, App.type.list).Whole!;
 
-    private static long Allocated() => System.GC.GetAllocatedBytesForCurrentThread();
+    /// <summary>The bytes <paramref name="work"/> allocates per row. The count is one thread's, so a run that ended on
+    /// another thread than it began on is measured again.</summary>
+    private static async Task<long> Bytes(Func<Task> work)
+    {
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            var thread = System.Environment.CurrentManagedThreadId;
+            var before = System.GC.GetAllocatedBytesForCurrentThread();
+            await work();
+            var after = System.GC.GetAllocatedBytesForCurrentThread();
+            if (thread == System.Environment.CurrentManagedThreadId) return (after - before) / Rows;
+        }
+        throw new System.InvalidOperationException("never ended on the thread it began on: the bytes can't be counted");
+    }
 
     [Test] // 59: today's bytes, with room for less than one object (24 bytes) per field
     public async Task S59_ReadingAndWritingAField_CostsNoExtraObjectPerField()
@@ -35,14 +48,9 @@ public class SchemaStaysTests : SchemaFixture
         var one = Ctx.Ok("b");
         for (var i = 0; i < 200; i++) { await read.Start(Ctx); await read.Set(one, Ctx); }
 
-        var before = Allocated();
-        for (var i = 0; i < Rows; i++) await read.Start(Ctx);
-        var reading = (Allocated() - before) / Rows;
-        before = Allocated();
-        for (var i = 0; i < Rows; i++) await read.Set(one, Ctx);
-        var writing = (Allocated() - before) / Rows;
+        var reading = await Bytes(async () => { for (var i = 0; i < Rows; i++) await read.Start(Ctx); });
+        var writing = await Bytes(async () => { for (var i = 0; i < Rows; i++) await read.Set(one, Ctx); });
 
-        System.IO.File.AppendAllText("/tmp/claude-0/s/310505779356/scratchpad/schema-bytes.txt", $"read {reading} write {writing}\n");
         await Assert.That(reading).IsLessThan(ReadBytes + 24);
         await Assert.That(writing).IsLessThan(WriteBytes + 24);
     }
@@ -51,18 +59,15 @@ public class SchemaStaysTests : SchemaFixture
     public async Task S59_MakingRows_CostsNoExtraObjectPerField()
     {
         var json = "[" + string.Join(",", Enumerable.Repeat("{\"name\":\"a\",\"age\":1}", Rows)) + "]";
-        async Task<long> Make()
+        async Task Made()
         {
             await Ctx.Variable.Set("rows", json);
-            var before = Allocated();
             await Succeeds("variable.set(Name=%list%, Value=%rows%, Type={name: \"item\", kind: \"json\"})",
                 "list.query(List=%list%, Query={where: {field: \"age\", op: \">\", value: 0}}); variable.set(Name=%kept%, Value=%!data%)");
-            return (Allocated() - before) / Rows;
         }
-        await Make();
-        var bytes = await Make();
+        await Made();
+        var bytes = await Bytes(Made);
 
-        System.IO.File.AppendAllText("/tmp/claude-0/s/310505779356/scratchpad/schema-bytes.txt", $"rows {bytes}\n");
         await Assert.That(bytes).IsLessThan(RowBytes + 24);
     }
 

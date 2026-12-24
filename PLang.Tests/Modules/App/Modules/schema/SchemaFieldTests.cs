@@ -145,7 +145,7 @@ public class SchemaFieldTests : SchemaFixture
     [Test] // 33
     public async Task S33_WhereAFieldIsEmpty_OverRowsWithoutIt_IsEveryRow()
     {
-        await Made($"[{{{Sent}}}, {{{Sent}}}]", "list<createUser.schema.json>");
+        await Made($"[{{{Sent}}}, {{{Sent}}}]", Users);
 
         await Succeeds("list.query(List=%form%, Query={where: {field: \"phone\", op: \"isempty\"}}); variable.set(Name=%kept%, Value=%!data%)");
 

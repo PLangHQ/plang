@@ -146,7 +146,7 @@ public class SchemaMakeTests : SchemaFixture
     [Test] // 15
     public async Task S15_AListOfASchema_NamesTheWrongRowOnly()
     {
-        await Refused("[{\"id\": 1}, {\"id\": \"sent-id-7731\"}]", "list<order.schema.json>", "sent-id-7731");
+        await Refused("[{\"id\": 1}, {\"id\": \"sent-id-7731\"}]", Orders, "sent-id-7731");
 
         var problems = await Problems();
         await Assert.That(problems.Count).IsEqualTo(1);
@@ -226,7 +226,7 @@ public class SchemaMakeTests : SchemaFixture
     {
         var rows = string.Join(", ", Enumerable.Repeat("{\"id\": \"x\"}", 500));
 
-        await Refused($"[{rows}]", "list<order.schema.json>");
+        await Refused($"[{rows}]", Orders);
 
         await Assert.That((await Problems()).Count).IsEqualTo(100);
         await Assert.That(await Text("message")).Contains("more");
