@@ -37,7 +37,9 @@ Unpinned: `.Where(option => this[option.Name] != null)`, nothing goes red withou
 failed write changes nothing. Not new (22e20ea9b does the same). `Binding` stores through `Ensure` before the write is
 known to succeed; a program's own name uses `Landed`, which stores nothing.
 
-### 4. `VariableNotFoundException` is down to one throw and no catch (040907eb5)
+### 4. `VariableNotFoundException` is down to one throw and no catch (040907eb5) — already done
+The coder removed it in a63947f2c while this review ran; nothing to do. As found:
+
 `text/this.cs:162` is its only production use and nothing catches the type. The `string` constructor and `VariableName`
 are used only by `ExceptionsTests` (no runtime code for tests). `throw new AppException(await variable.Unreached(context))`
 does the job; the class and `VariableNotFound.Name` (read only to fill `VariableName`) can go.
