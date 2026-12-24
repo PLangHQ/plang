@@ -388,15 +388,19 @@ public sealed class Default : IHttp
         var asking = action.Context.call.Current?.Action;
         foreach (var (given, name) in new[] { (defaults, "DefaultHeaders"), (header, "Header") })
         {
-            if (given == null || !await given.ToBooleanAsync()) continue;
+            if (given == null) continue;
             // what the step wrote is judged as one: a secret inside a dict it only names stops. A setting's headers, and
             // plang's own (the llm's key), were named by whoever wrote each one, so each is judged by itself.
-            var (judged, send) = asking == null || asking.Property[name] != null
-                ? await global::app.View.Send.Judge(given, action.Context) : (given, global::app.View.Send);
-            foreach (var entry in (await judged.Value() as global::app.type.item.dict.@this)?.Entries(action.Context) ?? [])
+            var isStep = asking == null || asking.Property[name] != null;
+            var (option, send) = await (isStep ? global::app.View.Send : global::app.View.Use).Option(given, action.Context);
+            if (option == null) continue;
+            var dict = option.As<global::app.type.item.dict.@this>();
+            if (await dict.Value() is not { } entries) throw new global::app.error.AppException(dict.Error!);
+            foreach (var entry in entries.Entries(action.Context))
             {
                 // a content type is read here, for the format it names: a secret there stops
-                var view = entry.Name.Equals("Content-Type", StringComparison.OrdinalIgnoreCase) ? global::app.View.Use : send;
+                var view = entry.Name.Equals("Content-Type", StringComparison.OrdinalIgnoreCase) ? global::app.View.Use
+                    : isStep ? send : global::app.View.Send;
                 headers[entry.Name] = (await view.Text(entry, action.Context) ?? "", await global::app.View.Out.Text(entry, action.Context) ?? "");
             }
         }

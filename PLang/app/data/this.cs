@@ -965,11 +965,12 @@ public class DynamicData : @this
         System.Func<System.Threading.Tasks.ValueTask<global::app.type.item.@this?>> previous) => new(this);
 
     /// <summary>A copy captures the current answer — `set %start% = %Now%` holds the moment of the
-    /// set, not a live cell. Computed with the copy's context (the asker's).</summary>
+    /// set, not a live cell. Computed once, with the copy's context (the asker's), its value and what it carries as one.</summary>
     private protected override @this Copy(string name, actor.context.@this? context)
     {
         var ctx = context ?? Context;
-        return new @this(name, _cell.Compute(ctx), context: ctx) { Attachment = Carried?.Copy() };
+        var found = _find(ctx);
+        return new @this(name, found?.Peek(), context: ctx) { Attachment = (found?.Carried ?? base.Carried)?.Copy() };
     }
 }
 

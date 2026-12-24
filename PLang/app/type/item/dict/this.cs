@@ -75,17 +75,18 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         var text = ((value as global::app.type.item.@this)?.Clr<object>() ?? value) as string;
         if (text != null && string.IsNullOrWhiteSpace(text)) return new @this(data.Context.App.type.list[typeof(@this)]);
         // A text holding a json object (a rendered template, an LLM's answer) is that object, read
-        // through the same DOM narrower; any other text is not a dict.
+        // through the same DOM narrower; any other text is not a dict, and is declined.
         if (text != null)
         {
             try
             {
                 using var document = System.Text.Json.JsonDocument.Parse(text);
-                return document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
-                    ? data.Context.Json.Parse(document.RootElement.Clone()) as @this
-                    : null;
+                if (document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object)
+                    return data.Context.Json.Parse(document.RootElement.Clone()) as @this;
             }
-            catch (System.Text.Json.JsonException) { return null; }
+            catch (System.Text.Json.JsonException) { }
+            data.Fail(new global::app.error.@this("cannot make a 'dict' from a text value", "TypeConversionFailed", 400));
+            return null;
         }
         // Never route a dict.@this through reflection (no parameterless ctor); the item owns its own
         // conversion. Other sources re-tag via Clr.

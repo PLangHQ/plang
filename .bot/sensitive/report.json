@@ -359,6 +359,13 @@
           "category": "code",
           "confidence": "high",
           "context": "80, 81: a secret by itself is a program's argument; every message goes through From; a query reads its own parts; .NET says where a header goes; a redirect that isn't http isn't followed"
+        },
+        {
+          "paths": ["PLang/app/View.cs", "PLang/app/data/this.cs", "PLang/app/type/item/dict/this.cs", "PLang/app/module/terminal/type/program/this.cs", "PLang/app/module/http/code/Default.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "84, 85: an option is read once, through View.Option; an empty one is left out, an unreadable one stops the step"
         }
       ]
     },

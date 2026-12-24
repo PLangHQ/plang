@@ -208,6 +208,159 @@ public class SensitiveReadOnceTests : SensitiveFixture
         });
     }
 
+    // a value whose member `next` answers a new value each time it is asked, as a list's `random` does, and counts it
+    private sealed class counted(global::app.type.@this type, Func<object?> next) : global::app.type.item.@this(type)
+    {
+        public int Asked { get; private set; }
+
+        public override ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
+        {
+            if (!key.Equals("next", StringComparison.OrdinalIgnoreCase)) return base.Get(parent, key);
+            Asked++;
+            return new(new global::app.data.@this(key, next(), context: parent.Context));
+        }
+    }
+
+    private const string Env = "terminal.start(App=\"//usr/bin/env\", Clean=true, ";
+
+    // each option, and what is sent of it
+    public static IEnumerable<(string Step, string Value, string Sent)> Options() =>
+    [
+        ("terminal.start(App=\"//bin/echo\", Parameter=OPTION)", "[\"HOME\"]", "HOME"),
+        ("terminal.start(App=\"//bin/echo\", Parameter=[\"a\", OPTION])", "\"HOME\"", "a HOME"),
+        (Env + "Environment=OPTION)", "{\"HOME\": \"mine\"}", "HOME=mine"),
+        (Env + "Environment={\"HOME\": OPTION})", "\"mine\"", "HOME=mine"),
+        (Env + "Keep=OPTION)", "[\"HOME\"]", "HOME="),
+        ("http.request(Url=\"http://api.test/x\", Header=OPTION, Unsigned=true)", "{\"HOME\": \"mine\"}", "HOME: mine"),
+        ("http.request(Url=\"http://api.test/x\", Header={\"HOME\": OPTION}, Unsigned=true)", "\"mine\"", "HOME: mine"),
+        ("http.request(Url=\"http://api.test/x\", DefaultHeaders=OPTION, Unsigned=true)", "{\"HOME\": \"mine\"}", "HOME: mine"),
+    ];
+
+    private async Task<string> Gone(string step)
+    {
+        await App.GivePrograms();
+        await Changing("", "", 0);
+        var (answer, sent) = await Asked(step);
+        await answer.IsSuccess();
+        return step.StartsWith("http", StringComparison.Ordinal) ? sent : (await answer.Value())!.ToString()!;
+    }
+
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    [MethodDataSource(nameof(Options))]
+    public async Task AnOption_IsReadOnce(string step, string value, string sent)
+    {
+        await Run($"variable.set(Name=%value%, Value={value})");
+        var held = (await Ctx.Variable.Get("value")).Peek();
+        var counts = new counted(App.type.list["item"], () => held);
+        await Ctx.Variable.Set(new global::app.data.@this("lists", counts, context: Ctx));
+
+        await Assert.That(await Gone(step.Replace("OPTION", "%lists.next%"))).Contains(sent);
+
+        await Assert.That(counts.Asked).IsEqualTo(1);
+    }
+
+    // one that turns out empty is as one left out
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    [MatrixDataSource]
+    public async Task AnOptionThatIsEmpty_IsAsOneLeftOut(
+        [Matrix("terminal.start(App=\"//bin/echo\", Parameter=OPTION)", Env + "Environment=OPTION)", Env + "Keep=OPTION)",
+            "http.request(Url=\"http://api.test/x\", Header=OPTION, Unsigned=true)",
+            "http.request(Url=\"http://api.test/x\", DefaultHeaders=OPTION, Unsigned=true)")] string step,
+        [Matrix("null", "[]", "{}", "missing")] string empty)
+    {
+        await Run("variable.set(Name=%lists%, Value={\"a\": 1})");
+        object? held = empty switch
+        {
+            "[]" => new global::app.type.item.list.@this(App.type.list[typeof(global::app.type.item.list.@this)]),
+            "{}" => new global::app.type.item.dict.@this(App.type.list[typeof(global::app.type.item.dict.@this)]),
+            _ => null,
+        };
+        var counts = new counted(App.type.list["item"], () => held);
+        if (empty != "missing") await Ctx.Variable.Set(new global::app.data.@this("lists", counts, context: Ctx));
+        var left = await Gone(System.Text.RegularExpressions.Regex.Replace(step, "(, )?[A-Za-z]+=OPTION", ""));
+
+        await Assert.That(await Gone(step.Replace("OPTION", empty == "missing" ? "%lists.nope%" : "%lists.next%"))).IsEqualTo(left);
+
+        await Assert.That(counts.Asked).IsEqualTo(empty == "missing" ? 0 : 1);
+    }
+
+    // a value computed at each read (%Now%) is worked out once for a step
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    [MethodDataSource(nameof(Options))]
+    public async Task AComputedOption_IsWorkedOutOnce(string step, string value, string sent)
+    {
+        await Run($"variable.set(Name=%value%, Value={value})");
+        var held = (await Ctx.Variable.Get("value")).Peek();
+        var worked = 0;
+        await Ctx.Variable.Set(new global::app.data.DynamicData("computed",
+            asker => { worked++; return new global::app.data.@this("computed", held, context: asker); }, Ctx));
+
+        await Assert.That(await Gone(step.Replace("OPTION", "%computed%"))).Contains(sent);
+
+        await Assert.That(worked).IsEqualTo(1);
+    }
+
+    // one that can't be read isn't an empty one: the step stops with why, and nothing starts or is sent
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    [MatrixDataSource]
+    public async Task AnOptionThatCantBeRead_Stops(
+        [Matrix("terminal.start(App=\"//bin/echo\", Parameter=%file%)", Env + "Environment=%file%)", Env + "Keep=%file%)",
+            "http.request(Url=\"http://api.test/x\", Header=%file%, Unsigned=true)",
+            "http.request(Url=\"http://api.test/x\", DefaultHeaders=%file%, Unsigned=true)")] string step,
+        [Matrix(true, false)] bool isGone)
+    {
+        await App.GivePrograms();
+        await Changing("", "", 0);
+        var file = global::app.type.item.path.@this.Resolve("option.json", Ctx);
+        System.IO.File.WriteAllText(file.Absolute, "{\"broken");
+        await (await Run("file.read(Path=\"option.json\")", "variable.set(Name=%file%, Value=%!data%)")).IsSuccess();
+        if (isGone) System.IO.File.Delete(file.Absolute);
+
+        var (answer, sent) = await Asked(step);
+
+        await Assert.That(answer.Success).IsFalse();
+        await Assert.That(answer.Error!.Message).Contains(isGone ? "option.json" : "json").Because(answer.Error.Key.ToString());
+        await Assert.That(sent).IsEmpty();
+    }
+
+    // a text is no dict: the step stops and says so, and nothing goes without what the step gave it
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    [Arguments(Env + "Environment=%name%)")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Header=%name%, Unsigned=true)")]
+    [Arguments("http.request(Url=\"http://api.test/x\", DefaultHeaders=%name%, Unsigned=true)")]
+    public async Task ATextWhereADictIsTaken_Stops(string step)
+    {
+        await App.GivePrograms();
+        await Changing("", "", 0);
+        await Run("variable.set(Name=%name%, Value=\"HOME\")");
+
+        var (answer, sent) = await Asked(step);
+
+        await Assert.That(answer.Success).IsFalse();
+        await Assert.That(answer.Error!.Key).IsEqualTo("TypeConversionFailed");
+        await Assert.That(sent).IsEmpty();
+    }
+
+    // it says which variable held the secret, whatever option it was
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    [MatrixDataSource]
+    public async Task AnOptionWithASecretInside_NamesItsVariable([Matrix(Env + "Environment=OPTION)",
+        "terminal.start(App=\"//bin/echo\", Parameter=[OPTION])",
+        "http.request(Url=\"http://api.test/x\", Header=OPTION, Unsigned=true)",
+        "http.request(Url=\"http://api.test/x\", DefaultHeaders=OPTION, Unsigned=true)")] string step,
+        [Matrix("%form%", "%form.inner%")] string option)
+    {
+        await App.GivePrograms();
+        await Secret("password");
+        await Run("variable.set(Name=%form%, Value={\"inner\": {\"CODE\": {\"deep\": %password%}}, \"CODE\": {\"deep\": %password%}})");
+
+        var answer = await Run(step.Replace("OPTION", option));
+
+        await Assert.That(answer.Success).IsFalse();
+        await Assert.That(answer.Error!.Message).Contains("form");
+        await Keeps(answer, Password);
+    }
+
     // which of the two a send reads is chance: none of 200 lets the password out
     [Test]
     [Arguments("application/plang")]

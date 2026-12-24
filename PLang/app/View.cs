@@ -219,6 +219,29 @@ public abstract class View
         public void Value(object? normalized) => throw new System.InvalidOperationException("a look takes plang values, never a C# object");
     }
 
+    /// <summary>An option of a step, read once, as this view takes it: the Data to use and the view to write it in. Null
+    /// when it holds nothing (null, an empty list or dict, a property that isn't there): as one left out. One that can't
+    /// be read isn't empty: that stops the step.</summary>
+    internal async System.Threading.Tasks.ValueTask<(global::app.data.@this? data, View view)> Option(
+        global::app.data.@this given, global::app.actor.context.@this context)
+    {
+        // as the step wrote it, not yet the type the option is taken as: a secret by itself is no list
+        var option = new global::app.data.@this(given.Name, given.Peek(), context: context);
+        if (option.IsVariable)
+        {
+            var read = await option.Settle();
+            if (!read.IsInitialized) return (null, this);
+            if (read.Error is { } unread) throw new global::app.error.AppException(unread);
+            // under the variable's name, which is what an error calls it
+            option = new global::app.data.@this(option.Peek().Variable[0].Name, read.Peek(), context: context);
+        }
+        var (judged, view) = await Judge(option, context);
+        var settled = await view.Settle(judged);
+        var holds = await settled.ToBooleanAsync();
+        if (settled.Error is { } failed) throw new global::app.error.AppException(failed);
+        return (holds ? settled : null, view);
+    }
+
     /// <summary>What <paramref name="data"/> holds as text, for a place that takes only text (a url, a header, a program's
     /// argument): what its value says, a list or a dict its json, and a secret as this view writes one. One inside it
     /// stops; null when it holds nothing.</summary>

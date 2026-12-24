@@ -88,8 +88,12 @@ public sealed partial class @this(IProgram asked)
                 }
 
         // what a clean start keeps of plang's own environment: names, each a plain variable name, never a value
-        var names = keep == null || !await keep.ToBooleanAsync() ? [] : ((await keep.Value())!.Clr<List<object?>>() ?? [])
-            .Select(k => k?.ToString() ?? "").ToList();
+        var names = new List<string>();
+        if (keep != null && (await global::app.View.Use.Option(keep, context)).data?.As<global::app.type.item.list.@this>() is { } kept)
+        {
+            if (await kept.Value() is not { } list) return kept;
+            names.AddRange((list.Clr<List<object?>>() ?? []).Select(k => k?.ToString() ?? ""));
+        }
         if (names.FirstOrDefault(k => !System.Text.RegularExpressions.Regex.IsMatch(k, "^[A-Za-z_][A-Za-z0-9_]*$")) is { } bad)
             return context.Error(new ActionError($"Keep names variables to keep, by name: '{bad}' is no variable name.", "KeepInvalid", 400));
 
@@ -111,14 +115,13 @@ public sealed partial class @this(IProgram asked)
         }
 
         var info = new ProcessStartInfo(program.Absolute) { WorkingDirectory = folder?.Absolute ?? context.App.filesystem.root.Absolute };
-        if (parameter != null && await parameter.ToBooleanAsync())
+        if (parameter != null && await global::app.View.Send.Option(parameter, context) is ({ } line, var send))
         {
-            // judged as the step wrote it, and only then made the list it is taken as: a secret by itself is one argument
-            var (judged, view) = await global::app.View.Send.Judge(new Data(parameter.Name, parameter.Peek(), context: context), context);
-            var arguments = judged.As<global::app.type.item.list.@this>();
+            // judged, and only then made the list it is taken as: a secret by itself is one argument
+            var arguments = line.As<global::app.type.item.list.@this>();
             if (await arguments.Value() is not { } list) return arguments;
             foreach (var argument in list.Items(context))
-                info.ArgumentList.Add(await view.Text(argument, context) ?? "");
+                info.ArgumentList.Add(await send.Text(argument, context) ?? "");
         }
 
         // a program held to permissions, or started clean, starts with none of plang's own environment (its keys among
@@ -144,11 +147,13 @@ public sealed partial class @this(IProgram asked)
         // a step that writes no Environment reads the setting's through its property — for a trusted or clean start that
         // is the same side door: it takes only what the step itself wrote
         var isStep = asking?.Property["Environment"] != null || environment?.Peek() is { IsNull: false } && asking == null;
-        if (environment != null && (isStep || !(trusted || cleanStart)) && await environment.ToBooleanAsync())
+        if (environment != null && (isStep || !(trusted || cleanStart))
+            && await (isStep ? global::app.View.Send : global::app.View.Use).Option(environment, context) is ({ } settled, var view))
         {
-            var (judged, view) = isStep ? await global::app.View.Send.Judge(environment, context) : (environment, global::app.View.Send);
-            foreach (var entry in ((global::app.type.item.dict.@this)await judged.Value()).Entries(context))
-                info.Environment[entry.Name] = await view.Text(entry, context);
+            var entries = settled.As<global::app.type.item.dict.@this>();
+            if (await entries.Value() is not { } dict) return entries;
+            foreach (var entry in dict.Entries(context))
+                info.Environment[entry.Name] = await (isStep ? view : global::app.View.Send).Text(entry, context);
         }
         (File, Info, Trusted) = (program, info, trusted);
         return null;
