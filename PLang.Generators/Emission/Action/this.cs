@@ -16,8 +16,8 @@ namespace PLang.Generators.Emission.Action;
 ///   Attach(action, context)  — sets Context / Action / Step / Static / Channel / [Code]
 ///     provider on THIS instance. Called by Resolve, and directly on prebound
 ///     (inline C#-composed) handlers whose params are already set.
-///   ICodeGenerated.Start()   — starts the handler's typed Start(), wrapping bare exceptions
-///     with the action's module.action context.
+///   ICodeGenerated.Start()   — finds what exists only at run (the channel), then starts the handler's typed
+///     Start(). What it throws is the action's dispatch's to answer.
 ///
 /// Emission uses C# raw string literals (`$$"""..."""`). With `$$`, single `{` `}`
 /// are literal and `{{name}}` is interpolation.
@@ -446,14 +446,7 @@ public static class @this
                 {
                     // what exists only at run — the channel — is found now
                     if (await __Live() is { } __missing) return global::app.data.@this.FromError(__missing, Context);
-                    try { return await Start(); }
-                    // a program's error that travelled as an exception is the action's answer, whole
-                    catch (global::app.error.AppException ex) { return global::app.data.@this.FromError(ex.Error, Context); }
-                    // an exception plang didn't raise — the frame the failure is recorded on says which action
-                    catch (System.Exception ex) when (ex is not (System.OperationCanceledException or System.OutOfMemoryException or System.StackOverflowException))
-                    {
-                        return global::app.data.@this.FromError(global::app.error.@this.FromException(ex), Context);
-                    }
+                    return await Start();
                 }
 
             """);

@@ -330,10 +330,9 @@ public partial class @this
     /// resolves it, runs it, and records a failure on the frame. The frame is NOT created here — a
     /// retry dispatches again into the same frame, and a modifier recovering from a failure is still
     /// inside it.
-    /// <para>Deliberately catches OperationCanceledException — timeout.after depends on this: the
-    /// inner action's generated Start swallows OCE into a ServiceError result, so timeout.after
-    /// detects the timeout via CTS state + failed result; this catch is the safety net for a handler
-    /// that bubbles it differently. Step.Start's catch DOES exclude OCE — that asymmetry is intentional.</para>
+    /// <para>The one place an action's exceptions are caught, OperationCanceledException too — on.timeout depends on it:
+    /// it detects the timeout by its token's state and a failed result. Step.Start's catch DOES exclude OCE — that
+    /// asymmetry is intentional.</para>
     /// </summary>
     private async Task<global::app.data.@this> Dispatch(
         actor.context.@this context, global::app.call.@this call)
@@ -348,6 +347,7 @@ public partial class @this
         // that runs. `real` is kept for the catch path's parameter snapshot.
         module.ICodeGenerated? real = null;
         global::app.data.@this result;
+        global::app.error.@this? fault = null;
         try
         {
             var (resolved, resolveErr) = await code!.Resolve(this, context);
@@ -366,18 +366,21 @@ public partial class @this
         }
         // a program's error that travelled as an exception is the action's answer, whole
         catch (global::app.error.AppException ex) { result = context.Error(ex.Error); }
-        catch (Exception ex) when (ex is not (NullReferenceException or OutOfMemoryException or StackOverflowException))
+        // any other is a C# fault, one plang didn't raise
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
         {
-            result = context.Error(global::app.error.@this.FromException(ex));
+            fault = global::app.error.@this.FromException(ex);
+            result = context.Error(fault);
         }
         // A failure — returned or thrown — carries the handler's parameters and is recorded on the frame.
         if (result.Success || result.Error is not { } err) return result;
         var given = real?.SnapshotParams();
-        // a C# fault in an action whose option was refused by its type: the refusal says what was wrong, so it is the
-        // answer, the fault in its list
-        if (err.IsFault && Refusal(given) is { } refusal)
+        // a fault in an action with an option that couldn't be read: that read's error says what was wrong, so it is the
+        // answer, as it is (a variable may hold it); the fault is on the frame before it
+        if (fault != null && Refusal(given) is { } refusal)
         {
-            refusal.list.Add(err);
+            fault.Params = given;
+            call.Record(fault, context);
             err = refusal;
             result = context.Error(refusal);
         }
@@ -386,11 +389,9 @@ public partial class @this
         return result;
     }
 
-    // Why the first option the step gave that its type refused was refused, as the handler's read of it left it; null
-    // when none was.
+    // Why the first option that couldn't be read couldn't, as the handler's read of it left it; null when each could.
     private global::app.error.@this? Refusal(List<global::app.error.ParamSnapshot>? given)
-        => given?.Where(option => this[option.Name] != null)
-            .Select(option => (option.FinalValue as global::app.data.@this)?.Error).FirstOrDefault(error => error != null);
+        => given?.Select(option => (option.FinalValue as global::app.data.@this)?.Error).FirstOrDefault(error => error != null);
 
     /// <summary>This action, instantiated — the live object carrying its typed parameters and
     /// Run. The action asks the module element it HOLDS for its own name; no registry re-resolves

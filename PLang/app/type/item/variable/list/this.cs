@@ -204,7 +204,7 @@ public partial class @this
     public async System.Threading.Tasks.ValueTask<data.@this> Ensure(string name,
         System.Func<System.Threading.Tasks.ValueTask<data.@this>> value)
     {
-        if (await Refused(name) is { } own) return own;
+        if (await Refused(name) is { } unwritable) return unwritable;
         data.@this? born = null;
         for (var at = 0; at < Tries; at++)
         {
@@ -254,10 +254,13 @@ public partial class @this
     {
         if (Find(name) != null || _system.Ask(name, _context) is not { } asked) return null;
         var data = await asked;
-        if (!data.Success) return data;
-        var why = data.Peek().IsNull ? "holds nothing here" : "can't be written into";
-        return _context.Error(new global::app.error.@this($"'{name}' is plang's own and {why}", "VariableNotWritable", 400));
+        return data.Success ? Unwritable(name, data) : data;
     }
+
+    /// <summary>The refusal of a write into <paramref name="data"/>, what plang answers for <paramref name="name"/>.</summary>
+    internal data.@this Unwritable(string name, data.@this data) => _context.Error(new global::app.error.@this(
+        $"'{name}' is plang's own and {(data.Peek().IsNull ? "holds nothing here" : "can't be written into")}",
+        "VariableNotWritable", 400));
 
     /// <summary>Stores <paramref name="value"/> under <paramref name="name"/> only if the name still
     /// holds <paramref name="expected"/> — the Data the caller read, unset when it held nothing — in one step; a newer
@@ -277,12 +280,12 @@ public partial class @this
         // before anything bound on the set runs for a write that can't land.
         var (frame, held) = Landing(name);
         var read = held ?? Find(name);
-        if (Newer()) return read ?? expected;
+        if (IsNewer()) return read ?? expected;
         var variable = Named(name);
         if (await Before("set", variable, name, value) is { } refused) return refused;
         (frame, held) = Landing(name);
         read = held ?? Find(name);
-        if (Newer()) return read ?? expected;
+        if (IsNewer()) return read ?? expected;
 
         // Rebind over what it held: its properties kept, the value new.
         var rebound = expected.Copy(name);
@@ -292,7 +295,7 @@ public partial class @this
         return await After(variable, name, expected.IsInitialized ? expected.Peek() : null, rebound);
 
         // the name holds something else than what was read; nothing is still nothing
-        bool Newer() => read == null ? expected.IsInitialized : !ReferenceEquals(read, expected);
+        bool IsNewer() => read == null ? expected.IsInitialized : !ReferenceEquals(read, expected);
     }
 
 

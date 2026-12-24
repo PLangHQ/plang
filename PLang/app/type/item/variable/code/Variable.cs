@@ -50,6 +50,17 @@ public sealed class Variable : Hop
         => Name.StartsWith('!') && !(await context.Variable.Get(Name)).IsInitialized
            && await context.App.shortcut.Get(Name[1..], context) is { Success: true };
 
+    /// <summary>Whether a write further in lands where the name's value stands, rather than on a binding made again: a
+    /// <c>!</c> name the memory holds a value under (<c>%!data%</c>), or one plang answers itself — a shortcut, whether or
+    /// not it has an answer, the app or a module. Any other name is the program's to write. A shortcut's goal isn't run to
+    /// say it.</summary>
+    internal async System.Threading.Tasks.ValueTask<bool> Stands(global::app.actor.context.@this context)
+    {
+        if (IsProgram) return false;
+        if (context.Variable.Peek(Name) is { } held) return !held.Success || !held.Peek().IsNull;
+        return await Runs(context) || await Start(null, context) is { Success: false } or { IsInitialized: true };
+    }
+
     // the ! names a run binds as it goes — never there before it runs
     private static readonly string[] Bound = ["!data", "!buildData"];
 
@@ -75,15 +86,12 @@ public sealed class Variable : Hop
 
     /// <summary>Writes <paramref name="value"/> onto <paramref name="parent"/>, a binding of the write's own: the value
     /// itself at the root, else through the steps after it, a parent that holds nothing made an empty dict first when the
-    /// write goes into it. With none, the variable rebinds to the value, or — with steps after it — the next writes on
-    /// the root's binding (an app's member takes the write where it stands).</summary>
+    /// write goes into it. With none, the variable rebinds to the value, or — with steps after it — the write lands where
+    /// the name's value stands (<see cref="Stands"/>).</summary>
     internal override async System.Threading.Tasks.ValueTask<global::app.data.@this> Write(
         global::app.data.@this? parent, object? value, global::app.actor.context.@this context, bool binding = false)
     {
-        if (parent is null)
-            return Next is null
-                ? await Set(null, value, context)
-                : await Next.Write(await Binding(context), value, context, binding: true);
+        if (parent is null) return Next is null ? await Set(null, value, context) : await Land(value, context);
         if (Next is not null)
         {
             if (IsBirth(parent)) parent.SetValue((await Empty(context)).Peek());
@@ -91,6 +99,21 @@ public sealed class Variable : Hop
         }
         parent.SetValue(value);
         return parent;
+    }
+
+    // A write that lands where the name's value stands (Stands): on the memory's own Data, or on what plang answers (a
+    // module's setting, a member the app takes). That Data is this read's alone, so what its value has no place for, or a
+    // value that isn't there, has nowhere to be kept: refused, as a write into %Now% is.
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Land(object? value, global::app.actor.context.@this context)
+    {
+        var data = await Start(null, context);
+        if (!data.Success) return data;
+        if (ReferenceEquals(context.Variable.Peek(Name), data)) return await Next!.Write(data, value, context, binding: true);
+        if (!data.IsInitialized || data.Peek().IsNull || !Next!.IsInto) return context.Variable.Unwritable(Name, data);
+        var written = await Next.Write(data, value, context);
+        // the member right after the name, which the value has no place for
+        return Next is Property { Next: null } && written.Error is { Key: "CannotSetChild" }
+            ? context.Variable.Unwritable(Name, data) : written;
     }
 
     /// <summary>Whether a write further in makes <paramref name="held"/>, the root's binding, a dict: it goes into the
@@ -106,15 +129,9 @@ public sealed class Variable : Hop
         global::app.data.@this? parent, object? value, global::app.actor.context.@this context)
         => await context.Variable.Set(Name, value);
 
-    /// <summary>The binding a write further in starts from. One of the program's: what the name holds where a write to it
-    /// lands, nothing stored when it holds nothing (the write makes the dict, <see cref="IsBirth"/>, and stores it whole).
-    /// A <c>!</c> name takes the write where it stands: the app's or a module
-    /// (<c>%!http.request.setting.timeout%</c>), else an empty dict stored under it.</summary>
+    /// <summary>The binding a write further in starts from, for a binding made again (not <see cref="Stands"/>): what
+    /// the name holds where a write to it lands, nothing stored when it holds nothing (the write makes the dict,
+    /// <see cref="IsBirth"/>, and stores it whole).</summary>
     internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Binding(global::app.actor.context.@this context)
-    {
-        if (!Next!.IsInto) return await Start(null, context);
-        if (IsProgram) return context.Variable.Landed(Name);
-        if (await Start(null, context) is { IsInitialized: true } data) return data;
-        return await context.Variable.Ensure(Name, () => Empty(context));
-    }
+        => Next!.IsInto ? context.Variable.Landed(Name) : await Start(null, context);
 }

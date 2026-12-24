@@ -35,7 +35,7 @@ public partial class OnCache : IContext, IClause
 
     // What this attempt's lookup found, and how long its result is kept, held on the action's frame from before its start
     // to after it.
-    private sealed record Lookup(string Key, System.TimeSpan Duration, bool Hit);
+    private sealed record Lookup(string Key, global::app.type.item.duration.@this Duration, bool Hit);
 
     /// <summary>Before an attempt starts: a cached result answers in its place (handled — the work is skipped);
     /// a miss lets it run. What is no duration is the answer, and the attempt doesn't run.</summary>
@@ -43,7 +43,7 @@ public partial class OnCache : IContext, IClause
         actor.context.@this context)
         => Duration.Use(duration => Begin(duration, action, result, context));
 
-    private async Task<global::app.data.@this> Begin(System.TimeSpan duration, global::app.goal.step.action.@this action,
+    private async Task<global::app.data.@this> Begin(global::app.type.item.duration.@this duration, global::app.goal.step.action.@this action,
         global::app.data.@this result, actor.context.@this context)
     {
         // every key under `step:`, so no step reaches what another owner keeps in the app's cache (an arrival's `nonce:`);
@@ -84,7 +84,7 @@ public partial class OnCache : IContext, IClause
         await result.Value();
         var sliding = (await Sliding.Value())?.IsTruthy() ?? false;
         await context.App!.Cache.SetAsync(lookup.Key, result,
-            new CacheSettings { DurationMs = (long)lookup.Duration.TotalMilliseconds, Sliding = sliding });
+            new CacheSettings { DurationMs = (long)lookup.Duration.Value.TotalMilliseconds, Sliding = sliding });
         return result;
     }
 }

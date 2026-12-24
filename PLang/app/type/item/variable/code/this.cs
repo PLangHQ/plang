@@ -59,15 +59,15 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
         if (value is global::app.data.@this carrier)
             value = await carrier.Replace(async () => (await Start(context)).Peek());
 
-        // an app's member (a `!` name) takes the write where it stands; a binding is made again on what it holds until
-        // the write lands, or is lost once too often
-        if (!Root.IsProgram) return await Root.Write(null, value, context);
+        // what a `!` name holds, or plang answers for it, takes the write where it stands; a binding is made again on what it holds
+        // until the write lands, or is lost once too often
+        if (await Root.Stands(context)) return await Root.Write(null, value, context);
         if (await context.Variable.Refused(Root.Name) is { } refused) return refused;
         for (var at = 0; at < list.@this.Tries; at++)
         {
             var held = await Root.Binding(context);
             // a variable that holds a failure is the write's answer
-            if (!held.Success && !Root.IsBirth(held)) return held;
+            if (!held.Success) return held;
             var (answer, lost) = await Rebind(held, value, context);
             if (!lost) return answer;
         }
@@ -102,8 +102,8 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
 
     /// <summary>What the variable holds — or, when it holds nothing or a null, the value <paramref name="value"/> gives
     /// birth to, written there. A bare root does it in one step through memory (runs asking at once all answer the
-    /// same Data); a path writes it only over the binding it was read from, and reads again when that is newer. An app's
-    /// member takes the write where it stands. A refused birth or write is the answer.</summary>
+    /// same Data); a path writes it only over the binding it was read from, and reads again when that is newer. What plang
+    /// answers for a <c>!</c> name takes the write where it stands. A refused birth or write is the answer.</summary>
     public async System.Threading.Tasks.ValueTask<global::app.data.@this> Ensure(
         System.Func<System.Threading.Tasks.ValueTask<global::app.data.@this>> value, global::app.actor.context.@this context)
     {
@@ -114,7 +114,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
         if (data.IsInitialized && !data.Peek().IsNull) return data;
         var born = await value();
         if (!born.Success || born.Handled) return born;
-        if (!Root.IsProgram)
+        if (await Root.Stands(context))
         {
             var set = await Set(born.Peek(), context);
             return set.Success && !set.Handled ? await Start(context) : set;
@@ -122,7 +122,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
         for (var at = 0; at < list.@this.Tries; at++)
         {
             var held = await Root.Binding(context);
-            if (!held.Success && !Root.IsBirth(held)) return held;
+            if (!held.Success) return held;
             // what another write bore there meanwhile is what the variable holds
             data = await Root.Read(held, context);
             if (data.IsInitialized && !data.Peek().IsNull) return data;
@@ -135,12 +135,12 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
 
     /// <summary>Writes <paramref name="value"/> only if the root still holds <paramref name="expected"/> — the binding the
     /// variable was read from — and answers what the variable holds then: the value written when it landed, else the
-    /// newer one, left alone. A refused write, or one an event answered, is the answer as it is. An app's member (a
-    /// <c>!</c> name) takes the write where it stands.</summary>
+    /// newer one, left alone. A refused write, or one an event answered, is the answer as it is. What plang answers for a
+    /// <c>!</c> name takes the write where it stands.</summary>
     public async System.Threading.Tasks.ValueTask<global::app.data.@this> Replace(global::app.data.@this expected,
         global::app.type.item.@this value, global::app.actor.context.@this context)
     {
-        if (!Root.IsProgram)
+        if (await Root.Stands(context))
         {
             // where it stands nothing newer can win: what landed is the value (the write itself answers its holder)
             var set = await Set(value, context);

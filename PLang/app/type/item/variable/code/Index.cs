@@ -66,20 +66,19 @@ public sealed class Index : Hop
         return await parent.Set((await key.Value()).ToString()!, isIndex: true, value);
     }
 
-    // The key's value: a literal is itself; a variable key is what it holds — an unset one is the
-    // program's error (IndexNotSet), never read as the literal text of its name.
+    // The key's value: a literal is itself; a variable key is what it holds, never the literal text of its name. One that
+    // isn't there is the variable's error (Missing), one that holds nothing the program's (IndexNotSet).
     private async System.Threading.Tasks.ValueTask<global::app.data.@this> Resolve(global::app.actor.context.@this context)
     {
         if (Key is not variable.@this named) return context.Ok(Key);
+        if (await named.Missing(context) is { } missing) return context.Error(missing);
         var key = await named.Start(context);
         if (key.IsInitialized && key.Peek() is not global::app.type.item.@null.@this) return key;
 
-        var root = named.Code.Root;
-        var rootData = await context.Variable.Get(root.Name);
-        var diagnosis = rootData.IsInitialized
-            ? $"%{root.Name}% holds {rootData.Type?.Name ?? "?"} = '{rootData.Peek().ToString()?.Split('\n')[0]}'"
-            : $"%{root.Name}% is unset";
+        var root = named.Code.Root.Name;
+        var held = await context.Variable.Get(root);
+        var why = held.IsInitialized ? $" — %{root}% holds {held.Type.Name} = '{held.Peek().ToString()?.Split('\n')[0]}'" : "";
         return context.Error(new global::app.error.@this(
-            $"cannot navigate {Text}: the index {named.Text} is not set — {diagnosis}", "IndexNotSet", 400));
+            $"cannot navigate {Text}: the index {named.Text} holds nothing{why}", "IndexNotSet", 400));
     }
 }

@@ -1,6 +1,6 @@
 # never-set, coder
 
-**Version:** v1, stages 1 to 3 written, stage 1's review answered.
+**Version:** v1, stages 1 to 3 written, both reviews answered.
 
 ## What this is
 A step that reads a variable that was never set stops with `VariableNotFound`, naming it, whatever the step does. Before,
@@ -24,8 +24,8 @@ many steps went on with nothing (`assert %x% is null` passed on a misspelled nam
 - `variable/list/this.cs`: `Refused` refuses a write into a name plang answers itself; `Landed` is what a write starts on.
 
 **Stage 3, an option of the wrong type**
-- `error.IsFault`: a C# fault, an exception plang didn't raise. When an action ends in one and an option the step gave was
-  refused by its type, the dispatch answers the refusal, the fault in its list.
+- The action's `Dispatch` is the one place its exceptions are caught (the generated `Start` catches none). When it ends in
+  a C# fault and an option couldn't be read, that read's error is the answer, unchanged; the fault is on the frame first.
 - `on.timeout` and `on.cache` open their duration before the action (`Duration.Use`).
 
 ## Example
@@ -42,5 +42,12 @@ many steps went on with nothing (`assert %x% is null` passed on a misspelled nam
 - A text stops with the error of a variable whose read failed, or that holds a failure (`text.Rendered`); `data.Rendered`
   answers any error a render throws.
 
+**The review of stages 2 and 3**
+- `code/Variable.cs`: `Stands` says whether a write into a `!` name lands where its value stands (held by the memory, or
+  answered by plang); `Land` does it, and refuses with `VariableNotWritable` what nothing would keep (`%!error.x%`). Any
+  other `!` name (`%!foo%`) is written as the program's own, so a failed write leaves nothing.
+- `Index.Resolve` asks the key's `Missing`: a never-set `%i%` is `VariableNotFound`, one holding nothing `IndexNotSet`.
+
 ## Left
-The review of stages 2 and 3. The old static helpers in `OpenAi.cs` wait for a decision on whether they ride this branch.
+Two tests wait for the architect: J9's `%!goal.x%` row (the goal keeps the property, and it reads back) and
+`GeneratedExecuteAsync_WrapsRunInTryCatch` (pins the generated catch, which is gone). The old static helpers in `OpenAi.cs` wait for a decision on whether they ride this branch.
