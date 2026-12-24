@@ -1,0 +1,316 @@
+using System.Net;
+using System.Net.Http;
+using app.module.http.code;
+using app.module.llm.code;
+
+namespace PLang.Tests.App.Modules.sensitive_;
+
+/// <summary>
+/// Stage 2: a step that takes a value out of the program. A secret it names, alone or in a text it builds, goes out with its
+/// characters; a value that only holds one stops the step, which names the field; what plang keeps about it shows ****.
+/// </summary>
+[Category("2")]
+public class SensitiveSentTests : SensitiveFixture
+{
+    private sealed class Wire : HttpMessageHandler
+    {
+        public string? Url { get; private set; }
+        public string Headers { get; private set; } = "";
+        public string? Body { get; private set; }
+        public int Calls { get; private set; }
+        public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
+        public string Answer { get; set; } = "{}";
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Calls++;
+            Url = request.RequestUri!.ToString();
+            Headers = request.Headers.ToString();
+            Body = request.Content == null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            return new HttpResponseMessage(Status) { Content = new StringContent(Answer, System.Text.Encoding.UTF8, "application/json") };
+        }
+    }
+
+    private readonly Wire _wire = new();
+
+    private void Listening()
+    {
+        App.Code.Register<IHttp>(new Default(_wire) { Name = "wire" });
+        App.Code.SetDefault<IHttp>("wire");
+    }
+
+    // the password, and a form that only holds it
+    private async Task Held()
+    {
+        Listening();
+        await Secret("password");
+        await Run("variable.set(Name=%form%, Value={\"user\": \"ingi\", \"password\": %password%})");
+        await IsSecret("form.password");
+    }
+
+    private async Task Succeeds(params string[] steps)
+    {
+        var result = await Run(steps);
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+    }
+
+    private async Task StopsNamingTheField(params string[] steps)
+    {
+        var result = await Run(steps);
+        await StopsKeeping(result);
+        await Assert.That(result.Error!.Message).Contains("password");
+    }
+
+    // ── an http request ──
+
+    [Test]
+    [Arguments("http.request(Url=\"http://api.test/%password%\", Unsigned=true)", "url")]
+    [Arguments("http.request(Url=\"http://api.test/x?key=%password%\", Unsigned=true)", "url")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Header={\"X-Key\": %password%}, Unsigned=true)", "header")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Header={\"Authorization\": \"Bearer %password%\"}, Unsigned=true)", "header")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Header={\"X-Key\": %form.password%}, Unsigned=true)", "header")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Method=\"POST\", Body=%password%, Unsigned=true)", "body")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Method=\"POST\", Body=\"key=%password%\", Unsigned=true)", "body")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Method=\"POST\", Body={\"password\": %password%}, Unsigned=true)", "body")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Method=\"POST\", Body={\"password\": %password%}, Content={\"mime\": \"application/x-www-form-urlencoded\"}, Unsigned=true)", "body")]
+    public async Task ARequest_NamingTheSecret_SendsItsCharacters(string step, string part)
+    {
+        await Held();
+
+        await Succeeds(step);
+
+        var sent = part switch { "url" => _wire.Url, "header" => _wire.Headers, _ => _wire.Body };
+        await Assert.That(sent).IsNotNull();
+        await Assert.That(sent!).Contains(Password);
+        await Assert.That(sent!).DoesNotContain("****");
+    }
+
+    [Test]
+    [Arguments("http.request(Url=\"http://api.test/x\", Method=\"POST\", Body=%form%, Unsigned=true)")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Method=\"POST\", Body={\"data\": %form%}, Unsigned=true)")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Method=\"POST\", Body=%form%, Content={\"mime\": \"application/x-www-form-urlencoded\"}, Unsigned=true)")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Method=\"POST\", Body=\"Got %form%\", Unsigned=true)")]
+    [Arguments("http.request(Url=\"http://api.test/x?q=%form%\", Unsigned=true)")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Header={\"X-Form\": %form%}, Unsigned=true)")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Header=%form%, Unsigned=true)")]
+    public async Task ARequest_OfAValueHoldingOne_Stops_AndSendsNothing(string step)
+    {
+        await Held();
+
+        await StopsNamingTheField(step);
+
+        await Assert.That(_wire.Calls).IsEqualTo(0);
+    }
+
+    [Test]
+    [Arguments("%response!Url%")]
+    [Arguments("%response!RequestHeaders%")]
+    public async Task WhatIsKeptOfARequest_ShowsTheMask(string kept)
+    {
+        await Held();
+        Listen();
+
+        await Succeeds("http.request(Url=\"http://api.test/x?key=%password%\", Header={\"Authorization\": \"Bearer %password%\"}, Unsigned=true)",
+            "variable.set(Name=%response%, Value=%!data%)", $"output.write(Data={kept})");
+
+        await Assert.That(_wire.Url!).Contains(Password);
+        await Assert.That(Output).Contains("****");
+        await Assert.That(Output).DoesNotContain(Password);
+        var debug = await Written(await Ctx.Variable.Get("response"), global::app.View.Debug);
+        await Assert.That(debug).DoesNotContain(Password);
+    }
+
+    // refused by the server, or never reaching it: the error says nothing of the secret
+    [Test]
+    [Arguments(HttpStatusCode.Unauthorized)]
+    [Arguments(HttpStatusCode.InternalServerError)]
+    public async Task ARefusedRequest_ErrorHoldsNoSecret(HttpStatusCode status)
+    {
+        await Held();
+        _wire.Status = status;
+
+        var result = await Run("http.request(Url=\"http://api.test/x?key=%password%\", Header={\"X-Key\": %password%}, Unsigned=true)");
+
+        await Assert.That(_wire.Url!).Contains(Password);
+        await Keeps(result, Password);
+    }
+
+    // ── a file ──
+
+    private async Task<string> Text(string file) => await System.IO.File.ReadAllTextAsync(System.IO.Path.Combine(Dir, file));
+
+    [Test]
+    [Arguments("%password%", "out.txt")]
+    [Arguments("\"key=%password%\"", "out.txt")]
+    [Arguments("{\"password\": %password%}", "out.json")]
+    [Arguments("[%password%]", "out.json")]
+    public async Task AFile_NamingTheSecret_HoldsItsCharacters(string value, string file)
+    {
+        await Held();
+
+        await Succeeds($"file.save(Path=\"/{file}\", Value={value})");
+
+        await Assert.That(await Text(file)).Contains(Password);
+        await Assert.That(await Text(file)).DoesNotContain("****");
+    }
+
+    [Test]
+    [Arguments("%form%", "out.json")]
+    [Arguments("{\"data\": %form%}", "out.json")]
+    [Arguments("\"Got %form%\"", "out.txt")]
+    [Arguments("%form%", "out.plang")]
+    public async Task AFile_OfAValueHoldingOne_Stops_AndIsNotWritten(string value, string file)
+    {
+        await Held();
+
+        await StopsNamingTheField($"file.save(Path=\"/{file}\", Value={value})");
+
+        await Assert.That(System.IO.File.Exists(System.IO.Path.Combine(Dir, file))).IsFalse();
+    }
+
+    // ── the terminal ──
+
+    private string Marker => System.IO.Path.Combine(Dir, "ran.txt");
+
+    private string Shell(string script, string more = "") => $"terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"{script}\", \"sh\"{more}])";
+
+    private async Task Ran() => await Assert.That((await Text("ran.txt")).Trim()).Contains(Password);
+
+    [Test]
+    [Arguments(", %password%", Password)]
+    [Arguments(", \"--key=%password%\"", "--key=" + Password)]
+    public async Task AProgramsParameter_IsTheCharacters(string parameter, string got)
+    {
+        await App.GivePrograms();
+        await Held();
+
+        await Succeeds(Shell($"echo $1 > {Marker}", parameter));
+
+        await Assert.That((await Text("ran.txt")).Trim()).IsEqualTo(got);
+    }
+
+    [Test]
+    public async Task AProgramsEnvironment_IsTheCharacters()
+    {
+        await App.GivePrograms();
+        await Held();
+
+        await Succeeds($"terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"echo $TOKEN > {Marker}\"], Environment={{\"TOKEN\": %password%}})");
+
+        await Ran();
+    }
+
+    [Test]
+    public async Task AProgramsInput_IsTheCharacters()
+    {
+        await App.GivePrograms();
+        await Held();
+
+        await Succeeds($"terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"cat > {Marker}\"], Input=%password%)");
+
+        await Ran();
+    }
+
+    [Test]
+    public async Task ALineSentToARunningProgram_IsTheCharacters()
+    {
+        await App.GivePrograms();
+        await Held();
+
+        await Succeeds($"terminal.open(App=\"//bin/sh\", Parameter=[\"-c\", \"read line; echo $line > {Marker}\"])",
+            "variable.set(Name=%program%, Value=%!data%)",
+            "terminal.send(Data=%password%, Process=%program%)",
+            "terminal.wait(Process=%program%)");
+
+        await Ran();
+    }
+
+    [Test]
+    [Arguments("terminal.start(App=\"//bin/sh\", Parameter=%held%)")]
+    [Arguments("terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"echo ran\", \"sh\", %form%])")]
+    [Arguments("terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"echo ran\"], Environment={\"TOKEN\": %form%})")]
+    [Arguments("terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"cat\"], Input=\"Got %form%\")")]
+    public async Task AProgramGivenAValueHoldingOne_Stops_AndDoesNotStart(string step)
+    {
+        await App.GivePrograms();
+        await Held();
+        await Run($"variable.set(Name=%held%, Value=[\"-c\", \"echo ran > {Marker}\", \"sh\", %form%])");
+
+        await StopsNamingTheField(step);
+
+        await Assert.That(System.IO.File.Exists(Marker)).IsFalse();
+    }
+
+    [Test]
+    public async Task AProgramThatIsNotFound_ErrorHoldsNoSecret()
+    {
+        await App.GivePrograms();
+        await Held();
+
+        var result = await Run("terminal.start(App=\"no-such-program-here\", Parameter=[%password%])");
+
+        await StopsKeeping(result);
+    }
+
+    // ── an llm message ──
+
+    private const string Said = "{\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"hello\"},\"finish_reason\":\"stop\"}],\"model\":\"m\",\"usage\":{\"prompt_tokens\":1,\"completion_tokens\":1,\"total_tokens\":2}}";
+
+    private async Task Asking()
+    {
+        await Held();
+        _wire.Answer = Said;
+        await Succeeds("variable.set(Name=%!llm.setting.key%, Value=\"sk-made-up\")");
+    }
+
+    [Test]
+    [Arguments("llm.query(Message=[{Role: \"user\", Content: \"my code is %password%\"}])")]
+    [Arguments("llm.query(Message=[{Role: \"user\", Content: %password%}])")]
+    public async Task AMessageToAnLlm_NamingTheSecret_HoldsItsCharacters(string step)
+    {
+        await Asking();
+
+        await Succeeds(step);
+
+        await Assert.That(_wire.Body!).Contains(Password);
+        await Assert.That(_wire.Body!).DoesNotContain("****");
+    }
+
+    // a text built from the form: a dict as a message's content fails today, secret or not
+    [Test]
+    public async Task AMessageToAnLlm_OfAValueHoldingOne_Stops_AndSendsNothing()
+    {
+        await Asking();
+
+        await StopsNamingTheField("llm.query(Message=[{Role: \"user\", Content: \"Got %form%\"}])");
+
+        await Assert.That(_wire.Calls).IsEqualTo(0);
+    }
+
+    // the answers a test keeps are committed with it: the question is held masked, and is still found
+    [Test]
+    public async Task ATestsSavedAnswers_HoldTheMask_AndAreFoundAgain()
+    {
+        await Asking();
+        var file = System.IO.Path.Combine(Dir, "Ask.test.llm.json");
+
+        async Task Asked()
+        {
+            var saved = new global::app.module.llm.code.Saved(global::app.type.item.path.@this.Resolve("/Ask.test.goal", Ctx),
+                App.Code.Get<IAnswer>().Provider!);
+            App.Code.Register<IAnswer>(saved);
+            App.Code.SetDefault<IAnswer>(saved.Name);
+            var result = await (await Ctx.Action("llm.query(Message=[{Role: \"user\", Content: \"my code is %password%\"}], Cache=\"skip\")")).Start(Ctx);
+            await Assert.That(result.Success).IsTrue().Because(Why(result));
+            await (await saved.Keep(Ctx)).IsSuccess();
+        }
+
+        await Asked();
+        var kept = await System.IO.File.ReadAllTextAsync(file);
+        await Asked();
+
+        await Assert.That(_wire.Calls).IsEqualTo(1).Because("the file holds the question");
+        await Assert.That(kept).Contains("my code is ****");
+        await Assert.That(kept).DoesNotContain(Password);
+    }
+}

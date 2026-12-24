@@ -57,6 +57,25 @@ A secret saved in a setting, read in the next run and sent on unread — `Sensit
 | an identity's private key is a secret | `AnIdentitysPrivateKey_IsASecret` | yes |
 | a request carries the real key; the setting written whole has no key | `ARequest_CarriesTheRealKey`, `TheSettingWrittenWhole_HasNoKey` | green, stays |
 
+## Stage 2 — `SensitiveSentTests` (42: 40 red)
+
+| Row | Test | Seen red |
+|---|---|---|
+| http: a named secret in the url, query, header, body, form goes out as its characters | `ARequest_NamingTheSecret_…` | yes |
+| http: a value holding one stops, names the field, nothing sent | `ARequest_OfAValueHoldingOne_…` | yes |
+| `%response!Url%`, `!RequestHeaders%`, a refused request's error: no characters | `WhatIsKeptOfARequest_…`, `ARefusedRequest_…` | red only on what is sent; the mask on what is kept is already so |
+| `file.save`: named goes out; holding stops, no file | `AFile_…` | yes |
+| terminal: parameter, environment, input, a sent line; holding stops, not started | `AProgram…`, `ALineSentToARunningProgram_…` | yes |
+| a program not found: the error holds no secret | `AProgramThatIsNotFound_…` | green, stays |
+| llm message: named goes out; a text built from a holder stops | `AMessageToAnLlm_…` | yes |
+| a test's saved answers hold `****` and are found again | `ATestsSavedAnswers_…` | green, stays |
+
+Left out: a secret sent to another plang app (the coder reads it first). A dict or list as an llm message's content
+fails today with `%onstream% holds a null`, secret or not, so that row has no test.
+
+Reworded so they hold at every stage: `SensitiveSettingTests` (the mask, or a stop; never the characters) and
+`SensitiveBuiltTextTests.…NeverGetsTheMask` (stops until stage 2, then sends the characters).
+
 ## 1a and 1b
 
 | Row | Test (class) | Stage | Seen red |

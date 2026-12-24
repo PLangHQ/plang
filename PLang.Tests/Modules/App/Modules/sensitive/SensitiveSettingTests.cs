@@ -94,10 +94,11 @@ public class SensitiveSettingTests
 
         var written = await Step(app, $"file.save(Path=\"/{file}\", Value={setting})");
 
-        await written.IsSuccess();
-        var text = await Text(file);
-        await Assert.That(text).DoesNotContain(Token);
-        await Assert.That(text).Contains("****");
+        // the mask (stage 0), or the step stops, the setting only holding the secret (stage 2): never the characters
+        if (written.Success) await Assert.That(await Text(file)).Contains("****");
+        else await Assert.That(written.Error!.Message).DoesNotContain(Token);
+        if (System.IO.File.Exists(System.IO.Path.Combine(_dir, file)))
+            await Assert.That(await Text(file)).DoesNotContain(Token);
     }
 
     public static IEnumerable<(string, string)> Bodies()
@@ -122,10 +123,10 @@ public class SensitiveSettingTests
         var result = await Step(app,
             $"http.request(Url=\"http://api.test/x\", Method=\"POST\", Body={setting}, Content={{\"mime\": \"{mime}\"}}, Unsigned=true)");
 
-        await result.IsSuccess();
-        await Assert.That(sent.Body).IsNotNull();
-        await Assert.That(sent.Body!).DoesNotContain(Token);
-        await Assert.That(sent.Body!).Contains("****");
+        // the mask (stage 0), or nothing sent, the setting only holding the secret (stage 2): never the characters
+        if (result.Success) await Assert.That(sent.Body ?? "").Contains("****");
+        else await Assert.That(result.Error!.Message).DoesNotContain(Token);
+        await Assert.That(sent.Body ?? "").DoesNotContain(Token);
     }
 
     private async Task<string> Written(global::app.@this app, global::app.data.@this data, global::app.View view)
