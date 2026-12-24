@@ -12,8 +12,8 @@ public class VariableNotFound : Error
                "VariableNotFound", 404)
         // a `!` name is plang's to set, never the program's
         => FixSuggestion = name.StartsWith('!') ? null
-            : $"If %{name}% may be missing here, give it a value first (`set default %{name}% to empty`), "
-              + $"or ask whether it is there (`if variable %{name}% exists, …`).";
+            : $"If %{name}% may be missing here, give it a value to start from (`set default %{name}% = 0`, `= []` or `to empty`, "
+              + $"whichever fits), or ask whether it is there (`if variable %{name}% exists, …`).";
 
     /// <summary>The path <paramref name="name"/> broke on the way: <paramref name="reached"/> is the deepest part that
     /// answered, a <paramref name="type"/>, and <paramref name="hop"/> the step that answered nothing on it.</summary>
