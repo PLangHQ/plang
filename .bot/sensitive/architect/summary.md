@@ -36,6 +36,8 @@ Cut from runtime2 d200c5ae4, 2026-12-24, while the schema branch was being talke
 | 28 | The builder's prompt says `key: sensitive`, and `settings_golden.json` is re-pinned for it: the two setting blocks and nothing else. It is true, and a word the decider already has a description for. The plan said no teaching changes, so the builder checks live that steps setting an llm option build the same as before | the architect, on the coder's question |
 | 29 | The tester reads rows runtime2 wrote (d200c5ae4: an identity, an llm key, the decider's key) with this branch. The coder's test writes and reads with the new code only, and an identity whose key doesn't read is lost | the architect |
 | 30 | In stage 2 plang's own two requests with a key (`llm/code/Live.cs`, `llm/code/TypeSafe.cs`) hand http the header as a secret. By reading, since 1c they open it first and hand on plain text, so whatever shows the request's options shows the key, as before the branch | the architect |
+| 31 | A property on a value (`%kept!token%`) is written as a bare token only when that token reads back as the same type; else it keeps its row, with its type. Today a secret saved as a property is read back as a text and goes out in clear (codeanalyzer, run). It is older than the branch, and fixed in it as part of stage 0, before 1b. No check for a secret: the rule is about every type, and asked in one place with the snapshot's rows (`View.cs`, `Record`). A row saved before the fix stays a text until it is saved again | the architect, on codeanalyzer v1, finding 1 |
+| 32 | A stored or built value written out is decoded at each write (3 keys: 41 KB, was 2). Accepted for now: it is what stage 0 is for, and no bench number moved | the architect, on codeanalyzer v1 |
 
 ## Open
 
