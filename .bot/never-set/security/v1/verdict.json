@@ -1,1 +1,1 @@
-{ "status": "pass", "summary": "No critical or high. One Medium to fix in this round: IndexNotSet prints a variable's contents (older than the branch, in a method it changed)." }
+{ "status": "pass", "summary": "PASS at 8a20f517e: no critical or high; the Medium (IndexNotSet printing a variable's contents) is fixed and re-run." }

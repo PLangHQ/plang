@@ -30,8 +30,8 @@
       "affected_files": ["PLang/app/type/item/variable/code/Index.cs"],
       "exploit_sketch": "%prices[user.plan]% where %user% has a password and no plan",
       "proposed_fix": "Drop the value, keep the variable's name and type",
-      "status": "open"
+      "status": "fixed"
     }
   ],
-  "summary": "PASS: no critical or high. One Medium information leak to fix in this round. Two Info notes are in security/v1/result.md."
+  "summary": "PASS at 8a20f517e: finding 1 fixed and re-run. Two Info notes are in security/v1/result.md."
 }

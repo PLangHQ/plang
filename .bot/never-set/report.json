@@ -328,7 +328,7 @@
           "context": "formal-step probes through the built plang; no production edits"
         }
       ],
-      "after": { "status": "pass", "notes": "one Medium open: IndexNotSet prints a variable's contents" }
+      "after": { "status": "pass", "notes": "the Medium (IndexNotSet) fixed in 8a20f517e and re-run; nothing open" }
     }
   ]
 }
