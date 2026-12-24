@@ -328,7 +328,7 @@ public class RunActionTests
         await Assert.That(assertionError.Variables!.Has("score")).IsTrue();
         // Value roundtrips through JSON (int→long via System.Text.Json);
         // normalize to long for a type-tolerant check.
-        await Assert.That(assertionError.Variables!.Held("score")?.ToString()).IsEqualTo("42");
+        await Assert.That(((global::app.type.item.@this)assertionError.Variables!.Held("score")!).RawText).IsEqualTo("42");
     }
 
     // Boundary: Tests=[] → global::app.test.Run[] is empty, no exception, no subscription

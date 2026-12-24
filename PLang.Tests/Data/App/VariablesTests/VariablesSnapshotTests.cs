@@ -27,7 +27,7 @@ public class VariablesSnapshotTests : System.IAsyncDisposable
         await Assert.That(obj).IsNotNull();
         var dict = (await obj!.Value()) as global::app.type.item.dict.@this;
         await Assert.That(dict).IsNotNull();
-        await Assert.That(dict!.Get("a", app.actor.list.User.Context)?.Peek()?.ToString()).IsEqualTo("1");
+        await Assert.That((await dict!.Get("a", app.actor.list.User.Context)!.Value())?.ToString()).IsEqualTo("1");
     }
 
     // A restored value's type is the one the app it is restored into holds, never a copy: the same object a value set there

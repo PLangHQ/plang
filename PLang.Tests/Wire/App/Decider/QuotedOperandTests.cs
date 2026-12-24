@@ -20,7 +20,7 @@ public class QuotedOperandTests
         var condition = loaded.Step[0].Code[0];
         await Assert.That(condition.Property["Left"]!.Value?.ToString()).IsEqualTo("= %oldHash%");
         await Assert.That(condition.Property["Right"]!.Value?.ToString()).IsEqualTo("= %hash%");
-        await Assert.That(condition.Property["Operator"]!.Value?.ToString()).Contains("==");
+        await Assert.That(condition.Property["Operator"]!.Value?.RawText).Contains("==");
 
         await ctx.Variable.Set("oldHash", "abc");
         await ctx.Variable.Set("hash", "abc");

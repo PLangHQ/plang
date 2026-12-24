@@ -76,7 +76,7 @@ public class SignedFileTests
         var read = await Read(ignore);
 
         await read.IsSuccess();
-        await Assert.That((await read.Value())!.ToString()).Contains("5");
+        await Assert.That(await (await read.Value())!.Letters(Ctx)).Contains("5");
     }
 
     // its nonce is remembered with no end to remember it by

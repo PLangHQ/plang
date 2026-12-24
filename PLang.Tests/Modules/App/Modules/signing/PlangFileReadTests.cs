@@ -77,7 +77,7 @@ public class PlangFileReadTests
         var value = await read.Value();
 
         await read.IsSuccess();
-        await Assert.That(value.ToString()).Contains("5");
+        await Assert.That(await value.Letters(Ctx)).Contains("5");
         await Assert.That(ReferenceEquals(await content.Decoded(Ctx), decoded)).IsTrue();
     }
 

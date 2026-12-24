@@ -66,7 +66,7 @@ public class ModulePartTests : System.IAsyncDisposable
             [("s0_variable.set", Yes(0.98)),
             ("s0_@module", Choice("variable", 0.95, new Dictionary<string, object?> { ["variable"] = 0.95, ["math"] = 0.05 })), .. more]), [], Ctx);
         return step.Pick.Known.Items().Where(a => a.Module.Name == "variable" && a.Name == "set")
-            .Select(a => $"Name={a["Name"]?.Value}, Value={a["Value"]?.Value}").SingleOrDefault();
+            .Select(a => $"Name={a["Name"]?.Value}, Value={a["Value"]?.Value?.RawText ?? a["Value"]?.Value?.ToString()}").SingleOrDefault();
     }
 
     // a sum after the = is not one variable: the set is the capture of the decider's chosen Name, keeping the step's

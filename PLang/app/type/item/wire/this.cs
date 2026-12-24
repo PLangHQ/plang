@@ -132,6 +132,9 @@ public class @this : global::app.type.item.source
                                    global::app.actor.context.@this context, global::app.View view)
         => Decoded(context).Read(reader, kind, context, view);
 
+    /// <summary>What it is, never its characters: nobody has read them, so a secret may be in them.</summary>
+    public override string ToString() => Type.ToString();
+
     // Re-declared, the slice is what its new declaration makes of it — a template only when marked one.
     internal override global::app.type.item.source Declared(global::app.type.@this type)
         => type.Make((string)Raw, _kind, _view, Variable, IsBuilt);
