@@ -1,6 +1,6 @@
 # never-set — tests
 
-C#: `PLang.Tests/Modules/App/Modules/{variable,modifier}/NeverSet*.cs` — `./dev.sh test NeverSet` gives **160 tests: 68 green, 92 red** on c77978652.
+C#: `PLang.Tests/Modules/App/Modules/{variable,modifier}/NeverSet*.cs` — `./dev.sh test NeverSet` gives **166 tests: 69 green, 97 red** on 4fb4aa390.
 
 Classes: Step (A), Question (B), GoesThrough (C, D), Call (E), OwnName (F, G), Clause (H, K, in `modifier/`), Write (J). "as listed" = the row's Today column held.
 
@@ -18,6 +18,9 @@ Classes: Step (A), Question (B), GoesThrough (C, D), Call (E), OwnName (F, G), C
 | A10 first declared | A10_ | red | red (`InvalidInput`) |
 | A11 after remove / clear | A11_ (2) | red | red |
 | A12 after a loop | A12_ | red | red |
+| A13 `%items[i]%` | A13_A15_ (if, argument) | check | red: the `if` stops with `IndexNotSet`, not `VariableNotFound`; the argument is dropped and the program starts |
+| A14 `%nme.trim()%` | A13_A15_ (if, argument) | red | red: neither stops |
+| A15 `%text.replace("a", %b%)%` | A13_A15_ (if, argument) | check | the `if` is **green** (already stops naming `%b%`); the argument is red |
 | B1 if, each operator | B1_ (17) | red | red |
 | B2 on the right | B2_ (9) | red | red |
 | B3 `> 18` | B3_ | green | green |

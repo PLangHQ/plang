@@ -18,6 +18,54 @@ public class NeverSetStepTests : NeverSetFixture
         await Assert.That(System.IO.File.Exists(Marker)).IsFalse().Because("the program must not have started");
     }
 
+    // A13-A15: a variable inside a name (an index, a method's target, a method's argument)
+    private const string Index = "%items[i]%", Method = "%nme.trim()%", Argument = "%text.replace(\"a\", %b%)%";
+
+    // what is there beside the one never set
+    private async Task<string[]> Beside(string name) => name switch
+    {
+        Index => ["variable.set(Name=%items%, Value=[\"pear\"])"],
+        Argument => ["variable.set(Name=%text%, Value=\"banana\")"],
+        _ => [],
+    };
+
+    // the error names the one never set; the whole name's own quoting of it doesn't count
+    private static async Task StopsInside(global::app.data.@this result, string name, string missing)
+    {
+        await Stops(result, missing);
+        await Assert.That(result.Error!.Message.Replace(name, "")).Contains(missing).Because(result.Error.Message);
+    }
+
+    [Test]
+    [Arguments(Index, "%i%")]
+    [Arguments(Method, "%nme%")]
+    [Arguments(Argument, "%b%")]
+    public async Task A13_A15_AnIfOnANameHoldingOneNeverSet_Stops(string name, string missing)
+    {
+        Listen();
+
+        var result = await Run([.. await Beside(name),
+            $"condition.if(Left={name}, Operator=\"isempty\") {{ output.write(Data=\"ran\") }}; condition.else() {{ output.write(Data=\"else\") }}"]);
+
+        await StopsInside(result, name, missing);
+        await Assert.That(Output).IsEqualTo("").Because("neither the body nor the else ran");
+    }
+
+    [Test]
+    [Arguments(Index, "%i%")]
+    [Arguments(Method, "%nme%")]
+    [Arguments(Argument, "%b%")]
+    public async Task A13_A15_AProgramArgumentHoldingOneNeverSet_DoesNotStart(string name, string missing)
+    {
+        await App.GivePrograms();
+
+        var result = await Run([.. await Beside(name),
+            $"terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"echo ran > {Marker}\", \"sh\", {name}])"]);
+
+        await StopsInside(result, name, missing);
+        await Assert.That(System.IO.File.Exists(Marker)).IsFalse().Because("the program must not have started");
+    }
+
     // A2
     [Test]
     public async Task A2_ARequestWithAHeaderNeverSet_IsNotSent()
