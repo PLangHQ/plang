@@ -282,6 +282,24 @@ public class SensitiveRedirectTests : SensitiveFixture
         await Assert.That(await client.GetStringAsync(end)).IsEqualTo(isSameOrigin ? Password : "no secret");
     }
 
+    [Test]
+    public async Task ASaveRedirected_ToWhereNothingAnswers_NamesOnlyTheOrigin()
+    {
+        using var named = new HttpTestServer();
+        var end = "http://127.0.0.1:1/end?echo=" + Password;
+        var start = named.MapRedirect(303, end);
+        App.TestIdentity();
+        await Secret("password");
+        foreach (var url in new[] { start, end })
+            await App.Give(global::app.type.item.path.@this.Resolve(url, Ctx), global::app.type.item.path.verb.read, global::app.type.item.path.verb.write);
+
+        var result = await Run($"file.save(Path=\"{start}\", Value=%password%)");
+
+        await StopsKeeping(result);
+        await Assert.That(result.Error!.Key).IsEqualTo("NetworkError").Because(Why(result));
+        await Assert.That(result.Error.Message).Contains("http://127.0.0.1:1");
+    }
+
     // an upload that reports its progress sends its content again as any other
     [Test]
     public async Task AnUploadWithProgress_IsSentAgainWhole()

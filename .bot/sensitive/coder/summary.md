@@ -111,6 +111,8 @@ await format.Encode(stream, judged, context, view);
 - A save to a url (`path/http/this.cs`) has its own client, which keeps a POST's body on 301 and 302 too: those stop as well.
 - `View.HoldsSecret`: whether a secret the step named goes in what the view writes. The request's body channel passes it on.
 - A request that held a secret, wherever in it, keeps the step's own url in `!Url`.
+- A save that held a secret and is redirected (79): whoever is asked for permission sees the whole new address; the error on a no, and one of the network there, name only its origin.
+- The http module's client has no time limit of its own (79): the step's `Timeout` is the only one. .NET's 100 seconds cut plang's own llm calls, which ask for two minutes.
 - An upload that reports its progress can be sent again (`http/code/content.cs` reads its content from the start).
 - An llm message whose content isn't text yet (made only when the generated check opens a literal `Message` slot before the run) refuses to be written (`ContentNotText`).
 

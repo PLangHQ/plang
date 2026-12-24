@@ -117,8 +117,12 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// <summary>Why a body with a secret, sent here, isn't sent again to <paramref name="address"/>, where the server
     /// redirects it. Only the origin is named: the rest of the address is the server's to write, and may hold the secret.</summary>
     internal Error Elsewhere(Uri address)
-        => new($"The server redirects to {new UriBuilder(address.Scheme, address.IdnHost, address.IsDefaultPort ? -1 : address.Port).ToString().TrimEnd('/')}, "
-               + "which this step didn't name, and what would be sent again holds a secret: it was not sent there", "SecretRedirected", 400);
+        => new($"The server redirects to {Origin(address)}, which this step didn't name, and what would be sent again holds a secret: "
+               + "it was not sent there", "SecretRedirected", 400);
+
+    // an address without what its server wrote after the host
+    private string Origin(Uri address)
+        => new UriBuilder(address.Scheme, address.IdnHost, address.IsDefaultPort ? -1 : address.Port).ToString().TrimEnd('/');
 
     /// <summary>
     /// Canonical-form URL — two HttpPaths addressing the same logical resource
@@ -253,7 +257,7 @@ public sealed partial class @this : global::app.type.item.path.@this
         }
         catch (System.Exception ex) when (IsNetworkError(ex))
         {
-            return (null, NetworkError(ex));
+            return (null, NetworkError(ex, Raw));
         }
     }
 
@@ -419,7 +423,8 @@ public sealed partial class @this : global::app.type.item.path.@this
         }
         catch (System.Exception ex) when (IsNetworkError(ex))
         {
-            return context.Error(NetworkError(ex));
+            // a redirect's address is the server's to write, and may hold the secret the step sent
+            return context.Error(NetworkError(ex, step == null || step == this ? Raw : Origin(_uri)));
         }
     }
 
@@ -471,7 +476,11 @@ public sealed partial class @this : global::app.type.item.path.@this
         var nextPath = new @this(target.ToString(), Typed(target.ToString(), context));
 
         // The consent prompt for the new host. AuthGate returns null on grant.
-        if (await nextPath.AuthGate(verb, context) is { } denial) return denial;
+        // Whoever is asked is asked about the whole address; the refusal of a write that held a secret names only its origin,
+        // and leaves its cause out, which names it whole.
+        if (await nextPath.AuthGate(verb, context) is { } denial)
+            return step == null || denial.Exits || denial.Error is not { } refused ? denial
+                : context.Error(new Error($"The server redirects to {Origin(target)}, and going on there wasn't allowed", refused.Key, refused.Status));
 
         return await nextPath.SendWithHops(nextMethod, nextContent, readBody, verb, hopsLeft - 1, context, step);
     }
@@ -526,7 +535,7 @@ public sealed partial class @this : global::app.type.item.path.@this
         ex is HttpRequestException or TaskCanceledException or System.Net.Sockets.SocketException
             or System.IO.IOException;
 
-    // the network failed on the way to this location: said as such, the failure whole as its cause
-    private Error NetworkError(System.Exception ex) =>
-        new($"Network failure reaching {Raw}", "NetworkError", 503) { list = [Error.FromException(ex)] };
+    // the network failed on the way to `address`: said as such, the failure whole as its cause
+    private Error NetworkError(System.Exception ex, string address) =>
+        new($"Network failure reaching {address}","NetworkError", 503) { list = [Error.FromException(ex)] };
 }

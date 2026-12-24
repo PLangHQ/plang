@@ -200,6 +200,13 @@
           "category": "test",
           "confidence": "high",
           "context": "77: following compared with .NET's own client on the same server; the secret rules on both clients"
+        },
+        {
+          "paths": ["PLang/app/type/item/path/http/this.cs", "PLang/app/module/http/code/Default.cs", "PLang.Tests/Modules/App/Modules/permission/PermissionDeniedEventTests.cs", "PLang.Tests/Modules/App/Modules/http/RequestActionTests.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "79: a refused or unreachable redirect of a save that held a secret names only the origin; the http client has no time limit besides the step's Timeout"
         }
       ]
     },

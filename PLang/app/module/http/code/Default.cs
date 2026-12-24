@@ -25,12 +25,12 @@ public sealed class Default : IHttp
 
     private readonly HttpMessageHandler? _handler;
     // one client, made by its first asker and shared by every request: it follows no redirect itself, since each one is
-    // asked what may go there
+    // asked what may go there, and it has no time limit, since the step's Timeout is the request's only one
     private readonly Lazy<HttpClient> _client;
 
-    public Default() => _client = new(() => _handler != null
-        ? new HttpClient(_handler, disposeHandler: false)
-        : new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2), AllowAutoRedirect = false }));
+    public Default() => _client = new(() => new HttpClient(
+        _handler ?? new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2), AllowAutoRedirect = false },
+        disposeHandler: _handler == null) { Timeout = System.Threading.Timeout.InfiniteTimeSpan });
 
     /// <summary>
     /// Test constructor: injects a custom HttpMessageHandler.

@@ -131,6 +131,48 @@ public class PermissionDeniedEventTests
         await Assert.That(result.Error?.Message).Contains("not a refusal");
     }
 
+    // A save to a url, redirected: the holder is asked about the whole address, so its yes lets the save go on there. Its no
+    // is an error that names only the origin when a secret was saved, since a server can write the secret into the address.
+    [Test]
+    [Arguments(true, true, 307)]
+    [Arguments(true, false, 307)]
+    [Arguments(false, true, 307)]
+    [Arguments(false, true, 303)]
+    [Arguments(false, false, 307)]
+    public async Task ASaveRedirected_AsksAboutTheWholeAddress_AndANoNamesOnlyTheOrigin_ForASecret(bool gives, bool isSecret, int status)
+    {
+        const string password = "Zq7xK-only-in-the-secret";
+        using var server = new global::PLang.Tests.App.Types.PathTests.Http.HttpTestServer();
+        var end = server.NewResourceUrl();
+        var start = server.MapRedirect(status, end + "?echo=" + password);
+        _app.TestIdentity();
+        await _app.Give(global::app.type.item.path.@this.Resolve(start, Ctx));
+        await BindOnTheGate();
+        Holder(gives);
+        await Ctx.Variable.Set(new global::app.data.@this("saved", isSecret
+            ? new global::app.type.item.sensitive.@this(password, _app.type.list[typeof(global::app.type.item.sensitive.@this)]) : "nothing secret", context: Ctx));
+        var run = await Load("Run", Make.Step("save %saved% to the url",
+            Make.Action(Ctx, "file", "save", ("Path", start), ("Value", "%saved%"))));
+
+        var result = await run.Start(Ctx);
+
+        if (gives)
+        {
+            await result.IsSuccess();
+            using var client = new System.Net.Http.HttpClient();
+            await Assert.That(await client.GetStringAsync(end)).IsEqualTo(isSecret ? password : "nothing secret");
+            return;
+        }
+        await Assert.That(result.Error?.Key).IsEqualTo("PermissionDenied").Because(result.Error?.Message ?? "it went on");
+        await Assert.That(server.Requests.Count).IsEqualTo(1);
+        if (!isSecret) return;
+        await Assert.That(result.Error!.Message).Contains(server.BaseAddress.GetLeftPart(UriPartial.Authority));
+        await Assert.That(result.Error.Message).DoesNotContain("/contract");
+        using var written = new System.IO.MemoryStream();
+        await (await _app.type.list.Plang.Encode(written, result, Ctx, global::app.View.Debug)).IsSuccess();
+        await Assert.That(System.Text.Encoding.UTF8.GetString(written.ToArray())).DoesNotContain(password);
+    }
+
     // The holder's handler: gives for this run and returns what it gave, or refuses
     private void Holder(bool gives)
     {
