@@ -759,6 +759,7 @@ public abstract class View
         // Whether a secret the step named goes; a hidden one is none to send.
         private protected virtual bool Takes(global::app.type.item.sensitive.@this secret)
         {
+            // a hidden one's real characters aren't here: asked for them, it says so, and the send stops before it starts
             _ = secret.Whole;
             _secret.Add(secret);
             return true;
@@ -805,7 +806,8 @@ public abstract class View
 
         // why a secret in what `name` names stops the write
         private protected virtual global::app.error.AppException Stopped(global::app.type.item.sensitive.InsideException secret, string name)
-            => new(secret.Of(name).Error);
+            => new(!secret.IsWhole ? secret.Of(name).Error : new global::app.error.@this(
+                $"{(name.Length > 0 ? name : "what is sent")} holds a secret, name it by itself", secret.Error.Key, secret.Error.Status));
 
         internal override async System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
         {

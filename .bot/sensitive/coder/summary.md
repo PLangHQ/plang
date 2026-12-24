@@ -113,6 +113,9 @@ await format.Encode(stream, judged, context, view);
 - A request that held a secret, wherever in it, keeps the step's own url in `!Url`.
 - A save that held a secret and is redirected (79): whoever is asked for permission sees the whole new address; the error on a no, and one of the network there, name only its origin.
 - The http module's client has no time limit of its own (79): the step's `Timeout` is the only one. .NET's 100 seconds cut plang's own llm calls, which ask for two minutes.
+- `terminal.start(Parameter=%password%)` is sent (80): the arguments are judged as the step wrote them and only then made a list. A list holding a secret is refused naming the variable.
+- Every llm message goes through `message.From` (80), one already made too, and a message is copied whole. `list.query`'s parts are read by the query type's own `From`.
+- Not in the branch: a faster read of a received dict, measured at 20,000 records as 503 → 411 MB and about 2.3 → 1.7 s. The diff is `received-dict-read.patch.txt`, for the backlog's work on the memory of lists and dicts.
 - An upload that reports its progress can be sent again (`http/code/content.cs` reads its content from the start).
 - An llm message whose content isn't text yet (made only when the generated check opens a literal `Message` slot before the run) refuses to be written (`ContentNotText`).
 

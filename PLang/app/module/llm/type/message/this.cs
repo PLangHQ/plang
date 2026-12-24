@@ -48,11 +48,11 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         if (value is @this { _content: { } given } made)
         {
             var said = await Text(given, context);
-            return !said.Success ? said : context.Ok(new @this
-            {
-                Role = made.Role, Content = (await said.Value())!.Clr<string>(), Images = made.Images,
-                ToolCallId = made.ToolCallId, ToolCalls = made.ToolCalls,
-            });
+            if (!said.Success) return said;
+            var message = (@this)made.MemberwiseClone();
+            message.Content = (await said.Value())!.Clr<string>();
+            message._content = null;
+            return context.Ok(message);
         }
         if (value is @this) return data;
         if (value is not global::app.type.item.dict.@this record) return await Made(await Text(data, context), context);

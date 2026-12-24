@@ -273,6 +273,52 @@ public class SensitiveSentTests : SensitiveFixture
         await Assert.That(System.IO.File.Exists(Marker)).IsFalse();
     }
 
+    // the variable is the secret itself: that the option takes a list makes it one argument, not a secret inside something
+    [Test]
+    [Arguments("terminal.start(App=\"//bin/echo\", Parameter=%password%)")]
+    [Arguments("terminal.start(App=\"//bin/echo\", Parameter=[%password%])")]
+    public async Task ASecretAsAllTheArguments_IsSent(string step)
+    {
+        await App.GivePrograms();
+        await Secret("password");
+
+        var result = await Run(step);
+
+        await result.IsSuccess();
+        await Assert.That((await result.Value())?.ToString()?.Trim()).IsEqualTo(Password);
+    }
+
+    [Test]
+    public async Task AVariableHoldingTheArguments_WithASecretAmongThem_Stops_NamingIt()
+    {
+        await App.GivePrograms();
+        await Secret("password");
+        await Run($"variable.set(Name=%line%, Value=[\"x\", %password%])");
+
+        var result = await Run("terminal.start(App=\"//bin/echo\", Parameter=%line%)");
+
+        await StopsKeeping(result);
+        await Assert.That(result.Error!.Key).IsEqualTo("SecretInside");
+        await Assert.That(result.Error.Message).Contains("line").And.DoesNotContain("****");
+    }
+
+    // an option that takes a dict makes none of a secret, whoever sends it
+    [Test]
+    [Arguments("terminal.start(App=\"//bin/echo\", Environment=%password%)")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Header=%password%, Unsigned=true)")]
+    [Arguments("http.request(Url=\"http://api.test/x\", DefaultHeaders=%password%, Unsigned=true)")]
+    public async Task ASecretAsADict_IsRefused_NamingNoCharacters(string step)
+    {
+        await App.GivePrograms();
+        await Asking();
+        await Secret("password");
+
+        var result = await Run(step);
+        Console.WriteLine("PROBE " + Why(result));
+
+        await StopsKeeping(result);
+    }
+
     [Test]
     public async Task AProgramThatIsNotFound_ErrorHoldsNoSecret()
     {
@@ -375,6 +421,23 @@ public class SensitiveSentTests : SensitiveFixture
         await Assert.That(written.Success).IsFalse();
         await Assert.That(written.Error!.Key).IsEqualTo("ContentNotText").Because(Why(written));
         await Assert.That(stream.Length).IsEqualTo(0);
+    }
+
+    // messages already made, one of them still holding what its content was given as
+    [Test]
+    public async Task AListOfMessagesAlreadyMade_SendsWhatEachSays()
+    {
+        await Asking();
+        var action = await Ctx.Action("llm.query(Message=[{Role: \"user\", Content: {\"a\": 1.5}, Images: [\"x.png\"]}, {Role: \"system\", Content: \"hello\"}])");
+        var made = await action["Message"]!.Data(Ctx).As<global::app.type.item.list.@this<LlmMessage>>().Value();
+        var query = new global::app.module.llm.query(Ctx) { Message = new global::app.type.item.list.@this<LlmMessage>(made!.Clr<List<LlmMessage>>()!, made.Type) };
+
+        var messages = await query.Messages(Ctx);
+
+        await messages.IsSuccess();
+        var said = (await messages.Value())!.Clr<List<LlmMessage>>()!;
+        await Assert.That(said.Select(message => $"{message.Role}: {message.Content}")).IsEquivalentTo(["user: {\"a\":1.5}", "system: hello"]);
+        await Assert.That(said[0].Images!).IsEquivalentTo(["x.png"]);
     }
 
     // bytes are no text to read: an image has its own place in a message

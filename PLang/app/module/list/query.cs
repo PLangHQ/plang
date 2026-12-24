@@ -23,46 +23,8 @@ public partial class query : IContext
     {
         return data.@this<app.type.item.list.@this>.From(await List.Use(async list =>
         {
-            // the step's own row is read as the plain dict it is, so its parts are read before a query is made of it; one
-            // variable for the whole query is what it names
-            data.@this written = Query;
-            if (Query.IsVariable) written = await Query.Follow(Context);
-            else if (Query.Peek() is app.type.item.source row)
-                written = new data.@this("query", row.Declared(Context.App.type.list["dict"].Kinded(null, row.Type.Template)), context: Context);
-            var opened = await Open(written);
-            if (!opened.Success) return opened;
-            return await opened.As<Query>().Use(query => Execution.Use(order => query.Run(list, order, Context)));
+            var asked = await global::app.module.list.type.query.@this.From(Query, Context);
+            return await asked.Use(query => Execution.Use(order => query.Run(list, order, Context)));
         }));
-    }
-
-    // What the query holds, each part of it read through its own door: a query is made by asking its parts what they are,
-    // and one that is a %variable%, or came in a message and nobody has read, can't say. The Data itself is left as it is.
-    private async Task<data.@this> Open(data.@this written)
-    {
-        var part = written.Copy(Context);
-        var value = await part.Value();
-        if (!part.Success) return part;
-        if (value is app.type.item.dict.@this dict)
-        {
-            foreach (var entry in dict.Entries(Context).ToList())
-            {
-                var opened = await Open(entry);
-                if (!opened.Success) return opened;
-                dict = dict.Set(opened);
-            }
-            value = dict;
-        }
-        else if (value is app.type.item.list.@this list)
-        {
-            var rows = new List<data.@this>();
-            foreach (var row in list.Items(Context))
-            {
-                var opened = await Open(row);
-                if (!opened.Success) return opened;
-                rows.Add(opened);
-            }
-            value = new app.type.item.list.@this(rows, Context.App.type.list["list"]);
-        }
-        return new data.@this(part.Name, value, context: Context);
     }
 }

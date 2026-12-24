@@ -71,8 +71,7 @@ public partial class query : IContext
 
         var value = await read.Value();
         if (!read.Success) return read;
-        // messages already made stay as they are; one value is one message, as a list of it
-        if (value is global::app.type.item.list.@this<LlmMessage>) return context.Ok(value);
+        // one value is one message, as a list of it
         var elements = value is global::app.type.item.list.@this list ? list.Items(context) : [read];
         var messages = new List<LlmMessage>();
         foreach (var element in elements)

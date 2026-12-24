@@ -113,8 +113,11 @@ public sealed partial class @this(IProgram asked)
         var info = new ProcessStartInfo(program.Absolute) { WorkingDirectory = folder?.Absolute ?? context.App.filesystem.root.Absolute };
         if (parameter != null && await parameter.ToBooleanAsync())
         {
-            var (judged, view) = await global::app.View.Send.Judge(parameter, context);
-            foreach (var argument in ((global::app.type.item.list.@this)await judged.Value()).Items(context))
+            // judged as the step wrote it, and only then made the list it is taken as: a secret by itself is one argument
+            var (judged, view) = await global::app.View.Send.Judge(new Data(parameter.Name, parameter.Peek(), context: context), context);
+            var arguments = judged.As<global::app.type.item.list.@this>();
+            if (await arguments.Value() is not { } list) return arguments;
+            foreach (var argument in list.Items(context))
                 info.ArgumentList.Add(await view.Text(argument, context) ?? "");
         }
 
