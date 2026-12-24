@@ -85,13 +85,15 @@ Every "stops" below is `VariableNotFound`, naming the variable as written, unles
 | E2 | the same `in parallel` | stops at the call, not later in the task | red |
 | E3 | `call %goal%`, never set | stops | check |
 | E4 | `call Foo phone=%user.phone%`, no `phone`: in Foo, `if %phone% is null` | true, nothing stops | green, and must stay so |
-| E5 | the same: Foo asks whether `%phone%` exists | true: the call gave it | red |
+| E5 | the same: Foo asks whether `%phone%` exists | false: the data had none | green, and must stay so |
 | E6 | the same, when the caller has a `%phone%` of its own | Foo sees null, never the caller's | green (run) |
 | E7 | out: no list can hold a missing field, so no loop's item is one | | |
 | E8 | `call Foo phone=null`: in Foo, `if %phone% is null` | true, nothing stops | green, and must stay so |
 | E9 | the same, when the caller has a `%phone%` of its own | Foo sees null, never the caller's | red: it sees the caller's |
-| E10 | a tool's goal, the model leaving out an argument the tool declares with no value | null in the goal | red: unset |
-| E11 | `call Save phone=%user.phone%`, no `phone`: in Save, `set default %phone% = "none"` | "none" | green, and must stay so; **waits for Ingi** |
+| E10 | a tool's goal, through an llm query, the model leaving out an argument the tool declares with no value | `if %city% is null` is true, `set default %city% = "Oslo"` gives "Oslo", and the caller's own `%city%` is never read | check |
+| E11 | `call Save phone=%user.phone%`, no `phone`: in Save, `set default %phone% = "none"` | "none" | green, and must stay so |
+| E12 | `call Save phone=null`, and with `%p%` holding null, `phone=%p%`: in Save, `set default %phone% = "none"` | stays null: it was given | red for the written null, green for `%p%` |
+| E13 | E4, then in Foo `write out %phone%` | as `write out %user.phone%`: `VariableNotFound` | green, and must stay so |
 
 ## F. Names of plang's own
 

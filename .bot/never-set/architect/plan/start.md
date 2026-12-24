@@ -63,15 +63,17 @@ They land together: `os/system/shortcut/error.goal` returns `%!app.error.current
 
 **The words.** Why a variable didn't resolve is written in two places today: `text.Unreachable` (`type/item/text/this.cs:193`) and `variable.Value` (`type/item/variable/this.cs`, "is not set, or is not reachable in the current context"). It becomes the variable's own answer, used by both and by the check.
 
-**What a call gives is set.** `call SendSms phone=%user.phone%`, with no `phone` in the data: `goal/call.cs` hands the callee an unset `%phone%` today, and `if %phone% is null` inside is true. With the check it would stop there, though the caller did give it. So a call binds every name it gives, and one given nothing is null there:
-- **a missing field** (`goal/call.cs:115`). Run by the codeanalyzer: it mends the case and turns nothing red.
-- **a null written in the step**, `call SendSms phone=null`. `goal/call.cs:106` takes a row with no value as a declaration and binds nothing, so `if %phone% is null` inside would stop, and a caller's own `%phone%` is read in its place, today too. It binds null. A name the invocation supplied still wins (`Supplies`), so a tool's argument is the model's; one the model left out is null in the tool's goal.
+**What a call gives, the callee has.** Null and "no value given" stay two different things (Ingi, 2026-12-24: "what if the other party specifically set it to null, isn't it only set when no value has been set, data.isinitialized=false?"). `set default` is not touched: it fills what has no value (`IsInitialized` false) and leaves a null alone.
 
-A loop's item needs nothing: no list can hold a missing field (`set %l% = [%user.phone%]` is refused, and a loop over the literal runs zero times), so `Context.NotFound(itemVariable.Name)` in `loop/foreach.cs:129` can't be reached. Confirm it, and it goes.
+| In the callee | `if %phone% is null` | `set default %phone% = "none"` | `if variable %phone% exists` |
+|---|---|---|---|
+| `call Save phone=%user.phone%`, no `phone` in the data | true, as today | "none", as today | false, as today |
+| `call Save phone=null` | true | stays null | true |
+| `call Save` | stops | "none" | false |
 
-After it, no row in memory should hold an unset Data; `variable/list/this.cs:103` is the third maker I found, though a `set` and a `return` of a missing field are refused before they reach it. If one can still be there, tell the architect.
-
-**`set default` on a null: asked of Ingi 2026-12-24, not decided.** `call Save phone=%user.phone%` with no `phone`, and `set default %phone% = "none"` in Save, gives "none" today, since `%phone%` arrives unset. When it arrives as null, `set default` leaves it (`variable/set.cs`, `existing.IsInitialized`), and the default is lost. My suggestion: `set default` fills a null too, as `add` starts a list on one.
+- **A missing field** needs no change in the call. `goal/call.cs:115` binds the name with nothing in it, and the check asks whether the memory holds the name (`Variable.Contains`), never whether it holds a value (`IsInitialized`). The name is there, so the step goes on and `%phone%` answers as a missing field does today. The codeanalyzer's probe asked for the value, which is why it was refused there.
+- **A null written in the step** binds null. `goal/call.cs:106` takes a row with no value as a tool's declaration and binds nothing, so a caller's own `%phone%` is read in its place, today too.
+- **A tool's argument the model left out** is a name with nothing in it, like the missing field. With the line above, its declaration (`{city: null}`) would bind null. So the runner supplies what the model gave: for a name declared with no value that the model left out, nothing (`module/llm/code/OpenAi.cs`, `Tool.Arguments`), and a supplied name wins as today (`Supplies`).
 
 **Plang's own name with nothing in it answers null** (decision 1). These answer unset today:
 
@@ -122,7 +124,7 @@ After:
 
 - the text's rule that prints a `!` name as written (`type/item/text/this.cs:163`)
 - `text.Unreachable`, and the sentence in `variable.Value`
-- the unset row a call binds, its rule that a row with no value binds nothing, and the one in `foreach` that can't be reached
+- the call's rule that a row with no value binds nothing (`goal/call.cs:106`)
 - in `Ensure`: the copy of plang's own answer
 - the tests that pin the old rule, named in `test.md`; the test designer turns each around
 

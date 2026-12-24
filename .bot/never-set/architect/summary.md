@@ -14,6 +14,7 @@ Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. The plan 
 | `if` and `assert` read null for a variable never set (Ingi, 2026-12-22) | 3 | they stop, as every step does |
 | `call Foo cc=%cc%`, never set, runs with `%cc%` unset in Foo | 3 | it stops in the caller |
 | My suggestion that a missing field is an error too | 4 | fields stay as they are in this branch; the schema branch settles them |
+| Mine: a missing field given to a call, or a loop's item, binds null | 8 | it stays a name with nothing in it; the check asks for the name, not the value |
 | "The fault is the actions' own, so it's mended there" (a value of the wrong type, below) | 9 | said once in the generated dispatcher, and by `timeout` and `cache` themselves |
 
 ## Decisions
@@ -27,11 +28,9 @@ Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. The plan 
 | 5 | A template file keeps printing nothing for a name never set (`{{ name }}`) | Ingi, 2026-12-24, shown the plan's table and this suggestion: "I'm happy, don't send to coder, first few questions" |
 | 6 | Tests first: the architect lists them (`plan/test.md`), the test designer writes them and they're seen red before the coder starts; the coder can't change one to make it pass. The coder gets no draft code; the architect's expected code goes to Ingi and is compared when the coder reports | Ingi asked ("should we send to test designer, full tdd??"), 2026-12-24, shown this: "Ok. go" |
 | 7 | On a name of plang's own, a member of nothing is nothing: `%!error.message%` with no error is null, as `%!error%` is. So `set %y% = %!error%` with no error sets null (refused today) | the architect, from decision 1; told Ingi 2026-12-24 |
-| 8 | A call binds every name it gives: a missing field, and a null written in the step (`phone=null`), are null in the callee. A loop's item needs nothing: no list can hold a missing field | the architect; the codeanalyzer ran the missing field, nothing red (`codeanalyzer/probe.md`); the test designer ran the loop (E7) |
+| 8 | Null and "no value given" are two things. `set default` fills only what has no value and leaves a null alone, as today. In a callee, a missing field given is a name with nothing in it, as today; a null written in the call (`phone=null`) is null there (today it isn't bound, and the caller's own is read) | Ingi, 2026-12-24, on my suggestion that `set default` fill a null: "what if the other party specifically set it to null, isn't it only set when no value has been set, data.isinitialized=false?". The rest follows from it, the architect |
 | 9 | An option its type refused is the answer when the handler ended in an exception plang didn't raise; `timeout` and `cache` say it before the action. Not when the handler succeeded: the work is done and a retry would do it twice. That half is in the backlog | the codeanalyzer's probe 2, the architect |
 | 10 | A clause's refusal is recorded on the action's frame, so `%!error%` in the step's recovery is that error | the architect, by reading |
-
-**Open, asked of Ingi 2026-12-24:** does `set default` fill a variable that holds null? Decision 8 turns a missing field into null in the callee, where today it's unset and the default applies. My suggestion: yes.
 
 From before the branch (in the backlog, with his words): an option naming a variable that was never set stops the step; empty and null are allowed; a `%!app…%` name that doesn't exist is an error (2026-10-12), in this branch (2026-12-23).
 
