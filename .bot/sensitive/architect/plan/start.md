@@ -102,6 +102,8 @@ Today a header, a body, a query, a saved file and a text built from a secret (`"
 |---|---|
 | names the secret: `%key%`, `%form.password%`, `"Bearer %key%"` | the real characters |
 | names something with a secret inside: `%form%` | nothing: the step stops and names the field (`View.Use`) |
+| writes it itself in something bigger: `{password: %password%}` | the real characters: the step named it (51) |
+| uses a setting that names it: the http default headers, the terminal's environment | the real characters: the setting was written for it (53) |
 | only shows it: `write out`, a log, debug, an error, an llm message | `****`, as today |
 
 **An llm message is a showing** (41, Ingi's yes): `****` for a named secret, for one inside `%form%`, in a prompt a template file made and in a tool's answer the llm is given. It never stops for a secret. The message is written in `View.Out`, so the view does it. Two different secrets make the same message, so they may share a cached answer.
