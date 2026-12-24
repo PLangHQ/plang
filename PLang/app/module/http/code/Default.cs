@@ -37,7 +37,7 @@ public sealed class Default : IHttp
 
     // --- IHttp: action-level methods ---
 
-    public Task<data.@this> SendAsync(request action) => Exchange(action, async () =>
+    public Task<data.@this> SendAsync(request action) => Exchange(action, async url =>
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var app = action.Context.App;
@@ -48,11 +48,6 @@ public sealed class Default : IHttp
         var contentType = content.Mime.ToString();
         var encoding = content.Encoding.ToString();
         var redirect = (await action.Redirect.Value())!;
-
-        // the url the action goes to — the one its build expected
-        var target = await ((global::app.module.http.IAddressed)action).Target();
-        if (!target.Success) return target;
-        var resolvedUrl = (await target.Value())!.ToString();
 
         var headers = await Headers(action, action.Header, action.DefaultHeaders);
         // One Content-Type: a Content-Type header is the content type, in place of the parameter — it names the
@@ -92,7 +87,7 @@ public sealed class Default : IHttp
             }
         }
 
-        var requestMessage = await Message(action, ToSystemMethod((await action.Method.Value())!.Value), resolvedUrl, httpContent, headers);
+        var requestMessage = Message(ToSystemMethod((await action.Method.Value())!.Value), url, httpContent, headers);
 
         var completionOption = (action.OnStream == null ? null : await action.OnStream.Value()) != null
             ? HttpCompletionOption.ResponseHeadersRead
@@ -119,7 +114,7 @@ public sealed class Default : IHttp
         }
     });
 
-    public Task<data.@this> DownloadAsync(download action) => Exchange(action, async () =>
+    public Task<data.@this> DownloadAsync(download action) => Exchange(action, async url =>
     {
         var app = action.Context.App;
         // T? convention — plang-null pass converts these (value-door-plang-null branch)
@@ -127,13 +122,8 @@ public sealed class Default : IHttp
         System.TimeSpan timeout = (await action.Timeout.Value())!;
         var redirect = (await action.Redirect.Value())!;
 
-        // the url the action goes to — the one its build expected
-        var target = await ((global::app.module.http.IAddressed)action).Target();
-        if (!target.Success) return target;
-        var resolvedUrl = (await target.Value())!.ToString();
-
         var headers = await Headers(action, action.Header, action.DefaultHeaders);
-        var requestMessage = await Message(action, SysHttpMethod.Get, resolvedUrl, null, headers);
+        var requestMessage = Message(SysHttpMethod.Get, url, null, headers);
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(action.Context.CancellationToken);
         cts.CancelAfter(timeout);
@@ -196,7 +186,7 @@ public sealed class Default : IHttp
         return moved.Success ? action.Context.Ok<global::app.type.item.path.@this>(path) : moved;
     });
 
-    public Task<data.@this> UploadAsync(upload action) => Exchange(action, async () =>
+    public Task<data.@this> UploadAsync(upload action) => Exchange(action, async url =>
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var app = action.Context.App;
@@ -205,11 +195,6 @@ public sealed class Default : IHttp
         System.TimeSpan timeout = (await action.Timeout.Value())!;
         var encoding = (await action.Encoding.Value())!.Clr<string>()!;
         var redirect = (await action.Redirect.Value())!;
-
-        // the url the action goes to — the one its build expected
-        var target = await ((global::app.module.http.IAddressed)action).Target();
-        if (!target.Success) return target;
-        var resolvedUrl = (await target.Value())!.ToString();
 
         var headers = await Headers(action, action.Header, action.DefaultHeaders);
 
@@ -225,7 +210,7 @@ public sealed class Default : IHttp
             httpContent = new content(httpContent,
                 progress => RunCallbackAsync(onProgress, progress, null, "progress", app, action.Context, cts.Token), action.Context);
 
-        var requestMessage = await Message(action, ToSystemMethod((await action.Method.Value())!.Value), resolvedUrl, httpContent, headers);
+        var requestMessage = Message(ToSystemMethod((await action.Method.Value())!.Value), url, httpContent, headers);
 
         using var response = await SendHttpAsync(requestMessage, HttpCompletionOption.ResponseContentRead, redirect, cts.Token);
 
@@ -235,16 +220,23 @@ public sealed class Default : IHttp
 
     // --- Unified error handling ---
 
-    private async Task<data.@this> Exchange(global::app.module.http.IAddressed action, Func<Task<data.@this>> operation)
+    // The url the action goes to — the one its build expected — is worked out here, once: what is sent, what is kept of it
+    // and what a failure says are of the same one.
+    private async Task<data.@this> Exchange(global::app.module.http.IAddressed action,
+        Func<(string Sent, string? Shown), Task<data.@this>> operation)
     {
         var context = action.Context;
+        string? shown = null;
         try
         {
-            return await operation();
+            var target = await action.Target();
+            shown = target.shown;
+            if (!target.url.Success) return target.url;
+            return await operation(((await target.url.Value())!.ToString(), shown));
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == null)
+        catch (HttpRequestException ex) when (ex.StatusCode == null && shown != null)
         {
-            return context.Error(await action.Shown() is { } shown ? new failure(ex, shown) : new failure(ex));
+            return context.Error(new failure(ex, shown));
         }
         catch (Exception ex) when (ex is TaskCanceledException or HttpRequestException
             or IOException or UnauthorizedAccessException or FormatException)
@@ -368,11 +360,11 @@ public sealed class Default : IHttp
     private const string ShownUrl = "plang.url", ShownHeaders = "plang.headers";
 
     // The request as it is sent, knowing how it shows.
-    private async Task<HttpRequestMessage> Message(global::app.module.http.IAddressed action, SysHttpMethod method, string url,
+    private HttpRequestMessage Message(SysHttpMethod method, (string Sent, string? Shown) url,
         HttpContent? content, Dictionary<string, (string Sent, string Shown)> headers)
     {
-        var request = new HttpRequestMessage(method, url) { Content = content };
-        if (await action.Shown() is { } shown) request.Options.Set(new HttpRequestOptionsKey<string>(ShownUrl), shown);
+        var request = new HttpRequestMessage(method, url.Sent) { Content = content };
+        if (url.Shown is { } shown) request.Options.Set(new HttpRequestOptionsKey<string>(ShownUrl), shown);
         request.Options.Set(new HttpRequestOptionsKey<Dictionary<string, string>>(ShownHeaders),
             headers.Where(header => header.Value.Sent != header.Value.Shown)
                 .ToDictionary(header => header.Key, header => header.Value.Shown, StringComparer.OrdinalIgnoreCase));
