@@ -63,6 +63,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 32 | `set default %form.phone% = "none"`: not sent, sent | written; left alone | red |
 | 33 | `where phone is empty` on a list of createUser, no row with a phone | all rows, no "no such field" error | red |
 | 34 | the names of `%form%`'s fields, and its count | only what is there | red: no such type; green on a plain dict |
+| 34a | `call Foo phone=%form.phone%`, not sent. In Foo: `is empty`, `write out`, `exists`, `set default … = "none"`; and when the caller has a `%phone%` of its own | true; prints nothing; false; "none"; never the caller's (22) | red |
 
 **Its name**
 
@@ -170,6 +171,10 @@ First a list, before any test: which of our own goals (`os/`) and tests read a f
 | 9 | `where phone is empty`, some rows without | as today | green |
 | 10 | `{{ user.phone }}` in a page | prints nothing | green |
 | 11 | a path that calls a method | called once | green |
+| 12 | `%user%` empty (null, and `{}`): `if %user.phone% is empty`, `write out %user.phone%` | stops, saying that `%user%` is empty (23) | red for `if` |
+| 13 | `add "x" to %user.tags%`, `set %user.phone% = "x"`, no such field | written: a write asks for nothing | green |
+
+The list is `.bot/schema/test-designer/stage4.md`: nothing in `os/` breaks, two goals in `test/`, nine C# tests. Those that pin the old answer are changed by 22 to 24, each named.
 
 ## Stages 5 to 8, in short
 

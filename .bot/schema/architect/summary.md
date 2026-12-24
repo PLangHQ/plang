@@ -36,6 +36,9 @@ plang can't tell a typo from a field a service left out unless the program says 
 | 19 | A type written with a word types don't have (`phone` above) is an error that names it. Today it is skipped, so a builder's mistake would quietly make a text | the architect's |
 | 20 | Until stage 2 a rule's word (`minLength`, `minimum`, `format`) is refused as one plang doesn't know, never skipped. Stage 1's tests use a file without them | the architect's; `test.md` had said the whole file, my mistake |
 | 21 | `as` a type the value isn't and can't be made stops the step, for a dict and a list as it does for a text or a number today ("cannot make a 'dict' from a text value"). Now `{…} as number`, `{…} as list` and `[1] as dict` succeed and change nothing (the test designer, run; `type/this.cs`, `if (!Takes(native.Type)) return native;`). In stage 1, since `as order.schema.json` on a list asks the same line. The same door also makes parameters, where holding the value as it is may be needed: the coder looks first, and stops only the `as` if so | the architect's |
+| 22 | A call is a step like any other: `call Foo phone=%user.phone%` stops in the caller when there is no `phone` and nothing defines it. With a schema that defines it, Foo gets what `never-set` gave for any missing field (its 8): the name `%phone%` with nothing in it, so it reads as empty, `exists` is false and `set default` fills it. Its rows E4, E5, E6 and E11 move to a defined field, and E13 prints nothing there | the architect's, from 2 ("in every step"); `never-set` 4 left fields to this branch |
+| 23 | A field of something empty (`%user.phone%` with `%user%` empty, a dict with nothing in it the same) is missing: the step stops and says that `%user%` is empty. Empty is one intent. A schema that defines the field answers empty, as in an address that wasn't sent | the architect's, from 2 |
+| 24 | `if %event.guest% is empty`, no `guest` in the data, stops. It was true since app-systems 463, where Ingi said what isn't there is not truthy. A value that is empty stays so, and a variable or a field with nothing in it is still not truthy | the architect's reading of 2, which is Ingi's and newer; told to him |
 
 ### Replaced decisions
 
@@ -44,6 +47,8 @@ plang can't tell a typo from a field a service left out unless the program says 
 | the backlog's "`llm.query` keeps its `Schema`, which is sent to the model" | 7 | the answer is made that type and checked |
 | the backlog's "expressions in a schema … Nothing decided" | 1 | conditions, no calculation |
 | the architect's leaving out `anyOf`, `oneOf` and `not` | 9 | all three are taken |
+| `never-set` 8, a missing field given to a call is a name with nothing in it | 22 | the caller stops, unless a schema defines the field |
+| app-systems 463, a missing field is empty | 24 | the step stops, unless a schema defines the field |
 
 ## Open
 
