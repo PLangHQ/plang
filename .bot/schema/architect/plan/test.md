@@ -94,7 +94,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 45g | no schema: a dict and a list `as text`, one with a dict inside it, and an empty one | a text, the same characters as `"%form%"` with a word beside it gives (25); `!type` is text | red: stays a dict |
 | 45h | the same with a secret inside | it shows `****`; `hash` of it stops (25). Written when `sensitive` is merged in | red |
 | 45i | `if %form% == "{…}"`, the dict's own json | as today, not comparable | green, and must stay so |
-| 45j | `{…} as yaml`, `{…} as md`: a kind of text with no way to write a dict | stops, naming the kind (25) | red: stays a dict |
+| 45j | `{…} as md`: a kind of text a dict can't be written in | stops, naming the kind (25). Not `as yaml`: that is an item of kind yaml, and valid | red: stays a dict |
 
 **The file**
 
