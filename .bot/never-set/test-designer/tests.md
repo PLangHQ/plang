@@ -1,6 +1,8 @@
 # never-set — tests
 
-C#: `PLang.Tests/Modules/App/Modules/{variable,modifier}/NeverSet*.cs` — `./dev.sh test NeverSet` gives **166 tests: 69 green, 97 red** on 4fb4aa390.
+C#: `PLang.Tests/Modules/App/Modules/{variable,modifier}/NeverSet*.cs` — `./dev.sh test NeverSet` gives **182 tests: 154 green, 28 red** on 0fedada38 (stage 1 in). Red: A16 (12, `NotA` today), A18 (succeeds today), J1, J2, J5 (2), J6 (2) (stage 2), K1, K2 (4), K4, K5, K6 (2) (stage 3). The "Seen" column below is from before stage 1.
+
+After stage 1: A17 green (`NotA: 'items' is a null, not a list`, both actions), F3c is now `%!test%` (green), SecurityFixTests.Template_ABangNameThatIsNotThere_Stops (green, turned around), TimeoutAfterTests.After_ParentCancellation_PropagatesException mended (the events are asked under a live token; class 7/7). The coder's NeverSetClauseTests.ATimeoutsVariable_RemovedByTheAction_StillEndsItsDeadline: kept as is.
 
 Classes: Step (A), Question (B), GoesThrough (C, D), Call (E), OwnName (F, G), Clause (H, K, in `modifier/`), Write (J). "as listed" = the row's Today column held.
 
