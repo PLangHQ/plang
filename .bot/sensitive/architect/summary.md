@@ -24,3 +24,7 @@ Cut from runtime2 d200c5ae4, 2026-12-24, while the schema branch was being talke
 | 16 | A text built from a secret is a secret now, as 1d, not only in stage 2. It is used whole and shows as today, piece by piece; one built from something that only holds a secret stops when it is used | the architect; the rule is Ingi's (7), the moment is security's finding |
 | 17 | Two views are the same only as the same object, and stage 0 goes in before the keys become secrets (1c) | the architect, on security's reading |
 | 18 | Decision 10 doesn't cover a mask that arrives as plain text: the sender's step stops (stage 2) | the architect, on security's door 3 |
+| 19 | `View.Use` and one internal member on `item` (a value's letters) are added. `View.Use` only stops: a named secret gives its own characters, so the view is for a value with a secret inside. The re-pin of the surface names this decision | Ingi, 2026-12-24: "ok", after the explanation from `hash %form%` |
+| 20 | One rule for every step that takes a value out: http, a file, the terminal, an llm message. It replaces "to requests" in 7 and the waiting in 5 and 9. A send to another plang app follows it too, so the send that only shows the mask in 4 is a `write out` | Ingi, the same "ok" (asked as one question with 19) |
+| 21 | What plang keeps about a send shows `****`: the request on the answer, an error, a trace, a test's saved llm answers | the architect |
+| 22 | No hurry: nobody uses plang yet, so the branch goes as an ordinary one and no running app is checked | Ingi, 2026-12-24 |

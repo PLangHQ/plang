@@ -2,7 +2,7 @@
 
 A secret is used as what it is, or the step stops. It is never used as `****`. The branch is cut from runtime2 d200c5ae4.
 
-**Status, 2026-12-24:** the rulings are made (the architect's, security is delegated to the architect). What a request sends waits for Ingi (stage 2). Tests first.
+**Status, 2026-12-24:** every decision is made. Ingi said yes to the two additions and to one rule for every step that sends or saves. Nobody uses plang yet (Ingi), so this is an ordinary branch with no hurry in it. Tests first.
 
 ## Why
 
@@ -79,8 +79,8 @@ Inside something bigger (`hash %msg%`) the hidden secret stops too, whether `%ms
   - It shows as today, piece by piece: `write out "Hello %name%, your code is %code%"` prints `Hello Jón, your code is ****`. A showing doesn't change.
   - A text built from something that only holds a secret (`"Got %form%"`) shows as today too, and a use of it stops.
   - A step that takes a text and is given such a secret stops until stage 2 gives it the characters. It never gets `****`.
-- **1c, after 1d:** the keys are secrets. `write out %!llm.setting.key%` prints the llm key today (security, run), because the key is a text whose setting leaves it out when written whole. The llm key, the decider's key and an identity's private key become `sensitive` values (`llm/setting/this.cs:22`, `IKey`, `llm/decider.setting.cs:23`, `identity/type/identity.cs:51`), as app-systems 681 planned. A key saved as a text is read as a secret, and a key asked for secretly is kept as it came (today `set %!llm.setting.key% = %secret%` likely stores `****`, by the coder's reading). A saved key that is `****` counts as none, so the user is asked again. `ISigning.Sign` keeps taking the private key as a text, which the identity makes at the call: a signer from outside plang (`code.load`) can't read a secret's characters. A text built from a key (`"Bearer %!llm.setting.key%"`) holds `****` from 1c until stage 2, so the branch isn't merged between them. `[Sensitive]` stays on the three, so a setting written whole looks as it does today; removing the attribute touches `View` and is not in this branch.
-- **1b, waits for Ingi:** a value that holds a secret, `sign`, and `starts with` / `ends with` / `contains` with a secret in them. Each asks a value for its bytes or its text in the way a log does, so nothing in them can tell a use from a showing. What is missing is that difference: a way to write a value for use, the same as for others to see, but where a secret stops the write. It is one more `View`, and the serializer is locked, so it is Ingi's. It needs no walk and no check of the type anywhere, and a second pass only for a received value not yet read (above).
+- **1c, after 1d:** the keys are secrets. `write out %!llm.setting.key%` prints the llm key today (security, run), because the key is a text whose setting leaves it out when written whole. The llm key, the decider's key and an identity's private key become `sensitive` values (`llm/setting/this.cs:22`, `IKey`, `llm/decider.setting.cs:23`, `identity/type/identity.cs:51`), as app-systems 681 planned. A key saved as a text is read as a secret, and a key asked for secretly is kept as it came (today `set %!llm.setting.key% = %secret%` is refused, "Cannot bind a sensitive to text": the test designer, run). A saved key that is `****` counts as none, so the user is asked again. `ISigning.Sign` keeps taking the private key as a text, which the identity makes at the call: a signer from outside plang (`code.load`) can't read a secret's characters. A text built from a key (`"Bearer %!llm.setting.key%"`) holds `****` from 1c until stage 2, so the branch isn't merged between them. `[Sensitive]` stays on the three, so a setting written whole looks as it does today; removing the attribute touches `View` and is not in this branch.
+- **1b, after 1c:** a value that holds a secret, `sign`, and `starts with` / `ends with` / `contains` with a secret in them. Each asks a value for its bytes or its text in the way a log does, so nothing in them can tell a use from a showing. `View.Use` (NEW, Ingi's yes) is that difference: it writes a value as `View.Out` does, but a secret stops the write, and the error names the field ("form.password is a secret, name it by itself"). It never gives the characters: a step that names a secret holds the secret itself, and the secret gives them. No walk and no check of the type anywhere, and a second pass only for a received value not yet read (above).
 
 **What a value's letters are, when a step asks about them** (`starts with`, `ends with`, and `contains` of a text and a dict), is asked in three places through `ToString()`, where a secret says `****`. They ask one internal member of `item` instead: by default what `ToString()` says today, so no other value changes; a secret stops there. The new view isn't used for it: a list and a number would be compared by their json, which changes what programs get today.
 
@@ -88,12 +88,26 @@ Inside something bigger (`hash %msg%`) the hidden secret stops too, whether `%ms
 
 ## Stage 2: what a step sends
 
-Today a header, a body, a query, a saved file and a text built from a secret (`"Bearer %key%"`) hold `****`. The step succeeds, and the service gets four stars. A request whose step names the secret sends its characters, and a text built from one is a secret itself, used whole and shown as `****` (Ingi, 2026-12-24: "yes when step defines it"). One only carried inside something bigger stops the step, which names the field. Asked: the same for a file, the terminal and an llm message, and the view it needs. Nothing is built here until he has answered.
+Today a header, a body, a query, a saved file and a text built from a secret (`"Bearer %key%"`) hold `****`. The step succeeds, and the service gets four stars.
+
+**One rule for every step that takes a value out of the program** (Ingi, 2026-12-24: "yes when step defines it", then "ok" to the rest):
+
+| The step | What goes out |
+|---|---|
+| names the secret: `%key%`, `%form.password%`, `"Bearer %key%"` | the real characters |
+| names something with a secret inside: `%form%` | nothing: the step stops and names the field (`View.Use`) |
+| only shows it: `write out`, a log, debug, an error | `****`, as today |
+
+The steps: an http request (address, query, headers, body, form), `file.save`, the terminal (parameters, environment, input), an llm message.
+
+**What plang keeps about it still shows `****`:** the request kept on the answer (`%response!Url%`, `%response!RequestHeaders%`; `module/http/code/Default.cs:518-524` copies them as plain text today), a process's own text, an error, a trace, and a test's saved llm answers (`X.test.llm.json`, committed with the test, and the lookup must still find its answer).
+
+**The coder reads before it builds:** a named secret sent to another plang app (`application/plang`). It should arrive as a secret with its real characters, and its signature must hold there, but the signature covers `****` today. If that can't be done without changing a locked surface, that one case stops, and the architect is told.
 
 ## The surface
 
-1a adds nothing: overrides on `sensitive` only, and the surface pin moves with them (decisions 2, 3 and 10). 1c changes the type of three members the modules own (decision 11). 1b waits for the one addition above. No type check for a secret outside its own class, and no `ToString()` as a value's characters.
+Two additions to the locked core, both with Ingi's yes (decision 19): `View.Use`, and one internal member on `item`, a value's letters. The rest is overrides on `sensitive`, with the surface pin moving with them (decisions 2, 3, 10 and 16), and the type of three members the modules own (decision 11). Anything more on a locked surface goes to the architect first. No type check for a secret outside its own class, and no `ToString()` as a value's characters.
 
 ## The order
 
-Test designer (red tests from the table above and security's) → coder → codeanalyzer → security runs its table again → tester → auditor → docs → merge on Ingi's go. No teaching changes, so no builder step, but for the llm tests' one live run before the merge (plang-builder).
+Stage 0 → 1a → 1d → 1c → 1b → 2, each: red tests (test designer) → coder → codeanalyzer. plang-builder builds the goal tests in `test/plan/sensitive/`. Then security runs its table again → tester → auditor → docs → merge on Ingi's go. No teaching changes. The llm tests run live once before the merge (plang-builder).

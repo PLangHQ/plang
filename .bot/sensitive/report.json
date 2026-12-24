@@ -2,6 +2,42 @@
   "branch": "sensitive",
   "sessions": [
     {
+      "id": "fbb6c73d-8ec6-4107-bd07-35e9f5df55fc",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-24T08:45:00Z",
+      "timestamp_end": "2026-12-24T09:16:00Z",
+      "intent": "Red tests for the sensitive branch: a secret is used as what it is, or the step stops.",
+      "before": {
+        "assumptions": "The architect's plan and security's runs.",
+        "risk": "A test red for a setup reason reads as a red for the behaviour."
+      },
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/sensitive"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "Stages 0, 1a, 1d, 1c, 1b; reds read for their reason."
+        },
+        {
+          "paths": [
+            "test/plan/sensitive"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "low",
+          "context": "No .pr yet, never run."
+        }
+      ],
+      "after": {
+        "status": "186 tests, 121 red",
+        "health": "goal tests unbuilt",
+        "notes": "A dict signed by `sign` and stored is refused on read, older than this branch."
+      }
+    },
+    {
       "id": "5d0c2c0e-7f0b-4f43-9a55-3c1b8f6f2a10",
       "bot": "coder",
       "timestamp_start": "2026-12-24T08:50:00Z",

@@ -82,6 +82,30 @@ public class SensitiveSignTests : SensitiveFixture
         await Assert.That(read.Error!.Key).IsEqualTo("DataHashMismatch").Because(read.Error.Message);
     }
 
+    // a hidden secret inside a received value stops a use, whether the value was opened before or not
+    [Test]
+    [Arguments("crypto.hash(Data=%msg%)", false)]
+    [Arguments("crypto.hash(Data=%msg%)", true)]
+    [Arguments("signing.sign(Data=%msg%)", false)]
+    [Arguments("signing.sign(Data=%msg%)", true)]
+    public async Task AReceivedDict_WithAHiddenSecret_Stops(string step, bool opened)
+    {
+        App.TestIdentity();
+        await Secret("password");
+        await Run("variable.set(Name=%sent%, Value={\"user\": \"ingi\", \"password\": %password%})");
+        var received = await App.type.list.Plang.Decode(
+            System.Text.Encoding.UTF8.GetBytes(await Written(await Ctx.Variable.Get("sent"), global::app.View.Out)), Ctx,
+            view: global::app.View.Out);
+        if (opened) await received.Value();
+        received.Name = "msg";
+        await Ctx.Variable.Set(received);
+
+        var result = await Run(step, "variable.set(Name=%out%, Value=%!data%)");
+
+        await Assert.That(result.Success).IsFalse().Because("the secret in it was hidden by who sent it");
+        await Assert.That(await IsSet("out")).IsFalse();
+    }
+
     private async Task<global::app.data.@this> Received(string wire)
     {
         var read = await App.type.list.Plang.Decode(System.Text.Encoding.UTF8.GetBytes(wire), Ctx, view: global::app.View.Out);
