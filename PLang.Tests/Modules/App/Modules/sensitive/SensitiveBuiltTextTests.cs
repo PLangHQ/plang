@@ -117,9 +117,9 @@ public class SensitiveBuiltTextTests : SensitiveFixture
         }
     }
 
-    // a step that takes a text, until it can have the characters: it stops, nothing is sent
+    // a step that takes a text: until it can have the characters it stops (1d); then it sends them (stage 2). Never ****
     [Test]
-    public async Task AStepThatTakesAText_GivenABuiltSecret_Stops()
+    public async Task AStepThatTakesAText_GivenABuiltSecret_NeverGetsTheMask()
     {
         var sent = new Sent();
         App.Code.Register<IHttp>(new Default(sent) { Name = "sent" });
@@ -128,7 +128,11 @@ public class SensitiveBuiltTextTests : SensitiveFixture
 
         var result = await Run("http.request(Url=\"http://api.test/x?key=%password%\", Unsigned=true)");
 
-        await StopsKeeping(result);
-        await Assert.That(sent.Url).IsNull();
+        if (result.Success) await Assert.That(sent.Url!).EndsWith($"key={Password}");
+        else
+        {
+            await StopsKeeping(result);
+            await Assert.That(sent.Url).IsNull();
+        }
     }
 }
