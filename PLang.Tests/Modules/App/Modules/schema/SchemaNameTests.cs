@@ -221,6 +221,21 @@ public class SchemaNameTests : SchemaFixture
         await Assert.That(await IsSet("form")).IsFalse();
     }
 
+    // 45f: what can't be made a secret says so: left as it was, the program would think it hidden and it would show
+    [Test]
+    [Arguments("variable.set(Name=%request%, Value={\"a\": \"sent-secret-7731\"})")]
+    [Arguments("variable.set(Name=%request%, Value=[\"sent-secret-7731\"])")]
+    [Arguments("crypto.hash(Data=\"sent-secret-7731\"); variable.set(Name=%request%, Value=%!data%)")]
+    public async Task S45f_AsSensitive_OnADictAListOrAHash_Stops(string value)
+    {
+        var result = await Run(value, "variable.set(Name=%form%, Value=%request%, Type=\"sensitive\")");
+
+        await Assert.That(result.Success).IsFalse().Because("the step should stop");
+        await Assert.That(result.Error!.Message).Contains("sensitive");
+        await Assert.That(result.Error.ToString()).DoesNotContain("sent-secret-7731");
+        await Assert.That(await IsSet("form")).IsFalse();
+    }
+
     private async Task<string> Formal(global::app.goal.@this goal)
     {
         var lines = new List<string>();
