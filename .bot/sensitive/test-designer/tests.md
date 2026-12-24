@@ -20,6 +20,43 @@ By itself, a dict, a dict in a dict, a list.
 | received message passed on unread: same bytes, verifies | `AReceivedMessage_PassedOnUnread_IsByteForByte_AndVerifies` | green, stays |
 | signed for others, stored, read back, sent on: verifies | `AValueSignedForOthers_KeptInTheStore_AndSentOn_StillVerifies` | green, stays (**a text only**, see below) |
 
+A secret saved in a setting, read in the next run and sent on unread — `SensitiveSettingTests` (12, all red), for
+`%!terminal.setting.environment%` and `%!http.request.setting.defaultheaders%`:
+`file.save` json and plang (`SavedToAFile_…`), an http body json and plang (`SentAsABody_…`), the debug view
+(`InDebug_…`), a snapshot (`InASnapshot_…`). `--debug` itself is not run; its view is what is pinned.
+
+## 1a, the hidden secret and the mask's hash — `SensitiveHiddenTests`
+
+| Row | Test | Seen red |
+|---|---|---|
+| `hash`, `verify` of a hidden secret stop, also after a save and a read | `HashAndVerify_OfAHiddenSecret_Stop` | yes |
+| `==` / `!=` with it on either side stops and says `****`; two of them too | `Equals_…`, `TwoHiddenSecrets_…` | yes |
+| `verify` against the mask's own hash (quoted or not, keccak256 and sha256, text or secret) stops | `Verify_AgainstTheMasksOwnHash_Stops` | yes |
+| relayed or shown it is still `****`; `is empty` is false | `AHiddenSecret_RelayedOrShown_…`, `AHiddenSecret_IsNotEmpty` | green, stays |
+| 1b: inside a received dict it stops `hash` and `sign`, opened or not | `SensitiveSignTests.AReceivedDict_WithAHiddenSecret_Stops` | yes |
+
+## 1d — `SensitiveBuiltTextTests` (13: 9 red)
+
+| Row | Test | Seen red |
+|---|---|---|
+| `hash "%salt%%password%"` = hash of the whole text; differs for two passwords | `ASaltedPasswordsHash_…`, `ASaltedHash_Differs…` | yes |
+| `verify` true for the right one only | `Verify_ASaltedPassword_…` | yes (the wrong guess: green) |
+| `==` reads it whole | `ABuiltText_IsEqualByItsWholeCharacters` | yes (other case: green) |
+| `write out` shows only the secret piece as `****` | `WriteOut_ShowsOnlyTheSecretPiece_AsTheMask` | green, stays |
+| `"Got %form%"`, a secret in the form, stops when used | `ATextBuiltFromAValueHoldingOne_…` | yes |
+| a step that takes a text stops, nothing sent | `AStepThatTakesAText_…` (an http url) | yes |
+
+## 1c — `SensitiveKeyTests` (11: 8 red)
+
+| Row | Test | Seen red |
+|---|---|---|
+| writing out the llm or decider key, alone or in a text: `****` | `WritingOutAKey_…`, `AKeyInAText_…` | yes |
+| `set` from a secret keeps the characters (today refused: no textual form) | `AKeySetFromASecret_…` | yes |
+| a key saved earlier as a text still works and shows `****` | `AKeySavedEarlierAsAText_…` | yes (on the showing) |
+| a saved `****` counts as none: the user is asked | `AKeyOfTheMask_…` | yes |
+| an identity's private key is a secret | `AnIdentitysPrivateKey_IsASecret` | yes |
+| a request carries the real key; the setting written whole has no key | `ARequest_CarriesTheRealKey`, `TheSettingWrittenWhole_HasNoKey` | green, stays |
+
 ## 1a and 1b
 
 | Row | Test (class) | Stage | Seen red |
