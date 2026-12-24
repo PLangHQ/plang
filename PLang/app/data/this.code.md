@@ -7,14 +7,14 @@ that Data as it is here and now: a pointer to the same value (the item is shared
 ## Entry points
 
 ```
-data.Settle()                                         data/this.cs:128
+data.Settle()                                         data/this.cs:150
 ├─ not a reference, or failed → itself
-├─ Follow(Context)                                     :119  — the name-hop, with the reference's own context; no value door
+├─ Follow(Context)                                     :126  — the name-hop, with the reference's own context; no value door
 ├─ the miss (nothing named) → no value (NotFound, as Follow answered it), with this one's flags, failed with what
 │                               its own door says (VariableNotFound, as reading it anywhere) — asked of a copy,
 │                               since the reference may be a program's Data shared by runs. The only settled
 │                               answer with no value: told apart from a variable holding a failure.
-└─ named.Copy(Name, named's context)                   :608  — DynamicData's Copy computes now (:855)
+└─ named.Copy(Name, named's context)                   :708  — DynamicData's Copy computes now (:967)
    + this one's Handled / Returned / ReturnDepth
 data<T>.Settle()                                             — the settled Data, retyped whole (From), converts at its door;
                                                                a miss stays no value
@@ -52,17 +52,17 @@ no `IsInitialized` check anywhere on the way. So null, `""`, `0`, `false`, `[]`,
 ## Entry points
 
 ```
-data.ToBooleanAsync()                                 data/this.cs:600 — THE door
-└─ Held()                                              :611 — what this holds, read as a question asks it
+data.ToBooleanAsync()                                 data/this.cs:671 — THE door
+└─ Held()                                              :682 — what this holds, read as a question asks it
    ├─ failed already → Peek() (not read again; the failure stays the answer's)
-   ├─ Follow(Context)                                  :119 — a reference: the Data it names; a miss is NotFound
+   ├─ Follow(Context)                                  :126 — a reference: the Data it names; a miss is NotFound
    │                                                         (the null item), with no error
    ├─ named.Value()                                         — a literal parses ([] → list), a template renders,
    │                                                         a file's content is read
    └─ a failure on the way (a parse, a read, a variable holding one) → this Data's, answer the absent item
    then item.AsBooleanAsync(context)                  type/item/this.cs:590 — default IsTruthy (:510)
-data.ToBoolean()                                      :591 — sync: Peek().IsTruthy(), no read
-data.HasValue                                         :475 — presence ("was it given"), a different question:
+data.ToBoolean()                                      :662 — sync: Peek().IsTruthy(), no read
+data.HasValue                                         :549 — presence ("was it given"), a different question:
                                                              "", 0 and false are present
 ```
 

@@ -76,8 +76,10 @@ Set and empty are two different things. A variable set to `empty` is there: `is 
 Three kinds of step name a variable without reading it, so they never stop on it:
 
 - writing it: `set`, `write to`, `add`, a loop's item and key
-- listening to it: `on set of %total%, call Recount`
+- listening to it: `after %total% is set, call Recount`
 - asking whether it exists
+
+One write does need the variable there: a property written with `!` (`set %report!format% = "md"`) goes on the variable itself, so on one never set it stops.
 
 Steps under an `if`, in an `on error` or in a callback are asked when they run. An `if` that is false does not stop on a variable its steps read.
 

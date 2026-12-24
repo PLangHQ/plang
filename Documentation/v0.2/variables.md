@@ -63,7 +63,7 @@ A step that reads a variable that was never set stops with `VariableNotFound` (4
 
 **How much of the name is asked.** One of the program's variables, and an answer a run binds (`%!data%`), by its root name in the memory: `%user.phone%` and `%nme.trim()%` ask about `%user%` and `%nme%`, and nothing is read or called. The variables inside a name (`%items[i]%`, a method's arguments) are asked the same way. A name of plang's own (`%!app.…%`) by its whole path, except one that calls a method or runs a goal, which is left to the action so it happens once. A name that is there and holds null is set.
 
-**Writes.** A write further in (`set %x.a% = 1`) on a variable that holds nothing makes the dict with the write already in it, and stores it whole: a write that fails stores nothing. `add` and a member write are refused (`VariableNotWritable`) on a name plang answers itself (`%Now%`, `%GUID%`, `%Identity%`) and into what it answers for a `!` name with nothing there (`%!error.x%` with no error). `set %Now% = …` binds the program's own.
+**Writes.** A write further in (`set %x.a% = 1`) on a variable that holds nothing makes the dict with the write already in it, and stores it whole: a write that fails stores nothing. A `!` property written straight on the root (`set %x!format% = 1`) goes on the binding, which must be there: on a variable never set it is `VariableNotFound`. `add` and a member write are refused (`VariableNotWritable`) on a name plang answers itself (`%Now%`, `%GUID%`, `%Identity%`) and into what it answers for a `!` name with nothing there (`%!error.x%` with no error). `set %Now% = …` binds the program's own.
 
 ### System Variables
 
