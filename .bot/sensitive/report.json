@@ -527,12 +527,19 @@
           "category": "code",
           "confidence": "high",
           "context": "88-90 at d105caf2c: PASS; the file-error text ruled in 89 is not in"
+        },
+        {
+          "paths": [".bot/sensitive/codeanalyzer/v14/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "91, 93, 94 at 53787829a: PASS; mutations red; two small notes"
         }
       ],
-      "timestamp_end": "2026-12-24T17:10:00Z",
+      "timestamp_end": "2026-12-24T18:40:00Z",
       "after": {
         "status": "PASS",
-        "health": "84-90 hold; 0 of 60 on 16 sender shapes; 89's file-error text still missing",
+        "health": "84-94 hold (92 not built); 0 of 60 on 16 sender shapes; teaching-file red only",
         "notes": "A probe printed the container's OPENAI_API_KEY into the session transcript; the log was deleted, nothing committed holds it"
       }
     },

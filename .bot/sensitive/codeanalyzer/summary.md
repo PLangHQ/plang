@@ -2,8 +2,8 @@
 
 **Version:** v10 (v1 stage 0, v2 stages 1a+1d, v3 stage 1c, v4 the table, v5 31 + 33 + 1b, v6 56 + 50, v7 58 + 59 + 48 + Send, v8 stage 2, v9 66-76, v10 77-79)
 
-**State:** v13 (88-90 at d105caf2c): PASS; security is next. Open: 89 (2)'s file-error text is not in
-(`failed to read %%`, `type/item/source.cs:280`). `DynamicData`'s removal is in the backlog (89).
+**State:** v14 (91, 93, 94 at 53787829a, after security): PASS. 92 waits for Ingi and comes as its own commit.
+The file-error text was struck from 89; `DynamicData`'s removal is in the backlog.
 
 ## What this is
 A secret (`sensitive`: a key, a password) must be used as what it is, or the step stops; shown, it is `****`.
