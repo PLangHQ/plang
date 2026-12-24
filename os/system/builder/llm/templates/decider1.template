@@ -12,7 +12,7 @@ Needs: goal, modules (%!app.module.list%), decider (decider.json).
 {%- if s.IsCached or s.IsFormal -%}{%- continue -%}{%- endif -%}
 {%- assign text = s.Text -%}
 {%- capture id %}s{{ s.Index }}_@module{% endcapture -%}
-{%- capture ask %}Step {{ s.Index }} of this goal is `{{ text }}`. Which plang module does the main work of step {{ s.Index }}?{% endcapture %}
+{%- capture ask %}Step {{ s.Index }} of this goal is `{{ text }}`. Which plang module does the main work of step {{ s.Index }}? Words that only name a goal to call are not work the step does.{% endcapture %}
 {{ sep }}
   {{ id | json }}: {
     "type": "choice",

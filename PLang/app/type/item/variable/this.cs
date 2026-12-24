@@ -103,12 +103,12 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>Whether this variable names <paramref name="variable"/>: it is that one (as variables compare, by name),
     /// or it is a path (<c>%!app.variable["count"].on.set%</c>) whose hops, each only a lookup, reach that variable — the
-    /// app's variables answering what their key selects. A path whose root runs a goal of plang's (a shortcut) is never
-    /// read to answer this.</summary>
+    /// app's variables answering what their key selects. A path whose read runs something (<see cref="code.@this.Runs"/>)
+    /// is never read to answer this.</summary>
     internal async System.Threading.Tasks.ValueTask<bool> Names(@this variable, global::app.actor.context.@this context)
     {
         if (Equals(variable)) return true;
-        if (!Code.IsLookup || await Code.Root.Runs(context)) return false;
+        if (await Code.Runs(context)) return false;
         global::app.data.@this? at = null;
         foreach (var hop in Code.Items())
         {
@@ -118,6 +118,43 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             if (at.Peek() is @this reached) return reached.Equals(variable);
         }
         return false;
+    }
+
+    /// <summary>Why a step that reads this variable can't: it isn't there, or a variable written inside it (<c>[i]</c>, a
+    /// method's value) isn't; null when each is. One of the program's, and an answer a run binds (<c>%!data%</c>), is
+    /// there when the memory holds its name, whatever it holds: a field of it that is missing, or a method on it, is the
+    /// action's to read, and nothing is read or called here. A name of plang's own is asked by its whole path — but one
+    /// that calls a method or runs a goal is left to the action, so it happens once — and one that fails to read is the
+    /// action's to answer.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.error.VariableNotFound?> Missing(actor.context.@this context)
+    {
+        if (!Code.Root.IsApp && !context.Variable.Contains(Code.Root.Name))
+            return new global::app.error.VariableNotFound(Code.Root.Name);
+        for (code.Hop? hop = Code.Root; hop != null; hop = hop.Next)
+            foreach (var variable in hop.Inside)
+                if (await variable.Missing(context) is { } missing) return missing;
+        if (!Code.Root.IsApp || await Code.Runs(context)) return null;
+        return await Start(context) is { Success: true, IsInitialized: false } ? await Unreached(context) : null;
+    }
+
+    /// <summary>Why this variable read to nothing: the hop that answered nothing and how far the ones before it reached,
+    /// or the name itself when the memory has nothing under it. One that calls a method or runs a goal is not walked
+    /// again to say it.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.error.VariableNotFound> Unreached(actor.context.@this context)
+    {
+        if (await Code.Runs(context)) return new global::app.error.VariableNotFound(Name);
+        var data = await Code.Root.Start(null, context);
+        if (!data.IsInitialized) return new global::app.error.VariableNotFound(Code.Root.Name);
+        var reached = Code.Root.Text;
+        for (var hop = Code.Root.Next; hop != null; hop = hop.Next)
+        {
+            var type = data.Type.Name;
+            data = await hop.Start(data, context);
+            if (!data.IsInitialized)
+                return new global::app.error.VariableNotFound(Name, reached, type, hop.Text.TrimStart('.'));
+            reached += hop.Text;
+        }
+        return new global::app.error.VariableNotFound(Name);
     }
 
     /// <summary>Runs the code: what the variable holds.</summary>
@@ -144,19 +181,23 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     }
 
     /// <summary>What the variable holds, as a <typeparamref name="TAs"/>, handed to <paramref name="then"/> —
-    /// its content, touched. A failure, an ask, or a value that isn't a TAs is the answer.</summary>
+    /// its content, touched. A variable that isn't there (<see cref="Missing"/>), a failure, an ask, or a value that
+    /// isn't a TAs is the answer.</summary>
     public async System.Threading.Tasks.Task<global::app.data.@this> Use<TAs>(actor.context.@this context,
         System.Func<TAs, System.Threading.Tasks.Task<global::app.data.@this>> then)
-        => await (await Content(await Start(context))).Use(then);
+        => await Missing(context) is { } missing ? context.Error(missing)
+            : await (await Content(await Start(context))).Use(then);
 
     /// <summary>What the variable holds, as a <typeparamref name="TAs"/>, handed to <paramref name="then"/>, which
     /// answers it changed — a new value, written back (<see cref="Replace"/>), so what is bound on the set runs AFTER
     /// the change is made: a refusal there is the answer; or a program's structure changed in place, which the holder
-    /// holds already, so nothing is written back. A newer value written in between is changed in its turn, so no change is lost — but one undone each time is refused (<see cref="list.@this.Undone"/>). A failure, an ask, or a
-    /// value that isn't a TAs is the answer, nothing changed.</summary>
+    /// holds already, so nothing is written back. A newer value written in between is changed in its turn, so no change is
+    /// lost — but one undone each time is refused (<see cref="list.@this.Undone"/>). A variable that isn't there
+    /// (<see cref="Missing"/>), a failure, an ask, or a value that isn't a TAs is the answer, nothing changed.</summary>
     public async System.Threading.Tasks.Task<global::app.data.@this> Change<TAs>(actor.context.@this context,
         System.Func<TAs, System.Threading.Tasks.Task<global::app.data.@this>> then) where TAs : global::app.type.item.@this
     {
+        if (await Missing(context) is { } missing) return context.Error(missing);
         for (var at = 0; at < list.@this.Tries; at++)
         {
             // the root's binding read once and the variable read from it, so what is changed and what the change is
@@ -198,7 +239,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// template renders, a scalar answers itself) — the one read a value holding just this variable (a text, a
     /// source) answers with. The asker's answer: a variable that holds nothing is VariableNotFound, a read that
     /// answered an error is that error, each on <paramref name="data"/> with nothing held — never a success holding
-    /// nothing. Boolean questions (conditions) tolerate absence through their own path. A chain of
+    /// nothing. A chain of
     /// references deeper than the memory allows is a cycle: the crash net for this door. Unreachable today —
     /// a set stores what a reference names, never the reference (data.Settle), so no stored chain exists — kept
     /// so a future binding that stores a reference fails as a plang error instead of overflowing the stack.</summary>
@@ -227,9 +268,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 }
                 resolved = use;
             }
-            data.Fail(resolved.IsInitialized ? resolved.Error! : new global::app.error.@this(
-                $"Variable %{Name}% is not set, or is not reachable in the current context. Check that it was assigned before this point.",
-                "VariableNotFound", 404));
+            data.Fail(resolved.IsInitialized ? resolved.Error! : await Unreached(data.Context));
             return data.Empty;
         }
         finally { resolving.Value--; }
@@ -290,8 +329,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// parser reads back into the same variable.</summary>
     public override bool IsLeaf => true;
 
-    /// <summary>A variable IS a reference (it resolves to what the binding holds). The instance-bind
-    /// in Variable.Set reads this to alias the target.</summary>
+    /// <summary>A variable IS a reference (it resolves to what the binding holds): a Data holding one is followed to the
+    /// Data it names (<c>data.Follow</c>), and settles to a copy of it (<c>data.Settle</c>).</summary>
     public override bool IsVariable => true;
 
     /// <summary>A variable holds itself.</summary>

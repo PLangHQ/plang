@@ -16,8 +16,8 @@ namespace PLang.Generators.Emission.Action;
 ///   Attach(action, context)  — sets Context / Action / Step / Static / Channel / [Code]
 ///     provider on THIS instance. Called by Resolve, and directly on prebound
 ///     (inline C#-composed) handlers whose params are already set.
-///   ICodeGenerated.Start()   — starts the handler's typed Start(), wrapping bare exceptions
-///     with the action's module.action context.
+///   ICodeGenerated.Start()   — finds what exists only at run (the channel), then starts the handler's typed
+///     Start(). What it throws is the action's dispatch's to answer.
 ///
 /// Emission uses C# raw string literals (`$$"""..."""`). With `$$`, single `{` `}`
 /// are literal and `{{name}}` is interpolation.
@@ -408,8 +408,9 @@ public static class @this
         // A required slot that is a variable is read before the action runs, as it is held (its type's conversion is the
         // action's), through the variable's own door, which never writes a failure on the binding; the slot is left as it
         // is. One that holds nothing is refused, naming it; a read that fails (a signature that doesn't hold) holds nothing
-        // for that reason, so the refusal is the answer. A variable that isn't there, or holds a failure, is the action's
-        // to answer as it reads. The read is not the slot's own: a typed slot converts at its open and keeps the failure, so
+        // for that reason, so the refusal is the answer. A variable that isn't there stopped the action before this (its
+        // dispatch asks, action.Missing); a field that is missing, or one holding a failure, is the action's to answer as it
+        // reads. The read is not the slot's own: a typed slot converts at its open and keeps the failure, so
         // the guard would answer a decline, a miss or a refusal in the slot's words before the action answers in its own.
         // A literal is judged as written (Resolve); a name slot names, it is not read. Only a variable whose read only
         // looks up is read: one that calls a method is left to the action, so what the method does happens once.
@@ -445,14 +446,7 @@ public static class @this
                 {
                     // what exists only at run — the channel — is found now
                     if (await __Live() is { } __missing) return global::app.data.@this.FromError(__missing, Context);
-                    try { return await Start(); }
-                    // a program's error that travelled as an exception is the action's answer, whole
-                    catch (global::app.error.AppException ex) { return global::app.data.@this.FromError(ex.Error, Context); }
-                    // an exception plang didn't raise — the frame the failure is recorded on says which action
-                    catch (System.Exception ex) when (ex is not (System.OperationCanceledException or System.OutOfMemoryException or System.StackOverflowException))
-                    {
-                        return global::app.data.@this.FromError(global::app.error.@this.FromException(ex), Context);
-                    }
+                    return await Start();
                 }
 
             """);

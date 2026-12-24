@@ -131,17 +131,6 @@ public class GoalCallTests
     }
 
     [Test]
-    public async Task Call_DeclarationRow_NeverBinds()
-    {
-        var ctx = _app.actor.list.User.Context;
-        var tool = Make.Tool(ctx, "TestGoal", parameter: new List<Data> { new Data("city", null, context: ctx) });
-
-        await tool.Start(ctx);
-
-        await Assert.That((await ctx.Variable.Get("city")).IsInitialized).IsFalse();
-    }
-
-    [Test]
     public async Task PlainCall_OverridesAValueSetEarlierInTheFlow()
     {
         var ctx = _app.actor.list.User.Context;

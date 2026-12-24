@@ -143,8 +143,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     // The template rendered: one pass in order — each literal written as it is, each variable written
     // in place through its value's own door (its Output into a text writer: a wire materializes to
-    // bare content, a container renders its json text). An unset variable is an error at the
-    // reference; an unset %!x% (an optional engine internal) stays as written.
+    // bare content, a container renders its json text, a null prints nothing). A variable whose read
+    // fails stops the render with that read's error; one that isn't there is an error at the reference.
     private async System.Threading.Tasks.ValueTask<string> Rendered(global::app.actor.context.@this context)
     {
         using var ms = new System.IO.MemoryStream();
@@ -158,11 +158,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
             w.String(_value[pos..at]);
             pos = at + variable.Text.Length;
             var bound = await variable.Start(context);
-            if (!bound.IsInitialized)
-            {
-                if (variable.Code.Root.Name.StartsWith('!')) { w.String(variable.Text); at = pos - 1; continue; }
-                throw await Unreachable(variable, context);
-            }
+            if (!bound.Success) throw new global::app.error.AppException(bound.Error!);
+            if (!bound.IsInitialized) throw new global::app.error.AppException(await variable.Unreached(context));
             // The crash net for this render's door (Start + Output, not the variable's Value door, which has its
             // own): a value reached again while it is being written into a template would recurse until the
             // process dies. Unreachable today — every binding a program writes is settled where it is written
@@ -187,27 +184,6 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     private global::app.type.item.variable.@this? At(int at)
         => _variable.Where(v => string.CompareOrdinal(_value, at, v.Text, 0, v.Text.Length) == 0)
                     .MaxBy(v => v.Text.Length);
-
-    // Why a variable didn't resolve: how far its hops reached, and the hop that answered nothing.
-    // A bare root gets the plain "not set" form.
-    private async System.Threading.Tasks.ValueTask<global::app.error.VariableNotFoundException> Unreachable(
-        global::app.type.item.variable.@this variable, global::app.actor.context.@this context)
-    {
-        var hops = variable.Code.Items().ToList();
-        if (hops.Count <= 1) return new global::app.error.VariableNotFoundException(variable.Name);
-        string reachedPrefix = "(root)", reachedType = "nothing", reached = "";
-        global::app.data.@this? current = null;
-        foreach (var hop in hops)
-        {
-            current = await hop.Start(current, context);
-            if (!current.IsInitialized)
-                return new global::app.error.VariableNotFoundException(variable.Name, reachedPrefix, reachedType, hop.Text.TrimStart('.'));
-            reached += hop.Text;
-            reachedPrefix = reached;
-            reachedType = current.Type.Name;
-        }
-        return new global::app.error.VariableNotFoundException(variable.Name);
-    }
 
     /// <summary>
     /// The text writes ITSELF, as written: its characters (a template's <c>%ref%</c> as the step gave it). Whether a

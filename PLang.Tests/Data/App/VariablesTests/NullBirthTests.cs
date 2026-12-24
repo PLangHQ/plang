@@ -274,26 +274,18 @@ public class NullBirthTests : System.IAsyncDisposable
         await Assert.That((await Held("cart")).IsNull).IsTrue();
     }
 
-    // so does one that answers a value the write could go two levels into
-    [Test, Timeout(20_000)]
-    public async Task ADictAnsweredForTheBirth_EndsAWriteTwoLevelsDown(CancellationToken cancellationToken)
+    // a write two levels down has nothing to write into: refused, and no set happens
+    [Test]
+    public async Task AWriteTwoLevelsDownOnANull_IsRefused_AndNoSetRuns()
     {
         await Set("cart", null);
         var ran = 0;
-        await Bind(global::app.@event.When.before, (_, _) =>
-        {
-            // a write that goes round runs the event each time: the test's end stops it
-            cancellationToken.ThrowIfCancellationRequested();
-            Interlocked.Increment(ref ran);
-            var instead = Ctx.Ok(Make.Dict(new Dictionary<string, object?> { ["a"] = new Dictionary<string, object?>() }, Ctx));
-            instead.Handled = true;
-            return instead;
-        });
+        await Bind(global::app.@event.When.before, (_, value) => { ran++; return value; });
 
-        var set = await Task.Run(() => Set("cart.a.b", 2), cancellationToken).WaitAsync(cancellationToken);
+        var set = await Set("cart.a.b", 2);
 
-        await Assert.That(set.Handled).IsTrue();
-        await Assert.That(ran).IsEqualTo(1);
+        await Assert.That(set.Success).IsFalse();
+        await Assert.That(ran).IsEqualTo(0);
         await Assert.That((await Held("cart")).IsNull).IsTrue();
     }
 

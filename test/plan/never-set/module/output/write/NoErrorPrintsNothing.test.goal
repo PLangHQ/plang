@@ -1,0 +1,6 @@
+/ With no error in play, "Last error: %!error%" reads as "Last error: ", not as written.
+Start
+- set %line% = "Last error: %!error%"
+- assert %line% equals "Last error: "
+- set %message% = "Failed: %!error.message%"
+- assert %message% equals "Failed: "

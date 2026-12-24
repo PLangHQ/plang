@@ -72,7 +72,7 @@ descriptor (`action/this.Schema.cs:44-66`): `path`, `text`, `bool`, `number`,
 missing-parameter guard for these), or an explicit `[IsNotNull]`. **Default** = the
 `[Default(x)]` value, or `—` when required.
 
-A required slot given as a variable is checked before the action runs (`PLang.Generators/Emission/Action/this.cs:401-418`): a variable that is there and holds nothing answers `ValueRequired` (400), naming the variable (`'name' must have a value: %x% holds nothing`). The variable is read through its own door and the slot is left as it was. Only a variable whose read just looks up is asked; one that calls a method is left to the action, so the method runs once. A variable that is not there, or a read that fails, is the action's to answer as it reads; a literal is judged as written; a name slot names a variable and is not read.
+A required slot given as a variable is checked before the action runs (`PLang.Generators/Emission/Action/this.cs:401-418`): a variable that is there and holds nothing answers `ValueRequired` (400), naming the variable (`'name' must have a value: %x% holds nothing`). The variable is read through its own door and the slot is left as it was. Only a variable whose read just looks up is asked; one that calls a method is left to the action, so the method runs once. A variable that is not there stops the action before it starts (`VariableNotFound`, `variables.md` "A variable never set"); a read that fails is the action's to answer as it reads; a literal is judged as written; a name slot names a variable and is not read.
 
 ## Enriched `notes.md` — file module (ready to apply with the loader)
 
@@ -348,7 +348,7 @@ Move or rename a file from Source to Destination, optionally overwriting the tar
 
 ```markdown
 # Condition Module
-Comparisons: ask whether something holds — equal, greater, contains, starts with, empty — and either branch on the answer (if/elseif/else) or keep it. Any yes/no question belongs here, whatever it is about: whether a list holds an item, whether text starts with something, whether a number is bigger. The subject's own module is not involved just because the question is about its contents. What follows the comparison is an ordinary action — call a goal, return from the goal (`if %done%, return`), write out, keep the answer in a variable — and is that action's own module.
+Comparisons: ask whether something holds — equal, greater, contains, starts with, empty — and either branch on the answer (if/elseif/else) or keep it. Any yes/no question belongs here, whatever it is about: whether a list holds an item, whether text starts with something, whether a number is bigger. The subject's own module is not involved just because the question is about its contents; whether a variable or a file is there at all is not about its contents, and is asked of it first (variable.exists, file.exists). What follows the comparison is an ordinary action — call a goal, return from the goal (`if %done%, return`), write out, keep the answer in a variable — and is that action's own module.
 
 ## Branching: if, elseif, else
 
@@ -412,6 +412,7 @@ Evaluate a condition and execute the then-branch actions; pair with elseif/else 
 - if %done%, return %result%
 - if %x% == 1 or %y% == 2, call Handle
 - if %x% > 1 and %y% < 10, call Handle
+- if %x% is set, call Go
 - if data.txt exists, call Found, else call Absent
 
 | Property | How you say it | Type | Required | Default | What it changes |
@@ -485,6 +486,7 @@ A string is one value, not a sequence of characters: `foreach %greeting%` where 
 Iterate over Collection, binding each element to Item (and its key or index to Key) and executing the remaining step actions
 
 - foreach %items%, call ProcessItem item=%item%
+- foreach %parts%, call Handle piece=%part%
 - foreach %rows%, write out %item%
 - foreach %products% as %product%, call Handle
 - foreach %prices% as %price% with key %sku%, write out "%sku%: %price%"
@@ -494,8 +496,8 @@ Iterate over Collection, binding each element to Item (and its key or index to K
 | Property | How you say it | Type | Required | Default | What it changes |
 |----------|----------------|------|----------|---------|-----------------|
 | Collection | `foreach %list%`, `for each %order% in %orders%` | item | yes | — | the list or dict to walk |
-| Item | `as %product%` (else it is %item%) | variable | no | item | the variable each element is bound to |
-| Key | `with key %sku%` | variable | no | — | the variable the key or index is bound to |
+| Item | `as %part%`, or a goal called for each one with an argument that stands for one element (`call X p=%part%`, meaning: call X with each part) (else it is %item%) | variable | no | item | the variable each element is bound to · never the variable the step gives as the key |
+| Key | `with key %sku%`, or an argument of the called goal that stands for the element's key | variable | no | — | the variable the key or index is bound to |
 | Parallel | `in parallel`, `in parallel(cpu: 2)` | parallel | no | — | run the items side by side |
 
 **Returns:** the loop's own answer: run one after another, a summary `{count, complete}` (how many ran, whether it finished); run in parallel, the loop's task (awaited later with `wait for`). A `write to %x%` at the end of the step keeps that answer — the loop's, not the per-item work's — so it is most often a parallel loop's task. A sequential loop usually has nothing to write.

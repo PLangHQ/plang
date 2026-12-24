@@ -35,11 +35,13 @@ public class CurrentNodeTests
         await Assert.That((await Read("%!app.actor.user%", ctx)).IsInitialized).IsFalse();
     }
 
-    [Test] public async Task Dot_WithNothingInside_IsNotFound()
+    // plang's own name with nothing in it answers null, and a path reaching that null is null
+    [Test] public async Task Dot_WithNothingInside_IsNull()
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var read = await Read("%!app.goal.Path%", app.actor.list.User.Context);
-        await Assert.That(read.IsInitialized).IsFalse();
+        await Assert.That(read.IsInitialized).IsTrue();
+        await Assert.That(read.Peek().IsNull).IsTrue();
     }
 
     // The error node: its list is every error on the asker's call stack, one picked by its key in brackets.
@@ -60,9 +62,12 @@ public class CurrentNodeTests
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var context = app.actor.list.User.Context;
-        await Assert.That(app.error.current(context).IsInitialized).IsFalse();
+        await Assert.That(app.error.current(context).IsInitialized).IsTrue();
+        await Assert.That(app.error.current(context).Peek().IsNull).IsTrue();
         await Assert.That(app.error.current(context).Error).IsNull();
-        await Assert.That((await Read("%!app.error.current%", context)).IsInitialized).IsFalse();
+        var read = await Read("%!app.error.current%", context);
+        await Assert.That(read.IsInitialized).IsTrue();
+        await Assert.That(read.Peek().IsNull).IsTrue();
     }
 
     // The app's module: its own .list is the collection; any other key is a module by name, an item's inner

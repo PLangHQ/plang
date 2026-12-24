@@ -1,0 +1,22 @@
+/ never-set: reading a variable that was never set is an error, in every kind of step. The plan is
+/ .bot/never-set/architect/plan/. Every row of its test.md is covered in C# (PLang.Tests, classes NeverSet*);
+/ these plang tests are what only words can show.
+Start
+- call TheRule
+- call Teaching
+
+TheRule
+/ `if` on a variable never set stops
+- call /plan/never-set/module/condition/if/NeverSetStops
+/ `assert … is null` on one stops as a missing variable
+- call /plan/never-set/module/assert/isNull/NeverSetStops
+/ a call handing one stops in the caller
+- call /plan/never-set/module/goal/call/NeverSetParameterStops
+/ plang's own name with nothing in it prints nothing
+- call /plan/never-set/module/output/write/NoErrorPrintsNothing
+/ set default and asking whether it exists are the ways out
+- call /plan/never-set/module/variable/set/DefaultThenAsk
+
+Teaching
+/ each way of asking whether a variable exists asks, and never stops
+- call /plan/never-set/module/variable/exists/AsksFromTheWords

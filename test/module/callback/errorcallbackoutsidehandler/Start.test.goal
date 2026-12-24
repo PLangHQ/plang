@@ -1,8 +1,4 @@
-/ Outside an error handler no error is current, so %!error.callback% isn't set: a question about it is asked of null,
-/ and set refuses it.
+/ Outside an error handler no error is current, so %!error.callback% answers null: nothing of an error leaks out.
 Start
-- set %callbackOutsideScope% = %!error.callback%, on error call Caught
-- assert %caught% equals "VariableNotFound"
-
-Caught
-- set %caught% = %!error.Key%
+- set %callbackOutsideScope% = %!error.callback%
+- assert %callbackOutsideScope% is null

@@ -1,23 +1,23 @@
 {
   "name": "BIsolationProbe",
-  "comment": "Runs second (alphabetical, parallel=1). Asserts %shared_probe% is null\nat entry — proving the fresh App/MemoryStack per test was not leaked\nfrom AIsolationPollute.",
+  "comment": "Runs second (alphabetical, parallel=1). Asks whether %shared_probe% exists\nat entry — proving the fresh App/MemoryStack per test was not leaked\nfrom AIsolationPollute.",
   "step": [
     {
       "index": 0,
-      "text": "assert %shared_probe% is null",
+      "text": "check if variable %shared_probe% exists, write to %leaked%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
-          "module": "assert",
-          "name": "isNull",
+          "module": "variable",
+          "name": "exists",
           "property": [
             {
-              "name": "Value",
+              "name": "Name",
               "type": {
-                "name": "item",
-                "template": "plang"
+                "name": "variable"
               },
               "value": "%shared_probe%",
               "variable": [
@@ -32,13 +32,105 @@
               ]
             }
           ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%leaked%",
+              "variable": [
+                {
+                  "text": "%leaked%",
+                  "code": [
+                    {
+                      "variable": "leaked"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 0 uses variable.exists, which the decider was not sure of (0.93)"
+        },
+        {
+          "key": "Unsure",
+          "message": "step 0 uses variable.set, which the decider was not sure of (0.85)"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "assert %leaked% is false",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "isFalse",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%leaked%",
+              "variable": [
+                {
+                  "text": "%leaked%",
+                  "code": [
+                    {
+                      "variable": "leaked"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/test/run/_isolation/BIsolationProbe.fixture.goal",
-  "prPath": "/module/test/run/_isolation/.build/bisolationprobe.fixture.pr",
-  "hash": "1d5f9281e8c33fc38660ba43a120c9f2c2649a61eef15a2a83097dd89a832aac"
+  "file": "BIsolationProbe.fixture.goal",
+  "hash": "9792019e5260c8de617d73429a820db72b1a2d1fdfe1ae4b0b40b37fc8e319d6"
 }

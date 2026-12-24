@@ -33,13 +33,18 @@ public partial class OnCache : IContext, IClause
         on.Add(Event(clause, on.item!, "start", global::app.@event.When.after)!);
     }
 
-    // What this attempt's lookup found, held on the action's frame from before its start to after it.
-    private sealed record Lookup(string Key, bool Hit);
+    // What this attempt's lookup found, and how long its result is kept, held on the action's frame from before its start
+    // to after it.
+    private sealed record Lookup(string Key, global::app.type.item.duration.@this Duration, bool Hit);
 
     /// <summary>Before an attempt starts: a cached result answers in its place (handled — the work is skipped);
-    /// a miss lets it run.</summary>
-    public async Task<global::app.data.@this> Begin(global::app.goal.step.action.@this action, global::app.data.@this result,
+    /// a miss lets it run. What is no duration is the answer, and the attempt doesn't run.</summary>
+    public Task<global::app.data.@this> Begin(global::app.goal.step.action.@this action, global::app.data.@this result,
         actor.context.@this context)
+        => Duration.Use(duration => Begin(duration, action, result, context));
+
+    private async Task<global::app.data.@this> Begin(global::app.type.item.duration.@this duration, global::app.goal.step.action.@this action,
+        global::app.data.@this result, actor.context.@this context)
     {
         // every key under `step:`, so no step reaches what another owner keeps in the app's cache (an arrival's `nonce:`);
         // the key a step names under `key:`, the action's under `goal:`, so a named key never reads another step's answer
@@ -60,7 +65,7 @@ public partial class OnCache : IContext, IClause
             key = $"step:goal:{fingerprint.Peek()}";
         }
         var cached = await context.App!.Cache.GetAsync(key);
-        context.call.Current?.SetItem(new Lookup(key, cached != null));
+        context.call.Current?.SetItem(new Lookup(key, duration, cached != null));
         if (cached == null) return result;
         var hit = cached.Copy();
         hit.Handled = true;
@@ -77,10 +82,9 @@ public partial class OnCache : IContext, IClause
         // A lazy reference result (file/url/image) caches with its CONTENT in memory — a hit must not re-read
         // the source; that is the point of the cache. .Value() is the materialize door (idempotent).
         await result.Value();
-        var duration = (System.TimeSpan)(await Duration.Value())!;
         var sliding = (await Sliding.Value())?.IsTruthy() ?? false;
         await context.App!.Cache.SetAsync(lookup.Key, result,
-            new CacheSettings { DurationMs = (long)duration.TotalMilliseconds, Sliding = sliding });
+            new CacheSettings { DurationMs = (long)lookup.Duration.Value.TotalMilliseconds, Sliding = sliding });
         return result;
     }
 }

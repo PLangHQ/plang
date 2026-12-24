@@ -9,15 +9,15 @@ namespace app.module;
 /// per-execution home, built fresh for each action run.
 ///
 ///   Resolve — validate + decode the .pr parameters and construct a fresh, fully
-///     populated handler instance (params bound via the object initializer). Called on
-///     a throwaway registry-created shell; returns the real ready instance (or an error).
+///     populated handler instance (its private constructor takes every parameter). Called on
+///     the catalog element's kept handler, which never runs; returns the ready instance (or an error).
 ///   Attach  — set the markers on THIS instance (Context / Action / Step / Static / [Code]
 ///     provider, the app's from its start). Called by Resolve, and directly on prebound (inline
 ///     C#-composed) handlers whose params are already set. The build binds through it, so it looks
 ///     up nothing a step registers while the app runs.
 ///   Start — find what exists only at run (the Channel; a missing one fails the run), then start
-///     the handler's typed Start(), wrapping bare exceptions with the action's
-///     module.action context. Generated handlers implement it explicitly, beside their own Start().
+///     the handler's typed Start(). What it throws is the action's Dispatch's to catch. Generated
+///     handlers implement it explicitly, beside their own Start().
 ///
 /// All handlers must implement this interface — App requires it (no fallback path).
 /// </summary>

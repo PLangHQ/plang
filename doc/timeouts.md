@@ -12,6 +12,8 @@ Slow
 
 Output: `timed out`. The step is cancelled at its deadline and fails with a Timeout error, which an `on error` clause catches like any other. See [errors](errors.md).
 
+The time can be a variable (`timeout after %limit%`). When it was never set, or does not hold a duration, the step stops before it runs, and the step's `on error` can catch that.
+
 ## With retries
 
 A retry gets its own deadline:

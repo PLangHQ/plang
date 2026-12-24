@@ -118,27 +118,6 @@ public class ExceptionsTests
     }
 
     [Test]
-    public async Task VariableNotFoundException_SetsProperties()
-    {
-        var ex = new VariableNotFoundException("userName");
-
-        await Assert.That(ex.VariableName).IsEqualTo("userName");
-        // The message names the variable and points at the unresolved-variable cause.
-        await Assert.That(ex.Message).Contains("%userName%");
-        await Assert.That(ex.Message).Contains("not set");
-        await Assert.That(ex.Error.Key).IsEqualTo("VariableNotFound");
-        await Assert.That(ex.Error.Status.Code.ToInt32()).IsEqualTo(404);
-    }
-
-    [Test]
-    public async Task VariableNotFoundException_IsAppException()
-    {
-        var ex = new VariableNotFoundException("Test");
-
-        await Assert.That(ex is AppException).IsTrue();
-    }
-
-    [Test]
     public async Task CallStackOverflowException_SetsProperties()
     {
         var ex = new CallStackOverflowException(1000);
@@ -205,7 +184,6 @@ public class ExceptionsTests
             new GoalNotFoundException("Test"),
             new StepExecutionException("Test", 0),
             new ModuleNotFoundException("Test"),
-            new VariableNotFoundException("Test"),
             new CallStackOverflowException(100),
             new SerializationException("Test")
         };
@@ -224,7 +202,6 @@ public class ExceptionsTests
             new GoalNotFoundException("Test"),
             new StepExecutionException("Test", 0),
             new ModuleNotFoundException("Test"),
-            new VariableNotFoundException("Test"),
             new CallStackOverflowException(100),
             new SerializationException("Test")
         };

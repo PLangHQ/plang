@@ -1,0 +1,37 @@
+{
+  "analyst": "security",
+  "branch": "never-set",
+  "timestamp": "2026-12-24T04:45:00Z",
+  "phase": "both",
+  "attack_surface": [
+    {
+      "area": "variable-resolution",
+      "exposure": "What a callee or llm tool reads of its caller; writes into ! names; the never-set check's own read",
+      "trust_boundary": "A model's tool arguments and data from outside lacking a field",
+      "mitigations": ["A given name never falls through to the caller", "Undeclared tool arguments refused", "Unknown ! names refused at build", "Path reads stay behind the path gate"],
+      "gaps": ["A name given with no value passes the never-set check (decision 8)"]
+    },
+    {
+      "area": "error-messages",
+      "exposure": "Errors reach the console, %!error% and whatever shows them",
+      "trust_boundary": "Data from outside deciding which error is raised",
+      "mitigations": ["VariableNotFound carries names and types only", "Sensitive values print masked"],
+      "gaps": ["IndexNotSet prints a variable's contents"]
+    }
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "medium",
+      "category": "info-disclosure",
+      "vector": "An index variable that holds nothing makes IndexNotSet print its root variable's value",
+      "preconditions": "A step indexes by a field that data from outside lacks; the error is shown",
+      "impact": "Plain fields of that record (password, token, email) appear in the error. Older than the branch",
+      "affected_files": ["PLang/app/type/item/variable/code/Index.cs"],
+      "exploit_sketch": "%prices[user.plan]% where %user% has a password and no plan",
+      "proposed_fix": "Drop the value, keep the variable's name and type",
+      "status": "fixed"
+    }
+  ],
+  "summary": "PASS at 8a20f517e: finding 1 fixed and re-run. Two Info notes are in security/v1/result.md."
+}

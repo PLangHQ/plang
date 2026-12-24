@@ -50,9 +50,25 @@ public sealed class @this : global::app.@event.@this
         global::app.data.@this result, global::app.actor.context.@this context)
     {
         // the action whose moment came is the one running: its frame is the current one for its whole run
-        if (context.call.Current?.Action is not { } running) return result;
+        if (context.call.Current is not { Action: { } running } frame) return result;
+        var answer = await Answer(running, result, context);
+        // the clause's own failure is the error in play on the action's frame, as its dispatch's is
+        if (!ReferenceEquals(answer, result) && answer.Error is { } error) frame.Record(error, context);
+        return answer;
+    }
+
+    // What the clause answers on running's moment. A variable its options read that isn't there stops it before the
+    // moment: the answer, or — when the action has failed — one more error in that failure's list, the failure standing as
+    // with no clause. After the moment nothing is asked: what the clause began is ended, whatever the action removed.
+    private async Task<global::app.data.@this> Answer(global::app.goal.step.action.@this running,
+        global::app.data.@this result, global::app.actor.context.@this context)
+    {
         var (handler, error) = await _clause.Bind(context);
         if (error != null) return context.Error(error);
-        return await _fire(handler!, running, result, context);
+        if (When.Value == global::app.@event.When.after || await _clause.Missing(context) is not { } missing)
+            return await _fire(handler!, running, result, context);
+        if (result.Error is not { } failure) return context.Error(missing);
+        failure.list.Add(missing);
+        return result;
     }
 }

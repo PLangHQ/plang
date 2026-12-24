@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "Stage 1 fixes hold. Writes into %!error.x%/%!test.x% answer OK and keep nothing; a fault can be replaced by an old held error, which grows each run." }

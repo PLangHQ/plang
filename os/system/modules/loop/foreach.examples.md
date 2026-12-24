@@ -3,6 +3,9 @@
 Step text: `foreach %items%, call ProcessItem item=%item%`
 Formal: `loop.foreach(Collection=%items%)` — `item=%item%` belongs to the call, not here.
 
+Step text: `foreach %parts%, call Handle piece=%part%`
+Formal: `loop.foreach(Collection=%parts%, Item=%part%)` — call Handle with each part: `%part%` is what each element is called here, so it is `Item`, and the call still gets `piece=%part%`.
+
 Step text: `foreach %rows%, write out %item%`
 Formal: `loop.foreach(Collection=%rows%)`
 

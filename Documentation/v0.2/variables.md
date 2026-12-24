@@ -51,6 +51,20 @@ public class @this   // app.variable.@this
 - `ToDictionary(includeSystem)` returns `Dictionary<string, object?>` of variable values (excludes `!`-prefixed by default).
 - `Snapshot()` is for failure diagnostics — excludes infrastructure (`!`-prefixed), dynamic system vars (`Now`/`NowUtc`/`GUID`), and `SettingsVariable`.
 
+### A variable never set
+
+A step that reads a variable that was never set stops with `VariableNotFound` (404), whatever kind of step it is: `run git push %branch%` never runs a plain `git`. Writing a variable, listening to it (`on.event`'s `Event`) and asking whether it exists (`variable.exists`) name it without reading it. The developer's side is `doc/variables.md`.
+
+**Who asks.** The variable answers whether it is there and, if not, why (`variable.Missing`, `type/item/variable/this.cs`). Three callers:
+
+- the action's dispatch, just before the handler starts (`action.Missing`, `goal/step/action/this.cs`): every variable the step's options name, except an option that takes a name (`property.IsName`). No option is opened. A held action (a body, a recovery, a callback) is asked when it runs.
+- a clause's event, before its moment (`event/clause/this.cs`), since a clause never passes the dispatch.
+- an action that reads a variable by its name: `variable.Use` and `Change` ask, and `variable.get` asks before it reads.
+
+**How much of the name is asked.** One of the program's variables, and an answer a run binds (`%!data%`), by its root name in the memory: `%user.phone%` and `%nme.trim()%` ask about `%user%` and `%nme%`, and nothing is read or called. The variables inside a name (`%items[i]%`, a method's arguments) are asked the same way. A name of plang's own (`%!app.…%`) by its whole path, except one that calls a method or runs a goal, which is left to the action so it happens once. A name that is there and holds null is set.
+
+**Writes.** A write further in (`set %x.a% = 1`) on a variable that holds nothing makes the dict with the write already in it, and stores it whole: a write that fails stores nothing. A `!` property written straight on the root (`set %x!format% = 1`) goes on the binding, which must be there: on a variable never set it is `VariableNotFound`. `add` and a member write are refused (`VariableNotWritable`) on a name plang answers itself (`%Now%`, `%GUID%`, `%Identity%`) and into what it answers for a `!` name with nothing there (`%!error.x%` with no error). `set %Now% = …` binds the program's own.
+
 ### System Variables
 
 Registered as `DynamicData` (computed on each access):

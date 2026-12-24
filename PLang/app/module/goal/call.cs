@@ -33,7 +33,7 @@ public partial class Call : IContext
     /// calls an llm makes side by side.</summary>
     public partial data.@this<global::app.type.item.parallel.@this>? Parallel { get; init; }
 
-    /// <summary>Build-time: the parameters are named rows, read as <see cref="Run"/> reads them. A %variable% known
+    /// <summary>Build-time: the parameters are named rows, read as <see cref="Start"/> reads them. A %variable% known
     /// only at run is the run's to read.</summary>
     public async Task<global::app.error.@this?> Validate()
     {
@@ -89,10 +89,9 @@ public partial class Call : IContext
         // The parameters are the variables the goal's frame is born with: they are the callee's for as long as it
         // runs and gone when it returns; any other write the callee makes reaches its memory as it would without
         // the call. Each parameter is settled in the caller and binds under its name.
-        // A row that carries no value is a declaration ("this goal takes a city"), not a value given —
-        // it binds nothing. A valued row is "this value unless the invocation supplied one": a runner
-        // that forks (a tool invocation) runs this call inside a frame born with the parameters it
-        // supplies, and a supplied name wins.
+        // A row is "this value unless the invocation supplied one", a null as any value: a runner that
+        // forks (a tool invocation) runs this call inside a frame born with the parameters it supplies,
+        // and a supplied name wins.
         // Each parameter binds as its own Data: `place=%city%` is the caller's %city% as it is now, and the
         // shared row never enters the callee's variables. The list loads on this run's own copy, never the row.
         // The parameters are named rows: the written list's, or a dict's entries when they are given as one value
@@ -103,11 +102,10 @@ public partial class Call : IContext
             if (Unnamed(parameters) is { } unnamed) return Context.Error(unnamed);
             foreach (var parameter in parameters.Rows(Context)!)
             {
-                if (parameter.Peek() is not { IsNull: false }) continue;
                 if (execContext.Variable.Supplies(__action, parameter.Name)) continue;
                 // A parameter is read where it is written, in the caller, as a set reads its value: a reference
                 // (`goal=%goal%`) binds what it names now, unread; a template (`name="%first% %last%"`) renders
-                // here, with the caller's variables. A reference to nothing leaves the name unset in the callee;
+                // here, with the caller's variables. A field that isn't there gives the callee the name with no value;
                 // a value that can't be read (a template naming an unset variable, a variable holding a failure)
                 // fails the call, in the caller.
                 var settled = await parameter.Settle();

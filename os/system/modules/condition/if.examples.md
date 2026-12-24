@@ -19,5 +19,8 @@ Formal: `condition.if(Left=%x%, Operator="==", Right=1) { goal.call(Name="Handle
 Step text: `if %x% > 1 and %y% < 10, call Handle`
 Formal: `condition.if(Left=%x%, Operator=">", Right=1) { condition.if(Left=%y%, Operator="<", Right=10) { goal.call(Name="Handle") } }` — nested: `and` is the body under both ifs.
 
+Step text: `if %x% is set, call Go`
+Formal: `variable.exists(Name=%x%); condition.if(Left=%!data%) { goal.call(Name="Go") }` — whether the variable is there is asked first, the if reads the answer.
+
 Step text: `if data.txt exists, call Found, else call Absent`
 Formal: `file.exists(Path="data.txt"); condition.if(Left=%!data%) { goal.call(Name="Found") }; condition.else() { goal.call(Name="Absent") }` — file.exists first, the if reads its answer, each call in its branch; the bare file name is file.exists's Path.

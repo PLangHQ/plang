@@ -640,7 +640,7 @@ When a handler property is plain `Data` (untyped), the source generator emits `_
 - **Literal value (no `%`)** → returns `this` (the parameter Data) — same ref.
 - **Partial interpolation `"hello %x%"`** → returns a transient `Data` with the interpolated string and the *slot* Name (a partial isn't a reference to any single variable). State aliased from `this`.
 - **Container with nested `%var%`** (list / dict) → walked via the shared `WalkContainerVars` helper; returns a transient `Data` over a fresh container with substituted values. State aliased from `this`.
-- **Unset `%var%`** → returns a not-initialized `Data` with the variable's name (so handler diagnostics see "missing %x%", not "missing slot").
+- **Unset `%var%`** → returns a not-initialized `Data` with the variable's name (so handler diagnostics see "missing %x%", not "missing slot"). A step's handler doesn't reach this with a variable never set: the action's dispatch stops it first (`variables.md` "A variable never set").
 
 The walker is shared between `AsCanonical` (plain Data) and `AsT_Impl` (typed Data) so nested variables resolve by one rule on both paths. A drift here was the bug coder/v2 fixed: `AsCanonical` returned containers unchanged while typed Data walked them, so `set ... type=json` over a list-of-dicts saw literal `"%var%"` strings inside the parameter.
 

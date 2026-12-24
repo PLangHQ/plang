@@ -179,7 +179,7 @@ public partial class @this
     /// failure its own <c>on error</c>, then the actor's error events; the actor's after events. A before that fails or
     /// cancels is the result; every after still runs on it.
     /// Context travels as parameter — actions are shared objects, not per-request.
-    /// Owns its own callstack push/pop, anchor save/restore and exception translation.
+    /// Owns its own callstack push/pop; what its handler throws is <see cref="Dispatch"/>'s to answer.
     /// </summary>
     public async Task<global::app.data.@this> Start(actor.context.@this context)
     {
@@ -252,7 +252,7 @@ public partial class @this
         else if (answer is { Success: false })
             data = answer;
         else
-            data = await DispatchAsync(context, context.call.Current!);
+            data = await Dispatch(context, context.call.Current!);
         // The result leaves the attempt as it is here, inside the frame: a reference is bound to what it names,
         // read where it is written (`return %!goal%` is this goal, `%Now%` the moment of the return, a call
         // argument the callee's), not where the caller opens it after the frame is gone. Nothing is read through
@@ -330,12 +330,11 @@ public partial class @this
     /// resolves it, runs it, and records a failure on the frame. The frame is NOT created here — a
     /// retry dispatches again into the same frame, and a modifier recovering from a failure is still
     /// inside it.
-    /// <para>Deliberately catches OperationCanceledException — timeout.after depends on this: the
-    /// inner action's generated Start swallows OCE into a ServiceError result, so timeout.after
-    /// detects the timeout via CTS state + failed result; this catch is the safety net for a handler
-    /// that bubbles it differently. Step.Start's catch DOES exclude OCE — that asymmetry is intentional.</para>
+    /// <para>The one place an action's exceptions are caught, OperationCanceledException too — on.timeout depends on it:
+    /// it detects the timeout by its token's state and a failed result. Step.Start's catch DOES exclude OCE — that
+    /// asymmetry is intentional.</para>
     /// </summary>
-    private async Task<global::app.data.@this> DispatchAsync(
+    private async Task<global::app.data.@this> Dispatch(
         actor.context.@this context, global::app.call.@this call)
     {
         // Uniform dispatch: always resolve the shell + run Resolve (the seam). A C#-composed
@@ -348,6 +347,7 @@ public partial class @this
         // that runs. `real` is kept for the catch path's parameter snapshot.
         module.ICodeGenerated? real = null;
         global::app.data.@this result;
+        global::app.error.@this? fault = null;
         try
         {
             var (resolved, resolveErr) = await code!.Resolve(this, context);
@@ -362,22 +362,36 @@ public partial class @this
                 call.Record(stale, context);
                 return context.Error(stale);
             }
-            result = await real!.Start();
+            result = await Missing(context) is { } missing ? context.Error(missing) : await real!.Start();
         }
         // a program's error that travelled as an exception is the action's answer, whole
         catch (global::app.error.AppException ex) { result = context.Error(ex.Error); }
-        catch (Exception ex) when (ex is not (NullReferenceException or OutOfMemoryException or StackOverflowException))
+        // any other is a C# fault, one plang didn't raise
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
         {
-            result = context.Error(global::app.error.@this.FromException(ex));
+            fault = global::app.error.@this.FromException(ex);
+            result = context.Error(fault);
         }
         // A failure — returned or thrown — carries the handler's parameters and is recorded on the frame.
-        if (!result.Success && result.Error is { } err)
+        if (result.Success || result.Error is not { } err) return result;
+        var given = real?.SnapshotParams();
+        // a fault in an action with an option that couldn't be read: that read's error says what was wrong, so it is the
+        // answer, as it is (a variable may hold it); the fault is on the frame before it
+        if (fault != null && Refusal(given) is { } refusal)
         {
-            err.Params ??= real?.SnapshotParams();
-            call.Record(err, context);
+            fault.Params = given;
+            call.Record(fault, context);
+            err = refusal;
+            result = context.Error(refusal);
         }
+        err.Params ??= given;
+        call.Record(err, context);
         return result;
     }
+
+    // Why the first option that couldn't be read couldn't, as the handler's read of it left it; null when each could.
+    private global::app.error.@this? Refusal(List<global::app.error.ParamSnapshot>? given)
+        => given?.Select(option => (option.FinalValue as global::app.data.@this)?.Error).FirstOrDefault(error => error != null);
 
     /// <summary>This action, instantiated — the live object carrying its typed parameters and
     /// Run. The action asks the module element it HOLDS for its own name; no registry re-resolves
@@ -431,6 +445,24 @@ public partial class @this
     }
 
     private Task<global::app.error.@this?>? _stale;
+
+    /// <summary>Why this action can't run as it stands: the first variable the step's options read, in the order the
+    /// action declares them, that isn't there (<see cref="global::app.type.item.variable.@this.Missing"/>); null when
+    /// each is. The variable is asked, never the option, which stays unopened and as the step wrote it. Asked before the
+    /// action's handler starts, and by a clause's event before the clause runs.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.error.@this?> Missing(actor.context.@this context)
+    {
+        foreach (var variable in _variable ?? Variable(context))
+            if (await variable.Missing(context) is { } missing) return missing;
+        return null;
+    }
+
+    // The variables the step's options read, in the catalog's order: a fact of this loaded action, found once.
+    private global::app.type.item.variable.@this[] Variable(actor.context.@this context)
+        => System.Threading.Interlocked.CompareExchange(ref _variable,
+            (Module[Name]?.Property ?? []).Where(property => !property.IsName)
+                .SelectMany(property => this[property.Name]?.Variable(context) ?? []).ToArray(), null) ?? _variable!;
+    private global::app.type.item.variable.@this[]? _variable;
 
     /// <summary>This action bound: its handler minted and its parameters bound as typed views —
     /// nothing resolved. What the build pass needs to ask the handler, and what a runner needs to read

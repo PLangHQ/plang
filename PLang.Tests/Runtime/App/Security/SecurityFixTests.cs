@@ -47,12 +47,15 @@ public class SecurityFixTests
 
     #region A template's %!x%
 
-    // An unset %!x% (an optional engine internal) stays as written when a template renders.
+    // A ! name plang doesn't have stops the text, as any variable never set does; it is never written out as written.
     [Test]
-    public async Task Template_UnsetBangVar_StaysAsWritten()
+    public async Task Template_ABangNameThatIsNotThere_Stops()
     {
-        var input = "test=%!nonexistent%";
-        await Assert.That(await _app.actor.list.User.Context.Rendered(input)).IsEqualTo(input);
+        var stopped = await Assert.That(async () => await _app.actor.list.User.Context.Rendered("test=%!nonexistent%"))
+            .Throws<global::app.error.AppException>();
+
+        await Assert.That(stopped!.Error.Key).IsEqualTo("VariableNotFound");
+        await Assert.That(stopped.Error.Message).Contains("%!nonexistent%");
     }
 
     #endregion

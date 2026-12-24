@@ -905,7 +905,8 @@ public class CacheWrapTests
         var result = await action.Start(Ctx);
 
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("CacheKeyEmpty");
+        // a key naming a variable never set stops on the variable itself
+        await Assert.That(result.Error!.Key).IsEqualTo(holds == "missing" ? "VariableNotFound" : "CacheKeyEmpty");
     }
 
     // a key a step names is never another step's own: one spelled as a step's own key doesn't find its answer

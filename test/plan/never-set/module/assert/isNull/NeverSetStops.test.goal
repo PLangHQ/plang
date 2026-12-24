@@ -1,0 +1,7 @@
+/ `assert %nme% is null` on a variable never set stops as a missing variable, not as a failed assertion.
+Start
+- assert %nme% is null, on error call Caught
+- assert %caught% equals "VariableNotFound"
+
+Caught
+- set %caught% = %!error.Key%

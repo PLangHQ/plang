@@ -76,7 +76,7 @@ By default `on error` catches every error from the action. You can narrow the ma
 
 Multiple filters can combine — all must match. If no filters are supplied, all errors match.
 
-A filter the step gives has to hold something. One that can't be read, or is empty (`on error status %s%`, `key %k%` or `message %m%` with the variable unset or empty), takes no error: the error goes on as if this handler weren't there.
+A filter the step gives has to hold something. One that can't be read, or is empty (`on error status %s%`, `key %k%` or `message %m%` with the variable unset or empty), takes no error: the error goes on as if this handler weren't there. When the variable was never set, the `VariableNotFound` for it is listed with that error.
 
 ### Passing the error to the handler goal
 
@@ -89,11 +89,13 @@ CaptureError
 - set %capturedStatus% = %!error.StatusCode%
 ```
 
-Outside a handler there is no error, so `%!error%` isn't set: `if` and `assert` see null, and `set` refuses it (`VariableNotFound`). `%!event%` outside an event and `%!test%` outside a test work the same way.
+Outside a handler there is no error, and `%!error%` is empty: a text prints nothing for it, and `set %last% = %!error%` leaves `%last%` empty. `%!event%` outside an event and `%!test%` outside a test work the same way.
 
 ```plang
-- if %!error% is null, write out 'all fine'
+- if %!error% is empty, write out 'all fine'
 ```
+
+A member of it is empty too (`%!error.message%`), so a mistyped one (`%!error.mesage%`) is found only while there is an error.
 
 ### Retry + goal ordering
 

@@ -1,0 +1,67 @@
+namespace PLang.Tests.App.Modules.variable;
+
+/// <summary>
+/// The never-set rule's tests: a program's steps, written in formal, read as a goal's and run. What comes out is the
+/// step's error, what the output channel got, and what the program did (a file, a request).
+/// </summary>
+public abstract class NeverSetFixture : System.IAsyncDisposable
+{
+    protected readonly string Dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-never-" + System.Guid.NewGuid().ToString("N")[..10]);
+    protected readonly global::app.@this App;
+    private CapturedOutput? _output;
+
+    protected NeverSetFixture()
+    {
+        System.IO.Directory.CreateDirectory(Dir);
+        App = global::PLang.Tests.Parent.App(Dir).Testing();
+    }
+
+    protected global::app.actor.context.@this Ctx => App.actor.list.User.Context;
+
+    /// <summary>What the output channel got since the first ask.</summary>
+    protected string Output => (_output ??= new CapturedOutput(App)).Text;
+
+    protected void Listen() => _ = Output;
+
+    public async System.Threading.Tasks.ValueTask DisposeAsync()
+    {
+        await App.DisposeAsync();
+        if (System.IO.Directory.Exists(Dir)) System.IO.Directory.Delete(Dir, true);
+    }
+
+    /// <summary>A goal named <paramref name="name"/> of the formal <paramref name="steps"/> (a step may hold several
+    /// actions and their clauses), read as the runtime reads one from a .pr.</summary>
+    protected async Task<global::app.goal.@this> Goal(string name, params string[] steps)
+    {
+        var made = new List<Make.StepDef>();
+        foreach (var formal in steps)
+        {
+            var step = new global::app.goal.step.@this(App.type.list) { Text = formal };
+            var read = await new global::app.goal.step.action.formal.Reader(step, App.module).Read(formal, Ctx);
+            if (!read.Success) throw new System.InvalidOperationException($"'{formal}' does not read: {read.Error!.Message}");
+            var actions = (global::app.goal.step.action.list.@this)read.Peek();
+            made.Add(Make.Step(formal, actions.Items(Ctx).Select(row => (global::app.goal.step.action.@this)row.Peek()).ToArray()));
+        }
+        var goal = await RealGoalLoad.ViaChannel(App, Make.Goal(Ctx, name, $"/{name}.goal", made.ToArray()));
+        App.goal.list.Add(goal);
+        return goal;
+    }
+
+    protected async Task<global::app.data.@this> Run(params string[] steps)
+        => await (await Goal("Start", steps)).Start(Ctx);
+
+    /// <summary>The step stopped on a variable never set, naming it as written.</summary>
+    protected static async Task Stops(global::app.data.@this result, string variable)
+    {
+        await Assert.That(result.Success).IsFalse().Because($"the step should stop on {variable}");
+        await Assert.That(result.Error!.Key).IsEqualTo("VariableNotFound").Because(result.Error.Message);
+        await Assert.That(result.Error.Message).Contains(variable);
+    }
+
+    protected async Task<bool> IsSet(string name) => (await Ctx.Variable.Get(name)).IsInitialized;
+
+    protected async Task<string?> Held(string name) => (await (await Ctx.Variable.Get(name)).Value())?.ToString();
+
+    protected static string Why(global::app.data.@this? result)
+        => result?.Error is { } error ? $"{error.Key}: {error.Message}" : "";
+}

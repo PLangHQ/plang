@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "stage 1: a %!app…% path is read twice, so a method or %!goal% in its index runs twice; four new lines unpinned" }

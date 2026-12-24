@@ -1,0 +1,405 @@
+{
+  "branch": "never-set",
+  "sessions": [
+    {
+      "id": "45594c98-2ed9-440b-8cf1-35069ceef623",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-23T17:55:00Z",
+      "timestamp_end": "2026-12-23T18:32:00Z",
+      "intent": "Try to break the architect's shape: an option is settled before its action runs",
+      "before": {
+        "assumptions": "data.Settle() covers every typed slot",
+        "risk": "handlers read an option as written"
+      },
+      "actions": [
+        {
+          "paths": [
+            ".bot/never-set/codeanalyzer/settle.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Two temporary generator probes run against both suites and reverted"
+        }
+      ],
+      "after": {
+        "status": "shape rejected, existence check proposed",
+        "health": "tree clean"
+      }
+    },
+    {
+      "id": "7b2f4c1e-3a5d-4e0b-9a41-6d2c8f1b5e90",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-23T18:45:00Z",
+      "timestamp_end": "2026-12-23T20:00:00Z",
+      "intent": "Count what the stricter never-set rule turns red",
+      "before": {
+        "assumptions": "every slot but names, actions and on.event's Event is checked",
+        "risk": "asking a name may have side effects"
+      },
+      "actions": [
+        {
+          "paths": [
+            ".bot/never-set/codeanalyzer/count.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Temporary probes (rule A, rule B, Check at run, bytes), all reverted"
+        }
+      ],
+      "after": {
+        "status": "counted",
+        "health": "tree clean"
+      }
+    },
+    {
+      "id": "c4d9a7e2-1f6b-4c38-8b05-92e1a3d7f640",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-24T00:40:00Z",
+      "timestamp_end": "2026-12-24T01:30:00Z",
+      "intent": "Two probes before the plan: the settled never-set rule, and a declined option answered after the run",
+      "before": {
+        "assumptions": "root only for program and run-bound names, whole path for other ! names",
+        "risk": "replacing a success after the work is done"
+      },
+      "actions": [
+        {
+          "paths": [
+            ".bot/never-set/codeanalyzer/probe.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Temporary probes in the generator and six runtime files plus throwaway tests, all reverted and rebuilt"
+        }
+      ],
+      "after": {
+        "status": "measured",
+        "health": "tree clean"
+      }
+    },
+    {
+      "id": "e1b6f0a9-52c3-4d17-9b8e-7a40c2d5f318",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-24T01:35:00Z",
+      "timestamp_end": "2026-12-24T02:35:00Z",
+      "intent": "Write never-set's tests before the code",
+      "before": {
+        "assumptions": "test.md's rows are approved; formal steps reach every behaviour",
+        "risk": "a row may not be what the list says"
+      },
+      "plan": ".bot/never-set/test-designer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/variable",
+            "PLang.Tests/Modules/App/Modules/modifier",
+            "test/plan/never-set"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "NeverSet* classes, one row per test; plang for what only words show"
+        },
+        {
+          "paths": [
+            "PLang.Tests",
+            "test"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Turned around the tests that pin the old rule; .pr files left to plang-builder"
+        }
+      ],
+      "after": {
+        "status": "153 NeverSet tests run: 61 green, 92 red",
+        "health": "red by design until the coder",
+        "notes": "E7 and J4 listed green are red"
+      }
+    },
+    {
+      "id": "47fa9c15-b99f-4ccf-882e-c1beb26afbd3",
+      "bot": "coder",
+      "timestamp_start": "2026-12-24T00:30:00Z",
+      "timestamp_end": "2026-12-24T02:21:00Z",
+      "intent": "Stage 1: reading a variable that was never set is an error in every step",
+      "before": {
+        "assumptions": "a variable is asked by its name in the memory, its option never opened",
+        "risk": "plang's own empty names stop error.goal unless they answer null in the same commit"
+      },
+      "plan": ".bot/never-set/coder/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/variable",
+            "PLang/app/goal/step/action/this.cs",
+            "PLang/app/type/property/this.cs",
+            "PLang/app/event/clause/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The variable answers why it is missing; the action asks the ones its options read before its handler starts; a clause asks before its moment"
+        },
+        {
+          "paths": [
+            "PLang/app/type/node/current/this.cs",
+            "PLang/app/event/list/this.cs",
+            "PLang/app/shortcut/this.cs",
+            "PLang/app/type/item/text/this.cs",
+            "PLang/app/module/goal/call.cs",
+            "PLang/app/module/llm/code/OpenAi.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "plang's own names with nothing in them are null; a null given to a call binds null"
+        }
+      ],
+      "after": {
+        "status": "stages 1 to 3 written",
+        "health": "3 red tests wait for the architect, 1 known red; 2 plang tests wait for a rebuild",
+        "notes": "see coder/summary.md"
+      }
+    },
+    {
+      "id": "7c1e4f0a-9b52-4c1f-a0d3-5e8b2a6f1d47",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-24T02:22:00Z",
+      "timestamp_end": "2026-12-24T02:52:00Z",
+      "intent": "Review never-set stage 1 (4f313070b)",
+      "before": {
+        "assumptions": "the check asks by name and opens nothing",
+        "risk": "ways past the check, doing work twice, cost per run"
+      },
+      "actions": [
+        {
+          "paths": [
+            ".bot/never-set/codeanalyzer/v1/report.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "files read whole; probes and mutations reverted, nothing of them committed"
+        }
+      ],
+      "after": {
+        "status": "FAIL: coder next",
+        "health": "bytes per run unchanged for program variables; a %!app% path read twice",
+        "notes": "stages 2 and 3 to review"
+      }
+    },
+    {
+      "id": "b4e19d52-7a3c-4f68-9d01-2c6a8e5f3b17",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-24T02:52:00Z",
+      "timestamp_end": "2026-12-24T04:40:00Z",
+      "intent": "Review never-set stages 2 and 3 and stage 1's fixes (05f4d84ae)",
+      "before": {
+        "assumptions": "a failed write changes nothing; a type's refusal is the only thing that replaces a fault",
+        "risk": "lost writes, silent writes, the wrong error answered"
+      },
+      "actions": [
+        {
+          "paths": [
+            ".bot/never-set/codeanalyzer/v2/report.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes and mutations reverted, nothing of them committed"
+        }
+      ],
+      "after": {
+        "status": "FAIL: coder next",
+        "health": "stage 1 fixes pinned; all C# green but a known one, plang --test 341/0",
+        "notes": "findings 1-3 in stages 2 and 3, 4-5 small"
+      }
+    },
+    {
+      "id": "e2a7c91b-5d40-4b8e-a3f6-19c4d7e05b2a",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-24T03:40:00Z",
+      "timestamp_end": "2026-12-24T04:20:00Z",
+      "intent": "Final review of never-set on the merged head (6b6c61970)",
+      "before": {
+        "assumptions": "the v2 findings are fixed; one catch around an action",
+        "risk": "cancel, timeout and fault behaviour changed; bytes per step"
+      },
+      "actions": [
+        {
+          "paths": [
+            ".bot/never-set/codeanalyzer/v3/report.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes and mutations reverted, worktree removed"
+        }
+      ],
+      "after": {
+        "status": "PASS: tester next",
+        "health": "bytes per ordinary step unchanged; C# green but one known, plang --test 334/0",
+        "notes": "missing test for a shortcut write; stale comment in ICodeGenerated.cs"
+      }
+    },
+    {
+      "id": "03b87a08-e659-41e4-b65e-63aef895c226",
+      "bot": "builder",
+      "timestamp_start": "2026-12-24T01:30:00Z",
+      "timestamp_end": "2026-12-24T03:05:15Z",
+      "intent": "Build never-set plang tests and teach the builder the two intents",
+      "before": {
+        "assumptions": "runtime not yet changed; judge the .pr, not the test result",
+        "risk": "teaching moves the decider pins"
+      },
+      "actions": [
+        {
+          "paths": [
+            "test/plan/never-set",
+            "Tools/Build/record.md"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "part A, 6aef76aab"
+        },
+        {
+          "paths": [
+            "os/system/builder/llm",
+            "os/system/modules",
+            "PLang.Tests/Wire/App/Decider"
+          ],
+          "type": "modify",
+          "category": "config",
+          "confidence": "medium",
+          "context": "part B, 654acf4bc; measured 5 builds per wording"
+        }
+      ],
+      "after": {
+        "status": "A and B in",
+        "notes": "open items in builder/summary.md"
+      }
+    },
+    {
+      "id": "dce25014-e9a1-43ff-bd6f-fa256d0b5e85",
+      "bot": "tester",
+      "timestamp_start": "2026-12-24T04:15:00Z",
+      "timestamp_end": "2026-12-24T05:10:00Z",
+      "intent": "Test never-set: no wrong stop, no way past the check, errors name the variable.",
+      "before": {
+        "assumptions": "codeanalyzer passed 6b6c61970; head changes only a comment",
+        "risk": "a wrong stop in an ordinary program"
+      },
+      "plan": ".bot/never-set/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/never-set/tester/v1/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "gate, goal probes on branch and parent, mutations reverted"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "two small findings"
+      }
+    },
+    {
+      "id": "9b1e5c2a-7d34-4f6b-9a1e-3c5d8f2b6a40",
+      "bot": "security",
+      "timestamp_start": "2026-12-24T04:20:00Z",
+      "timestamp_end": "2026-12-24T04:46:00Z",
+      "intent": "Security review of never-set.",
+      "before": {
+        "assumptions": "codeanalyzer and tester passed",
+        "risk": "a callee reading a caller's variable; errors carrying values"
+      },
+      "plan": ".bot/never-set/security/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/never-set/security/v1/result.md",
+            ".bot/never-set/security-report.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "formal-step probes through the built plang; no production edits"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "the Medium (IndexNotSet) fixed in 8a20f517e and re-run; nothing open"
+      }
+    },
+    {
+      "id": "c4a7e912-5b38-4d61-8f02-9a6c1e3d7b54",
+      "bot": "auditor",
+      "timestamp_start": "2026-12-24T05:00:00Z",
+      "timestamp_end": "2026-12-24T06:00:00Z",
+      "intent": "Audit never-set across the reviewers' seams.",
+      "before": {
+        "assumptions": "codeanalyzer, tester and security passed",
+        "risk": "a read that goes past the check"
+      },
+      "plan": ".bot/never-set/auditor/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/never-set/auditor/v1/report.md",
+            ".bot/never-set/auditor/v1/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "medium",
+          "context": "C# sweep and plang --test run; temporary probe tests removed; no mutations"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "one minor, nits, docs list"
+      }
+    },
+    {
+      "id": "50f06c7e-b370-4006-a8dd-fc487b6b707c",
+      "bot": "docs",
+      "timestamp_start": "2026-12-24T05:05:51Z",
+      "intent": "Docs for never-set: a step that reads a variable never set stops",
+      "plan": ".bot/never-set/docs/v1/plan.md",
+      "before": {
+        "assumptions": "Auditor passed; docs list is the auditor v1 report",
+        "risk": "Stale statements that an unset variable reads as null"
+      },
+      "actions": [
+        {
+          "paths": [
+            "doc",
+            "docs/modules",
+            "Documentation/v0.2",
+            "PLang/app/data/this.code.md",
+            "PLang/app/shortcut/this.code.md",
+            "PLang/app/type/item/text/this.code.md",
+            "PLang/app/type/item/source.code.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "The auditor list for never-set"
+        }
+      ],
+      "timestamp_end": "2026-12-24T05:07:07Z",
+      "after": {
+        "status": "pass"
+      }
+    }
+  ]
+}

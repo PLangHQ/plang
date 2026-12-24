@@ -78,11 +78,12 @@ public partial class @this
     /// <summary>
     /// Stores a value under the given name and returns the stored Data.
     /// Semantics by `value` type:
-    ///  - `data.@this` → aliased under `name` as-is (no clone, no rename). The dictionary
+    ///  - `data.@this` → stored under `name` as it is (no clone, no rename). The dictionary
     ///    key is the source of truth for lookups; `Data.Name` stays advisory — whatever the
-    ///    producing handler set it to. Same object is reachable under both keys.
-    ///  - non-Data → wrapped in a new `Data` named `name`. Existing entry, if any, is updated
-    ///    in-place so readers holding the previous reference see the new value.
+    ///    producing handler set it to. Same object is reachable under both keys. One whose value
+    ///    holds variables is stored as a copy of what it settles to, named `name`.
+    ///  - non-Data → wrapped in a new `Data` named `name`.
+    /// The Data the name held before is never changed: who still holds it reads what it held.
     /// <paramref name="name"/> is a variable's root; a write deeper in is the variable's own.
     /// </summary>
     public async System.Threading.Tasks.ValueTask<data.@this> Set(string name, object? value)
@@ -197,32 +198,19 @@ public partial class @this
 
     /// <summary>What <paramref name="name"/> holds — or, when it holds nothing or a null, the value
     /// <paramref name="value"/> gives birth to, stored under it in one step: runs asking at once all answer
-    /// the same Data, never each a value of their own. A null's birth takes its place (<see cref="Replace"/>); a null
-    /// plang answers for one of its own names (<c>%identity%</c>, for a user) is not the program's to fill, so it is
-    /// refused and nothing is stored. A birth that is refused or answered otherwise is the answer, nothing stored. A name a call's frame keeps follows <see cref="Set(string, object?)"/>'s rules. What it
-    /// answers is held where a write to the name lands (the frame that keeps it, else this memory): a name read from
-    /// beyond that — a frame with memory of its own (a task's run) reading what its caller holds — is bound there first,
-    /// in a Data of its own over the same value, so a write on it never reaches the caller.</summary>
+    /// the same Data, never each a value of their own. A null's birth takes its place (<see cref="Replace"/>). A name
+    /// plang answers itself is refused (<see cref="Refused"/>). A birth that is refused or answered otherwise is the
+    /// answer, nothing stored. A name a call's frame keeps follows <see cref="Set(string, object?)"/>'s rules. What it
+    /// answers is held where a write to the name lands (<see cref="Landed"/>).</summary>
     public async System.Threading.Tasks.ValueTask<data.@this> Ensure(string name,
         System.Func<System.Threading.Tasks.ValueTask<data.@this>> value)
     {
+        if (await Refused(name) is { } unwritable) return unwritable;
         data.@this? born = null;
         for (var at = 0; at < Tries; at++)
         {
-            var (frame, held) = Landing(name);
-            var found = Find(name);
-            var existing = found ?? await Builtin(name);
-            if (existing.IsInitialized && !existing.Peek().IsNull)
-            {
-                if (held != null) return existing;
-                var landed = existing.Copy(_context);
-                if (frame == null) return Rows.GetOrAdd(name, landed);
-                frame.Set(name, landed);
-                return landed;
-            }
-            if (found == null && !existing.Success) return existing;
-            if (found == null && existing.IsInitialized)
-                return _context.Error(new global::app.error.@this($"'{name}' is plang's own and holds nothing here", "VariableNotWritable", 400));
+            var existing = Landed(name);
+            if (existing.IsInitialized && !existing.Peek().IsNull) return existing;
 
             born ??= await value();
             if (!born.Success || born.Handled) return born;
@@ -234,7 +222,7 @@ public partial class @this
                 // the null was set again or removed in between: the same value is born on what the name holds now
                 continue;
             }
-            if (frame != null) return await Set(name, item);
+            if (Landing(name).Frame != null) return await Set(name, item);
 
             var variable = Named(name);
             if (await Before("set", variable, name, item) is { } refused) return refused;
@@ -245,9 +233,39 @@ public partial class @this
         return Undone(name);
     }
 
+    /// <summary>What <paramref name="name"/> holds where a write to it lands (the frame that keeps it, else this memory):
+    /// a value read from beyond that — a frame with memory of its own (a task's run) reading what its caller holds — is
+    /// bound there first, in a Data of its own over the same value, so a write on it never reaches the caller. A null, or
+    /// nothing, is as it is found: there is no value to write into, and nothing is stored for it.</summary>
+    internal data.@this Landed(string name)
+    {
+        var (frame, held) = Landing(name);
+        if (Find(name) is not { } found) return _context.NotFound(name);
+        if (held != null || !found.IsInitialized || found.Peek().IsNull) return found;
+        var landed = found.Copy(_context);
+        if (frame == null) return Rows.GetOrAdd(name, landed);
+        frame.Set(name, landed);
+        return landed;
+    }
+
+    /// <summary>Why nothing can be written into what <paramref name="name"/> holds: plang answers the name itself
+    /// (<c>%Now%</c>, <c>%Identity%</c>), anew at each read, so there is nothing of the program's to change. Null for a
+    /// name the program set, or can.</summary>
+    internal async System.Threading.Tasks.ValueTask<data.@this?> Refused(string name)
+    {
+        if (Find(name) != null || _system.Ask(name, _context) is not { } asked) return null;
+        var data = await asked;
+        return data.Success ? Unwritable(name, data) : data;
+    }
+
+    /// <summary>The refusal of a write into <paramref name="data"/>, what plang answers for <paramref name="name"/>.</summary>
+    internal data.@this Unwritable(string name, data.@this data) => _context.Error(new global::app.error.@this(
+        $"'{name}' is plang's own and {(data.Peek().IsNull ? "holds nothing here" : "can't be written into")}",
+        "VariableNotWritable", 400));
+
     /// <summary>Stores <paramref name="value"/> under <paramref name="name"/> only if the name still
-    /// holds <paramref name="expected"/> — the Data the caller read — in one step; a newer value set
-    /// in between is left alone, and is the answer. When <paramref name="expected"/> already holds the
+    /// holds <paramref name="expected"/> — the Data the caller read, unset when it held nothing — in one step; a newer
+    /// value set in between is left alone, and is the answer. When <paramref name="expected"/> already holds the
     /// value there is nothing to write. What is bound before the set refusing or cancelling it is the answer;
     /// so is what is bound after it. The new binding carries what <paramref name="expected"/> carried (its
     /// properties), never its signature, which covered the value it no longer holds. What is bound before runs for a
@@ -263,19 +281,22 @@ public partial class @this
         // before anything bound on the set runs for a write that can't land.
         var (frame, held) = Landing(name);
         var read = held ?? Find(name);
-        if (!ReferenceEquals(read, expected)) return read ?? expected;
+        if (IsNewer()) return read ?? expected;
         var variable = Named(name);
         if (await Before("set", variable, name, value) is { } refused) return refused;
         (frame, held) = Landing(name);
         read = held ?? Find(name);
-        if (!ReferenceEquals(read, expected)) return read ?? expected;
+        if (IsNewer()) return read ?? expected;
 
         // Rebind over what it held: its properties kept, the value new.
         var rebound = expected.Copy(name);
         rebound.SetValue(value);
         if (frame != null) frame.Set(name, rebound);
         else if (held != null ? !Rows.TryUpdate(name, rebound, expected) : !Rows.TryAdd(name, rebound)) return await Get(name);
-        return await After(variable, name, expected.Peek(), rebound);
+        return await After(variable, name, expected.IsInitialized ? expected.Peek() : null, rebound);
+
+        // the name holds something else than what was read; nothing is still nothing
+        bool IsNewer() => read == null ? expected.IsInitialized : !ReferenceEquals(read, expected);
     }
 
 
@@ -339,7 +360,8 @@ public partial class @this
     }
 
     /// <summary>
-    /// Checks if a variable exists — the chain <see cref="Peek"/> reads.
+    /// Whether <paramref name="name"/> is there, whatever it holds: the chain <see cref="Peek"/> reads, or a name plang
+    /// answers itself (<c>%Now%</c>, <c>%!app%</c>). Nothing is read to say it.
     /// </summary>
     public bool Contains(string name)
     {

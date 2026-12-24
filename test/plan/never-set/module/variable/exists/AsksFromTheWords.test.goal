@@ -1,0 +1,11 @@
+/ Each way of asking whether a variable exists asks, and never stops on one never set. Waits for the builder to teach
+/ the words.
+Start
+- if variable %nobody% exists, set %exists% = true
+- if %nobody% is set, set %set% = true
+- if %nobody% is not set, set %notSet% = true
+- check if variable %exists% exists, write to %a%
+- assert %a% is false
+- check if variable %set% exists, write to %b%
+- assert %b% is false
+- assert %notSet% is true

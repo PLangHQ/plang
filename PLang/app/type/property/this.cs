@@ -50,6 +50,7 @@ public sealed class @this : global::app.type.item.note.IAbout
             : attribute ?? @interface;
         IsInput = prop.GetCustomAttribute<global::app.Attributes.InputAttribute>() != null;
         Binds = prop.GetCustomAttribute<global::app.module.BindsAttribute>() != null;
+        _isMoment = value == typeof(global::app.@event.on.@this);
     }
 
     /// <summary>A property built by hand — a type's field, the synthetic channel property, a .pr row, a builder's.</summary>
@@ -204,14 +205,39 @@ public sealed class @this : global::app.type.item.note.IAbout
     /// <c>[Binds]</c>, <c>on.event</c>'s Action): a clause may stand alone in it.</summary>
     public bool Binds { get; init; }
 
+    /// <summary>This slot takes a name: its type is one (where a set writes, a loop's item; read by it, the variable
+    /// answers whether it is there), or it takes the path of a moment (what an <c>on.event</c> listens to).</summary>
+    internal bool IsName => Type.IsName || _isMoment;
+
+    // it takes a moment (event.on), reached by its item's path
+    private readonly bool _isMoment;
+
+    /// <summary>The variables this property's value names: its own, and its rows' (a call's named arguments, whose
+    /// names stand on the rows), however deep. An action held as a value names none: it is asked when it runs. A slice the
+    /// <c>.pr</c> still holds encoded is read here for its names alone: this property holds it as it was.</summary>
+    internal IEnumerable<global::app.type.item.variable.@this> Variable(global::app.actor.context.@this context)
+    {
+        return Value is { } value ? Named(value) : [];
+
+        IEnumerable<global::app.type.item.variable.@this> Named(global::app.type.item.@this item)
+            => item.HasVariable ? item.Variable : (Rows(item) ?? []).SelectMany(row => Named(row.Peek()));
+
+        IEnumerable<global::app.data.@this>? Rows(global::app.type.item.@this item)
+        {
+            if (item is not global::app.type.item.wire.@this slice) return item.Rows(context);
+            try { return slice.Read(context).Rows(context)?.ToList(); }
+            // a slice that doesn't read names none, and the action's own read of it answers why: these are the exceptions
+            // that read answers as MaterializeFailed (source.Value), and the type's own refusal
+            catch (System.Exception ex) when (ex is global::app.error.AppException or System.Text.Json.JsonException
+                or System.FormatException or System.InvalidOperationException or System.NotSupportedException) { return null; }
+        }
+    }
+
     /// <summary>A step must write this property: it accepts no null and has no default to fall back on.</summary>
     public bool Required => !Nullable && !HasDefault;
 
-    /// <summary>Is <paramref name="value"/> this property's default — a value the step could have left
-    /// out (its default applies: the same behaviour)? A bool compares by its word, a number by its
-    /// value, a variable by its name with or without its % signs, anything else by its text.</summary>
-    /// <summary>Whether <paramref name="value"/> is this member's default: the value asks itself, against the default
-    /// made as this member's type. A member with no default has none to be.</summary>
+    /// <summary>Whether <paramref name="value"/> is this member's default, one the step could have left out: the value
+    /// asks itself, against the default made as this member's type. A member with no default has none to be.</summary>
     public async System.Threading.Tasks.ValueTask<bool> IsDefault(global::app.type.item.@this? value, global::app.actor.context.@this context)
     {
         // a value holding a variable is what the variable holds at run, never the default, whatever it holds now

@@ -56,6 +56,10 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-24 | never-set | 6b6c61970 (never-set-final) | 12.24 | 0.23 ms, 53 KB | 14.92 ms, 2205 KB | 1.28 ms, 242 KB | 32.63 ms, 4080 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | 5.2 s (334 pass, 0 fail) | 78.8 s (red: Modules) | - | - |
+| 2026-12-24 | never-set | 674828326 (never-set-stage3) | 41.42 | 0.65 ms, 53 KB | 36.58 ms, 2207 KB | 2.71 ms, 242 KB | 67.90 ms, 4079 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.2 | 8.2 s (326 pass, 2 fail) | 195.6 s (red: Modules) | - | - |
+| 2026-12-24 | never-set | bcfd21e58 (never-set-stage1) | 41.27 | 0.53 ms, 53 KB | 48.91 ms, 2202 KB | 3.98 ms, 243 KB | 60.73 ms, 4079 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | (333 pass, 2 fail, rerun after a build) | 189.6 s (red: Modules,Runtime) | - | - |
+| 2026-12-24 | never-set | 71cf00d89 (never-set-base) | 35.70 | 0.44 ms, 53 KB | 39.76 ms, 2202 KB | 3.23 ms, 246 KB | 54.06 ms, 4079 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-21 |  | a9c664818 (DD2G-a9c664818) | 2.99 | 0.16 ms, 52 KB | 13.81 ms, 2178 KB | 1.14 ms, 249 KB | 24.33 ms, 3934 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-20 |  | c39d37d0c (v77-B2-identity-immutable) | 2.68 | 0.16 ms, 52 KB | 14.64 ms, 2180 KB | 1.15 ms, 235 KB | 27.74 ms, 3673 KB | 1.6 → 2.1 → 2.1 → 2.1 → 1.9 | 0.1 → 2.1 → 2.1 → 2.1 → 1.1 | 6.1 s (320 pass, 0 fail) | 53.7 s (red: Modules) | 25.5 s | 10.1 s |
 | 2026-12-20 |  | b60c9e301 (v77-A2-identity) | 20.20 | 0.15 ms, 51 KB | 13.42 ms, 2178 KB | 1.05 ms, 236 KB | 23.24 ms, 3606 KB | 1.6 → 2.1 → 2.1 → 2.1 → 1.9 | 0.1 → 2.0 → 2.1 → 2.1 → 1.1 | 7.6 s (320 pass, 0 fail) | 85.4 s (red: Modules) | 42.7 s | 12.5 s |

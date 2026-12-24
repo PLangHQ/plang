@@ -9,6 +9,7 @@ JsonIsItemsKind
 - variable.set(Name=%x%, Value="{\"a\":1}", Type={name:"item", kind:"json"})
 - assert.equals(Expected="item", Actual=%x!type.name%, Message="before any read, x's type name is item")
 - assert.equals(Expected="json", Actual=%x!type.kind.name%, Message="before any read, x's kind is the json type")
+- variable.set(Name=%isText%, Value=null)
 - condition.if(Left=%x%, Operator="is", Right="text") { variable.set(Name=%isText%, Value=true) }
 - assert.equals(Expected=null, Actual=%isText%, Message="x is not a text")
 - assert.equals(Expected="dict", Actual=%x!type.name%, Message="after the read, x narrows to a dict")

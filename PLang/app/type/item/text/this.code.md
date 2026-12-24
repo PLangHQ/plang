@@ -8,9 +8,10 @@ A text stamped as a template (`"%name%: %price% kr"`) holds its variables; its v
 text.Value(data)                                      type/item/text/this.cs:141
 ├─ not a template → itself
 ├─ one whole variable (%x%) → that variable's value, through its own door; unset → fails on data (VariableNotFound)
-└─ partial → Rendered(context)                        :165 — one pass: each literal as written, each variable
-   ├─ unset %!x% → written as it is                          written through its value's own door
-   ├─ unset %x% → throws VariableNotFoundException    :180
+└─ partial → Rendered(context)                        :149 — one pass: each literal as written, each variable
+   │                                                         written through its value's own door (a null: nothing)
+   ├─ a read that fails → throws AppException with its error; one that isn't there → with the variable's own
+   │   VariableNotFound (variable.Unreached)
    └─ a value reached again while it renders → throws AppException VarResolveCycle — the crash net for this
       door (Start + Output), unreachable today since every binding is settled where it is written
 ```
@@ -52,6 +53,6 @@ A number with a decimal point is a double (`number/this.Parse.cs`); a decimal is
   (`Rendered`: Start, then `Output`, guarded by the rendering set). When rendering has one door (the writer says
   how), one guard goes.
 
-- **The partial render throws where it could answer a failure** (`:180`, `:189`): an unset variable and a cycle
-  are AppExceptions, not a failed answer on the Data. `data.Settle`'s `Rendered` catches
-  `VariableNotFoundException` to answer it; that catch goes when text answers its failure on the Data.
+- **The partial render throws where it could answer a failure** (`Rendered`): an unset variable, a failed
+  read and a cycle are AppExceptions, not a failed answer on the Data. `data.Settle`'s `Rendered` catches
+  `AppException` to answer it; that catch goes when text answers its failure on the Data.

@@ -46,8 +46,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// under a call of its own, so every write the goal makes (its return's <c>%!data%</c> among them) ends with
     /// the read. Its goal is loaded through the goal list, which keeps what it loaded; one that doesn't load is this
     /// read's answer, its load's own error, and nothing is kept of it — the next read loads again. The goal a read
-    /// loaded is kept: every read after it starts it at once. A goal that returns what isn't set (<c>%!error%</c> with no
-    /// error in play) makes this read unset too; one that fails is that failure, whole.</summary>
+    /// loaded is kept: every read after it starts it at once. A goal that answers nothing makes this read null
+    /// (<c>%!error%</c> with no error in play); one that fails is that failure, whole.</summary>
     public async System.Threading.Tasks.Task<global::app.data.@this> Read(global::app.actor.context.@this asker)
     {
         if (_goal is not { } goal)
@@ -59,7 +59,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         await using (asker.call.Isolate(null, await asker.call.Setting()))
         {
             var answer = await goal.Start(asker);
-            return answer.IsInitialized ? answer : asker.NotFound(Name);
+            return answer.IsInitialized ? answer : global::app.data.@this.Null(Name, asker);
         }
     }
 

@@ -4,7 +4,8 @@ Start
 - set channel "log" call Log
 - write "hello" to "log" channel
 - assert %logged% equals "hello", "the callback's write reaches the caller"
-- assert %message% is null, "the message ends with the callback"
+- check if variable %message% exists, write to %messageThere%
+- assert %messageThere% is false, "the message ends with the callback"
 
 Log
 - set %logged% = %message%

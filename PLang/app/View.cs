@@ -115,7 +115,7 @@ public abstract class View
         // name it names holds nothing, which is the write's error
         var answer = await data.Settle();
         if (!answer.IsInitialized || !answer.Success)
-            throw new global::app.error.AppException(answer.Error ?? new global::app.error.VariableNotFoundException(data.Name).Error);
+            throw new global::app.error.AppException(answer.Error ?? new global::app.error.VariableNotFound(data.Name));
         return answer;
     }
 

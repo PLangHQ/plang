@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "v2 findings settled on 6b6c61970; bytes per ordinary step unchanged; one missing test (shortcut write runs its goal once) and a stale comment left." }

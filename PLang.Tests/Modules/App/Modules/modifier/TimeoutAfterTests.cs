@@ -83,11 +83,13 @@ public class TimeoutAfterTests
     public async Task After_ParentCancellation_PropagatesException()
     {
         // Parent cancellation (not the timeout) bubbles up as OperationCanceledException.
+        var action = global::PLang.Tests.Shared.Make.With(Held(), TimeoutModifier(5000));
+        // the actor's events load on their first ask: asked here, under a live token, not under the cancelled one
+        await Ctx.Actor!.@event.On(action);
+
         using var parentCts = new CancellationTokenSource();
         Ctx.PushCancellation(parentCts);
         parentCts.Cancel();
-
-        var action = global::PLang.Tests.Shared.Make.With(Held(), TimeoutModifier(5000));
 
         await Assert.That(async () => await action.Start(Ctx))
             .Throws<OperationCanceledException>();

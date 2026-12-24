@@ -34,18 +34,19 @@ public partial class OnTimeout : IContext, IClause
     private sealed record Deadline(CancellationTokenSource Cts, CancellationToken Parent, System.TimeSpan After, bool Spent);
 
     /// <summary>Before an attempt starts: its deadline is pushed where cancellation lives — the context's — so
-    /// everything the attempt runs reads it.</summary>
-    public async Task<global::app.data.@this> Begin(global::app.data.@this result, actor.context.@this context)
-    {
-        var after = (System.TimeSpan)(await After.Value())!;
-        // The parent token is read BEFORE the push — after it, context.CancellationToken is our own.
-        var parent = context.CancellationToken;
-        var cts = CancellationTokenSource.CreateLinkedTokenSource(parent);
-        cts.CancelAfter(after);
-        context.PushCancellation(cts);
-        context.call.Current?.SetItem(new Deadline(cts, parent, after, Spent: false));
-        return result;
-    }
+    /// everything the attempt runs reads it. What is no duration is the answer, and the attempt doesn't run.</summary>
+    public Task<global::app.data.@this> Begin(global::app.data.@this result, actor.context.@this context)
+        => After.Use(duration =>
+        {
+            System.TimeSpan after = duration;
+            // The parent token is read BEFORE the push — after it, context.CancellationToken is our own.
+            var parent = context.CancellationToken;
+            var cts = CancellationTokenSource.CreateLinkedTokenSource(parent);
+            cts.CancelAfter(after);
+            context.PushCancellation(cts);
+            context.call.Current?.SetItem(new Deadline(cts, parent, after, Spent: false));
+            return Task.FromResult(result);
+        });
 
     /// <summary>After an attempt: its deadline is popped; past it, the verdict is the deadline's — a result that
     /// arrives late is late, whether or not the work also failed.</summary>
@@ -59,8 +60,6 @@ public partial class OnTimeout : IContext, IClause
         // Parent cancelled — the cancellation propagates up (not our timeout).
         if (deadline.Parent.IsCancellationRequested) throw new OperationCanceledException(deadline.Parent);
         if (!cts.IsCancellationRequested) return Task.FromResult(result);
-        var timedOut = new ServiceError($"Timed out after {deadline.After}", "Timeout", 408);
-        frame.Record(timedOut, context);
-        return Task.FromResult(context.Error(timedOut));
+        return Task.FromResult(context.Error(new ServiceError($"Timed out after {deadline.After}", "Timeout", 408)));
     }
 }

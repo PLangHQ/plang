@@ -509,3 +509,57 @@ of one goal are 5 rows.
 | 2026-12-23 | build-checks | fcf15c74e | sort %people% by age, then write out %people% (run: age 2, 9) | 3 | 0 | 0 | 0 | first answer stood |
 | 2026-12-23 | build-checks | fcf15c74e | if %x%, sort %people% by age, write to %sorted%, then write out %sorted% (run: age 2, 9) | 4 | 0 | 0 | 0 | first answer stood |
 | 2026-12-23 | build-checks | 687e919d9+ | ClearThenAdd.test with the empty %cart% case added (run: passes) | 28 | 0 | 0 | 0 | the 7 new steps read from the .pr, empty %cart% is variable.set null; first answer stood; the 21 earlier steps unchanged |
+| 2026-12-24 | never-set | e2761d329+ | plan/never-set/start, build 1 | 8 | 2 | 1 | 1 | isNull path call also got assert.isNull (silent); the DefaultThenAsk path call got variable.set with no name after a retry on the certain check (StepBroken) |
+| 2026-12-24 | never-set | e2761d329+ | plan/never-set/start, builds 2-5 | 32 | ? | ? | ? | 4 builds: path 'assert/isNull' added assert.isNull 4 of 4 (silent); 'output/write' added output.write in 2 of 4 (builds 2, 3; silent); build 2 also broke step 4. ? = per-kind counts in this row, not summed. No build right, .pr not committed |
+| 2026-12-24 | never-set | e2761d329+ | plan/never-set NeverSetStops (if), builds 1-3 | 15 | 2 | 0 | 2 | builds 1, 2 put on.error inside the if body, so the if's own error isn't caught; build 3 right, committed; first answer stood each time |
+| 2026-12-24 | never-set | e2761d329+ | plan/never-set NeverSetStops (isNull) | 3 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | plan/never-set NeverSetParameterStops | 6 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | plan/never-set NoErrorPrintsNothing | 4 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | plan/never-set DefaultThenAsk (e2761d329 words) | 5 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | app/actor/OneDoorToAnActor, builds 1-5 | 20 | 5 | 0 | 5 | 'check if variable %!app.system% exists' built condition.compare != null, 5 of 5; .pr left at HEAD |
+| 2026-12-24 | never-set | e2761d329+ | app/callstack/ErrorVarIsNullOutsideHandler | 2 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | app/data/operator/IsType | 11 | 0 | 0 | 0 | formal, no llm |
+| 2026-12-24 | never-set | e2761d329+ | module/callback/errorcallbackoutsidehandler | 2 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | module/channel/set/CallbackWriteReachesTheCaller, builds 1-2 | 10 | 1 | 0 | 1 | build 1 (retried) wrapped the set of %messageThere% in condition.if on %!data%; build 2 right, first answer |
+| 2026-12-24 | never-set | e2761d329+ | module/channel/set/explicitactor | 4 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | module/condition/if/MissingIsEmpty | 21 | 0 | 0 | 0 | formal, no llm |
+| 2026-12-24 | never-set | e2761d329+ | module/file/exists/IfExists, builds 1-2 | 16 | 1 | 0 | 1 | build 1: 'check if variable %missing% exists' built condition.compare isnotempty; build 2 right |
+| 2026-12-24 | never-set | e2761d329+ | module/goal/call/ParameterEndsWithTheCall | 7 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | module/loop/foreach/LoopItemEndsWithTheLoop | 6 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | module/math/OverflowPromoteWidens, builds 1-5 | 20 | 5 | 0 | 5 | Overflow=Promote left out 5 of 5, as in the .pr before; committed, the other steps right |
+| 2026-12-24 | never-set | e2761d329+ | module/test/run BIsolationProbe.fixture | 2 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | module/variable/scoping/VariableScoping, builds 1-3 | 39 | 2 | 0 | 2 | builds 1, 2: 'check if variable %id% exists' built condition.compare isnotempty; build 3 right |
+| 2026-12-24 | never-set | e2761d329+ | plan/kind-is-type JsonIsItemsKind | 7 | 1 | 0 | 1 | formal: assert.equals(Expected=null) is written with no Expected (the .pr before had it); the test still passes |
+| 2026-12-24 | never-set | e2761d329+ | app/type/text/TextForEachDoesNotIterateChars | 5 | 1 | 0 | 1 | foreach ... item=%word% built no loop item, item=%word% as the call's parameter; .pr left at HEAD |
+| 2026-12-24 | never-set | e2761d329+ | module/loop/foreach/dictionary | 5 | 1 | 0 | 1 | foreach ... item=%entry%, key=%key% built no loop item or key, both as call parameters; the .pr is unchanged |
+| 2026-12-24 | never-set | e2761d329+ | module/variable/op/VariableOps | 11 | 0 | 0 | 0 | first answer stood; variable.exists 3 of 3 |
+| 2026-12-24 | never-set | 05f426771+ | correction: module/math/OverflowPromoteWidens (part A row) | 0 | 0 | 0 | 0 | not wrong: a value equal to its default is dropped and stands in the .pr's defaults (architect) |
+| 2026-12-24 | never-set | 05f426771+ | correction: plan/kind-is-type JsonIsItemsKind (part A row) | 0 | 0 | 0 | 0 | not wrong: a null on an option that may be left out is dropped (architect) |
+| 2026-12-24 | never-set | 05f426771+ | B: plan/never-set/start | 8 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | 05f426771+ | B: plan/never-set NeverSetStops (if, AskIt) | 7 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | 05f426771+ | B: plan/never-set DefaultThenAsk (empty words) | 5 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | 05f426771+ | B: plan/never-set AsksFromTheWords, 5 builds | 40 | 3 | 1 | 2 | step 2: Default=true on 'is not set, set %notSet%' in 2 builds (silent); 1 build refused (retry after the forced Default broke step 5); build 3 of the last round right, committed |
+| 2026-12-24 | never-set | 05f426771+ | B: app/actor/OneDoorToAnActor | 4 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | 05f426771+ | B: app/type/text/TextForEachDoesNotIterateChars | 5 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | 05f426771+ | B: module/loop/foreach/dictionary | 5 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: if variable %x% exists / %x% is set / is not set / is defined / nobody gave a %x% / Icelandic er ekki skilgreint, 5 each | 30 | 0 | 0 | 0 | old teaching: 5, 0, 2, 1, 3, 5 of 5 |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: check if %x% exists; check if variable %!app.system% exists; assert %x% does not exist, 5 each | 15 | 0 | 0 | 0 | variable.exists all |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: if 'a.txt' exists; if %path% exists, 5 each | 10 | 0 | 0 | 0 | stay file.exists |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: if %x% is empty / is blank / Icelandic er tómt, 5 each | 15 | 0 | 0 | 0 | isempty |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: if %x% has not been filled in | 5 | 5 | 0 | 5 | builds as never set (variable.exists); was isempty 5 of 5 before; reads either way |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: if there's no phone on %user% | 5 | 4 | 0 | 4 | Left=%user% notcontains "phone"; reads either way |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: if there's no phone (no variable) | 5 | 5 | 0 | 5 | no variable to ask: Left is the words or true |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: set default %cc% to empty / set %x% to empty / Icelandic stilltu á ekkert / call Save phone=empty, 5 each | 20 | 0 | 0 | 0 | Value=null |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: foreach item=%word%; item=%entry%, key=%key%; with key %sku%, call X code=%sku%, 5 each | 15 | 0 | 0 | 0 | item and key named, the call keeps its arguments |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: guards: set %seen% = %item%; call X item=%item%; customer=%customer% set before the loop, 5 each | 15 | 0 | 0 | 0 | no item named by the guards |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: foreach %orders%, call Ship order=%order% (not taught) | 5 | 0 | 0 | 0 | loop.foreach Item=%order%, the call keeps order=%order% |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: call by path (assert/isNull, output/write in the name), 10 builds of each of 2 cases | 20 | 0 | 0 | 0 | goal.call alone; before: 8 of 10 wrong |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: tæma %karfa% | 5 | 2 | 0 | 2 | was 1 of 5 right before; list.reverse or list.count in the misses |
+| 2026-12-24 | never-set | 05f426771+ | never-set wording: older cases (clear, empty, remove, sort, add, return, early), 3 each, without tæma | 63 | 0 | 0 | 0 | all as before |
+| 2026-12-24 | never-set | 283446802+ | never-set: if %x% is not set, set %y% = true, 10 builds (rounds 1 and 2, 10 each) | 20 | 0 | 0 | 0 | Default never true (was true in 2 of 5) |
+| 2026-12-24 | never-set | 283446802+ | never-set: if %x% has not been filled in, round 1, 10 builds | 10 | 6 | 0 | 6 | builds as never set; decider variable.exists 0.85-0.87, the writer took it |
+| 2026-12-24 | never-set | 283446802+ | never-set: if %x% has not been filled in, round 2, 10 builds | 10 | 0 | 0 | 0 | isempty; decider still 0.78-0.90, the writer leaves it out; was 0 of 5 |
+| 2026-12-24 | never-set | 283446802+ | never-set: exists, is set, is not set, is defined, nobody gave, er ekki skilgreint, check if exists, 10 builds each | 70 | 0 | 0 | 0 | after round 2 |
+| 2026-12-24 | never-set | 283446802+ | never-set guards: set default, the words goal, is empty, is blank, er tómt, the two file ones, 10 builds each | 70 | 0 | 0 | 0 | after round 2 |
+| 2026-12-24 | never-set | 283446802+ | never-set and older cases, 5 builds each (18 cases, after round 2) | 90 | 0 | 0 | 0 | all right; the script printed one emptylist MISS that is only argument order |
+| 2026-12-24 | never-set | eaa736e3b | new scratch app as a developer writes it (orders: Start, AddOrder, CountNote, Summarize), untaught words, one first build | 17 | 0 | 0 | 0 | first answer stood, no retry; ran twice, both as meant; the set-before branch was only run unset |

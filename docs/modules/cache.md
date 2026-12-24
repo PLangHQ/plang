@@ -32,7 +32,7 @@ A variable counts by what it holds: a list that got a new item, a file whose con
 - call GetPrice product=%product%, cache for 10 minutes, key "price-%product%", write to %price%
 ```
 
-A named key is the whole key. Every step that names it shares the entry, whoever runs it, so put into it everything that makes the answer different. A key that holds nothing (an unset variable, an empty text) fails the step with `CacheKeyEmpty`.
+A named key is the whole key. Every step that names it shares the entry, whoever runs it, so put into it everything that makes the answer different. A key that is empty fails the step with `CacheKeyEmpty`. A key that names a variable never set stops the step with `VariableNotFound` before it runs.
 
 A step that runs with a value that has no written form can't be told apart from another, and fails with `CacheKeyNeeded`. Name a key.
 

@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "No wrong stop or new red name; two small findings: the suggested `set default … to empty` fails for lists, numbers and indexes, and the on.event guard has no test." }

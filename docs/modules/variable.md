@@ -48,7 +48,7 @@ ProcessFolder
 - list files in %path%, write to %files%
 ```
 
-A caller passing `path=/data` overrides the default; a caller passing nothing falls through to `'.'`. It is `variable.set` with `Default=true`.
+A caller passing `path=/data` overrides the default; a caller passing nothing falls through to `'.'`. A caller passing `path=empty` gave a value, so it stays empty. It is `variable.set` with `Default=true`.
 
 #### Lists and dictionaries are independent copies
 
@@ -65,7 +65,7 @@ If you want both names to refer to the same underlying list (so `add` is visible
 
 ### get
 
-Retrieve a variable's value. Usually you just reference `%varName%` directly — the `get` action is for when you need to check if a variable exists.
+Retrieve a variable's value. Usually you reference `%varName%` directly. A variable that was never set stops the step with `VariableNotFound`; to ask whether it is there, use `exists`.
 
 ```plang
 - get %name%, write to %result%
@@ -79,12 +79,14 @@ Retrieve a variable's value. Usually you just reference `%varName%` directly —
 
 ### exists
 
-Check if a variable exists in the current scope.
+Ask whether a variable is there, whatever it holds. It never stops on one that was never set.
 
 ```plang
-- check if %name% exists, write to %nameExists%
-- if %nameExists% is true then call HandleName
+- if variable %name% exists, call HandleName
+- check if variable %name% exists, write to %nameExists%
 ```
+
+`exists` asks about the variable itself; `is empty` asks about what is in it. After `set %name% to empty`, `exists` is true and `is empty` is true. When `%name%` was never set, `exists` is false and `if %name% is empty` stops with `VariableNotFound`.
 
 **Parameters:**
 

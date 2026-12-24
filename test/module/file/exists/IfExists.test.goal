@@ -8,5 +8,6 @@ Start
 - if 'here.json' exists, set %seen% = true
 - if 'gone.json' exists, set %missing% = true
 - assert %seen% is true
-- assert %missing% is empty
+- check if variable %missing% exists, write to %missingSet%
+- assert %missingSet% is false
 - delete file 'here.json'

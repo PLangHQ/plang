@@ -10,8 +10,9 @@ differs from `%!app.goal%` (the concept node): the `app.` path always reaches th
 %!x% read                                              type/item/variable/code/Variable.cs  Start
 ├─ own memory (context.Variable.Get)                   — !app, !context, !data … answer first
 ├─ app.shortcut.Get(x) → shortcut.Read(asker)          shortcut/this.cs  Read
-│   └─ await using asker.Variable.Calls.Isolate(null)  — every write the goal makes ends with the read
-│      goal.Start(asker)                               — its return settles in its own frame
+│   └─ await using asker.call.Isolate(null, …)         — every write the goal makes ends with the read
+│      goal.Start(asker)                               — its return settles in its own frame; a goal that
+│                                                         answers nothing reads as null, one that fails is that failure
 ├─ the app's member x (!app.Get)
 └─ the module named x
 app.shortcut                                           app/this.cs  (type.@this<shortcut, shortcut.list>)

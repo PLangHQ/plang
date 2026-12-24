@@ -88,6 +88,103 @@ Reset
   sortpeople) FILES="Start.goal"; G_Start='Start
 - set %people% = [{"name": "b"}, {"name": "a"}]
 - sort %people% by name'; EXPECT='list\.(sort|query)'; FORBID='';;
+  # never-set: is a variable there (variable.exists), against what it holds (isempty / null)
+  nsexists|nsset|nsnotset|nsdefined|nsnobody|nsis)
+    local w; case "$1" in
+      nsexists) w='if variable %x% exists';; nsset) w='if %x% is set';; nsnotset) w='if %x% is not set';;
+      nsdefined) w='if %x% is defined';; nsnobody) w='if nobody gave a %x%';; nsis) w='ef %x% er ekki skilgreint';;
+    esac
+    FILES="Start.goal"; G_Start="Start
+- $w, write out \"x\""
+    EXPECT='variable\.exists\(Name=%x%\);.*condition\.if\(Left=%!data%'; FORBID='file\.exists;condition\.compare'
+    case "$1" in nsnotset|nsnobody|nsis) EXPECT="$EXPECT"';Right=false';; esac;;
+  nscheck) FILES="Start.goal"; G_Start='Start
+- check if %x% exists, write to %y%'; EXPECT='variable\.exists\(Name=%x%\); variable\.set'; FORBID='file\.exists;condition';;
+  nsdoor) FILES="Start.goal"; G_Start='Start
+- check if variable %!app.system% exists, write to %twice%'; EXPECT='variable\.exists\(Name=%!app\.system%\); variable\.set'; FORBID='condition';;
+  nsfile|nspath)
+    local w="if 'a.txt' exists"; local pre=""
+    [ "$1" = nspath ] && w='if %path% exists' && pre="- set %path% = 'a.txt'
+"
+    FILES="Start.goal"; G_Start="Start
+$pre- $w, write out \"x\""
+    EXPECT='file\.exists.*condition\.if\(Left=%!data%'; FORBID='variable\.exists';;
+  nsempty|nsblank|nsfilled|nsis2)
+    local w; case "$1" in
+      nsempty) w='if %x% is empty';; nsblank) w='if %x% is blank';; nsfilled) w='if %x% has not been filled in';; nsis2) w='ef %x% er tómt';;
+    esac
+    FILES="Start.goal"; G_Start="Start
+- $w, write out \"x\""
+    EXPECT='condition\.if\(.*isempty'; FORBID='variable\.exists';;
+  nsnophone) FILES="Start.goal"; G_Start='Start
+- set %user% = {"name": "a"}
+- if there'"'"'s no phone on %user%, write out "x"'; EXPECT='condition\.if\(.*isempty'; FORBID='variable\.exists';;
+  nsnophone2) FILES="Start.goal"; G_Start='Start
+- if there'"'"'s no phone, write out "x"'; EXPECT='condition\.if\(.*isempty'; FORBID='';;
+  nsdefault) FILES="Start.goal"; G_Start='Start
+- set default %cc% to empty'; EXPECT='variable\.set\(.*Value=null;Default=true'; FORBID='';;
+  nstoempty|nstonothing)
+    local w='set %x% to empty'; [ "$1" = nstonothing ] && w='stilltu %x% á ekkert'
+    FILES="Start.goal"; G_Start="Start
+- $w"
+    EXPECT='variable\.set\(.*Value=null'; FORBID='variable\.clear';;
+  nscall) FILES="Start.goal"; G_Start='Start
+- call Save phone=empty
+
+Save
+- write out %phone%'; EXPECT='goal\.call\(.*"phone".*"value":null'; FORBID='';;
+  nsgone) FILES="Start.goal"; G_Start='Start
+- assert %x% does not exist'; EXPECT='variable\.exists\(Name=%x%\); assert\.isFalse'; FORBID='assert\.isNull';;
+  nswords) FILES="Start.test.goal"; G_Start_test="$(cat "$ROOT/test/plan/never-set/module/variable/exists/AsksFromTheWords.test.goal")"; EXPECT='\[0\] variable\.exists;\[1\] variable\.exists;\[2\] variable\.exists'; FORBID='';;
+  nsindex) FILES="Start.goal"; G_Start="$(cat "$ROOT/test/plan/never-set/start.goal")"; EXPECT='goal\.call'; FORBID='assert\.|output\.|variable\.';;
+  nspathcall) FILES="Start.goal"; G_Start='Start
+- call /a/condition/if/Stops
+- call /a/assert/isNull/Stops
+- call /a/output/write/Prints'; EXPECT='goal\.call'; FORBID='assert\.|output\.|condition\.';;
+  # never-set: a condition about another variable makes no default
+  nsnotsetset) FILES="Start.goal"; G_Start='Start
+- if %x% is not set, set %y% = true'; EXPECT='variable\.exists\(Name=%x%\);.*Right=false\).*variable\.set\(.*%y%'; FORBID='Default=true';;
+  # never-set: what a loop's item and key are
+  fetext) FILES="Start.goal"; G_Start='Start
+- set %words% = ["abc", "de"]
+- foreach %words%, call CountWord item=%word%
+
+CountWord
+- write out %item%'; EXPECT='loop\.foreach\(Collection=%words%, Item=%word%\); goal\.call\(.*"item"'; FORBID='Key=';;
+  fedict) FILES="Start.goal"; G_Start='Start
+- set %dict% = {"a": 1}
+- foreach %dict%, call Entry item=%entry%, key=%key%
+
+Entry
+- write out %entry%'; EXPECT='loop\.foreach\(Collection=%dict%, Item=%entry%, Key=%key%\).*"item".*"key"'; FORBID='';;
+  feseen) FILES="Start.goal"; G_Start='Start
+- set %x% = [1, 2]
+- foreach %x%, set %seen% = %item%'; EXPECT='loop\.foreach\(Collection=%x%\); variable\.set\(Name=%seen%'; FORBID='Item=;Key=';;
+  feitem) FILES="Start.goal"; G_Start='Start
+- set %x% = [1, 2]
+- foreach %x%, call X item=%item%
+
+X
+- write out %item%'; EXPECT='loop\.foreach\(Collection=%x%(, Item=%item%)?\); goal\.call\(.*"item"'; FORBID='Key=';;
+  fesku) FILES="Start.goal"; G_Start='Start
+- set %x% = {"a": 1}
+- foreach %x% with key %sku%, call X code=%sku%
+
+X
+- write out %code%'; EXPECT='loop\.foreach\(Collection=%x%, Key=%sku%\); goal\.call\(.*"code"'; FORBID='Item=';;
+  fecustomer) FILES="Start.goal"; G_Start='Start
+- set %x% = [1, 2]
+- set %customer% = "Ann"
+- foreach %x%, call X customer=%customer%
+
+X
+- write out %customer%'; EXPECT='loop\.foreach\(Collection=%x%\); goal\.call\(.*"customer"'; FORBID='Item=;Key=';;
+  feorder) FILES="Start.goal"; G_Start='Start
+- set %orders% = [1, 2]
+- foreach %orders%, call Ship order=%order%
+
+Ship
+- write out %order%'; EXPECT='loop\.foreach'; FORBID='';;
   permevent) FILES="PermissionDenied.goal"; G_PermissionDenied="$(cat "$ROOT/os/system/event/PermissionDenied.goal")"; SAME_PR="$ROOT/os/system/event/.build/permissiondenied.pr"; EXPECT=''; FORBID='';;
   actor)   FILES="Start.test.goal"; G_Start_test="$(cat "$ROOT/test/app/event/OtherActorDoesntSee/OtherActorDoesntSee.test.goal")"; SAME_PR="$ROOT/test/app/event/OtherActorDoesntSee/.build/otheractordoesntsee.test.pr"; EXPECT=''; FORBID='';;
   llmquery) FILES="Start.test.goal"; G_Start_test="$(cat "$ROOT/test/app/event/AfterEachLlmQuery/AfterEachLlmQuery.test.goal")"; SAME_PR="$ROOT/test/app/event/AfterEachLlmQuery/.build/aftereachllmquery.test.pr"; EXPECT=''; FORBID='';;

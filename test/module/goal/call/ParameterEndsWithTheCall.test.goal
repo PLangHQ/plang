@@ -5,7 +5,8 @@ Start
 - call Visit city="Reykjavik", unit="metric"
 - assert %visited% equals "Reykjavik", "the goal ran with its argument"
 - assert %city% equals "Oslo", "the caller's own %city% is its own again"
-- assert %unit% is null, "the parameter ends with the call"
+- check if variable %unit% exists, write to %unitThere%
+- assert %unitThere% is false, "the parameter ends with the call"
 
 Visit
 - set %visited% = %city%
