@@ -44,6 +44,7 @@ Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. The plan 
 | 19 | When a C# fault ends an action whose option couldn't be read, that read's error is the answer, whoever's it is; the fault is recorded on the frame and never in that error's list. What the error lacks (where it happened, the params) is filled in once, as for every error that's answered. In the action's dispatch only: a failing recovery still adds to the error in play (older, in the backlog) | the architect, from the codeanalyzer's stage 3 review |
 | 20 | A variable never set inside a name that's written to (`set %items[i]% = 1`) is `VariableNotFound` too | 14 |
 | 21 | An error names a variable and its type, never what it holds: `IndexNotSet` stops printing the root's contents. Other messages that quote a value are outside this branch's files (backlog) | the architect, with security and the coder; security ran the leak |
+| 22 | A clause's missing variable stays in the failure's list, also when a variable holds that failure (its list then grows, once a run). It is the same shape as a failing recovery's, so both get one fix, in the backlog. Recording it on the frame instead was rejected: it would become `%!error%` for the next handler, and the printed error would no longer name it | the architect, from the auditor's finding 1 |
 
 From before the branch (in the backlog, with his words): an option naming a variable that was never set stops the step; empty and null are allowed; a `%!app…%` name that doesn't exist is an error (2026-10-12), in this branch (2026-12-23).
 

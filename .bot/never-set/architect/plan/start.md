@@ -172,4 +172,4 @@ test designer (`test.md`) → coder (1, 2, 3, a report each) → codeanalyzer af
 
 Until the coder is done, the red tests are the ones the test designer lists by name, and no others.
 
-**Docs:** `variables.md`, `data-internals.md` (what an unset reference answers in a question), `good_to_know.md`, and the `condition`, `assert` and `variable` module docs.
+**Docs:** `variables.md`, `data-internals.md` (what an unset reference answers in a question), `good_to_know.md`, `architecture.md` (what a name of plang's own answers with nothing in play), `data-generic-design.md`, the `.code.md` files beside `text`, `source` and `shortcut`, and the `condition`, `assert` and `variable` module docs. The auditor's list: `auditor/v1/report.md`, "For plang-docs".
