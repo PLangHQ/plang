@@ -31,6 +31,8 @@ The file changed between the calls, and the second read still answered `first`. 
 - `cache for 5 minutes, key 'myKeyTest'` names the entry. Left out, the step itself is the key. The repo's `test/module/on/cache/basic` uses it.
 - `cache 1 hour sliding` keeps the entry another hour on each hit. From `os/system/modules/on/cache.examples.md`; not run here.
 
+The duration can be a variable (`cache for %howLong%`). When it was never set, or does not hold a duration, the step stops before it runs, and the step's `on error` can catch that.
+
 ## What a cache hit means
 
 A cached answer is `%!data%` as if the step had run. A recovery is never cached (`test/module/on/cache/RecoveryIsNeverCached.test.goal`, passes).

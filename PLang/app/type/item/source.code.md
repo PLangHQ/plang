@@ -44,8 +44,8 @@ renderer, and the declared type is made from what it rendered:
 source.Value(data)                                              source.cs:130
 ├─ IsVariable (a whole %ref%) → the variable's own door         :148
 ├─ Text is { } template                                         :168
-│    template.Value(data) → a plain text                        text/this.cs:164  (an unset own variable throws
-│                                                                 "…is not set" :187; an unset %!x% stays :186)
+│    template.Value(data) → a plain text                        text/this.cs  Rendered  (a variable that isn't
+│                                                                 there throws VariableNotFound; a null prints nothing)
 │    _type.Make(rendered, ctx) → this type from that text       type/this.cs:374  (text: itself, its kind kept;
 │                                                                 path: path.Create → Resolve; a decline →
 │                                                                 DeclinedException → data.Fail, source.cs:206)

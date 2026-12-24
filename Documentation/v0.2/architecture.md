@@ -118,7 +118,7 @@ All prefixed with `!`. Two live in the context's memory, resolved on access via 
 asker's place): `%!goal%`, `%!step%`, `%!error%`, `%!test%`, `%!channel%`. Any other `%!x%` is the app's member
 (`%!call%`, `%!event%`, `%!trace%`, …).
 
-With nothing in play (no error, event or test current) the name is unset: a question (`if`, `assert`) reads null, a use is `VariableNotFound`, and a text keeps the `%!x%` as written. A node's `current` answers an uninitialized Data (`type/node/current/this.cs`), and a shortcut whose goal returns what isn't set is unset too (`shortcut/this.cs`); a goal that fails is that failure. `%!goal%` read from C# with no goal running is a null, not unset.
+With nothing in play (no error, event or test current) a name of plang's own is there and holds null: a question says it is empty, a text prints nothing, `set %y% = %!error%` sets null. A node's `current` answers a null Data (`type/node/current/this.cs`), and so do a shortcut whose goal answers nothing (`shortcut/this.cs`; a goal that fails is that failure) and an app member that holds nothing. A member of such a null is null (`%!error.message%` with no error, `type/item/variable/code/Variable.cs`). A name plang doesn't know (`%!app.nosuch%`) is never set, and reading it is `VariableNotFound` (`variables.md` "A variable never set").
 
 ### Child contexts
 

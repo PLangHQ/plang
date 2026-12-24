@@ -47,7 +47,7 @@ Whether a value is truthy is the value's own answer (`item.IsTruthy`, `item.AsBo
 it exist"). `isempty` is "not truthy" — there is no emptiness check beside it (decision 463). A value that doesn't
 exist is not truthy: an absent Data (`IsInitialized == false`) holds the null item, and the null item answers false —
 no `IsInitialized` check anywhere on the way. So null, `""`, `0`, `false`, `[]`, `{}` and a missing value are empty;
-`"  "` is not (whitespace is content).
+`"  "` is not (whitespace is content). This is the Data door's answer: a step never asks it about a variable never set, since the action's dispatch stops it first with VariableNotFound.
 
 ## Entry points
 
@@ -82,8 +82,8 @@ Presence callers (`HasValue`, never truthiness): the generator's typed slots (`E
 
 ## Tests
 
-- `PLang.Tests/Modules/App/Modules/condition/IfHandlerTests.cs` — through the real read path: a missing property and
-  an unset variable are empty; `""`, `[]`, `{}`, `false`, `0` are empty; the `[]` / `{}` literals; a set value
+- `PLang.Tests/Modules/App/Modules/condition/IfHandlerTests.cs` — through the real read path: a missing property and a
+  variable set to null are empty, ordering a variable never set is an error; `""`, `[]`, `{}`, `false`, `0` are empty; the `[]` / `{}` literals; a set value
   (and `"  "`) is not; `== null` on a missing property is true; `>` on one is VariableNotFound; `write out` of one
   surfaces VariableNotFound; a failed read (`%broken.a%` over bad json) is MaterializeFailed, not empty.
 - `PLang.Tests/Generator/Generator/GivenSlotTests.cs` — `list.split(Empty=false)` stays false.

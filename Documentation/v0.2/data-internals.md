@@ -86,6 +86,8 @@ Anything else fails the build with `PLNG001: Property '{0}' on action '{1}' must
 
 **Missing-name guard (v8).** Non-nullable `Data<Variable>` slots (and any future `Data<T>` where `T : IRawNameResolvable`) get a generator-emitted pre-`Run()` validation that fires `MissingRequiredProperty` ServiceError when the parameter is absent or its `.Value == null`. Plumbed Discovery → `ActionClassInfo.RequiresRawNameResolvable` → `Emission/Action/this.cs` (mirrors `[IsNotNull]`). Closes the silent-NRE path the implicit `string` operator would otherwise take. The `foreach` ItemName/KeyName are skipped via the `!p.IsNullable` filter — those slots are intentionally permissive. Empty-string slot values (`Name = ""`) currently pass the guard (`?.Value == null` is the literal check); pre-v7 surfaced this via `string.IsNullOrEmpty(...)`. Tightening is a noted optional follow-up — not blocking, sits inside the signed-`.pr` trust boundary.
 
+**An action that reads a variable by its name.** The dispatch's never-set check passes a name slot by (`property.IsName`), so a new action that reads through one asks the variable itself: `Use<TAs>` to read what it holds, `Change<TAs>` to change it (both answer `VariableNotFound` for a variable never set), or `Missing` before `Start`, as `variable.get` does. A bare `Start` asks nothing and answers not-initialized. An action that writes, or that asks whether the variable exists, asks nothing.
+
 ---
 
 ## `Data.As<T>` — cycle, depth, ServiceError contract
@@ -184,7 +186,7 @@ Handler properties typed as plain `Data` (not `Data<T>`) operate on the *live va
 - **Literal value (no `%`)** → returns `this` (the parameter Data). Same ref.
 - **Partial interpolation** (`"hello %x%"`) → fresh `Data` over the interpolated string with the slot Name; state aliased from `this`.
 - **Container with nested `%var%`** (list/dict) → walked via `WalkContainerVars`; fresh `Data` with substituted values, state aliased from `this`.
-- **Unset `%var%`** → not-initialized `Data` carrying the variable name (so handler diagnostics see "missing %x%", not "missing slot").
+- **Unset `%var%`** → not-initialized `Data` carrying the variable name (so handler diagnostics see "missing %x%", not "missing slot"). That is the answer of a read in C#; in a step the handler doesn't get that far with a variable never set, since the action's dispatch stops it first (`variables.md` "A variable never set"). So `if` and `assert` never read one as null; what they read as null is a missing field.
 
 The walker is shared with `AsT_Impl` so plain `Data` and `Data<T>` resolve nested vars by the same rule. Drift between the two paths bit `set ... type=json` over a list-of-dicts (coder/v2 fix) — the typed path walked containers, the plain path didn't, so handlers reading `Value.Value` saw literal `"%var%"` strings inside.
 

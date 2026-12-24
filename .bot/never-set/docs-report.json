@@ -1,0 +1,16 @@
+{
+  "reviewer": "docs",
+  "branch": "never-set",
+  "timestamp": "2026-12-24T12:00:00Z",
+  "reviewed_version": "v1",
+  "summary": "Documented the never-set rule for developers (doc/, docs/modules/) and for C# (Documentation/v0.2, this.code.md), and removed statements that an unset variable reads as null.",
+  "stats": { "gaps_found": 6, "gaps_filled": 6, "docs_updated": 20, "docs_created": 0 },
+  "changes": [
+    { "id": 1, "type": "architecture-doc", "action": "updated", "file": "Documentation/v0.2/variables.md", "description": "The rule, who asks, how much of a name, refused writes" },
+    { "id": 2, "type": "consistency", "action": "updated", "file": "Documentation/v0.2/architecture.md", "description": "plang's own names with nothing in play are null, not unset" },
+    { "id": 3, "type": "example", "action": "updated", "file": "doc/variables.md", "description": "The rule with goal steps, the ways out, what a called goal is given" }
+  ],
+  "findings": [],
+  "claude_md_proposals": [],
+  "character_proposals": []
+}

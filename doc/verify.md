@@ -59,7 +59,7 @@ Scratch apps `p1`, `p2`, `p3` were built with the decider key saved and run with
 | 45 | variables | `set`, `%name%` in text, dict/list literals, `%person.name%`, `%person.langs[1]%`, `[i]` | p1 output `Hello Ada`, `Ada`, `is`, `en` | pass |
 | 46 | variables | `%x% + 1` builds as `math.add` then `variable.set`, with a retry message | p3 build output; p3 `marks` counted | pass |
 | 47 | variables | `add "alpha" to list %items%` | `test/module/variable/scoping` 1/1 | pass (by test) |
-| 48 | variables | unset reads null; `is empty` true for unset, empty list, empty dict, missing field | `test/module/condition/if` 7/7 (`MissingIsEmpty`) | pass |
+| 48 | variables | a step that reads a variable never set stops; `set default` and `exists` are the ways out; `is empty` true for empty list, empty dict, missing field | `test/plan/never-set` and `test/module/condition/if` (`MissingIsEmpty`), in a full `plang --test`: 342, 341 pass, 1 skipped, at b8ffbc311 | pass |
 | 49 | variables | `%!data%` holds the last result; `write to` keeps it | p1 `.pr`: `variable.set` Value `%!data%`; p1 output `42` | pass |
 | 50 | variables | scoping: called goal sees caller's variables; fresh names land with the caller; parameters end with the call; loop item ends with the loop | tests `module/variable/scoping` 1/1, `module/goal/call` 5/5, `module/loop/foreach` 4/4 | pass |
 | 51 | variables | `%!error.message%` is the handled error's text | p2 output `caught: boom` | pass |
