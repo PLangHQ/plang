@@ -1,6 +1,6 @@
 # sensitive: the coder's summary
 
-**Covers:** stage 0. Plan: `../architect/plan/start.md`; tests: `../test-designer/tests.md`.
+**Covers:** stages 0, 1a, 1d, 1c. Plan: `../architect/plan/start.md`; tests: `../test-designer/tests.md`.
 
 ## What this is
 
@@ -29,10 +29,18 @@ else await Write((global::app.type.format.IWriter)writer);
 - What is only shown (throw's message and fix, ask's question, an assert's message) writes itself as text for others. An assert's message now fills its variables.
 - A step that takes a text and is given a built secret stops until stage 2.
 
+## Stage 1c: the keys are secrets
+
+- `llm/setting/IKey.cs`, `llm/setting/this.cs`, `llm/decider.setting.cs`: `Key` is a `sensitive`, born in the constructor with the environment's key. A key of `****` counts as none, so the user is asked.
+- `llm/code/Live.cs`, `llm/code/TypeSafe.cs`: the header takes the key's characters.
+- `identity/type/identity.cs`, `identity/code/Default.cs`: `Secret` is a `sensitive`; the signer is handed its characters as a text, at the call.
+- A row keeps its form, the key a plain string, so rows saved before still read (`SensitiveKeyTests`, `IdentityRowTests`).
+- Red, waiting for the architect: `PickListTests.ThePromptCSettingsAndKeys_AreThePinnedOnes`. The builder's prompt now says `key: sensitive` where it said `key: text`.
+
 ## Found, not fixed
 
 A dict or list read from the store holds the signature the store made over its own bytes. Sent on to another plang unopened, it was accepted before; now it is refused (`DataHashMismatch`), as it already was when opened first. The receiver refuses, so it fails closed. The architect decides (sign again for the new view?).
 
 ## Left
 
-1c, 1b, stage 2, in that order, each on its red tests. Before stage 2: read the plang-to-plang send, and trace why an llm message with a dict as its content fails ("%onstream% holds a null").
+1b, stage 2, in that order, and the architect's two findings on 1d (`text.Rendered`, `source.cs`) with the codeanalyzer's, each on its red tests. Before stage 2: read the plang-to-plang send, and trace why an llm message with a dict as its content fails ("%onstream% holds a null").

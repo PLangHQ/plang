@@ -19,7 +19,7 @@ public class IdentityAnswersForItselfTests
         var type = context.App.type.list[typeof(Identity)];
         return privateKey == null
             ? new Identity("x", type) { PublicKey = publicKey }
-            : new Identity("x", context.Text(privateKey), type) { PublicKey = publicKey };
+            : new Identity("x", context.Secret(privateKey), type) { PublicKey = publicKey };
     }
 
     private static async Task<global::app.data.Comparison> Compared(global::app.type.item.@this left, global::app.type.item.@this right,
@@ -113,7 +113,7 @@ public class IdentityAnswersForItselfTests
             var mine = await context.Variable.Get("MyIdentity");
             var identity = await app.Identity();
             // the key as the json writer writes it ('+' escaped), so a key with one can't hide from the check
-            var key = System.Text.Json.JsonSerializer.Serialize(identity.Secret!.ToString()).Trim('"');
+            var key = System.Text.Json.JsonSerializer.Serialize(identity.Secret!.Characters).Trim('"');
             async Task<string> Written(global::app.View view)
             {
                 using var stream = new System.IO.MemoryStream();
@@ -193,7 +193,7 @@ public class IdentityAnswersForItselfTests
             var stored = await again.actor.list.System.Setting.Get<global::app.module.identity.setting.@this>();
             var first = (Identity)stored.Identity.Items(again.actor.list.System.Context).Single().Peek()!;
             await Assert.That(first.PublicKey).IsEqualTo(identity.PublicKey);
-            await Assert.That(first.Secret?.ToString()).IsEqualTo(identity.Secret!.ToString());
+            await Assert.That(first.Secret?.Characters).IsEqualTo(identity.Secret!.Characters);
             await Assert.That((await again.Identity()).PublicKey).IsEqualTo(identity.PublicKey);
         }
         finally { System.IO.Directory.Delete(root, recursive: true); }

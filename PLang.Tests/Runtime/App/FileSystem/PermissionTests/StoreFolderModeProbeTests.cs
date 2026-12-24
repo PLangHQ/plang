@@ -15,7 +15,7 @@ public class StoreFolderModeProbeTests
         var context = app.actor.list.User.Context;
 
         var setting = await context.Setting.Get<global::app.module.llm.setting.@this>();
-        setting.Key = "fake-key-modeprobe";
+        setting.Key = context.Secret("fake-key-modeprobe");
         await (await context.Setting.Save(setting)).IsSuccess();
 
         // wherever the store landed: every folder holding a sqlite file under the root

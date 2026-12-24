@@ -39,7 +39,7 @@ public sealed class TypeSafe : IDecider
             ["model"] = (await action.Model.Value()).ToString(),
         };
 
-        var headers = new Dictionary<string, object> { ["Authorization"] = $"Bearer {await key.Value()}" };
+        var headers = new Dictionary<string, object> { ["Authorization"] = $"Bearer {(await key.Value())!.Characters}" };
 
         var http = new request(context)
         {

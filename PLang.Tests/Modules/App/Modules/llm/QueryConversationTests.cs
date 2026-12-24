@@ -240,9 +240,9 @@ public class QueryConversationTests
     public async Task TheKey_DefaultsToTheEnvironment_AndNeverShows()
     {
         var llm = new global::app.module.llm.setting.@this(new global::app.type.@this(typeof(global::app.module.llm.setting.@this)));
-        await Assert.That(llm.Key.ToString()).IsEqualTo(System.Environment.GetEnvironmentVariable("OPENAI_API_KEY") ?? "");
+        await Assert.That(llm.Key.Characters == (System.Environment.GetEnvironmentVariable("OPENAI_API_KEY") ?? "")).IsTrue();
 
-        llm.Key = "sk-never-shown";
+        llm.Key = Ctx.Secret("sk-never-shown");
         var written = await Ctx.Pr(llm, global::app.View.Out);
         await Assert.That(written).DoesNotContain("sk-never-shown");
     }

@@ -60,6 +60,27 @@
           "category": "code",
           "confidence": "high",
           "context": "Unread bytes are pasted only into the view they were written for; a .pr is read as the store's"
+        },
+        {
+          "paths": ["PLang/app/type/item/sensitive/this.cs", "PLang/app/module/crypto/type/hash/this.cs", "PLang/app/module/crypto/code/Default.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "1a: a secret's bytes are its characters, a hidden one stops, a hash of the mask is refused"
+        },
+        {
+          "paths": ["PLang/app/type/item/text/this.cs", "PLang/app/type/item/text/writer.cs", "PLang/app/type/item/source.cs", "PLang/app/type/format/IWriter.cs", "PLang/app/module/error/throw.cs", "PLang/app/module/assert/code/Default.cs", "PLang/app/module/output/ask.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "1d: a text built from a secret is a secret; what is only shown writes itself with the mask"
+        },
+        {
+          "paths": ["PLang/app/module/llm/setting/IKey.cs", "PLang/app/module/llm/setting/this.cs", "PLang/app/module/llm/decider.setting.cs", "PLang/app/module/llm/code/Live.cs", "PLang/app/module/llm/code/TypeSafe.cs", "PLang/app/module/identity/type/identity.cs", "PLang/app/module/identity/code/Default.cs", "PLang.Tests/Shared/SecretExtensions.cs", "PLang.Tests/Modules/App/Modules/sensitive/IdentityRowTests.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "1c: the llm key, the decider's key and an identity's private key are sensitive values; saved rows keep their form"
         }
       ]
     }

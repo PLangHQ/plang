@@ -63,7 +63,7 @@ public class SensitivePropertyFilterTests
         // a setting whose key is [Out, Sensitive]: the wire writes its endpoint, never the key
         var setting = new global::app.module.llm.decider.setting(_app.type.list[typeof(global::app.module.llm.decider.setting)])
         {
-            Key = "secret456",
+            Key = Ctx.Secret("secret456"),
             Endpoint = "https://endpoint.test/pubkey123",
         };
 
@@ -71,6 +71,8 @@ public class SensitivePropertyFilterTests
 
         await Assert.That(json).Contains("pubkey123");
         await Assert.That(json).DoesNotContain("secret456");
+        // left out whole, not shown as ****
+        await Assert.That(json).DoesNotContain("****");
     }
 
     [Test]
@@ -189,7 +191,7 @@ public class SensitivePropertyFilterTests
         Identity? identity = null;
         foreach (var row in (await _app.actor.list.System.Setting.Get<global::app.module.identity.setting.@this>()).Identity.Items(Ctx))
             if ((await row.Value()) is Identity stored && stored.Name == "e2e") identity = stored;
-        var privateKey = identity!.Secret?.ToString() ?? "";
+        var privateKey = identity!.Secret?.Characters ?? "";
         await Assert.That(privateKey).IsNotEmpty();
 
         var json = (await Json.Serialize(_app.Ok(identity), Ctx).Value())!.Clr<string>()!;

@@ -16,7 +16,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     public Identity(string name, global::app.type.@this type) : base(type) { Name = name; }
 
     /// <summary>A new identity, holding its private key from its birth.</summary>
-    internal Identity(string name, global::app.type.item.text.@this? secret, global::app.type.@this type) : base(type)
+    internal Identity(string name, global::app.type.item.sensitive.@this? secret,global::app.type.@this type) : base(type)
     {
         Name = name;
         Secret = secret;
@@ -46,9 +46,10 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     /// <summary>When this identity was created (UTC).</summary>
     [LlmBuilder, Store] public global::app.type.item.datetime.@this? Created { get; init; }
 
-    /// <summary>The Ed25519 private key, base64: saved with the identity in its row, never written where a secret isn't
-    /// kept. Null for an identity that isn't the app's (one read from a signature, a text).</summary>
-    [Store, Sensitive] public global::app.type.item.text.@this? Secret { get; init; }
+    /// <summary>The Ed25519 private key, base64, a secret: saved with the identity in its row, never written where a secret
+    /// isn't kept, and shown as <c>****</c>. Null for an identity that isn't the app's (one read from a signature, a
+    /// text).</summary>
+    [Store, Sensitive] public global::app.type.item.sensitive.@this? Secret { get; init; }
 
     /// <summary><paramref name="data"/> signed by this identity: settled in <paramref name="view"/> (none: what crosses to
     /// others), hashed in the view it is read back in — the one given, else its own type's (a snapshot's), else what
@@ -108,7 +109,9 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                 new global::app.type.item.text.@this(nonce, text),
                 new global::app.type.item.datetime.@this(now, datetime),
                 this, digest,
-                unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary), secret),
+                // a signer may be another's code, which can't open a secret: it is handed the key's characters
+                unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary),
+                    new global::app.type.item.text.@this(secret.Characters, text)),
                 lasts is { } duration ? new global::app.type.item.datetime.@this(now.Add(duration.Value), datetime) : null,
                 contracts);
             return settled;

@@ -34,7 +34,7 @@ public sealed class TestIdentity : global::app.module.identity.code.IIdentity
     }
 
     private static Identity Shared(global::app.actor.context.@this context) => new("default",
-        context.Text(_keys.PrivateKey), context.App.type.list[typeof(Identity)])
+        context.Secret(_keys.PrivateKey), context.App.type.list[typeof(Identity)])
     {
         PublicKey = _keys.PublicKey,
         Created = new global::app.type.item.datetime.@this(System.DateTimeOffset.FromUnixTimeSeconds(0), context.App.type.list[typeof(global::app.type.item.datetime.@this)]),

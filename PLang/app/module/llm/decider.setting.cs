@@ -11,17 +11,18 @@ public partial class decider
     [global::app.Attributes.PlangType("app.module.llm.decider.setting")]
     public sealed class setting : global::app.type.item.setting.@this, global::app.module.llm.setting.IKey
     {
-        /// <summary>Born holding its type — the app's list hands it its own class.</summary>
-        public setting(global::app.type.@this type) : base(type) { }
+        /// <summary>Born holding its type — the app's list hands it its own class — and the environment's key, if any.</summary>
+        public setting(global::app.type.@this type) : base(type)
+            => Key = new(System.Environment.GetEnvironmentVariable("TYPESAFE_API_KEY") ?? "",
+                new global::app.type.@this(typeof(global::app.type.item.sensitive.@this)));
 
         /// <summary>A settings class is a type but never LLM vocabulary — kept out of the catalog.</summary>
         public static bool Internal => true;
 
         /// <summary>The key the decider is asked with — <c>%!app.module.llm.decider.setting.key%</c>; when none is saved, the
-        /// <c>TYPESAFE_API_KEY</c> environment variable's. Hidden where its setting is written or dumped; a goal that
-        /// reads it and writes it out prints it.</summary>
-        [Out, Store, Sensitive] public global::app.type.item.text.@this Key { get; set; }
-            = System.Environment.GetEnvironmentVariable("TYPESAFE_API_KEY") ?? "";
+        /// <c>TYPESAFE_API_KEY</c> environment variable's. A secret: written out it is <c>****</c>, and its setting
+        /// written whole leaves it out.</summary>
+        [Out, Store, Sensitive] public global::app.type.item.sensitive.@this Key { get; set; }
 
         /// <summary>What a build asks for when no key is held.</summary>
         global::app.type.item.text.@this global::app.module.llm.setting.IKey.Question
