@@ -161,6 +161,29 @@ public class NeverSetStepTests : NeverSetFixture
         await Assert.That(result.Error.Message).Contains("not set");
     }
 
+    // J12: the error for an index that holds nothing names it, and never shows what the variable holds
+    private const string Held_ = "variable.set(Name=%user%, Value={\"name\": \"a\", \"password\": \"FAKE-SECRET-123\"})";
+    private const string Unread = "variable.set(Name=%user%, Value=\"{\\\"name\\\": \\\"a\\\", \\\"password\\\": \\\"FAKE-SECRET-123\\\"}\", Type={name:\"item\", kind:\"json\"})";
+
+    [Test]
+    [Arguments(Held_, "output.write(Data=%prices[user.plan]%)")]
+    [Arguments(Held_, "variable.set(Name=%prices[user.plan]%, Value=1)")]
+    [Arguments(Unread, "output.write(Data=%prices[user.plan]%)")]
+    [Arguments(Unread, "variable.set(Name=%prices[user.plan]%, Value=1)")]
+    public async Task J12_AnIndexHoldingNothing_TheErrorNamesIt_AndShowsNothingTheVariableHolds(string user, string step)
+    {
+        Listen();
+
+        var result = await Run("variable.set(Name=%prices%, Value={\"basic\": 5})", user,
+            $"{step}; on.error(Recovery=[output.write(Data=%!error%)])");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        // the recovery wrote the error whole, as a program would see it
+        await Assert.That(Output).Contains("IndexNotSet").And.Contains("%user.plan%").And.Contains("%user%").And.Contains("dict");
+        await Assert.That(Output).DoesNotContain("FAKE-SECRET-123");
+        await Assert.That(Output).DoesNotContain("password");
+    }
+
     // A2
     [Test]
     public async Task A2_ARequestWithAHeaderNeverSet_IsNotSent()
