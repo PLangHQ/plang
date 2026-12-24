@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "stage 0: the diff is right; a secret kept as a value's property still comes out after a store round trip (older code); the failed-read path in wire.Write is unpinned" }
