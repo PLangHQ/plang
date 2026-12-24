@@ -43,6 +43,8 @@ Cut from runtime2 d200c5ae4, 2026-12-24, while the schema branch was being talke
 | 35 | A template file shows a secret as `****`, as today. Its answer is then a secret holding the mask, so showing it works and using it stops. A filter or a condition that reads the secret's text (`{{ password \| sha256 }}`) stops the render, and so does a secret written into a json template, whose answer is data and can't say it. The real characters through a template file: later, if anyone asks. Part of 1b | the architect |
 | 36 | `base64` of a secret, or of a value holding one, stops (`View.Use`). Today it is the base64 of `****`. Part of 1b. Basic auth needs the real one: read in stage 2 | the architect, by reading |
 | 37 | Before stage 2, one table of every place that makes text or bytes from a value, each marked a showing or a use, from the codeanalyzer. Three findings so far were the same mistake in a new place | the architect |
+| 38 | An assert whose message can't be written (a variable in it is not set) still fails as an assert, with its own words, and holds why the message couldn't be written as its cause. Today the message is dropped and nothing says so | the architect, on codeanalyzer v2, finding 4 |
+| 39 | From 1c until stage 2, a program's own request that names the llm key sends `****` with no error, in a header and in a body (codeanalyzer, run). As planned: the branch isn't merged between the two, and stage 2 covers both | the architect, on codeanalyzer v3, finding 1 |
 
 ## Open
 
