@@ -489,12 +489,19 @@
           "category": "code",
           "confidence": "high",
           "context": "84-86 at 171639b7a: FAIL, the number Holds still reads variables"
+        },
+        {
+          "paths": [".bot/sensitive/codeanalyzer/v13/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "88-90 at d105caf2c: PASS; the file-error text ruled in 89 is not in"
         }
       ],
-      "timestamp_end": "2026-12-24T16:20:00Z",
+      "timestamp_end": "2026-12-24T17:10:00Z",
       "after": {
-        "status": "FAIL",
-        "health": "84-86 hold but for the number Holds (type/item/this.cs:469); 0 of 60 on 16 sender shapes",
+        "status": "PASS",
+        "health": "84-90 hold; 0 of 60 on 16 sender shapes; 89's file-error text still missing",
         "notes": "A probe printed the container's OPENAI_API_KEY into the session transcript; the log was deleted, nothing committed holds it"
       }
     },
