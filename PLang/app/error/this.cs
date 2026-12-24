@@ -73,6 +73,9 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     public DateTime CreatedUtc { get; }
     /// <summary>The C# exception behind the error, when one is: C#'s alone — plang reads it as <see cref="Trace"/>.</summary>
     internal Exception? Exception { get; init; }
+    /// <summary>Whether this is a C# fault: an exception plang didn't raise, which says nothing in the program's words
+    /// (<see cref="FromException"/>).</summary>
+    internal bool IsFault { get; private init; }
     /// <summary>The C# exception behind the error as text — its C# type, its message and where it was thrown
     /// (<c>%!error.trace%</c>); null when no exception is behind it.</summary>
     [global::app.LlmBuilder]
@@ -287,7 +290,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     public static Error FromException(Exception ex)
     {
         if (ex is AppException exception) return exception.Error;
-        return new ServiceError($"{ex.GetType().Name}: {ex.Message}", "ServiceError", 500) { Exception = ex };
+        return new ServiceError($"{ex.GetType().Name}: {ex.Message}", "ServiceError", 500) { Exception = ex, IsFault = true };
     }
 
     /// <summary>The last-resort line, <c>[Key] Message</c>: for when the error cannot be shown by

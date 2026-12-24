@@ -371,13 +371,26 @@ public partial class @this
             result = context.Error(global::app.error.@this.FromException(ex));
         }
         // A failure — returned or thrown — carries the handler's parameters and is recorded on the frame.
-        if (!result.Success && result.Error is { } err)
+        if (result.Success || result.Error is not { } err) return result;
+        var given = real?.SnapshotParams();
+        // a C# fault in an action whose option was refused by its type: the refusal says what was wrong, so it is the
+        // answer, the fault in its list
+        if (err.IsFault && Refusal(given) is { } refusal)
         {
-            err.Params ??= real?.SnapshotParams();
-            call.Record(err, context);
+            refusal.list.Add(err);
+            err = refusal;
+            result = context.Error(refusal);
         }
+        err.Params ??= given;
+        call.Record(err, context);
         return result;
     }
+
+    // Why the first option the step gave that its type refused was refused, as the handler's read of it left it; null
+    // when none was.
+    private global::app.error.@this? Refusal(List<global::app.error.ParamSnapshot>? given)
+        => given?.Where(option => this[option.Name] != null)
+            .Select(option => (option.FinalValue as global::app.data.@this)?.Error).FirstOrDefault(error => error != null);
 
     /// <summary>This action, instantiated — the live object carrying its typed parameters and
     /// Run. The action asks the module element it HOLDS for its own name; no registry re-resolves

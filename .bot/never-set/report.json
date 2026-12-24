@@ -105,7 +105,7 @@
           "context": "plang's own names with nothing in them are null; a null given to a call binds null"
         }
       ],
-      "after": { "status": "stage 1 done but F3c, which needs a decision", "health": "Modules 2155/17 red (15 are stages 2 and 3), Runtime 1504/1", "notes": "stages 2 and 3 to do" }
+      "after": { "status": "stages 1 to 3 written", "health": "3 red tests wait for the architect, 1 known red; 2 plang tests wait for a rebuild", "notes": "see coder/summary.md" }
     }
   ]
 }
