@@ -2,7 +2,7 @@
 
 Reading a variable that was never set is an error, in every kind of step (Ingi, 2026-12-23 and 24). The branch is cut from runtime2 aec406663.
 
-**Status:** Ingi is happy with it (2026-12-24), and the codeanalyzer has measured the two open points (`codeanalyzer/probe.md`, bfa4c8a47). It's with the test designer (`test.md`). The coder starts when the tests are written and seen red.
+**Status, 2026-12-24:** the tests are written and seen red for their reasons (`test-designer/tests.md`: 92 in C#, 6 in plang). The coder is on stage 1, the builder on stage 4.
 
 ## Why
 
