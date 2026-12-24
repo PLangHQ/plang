@@ -221,6 +221,34 @@
       }
     },
     {
+      "id": "e2a7c91b-5d40-4b8e-a3f6-19c4d7e05b2a",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-24T03:40:00Z",
+      "timestamp_end": "2026-12-24T04:20:00Z",
+      "intent": "Final review of never-set on the merged head (6b6c61970)",
+      "before": {
+        "assumptions": "the v2 findings are fixed; one catch around an action",
+        "risk": "cancel, timeout and fault behaviour changed; bytes per step"
+      },
+      "actions": [
+        {
+          "paths": [
+            ".bot/never-set/codeanalyzer/v3/report.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes and mutations reverted, worktree removed"
+        }
+      ],
+      "after": {
+        "status": "PASS: tester next",
+        "health": "bytes per ordinary step unchanged; C# green but one known, plang --test 334/0",
+        "notes": "missing test for a shortcut write; stale comment in ICodeGenerated.cs"
+      }
+    },
+    {
       "id": "03b87a08-e659-41e4-b65e-63aef895c226",
       "bot": "builder",
       "timestamp_start": "2026-12-24T01:30:00Z",

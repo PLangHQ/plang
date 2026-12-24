@@ -56,6 +56,7 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-24 | never-set | 6b6c61970 (never-set-final) | 12.24 | 0.23 ms, 53 KB | 14.92 ms, 2205 KB | 1.28 ms, 242 KB | 32.63 ms, 4080 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | 5.2 s (334 pass, 0 fail) | 78.8 s (red: Modules) | - | - |
 | 2026-12-24 | never-set | 674828326 (never-set-stage3) | 41.42 | 0.65 ms, 53 KB | 36.58 ms, 2207 KB | 2.71 ms, 242 KB | 67.90 ms, 4079 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.2 | 8.2 s (326 pass, 2 fail) | 195.6 s (red: Modules) | - | - |
 | 2026-12-24 | never-set | bcfd21e58 (never-set-stage1) | 41.27 | 0.53 ms, 53 KB | 48.91 ms, 2202 KB | 3.98 ms, 243 KB | 60.73 ms, 4079 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | (333 pass, 2 fail, rerun after a build) | 189.6 s (red: Modules,Runtime) | - | - |
 | 2026-12-24 | never-set | 71cf00d89 (never-set-base) | 35.70 | 0.44 ms, 53 KB | 39.76 ms, 2202 KB | 3.23 ms, 246 KB | 54.06 ms, 4079 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
