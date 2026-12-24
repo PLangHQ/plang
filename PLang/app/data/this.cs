@@ -577,8 +577,10 @@ public partial class @this
         if (T.IsName && Peek() is T name)
             return T.Create(name, null, this);
         // a Data that holds plang's null (set, holding nothing) is no T: nothing is made from it, nothing declined —
-        // whoever needs a value says so (Use: ValueRequired). An unset one, or one that reads to null, is asked as before.
-        // Read before the open, which rebinds this Data to what it opened to
+        // whoever needs a value says so (Use: ValueRequired). One nobody gave (an option its step left out) makes nothing
+        // either, and leaves no error: it is never why an action failed. A variable that isn't set is no null here, and is
+        // asked. Read before the open, which rebinds this Data to what it opened to
+        if (Success && !IsInitialized && Peek().IsNull) return null;
         var held = IsInitialized && Peek().IsNull;
         var value = await Value();
         // a read that failed has said why — nothing is made from it
