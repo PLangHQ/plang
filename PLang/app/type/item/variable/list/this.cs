@@ -78,11 +78,12 @@ public partial class @this
     /// <summary>
     /// Stores a value under the given name and returns the stored Data.
     /// Semantics by `value` type:
-    ///  - `data.@this` → aliased under `name` as-is (no clone, no rename). The dictionary
+    ///  - `data.@this` → stored under `name` as it is (no clone, no rename). The dictionary
     ///    key is the source of truth for lookups; `Data.Name` stays advisory — whatever the
-    ///    producing handler set it to. Same object is reachable under both keys.
-    ///  - non-Data → wrapped in a new `Data` named `name`. Existing entry, if any, is updated
-    ///    in-place so readers holding the previous reference see the new value.
+    ///    producing handler set it to. Same object is reachable under both keys. One whose value
+    ///    holds variables is stored as a copy of what it settles to, named `name`.
+    ///  - non-Data → wrapped in a new `Data` named `name`.
+    /// The Data the name held before is never changed: who still holds it reads what it held.
     /// <paramref name="name"/> is a variable's root; a write deeper in is the variable's own.
     /// </summary>
     public async System.Threading.Tasks.ValueTask<data.@this> Set(string name, object? value)
@@ -359,7 +360,8 @@ public partial class @this
     }
 
     /// <summary>
-    /// Checks if a variable exists — the chain <see cref="Peek"/> reads.
+    /// Whether <paramref name="name"/> is there, whatever it holds: the chain <see cref="Peek"/> reads, or a name plang
+    /// answers itself (<c>%Now%</c>, <c>%!app%</c>). Nothing is read to say it.
     /// </summary>
     public bool Contains(string name)
     {

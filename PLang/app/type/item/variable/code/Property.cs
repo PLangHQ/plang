@@ -82,7 +82,7 @@ public sealed class Property : Hop
         if (parent is null) return context.NotFound(Name);
         if (!IsBinding) return await parent.Set(Name, isIndex: false, value, keeps: binding);
         if (!parent.IsInitialized)
-            return context.Error(new global::app.error.@this($"Variable '{parent.Name}' is not set", "VariableNotFound", 400));
+            return context.Error(new global::app.error.VariableNotFound(parent.Name));
 
         try
         {

@@ -9,8 +9,8 @@ namespace app.module;
 /// per-execution home, built fresh for each action run.
 ///
 ///   Resolve — validate + decode the .pr parameters and construct a fresh, fully
-///     populated handler instance (params bound via the object initializer). Called on
-///     a throwaway registry-created shell; returns the real ready instance (or an error).
+///     populated handler instance (its private constructor takes every parameter). Called on
+///     the catalog element's kept handler, which never runs; returns the ready instance (or an error).
 ///   Attach  — set the markers on THIS instance (Context / Action / Step / Static / [Code]
 ///     provider, the app's from its start). Called by Resolve, and directly on prebound (inline
 ///     C#-composed) handlers whose params are already set. The build binds through it, so it looks

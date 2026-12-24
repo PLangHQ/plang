@@ -34,7 +34,7 @@ public sealed class Variable : Hop
         if (member.IsInitialized && !member.Peek().IsNull) return member;
         var module = await context.App.module.Get(name, context);
         if (module.Success) return new global::app.data.@this(name, await module.Value(), context: context);
-        return IsApp && member.IsInitialized ? member : context.NotFound(name);
+        return IsApp && member.IsInitialized ? member : context.NotFound(Name);
     }
 
     /// <summary>Whether the name names something a program can read — a name the program sets is its own, always; a

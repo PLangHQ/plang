@@ -179,7 +179,7 @@ public partial class @this
     /// failure its own <c>on error</c>, then the actor's error events; the actor's after events. A before that fails or
     /// cancels is the result; every after still runs on it.
     /// Context travels as parameter — actions are shared objects, not per-request.
-    /// Owns its own callstack push/pop, anchor save/restore and exception translation.
+    /// Owns its own callstack push/pop; what its handler throws is <see cref="Dispatch"/>'s to answer.
     /// </summary>
     public async Task<global::app.data.@this> Start(actor.context.@this context)
     {

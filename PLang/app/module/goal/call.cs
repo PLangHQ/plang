@@ -33,7 +33,7 @@ public partial class Call : IContext
     /// calls an llm makes side by side.</summary>
     public partial data.@this<global::app.type.item.parallel.@this>? Parallel { get; init; }
 
-    /// <summary>Build-time: the parameters are named rows, read as <see cref="Run"/> reads them. A %variable% known
+    /// <summary>Build-time: the parameters are named rows, read as <see cref="Start"/> reads them. A %variable% known
     /// only at run is the run's to read.</summary>
     public async Task<global::app.error.@this?> Validate()
     {

@@ -214,13 +214,9 @@ public partial class @this
     // initializer win — assignments in the object initializer fire AFTER field initializers
     // AND after the constructor body.
     //
-    // [Out, Store] on this and the other envelope properties (Value, Type, Error,
-    // Success, Signature) is documentation, not active filtering. Wire writes the
-    // canonical {name, type, value, properties, signature} envelope by hand and
-    // never consults Tagged for the Data type itself — Normalize's nested-Data
-    // branch (this.Normalize.cs) short-circuits before NormalizeObject runs on
-    // a Data. The tags advertise the intended wire shape; the actual wire
-    // emission lives in Wire.Write.
+    // [Out, Store] on a Data's own properties is documentation, not active filtering: a Data
+    // writes itself through its view (Output → View.Write), whose record the writer begins and
+    // ends (IWriter.BeginRecord/EndRecord), and its own tags are never read for it.
     [JsonIgnore]
     [LlmIgnore]
     [Out, Store]
@@ -483,10 +479,8 @@ public partial class @this
 
     /// <summary>
     /// Updates the instance without triggering Value setter side effects (no unwrap,
-    /// no rebinding). Used by RehydrateNestedData and the wire/compress couriers —
-    /// transitional debt the schema-layer branch deletes; do not add callers.
-    /// A non-item value (a reconstructed Data riding as a courier payload) is
-    /// carried by the rung-2 wrapper so the slot stays item-typed.
+    /// no rebinding). A retype holds its source's value whole through it (<c>data&lt;T&gt;.From</c>); do not
+    /// add callers. A value that is no item is carried by a <c>clr</c>, so the slot stays item-typed.
     /// </summary>
     internal void SetValueDirect(object? value)
     {
