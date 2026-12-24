@@ -477,3 +477,5 @@ Ingi, 2026-10-25: "very far into future (this is not something you should sugges
 - **Json with a key of its own named `@schema`** (2026-12-24, plang-coder on `sensitive`, run): opening it fails (`ReservedKey`, the name is plang's marker on the wire), and from `sensitive` on it can't be passed on unopened either. Json from someone else should be plain content whatever its keys are called. `type/item/dict/this.cs:290`.
 
 - **`true` made into a text is `True`** (2026-12-24, plang-coder on `sensitive`, run with `Separator=true`): a bool's own text is `true`, but a text made from one is `True`, so the same value reads two ways. A text made from a value should be that value's own text. `type/item/text/this.cs:103` (`Convert.ToString`).
+
+- **The first member set on a text is lost** (2026-12-24, plang-coder on `sensitive`, run; the same on runtime2): `set %person% = "Ingi"`, `set %person.lang% = "is"`, and reading `%person.lang%` then fails with `CannotNavigateText`, though the set said ok. Set a second time, it stays. The tests for this (`AddedPropertyTests`) set through C# and pass, so a goal test comes first. Not traced yet.
