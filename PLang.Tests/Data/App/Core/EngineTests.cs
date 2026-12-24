@@ -404,6 +404,21 @@ public class EngineTests : System.IAsyncDisposable
         await Assert.That(result.Error!.Key).IsEqualTo("ServiceError");
     }
 
+    // a generated action that read its options well: the dispatch answers its C# fault, naming the C# type
+    [Test]
+    public async Task AGeneratedActionsFault_IsAServiceError_NamingItsType()
+    {
+        app.module.Register("faulty", "blow", typeof(global::app.module.faulty.Blow));
+        var step = MakeStep("faulty", "blow", new Dictionary<string, object?> { { "Reason", "now" } });
+
+        var result = await step.Code[0].Start(app.actor.list.User.Context);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("ServiceError");
+        await Assert.That(result.Error.Status.Code.ToInt32()).IsEqualTo(500);
+        await Assert.That(result.Error.Message).Contains("InvalidOperationException: boom now");
+    }
+
     // A regex that runs past its match timeout throws RegexMatchTimeoutException: the action answers it as a 500
     // (ServiceError), the step answers the same, and the run goes on — the next step in the same context runs.
     [Test]

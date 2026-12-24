@@ -94,13 +94,24 @@ public class NeverSetWriteTests : NeverSetFixture
     [Arguments("%!test.x%")]
     [Arguments("%!event.x%")]
     [Arguments("%!error.message%")]
-    [Arguments("%!goal.x%")]
     public async Task J9_AWriteIntoPlangsOwnAnswer_IsNotWritable(string name)
     {
         var result = await Run($"variable.set(Name={name}, Value=1)");
 
         await Assert.That(result.Success).IsFalse().Because("it answered OK and kept nothing");
         await Assert.That(result.Error!.Key).IsEqualTo("VariableNotWritable").Because(Why(result));
+    }
+
+    // J9b: a goal takes a program's own property
+    [Test]
+    public async Task J9b_AGoalKeepsAPropertyTheProgramPutsOnIt()
+    {
+        Listen();
+
+        var result = await Run("variable.set(Name=%!goal.x%, Value=1)", "output.write(Data=%!goal.x%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(Output).IsEqualTo("1\n");
     }
 
     // J10: a failed deep write on a ! name keeps nothing; a shallow one is kept
