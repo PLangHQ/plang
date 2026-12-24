@@ -114,6 +114,22 @@ public class NeverSetWriteTests : NeverSetFixture
         await Assert.That(Output).IsEqualTo("1\n");
     }
 
+    // J9b: the write reads the shortcut once, to land on what it answers
+    [Test]
+    public async Task J9b_AWriteThroughAShortcut_RunsItsGoalOnce()
+    {
+        var started = 0;
+        await App.actor.list.User.@event.Add(new global::app.@event.code.@this(App.type.list["goal"], "start", global::app.@event.When.before,
+            (item, result, _) => { if (((global::app.goal.@this)item).Name == "Goal") started++; return Task.FromResult(result); },
+            App.actor.list.User, global::app.@event.code.@this.Always));
+        await Run("variable.set(Name=%!app.event.setting.goal%, Value=\"all\")");
+
+        var result = await (await Goal("Writes", "variable.set(Name=%!goal.x%, Value=1)")).Start(Ctx);
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(started).IsEqualTo(1);
+    }
+
     // J10: a failed deep write on a ! name keeps nothing; a shallow one is kept
     [Test]
     public async Task J10_AFailedDeepWriteOnABangName_LeavesItNotThere()
