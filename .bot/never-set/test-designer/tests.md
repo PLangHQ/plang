@@ -1,6 +1,6 @@
 # never-set — tests
 
-C#: `PLang.Tests/Modules/App/Modules/{variable,modifier}/NeverSet*.cs` — `./dev.sh test NeverSet` gives **153 tests: 61 green, 92 red** on 7ac39c416.
+C#: `PLang.Tests/Modules/App/Modules/{variable,modifier}/NeverSet*.cs` — `./dev.sh test NeverSet` gives **155 tests: 64 green, 91 red** on 1d9358de5.
 
 Classes: Step (A), Question (B), GoesThrough (C, D), Call (E), OwnName (F, G), Clause (H, K, in `modifier/`), Write (J). "as listed" = the row's Today column held.
 
@@ -28,6 +28,7 @@ Classes: Step (A), Question (B), GoesThrough (C, D), Call (E), OwnName (F, G), C
 | B8, B9, B10 | B8_–B10_ | green | green |
 | C1 | C1_ (6) | green | green |
 | C2 | C2_ | green | green |
+| C3b | C3b_ | green | green |
 | C3, C4 | IfHandlerTests: EqualsNull_AMissingProperty_IsTrue, IsEmpty_AMissingProperty_IsEmpty, Ordering_…, WriteOut_… | green | existing |
 | C5–C8, C10 | C5_–C8_, C10_ | green | green |
 | C9 | QueryToolTests.Query_ParallelTool_ReadsItsModelSuppliedArgument | green | existing |
@@ -42,7 +43,11 @@ Classes: Step (A), Question (B), GoesThrough (C, D), Call (E), OwnName (F, G), C
 | E4 | E4_ | green | green |
 | E5 | E5_ | red | red (`false`) |
 | E6 | E6_ | red | **green** |
-| E7 | E7_ | green | **red**: a list literal holding a missing field runs the loop zero times, and the step succeeds |
+| E7 | removed (row is out: no list can hold a missing field) | | |
+| E8 | E8_ | green | green |
+| E9 | E9_ | red | red (sees `caller's`) |
+| E10 | GoalCallTests.HeldCall_AnArgumentLeftOut_IsThereAsNull (was Call_DeclarationRow_NeverBinds, turned around) | red | red (`VariableNotFound`: city holds nothing) |
+| E11 | not written: waits for Ingi | | |
 | F1 | F1_ (6) | green | green |
 | F2 | F2_ (4) | red | red |
 | F3 | F3_ (3) | red | red |
@@ -64,7 +69,7 @@ Classes: Step (A), Question (B), GoesThrough (C, D), Call (E), OwnName (F, G), C
 | H7 | H7_ (2) | red | red |
 | J1, J2 | J1_, J2_ | red | red |
 | J3 | J3_ | check | green |
-| J4 | J4_ | green | **red**: one of two writes at once is lost |
+| J4 | J4_ | green | green (the earlier red was the test reading `x.a` from the store, which takes whole names only) |
 | J5, J6 | J5_ (2), J6_ (2) | red | red |
 | J7 | BirthTests | green | existing |
 | J8 | J8_ | green | green |

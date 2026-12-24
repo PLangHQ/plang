@@ -130,15 +130,25 @@ public class GoalCallTests
         await Assert.That(seen[1]).IsEqualTo("Reykjavik");
     }
 
+    // never-set E10: an argument the tool declares with no value, left out by the model, is null in the goal
     [Test]
-    public async Task Call_DeclarationRow_NeverBinds()
+    public async Task HeldCall_AnArgumentLeftOut_IsThereAsNull()
     {
         var ctx = _app.actor.list.User.Context;
-        var tool = Make.Tool(ctx, "TestGoal", parameter: new List<Data> { new Data("city", null, context: ctx) });
+        var goal = await RealGoalLoad.ViaChannel(_app, Make.Goal(ctx, "Asks_city",
+            Make.Step("set %there% = whether %city% exists",
+                Make.Action(ctx, "variable", "exists", Make.Param(ctx, "Name", "city", "variable")),
+                Make.Action(ctx, "variable", "set", Make.Param(ctx, "Name", "there", "variable"), Make.Param(ctx, "Value", "%!data%", "variable"))),
+            Make.Step("set %seen% = %city%",
+                Make.Action(ctx, "variable", "set", Make.Param(ctx, "Name", "seen", "variable"), Make.Param(ctx, "Value", "%city%", "variable")))));
+        _app.goal.list.Add(goal);
+        var tool = Make.Tool(ctx, "Asks_city", parameter: new List<Data> { new Data("city", null, context: ctx) });
 
-        await tool.Start(ctx);
+        await using (ctx.call.Push(System.Array.Empty<Data>(), await ctx.call.Setting(), tool))
+            await (await tool.Start(ctx)).IsSuccess();
 
-        await Assert.That((await ctx.Variable.Get("city")).IsInitialized).IsFalse();
+        await Assert.That(await ValueOf("there")).IsEqualTo("true");
+        await Assert.That((await (await ctx.Variable.Get("seen")).Value()).IsNull).IsTrue();
     }
 
     [Test]

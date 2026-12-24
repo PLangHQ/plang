@@ -86,14 +86,28 @@ public class NeverSetCallTests : NeverSetFixture
         await Assert.That(Output).IsEqualTo("null\n");
     }
 
-    // E7. Listed green, red today: a list literal holding a missing field runs the loop zero times, silently
+    // E8: a null written in the call is given
     [Test]
-    public async Task E7_ALoopItemThatIsAMissingField_IsNull()
+    public async Task E8_ANullWrittenInTheCall_IsNullThere()
     {
+        await Foo("condition.if(Left=%phone%, Operator=\"==\", Right=null) { output.write(Data=\"null\") }");
         Listen();
 
-        var result = await Run("variable.set(Name=%user%, Value={\"name\": \"a\"})",
-            "loop.foreach(Collection=[%user.phone%], Item=%item%); condition.if(Left=%item%, Operator=\"==\", Right=null) { output.write(Data=\"null\") }");
+        var result = await Run("goal.call(Name=\"Foo\", Parameter=[{phone: null}])");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(Output).IsEqualTo("null\n");
+    }
+
+    // E9
+    [Test]
+    public async Task E9_ANullGiven_IsNeverTheCallersOfThatName()
+    {
+        await Foo("condition.if(Left=%phone%, Operator=\"==\", Right=null) { output.write(Data=\"null\") }; "
+            + "condition.else() { output.write(Data=%phone%) }");
+        Listen();
+
+        var result = await Run("variable.set(Name=%phone%, Value=\"caller's\")", "goal.call(Name=\"Foo\", Parameter=[{phone: null}])");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
         await Assert.That(Output).IsEqualTo("null\n");

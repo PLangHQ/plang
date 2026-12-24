@@ -50,6 +50,17 @@ public class NeverSetGoesThroughTests : NeverSetFixture
         await Assert.That(await Held("asked")).IsEqualTo("true");
     }
 
+    // C3b: %user% is there, so its field is asked, not the variable
+    [Test]
+    public async Task C3b_AFieldOfOneHoldingNull_IsNull()
+    {
+        var result = await Run("variable.set(Name=%user%, Value=null)",
+            "condition.if(Left=%user.phone%, Operator=\"==\", Right=null) { variable.set(Name=%asked%, Value=true) }");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("asked")).IsEqualTo("true");
+    }
+
     // C5
     [Test]
     [Arguments("%Now%")]

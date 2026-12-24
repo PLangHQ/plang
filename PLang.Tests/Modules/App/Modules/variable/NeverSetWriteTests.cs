@@ -51,10 +51,14 @@ public class NeverSetWriteTests : NeverSetFixture
         {
             await Ctx.Variable.Remove("x");
             await Task.WhenAll(Task.Run(() => Write("%x.a%", 1)), Task.Run(() => Write("%x.b%", 2)));
-            await Assert.That(await Held("x.a")).IsEqualTo("1");
-            await Assert.That(await Held("x.b")).IsEqualTo("2");
+            await Assert.That(await Field("%x.a%")).IsEqualTo("1");
+            await Assert.That(await Field("%x.b%")).IsEqualTo("2");
         }
     }
+
+    // a field is read through the variable: the store takes whole names only
+    private async Task<string?> Field(string path)
+        => (await (await new global::app.type.item.variable.parser.@this(path, App.type.list).Whole!.Start(Ctx)).Value())?.ToString();
 
     // J5
     [Test]

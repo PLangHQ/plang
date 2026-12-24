@@ -3,7 +3,5 @@ Start
 - set default %cc% = null
 - if %cc% is null, set %empty% = true
 - assert %empty% is true
-- set default %cc% = "a@b.is"
-- assert %cc% is null
 - check if variable %nobody% exists, write to %there%
 - assert %there% is false

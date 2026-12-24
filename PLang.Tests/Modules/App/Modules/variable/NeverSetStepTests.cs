@@ -171,7 +171,7 @@ public class NeverSetStepTests : NeverSetFixture
         await Assert.That(Output).IsEqualTo("");
     }
 
-    // added (mine): a variable never set in a condition's Right option inside a body that runs
+    // added (mine): a write in a body that runs, naming one never set
     [Test]
     public async Task Added_ABodyThatRuns_StopsOnOneNeverSet()
     {
