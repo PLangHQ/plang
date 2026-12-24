@@ -23,7 +23,7 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
    - fast-apps item 9: `app.parent` in the same process and one owner for the end that answers a call (PlangOS's display `Called`, `module/screen/type/screen/display/this.cs:255`, moves onto `parent/this.cs`). Test `TestAppHasItsRunnerAsParent` restorable from a9e513045.
    - The settings rule (windows, Finding H; Ingi: "if sub app ask for setting and is unset, then get it from parent"): only the root reads the environment, for every setting. Could also be its own small branch.
    - fast-apps N10: late stamps in actor/context and actor/setting, the identity slot at six doors, two kinds of store instead of `bool memory`.
-3. **The LLM provider and writer** (parked branches `llm-provider`, `llm-writer`): the builder's quality. llm-provider's design is complete (its log 853–866; open note 866: a model picks its provider). llm-writer is parked after its stages 1–2; its stage 3 waits for llm-provider.
+3. **The LLM provider and writer** (parked branches `llm-provider`, `llm-writer`): the builder's quality. llm-provider's design is complete (its log 853–866; open note 866: a model picks its provider). llm-writer is parked after its stages 1–2; its stage 3 waits for llm-provider. Its plan (`git show origin/llm-writer:test/plan/llm-writer/start.md`) cuts a list after its first 100 rows and a text at 100,000 characters. Ingi, 2026-12-24, on what it was for: "it would send few lines of first, middle, last with line count to the llm. or if the data was html it would do xxx (maybe convert to md) with it". Neither is in that plan; html as md is an entry in its pair registry (input kind → llm).
 4. **Returns** (801, plan only).
 
 ## Written up, waiting for Ingi
