@@ -45,6 +45,10 @@ First of all in this branch, on its own tests, and before 1c: from then on the r
 | `if %password% == %again%`, both asked secretly, the same answer | false | true |
 | `if %password% == "Abc"`, the password `abc` | stops, can't be compared | false: a secret's letters count as written, capital and small apart |
 | `contains`, `starts with`, `ends with`, with a secret on either side | false, whatever it holds; true for every password when the text holds `****` | the step stops: a secret answers only whether it is empty and whether it is equal |
+| `join %parts%`, `group %users% by password`, `%users[%password%]%`, with a secret | works with `****`: two secrets give the same text, the same group, the same entry | the step stops (34) |
+| `set %t% = %form%, type=text`, a secret inside | a plain text with `****` in it, so two forms hash the same | a secret: shows as today, a use stops (33) |
+| a template file with `{{ password }}` in it | a plain text with `****` in it | the same: shows as today, a use stops. A filter or a condition that reads the secret stops the render, and so does a json template with one in it (35) |
+| `base64` of a secret, or of a value holding one | the base64 of `****` | the step stops (36) |
 | `%passwords%` (a list) `contains %password%` | false for an equal one | true for an equal one |
 | `if %password% < "b"` | stops | stops: a secret has no order (two equal ones answer `<=`, as two equal dicts do; left so) |
 | `sign %password%`, or a value holding one, in its rows or its properties | a signature that covers `****` | the step stops |
@@ -79,10 +83,11 @@ Inside something bigger (`hash %msg%`) the hidden secret stops too, whether `%ms
   - It shows as today, piece by piece: `write out "Hello %name%, your code is %code%"` prints `Hello Jón, your code is ****`. A showing doesn't change.
   - A text built from something that only holds a secret (`"Got %form%"`) shows as today too, and a use of it stops.
   - A step that takes a text and is given such a secret stops until stage 2 gives it the characters. It never gets `****`.
+  - The writer that wrote the text answers it, a text or a secret, through one internal member. A value made a text (`type=text`) asks the same one (33).
 - **1c, after 1d:** the keys are secrets. `write out %!llm.setting.key%` prints the llm key today (security, run), because the key is a text whose setting leaves it out when written whole. The llm key, the decider's key and an identity's private key become `sensitive` values (`llm/setting/this.cs:22`, `IKey`, `llm/decider.setting.cs:23`, `identity/type/identity.cs:51`), as app-systems 681 planned. A key saved as a text is read as a secret, and a key asked for secretly is kept as it came (today `set %!llm.setting.key% = %secret%` is refused, "Cannot bind a sensitive to text": the test designer, run). A saved key that is `****` counts as none, so the user is asked again. `ISigning.Sign` keeps taking the private key as a text, which the identity makes at the call: a signer from outside plang (`code.load`) can't read a secret's characters. A text built from a key (`"Bearer %!llm.setting.key%"`) holds `****` from 1c until stage 2, so the branch isn't merged between them. `[Sensitive]` stays on the three, so a setting written whole looks as it does today; removing the attribute touches `View` and is not in this branch.
 - **1b, after 1c:** a value that holds a secret, `sign`, and `starts with` / `ends with` / `contains` with a secret in them. Each asks a value for its bytes or its text in the way a log does, so nothing in them can tell a use from a showing. `View.Use` (NEW, Ingi's yes) is that difference: it writes a value as `View.Out` does, but a secret stops the write, and the error names the field ("form.password is a secret, name it by itself"). It never gives the characters: a step that names a secret holds the secret itself, and the secret gives them. No walk and no check of the type anywhere, and a second pass only for a received value not yet read (above).
 
-**What a value's letters are, when a step asks about them** (`starts with`, `ends with`, and `contains` of a text and a dict), is asked in three places through `ToString()`, where a secret says `****`. They ask one internal member of `item` instead: by default what `ToString()` says today, so no other value changes; a secret stops there. The new view isn't used for it: a list and a number would be compared by their json, which changes what programs get today.
+**What a value's letters are, when a step works with them** (`starts with`, `ends with`, `contains` of a text and a dict, `join`, the field a list is grouped by, an index), is asked through `ToString()`, where a secret says `****`. They ask one internal member of `item` instead: by default what `ToString()` says today, so no other value changes; a secret stops there, and so does a dict or a list that holds one. The new view isn't used for it: a list and a number would be compared by their json, which changes what programs get today.
 
 **`sign`:** a failed result's error data is never written, so no signature covers it and nobody receives it (the coder, by reading). It is out of the table.
 
@@ -98,7 +103,7 @@ Today a header, a body, a query, a saved file and a text built from a secret (`"
 | names something with a secret inside: `%form%` | nothing: the step stops and names the field (`View.Use`) |
 | only shows it: `write out`, a log, debug, an error | `****`, as today |
 
-The steps: an http request (address, query, headers, body, form), `file.save`, the terminal (parameters, environment, input), an llm message.
+The steps: an http request (address, query, headers, body, form), `file.save`, the terminal (parameters, environment, input), an llm message. The codeanalyzer's table of every such place (37) says whether there are more: an archive, and a value handed to a window's page, are the two to look at first.
 
 **What plang keeps about it still shows `****`:** the request kept on the answer (`%response!Url%`, `%response!RequestHeaders%`; `module/http/code/Default.cs:518-524` copies them as plain text today), a process's own text, an error, a trace, and a test's saved llm answers (`X.test.llm.json`, committed with the test, and the lookup must still find its answer).
 
