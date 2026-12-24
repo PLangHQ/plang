@@ -48,6 +48,8 @@ The error says so itself: what was never set, and these two ways out as its fix.
 - **asking whether it exists:** `variable.exists`
 - **holding actions that run later:** a body, a recovery, a callback. Each action inside is asked when it runs.
 
+**An option that takes a variable's name can still read it.** `list.first`, `count`, `contains`, `remove`, `join` and the others take the list by its name (`ListName`), and `variable.get` its `Name`, so the check on options passes them by. They read, so they stop too: the variable answers it in its own reading doors (`Use` and `Change`, `type/item/variable/this.cs`), and `variable.get` asks before it reads. `add` makes the list first, so it isn't touched. Today, by reading, the list actions answer `NotA` and `variable.get` succeeds with nothing.
+
 **How much of the name is asked:**
 - One of the program's variables, and the answer a run binds (`%!data%`): the variable itself, not its fields. `%user.phone%` asks about `%user%`. It's asked by its name, so nothing is read or called, and a name with a method in it is asked too: `%nme.trim()%` asks about `%nme%`.
 - The variables inside a name, in its brackets or handed to its method, each in the same way: `%items[i]%` asks about `%items%` and `%i%`, `%text.replace("a", %b%)%` about `%text%` and `%b%`. The error names the one that isn't there.
@@ -57,11 +59,11 @@ The error says so itself: what was never set, and these two ways out as its fix.
 
 They land together: `os/system/shortcut/error.goal` returns `%!app.error.current%`, which the check would refuse while it answers unset.
 
-**Where.** The generated `__Live` (`PLang.Generators/Emission/Action/this.cs:380`, called by the dispatcher at `:447`). It runs just before the handler, only at a run (the build's `Bind` never reaches it), and already reads a required option's variable there without touching the option. For each option the step gave, each variable it names is asked, and the first one that isn't there is the action's answer: `VariableNotFound`, 404. No option is opened, rendered, copied or replaced.
+**Where.** The action's own dispatch, just before its handler starts (`goal/step/action/this.cs`, `Missing`). The coder chose it over the generated `__Live` I had named, and it's better: the generator doesn't change, and the failure is recorded on the frame with its parameters. It's only at a run, since the build's `Bind` never reaches it. For each option the step gave, each variable it names is asked, and the first one that isn't there is the action's answer: `VariableNotFound`, 404. No option is opened, rendered, copied or replaced.
 
 **Who answers.**
 - **The variable** says whether it's there, and if not, why (NEW, one internal member on `type/item/variable/this.cs`). It knows its hops, so it knows which of the cases above it is. One of the program's is asked by its name in the memory (`Variable.Contains`), so nothing is read.
-- **The action** walks its option's variables (NEW, one internal member on `goal/step/action`). It is called by the generated code for a step and by `event/clause/this.cs` for a clause, which binds its handler at the fire (`:54`) and never passes `__Live`. A call's or a page's parameters keep their names on the rows, not on the list, so the rows of a list or dict with no names of its own are walked. `ICodeGenerated` gets no member.
+- **The action** walks its option's variables (NEW, one internal member on `goal/step/action`). It is called by the dispatch for a step and by `event/clause/this.cs` for a clause, which binds its handler at the fire and never passes the dispatch. A call's or a page's parameters keep their names on the rows, not on the list, so the rows of a list or dict with no names of its own are walked. `ICodeGenerated` gets no member.
 
 **The words.** Why a variable didn't resolve is written in two places today: `text.Unreachable` (`type/item/text/this.cs:193`) and `variable.Value` (`type/item/variable/this.cs`, "is not set, or is not reachable in the current context"). It becomes the variable's own answer, used by both and by the check.
 
@@ -85,7 +87,7 @@ They land together: `os/system/shortcut/error.goal` returns `%!app.error.current
 | `type/node/current/this.cs:38` | `%!app.error.message%` with no error |
 | `event/list/this.cs:41` | `%!app.event.current%` with no event |
 | `shortcut/this.cs:62` | `%!error%`, `%!event%`: a shortcut whose goal answers nothing |
-| `type/item/variable/code/Variable.cs:36` | `%!version%`, an app's member that holds nothing |
+| `type/item/variable/code/Variable.cs:36` | `%!test%` with no test running: an app's member that holds nothing |
 
 **On a name of plang's own, a member of nothing is nothing.** `%!error.message%` with no error doesn't pass `current/this.cs`: `%!error%` answers null, and `.message` is then read off that null, which is unset. It must be null too, or `if %!error.message% is null` stops and `"Failed: %!error.message%"` fails its step. So on these names, a path that reaches a null is null. `%user.phone%` with `%user%` null, and `%!data.phone%`, stay as they are: those are fields. The price: a typo like `%!error.mesage%` is caught only while an error is in play.
 
@@ -149,7 +151,7 @@ The operators and the asserts keep reading a missing field as null.
 | Pattern | Here |
 |---|---|
 | One question, one answer, on the element | the variable answers whether it's there, and why not |
-| One door | every step passes `__Live`, every clause its own `Start`; both ask through the action |
+| One door | every step passes the action's dispatch, every clause its own `Start`; both ask through the action |
 | The value answers | plang's own name with nothing in it answers null, instead of a text making an exception for it |
 | Data flows | no option is opened to be checked |
 
