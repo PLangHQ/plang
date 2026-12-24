@@ -49,9 +49,9 @@ The error says so itself: what was never set, and these two ways out as its fix.
 - **holding actions that run later:** a body, a recovery, a callback. Each action inside is asked when it runs.
 
 **How much of the name is asked:**
-- One of the program's variables, and the answer a run binds (`%!data%`): the variable itself, not its fields. `%user.phone%` asks about `%user%`.
-- Any other `!` name: the whole path, since plang knows all of its own names. `%!app.nosuch%` stops.
-- A name that calls a method (`%x.next()%`) or runs a goal (`%!goal%`) is not asked: asking would do the work twice. The action answers as it does today.
+- One of the program's variables, and the answer a run binds (`%!data%`): the variable itself, not its fields. `%user.phone%` asks about `%user%`. It's asked by its name, so nothing is read or called, and a name with a method in it is asked too: `%nme.trim()%` asks about `%nme%`.
+- The variables inside a name, in its brackets or handed to its method, each in the same way: `%items[i]%` asks about `%items%` and `%i%`, `%text.replace("a", %b%)%` about `%text%` and `%b%`. The error names the one that isn't there.
+- Any other `!` name: the whole path, since plang knows all of its own names. `%!app.nosuch%` stops. One that calls a method or runs a goal (`%!goal%`) is not asked, since asking would do the work twice: the action answers as it does today. The variables inside it are still asked.
 
 ## Stage 1: the check, and plang's own names that hold nothing
 

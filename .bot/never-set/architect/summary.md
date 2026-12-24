@@ -16,6 +16,7 @@ Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. The plan 
 | My suggestion that a missing field is an error too | 4 | fields stay as they are in this branch; the schema branch settles them |
 | Mine: a missing field given to a call, or a loop's item, binds null | 8 | it stays a name with nothing in it; the check asks for the name, not the value |
 | "The fault is the actions' own, so it's mended there" (a value of the wrong type, below) | 9 | said once in the generated dispatcher, and by `timeout` and `cache` themselves |
+| "A name that calls a method is not asked" | 14 | true only for plang's own names, whose whole path is read; it was written when the check read the value |
 
 ## Decisions
 
@@ -34,6 +35,7 @@ Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. The plan 
 | 11 | Plang says empty, never null; the teaching teaches what is meant (nothing in it, or never set), not a phrase | Ingi, 2026-12-24: "empty can be "" or null underneath, but it's a natural language", "remember plang is intent based programming language" |
 | 12 | `foreach %words%, call X item=%word%` names the loop's item `%word%`, and the call gets the argument too; the same for `key=` | the syntax in the repo's CLAUDE.md; that the call gets it too is mine. It reverses my proposal of 2026-09-25 (`builder-formal/claude-md-proposals.md`: "never `item=%product%`"), which was never applied to CLAUDE.md. Told Ingi 2026-12-24 |
 | 13 | Not a wrong build: an option written with its default value is left out of the row and stands among the `.pr`'s defaults (`Overflow=Promote`), and a null on an option that may be left out is the option left out (`assert.equals(Expected=null)`). It's `Reduce` (`goal/step/action/this.Build.cs:135`), and the run is the same | the architect, by reading |
+| 14 | A name with a method in it is asked too, and so are the variables in a name's brackets or handed to its method (`%nme.trim()%`, `%items[i]%`) | the architect, from 3 and 8: the variable is asked by its name, so nothing is called. Told Ingi 2026-12-24 |
 
 From before the branch (in the backlog, with his words): an option naming a variable that was never set stops the step; empty and null are allowed; a `%!app…%` name that doesn't exist is an error (2026-10-12), in this branch (2026-12-23).
 

@@ -32,6 +32,9 @@ Every "stops" below is `VariableNotFound`, naming the variable as written, unles
 | A10 | two in one step, `%a%` and `%b%` | names the first as the action's options are declared | red |
 | A11 | after `remove %x%`, and after `clear all variables`, a step that reads `%x%` in an `if` | stops | red |
 | A12 | after a loop, `if %item% is null` | stops | red |
+| A13 | `%items[i]%`, `%items%` set and `%i%` never: in `if … isempty`, and as a program's argument | stops, naming `%i%`; the program didn't start | check: the argument should be red (dropped) |
+| A14 | `%nme.trim()%`, `%nme%` never set: in the same two | stops, naming `%nme%` | red |
+| A15 | `%text.replace("a", %b%)%`, `%text%` set and `%b%` never: in the same two | stops, naming `%b%`, and the method isn't called | check |
 
 ## B. Questions stop too
 
