@@ -61,6 +61,18 @@ public class NeverSetGoesThroughTests : NeverSetFixture
         await Assert.That(await Held("asked")).IsEqualTo("true");
     }
 
+    // D7b: on.event listens to the moment without reading it, so a variable never set is the event unreached
+    [Test]
+    public async Task D7b_AnEventOnAVariableNeverSet_IsUnreached_NotAReadOfIt()
+    {
+        await Goal("Log", "output.write(Data=\"ran\")");
+
+        var result = await Run("on.event(Event=%later.on.set%, When=\"after\", Action=goal.call(Name=\"Log\"))");
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Key).IsEqualTo("EventUnreached").Because(Why(result));
+    }
+
     // C5
     [Test]
     [Arguments("%Now%")]
