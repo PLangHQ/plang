@@ -41,7 +41,7 @@ Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. The plan 
 | 16 | The check stands in the action's dispatch, not in the generated `__Live` | the coder's place, accepted by the architect |
 | 17 | A text whose name can't be read stops the step with that read's own error; it never prints the error (`"Hi %name.first%"`, `%name%` a plain text). An old bug, by reading; found by the test designer | the architect |
 | 18 | A write that lands nowhere is refused: into what plang answers for a `!` name (`%!error.x%`, no error in play), as into `%Now%`. A thing that takes a program's own property (`%!goal.x%`, snapshot 66, 67) keeps it, as before. A `!` name that isn't plang's is written as the program's own | the architect, from the codeanalyzer's stage 2 review; the coder showed the goal half was wrong |
-| 19 | When a C# fault ends an action whose option couldn't be read, that read's error is the answer, whoever's it is, and it isn't changed; the fault is recorded on the frame | the architect, from the codeanalyzer's stage 3 review |
+| 19 | When a C# fault ends an action whose option couldn't be read, that read's error is the answer, whoever's it is, and it isn't changed; the fault is recorded on the frame. In the action's dispatch only: a failing recovery still adds to the error in play (older, in the backlog) | the architect, from the codeanalyzer's stage 3 review |
 | 20 | A variable never set inside a name that's written to (`set %items[i]% = 1`) is `VariableNotFound` too | 14 |
 
 From before the branch (in the backlog, with his words): an option naming a variable that was never set stops the step; empty and null are allowed; a `%!app…%` name that doesn't exist is an error (2026-10-12), in this branch (2026-12-23).
