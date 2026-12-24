@@ -106,6 +106,18 @@
         }
       ],
       "after": { "status": "stages 1 to 3 written", "health": "3 red tests wait for the architect, 1 known red; 2 plang tests wait for a rebuild", "notes": "see coder/summary.md" }
+    },
+    {
+      "id": "7c1e4f0a-9b52-4c1f-a0d3-5e8b2a6f1d47",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-24T02:22:00Z",
+      "timestamp_end": "2026-12-24T02:52:00Z",
+      "intent": "Review never-set stage 1 (4f313070b)",
+      "before": { "assumptions": "the check asks by name and opens nothing", "risk": "ways past the check, doing work twice, cost per run" },
+      "actions": [
+        { "paths": [".bot/never-set/codeanalyzer/v1/report.md", "Tools/Bench/record.md"], "type": "review", "category": "code", "confidence": "high", "context": "files read whole; probes and mutations reverted, nothing of them committed" }
+      ],
+      "after": { "status": "FAIL: coder next", "health": "bytes per run unchanged for program variables; a %!app% path read twice", "notes": "stages 2 and 3 to review" }
     }
   ]
 }
