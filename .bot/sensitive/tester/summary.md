@@ -9,8 +9,8 @@
 45, 66, 72, 77, 79, 84; a goal in plain words built by plang-builder and run. Details in `v1/result.md`, probes in
 `v1/probe/`, the plain-words goal in `v1/person/`.
 
-**Open:** no test for a screen's answer refusing a secret (`screen/display/this.cs:300`); a dict given as
-`terminal.start`'s `Parameter` runs the program with nothing (older than the branch).
+**Rerun at d105caf2c:** both findings fixed (decision 88), probes, person goal and `plang --test` pass. **Open:**
+nothing; the screen's own call has no test, accepted by the architect.
 
 **Example:**
 ```

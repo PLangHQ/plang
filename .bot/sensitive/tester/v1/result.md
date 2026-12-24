@@ -60,6 +60,16 @@ Behaviour taken out, then reverted:
 wrong one doesn't; the request, the program and `login.txt` get the characters; every showing is `****`; `%form%`
 stops the post, the save (no file) and the hash.
 
+## Rerun at d105caf2c, after the fixes (decisions 88 to 90): PASS
+
+- Finding 1: the screen's answer goes through the parent link's writing, which the link's tests pin. The screen's own
+  call has no test; the architect accepts that.
+- Finding 2: fixed. `Parameter=%form%` is one argument, the dict's json; with a secret inside the step stops and names
+  `form.PL_PASS` (`probe/rerun`). A loop over a dict still goes key by key.
+- `person/Start.goal`: all 21 steps behave as before.
+- `plang --test` 346: 345 passed, 1 skipped, 0 stale. C# only for the classes touched (`SensitiveReadOnce` 115,
+  `SensitiveLeaving` 23, `CallTests` 16, `MatchTests` 82), all green; the codeanalyzer runs the sweep on this head.
+
 ## Notes
 
 - With all answers piped into stdin at once, the permission question after three `ask`s reads end of input. Fed line by
