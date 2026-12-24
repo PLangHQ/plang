@@ -8,7 +8,7 @@ One row per behaviour of `start.md`. The test designer writes them before the co
 - **Today** says what a row does before the code:
   - **red**: run it, see it fail, and see that it fails for the reason the row gives. A red row that turns out green is a finding: tell the architect.
   - **green**: it guards what works now and must stay so. A green row that turns out red is a finding too.
-  - Most of this column is by reading. The run decides.
+  - Most of this column is by reading. The run decides, and what the test designer saw stands in `.bot/never-set/test-designer/tests.md`.
 - **"Didn't run"** is always seen, never assumed: a counter, a file that isn't there, a server that got no request. No real git, network or llm.
 - **The coder can't change a test to make it pass.** One that looks wrong comes to the architect.
 - A test lives at the path of what it tests: the plang ones in `test/plan/never-set/`, the C# ones beside the class's others. A row that an existing test covers is named, not written again.
@@ -55,6 +55,7 @@ Every "stops" below is `VariableNotFound`, naming the variable as written, unles
 | C1 | an option, an `if` and an `assert` on a variable set to null, `""`, `[]`, `{}`, `0`, `false` | none stops; each answers as it does now | green |
 | C2 | `clear %cart%`, then `if %cart% is null` | true | green |
 | C3 | `%user%` set with no `phone`: `if %user.phone% is null`, `is empty` | true | green (`EqualsNull_AMissingProperty_IsTrue`, `IsEmpty_AMissingProperty_IsEmpty`) |
+| C3b | `%user%` set to null: `if %user.phone% is null` | true: `%user%` is there | green |
 | C4 | the same: `if %user.phone% > 5`, `write out %user.phone%` | as today | green (`Ordering_…`, `WriteOut_AMissingProperty_…`) |
 | C5 | `%Now%`, `%GUID%`, `%MyIdentity%` in an option | read as they are | green |
 | C6 | a name written in another case than it was set | found | green |
@@ -85,8 +86,12 @@ Every "stops" below is `VariableNotFound`, naming the variable as written, unles
 | E3 | `call %goal%`, never set | stops | check |
 | E4 | `call Foo phone=%user.phone%`, no `phone`: in Foo, `if %phone% is null` | true, nothing stops | green, and must stay so |
 | E5 | the same: Foo asks whether `%phone%` exists | true: the call gave it | red |
-| E6 | the same, when the caller has a `%phone%` of its own | Foo sees null, never the caller's | red |
-| E7 | a loop over a list whose item is a missing field: `if %item% is null` | true | green, and must stay so |
+| E6 | the same, when the caller has a `%phone%` of its own | Foo sees null, never the caller's | green (run) |
+| E7 | out: no list can hold a missing field, so no loop's item is one | | |
+| E8 | `call Foo phone=null`: in Foo, `if %phone% is null` | true, nothing stops | green, and must stay so |
+| E9 | the same, when the caller has a `%phone%` of its own | Foo sees null, never the caller's | red: it sees the caller's |
+| E10 | a tool's goal, the model leaving out an argument the tool declares with no value | null in the goal | red: unset |
+| E11 | `call Save phone=%user.phone%`, no `phone`: in Save, `set default %phone% = "none"` | "none" | green, and must stay so; **waits for Ingi** |
 
 ## F. Names of plang's own
 
