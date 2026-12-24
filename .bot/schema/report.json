@@ -1,0 +1,27 @@
+{
+  "branch": "schema",
+  "sessions": [
+    {
+      "id": "c4a7e1d9-2b63-4e8f-8a15-6f0d9b3c7e21",
+      "bot": "security",
+      "timestamp_start": "2026-12-24T08:40:00Z",
+      "timestamp_end": "2026-12-24T08:56:00Z",
+      "intent": "Find what plang does with a sensitive value where it is used.",
+      "before": {
+        "assumptions": "the architect's reading: hash digests the mask",
+        "risk": "password verification accepting any input"
+      },
+      "plan": ".bot/schema/security/v1/plan.md",
+      "actions": [
+        {
+          "paths": [".bot/schema/security/v1/result.md", ".bot/schema/security-report.json"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "formal-step probes with made-up values; no production edits"
+        }
+      ],
+      "after": { "status": "fail", "notes": "two High, two Medium, older than the branch" }
+    }
+  ]
+}

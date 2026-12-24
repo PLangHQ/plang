@@ -1,0 +1,66 @@
+{
+  "analyst": "security",
+  "branch": "schema",
+  "timestamp": "2026-12-24T08:55:00Z",
+  "phase": "red",
+  "attack_surface": [
+    {
+      "area": "sensitive-values",
+      "exposure": "Every use of a sensitive value that goes through View.Out",
+      "trust_boundary": "An untrusted answer or input checked against a stored hash; a signed value",
+      "mitigations": ["Showing is masked", "Text conversion and == with a text refuse", "Plang's store keeps the characters"],
+      "gaps": ["No separation between showing a value and using its bytes"]
+    }
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "high",
+      "category": "info-disclosure",
+      "vector": "crypto.hash digests the mask, so every sensitive value has one digest and verify accepts any",
+      "preconditions": "A program hashes a sensitive value and verifies against it",
+      "impact": "Password check bypass",
+      "affected_files": ["PLang/app/type/item/sensitive/this.cs", "PLang/app/type/item/this.cs", "PLang/app/module/crypto/code/Default.cs"],
+      "exploit_sketch": "ask secretly twice, hash the first, verify the second: true",
+      "proposed_fix": "sensitive pours its characters; a container holding one does too or refuses",
+      "status": "open"
+    },
+    {
+      "id": 2,
+      "severity": "high",
+      "category": "deserialization",
+      "vector": "A signature digests in View.Out, where a sensitive value is ****",
+      "preconditions": "A signed value holds a sensitive value",
+      "impact": "The secret part can be replaced without breaking the signature",
+      "affected_files": ["PLang/app/data/this.Output.cs", "PLang/app/module/identity/type/identity.cs"],
+      "exploit_sketch": "sign two dicts that differ only in a sensitive value: same signed hash",
+      "proposed_fix": "Refuse to sign a value holding a sensitive for anything that crosses",
+      "status": "open"
+    },
+    {
+      "id": 3,
+      "severity": "medium",
+      "category": "injection",
+      "vector": "==, !=, contains, startswith and list.contains answer wrong on a sensitive value without an error",
+      "preconditions": "A check built on one of them",
+      "impact": "A deny check lets through what it should stop; a password confirmation never matches",
+      "affected_files": ["PLang/app/type/item/sensitive/this.cs"],
+      "exploit_sketch": "two sensitive values with the same characters: == false, != true",
+      "proposed_fix": "Ordinal constant-time comparison of characters, or an error",
+      "status": "open"
+    },
+    {
+      "id": 4,
+      "severity": "medium",
+      "category": "info-disclosure",
+      "vector": "http header, body and query, file.save, list.join and a text template use **** as the value",
+      "preconditions": "A program sends or saves a sensitive value",
+      "impact": "Requests carry **** as the credential; a saved secret is destroyed",
+      "affected_files": ["PLang/app/View.cs"],
+      "exploit_sketch": "http.request with Header {x-key: %c%} sends x-key ****",
+      "proposed_fix": "Send the characters where the program names a use (Ingi's call), else an error, never the mask",
+      "status": "open"
+    }
+  ],
+  "summary": "FAIL on runtime2 d200c5ae4: a sensitive value is used as its mask. Two High, two Medium."
+}
