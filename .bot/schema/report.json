@@ -22,6 +22,25 @@
         }
       ],
       "after": { "status": "fail", "notes": "two High, two Medium, older than the branch" }
+    },
+    {
+      "id": "fbb6c73d-8ec6-4107-bd07-35e9f5df55fc",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-24T09:30:00Z",
+      "timestamp_end": "2026-12-24T10:30:00Z",
+      "intent": "Stage 1's tests for schema, red before any code.",
+      "before": { "assumptions": "the architect's test.md, stage 1", "risk": "a row passing for the wrong reason" },
+      "plan": ".bot/schema/architect/plan/test.md",
+      "actions": [
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/schema", "test/plan/schema"],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "rows 1-60 and seven added; no production edits"
+        }
+      ],
+      "after": { "status": "tests written", "notes": "90 C#: 81 red, 9 green; 6 plang tests without .pr; findings in test-designer/tests.md" }
     }
   ]
 }

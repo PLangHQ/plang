@@ -1,0 +1,9 @@
+/ a value made by a schema is its name and is still a dict
+IsItsSchema
+- variable.set(Name=%request%, Value={name: "Jon", email: "jon@example.com"})
+- variable.set(Name=%form%, Value=%request%, Type="createUser.schema.json")
+- variable.set(Name=%isUser%, Value=false); variable.set(Name=%isDict%, Value=false)
+- condition.if(Left=%form%, Operator="is", Right="createUser") { variable.set(Name=%isUser%, Value=true) }
+- condition.if(Left=%form%, Operator="is", Right="dict") { variable.set(Name=%isDict%, Value=true) }
+- assert.equals(Expected=true, Actual=%isUser%)
+- assert.equals(Expected=true, Actual=%isDict%)

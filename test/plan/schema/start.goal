@@ -1,0 +1,15 @@
+/ schema: a schema file is a type. The plan is .bot/schema/architect/plan/. Every row of its test.md for
+/ stage 1 is covered in C# (PLang.Tests, classes Schema*); these plang tests are what only words can show.
+Start
+/ a set with a schema file makes each field its type and leaves out what the file doesn't name
+- call /plan/schema/module/variable/set/TheFieldsAreMade
+/ data that doesn't fit is one error with every problem in it, and nothing is set
+- call /plan/schema/module/variable/set/ARefusedSetIsOneError
+/ set default writes a field that wasn't sent
+- call /plan/schema/module/variable/set/DefaultWritesAFieldNotSent
+/ a field not sent is not there, and reads as empty
+- call /plan/schema/module/variable/exists/AFieldNotSent
+/ a field the schema doesn't have stops the step and names it
+- call /plan/schema/module/output/write/AFieldTheSchemaDoesntHave
+/ a value is its schema's name, and a dict
+- call /plan/schema/module/condition/if/IsItsSchema

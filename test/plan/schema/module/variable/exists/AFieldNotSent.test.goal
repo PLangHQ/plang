@@ -1,0 +1,7 @@
+/ a field the schema has and the data doesn't is not there, and reads as empty
+AFieldNotSent
+- variable.set(Name=%request%, Value={name: "Jon", email: "jon@example.com"})
+- variable.set(Name=%form%, Value=%request%, Type="createUser.schema.json")
+- variable.exists(Name=%form.phone%); assert.equals(Expected=false, Actual=%!data%)
+- variable.set(Name=%text%, Value="Call %form.phone%.")
+- assert.equals(Expected="Call .", Actual=%text%)

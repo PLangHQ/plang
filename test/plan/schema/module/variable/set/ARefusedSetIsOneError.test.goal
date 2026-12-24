@@ -1,0 +1,7 @@
+/ data that doesn't fit is one error with every problem in it, and the variable is not set
+ARefusedSetIsOneError
+- variable.set(Name=%request%, Value={age: "abc"})
+- variable.set(Name=%form%, Value=%request%, Type="createUser.schema.json"); on.error(Recovery=[variable.set(Name=%key%, Value=%!error.Key%), variable.set(Name=%problems%, Value=%!error.validation.list%)])
+- assert.equals(Expected="ValidationError", Actual=%key%)
+- assert.equals(Expected=3, Actual=%problems.count%)
+- variable.exists(Name=%form%); assert.equals(Expected=false, Actual=%!data%)

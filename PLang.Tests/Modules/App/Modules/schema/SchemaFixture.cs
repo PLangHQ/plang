@@ -1,0 +1,152 @@
+namespace PLang.Tests.App.Modules.schema;
+
+/// <summary>
+/// A schema file is a type. The steps are formal, run as a goal's (<see cref="variable.NeverSetFixture"/> holds that part),
+/// with the schema files written beside the goal. A step that fails is recovered into variables: the error's key, message,
+/// problems and whole text.
+/// </summary>
+public abstract class SchemaFixture : variable.NeverSetFixture
+{
+    protected const string User = """
+        {
+          "type": "object",
+          "properties": {
+            "name":  { "type": "string", "minLength": 1 },
+            "email": { "type": "string", "format": "email" },
+            "phone": { "type": "string" },
+            "age":   { "type": "integer", "minimum": 18 }
+          },
+          "required": ["name", "email"]
+        }
+        """;
+
+    protected const string Order = """
+        {
+          "type": "object",
+          "properties": {
+            "id": { "type": "integer" },
+            "items": { "type": "array", "items": { "type": "object",
+                       "properties": { "name": { "type": "string" }, "count": { "type": "integer" } },
+                       "required": ["count"] } }
+          }
+        }
+        """;
+
+    protected const string Shipping = """
+        {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "address": { "type": "object", "properties": {
+              "street": { "type": "string" }, "city": { "type": "string" }, "country": { "type": "string", "default": "IS" } } }
+          }
+        }
+        """;
+
+    protected const string Sent = "\"name\": \"Jon\", \"email\": \"jon@example.com\"";
+
+    protected SchemaFixture()
+    {
+        File("createUser.schema.json", User);
+        File("order.schema.json", Order);
+        File("shipping.schema.json", Shipping);
+    }
+
+    protected string At(string name) => System.IO.Path.Combine(Dir, name);
+
+    protected void File(string name, string content)
+    {
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(At(name))!);
+        System.IO.File.WriteAllText(At(name), content);
+    }
+
+    /// <summary>The file rewritten with a text as long, its time put back: a stat says it is the same file.</summary>
+    protected void RewriteUnseen(string name, string from, string to)
+    {
+        System.Diagnostics.Debug.Assert(from.Length == to.Length);
+        var time = System.IO.File.GetLastWriteTimeUtc(At(name));
+        System.IO.File.WriteAllText(At(name), System.IO.File.ReadAllText(At(name)).Replace(from, to));
+        System.IO.File.SetLastWriteTimeUtc(At(name), time);
+    }
+
+    private const string Recovery = "; on.error(Recovery=[variable.set(Name=%key%, Value=%!error.Key%), "
+        + "variable.set(Name=%message%, Value=%!error.message%), variable.set(Name=%shown%, Value=\"%!error%\"), "
+        + "variable.set(Name=%problems%, Value=%!error.validation.list%)])";
+
+    /// <summary><c>%request%</c> is <paramref name="value"/>, then <c>set %form% = %request% as <paramref name="type"/></c>.</summary>
+    protected static string[] Make(string value, string type = "createUser.schema.json") =>
+    [
+        $"variable.set(Name=%request%, Value={value})",
+        $"variable.set(Name=%form%, Value=%request%, Type=\"{type}\")",
+    ];
+
+    /// <summary>The steps run and succeeded.</summary>
+    protected async Task Succeeds(params string[] steps)
+    {
+        var result = await Run(steps);
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+    }
+
+    /// <summary><c>%form%</c> made of <paramref name="value"/>.</summary>
+    protected Task Made(string value, string type = "createUser.schema.json") => Succeeds(Make(value, type));
+
+    /// <summary>The set is refused: one ValidationError; nothing it shows holds a value of <paramref name="sent"/>.</summary>
+    protected async Task Refused(string value, string type = "createUser.schema.json", params string[] sent)
+    {
+        var steps = Make(value, type);
+        steps[^1] += Recovery;
+        var result = await Run(steps);
+
+        var key = await Text("key");
+        await Assert.That(key).IsEqualTo("ValidationError").Because($"{Why(result)} / {await Text("message")}");
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        foreach (var text in sent)
+        {
+            await Assert.That(await Text("message")).DoesNotContain(text);
+            await Assert.That(await Text("shown")).DoesNotContain(text);
+            foreach (var problem in await Problems())
+                await Assert.That(problem.Message).DoesNotContain(text);
+        }
+    }
+
+    /// <summary>The step stops, and its message holds each of <paramref name="words"/>.</summary>
+    protected async Task Stops(string[] steps, params string[] words)
+    {
+        var result = await Run(steps);
+        await Assert.That(result.Success).IsFalse().Because("the step should stop");
+        foreach (var word in words)
+            await Assert.That(result.Error!.Message).Contains(word);
+    }
+
+    protected async Task<global::app.data.@this> Read(string path)
+        => await new global::app.type.item.variable.parser.@this("%" + path + "%", App.type.list).Whole!.Start(Ctx);
+
+    /// <summary>What <paramref name="path"/> holds, as text; null when empty.</summary>
+    protected async Task<string?> Text(string path)
+    {
+        var read = await Read(path);
+        var value = await read.Value();
+        return value is null || value.IsNull ? null : value.ToString();
+    }
+
+    protected async Task<string> Type(string path) => (await Text(path + "!type")) ?? "";
+
+    protected record Problem(string Field, string Rule, string Message);
+
+    protected async Task<List<Problem>> Problems()
+    {
+        var count = int.Parse(await Text("problems.count") ?? "0");
+        var problems = new List<Problem>();
+        for (var i = 0; i < count; i++)
+            problems.Add(new(await Text($"problems[{i}].field") ?? "", await Text($"problems[{i}].rule") ?? "",
+                await Text($"problems[{i}].message") ?? ""));
+        return problems;
+    }
+
+    protected async Task HasProblem(string field, string rule)
+    {
+        var problems = await Problems();
+        await Assert.That(problems.Any(p => p.Field == field && p.Rule == rule)).IsTrue()
+            .Because($"expected {field}/{rule}, got: {string.Join("; ", problems.Select(p => $"{p.Field}/{p.Rule}: {p.Message}"))}");
+    }
+}

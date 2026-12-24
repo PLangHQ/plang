@@ -1,0 +1,8 @@
+/ a set with a schema file makes each field its type and leaves out what the file doesn't name
+TheFieldsAreMade
+- variable.set(Name=%request%, Value={name: "Jon", email: "jon@example.com", age: "42", nickname: "jj"})
+- variable.set(Name=%form%, Value=%request%, Type="createUser.schema.json")
+- assert.equals(Expected=42, Actual=%form.age%)
+- assert.equals(Expected="createUser", Actual=%form!type%)
+- assert.equals(Expected=3, Actual=%form.count%)
+- assert.equals(Expected="jj", Actual=%request.nickname%, Message="the value it came from is as it was")

@@ -1,0 +1,6 @@
+/ a misspelled field stops the step and names it
+AFieldTheSchemaDoesntHave
+- variable.set(Name=%request%, Value={name: "Jon", email: "jon@example.com"})
+- variable.set(Name=%form%, Value=%request%, Type="createUser.schema.json")
+- output.write(Data=%form.phnoe%); on.error(Recovery=[variable.set(Name=%message%, Value=%!error.Message%)])
+- assert.contains(Container=%message%, Value="phnoe")
