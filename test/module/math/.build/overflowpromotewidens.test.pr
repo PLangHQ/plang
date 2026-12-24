@@ -6,7 +6,8 @@
       "index": 0,
       "text": "math.add A=9223372036854775807 B=9223372036854775807 Overflow=Promote, write to %sum%, on error set %err% = true",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -85,13 +86,6 @@
                         "name": "bool"
                       },
                       "value": true
-                    },
-                    {
-                      "name": "Type",
-                      "type": {
-                        "name": "type"
-                      },
-                      "value": "bool"
                     }
                   ],
                   "default": [
@@ -155,13 +149,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "number"
             }
           ],
           "default": [
@@ -178,20 +165,20 @@
     },
     {
       "index": 1,
-      "text": "assert %err% is null",
+      "text": "check if variable %err% exists, write to %failed%",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
-          "module": "assert",
-          "name": "isNull",
+          "module": "variable",
+          "name": "exists",
           "property": [
             {
-              "name": "Value",
+              "name": "Name",
               "type": {
-                "name": "item",
-                "template": "plang"
+                "name": "variable"
               },
               "value": "%err%",
               "variable": [
@@ -206,14 +193,116 @@
               ]
             }
           ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%failed%",
+              "variable": [
+                {
+                  "text": "%failed%",
+                  "code": [
+                    {
+                      "variable": "failed"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 1 uses variable.set, which the decider was not sure of (0.84)"
+        },
+        {
+          "key": "Unsure",
+          "message": "step 1 uses variable.exists, which the decider was not sure of (0.77)"
         }
       ]
     },
     {
       "index": 2,
+      "text": "assert %failed% is false, \"no error was raised\"",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "isFalse",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%failed%",
+              "variable": [
+                {
+                  "text": "%failed%",
+                  "code": [
+                    {
+                      "variable": "failed"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Message",
+              "type": {
+                "name": "text"
+              },
+              "value": "no error was raised"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
       "text": "assert %sum% is not null",
       "line": {
-        "number": 8
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
@@ -243,9 +332,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/math/OverflowPromoteWidens.test.goal",
-  "prPath": "/module/math/.build/overflowpromotewidens.test.pr",
-  "hash": "1e1c59d272eb6db9a52c681ca32a9c189a4f982ce4f0ec47b3d6a5fe80c28218"
+  "file": "OverflowPromoteWidens.test.goal",
+  "hash": "a89743a1a771631e4b20891b3af3cd79a30ba3fbac4ac02a2e46cd838b9c2508"
 }

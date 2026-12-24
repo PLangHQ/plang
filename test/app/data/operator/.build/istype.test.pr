@@ -447,9 +447,58 @@
     },
     {
       "index": 7,
-      "text": "variable.set(Name=%nobodyIs%, Value=false)",
+      "text": "variable.set(Name=%nobody%, Value=null)",
       "line": {
         "number": 11,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%nobody%",
+              "variable": [
+                {
+                  "text": "%nobody%",
+                  "code": [
+                    {
+                      "variable": "nobody"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item"
+              },
+              "value": null
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "text": "variable.set(Name=%nobodyIs%, Value=false)",
+      "line": {
+        "number": 12,
         "indent": 0
       },
       "code": [
@@ -495,10 +544,10 @@
       ]
     },
     {
-      "index": 8,
+      "index": 9,
       "text": "condition.if(Left=%nobody%, Operator=\"is\", Right=\"number\") { variable.set(Name=%nobodyIs%, Value=true) }",
       "line": {
-        "number": 12,
+        "number": 13,
         "indent": 0
       },
       "code": [
@@ -545,7 +594,7 @@
               "index": 0,
               "text": "variable.set(Name=%nobodyIs%, Value=true)",
               "line": {
-                "number": 12,
+                "number": 13,
                 "indent": 0
               },
               "code": [
@@ -595,10 +644,10 @@
       ]
     },
     {
-      "index": 9,
+      "index": 10,
       "text": "assert.equals(Expected=false, Actual=%nobodyIs%, Message=\"a variable that holds nothing is no type\")",
       "line": {
-        "number": 13,
+        "number": 14,
         "indent": 0
       },
       "code": [
@@ -645,5 +694,5 @@
   ],
   "visibility": "Public",
   "file": "IsType.test.goal",
-  "hash": "0364deade4edd442d9d6fda211230b2b185d1899c65cf84f82298ba7dc8ef839"
+  "hash": "6e40a7f81663cac3aff58b549c3efe3541608e37e6798bc6015cced3a41bfc51"
 }

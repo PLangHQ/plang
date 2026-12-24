@@ -6,7 +6,8 @@
       "index": 0,
       "text": "variable.set(Name=%x%, Value=\"{\\\"a\\\":1}\", Type={name:\"item\", kind:\"json\"})",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
@@ -61,7 +62,8 @@
       "index": 1,
       "text": "assert.equals(Expected=\"item\", Actual=%x!type.name%, Message=\"before any read, x's type name is item\")",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
@@ -114,7 +116,8 @@
       "index": 2,
       "text": "assert.equals(Expected=\"json\", Actual=%x!type.kind.name%, Message=\"before any read, x's kind is the json type\")",
       "line": {
-        "number": 11
+        "number": 11,
+        "indent": 0
       },
       "code": [
         {
@@ -168,9 +171,59 @@
     },
     {
       "index": 3,
+      "text": "variable.set(Name=%isText%, Value=null)",
+      "line": {
+        "number": 12,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%isText%",
+              "variable": [
+                {
+                  "text": "%isText%",
+                  "code": [
+                    {
+                      "variable": "isText"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item"
+              },
+              "value": null
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
       "text": "condition.if(Left=%x%, Operator=\"is\", Right=\"text\") { variable.set(Name=%isText%, Value=true) }",
       "line": {
-        "number": 12
+        "number": 13,
+        "indent": 0
       },
       "code": [
         {
@@ -216,7 +269,8 @@
               "index": 0,
               "text": "variable.set(Name=%isText%, Value=true)",
               "line": {
-                "number": 12
+                "number": 13,
+                "indent": 0
               },
               "code": [
                 {
@@ -265,23 +319,17 @@
       ]
     },
     {
-      "index": 4,
+      "index": 5,
       "text": "assert.equals(Expected=null, Actual=%isText%, Message=\"x is not a text\")",
       "line": {
-        "number": 13
+        "number": 14,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
           "name": "equals",
           "property": [
-            {
-              "name": "Expected",
-              "type": {
-                "name": "item"
-              },
-              "value": null
-            },
             {
               "name": "Actual",
               "type": {
@@ -312,10 +360,11 @@
       ]
     },
     {
-      "index": 5,
+      "index": 6,
       "text": "assert.equals(Expected=\"dict\", Actual=%x!type.name%, Message=\"after the read, x narrows to a dict\")",
       "line": {
-        "number": 14
+        "number": 15,
+        "indent": 0
       },
       "code": [
         {
@@ -365,8 +414,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "JsonIsItemsKind.test.goal",
-  "hash": "5222a73bb5b23c97f610db1f9402f5737efd3865d2474c092161232ef08c6d5e"
+  "hash": "c19c29b322af2ef3b7cd131308d6b6ce237716b3740003a2d56afc0abc3db83a"
 }

@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set system output channel as SystemOutputGoal",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -18,7 +19,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "SystemOutputGoal"
+              "value": "output"
             },
             {
               "name": "Goal",
@@ -34,10 +35,26 @@
                     "type": {
                       "name": "goal"
                     },
-                    "value": "Start"
+                    "value": "SystemOutputGoal"
                   }
                 ]
               }
+            },
+            {
+              "name": "Actor",
+              "type": {
+                "name": "choice",
+                "kind": "actor"
+              },
+              "value": "system"
+            },
+            {
+              "name": "Direction",
+              "type": {
+                "name": "choice",
+                "kind": "direction"
+              },
+              "value": "Output"
             }
           ]
         }
@@ -47,7 +64,8 @@
       "index": 1,
       "text": "write 'u-msg'",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -67,20 +85,20 @@
     },
     {
       "index": 2,
-      "text": "assert %systemOutputCalled% is null",
+      "text": "check if variable %systemOutputCalled% exists, write to %called%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
-          "module": "assert",
-          "name": "isNull",
+          "module": "variable",
+          "name": "exists",
           "property": [
             {
-              "name": "Value",
+              "name": "Name",
               "type": {
-                "name": "item",
-                "template": "plang"
+                "name": "variable"
               },
               "value": "%systemOutputCalled%",
               "variable": [
@@ -95,13 +113,105 @@
               ]
             }
           ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%called%",
+              "variable": [
+                {
+                  "text": "%called%",
+                  "code": [
+                    {
+                      "variable": "called"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 2 uses variable.exists, which the decider was not sure of (0.91)"
+        },
+        {
+          "key": "Unsure",
+          "message": "step 2 uses variable.set, which the decider was not sure of (0.82)"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %called% is false",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "isFalse",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%called%",
+              "variable": [
+                {
+                  "text": "%called%",
+                  "code": [
+                    {
+                      "variable": "called"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/channel/set/explicitactor/Start.test.goal",
-  "prPath": "/module/channel/set/explicitactor/.build/start.test.pr",
-  "hash": "f95e9e1257b9d3f045d70beafb1702e0e0676c1ac9ddaeaaa3973f396e1f323d"
+  "file": "Start.test.goal",
+  "hash": "74bd90f75700e68e35d171a564fd7d35e1531bebbba11fca9e1b03e22c1bd249"
 }

@@ -439,9 +439,58 @@
     },
     {
       "index": 7,
-      "text": "variable.set(Name=%unset%, Value=\"no\")",
+      "text": "variable.set(Name=%nothere%, Value=null)",
       "line": {
         "number": 11,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%nothere%",
+              "variable": [
+                {
+                  "text": "%nothere%",
+                  "code": [
+                    {
+                      "variable": "nothere"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item"
+              },
+              "value": null
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "text": "variable.set(Name=%unset%, Value=\"no\")",
+      "line": {
+        "number": 12,
         "indent": 0
       },
       "code": [
@@ -487,10 +536,10 @@
       ]
     },
     {
-      "index": 8,
+      "index": 9,
       "text": "condition.if(Left=%nothere%, Operator=\"isempty\") { variable.set(Name=%unset%, Value=\"yes\") }",
       "line": {
-        "number": 12,
+        "number": 13,
         "indent": 0
       },
       "code": [
@@ -530,7 +579,7 @@
               "index": 0,
               "text": "variable.set(Name=%unset%, Value=\"yes\")",
               "line": {
-                "number": 12,
+                "number": 13,
                 "indent": 0
               },
               "code": [
@@ -580,10 +629,10 @@
       ]
     },
     {
-      "index": 9,
-      "text": "assert.equals(Expected=\"yes\", Actual=%unset%, Message=\"an unset variable is empty\")",
+      "index": 10,
+      "text": "assert.equals(Expected=\"yes\", Actual=%unset%, Message=\"a variable set to null is empty\")",
       "line": {
-        "number": 13,
+        "number": 14,
         "indent": 0
       },
       "code": [
@@ -621,17 +670,17 @@
               "type": {
                 "name": "text"
               },
-              "value": "an unset variable is empty"
+              "value": "a variable set to null is empty"
             }
           ]
         }
       ]
     },
     {
-      "index": 10,
+      "index": 11,
       "text": "variable.set(Name=%list%, Value=[])",
       "line": {
-        "number": 14,
+        "number": 15,
         "indent": 0
       },
       "code": [
@@ -677,10 +726,10 @@
       ]
     },
     {
-      "index": 11,
+      "index": 12,
       "text": "variable.set(Name=%listEmpty%, Value=\"no\")",
       "line": {
-        "number": 15,
+        "number": 16,
         "indent": 0
       },
       "code": [
@@ -726,10 +775,10 @@
       ]
     },
     {
-      "index": 12,
+      "index": 13,
       "text": "condition.if(Left=%list%, Operator=\"isempty\") { variable.set(Name=%listEmpty%, Value=\"yes\") }",
       "line": {
-        "number": 16,
+        "number": 17,
         "indent": 0
       },
       "code": [
@@ -769,7 +818,7 @@
               "index": 0,
               "text": "variable.set(Name=%listEmpty%, Value=\"yes\")",
               "line": {
-                "number": 16,
+                "number": 17,
                 "indent": 0
               },
               "code": [
@@ -819,10 +868,10 @@
       ]
     },
     {
-      "index": 13,
+      "index": 14,
       "text": "assert.equals(Expected=\"yes\", Actual=%listEmpty%, Message=\"an empty list is empty\")",
       "line": {
-        "number": 17,
+        "number": 18,
         "indent": 0
       },
       "code": [
@@ -867,10 +916,10 @@
       ]
     },
     {
-      "index": 14,
+      "index": 15,
       "text": "variable.set(Name=%literalEmpty%, Value=\"no\")",
       "line": {
-        "number": 18,
+        "number": 19,
         "indent": 0
       },
       "code": [
@@ -916,10 +965,10 @@
       ]
     },
     {
-      "index": 15,
+      "index": 16,
       "text": "condition.if(Left={}, Operator=\"isempty\") { variable.set(Name=%literalEmpty%, Value=\"yes\") }",
       "line": {
-        "number": 19,
+        "number": 20,
         "indent": 0
       },
       "code": [
@@ -948,7 +997,7 @@
               "index": 0,
               "text": "variable.set(Name=%literalEmpty%, Value=\"yes\")",
               "line": {
-                "number": 19,
+                "number": 20,
                 "indent": 0
               },
               "code": [
@@ -998,10 +1047,10 @@
       ]
     },
     {
-      "index": 16,
+      "index": 17,
       "text": "assert.equals(Expected=\"yes\", Actual=%literalEmpty%, Message=\"an empty dict literal is empty\")",
       "line": {
-        "number": 20,
+        "number": 21,
         "indent": 0
       },
       "code": [
@@ -1046,10 +1095,10 @@
       ]
     },
     {
-      "index": 17,
+      "index": 18,
       "text": "variable.set(Name=%mouseEmpty%, Value=\"no\")",
       "line": {
-        "number": 21,
+        "number": 22,
         "indent": 0
       },
       "code": [
@@ -1095,10 +1144,10 @@
       ]
     },
     {
-      "index": 18,
+      "index": 19,
       "text": "condition.if(Left=%event.mouse%, Operator=\"isempty\") { variable.set(Name=%mouseEmpty%, Value=\"yes\") }",
       "line": {
-        "number": 22,
+        "number": 23,
         "indent": 0
       },
       "code": [
@@ -1141,7 +1190,7 @@
               "index": 0,
               "text": "variable.set(Name=%mouseEmpty%, Value=\"yes\")",
               "line": {
-                "number": 22,
+                "number": 23,
                 "indent": 0
               },
               "code": [
@@ -1191,10 +1240,10 @@
       ]
     },
     {
-      "index": 19,
+      "index": 20,
       "text": "assert.equals(Expected=\"no\", Actual=%mouseEmpty%, Message=\"a set value is not empty\")",
       "line": {
-        "number": 23,
+        "number": 24,
         "indent": 0
       },
       "code": [
@@ -1241,5 +1290,5 @@
   ],
   "visibility": "Public",
   "file": "MissingIsEmpty.test.goal",
-  "hash": "d3011a6b726dd3be9527d2b3a8516052da8ae299fb39b7e37457bb45e9860959"
+  "hash": "b8ada705ff59dc70fd19a235d12c7bcd75e9834704a188304160efebe113c031"
 }

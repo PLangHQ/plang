@@ -167,21 +167,20 @@
     },
     {
       "index": 3,
-      "text": "assert %item% is null, \"the loop's item ends with the loop\"",
+      "text": "check if variable %item% exists, write to %itemThere%",
       "line": {
         "number": 6,
         "indent": 0
       },
       "code": [
         {
-          "module": "assert",
-          "name": "isNull",
+          "module": "variable",
+          "name": "exists",
           "property": [
             {
-              "name": "Value",
+              "name": "Name",
               "type": {
-                "name": "item",
-                "template": "plang"
+                "name": "variable"
               },
               "value": "%item%",
               "variable": [
@@ -190,6 +189,100 @@
                   "code": [
                     {
                       "variable": "item"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%itemThere%",
+              "variable": [
+                {
+                  "text": "%itemThere%",
+                  "code": [
+                    {
+                      "variable": "itemThere"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 3 uses variable.exists, which the decider was not sure of (0.92)"
+        },
+        {
+          "key": "Unsure",
+          "message": "step 3 uses variable.set, which the decider was not sure of (0.71)"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "assert %itemThere% is false, \"the loop's item ends with the loop\"",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "isFalse",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%itemThere%",
+              "variable": [
+                {
+                  "text": "%itemThere%",
+                  "code": [
+                    {
+                      "variable": "itemThere"
                     }
                   ]
                 }
@@ -215,7 +308,7 @@
           "index": 0,
           "text": "set %last% = %item%",
           "line": {
-            "number": 9,
+            "number": 10,
             "indent": 0
           },
           "code": [
@@ -278,5 +371,5 @@
   ],
   "visibility": "Public",
   "file": "LoopItemEndsWithTheLoop.test.goal",
-  "hash": "4131b89773635bd5d26050e6cbbf5a901d0698da7f7662f1e80ed653d1e5a211"
+  "hash": "b0a8b2085091234e2ff99663f236d6c740b0818bac64962f948d2166c0456363"
 }

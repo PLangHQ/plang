@@ -509,3 +509,27 @@ of one goal are 5 rows.
 | 2026-12-23 | build-checks | fcf15c74e | sort %people% by age, then write out %people% (run: age 2, 9) | 3 | 0 | 0 | 0 | first answer stood |
 | 2026-12-23 | build-checks | fcf15c74e | if %x%, sort %people% by age, write to %sorted%, then write out %sorted% (run: age 2, 9) | 4 | 0 | 0 | 0 | first answer stood |
 | 2026-12-23 | build-checks | 687e919d9+ | ClearThenAdd.test with the empty %cart% case added (run: passes) | 28 | 0 | 0 | 0 | the 7 new steps read from the .pr, empty %cart% is variable.set null; first answer stood; the 21 earlier steps unchanged |
+| 2026-12-24 | never-set | e2761d329+ | plan/never-set/start, build 1 | 8 | 2 | 1 | 1 | isNull path call also got assert.isNull (silent); the DefaultThenAsk path call got variable.set with no name after a retry on the certain check (StepBroken) |
+| 2026-12-24 | never-set | e2761d329+ | plan/never-set/start, builds 2-5 | 32 | ? | ? | ? | 4 builds: path 'assert/isNull' added assert.isNull 4 of 4 (silent); 'output/write' added output.write in 2 of 4 (builds 2, 3; silent); build 2 also broke step 4. ? = per-kind counts in this row, not summed. No build right, .pr not committed |
+| 2026-12-24 | never-set | e2761d329+ | plan/never-set NeverSetStops (if), builds 1-3 | 15 | 2 | 0 | 2 | builds 1, 2 put on.error inside the if body, so the if's own error isn't caught; build 3 right, committed; first answer stood each time |
+| 2026-12-24 | never-set | e2761d329+ | plan/never-set NeverSetStops (isNull) | 3 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | plan/never-set NeverSetParameterStops | 6 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | plan/never-set NoErrorPrintsNothing | 4 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | plan/never-set DefaultThenAsk (e2761d329 words) | 5 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | app/actor/OneDoorToAnActor, builds 1-5 | 20 | 5 | 0 | 5 | 'check if variable %!app.system% exists' built condition.compare != null, 5 of 5; .pr left at HEAD |
+| 2026-12-24 | never-set | e2761d329+ | app/callstack/ErrorVarIsNullOutsideHandler | 2 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | app/data/operator/IsType | 11 | 0 | 0 | 0 | formal, no llm |
+| 2026-12-24 | never-set | e2761d329+ | module/callback/errorcallbackoutsidehandler | 2 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | module/channel/set/CallbackWriteReachesTheCaller, builds 1-2 | 10 | 1 | 0 | 1 | build 1 (retried) wrapped the set of %messageThere% in condition.if on %!data%; build 2 right, first answer |
+| 2026-12-24 | never-set | e2761d329+ | module/channel/set/explicitactor | 4 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | module/condition/if/MissingIsEmpty | 21 | 0 | 0 | 0 | formal, no llm |
+| 2026-12-24 | never-set | e2761d329+ | module/file/exists/IfExists, builds 1-2 | 16 | 1 | 0 | 1 | build 1: 'check if variable %missing% exists' built condition.compare isnotempty; build 2 right |
+| 2026-12-24 | never-set | e2761d329+ | module/goal/call/ParameterEndsWithTheCall | 7 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | module/loop/foreach/LoopItemEndsWithTheLoop | 6 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | module/math/OverflowPromoteWidens, builds 1-5 | 20 | 5 | 0 | 5 | Overflow=Promote left out 5 of 5, as in the .pr before; committed, the other steps right |
+| 2026-12-24 | never-set | e2761d329+ | module/test/run BIsolationProbe.fixture | 2 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | never-set | e2761d329+ | module/variable/scoping/VariableScoping, builds 1-3 | 39 | 2 | 0 | 2 | builds 1, 2: 'check if variable %id% exists' built condition.compare isnotempty; build 3 right |
+| 2026-12-24 | never-set | e2761d329+ | plan/kind-is-type JsonIsItemsKind | 7 | 1 | 0 | 1 | formal: assert.equals(Expected=null) is written with no Expected (the .pr before had it); the test still passes |
+| 2026-12-24 | never-set | e2761d329+ | app/type/text/TextForEachDoesNotIterateChars | 5 | 1 | 0 | 1 | foreach ... item=%word% built no loop item, item=%word% as the call's parameter; .pr left at HEAD |
+| 2026-12-24 | never-set | e2761d329+ | module/loop/foreach/dictionary | 5 | 1 | 0 | 1 | foreach ... item=%entry%, key=%key% built no loop item or key, both as call parameters; the .pr is unchanged |
+| 2026-12-24 | never-set | e2761d329+ | module/variable/op/VariableOps | 11 | 0 | 0 | 0 | first answer stood; variable.exists 3 of 3 |

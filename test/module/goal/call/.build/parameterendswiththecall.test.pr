@@ -190,21 +190,20 @@
     },
     {
       "index": 4,
-      "text": "assert %unit% is null, \"the parameter ends with the call\"",
+      "text": "check if variable %unit% exists, write to %unitThere%",
       "line": {
         "number": 8,
         "indent": 0
       },
       "code": [
         {
-          "module": "assert",
-          "name": "isNull",
+          "module": "variable",
+          "name": "exists",
           "property": [
             {
-              "name": "Value",
+              "name": "Name",
               "type": {
-                "name": "item",
-                "template": "plang"
+                "name": "variable"
               },
               "value": "%unit%",
               "variable": [
@@ -213,6 +212,100 @@
                   "code": [
                     {
                       "variable": "unit"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%unitThere%",
+              "variable": [
+                {
+                  "text": "%unitThere%",
+                  "code": [
+                    {
+                      "variable": "unitThere"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 4 uses variable.exists, which the decider was not sure of (0.92)"
+        },
+        {
+          "key": "Unsure",
+          "message": "step 4 uses variable.set, which the decider was not sure of (0.66)"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "assert %unitThere% is false, \"the parameter ends with the call\"",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "isFalse",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%unitThere%",
+              "variable": [
+                {
+                  "text": "%unitThere%",
+                  "code": [
+                    {
+                      "variable": "unitThere"
                     }
                   ]
                 }
@@ -238,7 +331,7 @@
           "index": 0,
           "text": "set %visited% = %city%",
           "line": {
-            "number": 11,
+            "number": 12,
             "indent": 0
           },
           "code": [
@@ -301,5 +394,5 @@
   ],
   "visibility": "Public",
   "file": "ParameterEndsWithTheCall.test.goal",
-  "hash": "983e5c8f24e16052f12df58b0dea873684c8b7c442cd4e2b6b3cb0f89fa6a585"
+  "hash": "d81637bee242c33f577c46d927ec1547c3c73d95311aef1838a4b8aac73f8122"
 }

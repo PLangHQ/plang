@@ -451,21 +451,20 @@
     },
     {
       "index": 10,
-      "text": "assert %id% is null, \"the parameter ends with the call\"",
+      "text": "check if variable %id% exists, write to %idThere%",
       "line": {
         "number": 19,
         "indent": 0
       },
       "code": [
         {
-          "module": "assert",
-          "name": "isNull",
+          "module": "variable",
+          "name": "exists",
           "property": [
             {
-              "name": "Value",
+              "name": "Name",
               "type": {
-                "name": "item",
-                "template": "plang"
+                "name": "variable"
               },
               "value": "%id%",
               "variable": [
@@ -474,6 +473,100 @@
                   "code": [
                     {
                       "variable": "id"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%idThere%",
+              "variable": [
+                {
+                  "text": "%idThere%",
+                  "code": [
+                    {
+                      "variable": "idThere"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 10 uses variable.exists, which the decider was not sure of (0.87)"
+        },
+        {
+          "key": "Unsure",
+          "message": "step 10 uses variable.set, which the decider was not sure of (0.76)"
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "text": "assert %idThere% is false, \"the parameter ends with the call\"",
+      "line": {
+        "number": 20,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "isFalse",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%idThere%",
+              "variable": [
+                {
+                  "text": "%idThere%",
+                  "code": [
+                    {
+                      "variable": "idThere"
                     }
                   ]
                 }
@@ -491,10 +584,10 @@
       ]
     },
     {
-      "index": 11,
+      "index": 12,
       "text": "assert %user% equals \"alice\"",
       "line": {
-        "number": 20,
+        "number": 21,
         "indent": 0
       },
       "code": [
@@ -534,5 +627,5 @@
   ],
   "visibility": "Public",
   "file": "VariableScoping.test.goal",
-  "hash": "7debb1d6e9d24fec72f52efd50b16a2450befb420b5e4b9b499476fe07b8a01d"
+  "hash": "702e226420c08575c3d0c82e226444c4ac77b3edd9979bea4430be3b98c3e710"
 }
