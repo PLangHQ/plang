@@ -36,6 +36,24 @@
         }
       ],
       "after": { "status": "counted", "health": "tree clean" }
+    },
+    {
+      "id": "c4d9a7e2-1f6b-4c38-8b05-92e1a3d7f640",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-24T00:40:00Z",
+      "timestamp_end": "2026-12-24T01:30:00Z",
+      "intent": "Two probes before the plan: the settled never-set rule, and a declined option answered after the run",
+      "before": { "assumptions": "root only for program and run-bound names, whole path for other ! names", "risk": "replacing a success after the work is done" },
+      "actions": [
+        {
+          "paths": [".bot/never-set/codeanalyzer/probe.md"],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Temporary probes in the generator and six runtime files plus throwaway tests, all reverted and rebuilt"
+        }
+      ],
+      "after": { "status": "measured", "health": "tree clean" }
     }
   ]
 }
