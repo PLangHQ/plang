@@ -74,13 +74,13 @@ public sealed class Writer : global::app.type.format.IWriter
             foreach (var kvp in record.Properties)
             {
                 _json.Name(kvp.Key);
-                // a final leaf is its bare token; any other value is written as its own layer (its schema first, its
-                // type named), so it reads back as itself — one read off the wire unopened among them: its form is its
-                // type's, so it is written as it came
+                // a final leaf whose token says its type is that token; any other value is written as its own layer (its
+                // schema first, its type named), so it reads back as itself — one read off the wire unopened among them:
+                // its form is its type's, so it is written as it came
                 var value = global::app.type.item.@this.Create(kvp.Value, Context);
                 try
                 {
-                    if (value.IsLeaf && value.IsFinal) await value.Output(this);
+                    if (value.IsLeaf && value.IsFinal && value.Type.IsToken) await value.Output(this);
                     else await new global::app.data.@this("", value, context: Context).Output(this, layer: true);
                 }
                 catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under($"!{kvp.Key}"); }

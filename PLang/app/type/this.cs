@@ -219,6 +219,11 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     [JsonIgnore]
     public override bool IsNull => Name == "null";
 
+    /// <summary>Whether a value's token alone says it is of this type, so it reads back as one with nothing beside it: a
+    /// string is a text, a number, a true or false and a null are what they are, an object is a dict, an array a list. Any
+    /// other type (a datetime, a secret) looks like one of these, and is named beside its value.</summary>
+    internal bool IsToken => Name is "text" or "number" or "bool" or "null" or "dict" or "list";
+
     /// <summary>
     /// True for the bare polymorphic stamp ({item}, no kind, not strict) — "any value" is a
     /// shape note, not a judgement; the entry fold skips it and the value's own truth stands.
