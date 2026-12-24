@@ -484,11 +484,20 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         return true;
     }
 
-    /// <summary>Looked into for use first, which stops at a secret in it and names its field.</summary>
+    /// <summary>Each entry's key and its value's letters, in braces, a value nobody opened read as any other; one that
+    /// can't be read is the error, and a secret stops them, named by its key. O(n) once.</summary>
     internal override async System.Threading.Tasks.ValueTask<string> Letters(actor.context.@this context)
     {
-        await global::app.View.Use.Look(this, context);
-        return ToString();
+        var words = new List<string>();
+        foreach (var held in _entries)
+        {
+            var entry = Slot(held.Key, held.Value, context);
+            var value = await entry.Value();
+            if (entry.Error is { } failed) throw new global::app.error.AppException(failed);
+            try { words.Add($"{held.Key}: {(value is null ? "" : await value.Letters(context))}"); }
+            catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under(held.Key); }
+        }
+        return $"{{{string.Join(", ", words)}}}";
     }
 
     // Debug view — peeks the raw slot without materializing (a Data slot shows

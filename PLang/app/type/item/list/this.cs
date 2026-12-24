@@ -748,8 +748,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         catch (global::app.error.AppException refused) { return context.Error(refused.Error); }
     }
 
-    /// <summary>Each element's letters, in order; one that holds nothing has none, and one that can't be read stops them
-    /// with its error. O(n) once.</summary>
+    /// <summary>Each element's letters, in order; one that holds nothing has none, one that can't be read stops them with
+    /// its error, and a secret stops them, one inside an element named by its place. O(n) once.</summary>
     internal async System.Threading.Tasks.Task<List<string>> Words(actor.context.@this context)
     {
         var words = new List<string>();
@@ -757,17 +757,15 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         {
             var value = await element.Value();
             if (element.Error is { } failed) throw new global::app.error.AppException(failed);
-            words.Add(value is null ? "" : await value.Letters(context));
+            try { words.Add(value is null ? "" : await value.Letters(context)); }
+            catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under($"[{words.Count}]"); }
         }
         return words;
     }
 
-    /// <summary>Looked into for use first, which stops at a secret in it and names its place.</summary>
+    /// <summary>Its elements' letters, in brackets.</summary>
     internal override async System.Threading.Tasks.ValueTask<string> Letters(actor.context.@this context)
-    {
-        await global::app.View.Use.Look(this, context);
-        return ToString();
-    }
+        => $"[{string.Join(", ", await Words(context))}]";
 
     /// <summary>Whether any element's field holds — whether <see cref="Where"/> would keep any; an error is the answer.
     /// The elements are judged one at a time and the first that holds answers: O(n) at most, stopping there. A field no

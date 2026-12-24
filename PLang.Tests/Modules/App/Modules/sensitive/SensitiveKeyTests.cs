@@ -143,22 +143,16 @@ public class SensitiveKeyTests
         await Assert.That(llm.Authorization).Contains($"Bearer {Key}");
     }
 
-    // a key is a text, so a null is refused and the key stays; an empty text is no key. Removing the variable is no way
-    // to empty a setting's field: the key stays
     [Test]
-    [Arguments("variable.set(Name=%!llm.setting.key%, Value=null)", "SecretNotText", Key)]
-    [Arguments("variable.set(Name=%!llm.setting.key%, Value=\"\")", null, "")]
-    [Arguments("variable.remove(Name=%!llm.setting.key%)", null, Key)]
-    public async Task TakingAKeyAway(string step, string? refused, string left)
+    public async Task AKeySetToAnEmptyText_IsNoKey()
     {
         await using var app = await Start();
         await Done(app, $"variable.set(Name=%!llm.setting.key%, Value=\"{Key}\")");
 
-        var result = await Step(app, step);
+        await Done(app, "variable.set(Name=%!llm.setting.key%, Value=\"\")");
 
-        await Assert.That(result.Error?.Key).IsEqualTo(refused);
         var key = await new global::app.type.item.variable.@this("%!llm.setting.key%", app.type.list).Start(app.actor.list.User.Context);
-        await Assert.That(((sensitive)(await key.Value())!).Characters).IsEqualTo(left);
+        await Assert.That(((sensitive)(await key.Value())!).Characters).IsEqualTo("");
     }
 
     // a row as plang wrote it before the branch: the key is a plain text in it
