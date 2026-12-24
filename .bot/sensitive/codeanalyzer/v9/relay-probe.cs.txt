@@ -1,0 +1,67 @@
+// How v9 finding 2 was measured. Put at PLang.Tests/Modules/App/Modules/variable/ZzRelayTests.cs,
+// run `./dev.sh test ZzRelayTests` (no DOTNET_ settings of mine), delete after. Writes /tmp/relay.txt.
+// One record: "k{i}": {"id": i, "name": "item number i", "tags": ["a","b"]}, all under one dict, written as a
+// literal, signed (test identity) and encoded as application/plang. Timed: Decode + Encode as the mime, to
+// Stream.Null, median of 9 in one process, GC.Collect before each, a fresh signed message per round.
+namespace PLang.Tests.App.Modules.variable;
+
+public class ZzRelayTests
+{
+    private sealed class One : NeverSetFixture
+    {
+        private static async Task<string> Measure(string what, int times, System.Func<Task> run)
+        {
+            var bytes = new List<long>();
+            var ms = new List<double>();
+            var gen2 = System.GC.CollectionCount(2);
+            var paused = System.GC.GetTotalPauseDuration();
+            for (var i = 0; i < times; i++)
+            {
+                System.GC.Collect();
+                var before = System.GC.GetTotalAllocatedBytes(true);
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                await run();
+                ms.Add(clock.Elapsed.TotalMilliseconds);
+                bytes.Add(System.GC.GetTotalAllocatedBytes(true) - before);
+            }
+            return $"{what}: {bytes.Order().ElementAt(times / 2) / 1024} KB, median {ms.Order().ElementAt(times / 2):F0} ms, "
+                   + $"min {ms.Min():F0}, max {ms.Max():F0}; gen2 {System.GC.CollectionCount(2) - gen2 - times}, "
+                   + $"GC pause {(System.GC.GetTotalPauseDuration() - paused).TotalMilliseconds / times:F0} ms a round";
+        }
+
+        public async Task<List<string>> Relay(int count)
+        {
+            var lines = new List<string> { $"-- {count} records" };
+            App.TestIdentity();
+            var records = string.Join(", ", Enumerable.Range(0, count).Select(i => $"\"k{i}\": {{\"id\": {i}, \"name\": \"item number {i}\", \"tags\": [\"a\", \"b\"]}}"));
+            var action = await Ctx.Action($"output.write(Data={{{records}}})");
+            async Task<byte[]> Signed()
+            {
+                using var stream = new System.IO.MemoryStream();
+                await (await App.type.list.Plang.Encode(stream, action["Data"]!.Data(Ctx), Ctx, global::app.View.Out)).IsSuccess();
+                return stream.ToArray();
+            }
+            foreach (var (mime, view) in new[] { ("application/json", global::app.View.Out), ("application/json", global::app.View.Send), ("application/plang", global::app.View.Out) })
+            {
+                var wires = new Queue<byte[]>();
+                for (var i = 0; i < 9; i++) wires.Enqueue(await Signed());
+                lines.Add(await Measure($"decode + write {mime} {view}", 9, async () =>
+                {
+                    var received = await App.type.list.Plang.Decode(wires.Dequeue(), Ctx, view: global::app.View.Out);
+                    await received.IsSuccess();
+                    await (await App.type.list.Mime(mime).Encode(System.IO.Stream.Null, received, Ctx, view)).IsSuccess();
+                }));
+            }
+            return lines;
+        }
+    }
+
+    [Test]
+    public async Task Probe()
+    {
+        var lines = new List<string>();
+        foreach (var count in new[] { 5000, 10000, 20000 })
+        { await using var one = new One(); lines.AddRange(await one.Relay(count)); }
+        System.IO.File.WriteAllLines("/tmp/relay.txt", lines);
+    }
+}

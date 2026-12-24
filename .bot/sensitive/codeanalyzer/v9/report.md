@@ -27,6 +27,11 @@ it held is in `_content`. Run at ff6413d6b: the llm gets `[user: <null>]`. 78 ma
 not write. Two answers to "what is the content". No formal step I tried makes such a list (`list<message>` is not a
 name there): I made it in C# as `LlmTypeTests` does. Fix: every element goes through `From`.
 
+**2. Withdrawn in its time claim** (rerun at load 7-11 with `relay-probe.cs.txt`, after the coder could not reproduce
+it). Time follows size: 5,000 / 10,000 / 20,000 records take about 460-690 / 970-1650 / 2040-3040 ms, the same in
+`View.Out` and `View.Send`. The 7 s was one run under load. The allocation stands (105 / 211 / 425 MB, linear, 68's
+price), and the guess about the weak table is wrong: only `Open` fills it. As first written:
+
 **2. Medium: relaying a received dict to json costs 424 MB and 7 s for 5.4 MB** (20,000 records).
 ```
 5,000:   plang 15 MB, 68 ms    json 105 MB, 468 ms    write a literal as json 40 MB, 113 ms
