@@ -488,15 +488,19 @@
       "id": "221c86b8-cf81-45d1-b83b-762dbb20d8ad",
       "bot": "tester",
       "timestamp_start": "2026-12-24T15:13:01Z",
-      "timestamp_end": null,
+      "timestamp_end": "2026-12-24T16:30:00Z",
       "intent": "Test the sensitive branch: saved rows from runtime2, the gate, whether the tests are true, goals as a person writes them.",
       "before": {
         "assumptions": "Reviewed to PASS by the codeanalyzer (v11). One known red: ATeachingFileThatCantBeRead.",
         "risk": "An identity whose key can't be read after the change is lost."
       },
       "plan": ".bot/sensitive/tester/v1/plan.md",
-      "actions": [],
-      "after": null
+      "actions": [
+        {"paths": [".bot/sensitive/tester/v1/probe"], "type": "review", "category": "test", "confidence": "high", "context": "Rows written by runtime2 d200c5ae4 read by the branch, and the other way."},
+        {"paths": [".bot/sensitive/tester/v1/result.md"], "type": "review", "category": "test", "confidence": "high", "context": "Gate at 1cad7a1ae; mutations on 20, 45, 66, 72, 77, 79, 84, all reverted."},
+        {"paths": [".bot/sensitive/tester/v1/person/Start.goal"], "type": "create", "category": "test", "confidence": "high", "context": "A goal in plain words, built by plang-builder and run."}
+      ],
+      "after": {"status": "PASS", "health": "gate green apart from the known red", "notes": "Two minor findings: screen answer untested; a dict as Parameter runs with nothing (older)."}
     }
   ]
 }

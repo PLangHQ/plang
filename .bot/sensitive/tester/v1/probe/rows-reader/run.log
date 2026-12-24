@@ -1,0 +1,10 @@
+llm key shown: ****, decider: ****
+OK keys
+OK identity, new signature verifies true, same signer b1r9i_nXfRuzyzpjiS5RBBmmbQuIxSraQvMrJWLXaO0 / b1r9i_nXfRuzyzpjiS5RBBmmbQuIxSraQvMrJWLXaO0
+FAIL hello NoSignature Data has no signature
+FAIL list NoSignature Data has no signature
+FAIL dict NoSignature Data has no signature
+Allow an app to execute "//usr/bin/printenv"? The app in "//tmp/claude-0/s/439009745962/scratchpad/sens/run1/branch" asks for it. y: for this run, a: always, n: no, or say for how long
+program saw: made-up-env-secret-0003
+plain
+END fake answer

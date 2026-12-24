@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "Rows saved by runtime2 read whole, gate green apart from the known red, goals behave. Two non-blocking findings: the screen's answer has no test; a dict as a program's Parameter runs with no arguments (older)." }

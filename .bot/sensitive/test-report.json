@@ -1,0 +1,35 @@
+{
+  "tester": "tester",
+  "branch": "sensitive",
+  "timestamp": "2026-12-24T16:30:00Z",
+  "tested_version": "v1",
+  "test_run": {
+    "csharp": { "total": 7498, "passed": 7465, "failed": 1, "skipped": 32 },
+    "plang": { "total": 346, "passed": 345, "failed": 0, "skipped": 1 }
+  },
+  "coverage": { "changed_files_covered": null, "changed_files_total": null, "uncovered_files": [] },
+  "findings": [
+    {
+      "id": 1,
+      "severity": "minor",
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Modules/App/Modules/sensitive/SensitiveLeavingTests.cs",
+      "code_file": "PLang/app/module/screen/type/screen/display/this.cs",
+      "issue": "Decision 45's refusal of a secret in a screen's answer (line 300, View.Bare) has no test: with View.Out the whole sweep stays green.",
+      "impact": "A page could get **** as if it were the value, with nothing going red.",
+      "suggestion": "A test of a screen call whose goal returns a secret, through the display's own answer."
+    },
+    {
+      "id": 2,
+      "severity": "minor",
+      "type": "edge-case",
+      "test_file": "",
+      "code_file": "PLang/app/module/terminal/type/program/this.cs",
+      "issue": "A dict given as Parameter runs the program with no arguments and no error; with a secret inside it doesn't stop. Same on runtime2 with a plain dict.",
+      "impact": "A program runs without what the step gave it, and the step reports success.",
+      "suggestion": "A dict that can't be a list of arguments stops the step."
+    }
+  ],
+  "verdict": "approved",
+  "summary": "PASS. Rows saved by runtime2 read whole in the branch and the other way. The one red is the known one. Behaviour taken out goes red for 20, 45 (except the screen), 66, 72, 77, 79 and 84. A goal in plain words behaves as the plan says."
+}

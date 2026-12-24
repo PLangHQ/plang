@@ -1,0 +1,8 @@
+Start
+- variable.set(Name=%form%, Value={"user": "anna", "x": "y"})
+- variable.set(Name=%a%, Value="nothing")
+- terminal.start(App="echo", Parameter=%form%); variable.set(Name=%a%, Value=%!data%); on.error(Recovery=[output.write(Data="stopped: %!error.message%")])
+- output.write(Data="dict as parameter gave: [%a%]")
+- variable.set(Name=%list%, Value=["user", "x"])
+- terminal.start(App="echo", Parameter=%list%); variable.set(Name=%a%, Value=%!data%)
+- output.write(Data="list as parameter gave: [%a%]")
