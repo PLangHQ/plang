@@ -80,19 +80,6 @@ public class ModuleNotFoundException : AppException
 }
 
 /// <summary>
-/// A <see cref="VariableNotFound"/> met where no result can be answered: a text rendering its variables.
-/// </summary>
-public class VariableNotFoundException : AppException
-{
-    /// <summary>The variable, without its % signs.</summary>
-    public string VariableName { get; }
-
-    public VariableNotFoundException(VariableNotFound error) : base(error) => VariableName = error.Name;
-
-    public VariableNotFoundException(string variableName) : this(new VariableNotFound(variableName)) { }
-}
-
-/// <summary>
 /// A frame refused because the call stack is too deep: past its depth limit, or with the thread's stack run short.
 /// </summary>
 public class CallStackOverflowException : AppException

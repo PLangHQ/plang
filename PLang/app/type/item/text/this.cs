@@ -159,7 +159,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
             pos = at + variable.Text.Length;
             var bound = await variable.Start(context);
             if (!bound.Success) throw new global::app.error.AppException(bound.Error!);
-            if (!bound.IsInitialized) throw new global::app.error.VariableNotFoundException(await variable.Unreached(context));
+            if (!bound.IsInitialized) throw new global::app.error.AppException(await variable.Unreached(context));
             // The crash net for this render's door (Start + Output, not the variable's Value door, which has its
             // own): a value reached again while it is being written into a template would recurse until the
             // process dies. Unreachable today — every binding a program writes is settled where it is written

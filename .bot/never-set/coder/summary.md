@@ -38,7 +38,7 @@ many steps went on with nothing (`assert %x% is null` passed on a misspelled nam
 **Stage 1's review**
 - `code.Runs` answers whether reading a variable runs something (a method, a goal of plang's, also inside an index). Such
   a path is read once, by the action.
-- `error/VariableNotFound.cs` is the error a variable answers; `VariableNotFoundException` only carries it.
+- `error/VariableNotFound.cs` is the error a variable answers; a text throws it in an `AppException`.
 - A text stops with the error of a variable whose read failed, or that holds a failure (`text.Rendered`); `data.Rendered`
   answers any error a render throws.
 
