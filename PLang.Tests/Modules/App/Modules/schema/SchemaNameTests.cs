@@ -209,6 +209,18 @@ public class SchemaNameTests : SchemaFixture
         await Assert.That(problems[0].Field).IsEqualTo("");
     }
 
+    // 45e: a dict is no number and no list, a list no dict: the set stops, as a text's does
+    [Test]
+    [Arguments("{\"a\": 1}", "{name: \"number\"}", "number")]
+    [Arguments("{\"a\": 1}", "{name: \"list\"}", "list")]
+    [Arguments("[1]", "{name: \"dict\"}", "dict")]
+    public async Task S45e_AContainerAsAnotherType_Stops(string value, string type, string named)
+    {
+        await Stops(Make(value, type), named);
+
+        await Assert.That(await IsSet("form")).IsFalse();
+    }
+
     private async Task<string> Formal(global::app.goal.@this goal)
     {
         var lines = new List<string>();
