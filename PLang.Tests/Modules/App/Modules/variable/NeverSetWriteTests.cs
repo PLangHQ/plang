@@ -130,6 +130,16 @@ public class NeverSetWriteTests : NeverSetFixture
         await Assert.That(started).IsEqualTo(1);
     }
 
+    // J13: a write on a binding property of one never set stops as any read of it does
+    [Test]
+    public async Task J13_WritingAPropertyOfOneNeverSet_IsVariableNotFound_404()
+    {
+        var result = await Run("variable.set(Name=%x!format%, Value=1)");
+
+        await Stops(result, "%x%");
+        await Assert.That(result.Error!.Status.Code.ToInt32()).IsEqualTo(404);
+    }
+
     // J10: a failed deep write on a ! name keeps nothing; a shallow one is kept
     [Test]
     public async Task J10_AFailedDeepWriteOnABangName_LeavesItNotThere()
