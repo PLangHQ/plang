@@ -132,11 +132,13 @@ public class NeverSetWriteTests : NeverSetFixture
 
     // J13: a write on a binding property of one never set stops as any read of it does
     [Test]
-    public async Task J13_WritingAPropertyOfOneNeverSet_IsVariableNotFound_404()
+    [Arguments("%x!format%", "%x%")]
+    [Arguments("%!foo!x%", "%!foo%")]
+    public async Task J13_WritingAPropertyOfOneNeverSet_IsVariableNotFound_404(string name, string missing)
     {
-        var result = await Run("variable.set(Name=%x!format%, Value=1)");
+        var result = await Run($"variable.set(Name={name}, Value=1)");
 
-        await Stops(result, "%x%");
+        await Stops(result, missing);
         await Assert.That(result.Error!.Status.Code.ToInt32()).IsEqualTo(404);
     }
 
