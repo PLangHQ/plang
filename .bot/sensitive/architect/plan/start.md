@@ -46,6 +46,7 @@ First of all in this branch, on its own tests, and before 1c: from then on the r
 | `if %password% == "Abc"`, the password `abc` | stops, can't be compared | false: a secret's letters count as written, capital and small apart |
 | `contains`, `starts with`, `ends with`, with a secret on either side | false, whatever it holds; true for every password when the text holds `****` | the step stops: a secret answers only whether it is empty and whether it is equal |
 | `join %parts%`, `group %users% by password`, `%users[%password%]%`, with a secret | works with `****`: two secrets give the same text, the same group, the same entry | the step stops (34) |
+| `sign %text%, contracts [%alice%]`, then `verify` with `[%bob%]` | verified: both are `****` | the step stops (42) |
 | `set %t% = %form%, type=text`, a secret inside, then `hash %t%` | `%t%` is still the dict, so its hash is that of a dict with `****` in it | the step stops, as `hash %form%` does (40) |
 | a template file with `{{ password }}` in it | a plain text with `****` in it | the same: shows as today, a use stops. A filter or a condition that reads the secret stops the render, and so does a json template with one in it (35) |
 | `base64` of a secret, or of a value holding one | the base64 of `****` | the step stops (36) |
@@ -101,9 +102,11 @@ Today a header, a body, a query, a saved file and a text built from a secret (`"
 |---|---|
 | names the secret: `%key%`, `%form.password%`, `"Bearer %key%"` | the real characters |
 | names something with a secret inside: `%form%` | nothing: the step stops and names the field (`View.Use`) |
-| only shows it: `write out`, a log, debug, an error | `****`, as today |
+| only shows it: `write out`, a log, debug, an error, an llm message | `****`, as today |
 
-The steps: an http request (address, query, headers, body, form), `file.save`, the terminal (parameters, environment, input), an llm message. The codeanalyzer's table of every such place (37) says whether there are more: an archive, and a value handed to a window's page, are the two to look at first.
+**An llm message is a showing** (41, Ingi's yes): `****` for a named secret, for one inside `%form%`, in a prompt a template file made and in a tool's answer the llm is given. It never stops for a secret. The message is written in `View.Out`, so the view does it. Two different secrets make the same message, so they may share a cached answer.
+
+The steps: an http request (address, query, headers, body, form), `file.save`, the terminal (parameters, environment, input). The codeanalyzer's table of every such place (37, `../../codeanalyzer/v4/report.md`) adds four: `file.save` to a url, `archive.pack` (a packed secret is a secret again when unpacked), a message or a call's arguments to a window's page, and a value a sub app sends to its parent (43). Each is a test.
 
 **What plang keeps about it still shows `****`:** the request kept on the answer (`%response!Url%`, `%response!RequestHeaders%`; `module/http/code/Default.cs:518-524` copies them as plain text today), a process's own text, an error, a trace, and a test's saved llm answers (`X.test.llm.json`, committed with the test, and the lookup must still find its answer).
 

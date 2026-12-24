@@ -565,3 +565,5 @@ of one goal are 5 rows.
 | 2026-12-24 | never-set | eaa736e3b | new scratch app as a developer writes it (orders: Start, AddOrder, CountNote, Summarize), untaught words, one first build | 17 | 0 | 0 | 0 | first answer stood, no retry; ran twice, both as meant; the set-before branch was only run unset |
 | 2026-12-24 | sensitive | e8693216f | plan/sensitive: the four formal test goals, first build | 31 | 0 | 0 | 0 | read from their own text, no retry; all four run red on their claim |
 | 2026-12-24 | sensitive | e8693216f | plan/sensitive/start.goal (plain words), first build | 6 | 0 | 0 | 0 | first answer stood |
+| 2026-12-24 | runtime2 | d200c5ae4 | scratch app setting %!llm.setting.key%, prompt says `key: text`, 11 builds | 55 | 0 | 0 | 0 | five steps each; all 11 .pr code alike, no retry |
+| 2026-12-24 | sensitive | 122897829 | the same app, prompt says `key: sensitive`, 11 builds | 55 | 0 | 0 | 0 | same .pr code as runtime2's, no retry |

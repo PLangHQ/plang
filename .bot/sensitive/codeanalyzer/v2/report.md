@@ -10,10 +10,13 @@ after the High (33 to 36, 42724a1a9) are noted beside their findings; nothing be
 ordinary text. Run: join `["salt-", %alice%]`, hash it; join `["salt-", %bob%]`, `crypto.verify` against the first
 hash answers **true**. A join of built texts gives `Bearer ****,Bearer ****`, plain and hashable. The line is older
 than the branch and the file is untouched; the branch's claim is what it breaks.
-Lines 751, 837, 912, 942 key group, unique and sort on the same `ToString()`.
+Line 913 (group) keys on the same `ToString()`. (Corrected: unique and sort go through `Compare`; lines 751, 837 and
+942 read a field's name.)
 
 ### 2. High: a container holding a secret, converted `as text` (decision 33, in 1d)
 `set %t% = %d%` as text, where `%d%` is `{"p": secret}`. Hash it, then verify with another secret: **true**. Run.
+(Corrected: `%t%` stays a dict, `type=dict`, the set drops the asked type silently. The collision is the dict's hash,
+which 1b stops; `as text` is no second route.)
 
 Pattern of 1 and 2: only `text.Rendered` turns "a secret was written" into a secret; every other producer of text
 from values drops it. Pattern 12 (one question, one answer, on the element).

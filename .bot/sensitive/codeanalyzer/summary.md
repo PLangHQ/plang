@@ -1,6 +1,6 @@
 # sensitive — codeanalyzer
 
-**Version:** v3 (v1 stage 0, v2 stages 1a+1d, v3 stage 1c)
+**Version:** v4 (v1 stage 0, v2 stages 1a+1d, v3 stage 1c, v4 the table)
 
 ## What this is
 A secret (`sensitive`: a key, a password) must be used as what it is, or the step stops; shown, it is `****`.
@@ -17,5 +17,8 @@ A secret (`sensitive`: a key, a password) must be used as what it is, or the ste
 list.join ["salt-", %alice%]  ->  "salt-****"   (the same for every secret)
 ```
 
+- v4: the table of decision 37. One new collision (signing contracts). No decision yet for contracts, `archive.pack`,
+  a window's page, `verify`'s `Hash`.
+
 ## Next
-The table decision 37 asks for: every place that makes text or bytes from a value, before stage 2.
+Stage 1b review, when it is asked for.
