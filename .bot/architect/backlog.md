@@ -499,3 +499,5 @@ Ingi, 2026-10-25: "very far into future (this is not something you should sugges
 - **`set %x% = %list%` with the type dict answers ok and stays a list** (2026-12-24, plang-codeanalyzer v12 on `sensitive`, run; older than it): for the `schema` branch, where every value is made through `type.Make`. Check that stage 1's tests cover it.
 
 - **A file that can't be read is called `%%` in its error** (2026-12-24, the coder on `sensitive`, seen; older than it): `failed to read %%`, for `set %y% = %file.a%`, `if %file% == 1` and more. A file's content is decoded once for everyone who asks, under a Data with no name, and its error is handed on whole (`type/item/content/this.cs`, the value door, where the asker's name is at hand as `data.Name`). For a cleanup branch.
+
+- **A text with two dicts in it fails** (2026-12-24, plang-security on `sensitive`, run; runtime2 too): `write out "%a% / %b%"`, both dicts, stops with `MaterializeFailed … Cannot write the start of an object/array after a single JSON value`. Two dicts in one text should each be their json. For a cleanup branch.
