@@ -109,8 +109,8 @@
       "id": "8a1f4c2e-5b3d-4f7a-9c61-2e0d7b9a4c15",
       "bot": "codeanalyzer",
       "timestamp_start": "2026-12-24T09:20:00Z",
-      "timestamp_end": "2026-12-24T10:20:00Z",
-      "intent": "Review sensitive stage 0, 1a, 1d and 1c",
+      "timestamp_end": "2026-12-24T10:58:00Z",
+      "intent": "Review sensitive stage 0, 1a, 1d, 1c, 31, 33 and 1b",
       "before": {
         "assumptions": "A secret is used as what it is or the step stops",
         "risk": "A place that writes a value as text writes a secret as ****, and one secret passes for another"
@@ -144,11 +144,18 @@
           "category": "code",
           "confidence": "medium",
           "context": "Decision 37's table; contracts collision run; several showing rows are by reading"
+        },
+        {
+          "paths": [".bot/sensitive/codeanalyzer/v5/report.md", "Tools/Bench/record.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "31, 33 and 1b: FAIL; index slot hop and decision 40 untested, a secret as a separator is taken as ****"
         }
       ],
       "after": {
         "status": "FAIL",
-        "health": "Findings with the coder; the table of decision 37 is next",
+        "health": "31, 33 and 1b hold; six findings with the coder, then stage 2",
         "notes": "A probe printed the container's OPENAI_API_KEY into the session transcript; the log was deleted, nothing committed holds it"
       }
     }
