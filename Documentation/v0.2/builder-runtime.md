@@ -8,6 +8,8 @@ How a build answer is judged is in [`build-checks.md`](build-checks.md), how a p
 
 Error handling, caching and timeouts are not step settings: they are **clauses**, the actions `on.error`, `on.cache` and `on.timeout`, each an `IClause` (`app/module/IClause.cs`). The writer writes a clause after the action it belongs to. When the program is read, the clause is bound on that action's own moments (`action.list.Attach`) and is never started as a step of the chain. A new kind of clause is a module action implementing `IClause`: `Event` answers what runs at a moment, `Bind` adds it. See `architecture.md` "Clauses".
 
+A clause never passes the action's dispatch, so its event asks for itself (`event/clause/this.cs`): before its moment, a variable its options name that was never set stops it, and a new clause gets this with nothing to write. Before a start the missing variable is the answer and the action doesn't run; on a failure it joins that failure's list and the failure stands. After the moment nothing is asked, since what the clause began is ended whatever the action removed. A clause's own failure is recorded on the action's frame, so `%!error%` in the recovery is it. A clause that needs a typed option opens it in its `Begin` and answers the slot when its type refused it (`Duration.Use`, `After.Use`), so nothing runs.
+
 ## The order of retry and recovery
 
 `on.error` (`app/module/on/error.cs`) takes a failure its filters match (`Status`, `Key`, `Message`); of several clauses the first that takes it answers.

@@ -48,7 +48,9 @@ Indent steps under the `if`. They run only when it holds:
 
 ## Empty and null
 
-`is empty` is true for a variable that was never set, an empty list, an empty dict, and a field the value does not have. It is false for a value that is set. See `test/module/condition/if/MissingIsEmpty.test.goal`.
+`is empty` is true for an empty text, an empty list, an empty dict, a variable that holds nothing, and a field the value does not have. It is also true of `0` and `false`. See `test/module/condition/if/MissingIsEmpty.test.goal`.
+
+A variable that was never set is not empty: the step stops with `VariableNotFound`. To ask whether it is there, write `if variable %x% exists`. See [variables](variables.md#a-variable-that-was-never-set).
 
 ## Return from an if
 

@@ -53,7 +53,65 @@ The builder turns this into two actions, `math.add` then `variable.set`. It may 
 
 ## A variable that was never set
 
-It reads as null. `assert %x% is null` passes for a name nothing set, and `is empty` is true for it. A field a dict does not have is also empty.
+A step that reads a variable that was never set stops with `VariableNotFound`, whatever kind of step it is. `write out %nme%`, `if %nme% is empty`, `run git push %nme%` and `call Save name=%nme%` all stop, so a mistyped name is found where it is written.
+
+The one you will meet most is a flag set only inside an `if` and read after it. When the `if` is false, the flag was never set, and the step that reads it stops. Give it a value to start from:
+
+```plang
+- set default %big% = false
+- if %n% is greater than 100, set %big% = true
+- if %big% is true, write out "big"
+```
+
+`set default` writes only when the variable is not there. A variable that is there keeps what it holds, also when it is empty.
+
+When a variable may not be there, ask. `if variable %cc% exists` does not read it:
+
+```plang
+- if variable %cc% exists, call AddCopy
+```
+
+Set and empty are two different things. A variable set to `empty` is there: `is empty` is true for it and `exists` is true. A variable that was never set is not there: `exists` is false, and `is empty` stops.
+
+Three kinds of step name a variable without reading it, so they never stop on it:
+
+- writing it: `set`, `write to`, `add`, a loop's item and key
+- listening to it: `on set of %total%, call Recount`
+- asking whether it exists
+
+Steps under an `if`, in an `on error` or in a callback are asked when they run. An `if` that is false does not stop on a variable its steps read.
+
+Only the variable itself must be there, not what is inside it. `%user.phone%` needs `%user%`; when `%user%` has no `phone`, a question (`if`, `assert`) takes it as empty, and a quoted text that names it (`"Call %user.phone%"`) stops. A variable written inside a name must be there too: `%items[i]%` needs `%items%` and `%i%`, also in `set %items[i]% = 1`.
+
+A template file is different: `{{ name }}` prints nothing for a name that is not there.
+
+(From `test/plan/never-set/`.)
+
+### What a called goal is given
+
+A goal reads only what is there. A parameter the call does not give was never set, so the goal asks or gives it a default:
+
+```plang
+Save
+- set default %phone% = "none"
+- write out %phone%
+```
+
+| The call | `if %phone% is empty` | after `set default %phone% = "none"` | `if variable %phone% exists` |
+|---|---|---|---|
+| `call Save` | stops | `none` | false |
+| `call Save phone=empty` | true | stays empty | true |
+| `call Save phone=%user.phone%`, `%user%` has no `phone` | true | `none` | false |
+
+`call Save phone=%phone%` with `%phone%` never set stops in the caller, and `Save` does not run.
+
+### Names that start with `!`
+
+PLang knows all its own names. One that does not exist (`%!app.nosuch%`) stops the step. One that exists and holds nothing now is empty: with no error being handled, `"Last error: %!error%"` reads `Last error: `, and `"%!error.message%"` is empty too.
+
+### What PLang answers cannot be written into
+
+`%Now%`, `%GUID%` and `%Identity%` are answered by PLang each time they are read. `add "x" to %Now%` or a write to a field of one (`%!error.x%` with no error included) is refused with `VariableNotWritable`.
 
 ## Clear a variable
 
@@ -69,7 +127,7 @@ It reads as null. `assert %x% is null` passes for a name nothing set, and `is em
 
 (From `test/plan/build-checks/module/variable/set/ClearThenAdd.test.goal`.)
 
-A variable holding null takes an `add` or a field as one that was never set does: `add "apple" to %cart%` starts a list, and `set %stock.apple% = 2` starts a dict. An empty text is a text, not null, so `add` to it is refused. A field two levels down (`set %stock.apple.count% = 2`) needs `%stock.apple%` to be there.
+A variable holding null takes an `add` or a field as one that was never set does: `add "apple" to %cart%` starts a list, and `set %stock.apple% = 2` starts a dict. An empty text is a text, not null, so `add` to it is refused. A field two levels down (`set %stock.apple.count% = 2`) needs `%stock.apple%` to be there; when it is not, the step fails and `%stock%` is left as it was.
 
 ## The result of the last step
 

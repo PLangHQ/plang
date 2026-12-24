@@ -299,14 +299,19 @@
       "plan": ".bot/never-set/tester/v1/plan.md",
       "actions": [
         {
-          "paths": [".bot/never-set/tester/v1/result.md"],
+          "paths": [
+            ".bot/never-set/tester/v1/result.md"
+          ],
           "type": "review",
           "category": "test",
           "confidence": "high",
           "context": "gate, goal probes on branch and parent, mutations reverted"
         }
       ],
-      "after": { "status": "pass", "notes": "two small findings" }
+      "after": {
+        "status": "pass",
+        "notes": "two small findings"
+      }
     },
     {
       "id": "9b1e5c2a-7d34-4f6b-9a1e-3c5d8f2b6a40",
@@ -321,14 +326,20 @@
       "plan": ".bot/never-set/security/v1/plan.md",
       "actions": [
         {
-          "paths": [".bot/never-set/security/v1/result.md", ".bot/never-set/security-report.json"],
+          "paths": [
+            ".bot/never-set/security/v1/result.md",
+            ".bot/never-set/security-report.json"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "formal-step probes through the built plang; no production edits"
         }
       ],
-      "after": { "status": "pass", "notes": "the Medium (IndexNotSet) fixed in 8a20f517e and re-run; nothing open" }
+      "after": {
+        "status": "pass",
+        "notes": "the Medium (IndexNotSet) fixed in 8a20f517e and re-run; nothing open"
+      }
     },
     {
       "id": "c4a7e912-5b38-4d61-8f02-9a6c1e3d7b54",
@@ -336,18 +347,59 @@
       "timestamp_start": "2026-12-24T05:00:00Z",
       "timestamp_end": "2026-12-24T06:00:00Z",
       "intent": "Audit never-set across the reviewers' seams.",
-      "before": { "assumptions": "codeanalyzer, tester and security passed", "risk": "a read that goes past the check" },
+      "before": {
+        "assumptions": "codeanalyzer, tester and security passed",
+        "risk": "a read that goes past the check"
+      },
       "plan": ".bot/never-set/auditor/v1/plan.md",
       "actions": [
         {
-          "paths": [".bot/never-set/auditor/v1/report.md", ".bot/never-set/auditor/v1/verdict.json"],
+          "paths": [
+            ".bot/never-set/auditor/v1/report.md",
+            ".bot/never-set/auditor/v1/verdict.json"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "medium",
           "context": "C# sweep and plang --test run; temporary probe tests removed; no mutations"
         }
       ],
-      "after": { "status": "pass", "notes": "one minor, nits, docs list" }
+      "after": {
+        "status": "pass",
+        "notes": "one minor, nits, docs list"
+      }
+    },
+    {
+      "id": "50f06c7e-b370-4006-a8dd-fc487b6b707c",
+      "bot": "docs",
+      "timestamp_start": "2026-12-24T05:05:51Z",
+      "intent": "Docs for never-set: a step that reads a variable never set stops",
+      "plan": ".bot/never-set/docs/v1/plan.md",
+      "before": {
+        "assumptions": "Auditor passed; docs list is the auditor v1 report",
+        "risk": "Stale statements that an unset variable reads as null"
+      },
+      "actions": [
+        {
+          "paths": [
+            "doc",
+            "docs/modules",
+            "Documentation/v0.2",
+            "PLang/app/data/this.code.md",
+            "PLang/app/shortcut/this.code.md",
+            "PLang/app/type/item/text/this.code.md",
+            "PLang/app/type/item/source.code.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "The auditor list for never-set"
+        }
+      ],
+      "timestamp_end": "2026-12-24T05:07:07Z",
+      "after": {
+        "status": "pass"
+      }
     }
   ]
 }
