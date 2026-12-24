@@ -403,7 +403,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// through its value door: a literal operand can still be lazy, and its ToString() (Peek)
     /// would then read "(null)", making every contains false. A needle that holds nothing is in no text.</summary>
     public override async System.Threading.Tasks.ValueTask<bool> Contains(global::app.data.@this needle)
-        => await needle.Value() is { IsNull: false } value && Contains(value.Letters);
+        => await needle.Value() is { IsNull: false } value && Contains(await value.Letters(needle.Context));
 
     /// <summary>text's raw string face — its characters.</summary>
     public override string? RawText => _value;

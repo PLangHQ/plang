@@ -144,13 +144,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     public global::app.type.item.list.@this? Contracts { get; }
 
     /// <summary>Whether this signature asserts exactly <paramref name="required"/>, case aside: none required, it asserts
-    /// none.</summary>
-    internal bool Asserts(global::app.type.item.list.@this? required, global::app.actor.context.@this context)
+    /// none. A secret among them stops the question.</summary>
+    internal async System.Threading.Tasks.Task<bool> Asserts(global::app.type.item.list.@this? required, global::app.actor.context.@this context)
     {
-        var asked = required == null
-            ? new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase)
-            : new System.Collections.Generic.HashSet<string>(
-                System.Linq.Enumerable.Select(required.Items(context), d => d.Peek().ToString() ?? ""), System.StringComparer.OrdinalIgnoreCase);
+        var asked = new System.Collections.Generic.HashSet<string>(
+            required == null ? [] : await required.Words(context), System.StringComparer.OrdinalIgnoreCase);
         return asked.SetEquals(ContractStrings());
     }
 

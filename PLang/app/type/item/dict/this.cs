@@ -427,7 +427,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// a name when it has that key; values answer through navigation). The needle is read through its value door; one
     /// that holds nothing is no key.</summary>
     public override async System.Threading.Tasks.ValueTask<bool> Contains(Data needle)
-        => await needle.Value() is { IsNull: false } value && Has(value.Letters);
+        => await needle.Value() is { IsNull: false } value && Has(await value.Letters(needle.Context));
 
     /// <summary>A dict's field is its entry.</summary>
     public override System.Threading.Tasks.Task<Data?> Field(string name, actor.context.@this context)
@@ -482,6 +482,14 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
                 return false;
         }
         return true;
+    }
+
+    /// <summary>Written once for use first, which stops at a secret in it and names its field.</summary>
+    internal override async System.Threading.Tasks.ValueTask<string> Letters(actor.context.@this context)
+    {
+        using var stream = new System.IO.MemoryStream();
+        await Pour(stream, context);
+        return ToString();
     }
 
     // Debug view — peeks the raw slot without materializing (a Data slot shows

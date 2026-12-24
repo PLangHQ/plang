@@ -3,7 +3,7 @@ namespace app.type.item.variable.code;
 /// <summary>
 /// A position or key in brackets: <c>[0]</c> and <c>["k"]</c> are literals (a number, a text); a
 /// bare path (<c>[idx]</c>, <c>[askInfo.gui]</c>) or <c>[%i%]</c> is a variable with its own code,
-/// resolved at run. The container is handed the key's text form.
+/// resolved at run. The container is handed the key's letters, so a secret is no key: two of them would share a slot.
 /// </summary>
 public sealed class Index : Hop
 {
@@ -45,7 +45,7 @@ public sealed class Index : Hop
         if (previous is null) return context.NotFound(Text);
         var key = await Resolve(context);
         if (!key.Success) return key;
-        return await previous.Peek().Get(previous, (await key.Value()).ToString()!, isIndex: true);
+        return await previous.Peek().Get(previous, await (await key.Value()).Letters(context), isIndex: true);
     }
 
     /// <summary>Its slot is the parent's child at the key, kept by the parent for the write.</summary>
@@ -54,7 +54,7 @@ public sealed class Index : Hop
     {
         var key = await Resolve(context);
         if (!key.Success) return key;
-        return await parent.Peek().Child(parent, (await key.Value()).ToString()!, isIndex: true);
+        return await parent.Peek().Child(parent, await (await key.Value()).Letters(context), isIndex: true);
     }
 
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(
@@ -63,7 +63,7 @@ public sealed class Index : Hop
         if (parent is null) return context.NotFound(Text);
         var key = await Resolve(context);
         if (!key.Success) return key;
-        return await parent.Set((await key.Value()).ToString()!, isIndex: true, value);
+        return await parent.Set(await (await key.Value()).Letters(context), isIndex: true, value);
     }
 
     // The key's value: a literal is itself; a variable key is what it holds, never the literal text of its name. One that

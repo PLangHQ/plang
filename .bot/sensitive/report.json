@@ -81,6 +81,27 @@
           "category": "code",
           "confidence": "high",
           "context": "1c: the llm key, the decider's key and an identity's private key are sensitive values; saved rows keep their form"
+        },
+        {
+          "paths": ["PLang/app/type/this.cs", "PLang/app/View.cs", "PLang/app/type/item/wire/kind/plang/writer.cs", "PLang.Tests/Modules/App/Modules/sensitive/StoredPropertyTests.cs", "PLang.Tests/Wire/App/Serialization/PropertiesWireShapeTests.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "31: a property is bare only when its token says its type, else it keeps its row"
+        },
+        {
+          "paths": ["PLang/app/type/item/text/writer.cs", "PLang/app/type/item/text/this.cs", "PLang/app/module/assert/code/Default.cs", "PLang/app/module/on/cache.cs", "PLang/app/type/item/sensitive/this.cs", "PLang/app/channel/type/stream/this.cs", "PLang/app/module/error/throw.cs", "PLang.Tests/Modules/App/Modules/sensitive/SensitiveAsideTests.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "33, 38 and the reviews' small findings"
+        },
+        {
+          "paths": ["PLang/app/View.cs", "PLang/app/type/item/this.cs", "PLang/app/type/item/list/this.cs", "PLang/app/type/item/dict/this.cs", "PLang/app/type/item/variable/code/Index.cs", "PLang/app/type/item/base64/this.cs", "PLang/app/type/item/signature/this.cs", "PLang/app/module/identity/type/identity.cs", "PLang/app/module/signing/verify.cs", "PLang/app/module/ui/code/Fluid.cs", "PLang.Tests/Modules/App/Modules/sensitive/SensitiveLettersTests.cs", "PLang.Tests/Modules/App/Modules/sensitive/SensitiveTemplateTests.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "1b with 34, 35, 36 and 42: a value used is written in View.Use and asked its letters; a secret in it stops the step"
         }
       ]
     },

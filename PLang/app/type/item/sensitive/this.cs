@@ -81,7 +81,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         => throw new global::app.error.AppException(Asked);
 
     /// <summary>Its letters are never told, whichever side of the question it is on.</summary>
-    internal override string Letters => throw new global::app.error.AppException(Asked);
+    internal override System.Threading.Tasks.ValueTask<string> Letters(actor.context.@this context)
+        => throw new global::app.error.AppException(Asked);
 
     // why its letters can't be asked about
     private static global::app.error.@this Asked => new(

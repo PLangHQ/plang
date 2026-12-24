@@ -247,6 +247,6 @@ public sealed class Operator
         if (!left.Success) return Failed(left, context);
         var part = await right.Held();
         if (!right.Success) return Failed(right, context);
-        return Answer(context, !text.IsNull && !part.IsNull && stands(text.Letters, part.Letters));
+        return Answer(context, !text.IsNull && !part.IsNull && stands(await text.Letters(context), await part.Letters(context)));
     }
 }

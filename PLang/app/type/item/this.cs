@@ -746,9 +746,10 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// </summary>
     public virtual string? RawText => null;
 
-    /// <summary>The value's letters, as a step asks about them (<c>startswith</c>, <c>endswith</c>, a text or a dict that
-    /// <c>contains</c> it): what it says as text. A secret answers nothing about its own, and stops.</summary>
-    internal virtual string Letters => ToString()!;
+    /// <summary>The value's letters, as a step works with them (<c>startswith</c>, <c>endswith</c>, a text or a dict that
+    /// <c>contains</c> it, a join, a group, an index, a contract): what it says as text. A secret answers nothing about its
+    /// own, and stops; so does a value that holds one.</summary>
+    internal virtual System.Threading.Tasks.ValueTask<string> Letters(actor.context.@this context) => new(ToString()!);
 
     /// <summary>
     /// The raw byte form this value carries (binary's bytes, an image's loaded bytes,

@@ -1,6 +1,6 @@
 # sensitive: the coder's summary
 
-**Covers:** stages 0, 1a, 1d, 1c. Plan: `../architect/plan/start.md`; tests: `../test-designer/tests.md`.
+**Covers:** stages 0, 1a, 1d, 1c, 1b, and the codeanalyzer's findings v1 to v3. Plan: `../architect/plan/start.md`; tests: `../test-designer/tests.md`.
 
 ## What this is
 
@@ -24,7 +24,7 @@ else await Write((global::app.type.format.IWriter)writer);
 
 ## Stage 1d: a text built from a secret
 
-- `text/writer.cs` notes a secret written into it; `text/this.cs` `Rendered` then answers a `sensitive` holding the whole characters and what it shows (`Hello Jón, your code is ****`). `source.cs`: a declared text that renders to a secret is that secret.
+- `text/writer.cs` answers what it wrote (`Answer`), so `text/this.cs` `Rendered` answers a `sensitive` holding the whole characters and what it shows (`Hello Jón, your code is ****`). `source.cs`: a declared text that renders to a secret is that secret.
 - `IWriter.Sensitive(secret)` hands a writer the secret itself (decision 25). `****` is on `sensitive`, still also in `View` for a `[Masked]` member (`item/this.cs`).
 - What is only shown (throw's message and fix, ask's question, an assert's message) writes itself as text for others. An assert's message now fills its variables.
 - A step that takes a text and is given a built secret stops until stage 2.
@@ -35,7 +35,17 @@ else await Write((global::app.type.format.IWriter)writer);
 - `llm/code/Live.cs`, `llm/code/TypeSafe.cs`: the header takes the key's characters.
 - `identity/type/identity.cs`, `identity/code/Default.cs`: `Secret` is a `sensitive`; the signer is handed its characters as a text, at the call.
 - A row keeps its form, the key a plain string, so rows saved before still read (`SensitiveKeyTests`, `IdentityRowTests`).
-- Red, waiting for the architect: `PickListTests.ThePromptCSettingsAndKeys_AreThePinnedOnes`. The builder's prompt now says `key: sensitive` where it said `key: text`.
+- The builder's prompt says `key: sensitive` where it said `key: text` (pin moved, decision 28).
+
+## A property keeps its type (31)
+
+`type.IsToken`: a property is written bare only when its token says its type (text, number, bool, null); a datetime, bytes or a secret keeps its row. Before, a secret kept as a property came back from the store as a text and was sent in clear.
+
+## Stage 1b: a value with a secret inside, and a value's letters
+
+- `View.Use` writes a value that a step uses: it writes as `Out` does, but stops at a secret and names the field (`form.users[0].password is a secret, name it by itself`). Hash, sign, base64 and a template's filters write in it.
+- `item.Letters(context)`: what a step that works with a value's text asks. A secret stops, and so does a dict or list holding one. Asked by startswith, endswith, contains, `list.join`, a group's field, an index (read, slot, set) and a signature's contracts (at the sign and at the verify).
+- `ui/code/Fluid.cs`: a shown secret is `****` and the page is then a secret itself; a filter or an index that takes a secret stops the render; so does one written into a json template. A template that asked a secret's liquid type used to recurse until the process died.
 
 ## Found, not fixed
 
@@ -43,4 +53,4 @@ A dict or list read from the store holds the signature the store made over its o
 
 ## Left
 
-1b, stage 2, in that order, and the architect's two findings on 1d (`text.Rendered`, `source.cs`) with the codeanalyzer's, each on its red tests. Before stage 2: read the plang-to-plang send, and trace why an llm message with a dict as its content fails ("%onstream% holds a null").
+Stage 2 (decisions 20, 30, 39, 41, 45), when the architect says. Its tests are the ones red now, two of them changed by 41. Before it: read the plang-to-plang send, and trace why an llm message with a dict as its content fails ("%onstream% holds a null").

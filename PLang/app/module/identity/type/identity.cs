@@ -87,8 +87,12 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         // crosses a copy of what it names: the variable changing afterwards changes nothing it holds
         global::app.data.@this settled;
         global::app.module.crypto.type.hash.@this digest;
+        // a contract goes out readable, so the signature is born with their letters: a secret stops the sign
+        global::app.type.item.list.@this? asserted;
         try
         {
+            asserted = contracts == null ? null
+                : new(System.Collections.Immutable.ImmutableList.CreateRange<object?>(await contracts.Words(context)), contracts.Type);
             settled = await data.Settle(view ?? global::app.View.Use);
             digest = await settled.Digest(view ?? settled.Type?.View ?? global::app.View.Use,
                 hash ?? (await context.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value, context);
@@ -122,7 +126,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                 unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary),
                     new global::app.type.item.text.@this(secret.Characters, text)),
                 lasts is { } duration ? new global::app.type.item.datetime.@this(now.Add(duration.Value), datetime) : null,
-                contracts);
+                asserted);
             return settled;
         }
         // the key's math refuses a key that isn't one (NSec's own throw, which carries no Error)

@@ -733,18 +733,34 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     private Data OutOfRange(global::app.type.item.number.@this index, actor.context.@this context)
         => context.Error(new global::app.error.ValidationError($"Index {index} out of range (0..{CountRaw - 1})", "IndexOutOfRange"));
 
-    /// <summary>The elements' text, one after another with <paramref name="separator"/> between them. O(n) once.</summary>
+    /// <summary>The elements' text, one after another with <paramref name="separator"/> between them. An element that is a
+    /// secret, or holds one, gives no letters to join: the error says to write one text. O(n) once.</summary>
     public async System.Threading.Tasks.Task<Data> Join(global::app.type.item.separator.@this separator, actor.context.@this context)
     {
-        var text = new System.Text.StringBuilder();
-        var first = true;
-        foreach (var element in Items(context))
+        try { return context.Ok<global::app.type.item.text.@this>(string.Join(separator.Characters, await Words(context))); }
+        catch (global::app.error.AppException refused)
         {
-            if (!first) text.Append(separator.Characters);
-            first = false;
-            text.Append((await element.Value())?.ToString() ?? "");
+            return context.Error(new global::app.error.@this(
+                $"can't join: {refused.Error.Message}. To put a secret after a text, write them as one: \"%salt%%password%\"",
+                "ElementNotJoined", 400) { list = [refused.Error] });
         }
-        return context.Ok<global::app.type.item.text.@this>(text.ToString());
+    }
+
+    /// <summary>Each element's letters, in order; one that holds nothing has none. O(n) once.</summary>
+    internal async System.Threading.Tasks.Task<List<string>> Words(actor.context.@this context)
+    {
+        var words = new List<string>();
+        foreach (var element in Items(context))
+            words.Add(await element.Value() is { } value ? await value.Letters(context) : "");
+        return words;
+    }
+
+    /// <summary>Written once for use first, which stops at a secret in it and names its place.</summary>
+    internal override async System.Threading.Tasks.ValueTask<string> Letters(actor.context.@this context)
+    {
+        using var stream = new System.IO.MemoryStream();
+        await Pour(stream, context);
+        return ToString();
     }
 
     /// <summary>Whether any element's field holds — whether <see cref="Where"/> would keep any; an error is the answer.
@@ -915,7 +931,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         foreach (var element in Items(context))
         {
             var field = await element.Get(key.ToString());
-            var name = field.IsInitialized ? (await field.Value())?.ToString() ?? "" : "";
+            var name = field.IsInitialized && await field.Value() is { } value ? await value.Letters(context) : "";
             if (!buckets.TryGetValue(name, out var bucket))
             {
                 buckets[name] = bucket = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();

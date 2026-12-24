@@ -110,7 +110,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>
     /// The encode door. A held source materializes through ITS door, then encodes: its own
     /// byte face (<see cref="RawBytes"/>) when it has one, else its bare json wire via the
-    /// actor's registered serializer. Once, cached — mirrors image's load-at-Value.
+    /// actor's registered serializer, written for use: a secret, or one inside it, stops the encode. Once, cached —
+    /// mirrors image's load-at-Value.
     /// </summary>
     public override async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Value(
         global::app.data.@this data)
@@ -124,7 +125,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         {
             using var ms = new System.IO.MemoryStream();
             var carrier = new global::app.data.@this("", ready, context: data.Context);
-            var json = await data.Context.App.type.list["item"].kind["json"]!.Encode(ms, carrier, data.Context, global::app.View.Out);
+            var json = await data.Context.App.type.list["item"].kind["json"]!.Encode(ms, carrier, data.Context, global::app.View.Use);
             if (!json.Success)
             {
                 data.Fail(json.Error ?? new global::app.error.@this(
