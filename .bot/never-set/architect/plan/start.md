@@ -115,7 +115,7 @@ The operators and the asserts keep reading a missing field as null.
 ## Not in this branch
 
 - **Fields of data** (`%user.phone%`): the schema branch, right after this one.
-- **A template file** (`{{ name }}`, `module/ui/code/Fluid.cs:321`): a name that isn't there prints nothing, as liquid does, and `{% if name %}` asks with it. My suggestion is to leave it. Ingi's to say.
+- **A template file** (`{{ name }}`, `module/ui/code/Fluid.cs:321`): a name that isn't there prints nothing, as liquid does, and `{% if name %}` asks with it. It stays so (Ingi, 2026-12-24, asked with my suggestion to leave it: "I'm happy").
 - Two lists or dicts in one text throw. In the backlog.
 
 ## Patterns
