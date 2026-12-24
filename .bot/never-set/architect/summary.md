@@ -16,6 +16,7 @@ Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. The plan 
 | My suggestion that a missing field is an error too | 4 | fields stay as they are in this branch; the schema branch settles them |
 | Mine: a missing field given to a call, or a loop's item, binds null | 8 | it stays a name with nothing in it; the check asks for the name, not the value |
 | "The fault is the actions' own, so it's mended there" (a value of the wrong type, below) | 9 | said once in the generated dispatcher, and by `timeout` and `cache` themselves |
+| Mine: the C# exception's error goes into the refusal's list, said in the generated dispatcher | 16, 19 | it's recorded on the frame, in the action's dispatch: the found error can be one a variable holds, and it grew at each run |
 | "A name that calls a method is not asked" | 14 | true only for plang's own names, whose whole path is read; it was written when the check read the value |
 
 ## Decisions
@@ -39,6 +40,9 @@ Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. The plan 
 | 15 | An action that takes a variable by its name and reads it stops too (`list.*` but `add`, `variable.get`); the variable answers it in `Use` and `Change` | the architect, from 3; the coder asked at stage 1 |
 | 16 | The check stands in the action's dispatch, not in the generated `__Live` | the coder's place, accepted by the architect |
 | 17 | A text whose name can't be read stops the step with that read's own error; it never prints the error (`"Hi %name.first%"`, `%name%` a plain text). An old bug, by reading; found by the test designer | the architect |
+| 18 | A write that lands nowhere is refused: into what plang answers for a `!` name (`%!error.x%`, `%!goal.x%`), as into `%Now%`. A `!` name that isn't plang's is written as the program's own | the architect, from the codeanalyzer's stage 2 review |
+| 19 | When a C# fault ends an action whose option couldn't be read, that read's error is the answer, whoever's it is, and it isn't changed; the fault is recorded on the frame | the architect, from the codeanalyzer's stage 3 review |
+| 20 | A variable never set inside a name that's written to (`set %items[i]% = 1`) is `VariableNotFound` too | 14 |
 
 From before the branch (in the backlog, with his words): an option naming a variable that was never set stops the step; empty and null are allowed; a `%!app…%` name that doesn't exist is an error (2026-10-12), in this branch (2026-12-23).
 

@@ -165,6 +165,9 @@ Added after the stage 1 review, for a text that can't read a name (decision 17):
 | J6 | the same with `on error ignore`, then `%Now%` read twice, a moment apart | two moments | red: it stands still |
 | J7 | `set %Now% = "x"` | as today | green (`BirthTests`) |
 | J8 | a write in a task on a name its caller holds | the caller's stays as it was | green |
+| J9 | `set %!error.x% = 1`, `%!test.x%`, `%!event.x%`, `%!error.message%` and `%!goal.x%`, with none in play and (for `%!goal%`) one running | `VariableNotWritable`, nothing kept | red: answers OK and keeps nothing |
+| J10 | `set %!foo.a.b% = 1`, `%!foo%` never set; and `set %!foo.a% = 1` | the first fails and `%!foo%` doesn't exist; the second is kept, as today | red: `%!foo%` is `{}` |
+| J11 | `set %items[i]% = 1` and `add 1 to %items[i]%`, `%items%` set, `%i%` never | `VariableNotFound`, naming `%i%`; `%items%` unchanged | red: `IndexNotSet` |
 
 ## K. An option its type refuses (stage 3)
 
@@ -172,7 +175,8 @@ Measured by the codeanalyzer (`codeanalyzer/probe.md`), so Today is run here, no
 
 | # | Step | Expected | Today |
 |---|---|---|---|
-| K1 | `wait %t%`, `%t%` = "abc" | `DurationParseFailed`; the exception's own error is in its list | red: a NullReferenceException |
+| K1 | `wait %t%`, `%t%` = "abc" | `DurationParseFailed`; the exception's own error is recorded on the action's frame before it, not in its list (decision 19) | red: a NullReferenceException |
+| K8 | an option whose variable holds a failed result, on a handler that then ends in a C# fault, run three times | the failure the variable holds, as `write out %r%` answers; its own list is unchanged after the three | red: its list grows by one each run |
 | K2 | `add` and `subtract` with the overflow, and with the precision, `%o%` = "abc" | `ChoiceInvalid` | red: the same |
 | K3 | an action that fails with an error of its own while another option was refused | its own error, as it is | green |
 | K4 | `timeout after %t%`, "abc" | `DurationParseFailed`, the action didn't run | red: a NullReferenceException |
