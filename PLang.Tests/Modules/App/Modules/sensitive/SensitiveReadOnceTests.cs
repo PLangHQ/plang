@@ -343,6 +343,51 @@ public class SensitiveReadOnceTests : SensitiveFixture
         await Assert.That(sent).IsEmpty();
     }
 
+    // a dict where a list is taken is one value, as any other: a program gets its json as one argument
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    [Arguments("%form%", "{\"HOME\":\"mine\"}")]
+    [Arguments("[\"a\", %form%]", "a {\"HOME\":\"mine\"}")]
+    public async Task ADictAsAProgramsParameter_IsOneArgument(string option, string argument)
+    {
+        await Run("variable.set(Name=%form%, Value={\"HOME\": \"mine\"})");
+
+        await Assert.That((await Gone($"terminal.start(App=\"//bin/echo\", Parameter={option})")).Trim()).IsEqualTo(argument);
+    }
+
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    public async Task ADictWithASecretInside_AsAProgramsParameter_StopsNamingItsField()
+    {
+        await App.GivePrograms();
+        await Secret("password");
+        await Run("variable.set(Name=%form%, Value={\"CODE\": %password%})");
+
+        var answer = await Run("terminal.start(App=\"//bin/echo\", Parameter=%form%)");
+
+        await Assert.That(answer.Success).IsFalse();
+        await Assert.That(answer.Error!.Message).Contains("CODE");
+        await Keeps(answer, Password);
+    }
+
+    // a list, plain or of a type, made from a dict holds that dict, its secret still a secret
+    [Test]
+    public async Task AListMadeFromADict_HoldsIt()
+    {
+        await Secret("password");
+        await Run("variable.set(Name=%form%, Value={\"a\": 1, \"CODE\": %password%})");
+        var form = new global::app.data.@this("form", (await Ctx.Variable.Get("form")).Peek(), context: Ctx);
+
+        var list = await form.As<global::app.type.item.list.@this>().Value();
+        var typed = await form.As<global::app.type.item.list.@this<global::app.type.item.dict.@this>>().Value();
+
+        foreach (var made in new[] { list, typed })
+        {
+            await Assert.That(made!.Items(Ctx).Count()).IsEqualTo(1);
+            var held = (global::app.type.item.dict.@this)(await made.Items(Ctx).First().Value())!;
+            await Assert.That(held.Entries(Ctx).Select(entry => entry.Name)).IsEquivalentTo(["a", "CODE"]);
+            await Assert.That(held.Entries(Ctx).Last().Peek() is global::app.type.item.sensitive.@this).IsTrue();
+        }
+    }
+
     // it says which variable held the secret, whatever option it was
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     [MatrixDataSource]

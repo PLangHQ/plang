@@ -111,8 +111,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     /// <summary>The ICreate courier face — a <c>list</c> passes through; a blank string is an empty
     /// list (the LLM emits <c>""</c> for <c>[]</c>); a native sequence re-tags through its own
-    /// <c>Clr</c>, as a dict does its own list form; any other value is a list of one, as the list's reader reads one
-    /// value — never lowered to a list it has no form of. Uses <c>data.Context</c> for the born-with-context
+    /// <c>Clr</c>; any other value, a dict too, is a list of one, as the list's reader reads one value — never lowered to a list it has no form of. Uses <c>data.Context</c> for the born-with-context
     /// construction.</summary>
     public static @this? Create(object? value, global::app.type.@this? type, Data data)
     {
@@ -130,9 +129,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         if ((((value as global::app.type.item.@this)?.Clr<object>() ?? value) is string s) && string.IsNullOrWhiteSpace(s)) return new @this(Of());
         // Never route a list.@this through reflection (it has no parameterless ctor); the item owns its own
         // conversion.
-        // a C# carrier holds a native sequence, and a dict has a list form of its own: each re-tags through its Clr
-        if (value is global::app.type.clr.@this or global::app.type.item.dict.@this)
-            return ((global::app.type.item.@this)value).Clr(typeof(@this), data.Context) as @this;
+        // a C# carrier holds a native sequence, which re-tags through its Clr
+        if (value is global::app.type.clr.@this carrier) return carrier.Clr(typeof(@this), data.Context) as @this;
         return value is global::app.type.item.@this { IsNull: false } one ? new @this(new[] { one }, Of()) : null;
     }
 

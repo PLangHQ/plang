@@ -373,6 +373,13 @@
           "category": "code",
           "confidence": "high",
           "context": "86: a dict holds a name and its value given in one quoted text, so the build takes a header step; what is no dict is declined by its type"
+        },
+        {
+          "paths": ["PLang/app/type/item/list/this.cs", "PLang/app/parent/this.cs", "PLang/app/module/screen/type/screen/display/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "88: a dict where a list is taken is a list of one; the screen's answer goes through the parent's Json"
         }
       ]
     },
