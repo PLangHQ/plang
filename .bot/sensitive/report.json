@@ -165,8 +165,7 @@
       "id": "8a1f4c2e-5b3d-4f7a-9c61-2e0d7b9a4c15",
       "bot": "codeanalyzer",
       "timestamp_start": "2026-12-24T09:20:00Z",
-      "timestamp_end": "2026-12-24T10:58:00Z",
-      "intent": "Review sensitive stage 0, 1a, 1d, 1c, 31, 33 and 1b",
+      "intent": "Review sensitive stage 0, 1a, 1d, 1c, 31, 33, 1b and stage 2",
       "before": {
         "assumptions": "A secret is used as what it is or the step stops",
         "risk": "A place that writes a value as text writes a secret as ****, and one secret passes for another"
