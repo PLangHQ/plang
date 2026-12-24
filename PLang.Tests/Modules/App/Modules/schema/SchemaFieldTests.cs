@@ -162,4 +162,27 @@ public class SchemaFieldTests : SchemaFixture
         await Assert.That(await Text("form.count")).IsEqualTo("2");
         await Assert.That(await Text("names.count")).IsEqualTo("2");
     }
+
+    // 34a: a field the schema has, not sent, given to a call: the name with nothing in it, never the caller's
+    [Test]
+    [Arguments("condition.if(Left=%phone%, Operator=\"isempty\") { output.write(Data=\"true\") }", "true")]
+    [Arguments("output.write(Data=%phone%); output.write(Data=\"ran\")", "ran")]
+    [Arguments("variable.exists(Name=%phone%); output.write(Data=%!data%)", "false")]
+    [Arguments("variable.set(Name=%phone%, Value=\"none\", Default=true); output.write(Data=%phone%)", "none")]
+    public async Task S34a_AFieldNotSent_GivenToACall_IsEmptyThere(string inFoo, string printed)
+    {
+        foreach (var callerHasItsOwn in new[] { false, true })
+        {
+            await Jon();
+            await Goal("Foo", inFoo);
+            if (callerHasItsOwn) await Succeeds("variable.set(Name=%phone%, Value=\"caller's\")");
+            Listen();
+            var from = Output.Length;
+
+            await Succeeds("goal.call(Name=\"Foo\", Parameter=[{phone: %form.phone%}])");
+
+            await Assert.That(Output[from..].Trim()).IsEqualTo(printed).Because($"the caller has its own: {callerHasItsOwn}");
+            if (callerHasItsOwn) await Assert.That(await Text("phone")).IsEqualTo("caller's");
+        }
+    }
 }

@@ -5,7 +5,7 @@ plang: `test/plan/schema/`, 6 goals and `start.goal`. No `.pr` yet: `plang --tes
 
 ## Now (after decisions 18-20), on ca35f0bab, no production change
 
-**101 C# tests, 91 red, 10 green** (row 45e added: its three cases are red, the set succeeds today; `as text` on a dict is pinned neither way, decision 21). Green: row 38, row 58 (5), row 59 (2), row 60, row 45d's `{name: "dict", kind: "number"}`.
+**105 C# tests, 95 red, 10 green** (row 34a added: its four cases stop at the set; run once on a plain dict, `is empty`, `exists` and the default behave as the row says and the write out stops, as E13 does today). Before 34a: 101, 91 red (row 45e added: its three cases are red, the set succeeds today; `as text` on a dict is pinned neither way, decision 21). Green: row 38, row 58 (5), row 59 (2), row 60, row 45d's `{name: "dict", kind: "number"}`.
 
 How the reds fail today:
 - a type that is a file (`"createUser.schema.json"`): `Unknown type` at the set, so nothing after the set is shown to work or fail yet;
