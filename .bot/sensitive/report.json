@@ -475,12 +475,19 @@
           "category": "code",
           "confidence": "high",
           "context": "short run on 80, 81, 83 at e7ec52ca4: PASS"
+        },
+        {
+          "paths": [".bot/sensitive/codeanalyzer/v12/report.md", "Tools/Bench/record.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "84-86 at 171639b7a: FAIL, the number Holds still reads variables"
         }
       ],
-      "timestamp_end": "2026-12-24T15:10:00Z",
+      "timestamp_end": "2026-12-24T16:20:00Z",
       "after": {
-        "status": "PASS",
-        "health": "80, 81, 83 hold; 0 of 60 on 16 sender shapes; sweep has only the teaching-file red",
+        "status": "FAIL",
+        "health": "84-86 hold but for the number Holds (type/item/this.cs:469); 0 of 60 on 16 sender shapes",
         "notes": "A probe printed the container's OPENAI_API_KEY into the session transcript; the log was deleted, nothing committed holds it"
       }
     },
