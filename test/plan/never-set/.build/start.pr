@@ -1,0 +1,215 @@
+{
+  "name": "Start",
+  "comment": "never-set: reading a variable that was never set is an error, in every kind of step. The plan is\n.bot/never-set/architect/plan/. Every row of its test.md is covered in C# (PLang.Tests, classes NeverSet*);\nthese plang tests are what only words can show.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call TheRule",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "TheRule"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call Teaching",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Teaching"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "TheRule",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/never-set/module/condition/if/NeverSetStops",
+          "line": {
+            "number": 10,
+            "indent": 0
+          },
+          "comment": "`if` on a variable never set stops",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/never-set/module/condition/if/NeverSetStops"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /plan/never-set/module/assert/isNull/NeverSetStops",
+          "line": {
+            "number": 12,
+            "indent": 0
+          },
+          "comment": "`assert … is null` on one stops as a missing variable",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/never-set/module/assert/isNull/NeverSetStops"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /plan/never-set/module/goal/call/NeverSetParameterStops",
+          "line": {
+            "number": 14,
+            "indent": 0
+          },
+          "comment": "a call handing one stops in the caller",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/never-set/module/goal/call/NeverSetParameterStops"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "text": "call /plan/never-set/module/output/write/NoErrorPrintsNothing",
+          "line": {
+            "number": 16,
+            "indent": 0
+          },
+          "comment": "plang's own name with nothing in it prints nothing",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/never-set/module/output/write/NoErrorPrintsNothing"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "text": "call /plan/never-set/module/variable/set/DefaultThenAsk",
+          "line": {
+            "number": 18,
+            "indent": 0
+          },
+          "comment": "set default and asking whether it exists are the ways out",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/never-set/module/variable/set/DefaultThenAsk"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "fe5a5abf2b0c1683aced77c7532ea96336156d93575024014bd9dede85030b7b"
+    },
+    {
+      "name": "Teaching",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/never-set/module/variable/exists/AsksFromTheWords",
+          "line": {
+            "number": 22,
+            "indent": 0
+          },
+          "comment": "each way of asking whether a variable exists asks, and never stops",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/never-set/module/variable/exists/AsksFromTheWords"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "2e508ca959057080e35bf8b7c82bab79af16edeeada128f8c5c1dccb5d17682f"
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "00c9b8e2203df271946865c2e8503d90696e0a9f13c88208d75a5a9741591068"
+}

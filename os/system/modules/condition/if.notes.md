@@ -4,7 +4,7 @@ Right — what Left is compared to · say: the value after the operator · build
 
 | the step says | Operator | Right |
 |---|---|---|
-| `if %x%` alone (is it true, does it exist, is it set) | left out | left out |
+| `if %x%` alone (is it true — only that) | left out | left out |
 | `is 5`, `equals %b%`, `is "x"`, `is true`, `is null` | `Operator="=="` | the value |
 | `is not 5`, `does not equal %b%`, `is not null` | `Operator="!="` | the value |
 | `is less than`, `is more than`, `is at least`, `is at most` | `Operator="<"`, `">"`, `">="`, `"<="` | the value |
@@ -12,7 +12,7 @@ Right — what Left is compared to · say: the value after the operator · build
 | `starts with` / `does not start with` | `Operator="startswith"` / `"notstartswith"` | the value |
 | `ends with` / `does not end with` | `Operator="endswith"` / `"notendswith"` | the value |
 | `is in [..]` / `is not in [..]` | `Operator="in"` / `"notin"` | the list |
-| `is empty` / `is not empty` | `Operator="isempty"` / `"isnotempty"` | left out |
+| `is empty` / `is not empty`, and any other words asking whether it has anything in it (of a thing that lacks a part: Left is that part, `%thing.part%`) | `Operator="isempty"` / `"isnotempty"` | left out |
 | `is a number` / `is not a list` / `is file` / `is not dict` | `Operator="is"` / `"isnot"` | the type name: number, list, file, dict, path, … |
 
 **`is` / `is not` followed by a TYPE'S NAME — any plang type (`file`, `dict`, `path`, `text`, `number`, `list`, `datetime`, …), with or without `a`/`an` — is the TYPE CHECK `is`/`isnot`, Right the type's name.** `is file` → `Operator="is", Right="file"`; `is not a dict` → `Operator="isnot", Right="dict"`. Never `==`/`!=` (those compare two VALUES — `is "file"` as a quoted string is an equality, but a bare type word is a type check) and never `Operator="not"`.
@@ -25,6 +25,7 @@ Right — what Left is compared to · say: the value after the operator · build
 - `is` and `isnot` take only a type name; a value after "is" is `==`.
 - There is no istrue, isfalse, isnull or isnotnull.
 - `!%b%` / `if not %b%` (a bare bool negated) is `Operator="==", Right=false` — there is no `not` operator.
+- Whether a VARIABLE is there at all (it exists, is set, is defined, was ever given — in any words or language) is not a comparison and not Left's truth: ask variable.exists first and test its answer — `variable.exists(Name=%x%); condition.if(Left=%!data%) { … }`; for "not set", `condition.if(Left=%!data%, Operator="==", Right=false) { … }`. This is a different question from what the variable holds: one that holds nothing is still there, so words about what has been put into it (empty, nothing entered) are isempty, not this.
 - `if '<file>' exists` / `when <file> is there`: a file-existence test asks file.exists first and tests its result — `file.exists(Path='<file>'); condition.if(Left=%!data%) { … }`. A quoted file name on its own is text (always true); never `condition.if(Left='file.json')`.
 - `if A and B`: one condition.if holds only one comparison. `and` is NESTED ifs — the body under both: `condition.if(A) { condition.if(B) { … } }`. `or` is the SAME body under an if and an elseif: `condition.if(A) { … }; condition.elseif(B) { … }`. (No `and`/`or` operator on a single if.)
 - `if <file> exists, call A, else call B`: file.exists first, the if reads its answer, each call in its branch — `file.exists(Path=<file>); condition.if(Left=%!data%) { goal.call(Name="A") }; condition.else() { goal.call(Name="B") }`. file.exists is the FIRST action; each call goes INSIDE its branch's `{ }`, never after the if or the else.

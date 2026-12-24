@@ -17,4 +17,4 @@ Right — the second value · say: the value after the comparison · builder: le
 - `is` and `isnot` take only a type name; a value after "is" is `==`.
 - There is no istrue, isfalse, isnull or isnotnull.
 - compare answers a yes/no and hands it on: `compare %a% > %b%, write to %isGreater%`; the `write to %x%` is its own action.
-- The subject's own module is not involved just because the question is about its contents (a question about a file is still a compare, not a file action).
+- The subject's own module is not involved just because the question is about its contents (a question about what a file holds is still a compare, not a file action). Whether a variable is there at all (exists, is set, is defined) is no comparison: that is variable.exists, and no compare beside it.

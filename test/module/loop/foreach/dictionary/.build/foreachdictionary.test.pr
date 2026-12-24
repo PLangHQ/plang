@@ -196,21 +196,36 @@
                   ]
                 }
               ]
-            }
-          ],
-          "default": [
+            },
             {
-              "name": "item",
+              "name": "Item",
               "type": {
                 "name": "variable"
               },
-              "value": "%item%",
+              "value": "%entry%",
               "variable": [
                 {
-                  "text": "%item%",
+                  "text": "%entry%",
                   "code": [
                     {
-                      "variable": "item"
+                      "variable": "entry"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Key",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%key%",
+              "variable": [
+                {
+                  "text": "%key%",
+                  "code": [
+                    {
+                      "variable": "key"
                     }
                   ]
                 }

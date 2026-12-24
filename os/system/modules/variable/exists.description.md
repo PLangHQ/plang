@@ -1,1 +1,1 @@
-Return true if a named variable exists and has been initialized in the current scope
+Ask whether a variable is there at all — it exists, is set, is defined, was ever given — whatever it holds, and answer true or false; what a variable that is there holds (nothing, empty) is a comparison, not this
