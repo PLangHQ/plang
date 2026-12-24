@@ -150,6 +150,17 @@ public class NeverSetStepTests : NeverSetFixture
         await Assert.That(Output).Contains("VariableNotFound");
     }
 
+    // what the error says: its status, and that the name is not set
+    [Test]
+    public async Task Added_TheError_Is404_AndSaysTheNameIsNotSet()
+    {
+        var result = await Run("output.write(Data=%nme%)");
+
+        await Stops(result, "%nme%");
+        await Assert.That(result.Error!.Status.Code.ToInt32()).IsEqualTo(404);
+        await Assert.That(result.Error.Message).Contains("not set");
+    }
+
     // A2
     [Test]
     public async Task A2_ARequestWithAHeaderNeverSet_IsNotSent()
