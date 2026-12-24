@@ -165,7 +165,8 @@ Added after the stage 1 review, for a text that can't read a name (decision 17):
 | J6 | the same with `on error ignore`, then `%Now%` read twice, a moment apart | two moments | red: it stands still |
 | J7 | `set %Now% = "x"` | as today | green (`BirthTests`) |
 | J8 | a write in a task on a name its caller holds | the caller's stays as it was | green |
-| J9 | `set %!error.x% = 1`, `%!test.x%`, `%!event.x%`, `%!error.message%` and `%!goal.x%`, with none in play and (for `%!goal%`) one running | `VariableNotWritable`, nothing kept | red: answers OK and keeps nothing |
+| J9 | `set %!error.x% = 1`, `%!test.x%`, `%!event.x%` and `%!error.message%`, with none in play | `VariableNotWritable`, nothing kept | red: answers OK and keeps nothing |
+| J9b | `set %!goal.x% = 1`, then read in the same goal | 1: a goal takes a program's own property (snapshot 66, 67) | green, and must stay so |
 | J10 | `set %!foo.a.b% = 1`, `%!foo%` never set; and `set %!foo.a% = 1` | the first fails and `%!foo%` doesn't exist; the second is kept, as today | red: `%!foo%` is `{}` |
 | J11 | `set %items[i]% = 1` and `add 1 to %items[i]%`, `%items%` set, `%i%` never | `VariableNotFound`, naming `%i%`; `%items%` unchanged | red: `IndexNotSet` |
 
