@@ -165,6 +165,13 @@
           "category": "code",
           "confidence": "high",
           "context": "31, 33 and 1b: FAIL; index slot hop and decision 40 untested, a secret as a separator is taken as ****"
+        },
+        {
+          "paths": [".bot/sensitive/codeanalyzer/v6/report.md", "Tools/Bench/record.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "56 and 50: FAIL; 50 lets goal.call and condition.compare answer ok and five actions throw"
         }
       ],
       "after": {
