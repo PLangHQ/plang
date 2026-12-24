@@ -1,0 +1,174 @@
+# schema: the tests
+
+One row per behaviour of `start.md`. The test designer writes a stage's rows before its code exists, and adds what this list misses, marked as their own. Stage 1 now; each later stage when the one before it is accepted.
+
+## How
+
+- **Real tests, with their bodies.** Each goes in the way a program does, a step (words in plang, the formal in C#), and looks at what comes out: the error, the value, what ran. It compiles today and names no member the coder will add.
+- **Today** is mostly by reading. A red row is run and seen to fail for the row's reason. A row that turns out the other way is a finding: tell the architect. What was seen stands in `.bot/schema/test-designer/tests.md`.
+- **The coder can't change a test to make it pass.** One that looks wrong comes to the architect.
+- **No error text shows what was sent.** Every row that ends in an error also looks for the sent value in the whole error (message, causes, `!error` written out) and doesn't find it.
+- The plang tests live in `test/plan/schema/`, each at the path of what it tests, with the schema files beside them. The index is `test/plan/schema/start.goal`. The C# ones stand beside the class's others. An existing test that covers a row is named, not written again.
+- The `.pr` is the builder's. Until the builder is taught `as createUser.schema.json` (stage 1), the plang tests' steps are written in formal.
+
+`createUser` below is the file in `start.md`. "The error" is one `ValidationError`, 400, with its problems in `%!error.validation.list%`.
+
+## Stage 1: a file is a type
+
+**Making the value**
+
+| # | Step or data | Expected | Today |
+|---|---|---|---|
+| 1 | all four fields right, `as createUser.schema.json` | set; `%form.name%` is what was sent | red: unknown type |
+| 2 | `age` sent as `"42"` | the number 42 | red |
+| 3 | `age` is `"abc"` | the error: field `age`, rule `type`, the message says a whole number | red |
+| 4 | no `name`, no `email`, `age` `"abc"` | one error with three problems | red |
+| 5 | a refused set | the variable holds what it held before; one never set stays never set; the step's `on error` runs | red |
+| 6 | a field the schema doesn't name | left out of `%form%` | red |
+| 7 | the same, with `additionalProperties: false` | the error: that field, rule `additionalProperties` | red |
+| 8 | `phone` null | as left out | red |
+| 9 | `email` null | the error: `email`, rule `required` | red |
+| 10 | a field that allows null, sent null | held; it exists | red |
+| 11 | 42 for `name` | "42" | red |
+| 12 | a dict for `name` | the error, rule `type` | red |
+| 13 | an address inside, its `street` a dict | the error: field `address.street` | red |
+| 14 | a list of lines inside, the third with no `count` | the error: field `items[2].count` | red |
+| 15 | `as list of order.schema.json`, the second row wrong | the error: field `[1].…`; the first row's fields are not listed | red |
+| 16 | `integer`: `42.0`, `42.5`, 1766577600000 | 42, the error, the number | red |
+| 17 | the data is a json text, a dict, and an http answer not yet read | each is made | red |
+| 18 | the data is a text that isn't json, or a list where a dict should be | the error, one problem, no field | red |
+| 19 | the value came from another variable: `set %form% = %raw% as …` | `%raw%` is as it was | red |
+| 20 | 500 rows, every one wrong | 100 problems, and the message says there are more | red |
+
+**`default` (17)**
+
+| # | Step or data | Expected | Today |
+|---|---|---|---|
+| 21 | `page`, default 1, not sent | 1; it exists; written out with the rest | red |
+| 22 | sent | what was sent | red |
+| 23 | required, with a default, not sent | filled, no problem | red |
+| 24 | a default its own type refuses (`"abc"` on an integer) | an error in the file | red |
+| 25 | inside an address that wasn't sent | the address is empty, nothing filled | red |
+
+**Reading a field**
+
+| # | Step | Expected | Today |
+|---|---|---|---|
+| 26 | `write out %form.phone%`, `if %form.phone% is empty`, `"Call %form.phone%"`, not sent | prints nothing; true; `Call ` | check: some stop today |
+| 27 | `%form.phnoe%` in the same three | the step stops, naming `phnoe` and createUser | red for `if` |
+| 28 | `%form.address.street%`, no address sent | empty | red |
+| 29 | `%form.address.stret%`, no address sent | stops | red |
+| 30 | a field called `count`, sent and not sent | the field; empty, never the number of fields | red when not sent |
+| 31 | `if variable %form.phone% exists`: not sent, sent, sent empty (`""`) | false, true, true | green, red once 26 is built without it |
+| 32 | `set default %form.phone% = "none"`: not sent, sent | written; left alone | red |
+| 33 | `where phone is empty` on a list of createUser, no row with a phone | all rows, no "no such field" error | red |
+| 34 | the names of `%form%`'s fields, and its count | only what is there | green |
+
+**Its name**
+
+| # | Step | Expected | Today |
+|---|---|---|---|
+| 35 | `%form!type%`; of a list of orders | `createUser`; `list<order>` | red |
+| 36 | `is createUser`, `is dict`, `is text`, `is item` | true, true, false, true | red |
+| 37 | `is createUser` on a plain dict with the same fields | false | red: unknown type |
+| 38 | `is creatUser` | stops: unknown type | green |
+| 39 | two files called `line`: `is line`, `is orders/line.schema.json` | both true for the one; only the first for the other | red |
+| 40 | `is line` on another value, the file in another folder and never read | false, and the same after it's been read | red |
+| 41 | `phone.schema.json`, a text | `is phone` and `is text` true; everything a text does works | red |
+
+**The other two forms**
+
+| # | Step | Expected | Today |
+|---|---|---|---|
+| 42 | `as {name: text, age: number}` | fields made; none required; a missing one empty; an unknown one stops; `!type` is `dict` | red |
+| 43 | a list, a dict and a file inside the short form | each made | red |
+| 44 | a type nobody knows in it (`{name: txet}`) | stops, naming `txet` and `name` | red |
+| 45 | `as dict of number` | `"3"` is 3; any name; a missing one is empty; "abc" is the error | red |
+
+**The file**
+
+| # | What | Expected | Today |
+|---|---|---|---|
+| 46 | from a goal in a folder: `createUser.schema.json`, `../x`, `/x` | the goal's folder; as any file step; the root | red |
+| 47 | no such file | stops, naming the path | red for the reason |
+| 48 | not json; json that is a list | stops, naming the file; nothing of its content in the error | red |
+| 49 | a word plang doesn't know (`minLenght`), deep inside | stops, naming the word and where it stands | red |
+| 50 | a word on the wrong type (`minLength` on an integer), a `type` that isn't one | the same | red |
+| 51 | a name not ending in `.schema.json` | stops, saying how to name it | check |
+| 52 | `text.schema.json` | refused, saying it's plang's own name | red |
+| 53 | a file outside the app | asks for permission, as `read` does; refused, the step stops | red |
+| 54 | the same file in a loop of 100 | read once | red |
+| 55 | the file changed between two sets | the second set uses the new one; a value made before keeps its fields | red |
+| 56 | two steps at the same moment, first use | one read, both right | red |
+| 57 | a sub app over the same folder, 20 times | the file isn't read again | red |
+
+**What works now and must stay**
+
+| # | What | Today |
+|---|---|---|
+| 58 | `as list of path`, `as json`, `as text/md`, `as image/gif`, a number as `long`: the value and `!type` | green |
+| 59 | a dict and a list with no schema: a field read, a write, 10,000 rows made. The bytes a read and a write allocate are pinned between today's and what one extra object per field would cost | green |
+| 60 | a plain `set %x% = %y%` with a file not yet read doesn't read it | green |
+
+## Stage 2: the rules
+
+| # | What | Sense |
+|---|---|---|
+| 1 | each word in the table of `start.md`: one value that fits, one that doesn't, and the edge (length 1 of 1, 18 of 18, `exclusiveMinimum` at the number itself). The problem names the field, the word and what is allowed | both |
+| 2 | `multipleOf` 0.1 with 0.3 | fits |
+| 3 | `pattern` finds anywhere unless anchored; one that needs a lookahead | an error in the file |
+| 4 | each `format`: right, wrong, and a plang type (`image/gif`). A `uri` stays a text and nothing is fetched when it's written out | both |
+| 5 | `minLength` with a `format`: counted on the text as sent | both |
+| 6 | `enum` with another capital letter | refused |
+| 7 | `if`/`then`/`else`: each way; two conditions in `allOf` | both |
+| 8 | fields only a `then` names are kept when it applies, left out when it doesn't | both |
+| 9 | `anyOf`: number before text, text before number; `card` and `bank`, `is card`; none fits | both |
+| 10 | `oneOf` with a value that fits two | the first |
+| 11 | `not`: refuses, never changes the type | both |
+| 12 | `dependentRequired` | both |
+| 13 | `$ref` to a file beside the schema (not the goal), to `#/$defs/line`; its name | green |
+| 14 | two files that name each other; a type that names itself | works |
+| 15 | `$ref` to a web address | refused, no request made |
+| 16 | a `$ref` to a file that isn't there | an error in the file, naming both |
+| 17 | a type that names itself in an `anyOf`, data 40 deep | answers in well under a second |
+| 18 | data 65 deep | refused |
+| 19 | `uniqueItems` on 100,000 rows | seconds, not minutes; pinned by comparisons made, not by time |
+| 20 | a pattern and a text made to stall a regex | answers at once |
+
+## Stage 3: a later write
+
+| # | Step | Expected |
+|---|---|---|
+| 1 | `set %form.age% = 12`; `= "42"`; `= "abc"` | the error; 42; the error. `%form%` as it was after each error |
+| 2 | `set %form.phnoe% = "x"` | stops |
+| 3 | `set %form.email% to empty`; the same on `phone` | the error; `phone` is then not sent |
+| 4 | `set %form.address.street%`, no address yet | the address is made, its other fields empty; its required ones are not asked for |
+| 5 | `add %line% to %order.items%`, right and wrong; `set %order.items[0].count% = 0` | made; the error, naming the row |
+| 6 | every other way to change a list or a dict (insert, set at, sort, reverse, remove) | the type stays, a new row is checked |
+| 7 | `set %y% = %form%`, then a write through `%y%` | checked; `%form%` untouched |
+| 8 | two fields that depend on each other, set one after the other | both writes land |
+
+## Stage 4: missing is an error for all data
+
+First a list, before any test: which of our own goals (`os/`) and tests read a field that may be missing, and what each means by it.
+
+| # | Step, on data with no schema | Expected | Today |
+|---|---|---|---|
+| 1 | `if %user.phone% is empty`, no phone | stops, with the ways out | red: true |
+| 2 | `if %user.phone% is "x"`, `is text`, `contains` | stops | red: false |
+| 3 | `%price[product]%`, `%items[5]%` past the end | stops, naming what isn't there | check |
+| 4 | an option: `git push %user.branch%` | stops, git didn't start | red |
+| 5 | a call's parameter `phone=%user.phone%` | stops in the caller | red |
+| 6 | `foreach %user.orders%`, none | stops | red: runs zero times |
+| 7 | `if variable %user.phone% exists`; `set default %user.phone% to empty`, then read | false; empty | green |
+| 8 | the field is there and null | empty, in each of 1 to 6 | green |
+| 9 | `where phone is empty`, some rows without | as today | green |
+| 10 | `{{ user.phone }}` in a page | prints nothing | green |
+| 11 | a path that calls a method | called once | green |
+
+## Stages 5 to 8, in short
+
+- **5, kept and sent:** the store and a snapshot give the type back (`is createUser`, a missing field empty, an unknown one an error, a write checked). A file, http, another plang app, `write out` and `--debug` show nothing of it, a file by its bytes. The schema changed or deleted since: values as they were, an error only at a field that isn't there. Reading back opens no file until then. A test for each place that makes a type again (`start.md`, "What must hold").
+- **6, the llm:** the answer is made the type; wrong once, then right: asked twice, and the second message names the problems; wrong each time: the error, after `Limit.retry`. A file, the short form, free words sent and not checked. What goes to the model is json schema. A tool's parameters look as before.
+- **7, a sensitive field:** `minLength` checked, then a secret; the problem never shows it, nor how long it is; `%form%` sent whole stops.
+- **8, the build:** stops at `%form.phnoe%` after a set with a schema, in the same goal, in a loop over `list of order`, and in an `if`'s body. Not after a `call`, in a goal handed the variable, or with no schema. A field only one of an `anyOf` has is left to the run.

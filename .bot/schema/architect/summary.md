@@ -1,6 +1,6 @@
 # schema: the architect's log
 
-Cut from runtime2 d200c5ae4 (the merge of `never-set`), 2026-12-24. The plan is `plan/start.md`, written the same day. The additions to the locked core (its last part) wait for Ingi's yes, with one question on `default`. Next: `plan/test.md`, then the test designer. What was agreed before the branch was cut is in `.bot/architect/backlog.md`, "A schema is a plang type".
+Cut from runtime2 d200c5ae4 (the merge of `never-set`), 2026-12-24. The plan is `plan/start.md`, written the same day. Ingi said yes to its additions to the locked core the same day (16). Next: the test designer writes stage 1's tests from `plan/test.md`. What was agreed before the branch was cut is in `.bot/architect/backlog.md`, "A schema is a plang type".
 
 ## What this is
 
@@ -30,6 +30,8 @@ plang can't tell a typo from a field a service left out unless the program says 
 | 13 | `integer` holds what `long` holds. A number sent for a text becomes the text, a dict or a list sent there is a problem. `enum`, `const` and `uniqueItems` compare capital and small apart. A `uri` stays a text | the architect's |
 | 14 | A field's own type never explains a refusal, since its words quote what was sent. The problem says what the field must be | the architect's, from decision 5 |
 | 15 | `is createUser` on any other value: the word is known when the app has a file of that name anywhere, so the answer never hangs on what ran before | the architect's, from decision 10 |
+| 16 | The additions to the locked core, as listed last in `plan/start.md` | Ingi, 2026-12-24: "2 and 3 I agree" (the list was question 2) |
+| 17 | `default` in the file fills a field that wasn't sent, a sixth difference from json schema, where it is only a note | Ingi, the same answer (question 3) |
 
 ### Replaced decisions
 

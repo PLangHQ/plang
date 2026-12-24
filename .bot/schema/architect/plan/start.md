@@ -2,7 +2,7 @@
 
 A schema says which fields data has and what each may hold. It is a plang type, read from a json schema file. The branch is cut from runtime2 d200c5ae4.
 
-**Status, 2026-12-24:** the talk with Ingi is done (decisions 1 to 10 in `../summary.md`). The additions to the locked core, at the bottom, wait for his yes. Nothing is built before it.
+**Status, 2026-12-24:** ready. Every decision is made (`../summary.md`), and Ingi has said yes to the additions to the locked core, at the bottom, and to `default`. The tests come first: `test.md`, stage 1.
 
 ## Why
 
@@ -89,7 +89,7 @@ A value of any `createUser.schema.json` answers yes. For any other value the wor
 
 | About | Words |
 |---|---|
-| any value | `type`, `format`, `enum`, `const`, `allOf`, `anyOf`, `oneOf`, `not`, `if`/`then`/`else` |
+| any value | `type`, `format`, `default`, `enum`, `const`, `allOf`, `anyOf`, `oneOf`, `not`, `if`/`then`/`else` |
 | text | `minLength`, `maxLength`, `pattern` |
 | number | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf` |
 | list | `items`, `minItems`, `maxItems`, `uniqueItems` |
@@ -101,6 +101,7 @@ Every other word is refused.
 
 - **No `type` given:** the words say it (`minLength` a text, `properties` an object). Words of two types together are an error. With only words for any value (`enum`, `const`), the field takes any value.
 - **The short form** takes a type's name for each field, a list (`list of text`) or fields of its own (`{address: {street: text}}`). None is required. A type may be a file there too (`{address: address.schema.json}`).
+- **`default`** fills a field that wasn't sent (in json schema it is only a note). The field is then there like any other: it exists, it is written out, and `required` is satisfied. It is made by the field's own type, and one that breaks the field's own rules is an error in the file. Inside an address that wasn't sent, nothing is filled.
 - **`integer`** is a whole number as large as `long` holds, since services send times in milliseconds. `42.0` is one, `42.5` isn't.
 - **A text field** takes a text, a number or true/false (42 becomes "42"). A dict or a list sent there is a problem, never its json.
 - **`enum`, `const`, `uniqueItems`** compare letters as written, capital and small apart, as json schema does.
@@ -187,7 +188,7 @@ Security goes over the last two when stage 2 is done.
 
 In the code: `type/schema/` (the schema, its reader, `list/`), `type/rule/` (what every rule is), and the rules under `type/item/{text,number,list,dict}/rule/` and `type/item/rule/`; `error/validation/`.
 
-## For Ingi's yes: what the locked core gets
+## What the locked core gets (Ingi's yes, 2026-12-24, decision 16)
 
 **What a program sees**
 
@@ -209,8 +210,4 @@ In the code: `type/schema/` (the schema, its reader, `list/`), `type/rule/` (wha
 | an internal member on `variable`: is it there? | `exists` and `set default` |
 | `null` answers its type's fields | `%form.address.street%` when the address wasn't sent |
 
-The build is stopped by the surface golden until each is pinned with his yes.
-
-## Open, his
-
-- **`"default": 1` in the file.** In json schema it's only a note. Suggestion: plang fills a field left out with it.
+The surface golden stops the build until each is pinned. The re-pin names decision 16. Anything more on a locked surface comes to the architect first.
