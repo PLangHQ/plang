@@ -2,6 +2,23 @@
   "branch": "sensitive",
   "sessions": [
     {
+      "id": "213f6aa3-8a16-400a-bdfa-e28a646aa68a",
+      "bot": "security",
+      "timestamp_start": "2026-12-24T16:17:55Z",
+      "intent": "Full security pass on sensitive at d105caf2c, after the earlier design checks (v1).",
+      "before": {
+        "assumptions": "codeanalyzer v13 and tester passed; decisions 1-90.",
+        "risk": "A secret leaving through a place no table listed."
+      },
+      "plan": ".bot/sensitive/security/v2/plan.md",
+      "actions": [
+        {"paths": [".bot/sensitive/security/v1"], "type": "review", "category": "doc", "confidence": "high", "context": "Earlier design checks: sign ruling, stored-secret leak, rulings 43/45, redirects 77."},
+        {"paths": [".bot/sensitive/security/v2/result.md", ".bot/sensitive/security/v2/verdict.json", ".bot/sensitive/security-report.json", ".bot/sensitive/security/summary.md"], "type": "create", "category": "doc", "confidence": "high", "context": "Full pass run on the built branch against runtime2. PASS, two low, one note."}
+      ],
+      "timestamp_end": "2026-12-24T16:32:00Z",
+      "after": {"status": "PASS", "health": "no open critical or high", "notes": "Two low findings with the architect. Window, parent link and http to https not run."}
+    },
+    {
       "id": "fbb6c73d-8ec6-4107-bd07-35e9f5df55fc",
       "bot": "test-designer",
       "timestamp_start": "2026-12-24T08:45:00Z",

@@ -1,0 +1,49 @@
+{
+  "analyst": "security",
+  "branch": "sensitive",
+  "timestamp": "2026-12-24T16:32:00Z",
+  "phase": "both",
+  "attack_surface": [
+    {
+      "area": "http send and redirects",
+      "exposure": "secrets a step names, in url, header and body",
+      "trust_boundary": "the server's redirect and response",
+      "mitigations": ["View.Send", "redirects judged by origin (77)", "what is kept shows ****"],
+      "gaps": ["a header or environment setting filled from a variable sends the secrets inside it"]
+    },
+    {
+      "area": "writes that show or keep",
+      "exposure": "console, files, templates, llm messages, debug, snapshot, errors",
+      "trust_boundary": "what leaves the program",
+      "mitigations": ["View.Out masks", "View.Bare and View.Use stop", "unread slices are looked into"],
+      "gaps": ["a .plang file reference nobody has read writes its raw bytes"]
+    }
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "low",
+      "category": "info-disclosure",
+      "vector": "set %!http.request.setting.defaultheaders% = %form% (or the terminal environment setting), then any request or program",
+      "preconditions": "a variable holding a secret is used whole as the setting",
+      "impact": "the secret goes to every server requested, or to every program started",
+      "affected_files": ["PLang/app/module/http/code/Default.cs", "PLang/app/module/terminal/type/program/this.cs"],
+      "exploit_sketch": "%form% = {user, password as sensitive}; the server receives the header password with its characters. New on this branch (decision 53).",
+      "proposed_fix": "judge the setting's value where it is set, or ask at the send whether the entry was written as the secret; else record it as meant",
+      "status": "open"
+    },
+    {
+      "id": 2,
+      "severity": "low",
+      "category": "info-disclosure",
+      "vector": "read a .plang file holding a secret, then write it out, save it, send it or build a text from it without reading a member",
+      "preconditions": "the characters are already in a file (a secret saved by naming it, or a file from outside)",
+      "impact": "the characters reach the console, another file, a request body or a plain text",
+      "affected_files": ["PLang/app/type/item/content/this.cs"],
+      "exploit_sketch": "save %password% to pw.plang; read pw.plang into %m%; write out %m%",
+      "proposed_fix": "record that a file is its bytes, or judge a plang file's content as an unread slice is",
+      "status": "open"
+    }
+  ],
+  "summary": "PASS. The leaks of v1 and the design checks' doors are closed in every run. Two low findings and one note are with the architect; detail in security/v2/result.md."
+}
