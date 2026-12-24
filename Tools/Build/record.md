@@ -568,3 +568,4 @@ of one goal are 5 rows.
 | 2026-12-24 | runtime2 | d200c5ae4 | scratch app setting %!llm.setting.key%, prompt says `key: text`, 11 builds | 55 | 0 | 0 | 0 | five steps each; all 11 .pr code alike, no retry |
 | 2026-12-24 | sensitive | 122897829 | the same app, prompt says `key: sensitive`, 11 builds | 55 | 0 | 0 | 0 | same .pr code as runtime2's, no retry |
 | 2026-12-24 | sensitive | aa16a85b7 | scratch app: an llm call, then an http get with `Bearer %!llm.setting.key%`, two builds | 13 | 0 | 0 | 0 | first answer stood both times |
+| 2026-12-24 | sensitive | 56e93333d | .bot/sensitive/tester/v1/person/Start.goal, from its words | 21 | 1 | 0 | 1 | step 11: header "Authorization: Bearer %password%" built as that one text, not a name and value; after a retry ("copy it exactly"); at run a text header with a secret throws InvalidCastException (scratch probe) |
