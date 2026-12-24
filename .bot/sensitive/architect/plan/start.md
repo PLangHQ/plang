@@ -30,17 +30,23 @@ A showing is `write out`, a log, debug, an error, a trace. Those stay as they ar
 | `hash %form%`, a dict holding a secret, however deep | the hash of a dict with `****` in it | the step stops, and says which field to hash by itself |
 | `if %password% == %again%`, both asked secretly, the same answer | false | true |
 | `if %password% == "Abc"`, the password `abc` | stops, can't be compared | false: a secret's letters count as written, capital and small apart |
-| `if %password% contains "123"`, `starts with` | false, whatever it holds | asked of its characters |
+| `contains`, `starts with`, `ends with`, with a secret on either side | false, whatever it holds; true for every password when the text holds `****` | the step stops: a secret answers only whether it is empty and whether it is equal |
 | `%passwords%` (a list) `contains %password%` | false for an equal one | true for an equal one |
-| `if %password% < "b"` | stops | stops: a secret has no order |
-| `sign %password%`, or a value holding one | a signature that covers `****` | the step stops |
+| `if %password% < "b"` | stops | stops: a secret has no order (two equal ones answer `<=`, as two equal dicts do; left so) |
+| `sign %password%`, or a value holding one, in its rows, its properties or a failed result's error data | a signature that covers `****` | the step stops |
+| a signed message whose secret's characters were altered on the way | refused | refused, and pinned: it holds by how the digest reads an unopened value |
 | what plang signs itself when it sends a value that shows `****` | covers what is sent | the same: the signature covers what the other side gets |
 
 - An error never says the secret, nor how long it is.
 - Two secrets are compared in constant time.
 - A hash made before this branch from a secret is the hash of `****`. It stops verifying, which is right, and the password has to be set again. The docs say so.
 
-**To find out, by running:** a signed value holding a secret, saved in plang's own store and read back. By security's reading it may refuse to read. If the secret in the store can be changed and the signature still passes, that is this branch's too.
+**Plang's own store** signs and checks over the real characters, so a changed secret is refused there (security, by reading: `../security/v1/sign-ruling.md`). The test designer runs it once.
+
+### Two parts
+
+- **1a, now:** a secret by itself: `hash`, `verify`, `==`, a list that contains it. Only `sensitive`'s own overrides of members every value has.
+- **1b, waits for Ingi:** a value that holds a secret, `sign`, and `contains` / `starts with` / `ends with`. Each asks a value for its bytes or its text in the way a log does, so nothing in them can tell a use from a showing. What is missing is that difference: a way to write a value for use, the same as for others to see, but where a secret stops the write. It is one more `View`, and the serializer is locked, so it is Ingi's. It needs no walk, no second pass and no check of the type anywhere.
 
 ## Stage 2: what a step sends (waits for Ingi)
 
@@ -48,7 +54,7 @@ Today a header, a body, a query, a saved file and a text built from a secret (`"
 
 ## The surface
 
-No new view, no new writer member, nothing public on a locked type. `sensitive` answers for itself through the members every value already has. If that turns out not to be enough, stop and tell the architect.
+1a adds nothing: overrides on `sensitive` only, and the surface pin moves with them (decisions 2 and 3). 1b waits for the one addition above. No type check for a secret outside its own class, and no `ToString()` as a value's characters.
 
 ## The order
 
