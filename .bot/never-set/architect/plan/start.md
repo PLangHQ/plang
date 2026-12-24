@@ -12,7 +12,7 @@ Reading a variable that was never set is an error, in every kind of step (Ingi, 
 
 With `%branch%` never set, this runs plain `git` today and the step succeeds. An option that can't be read acts as one the step left out.
 
-And the kinds of step don't agree: `write out %nme%` stops, `if %nme% is null` says true, `git push %branch%` runs something else. A typo is caught in one step and hidden in the next.
+And the kinds of step don't agree: `write out %nme%` stops, `if %nme% is empty` says true, `git push %branch%` runs something else. A typo is caught in one step and hidden in the next.
 
 Our own tests hid two such mistakes: in `foreach %words%, call CountWord item=%word%`, `%word%` was never set, and the test passed.
 
@@ -21,18 +21,20 @@ Our own tests hid two such mistakes: in `foreach %words%, call CountWord item=%w
 | | Today | After |
 |---|---|---|
 | `run git push %branch%`, never set | runs `git` | the step stops: `%branch%` was never set |
-| `if %nme% is null` | true | the step stops |
-| `assert %nme% is null` | passes | the step stops |
+| `if %nme% is empty` | true | the step stops |
+| `assert %nme% is empty` | fails as an assertion, or passes, by how it was built | the step stops |
 | `call Foo cc=%cc%`, never set | runs, `%cc%` unset in Foo | stops in the caller |
-| `if %!app.nosuch% is null` | true | the step stops |
+| `if %!app.nosuch% is empty` | true | the step stops |
 | `write out "Last error: %!error%"`, no error | prints `Last error: %!error%` | prints `Last error: ` |
-| set to null, or empty | allowed | allowed |
-| `if %user.phone% is null`, no `phone` in the data | true | true (the schema branch changes fields) |
+| set, and empty | allowed | allowed |
+| `if %user.phone% is empty`, no `phone` in the data | true | true (the schema branch changes fields) |
+
+**Plang says empty, never null** (Ingi, 2026-12-24: "empty can be "" or null underneath, but it's a natural language"). Steps, teaching and error texts say empty; null is the C#'s word, and the rest of this plan uses it where it speaks of the C#. Empty and never set are two things: `%phone%` that was given empty is there.
 
 What a developer writes for a variable that may not be there:
 
 ```
-- set default %cc% = null
+- set default %cc% to empty
 - if variable %cc% exists, call AddCopy
 ```
 
@@ -65,10 +67,10 @@ They land together: `os/system/shortcut/error.goal` returns `%!app.error.current
 
 **What a call gives, the callee has.** Null and "no value given" stay two different things (Ingi, 2026-12-24: "what if the other party specifically set it to null, isn't it only set when no value has been set, data.isinitialized=false?"). `set default` is not touched: it fills what has no value (`IsInitialized` false) and leaves a null alone.
 
-| In the callee | `if %phone% is null` | `set default %phone% = "none"` | `if variable %phone% exists` |
+| In the callee | `if %phone% is empty` | `set default %phone% = "none"` | `if variable %phone% exists` |
 |---|---|---|---|
 | `call Save phone=%user.phone%`, no `phone` in the data | true, as today | "none", as today | false, as today |
-| `call Save phone=null` | true | stays null | true |
+| `call Save phone=empty` (null in the `.pr`) | true | stays empty | true |
 | `call Save` | stops | "none" | false |
 
 - **A missing field** needs no change in the call. `goal/call.cs:115` binds the name with nothing in it, and the check asks whether the memory holds the name (`Variable.Contains`), never whether it holds a value (`IsInitialized`). The name is there, so the step goes on and `%phone%` answers as a missing field does today. The codeanalyzer's probe asked for the value, which is why it was refused there.
@@ -114,6 +116,7 @@ After:
 ## Stage 4: the words and our own goals (the builder)
 
 - **Asking whether a variable exists.** `check if %cart% exists` builds right today. `condition/if.notes.md` says of a bare `if %x%`: "is it true, does it exist, is it set", which is wrong after stage 1. To teach: `if variable %x% exists`, `if %x% is set`, `if %x% is not set` are `variable.exists(Name=%x%); condition.if(Left=%!data%) { … }`. A bare `if %x%` asks only whether it's true.
+- **The words say empty**: `set default %cc% to empty`, `set %x% to empty` and `call Save phone=empty` are Value=null. The plang tests of this branch say it so (`if %nme% is empty`), and so does the error's fix.
 - **`assert.isNull`**: "null or unset" becomes "null". Asking that a variable isn't there is `variable.exists`, then `assert … is false`.
 - **`foreach %words%, call CountWord item=%word%`** was built with no item name. Right is a loop whose item is `%word%`. Is the teaching at fault, or were these two built before it was right?
 - **The plang tests that pin the old rule** (named in `test.md`): 15 for the rule, of which 13 ask on purpose and 2 are the `foreach` ones, and 2 for plang's own names. One that means "was never set" asks `exists`. One that only needed something empty sets it to null first. The test designer changes the words, the builder rebuilds the goal; nobody edits a `.pr`.
