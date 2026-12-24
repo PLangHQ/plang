@@ -1,0 +1,31 @@
+{
+  "branch": "sensitive",
+  "sessions": [
+    {
+      "id": "5d0c2c0e-7f0b-4f43-9a55-3c1b8f6f2a10",
+      "bot": "coder",
+      "timestamp_start": "2026-12-24T08:50:00Z",
+      "intent": "A secret is used as what it is or the step stops; stage 0 first: a stored secret never goes out unread",
+      "before": {
+        "assumptions": "The unread slice's paste is the only leak; the view it was written for is known on the slice",
+        "risk": "Relayed messages must keep their bytes; a .pr's literals are slices too"
+      },
+      "plan": ".bot/sensitive/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/wire/this.cs",
+            "PLang/app/type/item/wire/text.cs",
+            "PLang/app/type/item/wire/template.cs",
+            "PLang/app/goal/this.Item.cs",
+            "PLang/app/goal/step/action/formal/reader.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Unread bytes are pasted only into the view they were written for; a .pr is read as the store's"
+        }
+      ]
+    }
+  ]
+}

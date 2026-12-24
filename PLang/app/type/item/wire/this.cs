@@ -5,7 +5,8 @@ namespace app.type.item.wire;
 /// <c>.pr</c> value slot), born holding the serializer that captured it. The capture passes
 /// ITSELF; a wire never names a format — PLang stays serializer-independent (a bson <c>.pr</c>
 /// slices bson; nothing here changes). Materializes through that serializer's reader; writes
-/// back verbatim, byte-identical, so an untouched relay's signature still verifies. A string
+/// back verbatim, byte-identical, in the view it was written for, so an untouched relay's signature still
+/// verifies; in any other view it is decoded and the value writes itself. A string
 /// TOKEN is decoded to bare content at capture (a plain <see cref="global::app.type.item.source"/>);
 /// only a structured/number/bool/quoted slice rides here as its raw document bytes.
 /// (Unrelated to the input/output channels.) Stores no context: decoding is a use, and the one
@@ -69,23 +70,43 @@ public class @this : global::app.type.item.source
     private protected global::app.type.item.@this Decoded(actor.context.@this context)
         => (Type.kind is { IsEmpty: false } ? context.App.type.list.Kind(Type, context).Parse(Raw, context) : null) ?? Read(context);
 
-    // Its characters already are json: into json and plang's own format the slice is pasted (a byte-identical relay,
-    // signatures hold) — unless the one writing it out opened it, when it is the value it stands for.
+    // Whether the slice is written into `view` as it stands: its bytes show what they were written to show, so only the
+    // very view they were written for takes them (the store's hold a secret's characters, which no other view shows). A
+    // type written in a view of its own (a snapshot) is written in that one, whoever the write is for.
+    private protected virtual bool Stands(global::app.View view) => ReferenceEquals(Type.View ?? view, _view);
+
+    // Its characters already are json: into json and plang's own format, in the view it was written for, the slice is
+    // pasted (a byte-identical relay, signatures hold) — unless the one writing it out opened it, when it is the value
+    // it stands for.
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.item.kind.json.Writer writer)
     {
-        if (Pending(writer.Context) is { } value) { await value.Output(writer); return; }
-        writer.Raw((string)Raw);
+        if (Pending(writer.Context) is { } value) await value.Output(writer);
+        else if (Stands(writer.View)) writer.Raw((string)Raw);
+        else await Write((global::app.type.format.IWriter)writer);
     }
 
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.item.wire.kind.plang.Writer writer)
     {
-        if (Pending(writer.Context) is { } value) { await value.Output(writer); return; }
-        writer.Raw((string)Raw);
+        if (Pending(writer.Context) is { } value) await value.Output(writer);
+        else if (Stands(writer.View)) writer.Raw((string)Raw);
+        else await Write((global::app.type.format.IWriter)writer);
     }
 
-    // Any other writer is a USE: the slice decodes with the caller's context, and the decoded value writes itself.
+    // Any other write is a USE: the slice decodes with the caller's context (what its view needs loaded first), and the
+    // decoded value writes itself. A slice that doesn't read as its type is the write's error, saying why.
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
-        => await Decoded(writer.Context).Output(writer);
+    {
+        var loaded = await Load(writer.Context);
+        if (!loaded.Success) throw new global::app.error.AppException(loaded.Error!);
+        global::app.type.item.@this value;
+        try { value = Decoded(writer.Context); }
+        catch (System.Exception ex) when (ex is System.Text.Json.JsonException or System.FormatException
+            or System.InvalidOperationException or System.NotSupportedException)
+        {
+            throw new global::app.error.AppException(Unread(ex, new global::app.data.@this("", this, context: writer.Context)));
+        }
+        await value.Output(writer);
+    }
 
     // Lowering an undecoded wire to CLR is a USE: graduate to the decoded value first (never hand
     // the ENCODED slice to a converter — the bug the inherited source.Clr would commit), then that

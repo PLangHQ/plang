@@ -12,4 +12,8 @@ public sealed class template : @this
     public template(string slice, global::app.type.@this type, kind.plang.@this reader, global::app.View view,
         IReadOnlyList<global::app.type.item.variable.@this> variable, bool built = false)
         : base(slice, type, reader, view, variable, built) { }
+
+    // As written, whoever the write is for: a view that uses it renders it before it is written, and one that shows it
+    // as written (a dump) shows the variables it names.
+    private protected override bool Stands(global::app.View view) => true;
 }
