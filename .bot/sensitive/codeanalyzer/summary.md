@@ -1,6 +1,9 @@
 # sensitive — codeanalyzer
 
-**Version:** v6 (v1 stage 0, v2 stages 1a+1d, v3 stage 1c, v4 the table, v5 31 + 33 + 1b, v6 56 + 50)
+**Version:** v8 (v1 stage 0, v2 stages 1a+1d, v3 stage 1c, v4 the table, v5 31 + 33 + 1b, v6 56 + 50, v7 58 + 59 + 48 + Send, v8 stage 2)
+
+**State:** v7 ruled (66-71); v8 (stage 2 at 4de304de1) FAIL, sent to the architect. Next: the coder's fixes for
+66-71 and v8, then a re-review with the relay bench (67).
 
 ## What this is
 A secret (`sensitive`: a key, a password) must be used as what it is, or the step stops; shown, it is `****`.

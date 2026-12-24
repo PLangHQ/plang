@@ -214,11 +214,19 @@
           "category": "code",
           "confidence": "high",
           "context": "56 and 50: FAIL; 50 lets goal.call and condition.compare answer ok and five actions throw"
+        },
+        {
+          "paths": [".bot/sensitive/codeanalyzer/v7/report.md", ".bot/sensitive/codeanalyzer/v8/report.md", "Tools/Bench/record.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "v7 (58, 59, 48, Send) FAIL, ruled in 66-69; v8 (stage 2 at 4de304de1) FAIL: json paste of typed rows, judge-then-read senders, type names for dicts"
         }
       ],
+      "timestamp_end": "2026-12-24T13:26:00Z",
       "after": {
         "status": "FAIL",
-        "health": "31, 33 and 1b hold; six findings with the coder, then stage 2",
+        "health": "59, 58 and 48 hold; stage 2 has a json regression and the 66 senders to fix",
         "notes": "A probe printed the container's OPENAI_API_KEY into the session transcript; the log was deleted, nothing committed holds it"
       }
     }
