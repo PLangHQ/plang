@@ -399,6 +399,24 @@ From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor
 
 ## To discuss with Ingi
 
+- **Several branches at once: one lead with sub agents** (talked through 2026-12-24; Ingi: "write this down, we will look into this in few days"). Nothing is decided or set up.
+  - **What Ingi wants:** more than one thing worked on at a time, as the list is long and modules and actions come soon, "each independent"; planning the next item as soon as the test designer has the last one; no messages from other sessions while planning, "but would like to be notified if my input is needed".
+  - **His idea:** one lead Claude in a container, which launches sub agents, each with its specialty. He isn't in the bots' chats any more. Context built up over time is valuable, for the coder as well as the reviewers, so an agent shouldn't start again empty. Docs tells the lead when a branch is ready, and the lead merges. The coder is C# only and the builder plang only.
+  - **My suggestions, not agreed:**
+    - Split my job: the architect plans with Ingi and gets no bot messages; a lead takes the finished plan, directs the line, answers the bots and reads their code. The lead needs OBP and my notes.
+    - The container belongs to a team, not to a branch: the same agents take the next branch when one is merged.
+    - A question for Ingi goes to his phone as one line and onto one shared list, and the rest of the branch goes on.
+    - The core has one branch at a time. Modules can go side by side, but each changes what the decider reads, so its fixtures are pinned again at each merge, and merges go one at a time.
+    - The builder has its own copy of the folder with the last working build, since it runs the program the coder is changing.
+    - Agents write to each other about facts; decisions go through the lead.
+    - Start with one core branch and one module branch: with `never-set` alone the machine's load was 14 on 8 cores.
+  - **Seen in a test (2026-12-24):** two sub agents messaged each other directly, both ways, and one that had stopped woke with its memory. A new agent read about 60,000 tokens before it did anything.
+  - **By the docs** (code.claude.com/docs/en/sub-agents, /agent-teams):
+    - A sub agent keeps its conversation, also after a restart, when the lead's session is resumed. A full one is summarised. It's deleted after 30 days (`cleanupPeriodDays`).
+    - A role is a file in `.claude/agents/`, and its `memory` field gives it a folder of notes that lasts between conversations.
+    - Ingi can open a sub agent and write to it.
+    - "Agent teams" is another feature, experimental and off by default. Its agents stop when the lead's session restarts, so sub agents fit better.
+  - **To find out first:** do our containers resume the same session after a restart, or start a new one (ask the host); does a phone notification reach Ingi; how the bots' own notes move into the roles' memory.
 - **A schema is a plang type** (talked through 2026-12-24, from `never-set`; Ingi, shown the shape and the four differences below: "yes, I think I'm happy with this"). Its own branch, no plan written; the type system is locked, so its additions are listed for him in the plan.
   - **Why:** plang can't tell a typo from a field a service left out unless the program says which fields there are. An error everywhere means endless `if %x.y% exists`; no error hides the typo. Ingi: "defining a variable is important to having a solid language, so I want the defining".
   - **The rule:** defining is optional. A defined field left out is null; a field that is neither in the data nor defined is an error in every step, `if` too. One field alone: `set default %user.phone% = null` (by reading; no test).
