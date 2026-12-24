@@ -92,7 +92,8 @@ public sealed partial class @this(IProgram asked)
         if (keep != null && (await global::app.View.Use.Option(keep, context)).data?.As<global::app.type.item.list.@this>() is { } kept)
         {
             if (await kept.Value() is not { } list) return kept;
-            names.AddRange((list.Clr<List<object?>>() ?? []).Select(k => k?.ToString() ?? ""));
+            // as it shows: one that is no name is said in the error
+            foreach (var variable in list.Items(context)) names.Add(await global::app.View.Out.Text(variable, context) ?? "");
         }
         if (names.FirstOrDefault(k => !System.Text.RegularExpressions.Regex.IsMatch(k, "^[A-Za-z_][A-Za-z0-9_]*$")) is { } bad)
             return context.Error(new ActionError($"Keep names variables to keep, by name: '{bad}' is no variable name.", "KeepInvalid", 400));

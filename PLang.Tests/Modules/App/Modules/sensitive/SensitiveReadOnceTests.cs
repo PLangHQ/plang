@@ -388,6 +388,27 @@ public class SensitiveReadOnceTests : SensitiveFixture
         }
     }
 
+    // what isn't a name is said as plang writes it, a secret as ****
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    [Arguments("{}", "'{}' is no variable name")]
+    [Arguments("{\"a\": 1}", "'{\"a\":1}' is no variable name")]
+    [Arguments("[{\"a\": %password%}]", "is no variable name")]
+    [Arguments("%password%", "'****' is no variable name")]
+    [Arguments("7", "'7' is no variable name")]
+    public async Task WhatIsNoNameToKeep_IsSaidInPlangsWords(string keep, string says)
+    {
+        await App.GivePrograms();
+        await Secret("password");
+
+        var answer = await Run(Env + $"Keep={keep})");
+
+        await Assert.That(answer.Success).IsFalse();
+        await Assert.That(answer.Error!.Key).IsEqualTo("KeepInvalid");
+        await Assert.That(answer.Error.Message).Contains(says);
+        await Assert.That(answer.Error.Message).DoesNotContain("System.");
+        await Keeps(answer, Password);
+    }
+
     // it says which variable held the secret, whatever option it was
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     [MatrixDataSource]

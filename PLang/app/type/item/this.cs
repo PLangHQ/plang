@@ -466,7 +466,7 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
         if (System.Text.RegularExpressions.Regex.IsMatch(writer.ToString(),
                 $@"(?<![\d.]){System.Text.RegularExpressions.Regex.Escape(number.ToString())}(?![\d.]|\.\d)")) return true;
         foreach (var row in Rows(context) ?? [])
-            if (await row.Value() is { } value && !ReferenceEquals(value, this) && await value.Holds(number, context)) return true;
+            if (row.Peek() is var value && !ReferenceEquals(value, this) && await value.Holds(number, context)) return true;
         return false;
     }
 

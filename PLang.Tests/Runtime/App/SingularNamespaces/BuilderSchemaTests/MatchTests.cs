@@ -772,6 +772,27 @@ public class MatchTests
         else await Assert.That(message).Contains(words[words.IndexOf('"')..] + " is in the step but not in your answer");
     }
 
+    // A row answers as it is written: what a variable in it holds is never read, for a text or for a number. A digit the
+    // rows write is held.
+    [Test]
+    [Arguments("""{"p": "%x%", "n": 5}""")]
+    [Arguments("""["%x%", 5]""")]
+    [Arguments("""{"p": "id %x%", "n": 5}""")]
+    [Arguments("""{"p": {"q": "%x%"}, "n": 5}""")]
+    public async Task WhatAVariableInARowHolds_IsNotHeld(string value)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("x", "41");
+        var action = await context.Action($"output.write(Data={value})");
+        var written = action["Data"]!.Data(context).Peek();
+        var opened = written is global::app.type.item.source source ? source.Read(context) : written;
+
+        await Assert.That(await opened.Holds((global::app.type.item.number.@this)41, context)).IsFalse();
+        await Assert.That(await opened.Holds("41", context)).IsFalse();
+        await Assert.That(await opened.Holds((global::app.type.item.number.@this)5, context)).IsTrue();
+    }
+
     // the step as the tester wrote it, and the answer the llm gives it first
     [Test]
     public async Task AHeaderWithASecretInItsText_IsBuiltAsItsNameAndValue()
