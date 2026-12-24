@@ -1,3 +1,5 @@
+using PLang.Tests.App.Modules.llm;
+
 namespace PLang.Tests.App.Modules.variable;
 
 /// <summary>Section E of .bot/never-set/architect/plan/test.md: calls.</summary>
@@ -57,9 +59,9 @@ public class NeverSetCallTests : NeverSetFixture
         await Assert.That(Output).IsEqualTo("null\n");
     }
 
-    // E5
+    // E5: the data had none, so the callee's %phone% has no value
     [Test]
-    public async Task E5_InTheCallee_TheMissingFieldGiven_Exists()
+    public async Task E5_InTheCallee_TheMissingFieldGiven_DoesNotExist()
     {
         await Foo("variable.exists(Name=%phone%); output.write(Data=%!data%)");
         Listen();
@@ -68,7 +70,98 @@ public class NeverSetCallTests : NeverSetFixture
             "goal.call(Name=\"Foo\", Parameter=[{phone: %user.phone%}])");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
-        await Assert.That(Output).IsEqualTo("true\n");
+        await Assert.That(Output).IsEqualTo("false\n");
+    }
+
+    // a callee that puts a default on what it was given, and says what it then holds
+    private Task<global::app.goal.@this> Defaults() => Foo("variable.set(Name=%phone%, Value=\"none\", Default=true)",
+        "condition.if(Left=%phone%, Operator=\"==\", Right=null) { output.write(Data=\"null\") }; "
+        + "condition.else() { output.write(Data=%phone%) }");
+
+    // E11: a default fills what has no value
+    [Test]
+    public async Task E11_ADefaultOverAMissingFieldGiven_FillsIt()
+    {
+        await Defaults();
+        Listen();
+
+        var result = await Run("variable.set(Name=%user%, Value={\"name\": \"a\"})",
+            "goal.call(Name=\"Foo\", Parameter=[{phone: %user.phone%}])");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(Output).IsEqualTo("none\n");
+    }
+
+    // E12: a null given on purpose stays
+    [Test]
+    public async Task E12_ADefaultOverAWrittenNull_LeavesItNull()
+    {
+        await Defaults();
+        Listen();
+
+        var result = await Run("goal.call(Name=\"Foo\", Parameter=[{phone: null}])");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(Output).IsEqualTo("null\n");
+    }
+
+    [Test]
+    public async Task E12_ADefaultOverAVariableHoldingNull_LeavesItNull()
+    {
+        await Defaults();
+        Listen();
+
+        var result = await Run("variable.set(Name=%p%, Value=null)", "goal.call(Name=\"Foo\", Parameter=[{phone: %p%}])");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(Output).IsEqualTo("null\n");
+    }
+
+    // E13: used, a missing field given stops as the field itself does
+    [Test]
+    public async Task E13_WritingOutAMissingFieldGiven_Stops()
+    {
+        await Foo("output.write(Data=%phone%)");
+        Listen();
+
+        var result = await Run("variable.set(Name=%user%, Value={\"name\": \"a\"})",
+            "goal.call(Name=\"Foo\", Parameter=[{phone: %user.phone%}])");
+
+        await Stops(result, "%phone%");
+        await Assert.That(Output).IsEqualTo("");
+    }
+
+    // E10: the model leaves out an argument the tool declares with no value
+    [Test]
+    public async Task E10_AnArgumentTheModelLeftOut_HasNoValueInTheTool_NeverTheCallers()
+    {
+        await Goal("Asks_city",
+            "condition.if(Left=%city%, Operator=\"==\", Right=null) { output.write(Data=\"null\") }",
+            "variable.set(Name=%city%, Value=\"Oslo\", Default=true)",
+            "output.write(Data=%city%)");
+        var handler = LlmTestHelper.SetupMockHttp(App);
+        var asked = 0;
+        handler.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse(asked++ == 0
+            ? LlmTestHelper.MakeToolCallResponse(("call_1", "Asks_city", "{}"))
+            : LlmTestHelper.MakeCompletionResponse("done")));
+        await Ctx.Variable.Set("city", "caller's");
+        Listen();
+
+        var query = new global::app.module.llm.query(Ctx)
+        {
+            Message = new List<LlmMessage> { new LlmMessage { Role = "user", Content = "which city?" } }.ToListData<LlmMessage>(Ctx),
+            Tool = new List<global::app.goal.step.action.@this>
+            {
+                Make.Tool(Ctx, "Asks_city", parameter: new List<Data> { new Data("city", null, App.type.list["text"], context: Ctx) })
+            }.ToListData(Ctx),
+        };
+        await query.Attach(null, Ctx);
+        var result = await query.Start();
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(handler.CallCount).IsEqualTo(2);
+        await Assert.That(Output).IsEqualTo("null\nOslo\n");
+        await Assert.That(await Held("city")).IsEqualTo("caller's");
     }
 
     // E6

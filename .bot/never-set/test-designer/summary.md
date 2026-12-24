@@ -4,7 +4,7 @@
 
 **What this is:** tests written before the code for "reading a variable that was never set is an error" (`architect/plan/`).
 
-**Done (after the architect's review, 1d9358de5):** 155 C# tests in `NeverSet*` classes (64 green, 91 red), plus E10 in GoalCallTests (red). J4 is green (the red was the test's), E7 removed, C3b/E8/E9 added. E11 waits for Ingi.
+**Done (after Ingi's `set default` ruling, c77978652):** 160 C# tests in `NeverSet*` classes (68 green, 92 red). A null given stays null; a missing field given is a name with no value. E5 turned around, E10 rewritten through an llm query, E11-E13 added.
 
 **Also in this branch:** the old-rule tests turned around, plang tests and words in `test/`. Per row: `tests.md`.
 

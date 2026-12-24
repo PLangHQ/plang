@@ -1,6 +1,6 @@
 # never-set — tests
 
-C#: `PLang.Tests/Modules/App/Modules/{variable,modifier}/NeverSet*.cs` — `./dev.sh test NeverSet` gives **155 tests: 64 green, 91 red** on 1d9358de5.
+C#: `PLang.Tests/Modules/App/Modules/{variable,modifier}/NeverSet*.cs` — `./dev.sh test NeverSet` gives **160 tests: 68 green, 92 red** on c77978652.
 
 Classes: Step (A), Question (B), GoesThrough (C, D), Call (E), OwnName (F, G), Clause (H, K, in `modifier/`), Write (J). "as listed" = the row's Today column held.
 
@@ -41,13 +41,15 @@ Classes: Step (A), Question (B), GoesThrough (C, D), Call (E), OwnName (F, G), C
 | E1, E2 | E1_, E2_ | red | red |
 | E3 | E3_ | check | **green**: already stops |
 | E4 | E4_ | green | green |
-| E5 | E5_ | red | red (`false`) |
+| E5 | E5_ (turned around: answers `false`) | green | green |
 | E6 | E6_ | red | **green** |
 | E7 | removed (row is out: no list can hold a missing field) | | |
 | E8 | E8_ | green | green |
 | E9 | E9_ | red | red (sees `caller's`) |
-| E10 | GoalCallTests.HeldCall_AnArgumentLeftOut_IsThereAsNull (was Call_DeclarationRow_NeverBinds, turned around) | red | red (`VariableNotFound`: city holds nothing) |
-| E11 | not written: waits for Ingi | | |
+| E10 | E10_ in NeverSetCallTests, through an llm query with a mocked model (GoalCallTests.Call_DeclarationRow_NeverBinds removed: the rule it pinned goes away) | check | red: the tool's goal reads the caller's (`caller's`, not `null`) |
+| E11 | E11_ | green | green |
+| E12 | E12_ (2) | red written, green `%p%` | as listed: the written null gets `none` |
+| E13 | E13_ | green | green |
 | F1 | F1_ (6) | green | green |
 | F2 | F2_ (4) | red | red |
 | F3 | F3_ (3) | red | red |
