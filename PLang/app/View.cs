@@ -81,13 +81,67 @@ public abstract class View
 
     /// <summary>Whether this view takes all that is in <paramref name="value"/>: written once for it, and nothing
     /// written is kept. What it doesn't take stops the write (a secret, in <see cref="Use"/>).</summary>
-    internal async System.Threading.Tasks.ValueTask Look(global::app.type.item.@this value, global::app.actor.context.@this context)
-    {
-        // straight into the one buffer a json writer needs, which ends with the look
-        await using var utf8 = new System.Text.Json.Utf8JsonWriter(new System.Buffers.ArrayBufferWriter<byte>());
-        var json = new global::app.type.item.kind.json.Writer(utf8, this, context) { Unread = true };
+    internal System.Threading.Tasks.ValueTask Look(global::app.type.item.@this value, global::app.actor.context.@this context)
         // the value's own write: a slice is read here, never pasted
-        await value.Write((global::app.type.format.IWriter)new global::app.type.item.wire.kind.plang.Writer(json, this, context));
+        => value.Write((global::app.type.format.IWriter)new look(this, context));
+
+    // What a look writes into: nothing is kept of what it is given. A value goes through it as through plang's own
+    // format, with each record's properties, and a secret in it is the view's to take or stop.
+    private sealed class look(View view, global::app.actor.context.@this context) : global::app.type.format.IWriter
+    {
+        public global::app.type.kind.@this Kind { get; } = context.App.type.list.Plang;
+        public View View => view;
+        public global::app.actor.context.@this Context => context;
+
+        // Each value is read, an unread slice too. Only one written in its type's own view (a snapshot's) isn't: that view
+        // leaves every secret out, and what it reads to writes itself as that slice again.
+        public System.Threading.Tasks.ValueTask Write(global::app.type.item.@this value)
+            => value is global::app.type.item.wire.@this slice && slice.Type.View is { } its && ReferenceEquals(its, slice.View)
+                ? default : value.Write((global::app.type.format.IWriter)this);
+
+        public async System.Threading.Tasks.ValueTask EndRecord(global::app.data.@this record)
+        {
+            foreach (var property in record.HasProperties ? record.Properties : [])
+            {
+                try { await new global::app.data.@this("", global::app.type.item.@this.Create(property.Value, context), context: context).Output(this); }
+                catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under($"!{property.Key}"); }
+            }
+            if (record.HasProperty) await record.Property.Output(this);
+        }
+
+        // How many levels in it is. A write recurses per level, so one that never ends is stopped before the stack is
+        // gone: far deeper than a value any format writes.
+        private int _depth;
+        private const int Deepest = 1000;
+
+        private void Deeper()
+        {
+            if (++_depth > Deepest)
+                throw new global::app.error.AppException(new global::app.error.@this(
+                    $"a value nested deeper than {Deepest} levels can't be written", "ValueTooDeep", 400));
+        }
+
+        public void BeginArray(int count) => Deeper();
+        public void EndArray() => _depth--;
+        public void BeginObject() => Deeper();
+        public void EndObject() => _depth--;
+
+        public void Name(string name) { }
+        public void Null() { }
+        public void Bool(bool value) { }
+        public void Int(int value) { }
+        public void Long(long value) { }
+        public void Float(float value) { }
+        public void Double(double value) { }
+        public void Decimal(decimal value) { }
+        public void String(string value) { }
+        public void DateTime(System.DateTime value) { }
+        public void DateTimeOffset(System.DateTimeOffset value) { }
+        public void TimeSpan(System.TimeSpan value) { }
+        public void Guid(System.Guid value) { }
+        public void Enum(System.Enum value) { }
+        public void Bytes(byte[] value, global::app.type.kind.@this kind) { }
+        public void Value(object? normalized) { }
     }
 
     /// <summary>What <paramref name="data"/> holds as text, for a place that takes only text (a url, a header, a program's

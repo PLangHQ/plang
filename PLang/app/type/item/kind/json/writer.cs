@@ -29,9 +29,6 @@ public sealed class Writer : IWriter
         _binary = context.App.type.list[typeof(global::app.type.item.binary.@this)].kind;
     }
 
-    /// <summary>A writer whose bytes nobody reads (a view's look into a value): as deep as the value goes.</summary>
-    internal bool Unread { private get; init; }
-
     public global::app.type.kind.@this Kind { get; }
     public global::app.View View { get; }
     public global::app.actor.context.@this Context { get; }
@@ -87,7 +84,7 @@ public sealed class Writer : IWriter
     // So many levels further in (one, for an object or array begun here), or why not.
     private void Deeper(int levels = 1)
     {
-        if (!Unread && _writer.CurrentDepth + levels > Depth)
+        if (_writer.CurrentDepth + levels > Depth)
             throw new global::app.error.AppException(new global::app.error.@this(
                 $"a value nested deeper than {Depth} levels can't be written: plang's readers read {Depth} levels", "ValueTooDeep", 400));
     }
