@@ -36,6 +36,14 @@ Every "stops" below is `VariableNotFound`, naming the variable as written, unles
 | A14 | `%nme.trim()%`, `%nme%` never set: in the same two | stops, naming `%nme%` | red |
 | A15 | `%text.replace("a", %b%)%`, `%text%` set and `%b%` never: in the same two | stops, naming `%b%`, and the method isn't called | check |
 
+Added after stage 1 (2026-12-24), for the options that take a variable's name:
+
+| # | Step | Expected | Today |
+|---|---|---|---|
+| A16 | every list action that takes the list by its name, but `add` (`any`, `contains`, `count`, `first`, `flatten`, `get`, `indexof`, `join`, `last`, `remove`, `reverse`, `set`), on one never set | stops | check: `NotA` by reading |
+| A17 | `first` and `remove` on `%user.items%`, `%user%` set with no `items` | as today: a field | green, and must stay so |
+| A18 | `variable.get` of one never set | stops | check: succeeds with nothing, by reading |
+
 ## B. Questions stop too
 
 | # | Step | Expected | Today |
@@ -106,7 +114,7 @@ Every "stops" below is `VariableNotFound`, naming the variable as written, unles
 | F2 | each of them in a text: `"Last error: %!error%"`, `"Failed: %!error.message%"` | `Last error: `, `Failed: ` | red: prints the name |
 | F3 | `set %y% = %!error%`, and `= %!error.callback%`, with none in play | `%y%` is there and holds null | red: refused |
 | F3b | an option that takes nothing for "left out" names `%!error.message%` | goes through, as a null does | check |
-| F3c | `%!version%` in an app with no version: `is null` | true | green, and must stay so |
+| F3c | `%!test%` with no test running: `is null` (it was `%!version%`, which plang can't read, set or not) | true | green, and must stay so |
 | F4 | `%!error%` inside a recovery | the error in play | green |
 | F5 | `%!app.nosuch%` in an `if`, an `assert`, a text, an option | stops | red in the first two |
 | F6 | `set %!app.home% = "x"`, then `%!app.home%` | `x` | green (`AddedPropertyTests`) |
@@ -170,6 +178,8 @@ Don't pin an option its type refused on a handler that goes on without it (`fore
 The test designer changes these first, in the same way: one that means "was never set" asks whether the variable exists; one that only needed something empty sets it to null.
 
 **C#, the rule** (`codeanalyzer/probe.md`): `AVariableThatIsntSet_IsNull` (4 rows; it becomes B5), `IsEmpty_AnUnsetVariable_IsEmpty` (B1), `Run_FreshAppPerTest_IsolationBoundaryIsFileLevel`, `AParameterNamingAnUnsetVariable_DoesNotFailTheCall` and `…_IsUnsetInTheCallee_…` (E1), `ANamedKey_ThatHoldsNothing_IsTheStepsError(missing)` (H6: the key becomes `VariableNotFound`).
+
+**C#, the text's `!` rule:** `SecurityFixTests.Template_UnsetBangVar_StaysAsWritten`. A `!` name that doesn't exist stops the text with `VariableNotFound` (F5).
 
 **C#, plang's own names:** each asserts "unset" where the answer becomes null: `Error_WithNoneInPlay_HasNoCurrent`, `Dot_WithNothingInside_IsNotFound`, `OutsideOne_IsUnset`, `Current_WithNothingInside_IsUnset`, `WithNoneInPlay_AUseIsRefused_AndATextKeepsItsName` (F2, F3), and `GoalsTypeNamesNoSettings_ItsListDoes`: what it guards, that a goal has no settings, is asked with a goal running.
 

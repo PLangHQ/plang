@@ -69,9 +69,9 @@ public class NeverSetOwnNameTests : NeverSetFixture
 
     // F3c
     [Test]
-    public async Task F3c_AnAppsVersionItDoesNotHave_IsNull()
+    public async Task F3c_AMemberOfTheAppHoldingNothing_IsNull()
     {
-        var result = await Run("assert.isNull(Value=%!version%)");
+        var result = await Run("assert.isNull(Value=%!test%)");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
     }

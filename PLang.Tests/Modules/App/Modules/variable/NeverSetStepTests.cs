@@ -66,6 +66,49 @@ public class NeverSetStepTests : NeverSetFixture
         await Assert.That(System.IO.File.Exists(Marker)).IsFalse().Because("the program must not have started");
     }
 
+    // A16: an action that takes the list by its name reads it
+    [Test]
+    [Arguments("list.any(ListName=%nope%, Key=\"name\", Operator=\"==\", Value=1)")]
+    [Arguments("list.contains(ListName=%nope%, Value=1)")]
+    [Arguments("list.count(ListName=%nope%)")]
+    [Arguments("list.first(ListName=%nope%)")]
+    [Arguments("list.flatten(ListName=%nope%)")]
+    [Arguments("list.get(ListName=%nope%, Index=0)")]
+    [Arguments("list.indexof(ListName=%nope%, Value=1)")]
+    [Arguments("list.join(ListName=%nope%, Separator=\",\")")]
+    [Arguments("list.last(ListName=%nope%)")]
+    [Arguments("list.remove(ListName=%nope%, Value=1)")]
+    [Arguments("list.reverse(ListName=%nope%)")]
+    [Arguments("list.set(ListName=%nope%, Index=0, Value=9)")]
+    public async Task A16_AListActionOnOneNeverSet_Stops(string step)
+    {
+        var result = await Run(step);
+
+        await Stops(result, "%nope%");
+        await Assert.That(await IsSet("nope")).IsFalse();
+    }
+
+    // A17: a list that is a missing field stays as it is
+    [Test]
+    [Arguments("list.first(ListName=%user.items%)")]
+    [Arguments("list.remove(ListName=%user.items%, Value=1)")]
+    public async Task A17_AListActionOnAMissingField_AnswersAsForAField(string step)
+    {
+        var result = await Run("variable.set(Name=%user%, Value={\"name\": \"a\"})", step);
+
+        await Assert.That(result.Error?.Key).IsEqualTo("NotA").Because(Why(result));
+        await Assert.That(result.Error!.Message).Contains("'items'");
+    }
+
+    // A18
+    [Test]
+    public async Task A18_GettingOneNeverSet_Stops()
+    {
+        var result = await Run("variable.get(Name=%nope%)");
+
+        await Stops(result, "%nope%");
+    }
+
     // A2
     [Test]
     public async Task A2_ARequestWithAHeaderNeverSet_IsNotSent()

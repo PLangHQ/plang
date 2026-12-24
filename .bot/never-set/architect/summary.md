@@ -36,6 +36,8 @@ Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. The plan 
 | 12 | `foreach %words%, call X item=%word%` names the loop's item `%word%`, and the call gets the argument too; the same for `key=` | the syntax in the repo's CLAUDE.md; that the call gets it too is mine. It reverses my proposal of 2026-09-25 (`builder-formal/claude-md-proposals.md`: "never `item=%product%`"), which was never applied to CLAUDE.md. Told Ingi 2026-12-24 |
 | 13 | Not a wrong build: an option written with its default value is left out of the row and stands among the `.pr`'s defaults (`Overflow=Promote`), and a null on an option that may be left out is the option left out (`assert.equals(Expected=null)`). It's `Reduce` (`goal/step/action/this.Build.cs:135`), and the run is the same | the architect, by reading |
 | 14 | A name with a method in it is asked too, and so are the variables in a name's brackets or handed to its method (`%nme.trim()%`, `%items[i]%`) | the architect, from 3 and 8: the variable is asked by its name, so nothing is called. Told Ingi 2026-12-24 |
+| 15 | An action that takes a variable by its name and reads it stops too (`list.*` but `add`, `variable.get`); the variable answers it in `Use` and `Change` | the architect, from 3; the coder asked at stage 1 |
+| 16 | The check stands in the action's dispatch, not in the generated `__Live` | the coder's place, accepted by the architect |
 
 From before the branch (in the backlog, with his words): an option naming a variable that was never set stops the step; empty and null are allowed; a `%!app…%` name that doesn't exist is an error (2026-10-12), in this branch (2026-12-23).
 
