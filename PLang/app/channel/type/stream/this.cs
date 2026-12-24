@@ -137,7 +137,8 @@ public class @this : global::app.channel.type.session.@this
         // "output" channel (the input channel is typically stdin and is
         // input-only). Falls back to writing via self only when self is
         // bidirectional and no output channel is registered (test fixtures).
-        var question = action.Question == null ? null : await action.Question.Value();
+        // the question is only shown, so it is taken as the value it is, never as a text's characters
+        var question = action.Question == null ? null : await action.Question.Value<global::app.type.item.@this>();
         // The ask goes out as itself — a pending Ask with its question — and the format shows it: in text its question,
         // a line a person reads; in plang's own the whole Ask, which a program running this plang reads as an ask.
         if (question?.IsTruthy() == true)

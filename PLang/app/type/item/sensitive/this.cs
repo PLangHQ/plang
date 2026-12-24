@@ -20,24 +20,37 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public static string Shape => "string";
 
     /// <summary>Characters nobody should see, born holding <paramref name="type"/> — the app's sensitive.</summary>
-    public @this(string characters, global::app.type.@this type) : base(type) => Characters = characters;
+    public @this(string characters, global::app.type.@this type) : this(characters, Mask, type) { }
+
+    /// <summary>A text a secret was written into: its <paramref name="characters"/> whole, and what it
+    /// <paramref name="shown"/> as, the secret in it masked.</summary>
+    internal @this(string characters, string shown, global::app.type.@this type) : base(type)
+    {
+        Characters = characters;
+        _shown = shown;
+    }
+
+    // what it shows: the mask, or the text around it with the mask in the secret's place
+    private readonly string _shown;
 
     /// <summary>The characters, for code that must send them — never shown.</summary>
     internal string Characters { get; }
 
-    /// <summary>The characters are the mask itself: whoever sent this one hid it, and the real ones never came.</summary>
-    internal bool IsHidden => Characters == Mask;
+    /// <summary>The characters hold the mask: whoever sent this one hid it, or it was built from a value with a secret
+    /// inside, and the real ones aren't here.</summary>
+    internal bool IsHidden => Characters.Contains(Mask);
 
     public override bool IsLeaf => true;
 
     /// <summary>A hidden one is there too: it isn't empty.</summary>
     public override bool IsTruthy() => Characters.Length > 0;
 
-    /// <summary>A sensitive value says what it is; the writer says how it shows — whole in plang's own store, masked
-    /// elsewhere.</summary>
-    protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter w) { w.Sensitive(Characters); return default; }
+    /// <summary>A sensitive value hands itself over; the writer says how it is written — its characters in plang's own
+    /// store, what it shows elsewhere.</summary>
+    protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter w) { w.Sensitive(this); return default; }
 
-    public override string ToString() => Mask;
+    /// <summary>What it shows.</summary>
+    public override string ToString() => _shown;
 
     /// <summary>Its bytes are its characters' UTF-8, as the same text's are.</summary>
     public override async System.Threading.Tasks.Task<global::app.data.@this> Pour(System.IO.Stream into, actor.context.@this context)
@@ -70,7 +83,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     // why a hidden one can't be used
     private static global::app.error.@this Hidden => new(
-        $"the secret is {Mask}, which is how a hidden secret looks: whoever sent it didn't send the real one", "SecretHidden", 400);
+        $"the secret holds {Mask}, which is how a hidden secret looks: whoever sent it didn't send the real one, or a text was "
+        + "built from a value with a secret inside. Name the secret by itself", "SecretHidden", 400);
 
     /// <summary>A sensitive value passes through; a text or characters become one, born holding the app's type.</summary>
     public static @this? Create(object? raw, global::app.type.@this? type, global::app.data.@this data) => raw switch

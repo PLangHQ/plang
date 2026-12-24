@@ -1134,7 +1134,7 @@ interface app.type.format.IWriter
   abstract View : app.View { get; }
   virtual BeginRecord(app.data.this record, System.Boolean layer) : System.Threading.Tasks.ValueTask
   virtual EndRecord(app.data.this record) : System.Threading.Tasks.ValueTask
-  virtual Sensitive(System.String characters) : System.Void
+  virtual Sensitive(app.type.item.sensitive.this secret) : System.Void
   virtual Variable(System.String name) : System.Void
   virtual Write(app.type.item.this value) : System.Threading.Tasks.ValueTask
 
@@ -2700,6 +2700,7 @@ class app.type.item.text.Writer : app.type.format.IWriter
   Long(System.Int64 value) : System.Void
   Name(System.String name) : System.Void
   Null() : System.Void
+  Sensitive(app.type.item.sensitive.this secret) : System.Void
   String(System.String value) : System.Void
   TimeSpan(System.TimeSpan value) : System.Void
   Value(System.Object normalized) : System.Void

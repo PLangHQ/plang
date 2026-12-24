@@ -37,8 +37,9 @@ public abstract class View
     /// <summary>Whether a shown <paramref name="property"/> writes <c>****</c> in place of its value.</summary>
     internal abstract bool Masks(System.Reflection.PropertyInfo property);
 
-    /// <summary>Characters nobody should see (a key, a password), written as this view shows them: <c>****</c>.</summary>
-    internal virtual void Sensitive(string characters, global::app.type.format.IWriter writer) => writer.String("****");
+    /// <summary>A secret (a key, a password), written as this view shows it: what it says of itself.</summary>
+    internal virtual void Sensitive(global::app.type.item.sensitive.@this secret, global::app.type.format.IWriter writer)
+        => writer.String(secret.ToString());
 
     /// <summary>The name <paramref name="data"/> shows under in this view, or none: a Data's name is plang's own store's
     /// (a server's binding label is not API surface).</summary>
@@ -192,7 +193,8 @@ public abstract class View
         // nothing is hidden from plang's own store
         internal override bool Masks(System.Reflection.PropertyInfo property) => false;
 
-        internal override void Sensitive(string characters, global::app.type.format.IWriter writer) => writer.String(characters);
+        internal override void Sensitive(global::app.type.item.sensitive.@this secret, global::app.type.format.IWriter writer)
+            => writer.String(secret.Characters);
 
         internal override string? Name(global::app.data.@this data) => data.Name;
 
@@ -338,7 +340,8 @@ public abstract class View
             => _chooses.GetOrAdd(type, t => t.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
                 .Any(Is<SnapshotAttribute>));
 
-        internal override void Sensitive(string characters, global::app.type.format.IWriter writer) => writer.Null();
+        internal override void Sensitive(global::app.type.item.sensitive.@this secret, global::app.type.format.IWriter writer)
+            => writer.Null();
 
         // a Data is named by where it is held (an entry's key): the name a reader gives it after (the variable it is read
         // into) is no part of what was signed

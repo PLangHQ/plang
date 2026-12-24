@@ -11,8 +11,9 @@ public sealed class Ask : global::app.type.item.@this, global::app.type.item.ICr
     /// <summary>A pending ask, born holding <paramref name="type"/> — the app's <c>ask</c>.</summary>
     public Ask(global::app.type.@this type) : base(type) { }
 
-    /// <summary>What is asked, as the asker resolved it — what a program reading this plang shows the person.</summary>
-    [global::app.Out] public global::app.type.item.text.@this? Question { get; init; }
+    /// <summary>What is asked, as the asker resolved it — what a program reading this plang shows the person. It is only
+    /// shown, so it is held as the value it is and shows itself (a text with a secret in it, masked).</summary>
+    [global::app.Out] public global::app.type.item.@this? Question { get; init; }
 
     /// <summary>This goal's own ask, waiting for its answer — the one a message channel suspends the goal on. An
     /// ask that arrived from another plang (its question, read as Data) is something to answer, not a reason to

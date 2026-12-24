@@ -19,7 +19,9 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         while (reader.NextName(out var name))
         {
             if (string.Equals(name, "question", System.StringComparison.OrdinalIgnoreCase) && !reader.Null())
-                question = new global::app.type.item.text.@this(reader.String(), reader.Context.App.type.list[typeof(global::app.type.item.text.@this)]);
+                // what is asked is a line to show: a question that is no text (a number, a dict) is its json
+                question = new global::app.type.item.text.@this(reader.Peek() == global::app.type.format.TokenKind.String
+                    ? reader.String() : System.Text.Encoding.UTF8.GetString(reader.RawValue()), reader.Context.App.type.list[typeof(global::app.type.item.text.@this)]);
             else reader.Skip();
         }
         reader.EndObject();

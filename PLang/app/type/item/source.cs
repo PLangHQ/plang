@@ -178,10 +178,13 @@ public class source : @this
         {
             // A partial template is a text's to render, as Output hands it to one: the text fills the
             // variables this source holds, and this type makes itself from the text it renders to (a path
-            // from its text, as from any text). What a variable held is filled once, never read as a template.
+            // from its text, as from any text). What a variable held is filled once, never read as a template. A text
+            // that renders to something else (a secret, when one is written into it) is that, and no text is made of it.
             if (Text(asking) is { } template)
             {
-                var value = Type.Make(await template.Value(data), asking);
+                var rendered = await template.Value(data);
+                var value = Type.ClrType == typeof(global::app.type.item.text.@this) && rendered is not global::app.type.item.text.@this
+                    ? rendered : Type.Make(rendered, asking);
                 value.history.Add(this);
                 return await value.Value(data);
             }

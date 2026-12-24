@@ -65,6 +65,28 @@ public sealed class Writer : global::app.type.format.IWriter
     public void Double(double value) { if (_depth > 0) Structural().Double(value); else Bare(Written(value)); }
     public void Decimal(decimal value) { if (_depth > 0) Structural().Decimal(value); else Bare(Written((double)value, value)); }
 
+    private global::app.type.item.sensitive.@this? _secret;
+
+    /// <summary>A secret was written: what these characters show is not all they are.</summary>
+    internal bool HasSecret { get; private set; }
+
+    /// <summary>The secret written by itself since this was last asked, or null: one inside a structure is only what the
+    /// structure shows of it.</summary>
+    internal global::app.type.item.sensitive.@this? Take()
+    {
+        var secret = _secret;
+        _secret = null;
+        return secret;
+    }
+
+    /// <summary>A secret as the view writes it, and noted: a text built here is one too.</summary>
+    public void Sensitive(global::app.type.item.sensitive.@this secret)
+    {
+        HasSecret = true;
+        if (_depth == 0) _secret = secret;
+        View.Sensitive(secret, this);
+    }
+
     // A number as text, as the culture reads it: at most its decimals (2 for most), trailing zeros dropped, its
     // separator (7,47 in is-IS), no grouping; a non-zero value keeps its first significant digit (0.001, never 0).
     // Json and the wire write the number whole, invariant (the structural writer above).
