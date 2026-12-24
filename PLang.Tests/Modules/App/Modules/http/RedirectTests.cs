@@ -72,7 +72,9 @@ public class RedirectTests
         foreach (var method in new[] { "GET", "POST", "PUT", "DELETE", "HEAD" })
             foreach (var status in new[] { 300, 301, 302, 303, 304, 305, 307, 308 })
                 yield return () => (method, status, "/end");
-        foreach (var location in new[] { "{0}/end?a=1#new", "end", "//127.0.0.1/none-listens", "?q=1", "", "ftp://127.0.0.1/x", "file:///x", "/loop", "/no-location", "{0}/a%20b" })
+        // an address that isn't http is left out on purpose: .NET speaks http to its host, plang doesn't follow it
+        // (SensitiveRedirectTests.ARedirectToWhatIsNotHttp_IsTheAnswer)
+        foreach (var location in new[] { "{0}/end?a=1#new", "end", "//127.0.0.1/none-listens", "?q=1", "", "/loop", "/no-location", "{0}/a%20b" })
             yield return () => ("GET", 302, location);
     }
 

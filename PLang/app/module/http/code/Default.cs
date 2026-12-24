@@ -359,9 +359,17 @@ public sealed class Default : IHttp
             throw new global::app.error.AppException(address.Elsewhere(next));
         request.Options.TryGetValue(new HttpRequestOptionsKey<Dictionary<string, string>>(ShownHeaders), out var secret);
         foreach (var name in secret?.Keys.AsEnumerable() ?? [])
-            if (IsContentHeader(name)) hop.Content?.Headers.Remove(name);
-            else hop.Headers.Remove(name);
+        {
+            Remove(name, hop.Headers);
+            Remove(name, hop.Content?.Headers);
+        }
         return hop;
+    }
+
+    // .NET throws on a name these headers can't hold: one that isn't among them has nothing to remove
+    private void Remove(string name, HttpHeaders? headers)
+    {
+        if (headers?.NonValidated.Contains(name) == true) headers.Remove(name);
     }
 
     public void Dispose()
@@ -415,14 +423,11 @@ public sealed class Default : IHttp
         {
             // Sanitize CRLF to prevent header injection
             var value = header.Sent.Replace("\r", "").Replace("\n", "");
-            if (IsContentHeader(name))
-            {
-                // a content header replaces what the content already carries — one value, never joined
-                request.Content?.Headers.Remove(name);
-                request.Content?.Headers.TryAddWithoutValidation(name, value);
-            }
-            else
-                request.Headers.TryAddWithoutValidation(name, value);
+            // one the request doesn't take is its content's, when it has one, and replaces what the content already
+            // carries: one value, never joined
+            if (request.Headers.TryAddWithoutValidation(name, value)) continue;
+            Remove(name, content?.Headers);
+            content?.Headers.TryAddWithoutValidation(name, value);
         }
         return request;
     }
@@ -436,15 +441,6 @@ public sealed class Default : IHttp
                 => global::app.type.item.@this.Create(map, context) as global::app.type.item.dict.@this,
             _ => null,
         };
-
-    private static bool IsContentHeader(string name) =>
-        name.Equals("Content-Type", StringComparison.OrdinalIgnoreCase) ||
-        name.Equals("Content-Length", StringComparison.OrdinalIgnoreCase) ||
-        name.Equals("Content-Encoding", StringComparison.OrdinalIgnoreCase) ||
-        name.Equals("Content-Language", StringComparison.OrdinalIgnoreCase) ||
-        name.Equals("Content-Disposition", StringComparison.OrdinalIgnoreCase) ||
-        name.Equals("Content-Range", StringComparison.OrdinalIgnoreCase);
-
 
     // --- Response parsing ---
 

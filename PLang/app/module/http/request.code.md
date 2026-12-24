@@ -63,15 +63,17 @@ http.request  →  Default.SendAsync                          PLang/app/module/h
 │              other kinds → their type's IEncode, bound at registration (type/kind/this.cs:241-247)
 ├─ :91   ByteArrayContent over the buffer
 ├─ :92   httpContent.Headers.ContentType = mediaType
-├─ :96-97 HttpRequestMessage(method, url) { Content }
-├─ :98   ApplyHeaders(request, headers)                       :343-358
-│         CR/LF stripped (:348); a content header (IsContentHeader, :360-366: Content-Type, -Length,
-│         -Encoding, -Language, -Disposition, -Range) replaces what the content already carries
-│         (:352-353, never joined); the rest go on request.Headers (:356)
-└─ :107  SendHttpAsync → the HttpClient for this redirect policy (:288-318)
+├─ :97   Message(method, url, httpContent, headers, holdsSecret)
+│         HttpRequestMessage(method, url) { Content }; CR/LF stripped from each header's value. Where a header goes is
+│         .NET's answer: one request.Headers doesn't take (Content-*, Allow, Expires, Last-Modified) is the content's,
+│         and replaces what the content already carries (never joined); with no content it is left out
+└─ :107  Send → the one HttpClient, which follows no redirect itself: redirect.Next says where a response sends the
+          request on to (null: the response is the answer), and Hop makes the request that goes there. To another
+          origin than the step's, a header that holds a secret is removed wherever it is, and a body that holds one
+          stops the step
 ```
 
-The upload action goes through the same `ApplyHeaders` (`:193`): a `Content-Type` header replaces the content's own.
+The upload action goes through the same `Message` (`:225`): a `Content-Type` header replaces the content's own.
 
 The request is not signed here: request signing left this module in a13fd386a (June). `Unsigned` only decides whether an `application/plang` response is accepted (`:390-401`).
 

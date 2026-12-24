@@ -207,6 +207,13 @@
           "category": "code",
           "confidence": "high",
           "context": "79: a refused or unreachable redirect of a save that held a secret names only the origin; the http client has no time limit besides the step's Timeout"
+        },
+        {
+          "paths": ["PLang/app/module/terminal/type/program/this.cs", "PLang/app/View.cs", "PLang/app/module/llm/query.cs", "PLang/app/module/llm/type/message/this.cs", "PLang/app/module/list/type/query/this.cs", "PLang/app/module/http/code/Default.cs", "PLang/app/module/http/type/redirect/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "80, 81: a secret by itself is a program's argument; every message goes through From; a query reads its own parts; .NET says where a header goes; a redirect that isn't http isn't followed"
         }
       ]
     },

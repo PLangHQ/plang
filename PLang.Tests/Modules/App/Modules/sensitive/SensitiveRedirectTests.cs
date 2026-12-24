@@ -87,6 +87,54 @@ public class SensitiveRedirectTests : SensitiveFixture
         await Assert.That(_wire.Sent.Select(sent => sent.Headers.Contains(Password))).IsEquivalentTo([true, true, false, false]);
     }
 
+    // .NET keeps these with the content: each goes with it, and one that holds a secret stays at the origin the step named
+    [Test, MatrixDataSource]
+    public async Task AHeaderDotNetKeepsWithTheContent_IsSent_AndASecretOneOnlyAtItsOrigin(
+        [Matrix("Expires", "Allow", "Last-Modified", "Content-MD5", "Content-Location", "Content-Language")] string name,
+        [Matrix(true, false)] bool isSecret, [Matrix(true, false)] bool isSameOrigin)
+    {
+        await Redirecting((Start, 307, isSameOrigin ? "http://api.test/end" : "http://other.test/end"));
+        var sent = isSecret ? Password : "mine";
+
+        await Follows($"http.request(Url=\"{Start}\", Method=\"POST\", Body={{\"a\": 1}}, "
+            + $"Header={{\"{name}\": {(isSecret ? "%password%" : "\"mine\"")}}}, Unsigned=true)");
+
+        await Assert.That(_wire.Sent.Count).IsEqualTo(2);
+        await Assert.That(_wire.Sent[0].ContentHeaders).Contains($"{name}: {sent}");
+        await Assert.That(_wire.Sent[1].ContentHeaders.Contains($"{name}: {sent}")).IsEqualTo(!isSecret || isSameOrigin);
+        await Assert.That(_wire.Sent[1].Body).IsEqualTo(_wire.Sent[0].Body);
+    }
+
+    // with no content there is nothing to hold one: it isn't sent, and the redirect is followed
+    [Test]
+    public async Task AHeaderDotNetKeepsWithTheContent_WithNoContent_IsLeftOut()
+    {
+        await Redirecting((Start, 307, "http://other.test/end"));
+
+        await Follows($"http.request(Url=\"{Start}\", Header={{\"Expires\": %password%, \"X-Plain\": \"mine\"}}, Unsigned=true)");
+
+        await Assert.That(_wire.Sent.Select(sent => Everything(sent).Contains(Password))).IsEquivalentTo([false, false]);
+        await Assert.That(_wire.Sent[1].Headers).Contains("X-Plain: mine");
+    }
+
+    // an address that isn't http is none to follow, and the redirect is the answer: here plang differs from .NET on purpose,
+    // whose client speaks http to that host
+    [Test]
+    [Arguments("ftp://other.test/end")]
+    [Arguments("mailto:someone@other.test")]
+    [Arguments("file:///x")]
+    public async Task ARedirectToWhatIsNotHttp_IsTheAnswer(string location)
+    {
+        await Redirecting((Start, 302, location));
+
+        var result = await Run($"http.request(Url=\"{Start}\", Unsigned=true)");
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Key).IsEqualTo("HttpError").Because(Why(result));
+        await Assert.That(result.Error.Status.Code).IsEqualTo(302);
+        await Assert.That(_wire.Sent.Count).IsEqualTo(1);
+    }
+
     // a header of the content's goes with the content: it is left out there too
     [Test]
     public async Task AContentsHeader_IsLeftOut_OfABodySentAgain()

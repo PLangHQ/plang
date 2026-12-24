@@ -115,6 +115,8 @@ await format.Encode(stream, judged, context, view);
 - The http module's client has no time limit of its own (79): the step's `Timeout` is the only one. .NET's 100 seconds cut plang's own llm calls, which ask for two minutes.
 - `terminal.start(Parameter=%password%)` is sent (80): the arguments are judged as the step wrote them and only then made a list. A list holding a secret is refused naming the variable.
 - Every llm message goes through `message.From` (80), one already made too, and a message is copied whole. `list.query`'s parts are read by the query type's own `From`.
+- Which headers go with the content is .NET's answer (81), so `Expires`, `Allow`, `Last-Modified`, `Content-MD5` and `Content-Location` are sent when there is a content, and a secret one is left out of a redirect to another origin.
+- A redirect to an address that isn't http isn't followed (81): the server's response is the answer.
 - Not in the branch: a faster read of a received dict, measured at 20,000 records as 503 → 411 MB and about 2.3 → 1.7 s. The diff is `received-dict-read.patch.txt`, for the backlog's work on the memory of lists and dicts.
 - An upload that reports its progress can be sent again (`http/code/content.cs` reads its content from the start).
 - An llm message whose content isn't text yet (made only when the generated check opens a literal `Message` slot before the run) refuses to be written (`ContentNotText`).
