@@ -112,6 +112,12 @@ public class @this : global::app.type.item.source
         await value.Output(writer);
     }
 
+    /// <summary>One holding variables also answers by what is in it, a dict's entries and a list's elements, each as it is
+    /// written and none of its variables read. A quoted text with a backslash in it is left to the written form.</summary>
+    internal override async System.Threading.Tasks.ValueTask<bool> Holds(string quoted, actor.context.@this context)
+        => await base.Holds(quoted, context)
+            || HasVariable && !quoted.Contains('\\') && await Read(context).Holds(quoted, context);
+
     // Lowering an undecoded wire to CLR is a USE: graduate to the decoded value first (never hand
     // the ENCODED slice to a converter — the bug the inherited source.Clr would commit), then that
     // value lowers itself (a clr(json) → its kind's reflection read). The decode needs the asking

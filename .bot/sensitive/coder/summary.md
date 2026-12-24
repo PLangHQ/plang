@@ -118,6 +118,7 @@ await format.Encode(stream, judged, context, view);
 - Which headers go with the content is .NET's answer (81), so `Expires`, `Allow`, `Last-Modified`, `Content-MD5` and `Content-Location` are sent when there is a content, and a secret one is left out of a redirect to another origin.
 - A redirect to an address that isn't http isn't followed (81): the server's response is the answer.
 - An option is read once in a step (84, 85): `View.Option` answers a program's `Parameter`, `Environment` and `Keep` and a request's `Header` and `DefaultHeaders`. An empty one is as one left out; one that can't be read stops the step. A computed value's copy is worked out once. A text that is no dict is declined with its reason.
+- `header "Authorization: Bearer %password%"` builds as `{Authorization: "Bearer %password%"}` (86): a dict holds a quoted text that is an entry's name, `:` or `=`, and what that entry's value holds. A value that is no dict is declined with `TypeConversionFailed` naming its type, a secret as any other.
 - Not in the branch: a faster read of a received dict, measured at 20,000 records as 503 → 411 MB and about 2.3 → 1.7 s. The diff is `received-dict-read.patch.txt`, for the backlog's work on the memory of lists and dicts.
 - An upload that reports its progress can be sent again (`http/code/content.cs` reads its content from the start).
 - An llm message whose content isn't text yet (made only when the generated check opens a literal `Message` slot before the run) refuses to be written (`ContentNotText`).

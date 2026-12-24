@@ -323,21 +323,23 @@ public class SensitiveReadOnceTests : SensitiveFixture
         await Assert.That(sent).IsEmpty();
     }
 
-    // a text is no dict: the step stops and says so, and nothing goes without what the step gave it
+    // a value that is no dict: the step stops with plang's own error, whichever value it is, and shows no secret
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
-    [Arguments(Env + "Environment=%name%)")]
-    [Arguments("http.request(Url=\"http://api.test/x\", Header=%name%, Unsigned=true)")]
-    [Arguments("http.request(Url=\"http://api.test/x\", DefaultHeaders=%name%, Unsigned=true)")]
-    public async Task ATextWhereADictIsTaken_Stops(string step)
+    [MatrixDataSource]
+    public async Task AValueWhereADictIsTaken_Stops([Matrix(Env + "Environment=OPTION)",
+            "http.request(Url=\"http://api.test/x\", Header=OPTION, Unsigned=true)",
+            "http.request(Url=\"http://api.test/x\", DefaultHeaders=OPTION, Unsigned=true)")] string step,
+        [Matrix("%name%", "\"X-Probe: %name%\"", "%password%", "\"X-Probe: %password%\"", "%list%", "%seven%")] string option)
     {
         await App.GivePrograms();
         await Changing("", "", 0);
-        await Run("variable.set(Name=%name%, Value=\"HOME\")");
+        await Run("variable.set(Name=%name%, Value=\"HOME\")", "variable.set(Name=%list%, Value=[1])", "variable.set(Name=%seven%, Value=7)");
 
-        var (answer, sent) = await Asked(step);
+        var (answer, sent) = await Asked(step.Replace("OPTION", option));
 
         await Assert.That(answer.Success).IsFalse();
-        await Assert.That(answer.Error!.Key).IsEqualTo("TypeConversionFailed");
+        await Assert.That(answer.Error!.Key).IsEqualTo("TypeConversionFailed").Because(answer.Error.Message.Replace(Password, "<secret>"));
+        await Keeps(answer, Password);
         await Assert.That(sent).IsEmpty();
     }
 

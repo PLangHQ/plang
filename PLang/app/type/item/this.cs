@@ -442,7 +442,8 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// <summary>Does this value, as an answer writes it, hold the text a step quoted (<paramref name="quoted"/>)? By its
     /// own written form, by default — the build's check that an answer kept what the step said. A value that stands for
     /// what it doesn't write (a separator named <c>comma</c> stands for <c>,</c>) answers by that too. A value with rows (a
-    /// list's elements, a dict's entries) also holds what any of them holds — each answers by its own, so a text inside
+    /// list's elements, a dict's entries) also holds what any of them holds — each answers by its own, as it is written
+    /// and with none of its variables read, so a text inside
     /// a list is found by its characters, never by the escaped form the list writes it in.</summary>
     internal virtual async System.Threading.Tasks.ValueTask<bool> Holds(string quoted, global::app.actor.context.@this context)
     {
@@ -450,7 +451,7 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
         await Output(writer);
         if (writer.ToString().Contains(quoted)) return true;
         foreach (var row in Rows(context) ?? [])
-            if (await row.Value() is { } value && !ReferenceEquals(value, this) && await value.Holds(quoted, context)) return true;
+            if (row.Peek() is var value && !ReferenceEquals(value, this) && await value.Holds(quoted, context)) return true;
         return false;
     }
 

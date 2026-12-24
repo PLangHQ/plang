@@ -85,12 +85,14 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
                     return data.Context.Json.Parse(document.RootElement.Clone()) as @this;
             }
             catch (System.Text.Json.JsonException) { }
-            data.Fail(new global::app.error.@this("cannot make a 'dict' from a text value", "TypeConversionFailed", 400));
-            return null;
         }
-        // Never route a dict.@this through reflection (no parameterless ctor); the item owns its own
-        // conversion. Other sources re-tag via Clr.
-        return (value as global::app.type.item.@this)?.Clr(typeof(@this)) as @this;
+        // a C# carrier holds a native mapping, which re-tags through its own Clr
+        else if (value is global::app.type.clr.@this carrier) return carrier.Clr(typeof(@this), data.Context) as @this;
+        if (text == null && value is not global::app.type.item.@this { IsNull: false }) return null;
+        // any other value is no dict: said by its type, never by what it holds
+        data.Fail(new global::app.error.@this(
+            $"cannot make a 'dict' from a {(value as global::app.type.item.@this)?.Type.Name ?? "text"} value", "TypeConversionFailed", 400));
+        return null;
     }
 
     /// <summary>A dict over a foreign CLR dictionary's entries, in its order (its slots are raw values, type-on-read).
@@ -160,6 +162,23 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     /// <summary>A dict's named rows are its entries, each under its key.</summary>
     public override IEnumerable<Data> Rows(actor.context.@this context) => Entries(context);
+
+    /// <summary>A dict also holds a quoted text that gives a name and its value (<c>"Authorization: Bearer %key%"</c>,
+    /// <c>"TOKEN=%key%"</c>): one that is an entry's name, then <c>:</c> or <c>=</c>, then what that entry's value holds.
+    /// The value is asked as it is written, so none of its variables is read.</summary>
+    internal override async System.Threading.Tasks.ValueTask<bool> Holds(string quoted, actor.context.@this context)
+    {
+        if (await base.Holds(quoted, context)) return true;
+        foreach (var entry in Entries(context))
+        {
+            if (!quoted.StartsWith(entry.Name, StringComparison.Ordinal)) continue;
+            var rest = quoted[entry.Name.Length..].TrimStart();
+            if (!rest.StartsWith(':') && !rest.StartsWith('=')) continue;
+            var value = rest[1..].Trim();
+            if (value.Length > 0 && await entry.Peek().Holds(value, context)) return true;
+        }
+        return false;
+    }
 
     /// <summary>The entries in insertion order, one pass, each handed out as the caller reaches it —
     /// a raw slot as a new Data born with <paramref name="context"/>, a stored Data by reference. O(n) once.</summary>

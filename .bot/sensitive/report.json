@@ -366,6 +366,13 @@
           "category": "code",
           "confidence": "high",
           "context": "84, 85: an option is read once, through View.Option; an empty one is left out, an unreadable one stops the step"
+        },
+        {
+          "paths": ["PLang/app/type/item/dict/this.cs", "PLang/app/type/item/this.cs", "PLang/app/type/item/wire/this.cs", "Documentation/v0.2/build-checks.md"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "86: a dict holds a name and its value given in one quoted text, so the build takes a header step; what is no dict is declined by its type"
         }
       ]
     },

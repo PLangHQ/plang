@@ -746,6 +746,45 @@ public class MatchTests
         await Assert.That(result.Error?.Message ?? "").DoesNotContain("is in the step but not in your answer");
     }
 
+    // One quoted text can give a name and its value: a dict holds it as the entry of that name, whose value holds the
+    // rest. Another name, a value that lost a word and a name with nothing after it hold no such text.
+    [Test]
+    [Arguments("header \"Authorization: Bearer %password%\"", "Header={Authorization: \"Bearer %password%\"}", true)]
+    [Arguments("header \"X-Plain: mine\"", "Header={\"X-Plain\": \"mine\"}", true)]
+    [Arguments("header \"X-Count: 5\"", "Header={\"X-Count\": 5}", true)]
+    [Arguments("header \"X-Plain=%password%\"", "Header={\"X-Plain\": %password%}", true)]
+    [Arguments("header \"X-At: 10:30\"", "Header={\"X-Other\": \"a\", \"X-At\": \"10:30\"}", true)]
+    [Arguments("header \"Authorization: Bearer %password%\"", "Header={Authorisation: \"Bearer %password%\"}", false)]
+    [Arguments("header \"Authorization: Bearer %password%\"", "Header={Authorization: %password%}", false)]
+    [Arguments("header \"X-Plain: mine and yours\"", "Header={\"X-Plain\": \"mine yours\"}", false)]
+    [Arguments("header \"X-Plain:\"", "Header={\"X-Plain\": \"mine\"}", false)]
+    [Arguments("header \"X-Plain mine\"", "Header={\"X-Plain\": \"mine\"}", false)]
+    public async Task ANameAndItsValueInOneQuotedText_IsHeldByTheDictsEntry(string words, string header, bool isHeld)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step($"post to \"http://127.0.0.1:8765/login\", {words}, write to %response%"));
+        await Picked(goal, app.actor.list.System.Context, (0, "http.request"), (0, "variable.set"));
+
+        var result = await Match(goal, $"[0] http.request(Url=\"http://127.0.0.1:8765/login\", Method=\"POST\", {header}); variable.set(Name=%response%, Value=%!data%)", app.actor.list.System.Context);
+
+        var message = result.Error?.Message ?? "";
+        if (isHeld) await Assert.That(message).DoesNotContain("in the step but not in your answer");
+        else await Assert.That(message).Contains(words[words.IndexOf('"')..] + " is in the step but not in your answer");
+    }
+
+    // the step as the tester wrote it, and the answer the llm gives it first
+    [Test]
+    public async Task AHeaderWithASecretInItsText_IsBuiltAsItsNameAndValue()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step("""post to "http://127.0.0.1:8765/login", header "Authorization: Bearer %password%", body {"user": "anna", "password": %password%}, write to %response%"""));
+        await Picked(goal, app.actor.list.System.Context, (0, "http.request"), (0, "variable.set"));
+
+        var result = await Match(goal, """[0] http.request(Url="http://127.0.0.1:8765/login", Method="POST", Header={Authorization: "Bearer %password%"}, Body={user: "anna", password: %password%}); variable.set(Name=%response%, Value=%!data%)""", app.actor.list.System.Context);
+
+        await result.IsSuccess();
+    }
+
     [Test]
     public async Task ANumberTheStepWrites_HeldByTheAnswer_IsTaken()
     {
