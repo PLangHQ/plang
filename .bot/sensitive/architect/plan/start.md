@@ -101,9 +101,11 @@ Today a header, a body, a query, a saved file and a text built from a secret (`"
 |---|---|
 | names the secret: `%key%`, `%form.password%`, `"Bearer %key%"` | the real characters |
 | names something with a secret inside: `%form%` | nothing: the step stops and names the field (`View.Use`) |
-| only shows it: `write out`, a log, debug, an error | `****`, as today |
+| only shows it: `write out`, a log, debug, an error, an llm message | `****`, as today |
 
-The steps: an http request (address, query, headers, body, form), `file.save`, the terminal (parameters, environment, input), an llm message. The codeanalyzer's table of every such place (37) says whether there are more: an archive, and a value handed to a window's page, are the two to look at first.
+**An llm message is a showing** (41, Ingi's yes): `****` for a named secret, for one inside `%form%`, in a prompt a template file made and in a tool's answer the llm is given. It never stops for a secret. The message is written in `View.Out`, so the view does it. Two different secrets make the same message, so they may share a cached answer.
+
+The steps: an http request (address, query, headers, body, form), `file.save`, the terminal (parameters, environment, input). The codeanalyzer's table of every such place (37) says whether there are more: an archive, and a value handed to a window's page, are the two to look at first.
 
 **What plang keeps about it still shows `****`:** the request kept on the answer (`%response!Url%`, `%response!RequestHeaders%`; `module/http/code/Default.cs:518-524` copies them as plain text today), a process's own text, an error, a trace, and a test's saved llm answers (`X.test.llm.json`, committed with the test, and the lookup must still find its answer).
 
