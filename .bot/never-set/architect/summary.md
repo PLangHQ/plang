@@ -24,6 +24,7 @@ Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. The plan 
 | 3 | Reading a variable that was never set is an error in every kind of step. Outside it: writing it, listening to it, asking whether it exists | Ingi, 2026-12-23: "but shouldn't we always throw error if variable isn't initialized except for variable.set and when listening to a variable"; 2026-12-24, asked with this scope and this order of branches: "Ok, I agree". Asking whether it exists is my addition |
 | 4 | Variables only: a missing field stays as it is today until the schema branch, which comes right after this one | Ingi, 2026-12-24: "Ok, I agree" |
 | 5 | A template file keeps printing nothing for a name never set (`{{ name }}`) | Ingi, 2026-12-24, shown the plan's table and this suggestion: "I'm happy, don't send to coder, first few questions" |
+| 6 | Tests first: the architect lists them (`plan/test.md`), the test designer writes them and they're seen red before the coder starts; the coder can't change one to make it pass. The coder gets no draft code; the architect's expected code goes to Ingi and is compared when the coder reports | Ingi asked ("should we send to test designer, full tdd??"), 2026-12-24, shown this: "Ok. go" |
 
 From before the branch (in the backlog, with his words): an option naming a variable that was never set stops the step; empty and null are allowed; a `%!app…%` name that doesn't exist is an error (2026-10-12), in this branch (2026-12-23).
 

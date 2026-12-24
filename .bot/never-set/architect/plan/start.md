@@ -2,7 +2,7 @@
 
 Reading a variable that was never set is an error, in every kind of step (Ingi, 2026-12-23 and 24). The branch is cut from runtime2 aec406663.
 
-**Status: a draft for Ingi. Not sent.** Two points are being measured by the codeanalyzer and are marked *measured first*.
+**Status: Ingi is happy with it (2026-12-24). Not sent yet.** Two points are being measured by the codeanalyzer and are marked *measured first*; when they're in, it goes to the test designer.
 
 ## Why
 
@@ -98,7 +98,7 @@ After: the error is the type's own ("abc" isn't a duration), said in one place, 
 - **Asking whether a variable exists.** `check if %cart% exists` builds right today. `condition/if.notes.md` says of a bare `if %x%`: "is it true, does it exist, is it set", which is wrong after stage 1. To teach: `if variable %x% exists`, `if %x% is set`, `if %x% is not set` are `variable.exists(Name=%x%); condition.if(Left=%!data%) { … }`. A bare `if %x%` asks only whether it's true.
 - **`assert.isNull`**: "null or unset" becomes "null". Asking that a variable isn't there is `variable.exists`, then `assert … is false`.
 - **`foreach %words%, call CountWord item=%word%`** was built with no item name. Right is a loop whose item is `%word%`. Is the teaching at fault, or were these two built before it was right?
-- **The 14 plang tests that turn red** (`codeanalyzer/count.md`): 12 ask on purpose and 2 are the `foreach` ones. One that means "was never set" asks `exists`. One that only needed something empty sets it to null first. The words are changed and the goal rebuilt, never the `.pr`.
+- **The 14 plang tests that turn red** (`codeanalyzer/count.md`): 12 ask on purpose and 2 are the `foreach` ones. One that means "was never set" asks `exists`. One that only needed something empty sets it to null first. The test designer changes the words, the builder rebuilds the goal; nobody edits a `.pr`.
 - **`test/app/actor/OneDoorToAnActor`** asserts that `%!app.system%` is null, and `assert/isNull.examples.md` teaches with the same step. Both become `exists`.
 - The `os/` goals read no variable that may be unset, by reading all 22. The builder's own build is the proof.
 
@@ -131,22 +131,7 @@ The operators and the asserts keep reading a missing field as null.
 
 ## Tests
 
-Red without the change:
-1. An option naming a variable never set stops the step before anything runs: a program with an argument, an http header, a llm model. The program didn't start.
-2. The same inside a text (`"user-%id%"` as a cache key), a list (`["push", "%branch%"]`), a dict in a list, and a page's parameter.
-3. `if`, `elseif`, `assert … is null` and `compare` on one never set: `VariableNotFound`, naming it, with the fix.
-4. Set to null, `""`, `[]`, `0` and `false`: all go through.
-5. `call Foo cc=%cc%`, never set: stops in the caller, and Foo didn't run. `call Foo phone=%user.phone%`, no `phone`: `if %phone% is null` in Foo is true.
-6. `set default %cc% = null`, then `if %cc% is null`: true. `variable.exists` on one never set: false; on one holding null: true.
-7. `%!error%`, `%!error.message%` and `%!event%` with nothing in play: null in an `if`, empty in a text, allowed in an option.
-8. `%!app.nosuch%` in an `if`, an assert, a text and an option: stops. After `set %!app.home% = "x"`: `%!app.home%` reads. `variable.exists` on `%!app.nosuch%`: false.
-9. Asking runs nothing: `%!goal%` in an option runs its goal once, `%x.next()%` once, and a file named by an option isn't opened by the check.
-10. `retry %n% times`, `%n%` set after the step was bound: retries. Never set: the program's own error is the answer, with the missing one in its list. `timeout after %t%`, never set: the action didn't run.
-11. An event bound on a variable never set still binds.
-12. Stage 2: `%x%` isn't there after the refused write; an event on its set runs once for a good one; two writes at once both land. `%Now%` moves on after a refused `add`.
-13. Stage 3: "abc" for a duration in `wait`, and for the overflow in a `subtract`: the type's own refusal, naming the option.
-
-In plang, built from the words: 1, 3, 5, 6 and 8 (`test/plan/never-set/`).
+In `test.md`, a row for each behaviour. The test designer writes them first, and they're seen red before the coder starts (Ingi, 2026-12-24). The coder can't change one to make it pass; one that looks wrong comes to the architect.
 
 ## Measured
 
@@ -155,8 +140,8 @@ In plang, built from the words: 1, 3, 5, 6 and 8 (`test/plan/never-set/`).
 
 ## Line
 
-coder (1, 2, 3, a report each) → codeanalyzer after each → builder (4; the teaching can start while the coder is on 1) → tester → security → auditor → docs → the merge, on Ingi's go.
+test designer (`test.md`) → coder (1, 2, 3, a report each) → codeanalyzer after each → builder (4, and the `.pr` of the plang tests; the teaching can start while the coder is on 1) → tester → security → auditor → docs → the merge, on Ingi's go.
 
-Until stage 4 is in, the 14 plang tests are red by name and no others.
+Until the coder is done, the red tests are the ones the test designer lists by name, and no others.
 
 **Docs:** `variables.md`, `data-internals.md` (what an unset reference answers in a question), `good_to_know.md`, and the `condition`, `assert` and `variable` module docs.
