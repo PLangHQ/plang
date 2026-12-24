@@ -12,3 +12,10 @@ The tables in `result.md` (../), `sign-ruling.md` and `leak.md`, again, plus:
   4. parent → sub app, the call's arguments (`%container.goal[…]%`)
   5. sub app → parent, the reply
   6. parent → sub app, the reply
+- **Ruling 77, redirects** (`redirect.md`), for `request`, `download`, `upload`, llm calls and the url path's client:
+  - A → B drops the secret header, a content header too (`Content-Disposition` sits on the content, not the request);
+    A → B → A doesn't get it back; A → A → B is judged against A.
+  - A body with a secret sent again stops, by what that client really sends: the path client keeps a POST body on
+    301 and 302, .NET's doesn't.
+  - http → https followed, default ports only; subdomain is another origin; https → http still not followed.
+  - `!Url` and the error show no secret from a `Location`.
