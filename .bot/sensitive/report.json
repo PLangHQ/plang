@@ -283,12 +283,19 @@
           "category": "code",
           "confidence": "high",
           "context": "v9 (66-76) senders hold, three smaller findings, ruled 80; v10 (77-79) a content-named secret header crashes a redirect"
+        },
+        {
+          "paths": [".bot/sensitive/codeanalyzer/v11/report.md", "Tools/Bench/record.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "short run on 80, 81, 83 at e7ec52ca4: PASS"
         }
       ],
-      "timestamp_end": "2026-12-24T13:26:00Z",
+      "timestamp_end": "2026-12-24T15:10:00Z",
       "after": {
-        "status": "FAIL",
-        "health": "59, 58 and 48 hold; stage 2 has a json regression and the 66 senders to fix",
+        "status": "PASS",
+        "health": "80, 81, 83 hold; 0 of 60 on 16 sender shapes; sweep has only the teaching-file red",
         "notes": "A probe printed the container's OPENAI_API_KEY into the session transcript; the log was deleted, nothing committed holds it"
       }
     }
