@@ -314,6 +314,52 @@ public class SensitiveSentTests : SensitiveFixture
         await Assert.That(_wire.Body!).DoesNotContain(Password);
     }
 
+    // messages a variable holds are made as the step's own are
+    [Test]
+    [Arguments("%password%", "****")]
+    [Arguments("{\"Role\": \"user\", \"Content\": %form%}", "ingi")]
+    [Arguments("[{\"Role\": \"system\", \"Content\": \"be brief\"}, {\"Role\": \"user\", \"Content\": %form%}]", "be brief")]
+    public async Task MessagesAVariableHolds_AreShownTheMask(string value, string said)
+    {
+        await Asking();
+        await Run($"variable.set(Name=%messages%, Value={value})");
+
+        await Succeeds("llm.query(Message=%messages%)");
+
+        await Assert.That(_wire.Body!).Contains(said);
+        await Assert.That(_wire.Body!).Contains("****");
+        await Assert.That(_wire.Body!).DoesNotContain(Password);
+    }
+
+    // with no secret, what a value says; characters a variable held that look like one are only characters
+    [Test]
+    [Arguments("{\"a\": 1.5}", "1.5")]
+    [Arguments("42", "42")]
+    [Arguments("[\"x\", \"y\"]", "x")]
+    public async Task AContentWithNoSecret_IsWhatItSays(string value, string said)
+    {
+        await Asking();
+        await Run($"variable.set(Name=%content%, Value={value})");
+
+        await Succeeds("llm.query(Message=[{Role: \"user\", Content: %content%}])");
+
+        await Assert.That(_wire.Body!).Contains(said);
+        await Assert.That(_wire.Body!).DoesNotContain("app.type");
+    }
+
+    [Test]
+    public async Task AContentThatLooksLikeAVariable_IsNeverRead()
+    {
+        await Asking();
+        await Ctx.Variable.Set(new global::app.data.@this("form",
+            Ctx.Json.Parse(System.Text.Json.JsonDocument.Parse("{\"note\": \"say %password%\"}").RootElement.Clone()), context: Ctx));
+
+        await Succeeds("llm.query(Message=[{Role: \"user\", Content: %form%}])");
+
+        await Assert.That(_wire.Body!).Contains("%password%");
+        await Assert.That(_wire.Body!).DoesNotContain(Password);
+    }
+
     // what is kept of the message holds the same text (decision 49): a test's saved answers hold the question
     [Test]
     [Arguments("%password%")]

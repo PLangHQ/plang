@@ -62,8 +62,6 @@ else await Write((global::app.type.format.IWriter)writer);
 
 A dict or list read from the store holds the signature the store made over its own bytes. Sent on to another plang unopened, it was accepted before; now it is refused (`DataHashMismatch`), as it already was when opened first. The receiver refuses, so it fails closed. The architect decides (sign again for the new view?).
 
-A `null` inside a list another plang sent arrives as a dict, `{value: null}`. Seen while testing; not checked on runtime2.
-
 ## Stage 2, part 1: `View.Send` and `Pastes` (46 to 48, 51, 52, 57 to 59)
 
 - `View.Send`: what a step sends. Every encode asks `view.Judge(data)` first: each variable the step wrote may be a secret itself (sent whole), and none may hold one (stops, names the field). A value naming no variable is judged as one. A secret in a property stops.
@@ -72,6 +70,24 @@ A `null` inside a list another plang sent arrives as a dict, `{value: null}`. Se
 - An unread slice's `ToString()` is its type. A dict's and a list's `Letters` are made of their parts' letters, each read, so `Look` is only `Pastes`' and `Send`'s.
 - A required option nobody gave is `MissingRequiredProperty`, from the generated `Resolve` (`Emission/Property/Data/this.cs`).
 
+## Stage 2, part 2: `Send` fails closed, the senders, the stops, the llm message (20, 30, 39, 41, 45, 49, 53, 60 to 64)
+
+- `View.Send` stops at every secret, as `Use` does; `Judge(data, context)` answers the view to write in, and only a judged value is written with its named secrets whole. A format that never asks sends none.
+- `View.Arrived` (in place of the arriving half of `Sent`): what a message that came is hashed in, each secret as it came, `****` too. An added property that is a secret stops a send (`name.pin`).
+- `View.Entry`: a null in a list or dict is written `null`; as a record with no type it read back as a dict.
+- `View.Text(data, context)`: a value for a place that takes only text (a url, a header, an argument, an environment variable, a form field). Each sender asks it in `View.Send`; none has a check of its own.
+- `http/IAddressed.Target()` answers the url and how it shows, read once; `code/Default.cs` keeps the shown url and headers in the request's options, for `!Url` and `!RequestHeaders`. The step's own headers are judged whole, a setting's entry by entry.
+- The stream channel's `Sends` marks a request's body and a program's pipe. A program's stdin is written by `process.Send` and `program.Run`, judged there.
+- `View.Bare`: an archive, a window's page, and the link between two apps take no secret; the error says a request, a file and a program do.
+- `llm/query.cs` `Messages`: a content that is a dict, a list, a file or a secret becomes a text once, in `View.Out`.
+
+```csharp
+view = await view.Judge(data, context);   // every Encode, first
+```
+
 ## Left
 
-Stage 2: the senders (http, `file.save`, the terminal, the two settings, 53 and 60), the stops (45), the llm message (41, 49). Their tests are the red ones.
+Nothing of the coder's in stage 2 until the reviews. Not run: `dev.sh full`, the bench, the live llm.
+
+- The answer the shell sends its host (`screen/display/this.cs` `Called`) is written in `View.Bare` and has no test: it needs a display. The host's answer back is written by the host's own goal, not here.
+- Backlog, on runtime2 too: a property set right after its variable (`set %x% = …`, `set %x.y% = …`) is lost the first time; a text saved to a name with no extension fails (`NoEncoder`).

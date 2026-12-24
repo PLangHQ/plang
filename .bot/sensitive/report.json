@@ -130,6 +130,34 @@
           "category": "code",
           "confidence": "high",
           "context": "Stage 2 part 1 (46 to 48, 51, 52, 57, 58): View.Send, Pastes, an unread slice's ToString and letters"
+        },
+        {
+          "paths": ["PLang/app/View.cs", "PLang/app/type/item/list/this.cs", "PLang/app/type/item/dict/this.cs", "PLang/app/type/item/property/list/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "61 to 63: Send stops unless the value was judged, an added property and an arriving one, a null in a list or dict"
+        },
+        {
+          "paths": ["PLang/app/module/http/IAddressed.cs", "PLang/app/module/http/code/Default.cs", "PLang/app/module/terminal/type/program/this.cs", "PLang/app/module/terminal/type/program/this.Run.cs", "PLang/app/module/terminal/type/process/this.cs", "PLang/app/channel/type/stream/this.cs", "PLang/app/channel/type/file/this.cs", "PLang.Tests/Modules/App/Modules/sensitive/SensitiveUploadTests.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The senders and the pipe (20, 30, 39, 53, 60, 64): each asks View.Send, none has a check of its own"
+        },
+        {
+          "paths": ["PLang/app/parent/this.cs", "PLang/app/module/window/type/window/this.cs", "PLang/app/type/item/this.cs", "PLang/app/module/screen/type/screen/display/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "The stops (45) in View.Bare; the shell's answer to its host has no test, it needs a display"
+        },
+        {
+          "paths": ["PLang/app/module/llm/query.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "41, 49: a message's content becomes a text once, in View.Out"
         }
       ]
     },

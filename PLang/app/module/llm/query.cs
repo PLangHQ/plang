@@ -63,20 +63,60 @@ public partial class query : IContext
     /// are its characters then. A variable that isn't there fails the read, whole.</summary>
     internal async Task<global::app.data.@this> Messages(global::app.actor.context.@this context)
     {
-        if (Message.Peek() is not global::app.type.item.source { HasVariable: true } row)
-            return context.Ok(await Message.Value());
-        var plain = context.App.type.list[typeof(global::app.type.item.list.@this)].Kinded(null, row.Type.Template);
-        var read = new global::app.data.@this("message", row.Declared(plain), context: context);
-        if (await read.Value() is not global::app.type.item.list.@this rendered || !read.Success) return read;
+        global::app.data.@this read;
+        if (Message.Peek() is global::app.type.item.source { HasVariable: true } row)
+        {
+            var plain = context.App.type.list[typeof(global::app.type.item.list.@this)].Kinded(null, row.Type.Template);
+            read = new global::app.data.@this("message", row.Declared(plain), context: context);
+        }
+        // one variable for all of them: what it names
+        else if (Message.IsVariable) read = await Message.Follow(context);
+        else return context.Ok(await Message.Value());
+
+        var value = await read.Value();
+        if (!read.Success) return read;
+        // messages already made stay as they are; one value is one message, as a list of it
+        if (value is global::app.type.item.list.@this<LlmMessage>) return context.Ok(value);
+        var elements = value is global::app.type.item.list.@this list ? list.Items(context) : [read];
         // each rendered element asked as a message, its type's own birth: a text is the user's message, a dict its record
         var messages = new List<LlmMessage>();
-        foreach (var element in rendered.Items(context))
+        foreach (var element in elements)
         {
-            if (await element.Value<LlmMessage>() is { } message) messages.Add(message);
-            else if (!element.Success) return element;
+            var said = await Said(element, context);
+            if (!said.Success) return said;
+            if (await said.Value<LlmMessage>() is { } message) messages.Add(message);
+            else if (!said.Success) return said;
         }
         return context.Ok(new global::app.type.item.list.@this<LlmMessage>(messages,
             context.App.type.list[typeof(global::app.type.item.list.@this<LlmMessage>)]));
+    }
+
+    // An element with its content the text the llm reads: a dict's Content, or the element that is the content itself. An
+    // llm is shown a value as a person is, so a secret is **** and never stops the step; what is kept of the message is
+    // this text.
+    private async Task<global::app.data.@this> Said(global::app.data.@this element, global::app.actor.context.@this context)
+    {
+        var value = await element.Value();
+        if (!element.Success) return element;
+        if (value is not global::app.type.item.dict.@this record) return value is LlmMessage ? element : await Text(element, context);
+        if (record.Entries(context).FirstOrDefault(entry => entry.Name.Equals("Content", StringComparison.OrdinalIgnoreCase)) is not { } content)
+            return element;
+        var text = await Text(content, context);
+        if (!text.Success) return text;
+        return ReferenceEquals(text, content) ? element : new global::app.data.@this(element.Name, record.Set(content.Name, await text.Value()), context: context);
+    }
+
+    // A value that is no text yet (a dict or list its json, a file its content, a secret ****) as the text it is written
+    // as; a text, a number or any other single value as it is.
+    private async Task<global::app.data.@this> Text(global::app.data.@this data, global::app.actor.context.@this context)
+    {
+        var value = await data.Value();
+        if (!data.Success || value is null) return data;
+        if (value.IsLeaf && await global::app.View.Out.Secret(value, context) == null) return data;
+        using var stream = new System.IO.MemoryStream();
+        var written = await context.App.type.list["text"].kind.Encode(stream, data, context, global::app.View.Out);
+        return written.Success
+            ? context.Ok<global::app.type.item.text.@this>(System.Text.Encoding.UTF8.GetString(stream.ToArray())) : written;
     }
 
     /// <summary>Whether this ask streams: it names a call for each chunk.</summary>
