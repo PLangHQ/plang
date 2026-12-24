@@ -19,7 +19,7 @@ Ingi and I talked it through beside the work on `sensitive` and `schema`, and he
 | 9 | The llm can't ask plang for more rows. Added later if it's missed | the architect's, told to Ingi |
 | 10 | The trim setting of a type is also what cuts it: October's registry of pairs and the settings are one | the architect's |
 | 11 | Stages 0 to 4 don't wait for `llm-provider`; images by name do | the architect's |
-| 12 | A cell's limit is 1,000 characters, not 200 as I first suggested: 200 cuts an ordinary comment in a short csv | the architect's, for Ingi to say |
+| 12 | A cell's limit is 1,000 characters, not 200 as I first suggested: 200 cuts an ordinary comment in a short csv | the architect's; Ingi: "sure, if you think that is ok" |
 
 ### Replaced decisions
 

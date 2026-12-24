@@ -53,13 +53,13 @@ A calculation is plang's job, not the llm's. `send all of it` is for work that n
 
 ## The limits
 
-`%!llm.setting.trim%` is an object, with one object per type under it (Ingi). **The names under each type and all the numbers are my suggestions.**
+`%!llm.setting.trim%` is an object, with one object per type under it (Ingi). The names under each type and the numbers are my suggestions, except where the table says otherwise.
 
 | Path | Default | What it says |
 |---|---|---|
 | `trim.table.max` | 100 | rows before it becomes a sample |
 | `trim.table.sample` | 3 | rows from the first, the middle and the last, each |
-| `trim.table.text` | 1,000 | characters in one cell (that a table has its own limit here is Ingi's) |
+| `trim.table.text` | 1,000 | characters in one cell (Ingi) |
 | `trim.list.max`, `.sample`, `.text` | the same | the same, for a list |
 | `trim.dict.max` | 100 | keys |
 | `trim.dict.text` | 1,000 | characters in one value |
@@ -67,7 +67,7 @@ A calculation is plang's job, not the llm's. `send all of it` is for work that n
 | `trim.html.max` | 100,000 | characters before it becomes md |
 | `trim.html.as` | md | what it becomes |
 
-I first said 200 for a cell. In a ten-line csv that would cut an ordinary comment, so it is 1,000 here.
+A cell's limit counts in a short table too, so it is high enough to leave an ordinary comment whole.
 
 ## How it is built
 
@@ -139,7 +139,7 @@ Ingi agreed to these in October. Today's talk didn't touch them, so they are nei
 
 ## Open
 
-1. The names and numbers in the table above.
+1. The names in the table above, and the numbers not marked Ingi's.
 2. Several values in one message, each under its own limit, can still be too much together. MY SUGGESTION: no limit for the whole message; when the model refuses it as too long, the error names the largest value and the ways out.
 3. A long list inside a dict: cut where it stands. How that looks inside json is settled at stage 2.
 4. Whether turning html into md is the llm module's, or html's own (`%page% as md`), which is an addition to the core.
