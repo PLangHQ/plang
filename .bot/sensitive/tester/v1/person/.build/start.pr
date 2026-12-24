@@ -816,12 +816,12 @@
               "value": "POST"
             },
             {
-              "name": "Header",
+              "name": "Body",
               "type": {
                 "name": "dict",
                 "template": "plang"
               },
-              "value": "Authorization: Bearer %password%",
+              "value": {"user":"anna","password":"%password%"},
               "variable": [
                 {
                   "text": "%password%",
@@ -834,12 +834,12 @@
               ]
             },
             {
-              "name": "Body",
+              "name": "Header",
               "type": {
                 "name": "dict",
                 "template": "plang"
               },
-              "value": {"user":"anna","password":"%password%"},
+              "value": {"Authorization":"Bearer %password%"},
               "variable": [
                 {
                   "text": "%password%",
@@ -1167,7 +1167,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 14 uses variable.set, which the decider was not sure of (0.86)"
+          "message": "step 14 uses variable.set, which the decider was not sure of (0.89)"
         }
       ]
     },
