@@ -89,7 +89,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         foreach (var (name, property) in Members)
         {
             writer.Name(name);
-            await property.Output(writer);
+            try { await property.Output(writer); }
+            catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under(name); }
         }
         writer.EndObject();
     }

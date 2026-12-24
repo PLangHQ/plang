@@ -96,6 +96,7 @@ public sealed class Writer : global::app.type.format.IWriter
         if (record.HasProperty)
         {
             _json.Name("property");
+            await View.Property(record.Property, Context);
             await record.Property.Output(this);
         }
         _json.EndObject();

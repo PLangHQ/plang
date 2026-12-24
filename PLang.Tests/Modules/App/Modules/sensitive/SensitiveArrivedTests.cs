@@ -65,6 +65,66 @@ public class SensitiveArrivedTests : SensitiveFixture
         await Assert.That(shown).DoesNotContain(Password);
     }
 
+    // whoever writes a value out shows the secret beside it as the mask: the message is still the one that was signed
+    [Test]
+    [Arguments("variable.set(Name=%x!token%, Value=%password%)")]
+    [Arguments("variable.set(Name=%x%, Value={\"a\": %password%})")]
+    public async Task AMessageThatShowsASecret_IsTaken(string holds)
+    {
+        App.TestIdentity();
+        await Secret("password");
+        await Run("variable.set(Name=%x%, Value=\"hello\")", holds);
+        await MessageOf("x");
+    }
+
+    // a property a program added to the value (%x.token%) is beside it too
+    [Test]
+    public async Task AMessageThatShowsASecretInAnAddedProperty_IsTaken()
+    {
+        App.TestIdentity();
+        await Secret("password");
+        await Ctx.Variable.Set("x", new global::app.data.@this("x", "hello", context: Ctx));
+        await (await new global::app.type.item.variable.parser.@this("%x.token%", App.type.list).Whole!.Set(Ctx.Ok(Sensitive(Password)), Ctx)).IsSuccess();
+        await IsSecret("x.token");
+        await MessageOf("x");
+    }
+
+    private async Task MessageOf(string name)
+    {
+        using var stream = new System.IO.MemoryStream();
+        await (await App.type.list.Plang.Encode(stream, await Ctx.Variable.Get(name), Ctx, global::app.View.Out)).IsSuccess();
+        var wire = System.Text.Encoding.UTF8.GetString(stream.ToArray());
+        await Assert.That(wire).Contains("****");
+        await Assert.That(wire).DoesNotContain(Password);
+
+        var received = await Arrives(wire);
+
+        await Assert.That(received.Success).IsTrue().Because(Why(received));
+    }
+
+    // what holds nothing arrives holding nothing, never as a dict
+    [Test]
+    [Arguments("[1, null]", "got[1]")]
+    [Arguments("[1, %nothing%]", "got[1]")]
+    [Arguments("{\"a\": null}", "got.a")]
+    [Arguments("{\"a\": [null, 2]}", "got.a[0]")]
+    public async Task ANullInside_ArrivesANull(string value, string at)
+    {
+        App.TestIdentity();
+        await Run("variable.set(Name=%nothing%, Value=null)");
+        var action = await Ctx.Action($"output.write(Data={value})");
+        using var stream = new System.IO.MemoryStream();
+        await (await App.type.list.Plang.Encode(stream, action["Data"]!.Data(Ctx), Ctx, global::app.View.Out)).IsSuccess();
+
+        var received = await Arrives(System.Text.Encoding.UTF8.GetString(stream.ToArray()));
+
+        await Assert.That(received.Success).IsTrue().Because(Why(received));
+        received.Name = "got";
+        await Ctx.Variable.Set(received);
+        var read = await new global::app.type.item.variable.parser.@this("%" + at + "%", App.type.list).Whole!.Start(Ctx);
+        await Assert.That((await read.Value())!.IsNull).IsTrue();
+    }
+
     // it can't be judged, so it is the write's error
     [Test]
     public async Task BytesThatCantBeRead_AreNotPassedOn()

@@ -308,7 +308,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         int at = 0;
         foreach (var element in Items(writer.Context))
         {
-            try { await element.Output(writer); }
+            try { await writer.View.Entry(element, writer); }
             catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under($"[{at}]"); }
             at++;
         }

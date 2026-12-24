@@ -59,17 +59,17 @@ public abstract class View
     internal virtual System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
         => new(ReferenceEquals(slice.Type.View ?? this, slice.View));
 
-    /// <summary>Asked of <paramref name="data"/> once, where a write of it begins, before anything in it is used: what
-    /// this view doesn't take of it stops the write. By default nothing does.</summary>
-    internal virtual System.Threading.Tasks.ValueTask Judge(global::app.data.@this data) => default;
+    /// <summary>Asked of <paramref name="data"/> once, where a write of it begins, before anything in it is used: the view
+    /// to write it in, or what this view doesn't take of it stops the write. By default nothing does, and it is written
+    /// in this view.</summary>
+    internal virtual System.Threading.Tasks.ValueTask<View> Judge(global::app.data.@this data) => new(this);
 
     /// <summary>Asked of a value a record holds as a property, before it is written: by default it is taken.</summary>
     internal virtual System.Threading.Tasks.ValueTask Property(global::app.type.item.@this value, global::app.actor.context.@this context) => default;
 
-    /// <summary>The view a step's own send of what this one writes goes in: what it writes for others is sent (a secret the
-    /// step names whole), any other is itself (what plang keeps). What arrived in this view was sent so, and is held to
-    /// its signature in it.</summary>
-    internal virtual View Sent => this;
+    /// <summary>The view what arrived in this one is held to its signature in: as it came, each secret by the characters
+    /// that came, stopping at none. By default this one.</summary>
+    internal virtual View Arrived => this;
 
     /// <summary>Whether this view takes all that is in <paramref name="value"/>: written once for it, and nothing
     /// written is kept. What it doesn't take stops the write (a secret, in <see cref="Use"/>).</summary>
@@ -115,6 +115,16 @@ public abstract class View
             return;
         }
         await Record(data, writer, layer);
+    }
+
+    /// <summary>What a list or a dict holds, written as its entry: the Data; one that is null and says nothing more is
+    /// null, since a record with no type would read back as a dict of its own.</summary>
+    internal virtual System.Threading.Tasks.ValueTask Entry(global::app.data.@this data, global::app.type.format.IWriter writer)
+    {
+        if (data.Error != null || data.HasProperties || data.HasProperty || !data.Peek().IsNull || data.Type is { IsNull: false })
+            return Write(data, writer, layer: false);
+        writer.Null();
+        return default;
     }
 
     /// <summary>A Data that holds no variables, in this view: its record around its value (its error, when it failed).</summary>
@@ -411,13 +421,17 @@ public abstract class View
             return true;
         }
 
-        // an arriving secret is hashed by its characters: shown as the mask, a changed one would hash as the one sent
-        internal override View Sent => Send;
+        // shown as the mask, a secret changed on the way would hash as the one sent
+        internal override View Arrived => new whole();
 
         // How deep a write of values that name each other has gone, on this flow: using one can cycle (a=%b%, b=%a%), and
         // the cycle fails typed, not by stack overflow.
         private readonly System.Threading.AsyncLocal<int> _depth = new();
         private const int Deepest = 50;
+
+        // a reference is the entry the Data it names is
+        internal override async System.Threading.Tasks.ValueTask Entry(global::app.data.@this data, global::app.type.format.IWriter writer)
+            => await base.Entry(data.IsVariable && await Settle(data) is var named && named.Peek().IsNull ? named : data, writer);
 
         // used: a reference writes the Data it names, a template its render — each opened, as writing out is a use
         private protected override async System.Threading.Tasks.ValueTask Template(global::app.data.@this data, global::app.type.format.IWriter writer, bool layer)
@@ -455,7 +469,7 @@ public abstract class View
     }
 
     // what Out writes, byte for byte, for a value with no secret in it; one with a secret is not written
-    private sealed class use : @out
+    private class use : @out
     {
         internal override void Sensitive(global::app.type.item.sensitive.@this secret, global::app.type.format.IWriter writer)
             => throw new global::app.type.item.sensitive.InsideException();
@@ -471,31 +485,30 @@ public abstract class View
         public override string ToString() => "Use";
     }
 
-    // what Out writes, with each secret the step named whole
-    private sealed class send : @out
+    // what Out writes, and stops at every secret, as Use does: a format that never asks for the value to be judged sends
+    // none. Judged, the value is written with each secret the step named whole.
+    private sealed class send : use
     {
-        internal override void Sensitive(global::app.type.item.sensitive.@this secret, global::app.type.format.IWriter writer)
-            => writer.String(secret.Whole);
-
-        // Out's bytes are this view's too: what they hold was judged where the write began
-        internal override System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
-            => new(ReferenceEquals(slice.Type.View ?? Out, slice.View));
+        // a value that was judged is written in this one
+        private readonly View _named = new named();
 
         // What the step wrote names its variables: each may be a secret itself, and none may hold one. A Data naming none
         // is one value, judged the same.
-        internal override async System.Threading.Tasks.ValueTask Judge(global::app.data.@this data)
+        internal override async System.Threading.Tasks.ValueTask<View> Judge(global::app.data.@this data)
         {
-            if (!data.Success) return;
+            if (!data.Success) return this;
+            View judged = _named;
             var context = data.Context;
             // held as it is, never opened: bytes nobody has read stay the bytes that are sent
             if (!data.HasVariable) await Named(data.Peek(), data.Name, context);
             else foreach (var variable in data.Peek().Variable)
             {
-                // one that isn't there, or can't be read, is the write's own error
+                // one that isn't there, or can't be read, is the write's own error: it wasn't judged, so no secret goes
                 var held = await (await variable.Start(context)).Settle();
-                if (!held.Success || await held.Peek().Open(context) != null) continue;
-                await Named(held.Peek(), variable.Name, context);
+                if (!held.Success || await held.Peek().Open(context) != null) judged = this;
+                else await Named(held.Peek(), variable.Name, context);
             }
+            return judged;
         }
 
         // a value the step names: the secret itself, or one with no secret in it
@@ -507,6 +520,29 @@ public abstract class View
                 if (!secret.IsWhole) throw secret.Of(name);
             }
         }
+
+        public override string ToString() => "Send";
+    }
+
+    // what Out writes, with each secret as its characters are, a hidden one's too, and nothing stopping the write: a
+    // message is hashed in it where it arrives, as it came
+    private class whole : @out
+    {
+        internal override void Sensitive(global::app.type.item.sensitive.@this secret, global::app.type.format.IWriter writer)
+            => writer.String(secret.Characters);
+
+        // Out's bytes hold their secrets' characters, or what the sender showed
+        internal override System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
+            => new(ReferenceEquals(slice.Type.View ?? Out, slice.View));
+
+        public override string ToString() => "whole";
+    }
+
+    // a value Send judged: each secret in it is one the step named, and goes whole; a hidden one is none to send
+    private sealed class named : whole
+    {
+        internal override void Sensitive(global::app.type.item.sensitive.@this secret, global::app.type.format.IWriter writer)
+            => writer.String(secret.Whole);
 
         // nobody names a property of what is sent: a secret there is inside it
         internal override System.Threading.Tasks.ValueTask Property(global::app.type.item.@this value, global::app.actor.context.@this context)

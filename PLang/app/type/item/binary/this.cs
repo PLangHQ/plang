@@ -135,6 +135,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         global::app.data.@this data, global::app.actor.context.@this context, global::app.View view,
         System.Text.Encoding? encoding, System.Threading.CancellationToken ct)
     {
+        // bytes show no secret, but what isn't bytes is judged as in any format
+        try { await view.Judge(data); }
+        catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
         var value = await data.Value();
         if (!data.Success) return context.Error(data.Error!);
         if (value is not @this bytes)

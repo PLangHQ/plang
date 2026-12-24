@@ -175,7 +175,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         foreach (var entry in Entries(writer.Context))
         {
             writer.Name(entry.Name);
-            try { await entry.Output(writer); }
+            try { await writer.View.Entry(entry, writer); }
             catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under(entry.Name); }
         }
         writer.EndObject();

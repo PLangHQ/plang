@@ -80,6 +80,70 @@ public class SensitiveSendTests : SensitiveFixture
         await Assert.That(sent).DoesNotContain(Password);
     }
 
+    // a property a program added to the value is beside it too
+    [Test]
+    public async Task ASecretInAnAddedProperty_Stops_NamingIt()
+    {
+        App.TestIdentity();
+        await Secret("password");
+        await Ctx.Variable.Set("name", new global::app.data.@this("name", "Ingi", context: Ctx));
+        await (await new global::app.type.item.variable.parser.@this("%name.pin%", App.type.list).Whole!.Set(Ctx.Ok(Sensitive(Password)), Ctx)).IsSuccess();
+        await IsSecret("name.pin");
+
+        var (answer, sent) = await Sent("%name%", "application/plang");
+
+        await StopsKeeping(answer);
+        await Assert.That(answer.Error!.Message).Contains("name.pin");
+        await Assert.That(sent).DoesNotContain(Password);
+    }
+
+    // a format that writes in the view it was given, without asking it to judge the value first
+    private sealed class Forgetful(global::app.type.@this owner) : global::app.type.kind.@this("forgetful", owner)
+    {
+        public override async Task<global::app.data.@this> Encode(System.IO.Stream stream, global::app.data.@this data,
+            global::app.actor.context.@this context, global::app.View view, System.Text.Encoding? encoding = null, CancellationToken ct = default)
+        {
+            try
+            {
+                await using var utf8 = new System.Text.Json.Utf8JsonWriter(stream);
+                await data.Output(new global::app.type.item.kind.json.Writer(utf8, view, context));
+                return context.Ok();
+            }
+            catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
+        }
+    }
+
+    [Test]
+    [Arguments("%password%", Password)]
+    [Arguments("%password%", "key=****")]
+    [Arguments("{\"p\": %password%}", Password)]
+    public async Task AFormatThatNeverAsks_SendsNoSecret(string value, string characters)
+    {
+        await Secret("password", characters);
+        var action = await Ctx.Action($"output.write(Data={value})");
+        using var stream = new System.IO.MemoryStream();
+
+        var answer = await new Forgetful(App.type.list["item"]).Encode(stream, action["Data"]!.Data(Ctx), Ctx, global::app.View.Send);
+
+        await StopsKeeping(answer, characters);
+        await Assert.That(System.Text.Encoding.UTF8.GetString(stream.ToArray())).DoesNotContain(characters);
+    }
+
+    // a file of a name no format knows holds plain bytes
+    [Test]
+    [Arguments("application/octet-stream")]
+    [Arguments("image/png")]
+    public async Task AsPlainBytes_ASecretInsideStops_AndANamedOneIsNeverTheMask(string mime)
+    {
+        await Holding();
+
+        await StopsKeeping((await Sent("%form%", mime)).Answer);
+        var (answer, sent) = await Sent("%password%", mime);
+
+        await Keeps(answer, Password);
+        await Assert.That(sent).DoesNotContain("****");
+    }
+
     // a hidden one is no secret to send
     [Test]
     public async Task AHiddenSecret_Stops()
