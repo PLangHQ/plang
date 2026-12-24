@@ -29,7 +29,11 @@ A value holding a secret, read from plang's own store and written out before any
 
 **The coder checks as it builds:** a value signed for others, kept in the store, read back and sent on, still verifies.
 
-First of all in this branch, on its own tests. Which steps of a program reach it: security finds out. The bench is watched: a step's own literal comes from the `.pr`, which is the store's view, so writing one out now reads it first.
+**Which steps reach it** (security, run on runtime2, High: `../security/v1/leak.md`): a secret saved in the terminal's environment setting or the http default headers, read in the next run and not opened, shows its characters in `file.save` (json and plang), an http body (json, and to another app), a saved snapshot and `--debug`. Each is a test, and a callback is probed when it is built.
+
+**Two views are the same only when they are the same object.** The snapshot view is made from the store's class, so asking by class would paste stored bytes into a snapshot.
+
+First of all in this branch, on its own tests, and before 1c: from then on the rows that keep the keys hold secrets. The bench is watched: a step's own literal comes from the `.pr`, which is the store's view, so writing one out now reads it first.
 
 ## Stage 1: hash, compare, sign
 
@@ -49,7 +53,8 @@ First of all in this branch, on its own tests. Which steps of a program reach it
 
 - An error never says the secret, nor how long it is.
 - Two secrets are compared in constant time.
-- A hash made before this branch from a secret is the hash of `****`. It stops verifying, which is right, and the password has to be set again. The docs say so.
+- A hash made before this branch from a secret is the hash of `****`, with quotes, and the plain text `"****"` still matches it (security, run). So `verify` stops when the hash it is given is the mask's own, with or without quotes, in any kind of hash: "this hash was made from a hidden secret, not from the password; set the password again". The hash answers that about itself.
+- An old hash of a text or a dict that had `****` inside it (`"%salt%%password%"`) can't be told from any other. The docs say it plainly: every password that was asked for secretly and hashed before this version is set again.
 
 **Plang's own store** signs and checks over the real characters, so a changed secret is refused there (security, by reading: `../security/v1/sign-ruling.md`). The test designer runs it once.
 
@@ -59,14 +64,22 @@ A message from another app holds its secret as `****`. Read here, that becomes a
 
 **The rule:** a secret whose characters are the mask itself was never received. `hash`, `verify` and `==` with it on either side stop, and the message says what it saw: the value is `****`, which is how a hidden secret looks, so whoever sent it didn't send the real one. `is empty` stays false for it. It writes itself as `****`, as now, so a relayed message is unchanged. It needs no mark on the value: the characters say it, also when it was saved and read back. A real password of four stars is refused the same way.
 
-Inside something bigger (`hash %msg%`) it stops too, whether `%msg%` was opened before or not. So in a write for use, a value received and not yet read is read first to find a secret, and then its own bytes are written, so what `sign` covers is what is sent. That is 1b.
+**What this doesn't close:** a sender that writes plain json sends the text `"****"`, with no type, so here it is an ordinary text. `verify` against its hash stops (above), but two such texts are equal. Only the sender can stop that, and does in stage 2: sending `%form%` with a secret inside stops the step.
+
+Inside something bigger (`hash %msg%`) the hidden secret stops too, whether `%msg%` was opened before or not. So in a write for use, a value received and not yet read is read first to find a secret, and then its own bytes are written, so what `sign` covers is what is sent. That is 1b.
 
 ### Parts
 
 - **1a, now:** a secret by itself: `hash`, `verify`, `==`, a list that contains it. Only `sensitive`'s own overrides of members every value has.
 - **1a, too:** `%password% contains "x"` stops (an override of a member every value has). A secret on the right side is 1b's.
 - **1a, too:** the hidden secret above, by itself.
-- **1c, after 1a:** the keys are secrets. `write out %!llm.setting.key%` prints the llm key today (security, run), because the key is a text whose setting leaves it out when written whole. The llm key, the decider's key and an identity's private key become `sensitive` values (`llm/setting/this.cs:22`, `IKey`, `llm/decider.setting.cs:23`, `identity/type/identity.cs:51`), as app-systems 681 planned. A key saved as a text is read as a secret, and a key asked for secretly is kept as it came (today `set %!llm.setting.key% = %secret%` likely stores `****`, by the coder's reading). A saved key that is `****` counts as none, so the user is asked again. `ISigning.Sign` keeps taking the private key as a text, which the identity makes at the call: a signer from outside plang (`code.load`) can't read a secret's characters. A text built from a key (`"Bearer %!llm.setting.key%"`) holds `****` from 1c until stage 2, so the branch isn't merged between them. `[Sensitive]` stays on the three, so a setting written whole looks as it does today; removing the attribute touches `View` and is not in this branch.
+- **1a, too:** `verify` against the mask's own hash stops (above).
+- **1d, after 1a and before 1c:** a text built from a secret is a secret (Ingi's answer on requests, decision 7). Today `hash "%salt%%password%"` hashes the salt and `****`, the same for every password (security, run).
+  - It is used whole: `hash`, `verify`, `==` read the salt and the real password together.
+  - It shows as today, piece by piece: `write out "Hello %name%, your code is %code%"` prints `Hello Jón, your code is ****`. A showing doesn't change.
+  - A text built from something that only holds a secret (`"Got %form%"`) shows as today too, and a use of it stops.
+  - A step that takes a text and is given such a secret stops until stage 2 gives it the characters. It never gets `****`.
+- **1c, after 1d:** the keys are secrets. `write out %!llm.setting.key%` prints the llm key today (security, run), because the key is a text whose setting leaves it out when written whole. The llm key, the decider's key and an identity's private key become `sensitive` values (`llm/setting/this.cs:22`, `IKey`, `llm/decider.setting.cs:23`, `identity/type/identity.cs:51`), as app-systems 681 planned. A key saved as a text is read as a secret, and a key asked for secretly is kept as it came (today `set %!llm.setting.key% = %secret%` likely stores `****`, by the coder's reading). A saved key that is `****` counts as none, so the user is asked again. `ISigning.Sign` keeps taking the private key as a text, which the identity makes at the call: a signer from outside plang (`code.load`) can't read a secret's characters. A text built from a key (`"Bearer %!llm.setting.key%"`) holds `****` from 1c until stage 2, so the branch isn't merged between them. `[Sensitive]` stays on the three, so a setting written whole looks as it does today; removing the attribute touches `View` and is not in this branch.
 - **1b, waits for Ingi:** a value that holds a secret, `sign`, and `starts with` / `ends with` / `contains` with a secret in them. Each asks a value for its bytes or its text in the way a log does, so nothing in them can tell a use from a showing. What is missing is that difference: a way to write a value for use, the same as for others to see, but where a secret stops the write. It is one more `View`, and the serializer is locked, so it is Ingi's. It needs no walk and no check of the type anywhere, and a second pass only for a received value not yet read (above).
 
 **What a value's letters are, when a step asks about them** (`starts with`, `ends with`, and `contains` of a text and a dict), is asked in three places through `ToString()`, where a secret says `****`. They ask one internal member of `item` instead: by default what `ToString()` says today, so no other value changes; a secret stops there. The new view isn't used for it: a list and a number would be compared by their json, which changes what programs get today.
