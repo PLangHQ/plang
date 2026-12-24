@@ -48,6 +48,23 @@ public class MissingKeyTests
         await Assert.That(shown).DoesNotContain(Pasted);
     }
 
+    // an answer with nothing in it, or a hidden key pasted from somewhere that showed it, is no key: nothing is saved
+    [Test]
+    [Arguments("\n")]
+    [Arguments("****\n")]
+    public async Task AnAnswerThatIsNoKey_IsNotSaved(string typed)
+    {
+        await using var app = Asking(typed).App;
+        var ctx = app.actor.list.User.Context;
+        var unkeyed = Unkeyed();
+
+        var asked = await unkeyed.Asked(ctx);
+
+        await asked.IsFailure();
+        await Assert.That(asked.Error!.Key).IsEqualTo("MissingLlmKey");
+        await Assert.That(unkeyed.Key.IsTruthy()).IsFalse();
+    }
+
     [Test]
     public async Task NoOneToAsk_FailsNamingBothWays()
     {

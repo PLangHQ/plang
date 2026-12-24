@@ -92,12 +92,16 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         $"the secret holds {Mask}, which is how a hidden secret looks: whoever sent it didn't send the real one, or a text was "
         + "built from a value with a secret inside. Name the secret by itself", "SecretHidden", 400);
 
-    /// <summary>A sensitive value passes through; a text or characters become one, born holding the app's type.</summary>
-    public static @this? Create(object? raw, global::app.type.@this? type, global::app.data.@this data) => raw switch
+    /// <summary>A sensitive value passes through; a text or characters become one, born holding the app's type. Anything
+    /// else is refused by its type, never by what it holds: it may be the secret, written as a number.</summary>
+    public static @this? Create(object? raw, global::app.type.@this? type, global::app.data.@this data)
     {
-        @this sensitive => sensitive,
-        global::app.type.item.@this { RawText: { } text } => new @this(text, data.Context!.App.type.list[typeof(@this)]),
-        string text => new @this(text, data.Context!.App.type.list[typeof(@this)]),
-        _ => null,
-    };
+        if (raw is @this sensitive) return sensitive;
+        if ((raw as string ?? (raw as global::app.type.item.@this)?.RawText) is { } text)
+            return new @this(text, data.Context.App.type.list[typeof(@this)]);
+        var given = global::app.type.item.@this.Create(raw, data.Context).Type;
+        data.Fail(new global::app.error.@this($"a key or a password is a text, and this is a {given.Name}: write it in quotes",
+            "SecretNotText", 400));
+        return null;
+    }
 }

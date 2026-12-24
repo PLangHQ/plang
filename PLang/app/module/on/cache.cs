@@ -53,10 +53,18 @@ public partial class OnCache : IContext, IClause
         {
             // The handler USES the key — the door, not Peek: an authored template key ("user-%id%") renders per
             // run here; Peek would hand the literal holes and every user would share one entry.
-            if (await Key.Value() is not { IsNull: false } named || !named.IsTruthy())
+            // What it holds first, then that as a text: nothing there (null, or a read that answers 404) is an empty key;
+            // any other failure is a key that is there and can't be read (a secret is no text).
+            var named = context.Ok(await Key.Value<global::app.type.item.@this>());
+            var text = Key.Success && !named.Peek().IsNull ? await named.Value<global::app.type.item.text.@this>() : null;
+            var error = Key.Error ?? named.Error;
+            if (error is { Status.IsNotFound: false })
+                return context.Error(new global::app.error.@this("the cache key the step names can't be read",
+                    "CacheKeyUnread", 400) { list = [error] });
+            if (text?.IsTruthy() != true)
                 return context.Error(new global::app.error.@this("the cache key the step names is empty: nothing is cached without one",
-                    "CacheKeyEmpty", 400) { list = Key.Error is { } why ? [why] : [] });
-            key = $"step:key:{named}";
+                    "CacheKeyEmpty", 400) { list = error == null ? [] : [error] });
+            key = $"step:key:{text}";
         }
         else
         {

@@ -57,18 +57,18 @@ public partial class Throw : IContext
         // `- throw %!error%` lands the error in the (text) Message slot, not Data. Re-raise
         // it from there too — resolve Message as the apex value (NOT text, which would choke
         // coercing the error object) and hand the existing error straight through.
-        var said = Message == null ? null : await Message.Value<global::app.type.item.@this>();
-        if (said is global::app.error.@this msgError)
+        var message = Message == null ? null : await Message.Value<global::app.type.item.@this>();
+        if (message is global::app.error.@this error)
         {
-            if (fix != null) msgError.FixSuggestion = fix;
-            return Error(msgError);
+            if (fix != null) error.FixSuggestion = fix;
+            return Error(error);
         }
 
         // Key carries its own [Default] — the unset case is answered there, once, where the
         // builder can also read it. A second fallback here would be the default stored twice.
         string key = (await Key.Value())!.Clr<string>()!;
         var status = (await Status.Value())!;
-        string message = await Shown(said);
+        string text = await Shown(message);
 
         // Normalize the attached values to a list so 1..N is uniform: an already-list
         // value rides as-is, a single value wraps as a list of one. The error never
@@ -96,7 +96,7 @@ public partial class Throw : IContext
             }
         }
 
-        return Error(new ServiceError(message, key, status) { Data = attached, FixSuggestion = fix, list = causes });
+        return Error(new ServiceError(text, key, status) { Data = attached, FixSuggestion = fix, list = causes });
     }
 
     // What the error says is only shown, so a value writes itself as text for others: a secret in it is masked.

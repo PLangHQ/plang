@@ -178,8 +178,9 @@ public class source : @this
         {
             // A partial template is a text's to render, as Output hands it to one: the text fills the
             // variables this source holds, and this type makes itself from the text it renders to (a path
-            // from its text, as from any text). What a variable held is filled once, never read as a template. A text
-            // that renders to something else (a secret, when one is written into it) is that, and no text is made of it.
+            // from its text, as from any text). What a variable held is filled once, never read as a template. Where a
+            // text is declared, whatever the template renders to that is no text goes on as it is, whatever its type: the
+            // one such answer a render gives is a secret, when one is written into it. No text is made of it.
             if (Text(asking) is { } template)
             {
                 var rendered = await template.Value(data);

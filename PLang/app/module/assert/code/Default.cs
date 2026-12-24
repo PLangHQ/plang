@@ -36,7 +36,7 @@ public class Default : IAssert
             return action.Context.Ok<global::app.type.item.@bool.@this>(true);
 
         return action.Context.Error<global::app.type.item.@bool.@this>(await Failure(
-            expected, actual, action.Message,"Values should not be equal", action.Context));
+            expected, actual, action.Message, "Values should not be equal", action.Context));
     }
 
     // Equality through the value's own comparison. A missing operand equals only a missing operand.
@@ -55,7 +55,7 @@ public class Default : IAssert
             return action.Context.Ok<global::app.type.item.@bool.@this>(true);
 
         return action.Context.Error<global::app.type.item.@bool.@this>(await Failure(true, value,
-            action.Message,"Expected truthy value", action.Context));
+            action.Message, "Expected truthy value", action.Context));
     }
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> IsFalse(IsFalse action)
@@ -66,7 +66,7 @@ public class Default : IAssert
             return action.Context.Ok<global::app.type.item.@bool.@this>(true);
 
         return action.Context.Error<global::app.type.item.@bool.@this>(await Failure(false, value,
-            action.Message,"Expected falsy value", action.Context));
+            action.Message, "Expected falsy value", action.Context));
     }
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> IsNull(IsNull action)
@@ -77,7 +77,7 @@ public class Default : IAssert
             return action.Context.Ok<global::app.type.item.@bool.@this>(true);
 
         return action.Context.Error<global::app.type.item.@bool.@this>(await Failure(null, value,
-            action.Message,"Expected null", action.Context));
+            action.Message, "Expected null", action.Context));
     }
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> IsNotNull(IsNotNull action)
@@ -88,7 +88,7 @@ public class Default : IAssert
             return action.Context.Ok<global::app.type.item.@bool.@this>(true);
 
         return action.Context.Error<global::app.type.item.@bool.@this>(await Failure("(not null)", null,
-            action.Message,"Expected non-null value", action.Context));
+            action.Message, "Expected non-null value", action.Context));
     }
 
     // What an operand holds, read; null when the step gave none. A read that fails is the operand's own failure.
@@ -118,7 +118,7 @@ public class Default : IAssert
 
         return action.Context.Error<global::app.type.item.@bool.@this>(await Failure(
             await Shown(container, action.Context), value,
-            action.Message,"Container does not contain value", action.Context));
+            action.Message, "Container does not contain value", action.Context));
     }
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> NotContains(NotContains action)
@@ -131,7 +131,7 @@ public class Default : IAssert
 
         return action.Context.Error<global::app.type.item.@bool.@this>(await Failure(
             $"absent: {await Shown(container, action.Context)}", value,
-            action.Message,"Container contains value but should not", action.Context));
+            action.Message, "Container contains value but should not", action.Context));
     }
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> GreaterThan(GreaterThan action)
@@ -144,7 +144,7 @@ public class Default : IAssert
 
         var bound = await Shown(b, action.Context);
         return action.Context.Error<global::app.type.item.@bool.@this>(await Failure($"> {bound}", a,
-            action.Message,$"Expected {await Shown(a, action.Context)} > {bound}", action.Context));
+            action.Message, $"Expected {await Shown(a, action.Context)} > {bound}", action.Context));
     }
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> LessThan(LessThan action)
@@ -157,7 +157,7 @@ public class Default : IAssert
 
         var bound = await Shown(b, action.Context);
         return action.Context.Error<global::app.type.item.@bool.@this>(await Failure($"< {bound}", a,
-            action.Message,$"Expected {await Shown(a, action.Context)} < {bound}", action.Context));
+            action.Message, $"Expected {await Shown(a, action.Context)} < {bound}", action.Context));
     }
 
     // Order through the value's own comparison. A missing operand never orders (NotEqual: the assertion fails with its
@@ -167,26 +167,22 @@ public class Default : IAssert
         => a == null || b == null ? global::app.data.Comparison.NotEqual : await a.Compare(b, context);
 
     // The failure of an assertion: what it expected and what it got, each shown as a diagnostic shows it (a
-    // secret masked) in the test's own context, after the step's own message, else `otherwise` when the step gave none (or
-    // one that can't be read). The error keeps them as shown, so a report written elsewhere never fills a template again.
+    // secret masked) in the test's own context, after the step's own message, else `otherwise` when the step gave none or
+    // one that can't be written, whose error is then the failure's cause. A message is only shown, so it writes itself as
+    // text for others: its variables filled in, a secret in it masked. The error keeps them all as shown, so a report
+    // written elsewhere never fills a template again.
     private async Task<AssertionError> Failure(object? expected, object? actual, data.@this? message, string? otherwise,
         actor.context.@this context)
     {
         var wanted = await Shown(expected, context);
         var got = await Shown(actual, context);
         var shown = $"Expected: {wanted}, Actual: {got}";
-        var said = await Said(message, context) ?? otherwise;
-        return new AssertionError(string.IsNullOrEmpty(said) ? shown : $"{said} — {shown}", wanted, got, said);
-    }
-
-    // A message is only shown, so it writes itself as text for others: its variables filled in, a secret in it masked.
-    // Null when there is none, or it can't be read.
-    private static async Task<string?> Said(data.@this? message, actor.context.@this context)
-    {
-        if (message is not { HasValue: true }) return null;
         using var stream = new System.IO.MemoryStream();
-        var written = await context.App.type.list["text"].kind.Encode(stream, message, context, View.Out);
-        return written.Success ? System.Text.Encoding.UTF8.GetString(stream.ToArray()) : null;
+        var written = message is { HasValue: true }
+            ? await context.App.type.list["text"].kind.Encode(stream, message, context, View.Out) : null;
+        var text = written is { Success: true } ? System.Text.Encoding.UTF8.GetString(stream.ToArray()) : otherwise;
+        return new AssertionError(string.IsNullOrEmpty(text) ? shown : $"{text} — {shown}", wanted, got, text)
+            { list = written?.Error is { } error ? [error] : [] };
     }
 
     // A compared value as a diagnostic shows it — its own debug face (a raw value taken as its plang value).

@@ -145,14 +145,10 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     // in place through its value's own door (its Output into a text writer: a wire materializes to
     // bare content, a container renders its json text, a null prints nothing). A variable whose read
     // fails stops the render with that read's error; one that isn't there is an error at the reference.
-    // One a secret is written into is a secret: what was written is what it shows, and its characters are the same with
-    // the secret's own in its place (one inside a container stays as the container shows it: ****, a hidden one).
+    // One a secret is written into is a secret: the writer answers what it wrote.
     private async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Rendered(global::app.actor.context.@this context)
     {
-        System.Text.StringBuilder? characters = null;
-        int read = 0;
-        using var ms = new System.IO.MemoryStream();
-        var w = new global::app.type.item.text.Writer(ms, System.Text.Encoding.UTF8,
+        var w = new global::app.type.item.text.Writer(
             (await context.Setting.Get<global::app.setting.@this>()).Culture, global::app.View.Out, context);
         int pos = 0;
         for (int at = _value.IndexOf('%'); at >= 0; at = _value.IndexOf('%', at + 1))
@@ -176,23 +172,12 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
             if (outer.Contains(value))
                 throw new global::app.error.AppException($"variable resolve cycle: {variable.Text} holds a template that renders {variable.Text}", "VarResolveCycle", 400);
             rendering.Value = outer.Add(value);
-            var start = (int)ms.Length;
             try { await bound.Output(w); }
             finally { rendering.Value = outer; }
-            if (w.Take() is { } secret)
-            {
-                characters = (characters ?? new()).Append(System.Text.Encoding.UTF8.GetString(ms.GetBuffer(), read, start - read))
-                    .Append(secret.Characters);
-                read = (int)ms.Length;
-            }
             at = pos - 1;
         }
         w.String(_value[pos..]);
-        var shown = System.Text.Encoding.UTF8.GetString(ms.ToArray());
-        if (!w.HasSecret) return new @this(shown, Type.Family);
-        var rest = System.Text.Encoding.UTF8.GetString(ms.GetBuffer(), read, (int)ms.Length - read);
-        return new global::app.type.item.sensitive.@this(characters?.Append(rest).ToString() ?? shown, shown,
-            context.App.type.list[typeof(global::app.type.item.sensitive.@this)]);
+        return w.Answer(Type.Family);
     }
 
     // The variable written at `at`, the longest when one's text starts another's.
