@@ -1,6 +1,6 @@
 # schema: the architect's log
 
-Cut from runtime2 d200c5ae4 (the merge of `never-set`), 2026-12-24. No plan written yet: it's being talked through with Ingi, one question at a time. What was agreed before the branch was cut is in `.bot/architect/backlog.md`, "A schema is a plang type".
+Cut from runtime2 d200c5ae4 (the merge of `never-set`), 2026-12-24. The plan is `plan/start.md`, written the same day. The additions to the locked core (its last part) wait for Ingi's yes, with one question on `default`. Next: `plan/test.md`, then the test designer. What was agreed before the branch was cut is in `.bot/architect/backlog.md`, "A schema is a plang type".
 
 ## What this is
 
@@ -25,6 +25,19 @@ plang can't tell a typo from a field a service left out unless the program says 
 | 8 | The type stays inside the app. A file, an http request, another plang app and `write out` get the plain data, with nothing about `createUser`. plang's own store and a snapshot keep the type with the data, so a resumed program still knows the fields. Whoever reads the data says `as createUser.schema.json` again, and that's when it's checked: a file can be changed by hand, and data that calls itself a `createUser` isn't one for that | Ingi, 2026-12-24: "yes" |
 | 9 | The words taken: those agreed before the branch, with `allOf` (json schema allows one `if` in an object, so a second condition goes there), `dependentRequired`, `anyOf` and `oneOf`. For the last two, the first type in the list that the value fits is the one it becomes, so the strictest goes first: `"5551234"` with number before text is a number, `"555 1234"` a text. With named types (`card`, `bank`) a program asks `if %order.payment% is card`. The build knows the field is one of them: it stops on a field none of them has and leaves one that only some have to the run. `oneOf` works as `anyOf`, a fifth difference from json schema, where a value that fits two is an error. "A text or empty" is `"type": ["string", "null"]`. `not` is taken too: it only refuses, and never decides the type. A word plang doesn't know is an error that names it and where it stands | Ingi, 2026-12-24: the order decides is his ("what if any of, oneof decides the type as ordered"), then "yes"; `not` is his too ("why leave out "not"?", then "yes"). The architect had suggested leaving the three out |
 | 10 | Two files may have the same name: `if %row% is line` is true for a type from any `line.schema.json`, `if %row% is orders/line.schema.json` only for the one from that file. The step that sets says which file it means, so finding it is never unclear. A file named as one of plang's own types (`text.schema.json`) is refused, saying so | Ingi, 2026-12-24: "yes" |
+| 11 | A schema is one more fact of a type, beside kind, `strict` and `template`. Not a kind (a number's kind is its precision, a text's its format) and not a class of type (a createUser is a dict). A type written as a file is chosen the way a goal is, when the step asks for it | the architect's, for Ingi's yes with the additions |
+| 12 | A later write is checked by the type of the field or row written. Rules about the whole (`if`, `anyOf`, `dependentRequired`, the counts) are checked when the whole is made: checked at each write, two fields that depend on each other could never be set | the architect's, to tell Ingi |
+| 13 | `integer` holds what `long` holds. A number sent for a text becomes the text, a dict or a list sent there is a problem. `enum`, `const` and `uniqueItems` compare capital and small apart. A `uri` stays a text | the architect's |
+| 14 | A field's own type never explains a refusal, since its words quote what was sent. The problem says what the field must be | the architect's, from decision 5 |
+| 15 | `is createUser` on any other value: the word is known when the app has a file of that name anywhere, so the answer never hangs on what ran before | the architect's, from decision 10 |
+
+### Replaced decisions
+
+| What | By | Now |
+|---|---|---|
+| the backlog's "`llm.query` keeps its `Schema`, which is sent to the model" | 7 | the answer is made that type and checked |
+| the backlog's "expressions in a schema … Nothing decided" | 1 | conditions, no calculation |
+| the architect's leaving out `anyOf`, `oneOf` and `not` | 9 | all three are taken |
 
 ## Open
 

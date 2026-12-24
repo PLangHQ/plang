@@ -1,0 +1,216 @@
+# schema
+
+A schema says which fields data has and what each may hold. It is a plang type, read from a json schema file. The branch is cut from runtime2 d200c5ae4.
+
+**Status, 2026-12-24:** the talk with Ingi is done (decisions 1 to 10 in `../summary.md`). The additions to the locked core, at the bottom, wait for his yes. Nothing is built before it.
+
+## Why
+
+```
+- set %form% = %request% as createUser.schema.json
+- insert into users, name=%form.name%, phone=%form.phone%
+```
+
+Plang can't tell a typo from a field the sender left out. `%form.phnoe%` and a missing `%form.phone%` look the same, so today both are nothing, and the program goes on. `never-set` made an unset variable an error and left fields alone, because of this.
+
+After: a field the schema has and the data doesn't is empty. A field neither has is an error, in every step.
+
+## What the developer sees
+
+`createUser.schema.json`:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name":  { "type": "string", "minLength": 1 },
+    "email": { "type": "string", "format": "email" },
+    "phone": { "type": "string" },
+    "age":   { "type": "integer", "minimum": 18 }
+  },
+  "required": ["name", "email"]
+}
+```
+
+| Step | After |
+|---|---|
+| `set %form% = %request% as createUser.schema.json` | each field is made its type (`"42"` becomes 42), then the rules are checked |
+| the same, with `age` 12 and no `email` | one error: `%form% isn't a createUser: email is required; age must be at least 18`. The step's `on error` reads them in `%!error.validation.list%` |
+| `write out %form.phone%`, not sent | empty |
+| `write out %form.phnoe%` | an error: a createUser has no `phnoe` |
+| `if variable %form.phone% exists`, not sent | false |
+| `set default %form.phone% = "none"`, not sent | written |
+| the data has a field the schema doesn't name | left out; an error with `"additionalProperties": false` |
+| `set %form.age% = 12` | the same error as above, `%form%` unchanged |
+| `if %form% is createUser` | true |
+| `as list of order.schema.json` | each row is an order |
+| `as {name: text, phone: text}` | the short form: fields and types, no file |
+| `as dict of number` | any name; a missing one is empty |
+| `write out %form%`, a file, http | the plain data, nothing about createUser |
+
+## The shape
+
+**A schema is one more fact of a type,** beside its kind, `strict` and `template`: `{name: dict, schema: createUser}`. Not a kind: a number's kind is its precision and a text's is its format, and both must be able to stand beside a schema. Not a new class of type: a createUser is a dict, and everything that asks "is this a dict" goes on being right.
+
+**The fields are told once,** by the schema. `type.Property` answers them, as it does a record's.
+
+**The type is chosen the way a goal is.** A step holds a goal by its name, and the goal is loaded when the step asks for it (`IsSelected` and `Select`, `type/item/ICreate.cs:88-93`; `goal/this.Item.cs:88`). A type written as a file is held as written, and loaded when `variable.set` reads its `Type`. Nothing is read at start or at bind.
+
+**The value makes itself, then the rules look at it.** A type makes its values through one door (`type.Make(raw, data)`, `type/this.cs:497`). A dict with a schema makes each defined field by the field's type through that same door, so nesting needs nothing of its own. Then each rule checks the value made.
+
+**A rule is a small class under the type it is about:** `minLength` under text, `minimum` under number, `items` under list, `required` under dict. There is no validator that knows all types. The file's reader picks the class by the word. A word it doesn't know, or one that isn't that type's (`minLength` on an integer), is an error that names the word and where it stands.
+
+### What is asked, and who answers
+
+| Question | Who | Through |
+|---|---|---|
+| which schema is this file? | the app's schemas, which hold what was read | NEW, one list beside the goal's |
+| does the file still say the same? | the same list | stat, as `goal/list/this.cs` does |
+| what fields are there? | the type | `Property`, exists |
+| does this value fit? | each rule, handed the value | NEW, `type/rule` |
+| what does a missing field answer? | the dict, in its `Get` (`dict/this.cs:278`) | an override that exists |
+| is this field there? | the variable, which asks who holds it | NEW, internal: `exists` and `set default` both ask it |
+| is this a createUser? | the value's type | `Is`, exists |
+| how is the type kept? | the view | NEW hook, beside `Variables` (`View.cs:104`) |
+
+### A missing field
+
+The dict answers in this order: its entry, a defined field (empty, holding the field's type), its own members (`count`), else not found. So a field called `count` is the field. Inside an address that wasn't sent, `%form.address.street%` is empty and `%form.address.stret%` is an error: an empty value asks its type's fields too.
+
+A null sent for a field that isn't required is as left out: the dict doesn't hold it. When the schema allows one (`"type": ["string", "null"]`), it is held, and the field exists.
+
+### `is createUser`
+
+A value of any `createUser.schema.json` answers yes. For any other value the word must still be known, or a typo would quietly be false. It is known when the app has a file of that name: one already read, one in the goal's folder, else one anywhere in the app (looked for only then). So the answer never hangs on what ran before. A path (`is orders/line.schema.json`) names the one file. No such file is today's `UnknownType` error.
+
+### The rules
+
+**Taken**
+
+| About | Words |
+|---|---|
+| any value | `type`, `format`, `enum`, `const`, `allOf`, `anyOf`, `oneOf`, `not`, `if`/`then`/`else` |
+| text | `minLength`, `maxLength`, `pattern` |
+| number | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf` |
+| list | `items`, `minItems`, `maxItems`, `uniqueItems` |
+| dict | `properties`, `required`, `additionalProperties`, `dependentRequired`, `minProperties`, `maxProperties` |
+| parts | `$ref`, `$defs` |
+| read and not used | `$schema`, `$id`, `$comment`, `title`, `description`, `examples`, `deprecated`, `readOnly`, `writeOnly` |
+
+Every other word is refused.
+
+- **No `type` given:** the words say it (`minLength` a text, `properties` an object). Words of two types together are an error. With only words for any value (`enum`, `const`), the field takes any value.
+- **The short form** takes a type's name for each field, a list (`list of text`) or fields of its own (`{address: {street: text}}`). None is required. A type may be a file there too (`{address: address.schema.json}`).
+- **`integer`** is a whole number as large as `long` holds, since services send times in milliseconds. `42.0` is one, `42.5` isn't.
+- **A text field** takes a text, a number or true/false (42 becomes "42"). A dict or a list sent there is a problem, never its json.
+- **`enum`, `const`, `uniqueItems`** compare letters as written, capital and small apart, as json schema does.
+- **`format`** takes the standard names (`date-time`, `date`, `time`, `duration`, `uuid`: plang's types; `email`, `uri`: texts that are checked) and every plang type (`image/gif`, `sensitive`). A `uri` stays a text: a `url` value would fetch its page when it's written. The text rules look at the text as sent, then the format makes the type.
+- **`anyOf`, `oneOf`** become the first type in the list the value fits. `not` only refuses.
+- **`if`, `allOf`, `anyOf` and `dependentRequired` on a dict** first settle which parts apply to this value. The dict makes its fields from all of them, and only then leaves out what none names.
+- **`$ref`** is a file, from the schema's own folder, or `#/$defs/line`, which is called `line`. A web address is refused: reading a schema never makes a request. The files a file names are read first and built together, so two that name each other work.
+
+### The error
+
+One `ValidationError` (`error/ValidationError.cs`, exists), 400. Each problem is a `field` (`items[2].count`), a `rule` (the schema's word) and a `message`.
+
+- **Nothing in it says what was sent**, neither the message nor what caused it: it could be a password. A type's own refusal does say it ("Cannot parse 'abc' as date"), so a field its type refuses says what it must be instead ("must be a date, like 2026-12-24").
+- All problems at once, 100 at most, and the message then says there are more.
+
+### A later write
+
+`set %form.age% = 12` and `add %line% to %order.items%` check what is written, the field or the row, by its own type. A required field can't be emptied. A field the schema doesn't have is refused.
+
+The rules about the whole (`if`, `anyOf`, `dependentRequired`, the counts) are checked when the whole is made, not at each write. Checked at each, two fields that depend on each other could never be set one after the other.
+
+### Kept, and sent
+
+Plang's own store and a snapshot write the type with its schema's file: `{"name": "dict", "schema": "/users/createUser.schema.json"}`. The short form writes its fields. Every other view writes nothing about it. Reading it back checks nothing, and doesn't open the file until somebody asks for a field that isn't there. A file deleted since is an error then.
+
+### The file
+
+Its name ends in `.schema.json`, and it is found from the goal's folder, as every file a step names. It is read with the program's own permission. One that is no schema, or has a broken one, is the step's error, with the word and the place, and nothing else of what's in the file. One named as a type of plang's own (`text.schema.json`) is refused.
+
+## The stages
+
+Each is red tests, coder, codeanalyzer. The builder builds the goals.
+
+| Stage | What | Traces to |
+|---|---|---|
+| 1 | **A file is a type.** Fields with their types, `required`, nested objects and lists, the short form, `as list of`, `as dict of`. All problems in one error. Its name, `!type`, `is`. A missing field is empty, an undefined one an error. `exists` and `set default`. The builder is taught `as createUser.schema.json` | the agreed shape, 2, 4, 5, 10 |
+| 2 | **The rules**, all in the table, with `$ref` | 1, 9 |
+| 3 | **A later write** is checked | the agreed shape |
+| 4 | **Missing is an error for all data.** `if %user.phnoe% is empty`, `%price[product]%`, `%items[5]%`, an option (`git push %user.branch%`), a call's parameter: not in the data and not defined stops the step. The error gives the ways out: `if variable … exists`, `set default … to empty`, a schema. A filter on rows (`where phone is empty`) names no variable and stays as it is, and `{{ name }}` in a page prints nothing | 2 |
+| 5 | **Kept and sent** | 8 |
+| 6 | **The llm step's `schema`** is the same schema. The answer is made that type. When it doesn't fit, the llm is told the problems and asked again, by the retry that exists (`Limit.retry`, `OpenAi.cs`). It is sent as json schema. A schema in free words is sent and not checked | 7 |
+| 7 | **A sensitive field**, after `sensitive` is merged | 6 |
+| 8 | **The build stops** on a field the schema doesn't have, on the walk that follows variables through a goal (`goal.step.list.Scope`). Left to the run: no schema, a goal handed the variable, the steps after a `call`, a field only some of an `anyOf` have | 3 |
+
+Stage 4 can break programs that work today, so it's measured first: the test designer lists which of our own goals and tests read a field that may be missing.
+
+## What must hold
+
+- **Cost only with a schema.** A dict or a list without one does the same work and allocates the same as today. With one, each field and row is walked once. The bench decides.
+- **Stage 4 asks for the whole path** before the action runs (`variable.Missing`, `type/item/variable/this.cs:129`, asks only the first name today), so a field is walked twice. The bench says what it costs. A path that calls a method is left to the action, as now.
+- **Every place that makes a type again keeps its schema.** Lost, the check is silently skipped. A test for each: `type.list[type, context]`, `Kinded`, `Same`, `Equals`, `Is`, `Identify`, a list's element, and the shortcut in `variable.set` that keeps a value already of the type.
+- **A sub app over the same folder** takes the schemas its maker has read, as it does goals (`origin/this.cs`, `Goal`), and reads no file again.
+- **A `sensitive` or wrong value never shows** in an error, a trace or a log because of a check.
+- **Data from outside can't stall it.** Patterns run with `NonBacktracking`, and one it can't take is an error in the file. `uniqueItems` doesn't compare every pair. A type that names itself inside an `anyOf` must not double its work at each level of the data: within one check, each answer for a value and a type is kept. Data nested deeper than 64 is refused.
+
+Security goes over the last two when stage 2 is done.
+
+## Goes away
+
+- `OpenAi.MapPlangTypeToJsonSchema` and `BuildParamSchema` (`module/llm/code/OpenAi.cs:720-774`), a switch on type names: a type writes itself as json schema (stage 6). The rest of that file's helpers wait for the provider work, as told to Ingi.
+- In `variable.set`: the two comparisons of a type's name and kind by hand (`Start`), which would take a plain dict for a createUser. The type answers.
+- In `Operator` (`data/Operator.cs`): a missing left side answering false for a step's own variable (stage 4). A filter keeps it.
+- The tests that pin the old answer for a missing field, named by the test designer before stage 4.
+
+## The patterns (`Documentation/v0.2/obp-patterns.md`)
+
+| Pattern | Here |
+|---|---|
+| saved data maps by a view | the view writes the schema; no dict of it is built |
+| a type per kind, decided at birth | a rule is a class, picked once, when the file is read |
+| the value answers | the dict answers a missing field, the type its fields, the rule its problem |
+| one door | every value is made in `type.Make`, so every value is checked there |
+| the first asker loads it | the file at the step that reads its `Type`; a kept type's file at the first missing field |
+| one question, one answer | `exists` and `set default` ask the variable; `is` asks the type |
+
+## In plang
+
+```
+%form!type%                       createUser
+%form.phone%                      the field
+%!error.validation.list%          the problems
+%!error.validation.list[0].field%
+```
+
+In the code: `type/schema/` (the schema, its reader, `list/`), `type/rule/` (what every rule is), and the rules under `type/item/{text,number,list,dict}/rule/` and `type/item/rule/`; `error/validation/`.
+
+## For Ingi's yes: what the locked core gets
+
+**What a program sees**
+
+| New | What for |
+|---|---|
+| `as createUser.schema.json`, `as {name: text}`, `as dict of number` | a type may be a file, a list of fields, or a dict of one type |
+| `%!error.validation.list%` | the problems |
+
+**Only in the code**
+
+| New | What for |
+|---|---|
+| `type.Schema` | the one new fact of a type |
+| `type.IsSelected`, `type.Select` | a type is loaded when asked for, as a goal is |
+| `schema` and `property` in a type's written form | how the store and a `.pr` keep it |
+| a hook on `View` | only plang's store and a snapshot write that |
+| the app's list of schemas, internal, on the type list | each file read once |
+| a dict's element type | `dict of number`, as a list has |
+| an internal member on `variable`: is it there? | `exists` and `set default` |
+| `null` answers its type's fields | `%form.address.street%` when the address wasn't sent |
+
+The build is stopped by the surface golden until each is pinned with his yes.
+
+## Open, his
+
+- **`"default": 1` in the file.** In json schema it's only a note. Suggestion: plang fills a field left out with it.
