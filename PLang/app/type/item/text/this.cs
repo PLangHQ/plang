@@ -51,6 +51,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         System.Text.Encoding? encoding, System.Threading.CancellationToken ct)
     {
         var characters = encoding ?? System.Text.Encoding.UTF8;
+        try { await view.Judge(data); }
+        catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
         // a result that had failed before it was written out is shown — its error is what is written; a value that
         // fails here, as it is read (a %variable% not set), is the write's own failure, never written as the content
         var failed = !data.Success;

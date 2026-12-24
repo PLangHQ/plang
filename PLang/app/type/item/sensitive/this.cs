@@ -36,6 +36,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>The characters, for code that must send them — never shown.</summary>
     internal string Characters { get; }
 
+    /// <summary>The characters, for a write that sends them; a hidden one stops it.</summary>
+    internal string Whole => IsHidden ? throw new global::app.error.AppException(Hidden) : Characters;
+
     /// <summary>The characters hold the mask: whoever sent this one hid it, or it was built from a value with a secret
     /// inside, and the real ones aren't here.</summary>
     internal bool IsHidden => Characters.Contains(Mask);

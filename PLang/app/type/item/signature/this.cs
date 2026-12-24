@@ -96,7 +96,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         if (Hash.Bytes.Length == 0) return Refused(bearer, "Missing data hash", "DataHashMismatch");
         if (Hash.Algorithm is not { } kind) return Refused(bearer, "The signed hash names no kind — it can't be checked", "DataHashMismatch");
         // re-hashed in the view it is read back in: its own type's (a snapshot's), else the one it was read in
-        if (!(await bearer.Digest(bearer.Type?.View ?? arrival.View, kind, context)).DigestEquals(Hash))
+        if (!(await bearer.Digest(bearer.Type?.View ?? arrival.View.Sent, kind, context)).DigestEquals(Hash))
             return Refused(bearer, "Data hash does not match signed hash", "DataHashMismatch");
         var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
         if (signer == null) return missing;

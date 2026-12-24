@@ -9,7 +9,8 @@ namespace PLang.Tests.App.LazyDeserialize.IntegrationCutsTests;
 // Cut 1 — the headline payoff. A Data read from a source, routed through
 // a courier without any navigation/As<T>, and serialized back out: the
 // value slot is the original raw verbatim (no parse-then-reserialize).
-// `_value` was never materialized.
+// Bytes that arrived unread are looked into once when written for others (a
+// secret in them is never passed on), and nothing read is kept.
 public class Cut1_VerbatimPassthrough : System.IAsyncDisposable
 {
     private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
@@ -38,7 +39,7 @@ public class Cut1_VerbatimPassthrough : System.IAsyncDisposable
     }
 
     // Read a wire payload lazily, relay it untouched, re-serialize — byte-for-byte
-    // identical, with zero materialization.
+    // identical: looked into once for a secret as it is written, nothing read is kept.
     [Test] public async Task Cut1_UntouchedWirePayload_SerializesByteIdentical()
     {
         var d = global::PLang.Tests.Shared.Make.FromRaw(ConfigJson, new type("item", "json"), Ctx);
@@ -95,10 +96,10 @@ public class Cut1_VerbatimPassthrough : System.IAsyncDisposable
     }
 
     // Markers inside json content stay content: relayed through the plang wire and read back, an object that
-    // looks like a signature or a Data layer is still json content, and relays unchanged.
+    // looks like a Data layer is still json content, and relays unchanged.
     [Test] public async Task Cut1_MarkersInsideJsonContent_StayContent()
     {
-        const string marked = "{\"s\":{\"@schema\":\"signature\",\"value\":1},\"d\":{\"@schema\":\"data\",\"type\":{\"name\":\"text\"},\"value\":\"x\"}}";
+        const string marked = "{\"d\":{\"@schema\":\"data\",\"type\":{\"name\":\"text\"},\"value\":\"x\"}}";
         var d = global::PLang.Tests.Shared.Make.FromRaw(marked, Json, Ctx);
         d.Name = "cfg";
         var wire1 = (await Plang.Serialize(d, Ctx).Value())!.Clr<string>()!;
@@ -110,5 +111,26 @@ public class Cut1_VerbatimPassthrough : System.IAsyncDisposable
         await Assert.That(back.Type.kind.Name).IsEqualTo("json");
         var wire2 = (await Plang.Serialize(back, Ctx).Value())!.Clr<string>()!;
         await Assert.That(wire2).IsEqualTo(wire1);
+    }
+
+    // Received content that can't be read can't be looked into for a secret: passed on, it is refused, and none of
+    // it is written.
+    [Test] public async Task Cut1_ReceivedJsonThatDoesntRead_IsNotPassedOn()
+    {
+        const string marked = "{\"s\":{\"@schema\":\"signature\",\"value\":1}}";
+        var d = global::PLang.Tests.Shared.Make.FromRaw(marked, Json, Ctx);
+        d.Name = "cfg";
+        var wire = (await Plang.Serialize(d, Ctx).Value())!.Clr<string>()!;
+        var back = Plang.Deserialize(wire, Ctx);
+        await back.IsSuccess();
+
+        using var passed = new System.IO.MemoryStream();
+        var written = await Ctx.Format("application/json").Encode(passed, back, Ctx, global::app.View.Out);
+
+        await written.IsFailure();
+        await Assert.That(written.Error!.Key).IsEqualTo("ReservedKey");
+        await Assert.That(System.Text.Encoding.UTF8.GetString(passed.ToArray())).DoesNotContain("signature");
+        using var relayed = new System.IO.MemoryStream();
+        await (await Plang.Encode(relayed, back, Ctx, global::app.View.Out)).IsFailure();
     }
 }

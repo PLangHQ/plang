@@ -25,6 +25,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
     {
         try
         {
+            await view.Judge(data);
             await using var writer = new Writer(stream, view, context);
             await data.Output(writer);
             return context.Ok();

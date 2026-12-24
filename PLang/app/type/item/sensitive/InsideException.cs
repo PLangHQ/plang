@@ -19,10 +19,13 @@ internal sealed class InsideException : global::app.error.AppException
                 : $"{path} is a secret, name it by itself",
             "SecretInside", 400) => _path = path;
 
+    /// <summary>The value is the secret, with nothing around it.</summary>
+    internal bool IsWhole => _path.Length == 0;
+
     /// <summary>The secret, held under <paramref name="name"/> (a key, a member, <c>[0]</c>, <c>!property</c>).</summary>
     public InsideException Under(string name) => new(_path.Length == 0 || _path[0] is '[' or '!' ? name + _path : $"{name}.{_path}");
 
     /// <summary>The secret, inside the value <paramref name="name"/> names; a value that is the secret has nothing to
-    /// name inside it.</summary>
-    public InsideException Of(string name) => _path.Length == 0 ? this : Under(name);
+    /// name inside it, and one with no name adds none.</summary>
+    public InsideException Of(string name) => IsWhole || name.Length == 0 ? this : Under(name);
 }

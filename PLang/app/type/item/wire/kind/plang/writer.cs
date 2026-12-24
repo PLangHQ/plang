@@ -15,8 +15,12 @@ public sealed class Writer : global::app.type.format.IWriter
     /// <summary>plang's writer over <paramref name="writer"/>, for <paramref name="view"/>, asked by
     /// <paramref name="context"/>; its kind wire's <c>plang</c> among the asker's types.</summary>
     public Writer(Utf8JsonWriter writer, global::app.View view, global::app.actor.context.@this context)
+        : this(new global::app.type.item.kind.json.Writer(writer, view, context), view, context) { }
+
+    /// <summary>plang's writer over the json writer it holds.</summary>
+    internal Writer(global::app.type.item.kind.json.Writer json, global::app.View view, global::app.actor.context.@this context)
     {
-        _json = new global::app.type.item.kind.json.Writer(writer, view, context);
+        _json = json;
         View = view;
         Context = context;
         Kind = context.App.type.list.Plang;
@@ -80,6 +84,7 @@ public sealed class Writer : global::app.type.format.IWriter
                 var value = global::app.type.item.@this.Create(kvp.Value, Context);
                 try
                 {
+                    await View.Property(value, Context);
                     if (value.IsLeaf && value.IsFinal && value.Type.IsToken) await value.Output(this);
                     else await new global::app.data.@this("", value, context: Context).Output(this, layer: true);
                 }

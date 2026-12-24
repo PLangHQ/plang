@@ -70,11 +70,12 @@ public class @this : global::app.type.item.source
     private protected global::app.type.item.@this Decoded(actor.context.@this context)
         => (Type.kind is { IsEmpty: false } ? context.App.type.list.Kind(Type, context).Parse(Raw, context) : null) ?? Read(context);
 
-    // Whether the slice is written into `view` as it stands: its bytes show what they were written to show, so only the
-    // view they were written for takes them, or one that writes the same bytes (the store's hold a secret's characters,
-    // which no other view shows). A type written in a view of its own (a snapshot) is written in that one, whoever the
-    // write is for.
-    private protected virtual bool Stands(global::app.View view) => ReferenceEquals(Type.View ?? view.Bytes, _view);
+    /// <summary>What the bytes were written for.</summary>
+    internal global::app.View View => _view;
+
+    // Whether the slice is written as it stands: what is being written says.
+    private protected virtual System.Threading.Tasks.ValueTask<bool> Stands(global::app.type.format.IWriter writer)
+        => writer.View.Pastes(this, writer.Context);
 
     // Its characters already are json: into json and plang's own format, in the view it was written for, the slice is
     // pasted (a byte-identical relay, signatures hold) — unless the one writing it out opened it, when it is the value
@@ -82,22 +83,14 @@ public class @this : global::app.type.item.source
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.item.kind.json.Writer writer)
     {
         if (Pending(writer.Context) is { } value) await value.Output(writer);
-        else if (Stands(writer.View))
-        {
-            await writer.View.Check(this, writer.Context);
-            writer.Raw((string)Raw);
-        }
+        else if (await Stands(writer)) writer.Raw((string)Raw);
         else await Write((global::app.type.format.IWriter)writer);
     }
 
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.item.wire.kind.plang.Writer writer)
     {
         if (Pending(writer.Context) is { } value) await value.Output(writer);
-        else if (Stands(writer.View))
-        {
-            await writer.View.Check(this, writer.Context);
-            writer.Raw((string)Raw);
-        }
+        else if (await Stands(writer)) writer.Raw((string)Raw);
         else await Write((global::app.type.format.IWriter)writer);
     }
 

@@ -15,5 +15,5 @@ public sealed class template : @this
 
     // As written, whoever the write is for: a view that uses it renders it before it is written, and one that shows it
     // as written (a dump) shows the variables it names.
-    private protected override bool Stands(global::app.View view) => true;
+    private protected override System.Threading.Tasks.ValueTask<bool> Stands(global::app.type.format.IWriter writer) => new(true);
 }

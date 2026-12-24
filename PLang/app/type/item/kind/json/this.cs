@@ -47,6 +47,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
     {
         try
         {
+            await view.Judge(data);
             var setting = await context.Setting.Get<setting.@this>();
             await using var utf8 = new Utf8JsonWriter(stream, new JsonWriterOptions
             {

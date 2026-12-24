@@ -38,6 +38,7 @@ class app.StoreAttribute : System.Attribute
 abstract class app.View
   static readonly Debug : app.View
   static readonly Out : app.View
+  static readonly Send : app.View
   static readonly Snapshot : app.View
   static readonly Store : app.View
   static readonly Use : app.View

@@ -32,6 +32,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
     {
         try
         {
+            await view.Judge(data);
             // Sign-if-missing at the I/O boundary: a Data crossing in a real actor scope rides in ONE signature
             // layer; skipped with no actor (an internal write) or when it holds one already — a Data its owner signed
             // goes out with the layer it holds (changed after signing, it is refused where it arrives), never re-signed
