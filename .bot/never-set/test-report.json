@@ -1,0 +1,17 @@
+{
+  "tester": "tester",
+  "branch": "never-set",
+  "timestamp": "2026-12-24T05:10:00Z",
+  "tested_version": "v1",
+  "test_run": {
+    "csharp": { "total": 6650, "passed": 6619, "failed": 1, "skipped": 30 },
+    "plang": { "total": 342, "passed": 341, "failed": 0, "skipped": 1 }
+  },
+  "coverage": { "note": "no line coverage run; deletion tests on the branch's guards, see tester/v1/result.md" },
+  "findings": [
+    { "id": 1, "severity": "minor", "type": "edge-case", "code_file": "PLang/app/error/VariableNotFound.cs", "issue": "The suggested `set default %x% to empty` leads to another error for list actions, math, indexes and fields", "impact": "A developer who follows it is stopped again", "suggestion": "Suggest a value of the needed kind, or lead with asking whether it exists" },
+    { "id": 2, "severity": "minor", "type": "missing-coverage", "code_file": "PLang/app/type/property/this.cs", "issue": "Removing `|| _isMoment` turns no test red", "impact": "on.event on a never-set variable's moment would answer VariableNotFound instead of EventUnreached", "suggestion": "A test binding %later.on.set% with %later% never set" }
+  ],
+  "verdict": "approved",
+  "summary": "No wrong stop in the ordinary programs tried and no way past found. No new red name. Two small findings."
+}

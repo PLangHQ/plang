@@ -285,6 +285,28 @@
         "status": "A and B in",
         "notes": "open items in builder/summary.md"
       }
+    },
+    {
+      "id": "dce25014-e9a1-43ff-bd6f-fa256d0b5e85",
+      "bot": "tester",
+      "timestamp_start": "2026-12-24T04:15:00Z",
+      "timestamp_end": "2026-12-24T05:10:00Z",
+      "intent": "Test never-set: no wrong stop, no way past the check, errors name the variable.",
+      "before": {
+        "assumptions": "codeanalyzer passed 6b6c61970; head changes only a comment",
+        "risk": "a wrong stop in an ordinary program"
+      },
+      "plan": ".bot/never-set/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [".bot/never-set/tester/v1/result.md"],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "gate, goal probes on branch and parent, mutations reverted"
+        }
+      ],
+      "after": { "status": "pass", "notes": "two small findings" }
     }
   ]
 }
