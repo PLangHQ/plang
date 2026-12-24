@@ -1,6 +1,10 @@
 # never-set: the architect's log
 
-Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. The plan (`plan/start.md`) and the tests (`plan/test.md`) went to the test designer 2026-12-24. The coder starts when the tests are written and seen red.
+Cut from runtime2 aec406663 (the merge of `build-checks`), 2026-12-23. The plan (`plan/start.md`) and the tests (`plan/test.md`) went to the test designer 2026-12-24.
+
+**Done 2026-12-24, waiting for Ingi's go to merge.** The codeanalyzer (v1, v2, the final review 018f17390 and what came after it, 61a0040c7), the tester, security (its leak fixed and re-run) and the auditor passed it; the docs are in. Left on purpose, all in the backlog: what joins a failure changes the error a variable holds (22), error messages that quote a value (21), a resolve error rebuilt from its parts, the required-option guard that reads twice, a plain `%` in a text, a build warning for a variable set only in a branch.
+
+**Next:** the schema branch. Its plan is talked through with Ingi first: each addition to the locked core for his yes, and whether a schema holds expressions (an `if`, a calculation).
 
 ## What this is
 

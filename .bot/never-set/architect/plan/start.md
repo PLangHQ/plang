@@ -2,7 +2,7 @@
 
 Reading a variable that was never set is an error, in every kind of step (Ingi, 2026-12-23 and 24). The branch is cut from runtime2 aec406663.
 
-**Status, 2026-12-24:** the tests are written and seen red for their reasons (`test-designer/tests.md`: 92 in C#, 6 in plang). The coder is on stage 1, the builder on stage 4.
+**Status, 2026-12-24:** done. The codeanalyzer, the tester, security and the auditor have passed it, the docs are in, and the merge into runtime2 waits for Ingi's go.
 
 ## Why
 
