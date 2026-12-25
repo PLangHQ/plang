@@ -152,7 +152,8 @@ public partial class @this
         if (!HasVariable || Error != null || Signature != null) return this;
         @this answer;
         if (!IsVariable) answer = await Rendered();
-        else if (await Follow(Context) is { IsInitialized: true } named) answer = named.Copy(Name, named._context);
+        // a field a schema has that wasn't sent is no miss: it holds its type
+        else if (await Follow(Context) is var named && (named.IsInitialized || !named.Type.IsNull)) answer = named.Copy(Name, named._context);
         else answer = await Missed();
         answer.Take(this);
         return answer;
@@ -433,7 +434,7 @@ public partial class @this
             if (Success) await Value();
             return this;
         }
-        return named.IsInitialized ? named
+        return named.IsInitialized || !named.Type.IsNull ? named
             : Context.Error(new global::app.error.@this($"'{Name}' is {Peek()}, a variable that holds nothing", "VariableNotFound", 404));
     }
 

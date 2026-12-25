@@ -101,7 +101,7 @@ public partial class @this
         if (value is data.@this reference && reference.HasVariable)
         {
             var bound = await reference.Settle();
-            if (!bound.IsInitialized) value = _context.NotFound(name);
+            if (!bound.IsInitialized && !bound.Success) value = _context.NotFound(name);
             // the name binds the value under its own name, carrying what the Data carries (its properties, its
             // signature): a value never changes, so a write through either name makes a new value there and never
             // reaches the other

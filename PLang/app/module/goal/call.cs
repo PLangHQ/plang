@@ -106,12 +106,13 @@ public partial class Call : IContext
                 if (execContext.Variable.Supplies(__action, parameter.Name)) continue;
                 // A parameter is read where it is written, in the caller, as a set reads its value: a reference
                 // (`goal=%goal%`) binds what it names now, unread; a template (`name="%first% %last%"`) renders
-                // here, with the caller's variables. A field that isn't there gives the callee the name with no value;
+                // here, with the caller's variables. A field that isn't there gives the callee the name with no value,
+                // one a schema has the name with its type;
                 // a value that can't be read (a template naming an unset variable, a variable holding a failure)
                 // fails the call, in the caller.
                 var settled = await parameter.Settle();
                 if (settled.IsInitialized && !settled.Success) return settled;
-                bound.Add(settled.IsInitialized ? settled.Copy(parameter.Name) : Context.NotFound(parameter.Name));
+                bound.Add(settled.Success ? settled.Copy(parameter.Name) : Context.NotFound(parameter.Name));
             }
         }
         return null;

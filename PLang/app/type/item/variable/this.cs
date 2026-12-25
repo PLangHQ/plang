@@ -126,7 +126,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// action's to read, and nothing is read or called here. A name of plang's own is asked by its whole path — but one
     /// that calls a method or runs a goal is left to the action, so it happens once — and one that fails to read is the
     /// action's to answer.</summary>
-    internal async System.Threading.Tasks.ValueTask<global::app.error.VariableNotFound?> Missing(actor.context.@this context)
+    internal async System.Threading.Tasks.ValueTask<global::app.error.@this?> Missing(actor.context.@this context)
     {
         if (!Code.Root.IsApp && !context.Variable.Contains(Code.Root.Name))
             return new global::app.error.VariableNotFound(Code.Root.Name);
@@ -139,22 +139,24 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>Why this variable read to nothing: the hop that answered nothing and how far the ones before it reached,
     /// or the name itself when the memory has nothing under it. One that calls a method or runs a goal is not walked
-    /// again to say it.</summary>
-    internal async System.Threading.Tasks.ValueTask<global::app.error.VariableNotFound> Unreached(actor.context.@this context)
+    /// again to say it. Null when it read to a field a schema has that wasn't sent: that is no miss, it holds its type and
+    /// reads as empty.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.error.@this?> Unreached(actor.context.@this context)
     {
         if (await Code.Runs(context)) return new global::app.error.VariableNotFound(Name);
-        var data = await Code.Root.Start(null, context);
-        if (!data.IsInitialized) return new global::app.error.VariableNotFound(Code.Root.Name);
-        var reached = Code.Root.Text;
-        for (var hop = Code.Root.Next; hop != null; hop = hop.Next)
+        global::app.data.@this? data = null;
+        var reached = "";
+        for (code.Hop? hop = Code.Root; hop != null; hop = hop.Next)
         {
-            var type = data.Type.Name;
+            var type = data?.Type.Name;
             data = await hop.Start(data, context);
-            if (!data.IsInitialized)
-                return new global::app.error.VariableNotFound(Name, reached, type, hop.Text.TrimStart('.'));
+            if (!data.Success) return data.Error;
+            if (!data.IsInitialized && data.Type.IsNull)
+                return type == null ? new global::app.error.VariableNotFound(Code.Root.Name)
+                    : new global::app.error.VariableNotFound(Name, reached, type, hop.Text.TrimStart('.'));
             reached += hop.Text;
         }
-        return new global::app.error.VariableNotFound(Name);
+        return data!.IsInitialized ? new global::app.error.VariableNotFound(Name) : null;
     }
 
     /// <summary>Runs the code: what the variable holds.</summary>
@@ -268,7 +270,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 }
                 resolved = use;
             }
-            data.Fail(resolved.IsInitialized ? resolved.Error! : await Unreached(data.Context));
+            if ((resolved.Success ? await Unreached(data.Context) : resolved.Error) is not { } why) return resolved.Peek();
+            data.Fail(why);
             return data.Empty;
         }
         finally { resolving.Value--; }

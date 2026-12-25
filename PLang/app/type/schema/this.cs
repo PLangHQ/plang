@@ -52,6 +52,22 @@ public sealed class @this
     /// schema of a value that has no fields.</summary>
     public property.list.@this Property { get; }
 
+    /// <summary>The field <paramref name="name"/> of a value that doesn't hold it: a Data nobody gave, holding a null of
+    /// the field's type, which is how a read tells it from a name nobody defined. Null when it is no field.</summary>
+    internal global::app.data.@this? Unsent(string name, global::app.actor.context.@this context)
+    {
+        if (Property[name] is not { } field) return null;
+        var data = context.NotFound(field.Name);
+        data.Declare(field.Type);
+        return data;
+    }
+
+    /// <summary>Why <paramref name="value"/>, one of it, answers nothing for <paramref name="name"/>: the schema has no
+    /// such field. Null for a schema that says no fields.</summary>
+    internal global::app.data.@this? Unknown(string name, global::app.data.@this value)
+        => Property.Count == 0 ? null : value.Context.Error(new global::app.error.VariableNotFound(
+            $"{value.Path}.{name}", value.Path, Name ?? value.Type.Name, name));
+
     /// <summary>The rules a value keeps, beside its fields having their types.</summary>
     internal IReadOnlyList<global::app.type.rule.@this> Rule { get; }
 }

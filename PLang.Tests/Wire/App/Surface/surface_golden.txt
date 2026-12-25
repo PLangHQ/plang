@@ -2055,6 +2055,7 @@ class app.type.item.null.this : app.type.item.this, app.type.item.ICreate<app.ty
   AreEqual(System.Object other) : System.Boolean
   override Debug(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.String>
   override Equals(System.Object obj) : System.Boolean
+  override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   override GetHashCode() : System.Int32
   override IsLeaf : System.Boolean { get; }
   override IsNull : System.Boolean { get; }

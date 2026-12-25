@@ -37,6 +37,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>The null citizen — the one value that IS null.</summary>
     public override bool IsNull => true;
 
+    /// <summary>A null of a schema's type answers its fields, each as one that wasn't sent
+    /// (<c>%form.address.street%</c> with no address); a name that is no field is the error.</summary>
+    public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
+        => Type.Schema?.Unsent(key, parent.Context) ?? Type.Schema?.Unknown(key, parent) ?? await base.Get(parent, key);
+
     // ---- Comparison — the null citizen owns null policy (see app.data.Comparison) ----
 
     /// <summary>Highest rank — null always drives, so its <see cref="Order"/> answers

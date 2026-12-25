@@ -65,6 +65,45 @@ public class SchemaWrittenTests : SchemaFixture
         await Assert.That(await Type("sum")).StartsWith("number");
     }
 
+    [Test] // mine: a row that wasn't sent the field is in no comparison, and last in an order
+    public async Task Mine_ARowWithoutTheField_IsLeftOutOfAComparison_AndLastInAnOrder()
+    {
+        await Made("[{\"name\": \"a\", \"email\": \"a\"}, {\"name\": \"b\", \"email\": \"b\", \"age\": 30}, {\"name\": \"c\", \"email\": \"c\", \"age\": 10}]", Users);
+
+        await Succeeds("list.query(List=%form%, Query={where: {field: \"age\", op: \">\", value: 20}}); variable.set(Name=%old%, Value=%!data%)",
+            "list.query(List=%form%, Query={order: \"age\"}); variable.set(Name=%order%, Value=%!data%)");
+
+        await Assert.That(await Text("old.count")).IsEqualTo("1");
+        await Assert.That(await Text("order[0].name")).IsEqualTo("c");
+        await Assert.That(await Text("order[2].name")).IsEqualTo("a");
+        // a name that is no field of the schema is still the misspelling
+        await Stops(["list.query(List=%form%, Query={where: {field: \"agee\", op: \"isempty\"}})"], "agee");
+    }
+
+    [Test] // mine: what stops and what goes on around a field that wasn't sent
+    public async Task Mine_AFieldNotSent_IsNotAskedForTwice_AndAnUnsetVariableStillStops()
+    {
+        await Made("{\"name\": \"a\", \"email\": \"b\"}");
+
+        await Assert.That(await Text("form.phone")).IsNull();
+        await Stops(["variable.set(Name=%text%, Value=\"Call %fomr.phone%\")"], "fomr");
+        await Stops(["variable.set(Name=%y%, Value=%form.phone.nope%); variable.set(Name=%text%, Value=\"%y%\")"], "nope");
+        // a dict of no schema is as it was
+        await Succeeds("variable.set(Name=%plain%, Value={a: 1})");
+        await Stops(["variable.set(Name=%text%, Value=\"%plain.b%\")"], "b");
+    }
+
+    [Test] // mine: a field that may hold any value reads as empty too when it wasn't sent
+    public async Task Mine_AFieldOfAnyValue_NotSent_IsEmpty()
+    {
+        File("note.schema.json", "{\"type\": \"object\", \"properties\": {\"name\": {\"type\": \"string\"}, \"extra\": {}}}");
+        await Made("{\"name\": \"a\"}", "note.schema.json");
+
+        await Succeeds("variable.set(Name=%text%, Value=\"[%form.extra%]\")");
+
+        await Assert.That(await Text("text")).IsEqualTo("[]");
+    }
+
     [Test] // each type a field may have refuses by answering, so a value it can't take is a problem and no fault
     [Arguments("number")]
     [Arguments("bool")]

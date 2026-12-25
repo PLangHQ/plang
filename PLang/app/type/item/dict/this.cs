@@ -293,11 +293,13 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>
     /// A dict owns its child read — case-insensitive key lookup. A real key wins; its own surface
     /// (<c>count</c>, the members it marks) answers only when no such key exists
-    /// (a literal <c>{count: "x"}</c> reads "x", not the length). Absent → NotFound,
+    /// (a literal <c>{count: "x"}</c> reads "x", not the length). One of a schema answers a field that wasn't sent
+    /// before its surface, and a name that is no field with the error. Absent → NotFound,
     /// so the caller falls through. An entry is handed out with the asker's context.
     /// </summary>
     public override async System.Threading.Tasks.ValueTask<Data> Get(Data parent, string key)
-        => Get(key, parent.Context) ?? await Member(parent, key) ?? parent.Context.NotFound(key);
+        => Get(key, parent.Context) ?? Type.Schema?.Unsent(key, parent.Context) ?? await Member(parent, key)
+           ?? Type.Schema?.Unknown(key, parent) ?? parent.Context.NotFound(key);
 
     // The one change seam: a new dict, last-wins on a duplicate key (json object
     // semantics), order and casing kept from the first occurrence. O(log n): a key held is one entry replaced, a new
@@ -449,9 +451,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     public override async System.Threading.Tasks.ValueTask<bool> Contains(Data needle)
         => await needle.Value() is { IsNull: false } value && Has(await value.Letters(needle.Context));
 
-    /// <summary>A dict's field is its entry.</summary>
+    /// <summary>A dict's field is its entry, or one its schema has that wasn't sent.</summary>
     public override System.Threading.Tasks.Task<Data?> Field(string name, actor.context.@this context)
-        => System.Threading.Tasks.Task.FromResult(Get(name, context));
+        => System.Threading.Tasks.Task.FromResult(Get(name, context) ?? Type.Schema?.Unsent(name, context));
 
     /// <summary>A dict's fields are its keys. O(n) once, as the caller walks them.</summary>
     protected internal override IEnumerable<string> Fields => KeyNames;

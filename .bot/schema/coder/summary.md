@@ -54,4 +54,12 @@
 - A file whose whole is one value (a number, true or false, a plain list) names it as well: `number`, `bool` and the walk make the value again as the declared type. What math works out of such a number is a plain number.
 - A type is read as written by one object for the read (`type/schema/field/this.cs`), which holds who wrote the whole and where it stands (45).
 
-**Next:** (d) the field that was not sent, by `IsInitialized` (35).
+
+**The field that wasn't sent (d)**
+- `type/schema/this.cs` `Unsent`: a Data nobody gave (`IsInitialized` false) that holds a null of the field's type. `Unknown`: the error for a name that is no field, naming the schema.
+- The dict asks them in its `Get` and its `Field`, and `null` in its `Get`, so `%form.address.street%` is empty when no address was sent and `%form.address.stret%` stops.
+- `!IsInitialized` with a null type is a miss; with any other type it is a field that wasn't sent. Asked in the walk (`Hop`, `Variable`), `variable.Unreached`, `data.Settle`, `data.Given` and `View.Settle`.
+- `exists` and `set default` are as they were.
+- Waits for Ingi: a field that may hold any value (`"extra": {}`) is still an error when it wasn't sent, since its null has no type to hold (a red test, `Mine_AFieldOfAnyValue_NotSent_IsEmpty`); and whether `data` may say "defined and not sent" itself, in place of the test above.
+
+**Next:** the reviews of (c) and (d), Ingi's answer, then the builder teaches it.
