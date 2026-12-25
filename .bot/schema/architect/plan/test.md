@@ -60,6 +60,8 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 26 | `write out %form.phone%`, `if %form.phone% is empty`, `"Call %form.phone%"`, not sent | prints nothing; true; `Call ` | check: some stop today |
 | 27 | `%form.phnoe%` in the same three | the step stops, naming `phnoe` and createUser | red for `if` |
 | 28 | `%form.address.street%`, no address sent | empty | red |
+| 28a | `%form.items.first().note%`, the first line sent without its note (50): written out, inside a text, `is empty`; then `.note` misspelt | empty in the three; stops, naming the word | red by reading |
+| 28b | a method on a field that wasn't sent (50) | stops, and the error says the field is empty | red by reading |
 | 29 | `%form.address.stret%`, no address sent | stops | red |
 | 30 | a field called `count`, sent and not sent | the field; empty, never the number of fields | red when not sent |
 | 31 | `if variable %form.phone% exists`: not sent, sent, sent empty (`""`) | false, true, true | red: no such type; green on a plain dict |
@@ -115,6 +117,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 
 | # | What | Expected | Today |
 |---|---|---|---|
+| 45z | a type held in a variable, its `kind` a dict: `{name: "list", kind: {name: "dict", kind: "number"}}` (50) | the same type as written in the step, or stops naming `kind`; never a bare list | red by reading |
 | 45v | built by the builder, the same intent in several wordings (44): `set %form% = %request% as createUser.schema.json`, `validate %data% as …`, `check that %data% fits …`, `make sure %data% is a valid …, on error call ShowProblems`, one of them in Icelandic | each the same action, with the file as its `Type` | when the LLM has been taught |
 | 45y | a schema's number sent `"NaN"`, `"Infinity"`, `"-Infinity"`, `"1e999999"` (49); a plain `"NaN" as number` | the problem, "must be a number"; as today | red |
 | 45w | `if %x% is %kind%` (48): `%kind%` the name of the value's schema; of another one that was read; of one that wasn't; a path to a schema's file, `../` too | true; false; `UnknownType`, and the disk isn't asked, nor permission | red by reading |
