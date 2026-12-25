@@ -63,6 +63,10 @@ Of mine 349: 250 red, 99 green. 57a green. 57b red: its server's answer has neit
 
 A whole number shows as `number<long>`, so a field's type is asked with `StartsWith("number")`; `list.add` takes `ListName`; `dict of number` shows `dict<number>`, as `list<order>` does (red until the coder's commit). Added (mine, the coder's idea): a file named by a text holding a variable stops and isn't read; green today, as an unknown type. Of mine 350: 251 red, 99 green.
 
+## Rows 45o-45s (decisions 39-41)
+
+45o (`SchemaAsTests`), 45p (`SchemaDepthTests`), 45q (`SchemaNamedTests`), 45r and 45s (`SchemaSaidTests`). 45r: 7 red, `kind` beside a schema already refused. 45s: the unknown word's test goes red with `type.Create`'s refusal taken out. The build one does **not** go red with `Data<T>.IsSelected` answering `T.IsSelected`: the generator's `!Success ||` (same commit) reports a literal that fails either way; no build difference found. The same "30s" case is also in `StrictValidateBuildTests`.
+
 ## Stage 3 (`SchemaWriteTests`, rows 1-9), on 8baa5133d
 
 **34 tests, all red**: the file types are unknown today, and in the two short-form ones a write isn't checked.
