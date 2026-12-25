@@ -40,7 +40,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 18a | an http answer whose json is broken, not read before the set | the read's own error, not the validation one; the variable as it was (28) | check: with a type plang knows, green since `sensitive` |
 | 19 | the value came from another variable: `set %form% = %raw% as …` | `%raw%` is as it was | red |
 | 20 | 500 rows, every one wrong | 100 problems, and the message says there are more | red |
-| 20a | a secret in the data, its field a `string`: `write out %form.password%`, `write out %form%`; a request with `body={"p": %form.password%}`; `body=%form%` | `****`, and `****` in its place; sent; stops, naming `form.password` (27) | red: unknown type |
+| 20a | a secret in the data, its field a `string` | the error: that field, rule `type`, saying it is a secret; the variable as it was; neither the secret, its length nor `****` in it (27) | red: unknown type |
 | 20b | a secret where the field is an `integer` | the error: that field, rule `type`; neither the secret, its length nor `****` in it (27) | red |
 
 **`default` (17)**
@@ -96,7 +96,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 45f | no schema: `as sensitive` on a dict, a list and a hash | stops: the program would think it is hidden (21) | red: succeeds, and it is shown |
 | 45g | no schema: a dict and a list `as text`, one with a dict inside it, and an empty one | a text, the same characters as `"%form%"` with a word beside it gives (25); `!type` is text | red: stays a dict |
 | 45h | the same with a secret inside | it shows `****`; `hash` of it stops (25). Written when `sensitive` is merged in | red |
-| 45k | no schema: a secret by itself `as text`, then written out, hashed, and sent by name | as before the `as`: `****`, the hash of its characters, sent (27) | check: tell the architect what it does |
+| 45k | no schema: a secret by itself `as text` | stops, as today; `%t%` isn't set (27) | green, and must stay so |
 | 45i | `if %form% == "{…}"`, the dict's own json | as today, not comparable | green, and must stay so |
 | 45j | `{…} as md`: a kind of text a dict can't be written in | stops, naming the kind (25). Not `as yaml`: that is an item of kind yaml, and valid | red: stays a dict |
 
@@ -189,5 +189,5 @@ The list is `.bot/schema/test-designer/stage4.md`: nothing in `os/` breaks, two 
 
 - **5, kept and sent:** the store and a snapshot give the type back (`is createUser`, a missing field empty, an unknown one an error, a write checked). A file, http, another plang app, `write out` and `--debug` show nothing of it, a file by its bytes. The schema changed or deleted since: values as they were, an error only at a field that isn't there. Reading back opens no file until then. A test for each place that makes a type again (`start.md`, "What must hold").
 - **6, the llm:** the answer is made the type; wrong once, then right: asked twice, and the second message names the problems; wrong each time: the error, after `Limit.retry`. A file, the short form, free words sent and not checked. What goes to the model is json schema. A tool's parameters look as before.
-- **7, a sensitive field:** `minLength` checked, then a secret; the problem never shows it, nor how long it is; `%form%` sent whole stops.
+- **7, a sensitive field:** `minLength` checked, then a secret; the problem never shows it, nor how long it is; `%form%` sent whole stops. A secret in the data fits it and stays the same secret; in a text field the problem says to write `"format": "sensitive"` (27).
 - **8, the build:** stops at `%form.phnoe%` after a set with a schema, in the same goal, in a loop over `list of order`, and in an `if`'s body. Not after a `call`, in a goal handed the variable, or with no schema. A field only one of an `anyOf` has is left to the run.

@@ -115,7 +115,7 @@ Every other word is refused.
 - **The short form** takes a type's name for each field, a list (`list of text`) or fields of its own (`{address: {street: text}}`). None is required. A type may be a file there too (`{address: address.schema.json}`).
 - **`default`** fills a field that wasn't sent (in json schema it is only a note). The field is then there like any other: it exists, it is written out, and `required` is satisfied. It is made by the field's own type, and one that breaks the field's own rules is an error in the file. Inside an address that wasn't sent, nothing is filled.
 - **`integer`** is a whole number as large as `long` holds, since services send times in milliseconds. `42.0` is one, `42.5` isn't.
-- **A text field** takes a text, a number or true/false (42 becomes "42"), and a secret, which stays a secret (27). A dict or a list sent there is a problem, never its json.
+- **A text field** takes a text, a number or true/false (42 becomes "42"). A secret there is a problem too, until the file says `"format": "sensitive"` (27). A dict or a list sent there is a problem, never its json.
 - **`enum`, `const`, `uniqueItems`** compare letters as written, capital and small apart, as json schema does.
 - **`format`** takes the standard names (`date-time`, `date`, `time`, `duration`, `uuid`: plang's types; `email`, `uri`: texts that are checked) and every plang type (`image/gif`, `sensitive`). A `uri` stays a text: a `url` value would fetch its page when it's written. The text rules look at the text as sent, then the format makes the type.
 - **`anyOf`, `oneOf`** become the first type in the list the value fits. `not` only refuses.
