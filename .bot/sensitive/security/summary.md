@@ -1,6 +1,7 @@
 # security on `sensitive`
 
-**Version:** v3 (rulings 91 and 93 run again, code 53787829a). **Verdict: PASS.**
+**Version:** v4 (what moved in 80fba9e53: archive, page, app link, http body, program pipe: `v4/result.md`; v3 was 91
+and 93 again). **Verdict: PASS.**
 
 **What this is:** a secret is used as what it is, or the step stops; only a showing gives `****`. A step that names one
 sends its characters to a server, a file or a program.
