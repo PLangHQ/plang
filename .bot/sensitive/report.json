@@ -642,6 +642,21 @@
         {"paths": [".bot/sensitive/auditor/v1/result.md", ".bot/sensitive/auditor/v1/verdict.json", ".bot/sensitive/auditor/summary.md"], "type": "review", "category": "doc", "confidence": "high", "context": "Gate run, senders traced, six temporary mutations reverted; no production files changed."}
       ],
       "after": {"status": "PASS", "health": "No leak found", "notes": "See v1/result.md: a test gap on url errors, locked core additions to clear with Ingi."}
+    },
+    {
+      "id": "3909c902-58ca-4636-9742-0bd4cd476a01",
+      "bot": "docs",
+      "timestamp_start": "2026-12-25T18:55:00Z",
+      "timestamp_end": "2026-12-25T19:22:00Z",
+      "intent": "Document sensitive for a program writer and a module writer.",
+      "before": {"assumptions": "Every review passed; no merge in this task.", "risk": "Docs promising more than the masking does."},
+      "plan": ".bot/sensitive/docs/v1/plan.md",
+      "actions": [
+        {"paths": ["doc/secrets.md", "Documentation/v0.2/sensitive.md"], "type": "create", "category": "doc", "confidence": "medium", "context": "Behaviour from the code and the C# tests; examples not built (no decider key)."},
+        {"paths": ["os/system/type/sensitive/type.guide.md", "os/system/type/sensitive/start.md", "Documentation/v0.2/type-reference-generation.md"], "type": "modify", "category": "doc", "confidence": "high", "context": "The guide's old sentence was wrong for named sends; page and golden written to match what TypePageTests renders."},
+        {"paths": ["doc/keys.md", "doc/verify.md", "doc/what-plang-does-not-guarantee.md", "doc/start.md", "doc/files-and-permissions.md", "doc/contributor/the-type-system.md", "docs/modules/http.md", "docs/modules/llm.md", "docs/modules/testing.md", "docs/modules/variable.md", "Documentation/v0.2/good_to_know.md", "Documentation/v0.2/wire-serialization.md"], "type": "modify", "category": "doc", "confidence": "high", "context": "Stale claims replaced and pointers added."}
+      ],
+      "after": {"status": "PASS", "health": "TypePageTests 10/10 and the decider fixtures pass after the guide edit", "notes": "The type description, a decider input, still says **** everywhere but plang's own store."}
     }
   ]
 }

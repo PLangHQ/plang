@@ -15,6 +15,8 @@ The `[Sensitive]` attribute (`app/View.cs`) marks a member holding a secret (an 
 
 No step reaches the member by navigation either: plang reaches only `[LlmBuilder]` members, so `%MyIdentity%` never gives a private key.
 
+The attribute marks a member. A secret that is a value is `sensitive`, and what comes out of it is the view's: [`sensitive.md`](sensitive.md).
+
 ## Domain types ride the wire as property bags, not bespoke JSON converters
 
 **Rule.** A new C# type that needs to ship through the `application/plang`

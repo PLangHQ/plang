@@ -244,6 +244,12 @@ A build that finds no key asks once, secretly (`Building needs a TypeSafe key fo
 
 The implementation is swappable via the standard `code.setDefault` action (see [code module](code.md)).
 
+## Secrets in a message
+
+A model reads a message as a person does, so a [secret](../../doc/secrets.md) in it is always `****`: one the message names (`why does this fail? %key%`), one inside a value (`%form%`), one in a prompt built by a template file, and one in a tool's answer. The step does not stop. The key in the request's header is the real one.
+
+A message's content can be any value, such as a dict or a list, and is made text when the message is made. An image or binary as content stops the step: images go in the message's `Images`.
+
 ## Examples
 
 ### Simple Query

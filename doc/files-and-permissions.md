@@ -12,6 +12,10 @@ That includes an app inside the folder. An app may write into a sub app's folder
 
 The folder that ships with plang (`os/`) can be read and run by every app.
 
+## What a save writes
+
+Plain bytes land as they are, whatever the file is called: a file read `as binary` and saved to `copy.txt` holds the same bytes. A typed value is written in the format of the file's name. A secret the step names is written as its characters ([secrets](secrets.md)).
+
 ## The app's stores
 
 `.data/` holds an app's settings, stored permissions and identities, its private key among them. A step's file actions are refused there with `PermissionDenied`, for any app's `.data`, and nobody is asked. An app reaches its own stores through the steps that keep things.

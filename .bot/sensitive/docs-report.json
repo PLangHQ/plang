@@ -1,0 +1,18 @@
+{
+  "reviewer": "docs",
+  "branch": "sensitive",
+  "timestamp": "2026-12-25T19:22:00Z",
+  "reviewed_version": "v1",
+  "summary": "sensitive is documented for program writers and module writers; stale claims that a key prints are replaced. Examples were not built as programs.",
+  "stats": { "gaps_found": 3, "gaps_filled": 2, "docs_updated": 15, "docs_created": 2 },
+  "changes": [
+    { "id": 1, "type": "architecture-doc", "action": "created", "file": "doc/secrets.md", "description": "What a program sees" },
+    { "id": 2, "type": "architecture-doc", "action": "created", "file": "Documentation/v0.2/sensitive.md", "description": "Views and what a sender must do" },
+    { "id": 3, "type": "consistency", "action": "updated", "file": "os/system/type/sensitive/type.guide.md", "description": "Named sends and saves carry the characters" }
+  ],
+  "findings": [
+    { "id": 1, "severity": "minor", "category": "stale-doc", "file": "os/system/type/sensitive/type.description.md", "issue": "Says **** everywhere but plang's own store", "resolution": "flagged-for-coder", "detail": "A decider input; the builder decides the wording and re-pins" }
+  ],
+  "claude_md_proposals": [],
+  "character_proposals": []
+}

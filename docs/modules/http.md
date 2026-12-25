@@ -113,6 +113,20 @@ Set default HTTP configuration for the current scope.
 
 Only non-null values are written. Existing settings for omitted parameters are preserved.
 
+## Secrets
+
+A [secret](../../doc/secrets.md) the step names is sent with its real characters: in the url, a header, the body or an upload. One that is only inside something bigger stops the step before anything is sent, and names the field.
+
+```plang
+- ask "password?" secretly, write to %password%
+- post 'https://api.example.com/login' with body {"p": %password%}
+- post 'https://api.example.com/login' with body %form%
+```
+
+The second step sends the password. The third stops when `%form%` holds a secret. Default headers are judged where they are set: `{Authorization: "Bearer %key%"}` is taken, `%form%` with a secret inside is not.
+
+A redirect takes a secret to no other origin than the one the step named: a header holding one is left out, and a body holding one that would have to be sent again stops the step (`SecretRedirected`). What is kept of a request, and what an error says of it, shows `****`. What the server answers is plain text, secrets it repeats included.
+
 ## URL Resolution
 
 | URL form | Example | Behavior |
