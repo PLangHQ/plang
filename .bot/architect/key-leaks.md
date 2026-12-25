@@ -17,18 +17,16 @@ The rows are in the order they were reported.
 | 7 | 2026-10-13 and 2026-10-20 | GitHub, whole, the token still in use | A git command that names the remotes printed the address with the token in it, as in rows 2 and 6 | Two of the codeanalyzer's session logs. Not in git's history. The address in its container is plain today | No (Ingi, 2026-12-25) | **No**, as row 2 |
 | 8 | 2026-05-26 and 2026-05-29 | GitHub, the token still in use | `git remote -v` printed the address with the token in it | Two of the test designer's session logs. Not in git's history. The address in its container is plain today | No (Ingi, 2026-12-25) | **No**, as row 2 |
 | 9 | 2026-10-15 | OpenAI, the key still in use | A Python line read all rows of a test app's settings file (`.data/setting/data.sqlite`), and the key stood there as readable text. How it got into that file isn't known | The test designer's session log. The file isn't in git, and no file in its workspace holds the key now | No (Ingi, 2026-12-24) | **No.** Read by plang, a setting's key is `****`, but its settings file holds it as readable text, so any other program can read it there. That waits for the encryption branch |
-| 10 | 2026-07-05 | OpenAI, whole | In a command's output, with words about sqlite and `.pr` files on the line. The command is being asked | The coder's session log | No (Ingi, 2026-12-24) | Not known yet |
+| 10 | 2026-07-05 | OpenAI, whole | The coder checked in bash whether a key was set, with a line that prints the key itself when there is one | The coder's session log | No (Ingi, 2026-12-24) | **Yes, on `sensitive`**, as row 1: a goal can ask whether the key is empty, and shown it is `****` |
 | 11 | 2026-07-21 | OpenAI, whole | Probably a listing of the environment | The coder's session log | No (Ingi, 2026-12-24) | **No**, if it was that |
 | 12 | 2026-09-27 | GitHub, whole | Probably the git address, as in row 2 | The coder's session log | No (Ingi, 2026-12-25) | **No**, as row 2 |
-| 13 | 2026-10-02 | OpenAI, whole | Perhaps plang itself showing its llm setting. The command is being asked | The coder's session log | No (Ingi, 2026-12-24) | Not known yet |
-
-**Nearly:** in the app systems work a test's expected file would have held the container's OpenAI key, since the test wrote out every setting's default. The coder saw it before it was printed.
+| 13 | 2026-10-02 | OpenAI, whole | The text plang writes for the llm in a build lists every setting with its default, and the llm key's default was the container's real key. A C# test wrote that text to a file and `git diff` printed it. A build with that code would have sent the key to the llm; whether one ran isn't known | The coder's session log. Fixed four minutes later, before it was committed, and not in git's history | No (Ingi, 2026-12-24) | **plang did it.** Since then a secret setting is listed with its name and type only. The same command on `sensitive`, with a made-up key, shows no key (run) |
 
 ## What they have in common
 
 Every one of them is a key that stood as plain text in a bot's container: in the environment, in an address, or in a settings file. Whatever ran there could read it, and one print was enough. None came from the vault.
 
-So the surest fix isn't in plang: no key in a container's environment or in an address. A key fetched from the vault when it's needed, or held in plang's own settings, isn't there for the next program to print. Rows 1, 4, 5 and 11 had the key from the environment, rows 2, 6, 7, 8 and 12 from an address, and row 9 from plang's own settings file, which needs encryption before it's a safe place.
+So the surest fix isn't in plang: no key in a container's environment or in an address. A key fetched from the vault when it's needed, or held in plang's own settings, isn't there for the next program to print. Rows 1, 4, 5, 10, 11 and 13 had the key from the environment, and most likely row 3 too, rows 2, 6, 7, 8 and 12 from an address, and row 9 from plang's own settings file, which needs encryption before it's a safe place.
 
 ## What plang stops, and what it doesn't
 
