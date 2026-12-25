@@ -1,0 +1,31 @@
+# Keys the bots have shown
+
+Every time a bot printed a key or left one where others could read it, and whether plang would have stopped it had the work been a plang goal and not bash, python or C#. Asked for by Ingi, 2026-12-25. The architect keeps it; a bot that shows a key tells the architect the same day. No key is ever written here, not a part of one either.
+
+"On `sensitive`" means plang with that branch merged. (run) = a test or a run showed it; (by reading) = only the code says so.
+
+| # | When | Key | What happened | Where it is now | Replaced? | Would plang have stopped it? |
+|---|------|-----|---------------|-----------------|-----------|------------------------------|
+| 1 | 2026-10-25 | OpenAI, the last 4 characters | The architect checked in bash which key the container had, and printed its end | The architect's session log | No | **Yes, on `sensitive`** (by reading). A goal can ask whether the key is empty or equal to another, and nothing else about it. Shown, it is `****` |
+| 2 | 2026-10-25 | GitHub | It stood in the git remote address in doc2's container, so `git remote -v` would show it. doc2 found it and said it hadn't printed it | Taken out of the architect's container (the address is plain today); the others not checked | Not known | **No.** plang doesn't know that a text another program prints holds a key |
+| 3 | 2026-10-26 | OpenAI and TypeSafe, the first 60 characters of each | doc2 ran a plang goal, `write out %!llm.setting.key%`, to check the docs' claim that a key is never printed. It was printed | doc2's session log | "Later" (Ingi) | **plang did it.** The key's setting was marked secret, but reading the key itself gave a plain text. On `sensitive` the same step writes `****` (run) |
+| 4 | 2026-12-24 | OpenAI, whole | A C# probe of the codeanalyzer's took the container's real key, sent a request to a fake server in memory, and printed what the server got | The codeanalyzer's session log | No (Ingi, 2026-12-24) | **Half.** What the goal shows of its own request is `Bearer ****` (run). The server gets the real key, as it must, so a fake server that prints what it gets still shows it |
+| 5 | 2026-12-24 | GitHub | A C# test of the coder's printed the container's token | The coder's session log | No (Ingi, 2026-12-25) | How it was printed is being asked |
+
+**Nearly:** in the app systems work a test's expected file would have held the container's OpenAI key, since the test wrote out every setting's default. The coder saw it before it was printed.
+
+## What they have in common
+
+Every one of them is a key that stood as plain text in a bot's container: in the environment or in an address. Whatever ran there could read it, and one print was enough. None came from the vault.
+
+## What plang stops, and what it doesn't
+
+Stops, on `sensitive`:
+- A key asked for secretly, or held by a setting, is a `sensitive`. It is `****` in what is written out, in debug, a trace, a snapshot and an error.
+- It is sent only when the step names it. Inside something bigger it stops the step and says which field.
+- A goal can't read plang's environment. The two keys plang takes from there itself, OpenAI's and TypeSafe's, are `sensitive` from the start (by reading).
+
+Doesn't stop:
+- **A program plang starts.** It gets plang's whole environment, keys and all, unless the step says `with a clean environment`, and what it prints is a plain text. So a goal that runs `printenv` shows every key (by reading).
+- **C# tests of plang itself.** They are not goals, and they see the container's environment.
+- **A secret read back from a `.plang` file** (`sensitive` decision 97, waits for the file format).
