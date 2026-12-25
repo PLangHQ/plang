@@ -1,18 +1,20 @@
 # security on `sensitive`
 
-**Version:** v2 (the full pass, code d105caf2c). **Verdict: PASS.**
+**Version:** v3 (rulings 91 and 93 run again, code 53787829a). **Verdict: PASS.**
 
 **What this is:** a secret is used as what it is, or the step stops; only a showing gives `****`. A step that names one
 sends its characters to a server, a file or a program.
 
 **What was done:** v1 checked the design (sign ruling, stored-secret leak, rulings 43/45, redirects 77). v2 ran the
-whole table on the built branch against runtime2: `v2/result.md`, `v2/verdict.json`, `../security-report.json`.
+whole table on the built branch against runtime2. v3 ran 91 and 93 again after they were built: `v3/result.md`,
+`v3/verdict.json`, `../security-report.json`.
 
-**Open:** two Low with the architect (a setting filled from a variable sends the secrets inside it; an unread `.plang`
-file writes its raw bytes) and a C# cast message for a secret as an llm message's role or images. Not run: a window, a
-parent app, http→https.
+**Where it stands:** the setting finding is fixed. The unread `.plang` file is accepted until the file format work (97).
+Three notes, none open: a C# message for a dict with a secret as a message's role or images; a
+`NullReferenceException` after the read's error when a failed value is written to a whole action setting; a plang file
+read and set whole onto a setting is taken (97). Not run: a window, a parent app, http→https.
 
 **Code example**
 
-    set %!http.request.setting.defaultheaders% = %form%    → sends form's secret
-    post https://x, headers=%form%                          → stops
+    set %!http.request.setting.defaultheaders% = %form%                          → stops, names form.password
+    set %!http.request.setting.defaultheaders% = {Authorization: "Bearer %pw%"}  → taken, sent

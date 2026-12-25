@@ -567,6 +567,19 @@
         {"paths": [".bot/sensitive/tester/v1/person/Start.goal"], "type": "create", "category": "test", "confidence": "high", "context": "A goal in plain words, built by plang-builder and run."}
       ],
       "after": {"status": "PASS", "health": "gate green apart from the known red", "notes": "Two minor findings: screen answer untested; a dict as Parameter runs with nothing (older)."}
+    },
+    {
+      "id": "7c1e5b0a-9d24-4f37-8a56-2b90c4d17e63",
+      "bot": "security",
+      "timestamp_start": "2026-12-25T18:00:00Z",
+      "timestamp_end": "2026-12-25T18:30:00Z",
+      "intent": "Run the rows for rulings 91 and 93 again on 53787829a.",
+      "before": {"assumptions": "92 is not built (97).", "risk": "A write onto a setting that skips the judging."},
+      "plan": ".bot/sensitive/security/v3/plan.md",
+      "actions": [
+        {"paths": [".bot/sensitive/security/v3/result.md", ".bot/sensitive/security/v3/verdict.json", ".bot/sensitive/security-report.json"], "type": "review", "category": "doc", "confidence": "high", "context": "91 and 93 run with made-up secrets against a local logger; no production files changed."}
+      ],
+      "after": {"status": "PASS", "health": "91 and 93 hold", "notes": "Three notes, none open: see v3/result.md."}
     }
   ]
 }
