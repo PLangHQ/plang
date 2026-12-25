@@ -216,7 +216,7 @@ In the code: `type/schema/` (the schema, its reader, `list/`), `type/rule/` (wha
 |---|---|
 | `type.Schema` | the one new fact of a type |
 | `type.IsSelected`, `type.Select` | a type is loaded when asked for, as a goal is |
-| `schema` and `property` in a type's written form | how the store and a `.pr` keep it |
+| `schema` in a type's written form | how the store and a `.pr` keep it |
 | ~~a hook on `View`~~ | not needed: `Schema` is tagged `[Store]` (26) |
 | the app's list of schemas, internal, on the type list | each file read once |
 | a dict's element type | `dict of number`, as a list has |
