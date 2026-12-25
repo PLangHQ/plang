@@ -21,17 +21,19 @@ plang: `test/plan/schema/`, 6 goals and `start.goal`. No `.pr` yet: `plang --tes
 
 ## Stage 2 (`SchemaRuleTests` 1-6, `SchemaShapeTests` 7-12, `SchemaRefTests` 13-20), on 218e54b27
 
-**104 tests, all red**, each because a schema type is unknown today, so nothing past the set is shown to work or fail yet. A row about a broken file also asks that the error is not `UnknownType` (without that, a message that only names the file passed today). One plang test: `module/variable/set/ABrokenRuleIsAProblem`.
+**After decision 30 (rows 4a, 4b): 118 tests, all red** (of mine 241: 228 red, 13 green). The `"cat.gif"` right case is gone. 4a's "never read" is seen only from outside: the set is refused and neither the error nor the output holds the file's bytes. 4b also asks that the message says `read` (30), and takes `{name: "list", kind: "file"}` as a field too (mine); mine also: a `path` may be a field's type (red: a text today). No stage 1 test has `file`, `url`, `directory` or `image` as a field's type (row 43's file is a schema file).
+
+The first run, before 30: **104 tests, all red**, each because a schema type is unknown today, so nothing past the set is shown to work or fail yet. A row about a broken file also asks that the error is not `UnknownType` (without that, a message that only names the file passed today). One plang test: `module/variable/set/ABrokenRuleIsAProblem`.
 
 | Row | Read as (say if it's the other) |
 |---|---|
 | 1 | the problem's message holds the allowed value (`18`, `Green`, the pattern); for `uniqueItems` nothing is asked of the words. Fields of `items` and `additionalProperties` are `v[1]`, `v.a` |
-| 4 | `uuid` makes a `guid`; `email` and `uri` stay `text`; `sensitive` is left to stage 7. `image/gif`: a gif's name is made `image<gif>`, a dict is refused. **Open:** today `cat.png` and `hello` are also taken as `image<gif>` (the content isn't read), so no other "wrong" is pinned |
+| 4 | `uuid` makes a `guid`; `email` and `uri` stay `text`; `sensitive` is left to stage 7. `image/gif` is row 4a (decision 30) |
 | 14 | the problem is at `b.a.n`, `children[0].children[0].name` |
 | 15 | the message holds `$ref` |
 | 17, 20 | answered within 10 s; the two states are milliseconds and hours |
 | 18 | 60 deep is made and 65 refused, as a `ValidationError`, so the test doesn't hang on how 64 is counted |
-| 19 | **not as written:** comparisons can't be counted without naming a member of the code. Pinned by time: 100,000 rows within 60 s (every pair is 5,000,000,000 comparisons) |
+| 19 | 100,000 rows within 60 s (the row says so now) |
 
 Added (mine): the words read and not used are taken; a field with no `type` gets it from its words, only `enum` takes any, words of two types are an error; a `default` that breaks its field's rules; an unknown `format`.
 

@@ -124,7 +124,6 @@ public class SchemaRuleTests : SchemaRuleFixture
     [Arguments("uuid", "9b2e3c1a-1f0e-4d7a-9c3b-2a1f0e4d7a9c", "guid")]
     [Arguments("email", "jon@example.com", "text")]
     [Arguments("uri", "https://api.test/page", "text")]
-    [Arguments("image/gif", "cat.gif", "image<gif>")]
     public async Task S204_AFormat_MakesItsType(string format, string value, string type)
     {
         await Fits($"{{\"type\": \"string\", \"format\": \"{format}\"}}", $"\"{value}\"");
@@ -144,7 +143,81 @@ public class SchemaRuleTests : SchemaRuleFixture
         => await Breaks($"{{\"type\": \"string\", \"format\": \"{format}\"}}", value, "format", allowed,
             sent: [value.Trim('"')]);
 
-    [Test] // 4: a dict is no image (what else image/gif refuses is the architect's to say)
+    // ── 4a: image/gif takes the image itself; a text never names a file to open (decision 30) ──
+
+    private const string Gif = "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+    private const string Png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    private const string Image = "{\"type\": \"string\", \"format\": \"image/gif\"}";
+
+    [Test]
+    [Arguments(Gif)]
+    [Arguments("data:image/gif;base64," + Gif)]
+    public async Task S204a_AGifItself_IsTheImage(string value)
+    {
+        await Fits(Image, $"\"{value}\"");
+
+        await Assert.That(await Type("form.v")).IsEqualTo("image<gif>");
+    }
+
+    [Test] // the app has a real gif by that name: it is refused, and nothing of the file comes out
+    [Arguments("cat.gif", "cat.gif")]
+    [Arguments("/private/anna.gif", "private/anna.gif")]
+    public async Task S204a_AFilesName_IsRefused_AndTheFileIsNeverShown(string value, string file)
+    {
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(At(file))!);
+        System.IO.File.WriteAllBytes(At(file), Convert.FromBase64String(Gif));
+        Field(Image);
+        await Succeeds("variable.set(Name=%form%, Value=\"before\")");
+
+        await Refused($"{{v: \"{value}\"}}", Rule, value);
+
+        await HasProblem("v", "format");
+        Listen();
+        await Succeeds("output.write(Data=%form%)");
+        await Assert.That(Output).Contains("before");
+        await Assert.That(Output).DoesNotContain(Gif[..12]);
+    }
+
+    [Test]
+    [Arguments(Png)]
+    [Arguments("data:image/png;base64," + Png)]
+    [Arguments("sent-not-base64-7731!")]
+    public async Task S204a_WhatIsNoGif_IsAProblem(string value)
+        => await Breaks(Image, $"\"{value}\"", "format", sent: [value]);
+
+    // ── 4b: a type that opens something else when written out is no field's type ──
+
+    [Test]
+    [Arguments("file")]
+    [Arguments("url")]
+    [Arguments("directory")]
+    public async Task S204b_AsAFormat_IsAnErrorInTheSchema(string word)
+        => await FileRefused($"{{\"type\": \"string\", \"format\": \"{word}\"}}", word, "read");
+
+    [Test]
+    [Arguments("\"file\"", "file")]
+    [Arguments("\"url\"", "url")]
+    [Arguments("\"directory\"", "directory")]
+    [Arguments("{name: \"list\", kind: \"file\"}", "file")] // mine: a list of them opens them too
+    public async Task S204b_InTheShortForm_IsAnErrorInTheSchema(string type, string word)
+    {
+        var result = await Run(Make("{v: \"a\"}", "{name: \"dict\", schema: {v: " + type + "}}"));
+
+        await Assert.That(result.Success).IsFalse().Because("the step should stop");
+        await Assert.That(result.Error!.Message).Contains(word);
+        await Assert.That(result.Error.Message).Contains("read");
+        await Assert.That(await IsSet("form")).IsFalse();
+    }
+
+    [Test] // mine (30): a path only says where
+    public async Task Mine_APath_MayBeAFieldsType()
+    {
+        await Made("{v: \"a.txt\"}", "{name: \"dict\", schema: {v: \"path\"}}");
+
+        await Assert.That(await Type("form.v")).IsEqualTo("path");
+    }
+
+    [Test] // 4: a dict is no image
     public async Task S204_ADictForAnImage_IsAProblem()
     {
         Field("{\"type\": \"string\", \"format\": \"image/gif\"}");
