@@ -134,13 +134,13 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             foreach (var variable in hop.Inside)
                 if (await variable.Missing(context) is { } missing) return missing;
         if (!Code.Root.IsApp || await Code.Runs(context)) return null;
-        return await Start(context) is { Success: true, IsInitialized: false } ? await Unreached(context) : null;
+        return await Start(context) is { Success: true, IsInitialized: false, IsUnsent: false } ? await Unreached(context) : null;
     }
 
     /// <summary>Why this variable read to nothing: the hop that answered nothing and how far the ones before it reached,
     /// or the name itself when the memory has nothing under it. One that calls a method or runs a goal is not walked
-    /// again to say it. Null when it read to a field that wasn't sent (<c>data.IsUnsent</c>), which reads as empty.</summary>
-    internal async System.Threading.Tasks.ValueTask<global::app.error.@this?> Unreached(actor.context.@this context)
+    /// again to say it.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.error.@this> Unreached(actor.context.@this context)
     {
         if (await Code.Runs(context)) return new global::app.error.VariableNotFound(Name);
         global::app.data.@this? data = null;
@@ -149,13 +149,13 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         {
             var type = data?.Type.Name;
             data = await hop.Start(data, context);
-            if (!data.Success) return data.Error;
+            if (!data.Success) return data.Error!;
             if (!data.IsInitialized && !data.IsUnsent)
                 return type == null ? new global::app.error.VariableNotFound(Code.Root.Name)
                     : new global::app.error.VariableNotFound(Name, reached, type, hop.Text.TrimStart('.'));
             reached += hop.Text;
         }
-        return data!.IsInitialized ? new global::app.error.VariableNotFound(Name) : null;
+        return new global::app.error.VariableNotFound(Name);
     }
 
     /// <summary>Runs the code: what the variable holds.</summary>
@@ -269,8 +269,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 }
                 resolved = use;
             }
-            if ((resolved.Success ? await Unreached(data.Context) : resolved.Error) is not { } why) return resolved.Peek();
-            data.Fail(why);
+            if (resolved.IsUnsent && resolved.Success) return resolved.Peek();
+            data.Fail(resolved.Success ? await Unreached(data.Context) : resolved.Error!);
             return data.Empty;
         }
         finally { resolving.Value--; }

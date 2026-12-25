@@ -36,15 +36,15 @@ internal sealed class @this(global::app.actor.context.@this context)
 
         var made = type.Name is "dict" or "list" || !item.IsLeaf || item.IsNull ? null
             : type.Make(item, _refusal ??= new global::app.data.@this("", context: context));
-        // a number json has no word for (NaN, one with no end) is none here
-        var isNumber = (made as item.number.@this)?.BoxedValue switch
+        // json has no word for NaN, or for a number with no end
+        var isWritable = (made as item.number.@this)?.BoxedValue switch
         {
             double number => double.IsFinite(number),
             float number => float.IsFinite(number),
             System.Half number => System.Half.IsFinite(number),
             _ => true,
         };
-        if (made != null && isNumber) return made;
+        if (made != null && isWritable) return made;
         _refusal = null;
         Problem.Add(Place(), "type", $"must be {field.@this.Must(type)}");
         return null;

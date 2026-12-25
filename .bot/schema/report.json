@@ -256,6 +256,19 @@
           "category": "code",
           "confidence": "high",
           "context": "data tells a field that was not sent: NotFound with a type, IsUnsent (47, approved by Ingi)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/variable/this.cs",
+            "PLang/app/type/item/variable/code/Method.cs",
+            "PLang/app/type/item/text/this.cs",
+            "PLang/app/type/this.cs",
+            "PLang/app/type/schema/make/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "decision 50: an unsent field asked of the read data, a method on an empty value, a kind that is a type"
         }
       ],
       "after": {}

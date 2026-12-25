@@ -307,15 +307,29 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
                     $"a type has no '{unknown.Name}'. It is written with: name, kind, strict, template, schema", "TypeInvalid", 400));
                 return null;
             }
-            var kind = dict.Get<item.text.@this>("kind", context)?.ToString();
+            var held = dict.Get("kind", context)?.Peek();
+            var kind = held is { IsNull: false, IsLeaf: true } and not @this ? held.RawText : null;
             // a file here was filled in by a variable: one the step wrote is selected, never made here
             if (schema.@this.IsFile(described) || schema.@this.IsFile(kind))
             {
                 data.Fail(new global::app.error.@this("a schema's file is named by the step itself, never by a variable", "SchemaInvalid", 400));
                 return null;
             }
-            return context.App.type.list[new @this(described, kind,
-                dict.Get<item.@bool.@this>("strict", context)?.Value == true), context];
+            var strict = dict.Get<item.@bool.@this>("strict", context)?.Value == true;
+            var types = context.App.type.list;
+            if (held is null or { IsNull: true } || kind != null) return types[new @this(described, kind, strict), context];
+            // a kind may be a type itself, of what a list or a dict holds: {name: "list", kind: {name: "dict", kind: "number"}}
+            var family = types[new @this(described), context];
+            if (family.Name is not ("list" or "dict") || held is not (@this or item.dict.@this))
+            {
+                data.Fail(new global::app.error.@this(
+                    $"the kind of a type is its name; only a list's or a dict's may be a type itself, written {{name, kind?}}. The kind of '{described}' is neither",
+                    "TypeInvalid", 400));
+                return null;
+            }
+            if (Create(held, type, data) is not { } element) return null;
+            return new @this(family, family.Name == "list" ? new item.list.kind.element.@this(family, element)
+                : new item.dict.kind.element.@this(family, element), strict, null);
         }
         // a schema's file is no name: the type it says is selected, its file read (Select)
         if (raw is item.@this { IsLeaf: true } leaf && leaf.RawText is { Length: > 0 } named && !schema.@this.IsFile(named))

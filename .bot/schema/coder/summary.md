@@ -72,4 +72,10 @@
 - The walk (`Hop`, `Variable`), `variable.Unreached`, `data.Settle`, `data.Given` and `View.Settle` ask `IsUnsent`; none tests the type itself.
 - A field that may hold any value (`"extra": {}`) is empty when it wasn't sent.
 
-**Next:** what the reviews of (c), (d), 47, 48 and 49 find, then the builder teaches it.
+
+**The unsent field, asked in one place (50)**
+- Whether a field wasn't sent is asked of the data that was read (`IsUnsent`). `variable.Unreached` only says why a name reached nothing, so `%form.items.first().note%` is empty too, and nothing is walked twice.
+- A method on an empty value says the value is empty.
+- A type held in a variable keeps a `kind` that is itself a type (`type.Create`); a kind that is neither a name nor a type stops the step.
+
+**Next:** stage 2: the words about one value, then `$ref`, `$defs` and `allOf` (46), then `if`, `anyOf`, `oneOf`, `not`, `dependentRequired`.

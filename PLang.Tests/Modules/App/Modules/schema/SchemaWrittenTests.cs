@@ -152,6 +152,82 @@ public class SchemaWrittenTests : SchemaFixture
         await Assert.That(await Text("there")).IsEqualTo("false");
     }
 
+    [Test] // mine: 28a, a field not sent is empty after a method too, and a misspelt one stops there
+    public async Task Mine_AFieldNotSent_AfterAMethod_IsEmpty()
+    {
+        await Lines();
+
+        await Succeeds("output.write(Data=%form.items.first().note%)", "variable.set(Name=%text%, Value=\"[%form.items.first().note%]\")",
+            "variable.set(Name=%empty%, Value=false)",
+            "condition.if(Left=%form.items.first().note%, Operator=\"isempty\") { variable.set(Name=%empty%, Value=true) }");
+        await Assert.That(Output.Trim()).IsEqualTo("");
+        await Assert.That(await Text("text")).IsEqualTo("[]");
+        await Assert.That(await Text("empty")).IsEqualTo("true");
+
+        await Stops(["output.write(Data=%form.items.first().noet%)"], "noet");
+        await Stops(["variable.set(Name=%text%, Value=\"[%form.items.first().noet%]\")"], "noet");
+    }
+
+    [Test] // mine: 28b, a method on a field not sent stops, saying the field is empty
+    public async Task Mine_AMethodOnAFieldNotSent_SaysTheFieldIsEmpty()
+    {
+        await Lines();
+
+        foreach (var step in new[] { "output.write(Data=%form.items.first().note.trim()%)", "variable.set(Name=%text%, Value=\"%form.items[0].note.trim()%\")" })
+        {
+            await Stops([step], "note", "is empty", "trim");
+            await Assert.That((await Run(step)).Error!.Message).DoesNotContain("has no method");
+        }
+    }
+
+    // one line, sent without its note
+    private async Task Lines()
+    {
+        File("lines.schema.json", "{\"type\": \"object\", \"properties\": {\"items\": {\"type\": \"array\", \"items\": {\"type\": \"object\", "
+            + "\"properties\": {\"id\": {\"type\": \"integer\"}, \"note\": {\"type\": \"string\"}}}}}}");
+        await Made("{\"items\": [{\"id\": 1}]}", "lines.schema.json");
+        Listen();
+    }
+
+    [Test] // mine: 45z, a kind that is itself a type is read from a variable as from the step
+    [Arguments("{name: \"list\", kind: {name: \"dict\", kind: \"number\"}}", "[{a: 1}]", "[{a: \"x\"}]")]
+    [Arguments("{name: \"dict\", kind: {name: \"list\", kind: \"number\"}}", "{a: [1]}", "{a: [\"x\"]}")]
+    public async Task Mine_AKindThatIsAType_FromAVariable_IsKept(string type, string fits, string breaks)
+    {
+        await Succeeds($"variable.set(Name=%t%, Value={type})", $"variable.set(Name=%a%, Value={fits}, Type={type})",
+            $"variable.set(Name=%request%, Value={fits})", "variable.set(Name=%b%, Value=%request%, Type=%t%)");
+        await Assert.That(await Type("b")).IsEqualTo(await Type("a"));
+
+        await Succeeds($"variable.set(Name=%request%, Value={breaks})");
+        await Assert.That((await Run("variable.set(Name=%c%, Value=%request%, Type=%t%)")).Error?.Key).IsEqualTo("ValidationError");
+    }
+
+    [Test] // mine: 45z, a kind that is no type's stops the step
+    [Arguments("{name: \"list\", kind: [\"number\"]}")]
+    [Arguments("{name: \"number\", kind: {name: \"dict\"}}")]
+    [Arguments("{name: \"list\", kind: {kind: \"number\"}}")]
+    [Arguments("{name: \"list\", kind: {name: \"a.schema.json\"}}")]
+    public async Task Mine_AKindThatIsNone_FromAVariable_Stops(string type)
+    {
+        await Succeeds($"variable.set(Name=%t%, Value={type})");
+
+        await Stops(["variable.set(Name=%b%, Value=[1], Type=%t%)"], type.Contains("schema") ? "schema" : "kind");
+    }
+
+    [Test] // mine: a type sent far deeper than any is written answers, and never ends the program
+    [Arguments(50, true)]
+    [Arguments(20000, false)]
+    public async Task Mine_ATypeSentVeryDeep_Answers(int deep, bool taken)
+    {
+        var sent = string.Concat(Enumerable.Repeat("{\"name\": \"list\", \"kind\": ", deep)) + "\"number\"" + new string('}', deep);
+        File("sent.json", sent);
+
+        var result = await Run("file.read(Path=\"sent.json\"); variable.set(Name=%t%, Value=%!data%)", "variable.set(Name=%b%, Value=[1], Type=%t%)");
+
+        await Assert.That(result.Success).IsEqualTo(taken).Because(result.Error?.Message ?? "");
+        await Succeeds("variable.set(Name=%after%, Value=1)");
+    }
+
     [Test] // each type a field may have refuses by answering, so a value it can't take is a problem and no fault
     [Arguments("number")]
     [Arguments("bool")]
