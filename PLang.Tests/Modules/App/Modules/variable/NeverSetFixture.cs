@@ -7,8 +7,16 @@ namespace PLang.Tests.App.Modules.variable;
 public abstract class NeverSetFixture : System.IAsyncDisposable
 {
     protected readonly string Dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-never-" + System.Guid.NewGuid().ToString("N")[..10]);
-    protected readonly global::app.@this App;
+    protected global::app.@this App { get; private set; }
     private CapturedOutput? _output;
+
+    /// <summary>The test's app made a root of its own: what asks its user (a file outside the app) is then asked of
+    /// this app, not of the parent every test shares. Before anything is run.</summary>
+    protected async Task Rooted()
+    {
+        await App.DisposeAsync();
+        App = global::PLang.Tests.Root.App(Dir).Testing();
+    }
 
     protected NeverSetFixture()
     {

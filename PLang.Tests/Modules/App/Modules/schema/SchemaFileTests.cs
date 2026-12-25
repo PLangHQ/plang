@@ -63,7 +63,7 @@ public class SchemaFileTests : SchemaFixture
     [Test] // 49
     public async Task S49_AnUnknownWord_Stops_NamingItAndItsPlace()
     {
-        File("typo.schema.json", "{\"type\":\"object\",\"properties\":{\"address\":{\"type\":\"object\",\"properties\":{\"street\":{\"type\":\"string\",\"minLenght\":1}}}}}}");
+        File("typo.schema.json", "{\"type\":\"object\",\"properties\":{\"address\":{\"type\":\"object\",\"properties\":{\"street\":{\"type\":\"string\",\"minLenght\":1}}}}}");
 
         await Stops(Make("{}", "typo.schema.json"), "minLenght", "street");
     }
@@ -109,15 +109,21 @@ public class SchemaFileTests : SchemaFixture
         {
             var file = System.IO.Path.Combine(outside, "out.schema.json");
             System.IO.File.WriteAllText(file, One("name"));
-            Listen();
-            var user = App.actor.list.User;
-            user.Channel.Register(new global::app.channel.type.stream.@this(user.Channel, global::app.channel.list.@this.Input,
-                new System.IO.MemoryStream(System.Text.Encoding.UTF8.GetBytes(typed + "\n")), global::app.channel.ChannelDirection.Input, ownsStream: true));
+            await Rooted();
+            var asked = new System.IO.MemoryStream();
+            foreach (var actor in new[] { App.actor.list.User, App.actor.list.System })
+            {
+                actor.Channel.Register(new global::app.channel.type.stream.@this(actor.Channel, global::app.channel.list.@this.Output,
+                    asked, global::app.channel.ChannelDirection.Output, ownsStream: false) { Mime = "text/plain", Framed = true });
+                actor.Channel.Register(new global::app.channel.type.stream.@this(actor.Channel, global::app.channel.list.@this.Input,
+                    new System.IO.MemoryStream(System.Text.Encoding.UTF8.GetBytes(typed + "\n")), global::app.channel.ChannelDirection.Input, ownsStream: true));
+            }
 
             // an absolute path as a step writes one: // is the machine's root
             var result = await Run(Make("{\"name\": \"a\"}", "/" + file));
 
-            await Assert.That(Output).Contains("out.schema.json").Because($"the user is asked. {Why(result)}");
+            await Assert.That(System.Text.Encoding.UTF8.GetString(asked.ToArray())).Contains("out.schema.json")
+                .Because($"the user is asked. {Why(result)}");
             await Assert.That(result.Success).IsEqualTo(made).Because(Why(result));
         }
         finally { System.IO.Directory.Delete(outside, true); }
