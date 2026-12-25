@@ -60,11 +60,21 @@
           "category": "test",
           "confidence": "high",
           "context": "merged runtime2 (record.md: both sides kept); rows 18a, 20a, 20b, 45h, 45k; row 59's write pin re-measured 3896 -> 4024"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/schema",
+            "test/plan/schema"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "20a and 45k rewritten to decision 27 corrected; stage 2's rows, 104 tests, all red"
         }
       ],
       "after": {
-        "status": "stage 1's tests run on the merged tree",
-        "notes": "128 C#: 116 red, 12 green"
+        "status": "stages 1 and 2 tested, red",
+        "notes": "227 C#: 214 red, 13 green; row 4 (image/gif) and row 19 (counting) put to the architect"
       }
     }
   ]
