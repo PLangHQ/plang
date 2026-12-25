@@ -35,7 +35,7 @@ Step text: `set %files% as list of path = ["a.txt", "b.txt"]`
 Properties: `{"Name": "%files%", "Value": ["a.txt", "b.txt"], "Type": "list<path>"}` — `as list of <type>` keeps the element type: Type is the whole `list<path>`, never a bare `list`; each element is born the element type.
 
 Step text: `set %cfg% = '{"port": 8080}', type=json`
-Formal: `variable.set(Name=%cfg%, Value="{\"port\": 8080}", Type={"name": "json"})` — `type=json` (or `as json`) keeps the value as text of kind json, written exactly as the step's literal; never parsed into a dict, and `Type` is `json`, never `dict`.
+Formal: `variable.set(Name=%cfg%, Value="{\"port\": 8080}", Type={"name": "item", "kind": "json"})` — `type=json` (or `as json`) keeps the value as json text, written exactly as the step's literal; never parsed into a dict: `Type` is `item` of kind `json`, never `dict`, and never `json` as a name.
 
 Step text: `convert %json% from json, write to %dict%`
 Formal: `variable.set(Name=%dict%, Value=%json%, Type={"name": "dict"})` — `from json` parses the json text in `%json%` into a dict; the source `%json%` is the Value (never dropped), and `Type` is the target structure that parses it. The opposite of `as json`, which keeps a value as json text.

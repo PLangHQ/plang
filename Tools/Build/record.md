@@ -581,3 +581,5 @@ of one goal are 5 rows.
 | 2026-12-25 | schema | e1133a1fe | the same probes with the teaching, three builds (t1, t2, t3; near steps grew in t2 and t3) | 68 | 4 | 0 | 4 | 39/39 schema steps right, no retry. Wrong: `if %form% is createUser` == (3); `set %x% = %request% as json` with no kind (1, t3; same before the teaching) |
 | 2026-12-25 | schema | e1133a1fe | condition probes with a line on schema names (t4) | 8 | 2 | 0 | 2 | `is createUser` right where the goal shows the schema; `if %line% is order` and `is not order` ==/!= with no schema in the goal |
 | 2026-12-25 | schema | e1133a1fe | test/plan/schema, 7 test goals and start.goal | 44 | 0 | 0 | 0 | formal; all first answers. 5 of 7 tests pass |
+| 2026-12-25 | schema | f5bc30f7d | as json / type=json / as yaml, one goal of 4 steps built 10 times, before the change | 40 | 9 | 0 | 9 | json 30/30 right; `as yaml`: {item, yaml} (8) and bare item (1), yaml being a format of text; 1 gave {text, yaml} |
+| 2026-12-25 | schema | f5bc30f7d | the same, with json and the other text formats taught one way | 40 | 0 | 0 | 0 | 10 builds, no retry; `as yaml` {text, yml} 10/10 |
