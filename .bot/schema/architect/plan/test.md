@@ -103,6 +103,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 45j | `{…} as md`: a kind of text a dict can't be written in | stops, naming the kind (25). Not `as yaml`: that is an item of kind yaml, and valid | red: stays a dict |
 | 45m | no schema (36): an image `as text`, read and not yet read; a path, a directory and a csv table `as text`; `%path% as image`, the table `as list`, `%folder% as file` | stops, and the variable holds the image as before; where it is, and the rows; stops, naming both types | the first is red: `[12 bytes]` |
 | 45n | no schema (36): an image `as base64`, read and not yet read; the error of an image `as text` | its bytes in base64; it says `as base64` | check the first; the error is red |
+| 45o | a variable set to itself as a schema (39), one that fits and one that doesn't; the second with an error handler that reads it; the first also from the step `validate %data% as …`, once the builder is taught | it is the type, its fields made; the problems, and it holds what was sent | red |
 
 **The file**
 

@@ -43,6 +43,7 @@ After: a field the schema has and the data doesn't is empty. A field neither has
 | the data has a field the schema doesn't name | left out; an error with `"additionalProperties": false` |
 | `set %form.age% = 12` | the same error as above, `%form%` unchanged |
 | `if %form% is createUser` | true |
+| `validate %data% as createUser.schema.json` | the same as `set %data% = %data% as …`: `%data%` becomes a createUser, or the step stops with the problems and it stays as it was |
 | `as list of order.schema.json` | each row is an order |
 | `as {name: text, phone: text}` | the short form: fields and types, no file |
 | `as dict of number` | any name; a missing one is empty |
@@ -150,7 +151,7 @@ Each is red tests, coder, codeanalyzer. The builder builds the goals.
 
 | Stage | What | Traces to |
 |---|---|---|
-| 1 | **A file is a type.** Fields with their types, `required`, nested objects and lists, the short form, `as list of`, `as dict of`. All problems in one error. Its name, `!type`, `is`. A missing field is empty, an undefined one an error. `exists` and `set default`. The builder is taught `as createUser.schema.json` | the agreed shape, 2, 4, 5, 10 |
+| 1 | **A file is a type.** Fields with their types, `required`, nested objects and lists, the short form, `as list of`, `as dict of`. All problems in one error. Its name, `!type`, `is`. A missing field is empty, an undefined one an error. `exists` and `set default`. The builder is taught `as createUser.schema.json`, and that `validate %data% as createUser.schema.json` sets `%data%` to itself as that type (39) | the agreed shape, 2, 4, 5, 10 |
 | 2 | **The rules**, all in the table, with `$ref` | 1, 9 |
 | 3 | **A later write** is checked | the agreed shape |
 | 4 | **Missing is an error for all data.** `if %user.phnoe% is empty`, `%price[product]%`, `%items[5]%`, an option (`git push %user.branch%`), a call's parameter: not in the data and not defined stops the step. The error gives the ways out: `if variable … exists`, `set default … to empty`, a schema. A filter on rows (`where phone is empty`) names no variable and stays as it is, and `{{ name }}` in a page prints nothing | 2 |
