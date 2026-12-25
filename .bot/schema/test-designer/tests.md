@@ -51,6 +51,10 @@ Of mine 333: 302 red, 31 green. 43a (2) red. 45l: the dict with the short form's
 
 9 tests: the three images `as text` red (the step succeeds); path, directory and csv table as text, and the three "it isn't that type" stops, green since part A. Of mine 342: 305 red, 37 green. Decision 35 changes no test of mine: none names how a missing field is held.
 
+## Row 45n, and two fixes (3cf655650)
+
+Of mine 347: 310 red, 37 green. 45n is red throughout: `as base64` on an image stops today (before part A it did nothing and said nothing). S49's schema was broken json (one brace too many). S53's app is now a root of its own: a sub app's question goes to the parent every test shares, where no test can answer it.
+
 ## Stage 3 (`SchemaWriteTests`, rows 1-9), on 8baa5133d
 
 **34 tests, all red**: the file types are unknown today, and in the two short-form ones a write isn't checked.
