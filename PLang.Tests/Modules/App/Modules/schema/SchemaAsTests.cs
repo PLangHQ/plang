@@ -35,6 +35,52 @@ public class SchemaAsTests : SchemaFixture
         await Assert.That(System.IO.File.ReadAllBytes(At("copy.png"))).IsEquivalentTo(Png);
     }
 
+    // ── 45o: a variable set to itself as a schema, as `validate %data% as …` is (39) ──
+
+    private const string Data = "data.schema.json";
+
+    private void DataSchema() => File(Data, """
+        { "type": "object",
+          "properties": { "name": { "type": "string" }, "age": { "type": "integer" },
+                          "country": { "type": "string", "default": "IS" } },
+          "required": ["name"] }
+        """);
+
+    private const string Validate = "variable.set(Name=%data%, Value=%data%, Type=\"data.schema.json\")";
+
+    [Test]
+    public async Task S45o_AVariableSetToItselfAsASchema_IsTheType_ItsFieldsMade()
+    {
+        DataSchema();
+
+        await Succeeds("variable.set(Name=%data%, Value={name: \"a\", age: \"30\"})", Validate);
+
+        await Assert.That(await Type("data")).IsEqualTo("data");
+        await Assert.That(await Type("data.age")).StartsWith("number");
+        await Assert.That(await Text("data.country")).IsEqualTo("IS");
+    }
+
+    [Test] // the error handler reads what was sent, and the problems
+    public async Task S45o_OneThatDoesntFit_Stops_AndHoldsWhatWasSent()
+    {
+        DataSchema();
+
+        await Succeeds("variable.set(Name=%data%, Value={age: \"abc-7731\", extra: \"e\"})",
+            Validate + "; on.error(Recovery=[variable.set(Name=%key%, Value=%!error.Key%), "
+            + "variable.set(Name=%problems%, Value=%!error.validation.list%), variable.set(Name=%inHandler%, Value=%data.age%), "
+            + "variable.set(Name=%typeInHandler%, Value=%data!type%)])");
+
+        await Assert.That(await Text("key")).IsEqualTo("ValidationError");
+        await HasProblem("name", "required");
+        await HasProblem("age", "type");
+        await Assert.That(await Text("inHandler")).IsEqualTo("abc-7731");
+        await Assert.That(await Text("typeInHandler")).IsEqualTo("dict");
+        // and after it: as it was, nothing filled in and nothing left out
+        await Assert.That(await Text("data.age")).IsEqualTo("abc-7731");
+        await Assert.That(await Text("data.extra")).IsEqualTo("e");
+        await Assert.That(await Text("data.count")).IsEqualTo("2");
+    }
+
     // ── 45n: its bytes as text are `as base64`, and the refusal says so ──
 
     [Test]
