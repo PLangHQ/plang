@@ -1,9 +1,10 @@
 # sensitive — codeanalyzer
 
-**Version:** v10 (v1 stage 0, v2 stages 1a+1d, v3 stage 1c, v4 the table, v5 31 + 33 + 1b, v6 56 + 50, v7 58 + 59 + 48 + Send, v8 stage 2, v9 66-76, v10 77-79)
+**Version:** v15 (v1-v10 the stages and 31-79; v11 80-83, v12 84-86, v13 88-90, v14 91/93/94, v15 96-100)
 
-**State:** v14 (91, 93, 94 at 53787829a, after security): PASS. 92 waits for Ingi and comes as its own commit.
-The file-error text was struck from 89; `DynamicData`'s removal is in the backlog.
+**State:** v15 (ba2ccff8a, 17f23e1fc): **FAIL**, to the coder. See `v15/report.md`: a module option takes a value that
+failed to read; an unread template file of bytes is saved as words; unread json to a url is rewritten (older).
+92 (a secret in a `.plang` file) waits for the file format (97). The older sections below are from early versions.
 
 ## What this is
 A secret (`sensitive`: a key, a password) must be used as what it is, or the step stops; shown, it is `****`.

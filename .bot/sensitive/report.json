@@ -548,13 +548,20 @@
           "category": "code",
           "confidence": "high",
           "context": "91, 93, 94 at 53787829a: PASS; mutations red; two small notes"
+        },
+        {
+          "paths": [".bot/sensitive/codeanalyzer/v15/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "96-100 at ba2ccff8a + 17f23e1fc: FAIL; module option takes a failed value, unread template bytes saved as words"
         }
       ],
-      "timestamp_end": "2026-12-24T18:40:00Z",
+      "timestamp_end": "2026-12-25T19:20:00Z",
       "after": {
-        "status": "PASS",
-        "health": "84-94 hold (92 not built); 0 of 60 on 16 sender shapes; teaching-file red only",
-        "notes": "A probe printed the container's OPENAI_API_KEY into the session transcript; the log was deleted, nothing committed holds it"
+        "status": "FAIL",
+        "health": "plain bytes and the dict member hold; two gaps in 98/99",
+        "notes": "Key exposures from this container are reported to the architect (.bot/architect/key-leaks.md on schema)"
       }
     },
     {

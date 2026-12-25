@@ -1,0 +1,1 @@
+{"status": "fail", "summary": "96-100 at ba2ccff8a + 17f23e1fc: a module setting option takes a value that failed to read (answers ok, replaces the good value); an unread template file of bytes is still saved as words; unread json to a url is rewritten (older). Sweep 1 red (known), plang tests 338 pass."}

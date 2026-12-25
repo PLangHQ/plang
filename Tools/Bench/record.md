@@ -56,6 +56,7 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-25 | sensitive | 1e6ebfe47 (sensitive-98) | 12.95 | - | - | - | - | - | - | 5.1 s (338 pass, 0 fail) | 84.4 s (red: Modules) | - | - |
 | 2026-12-24 | sensitive | 171639b7a (sensitive-86) | 22.88 | 0.26 ms, 53 KB | 28.62 ms, 2204 KB | 2.59 ms, 243 KB | 50.09 ms, 4044 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | 5.4 s (338 pass, 0 fail) | - | - | - |
 | 2026-12-24 | sensitive | e7ec52ca4 (sensitive-80) | 11.94 | 0.32 ms, 53 KB | 19.59 ms, 2213 KB | 1.11 ms, 241 KB | 27.27 ms, 4032 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | 4.1 s (338 pass, 0 fail) | - | - | - |
 | 2026-12-24 | sensitive | a0b9a1f24 (sensitive-77) | 14.97 | 0.42 ms, 53 KB | 20.33 ms, 2206 KB | 1.40 ms, 245 KB | 34.52 ms, 4040 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | 5.2 s (338 pass, 0 fail) | - | - | - |
