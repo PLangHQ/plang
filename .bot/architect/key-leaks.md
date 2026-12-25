@@ -15,14 +15,16 @@ The rows are in the order they were reported.
 | 5 | 2026-12-24 | GitHub | A C# test of the coder's printed the container's token | The coder's session log | No (Ingi, 2026-12-25) | How it was printed is being asked |
 | 6 | 2026-05-23, 2026-06-20 and 2026-06-21 | GitHub, the same token each time | A git command that lists the remotes printed the address, and the token stood in it, as in row 2 | Three of the docs bot's session logs | Not known whether that token is still in use. The address in its container is plain today | **No**, as row 2: a goal that runs `git remote -v` gets the same text back |
 | 7 | 2026-10-13 and 2026-10-20 | GitHub, whole, the token still in use | A git command that names the remotes printed the address with the token in it, as in rows 2 and 6 | Two of the codeanalyzer's session logs. Not in git's history. The address in its container is plain today | No (Ingi, 2026-12-25) | **No**, as row 2 |
+| 8 | 2026-05-26 and 2026-05-29 | GitHub, the token still in use | `git remote -v` printed the address with the token in it | Two of the test designer's session logs. Not in git's history. The address in its container is plain today | No (Ingi, 2026-12-25) | **No**, as row 2 |
+| 9 | 2026-10-15 | OpenAI, the key still in use | A Python line read all rows of a test app's settings file (`.data/setting/data.sqlite`), and the key stood there as readable text. How it got into that file isn't known | The test designer's session log. The file isn't in git, and no file in its workspace holds the key now | No (Ingi, 2026-12-24) | **No.** Read by plang, a setting's key is `****`, but its settings file holds it as readable text, so any other program can read it there. That waits for the encryption branch |
 
 **Nearly:** in the app systems work a test's expected file would have held the container's OpenAI key, since the test wrote out every setting's default. The coder saw it before it was printed.
 
 ## What they have in common
 
-Every one of them is a key that stood as plain text in a bot's container: in the environment or in an address. Whatever ran there could read it, and one print was enough. None came from the vault.
+Every one of them is a key that stood as plain text in a bot's container: in the environment, in an address, or in a settings file. Whatever ran there could read it, and one print was enough. None came from the vault.
 
-So the surest fix isn't in plang: no key in a container's environment or in an address. A key fetched from the vault when it's needed, or held in plang's own settings, isn't there for the next program to print. Rows 1, 4 and 5 had the key from the environment, and rows 2, 6 and 7 from an address.
+So the surest fix isn't in plang: no key in a container's environment or in an address. A key fetched from the vault when it's needed, or held in plang's own settings, isn't there for the next program to print. Rows 1, 4 and 5 had the key from the environment, rows 2, 6, 7 and 8 from an address, and row 9 from plang's own settings file, which needs encryption before it's a safe place.
 
 ## What plang stops, and what it doesn't
 
@@ -37,4 +39,5 @@ Doesn't stop:
 - **A server that sends back what it got.** A goal sends the key as a header, the answer is a plain text with the key in it, and `write out` shows it (run). It's row 4 from a goal.
 - **A dll a goal loads.** It sees the environment too (by reading).
 - **C# tests of plang itself.** They are not goals, and they see the container's environment.
+- **Another program that reads plang's settings file.** The keys stand there as readable text until the encryption branch (row 9).
 - **A secret read back from a `.plang` file** (`sensitive` decision 97, waits for the file format).
