@@ -66,6 +66,8 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-25 | schema | 2c6e70478 (ca-fix-plang-2) | 33.46 | 0.36 ms, 55 KB | 32.39 ms, 2244 KB | 2.03 ms, 245 KB | 51.14 ms, 4074 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-25 | schema | 2c6e70478 (ca-fix-plang-1) | 16.38 | 0.23 ms, 55 KB | 22.08 ms, 2242 KB | 2.35 ms, 243 KB | 32.91 ms, 4076 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-25 | schema | fab9cf265 (ca-schema-before-2) | 16.24 | 0.23 ms, 53 KB | 17.75 ms, 2202 KB | 1.35 ms, 243 KB | 51.69 ms, 4037 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-25 | schema | fab9cf265 (ca-schema-before-1) | 28.84 | 0.29 ms, 53 KB | 25.50 ms, 2225 KB | 2.61 ms, 241 KB | 61.11 ms, 4039 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-25 | schema | 49392dce4 (ca-schema-plang-2) | 24.08 | 0.25 ms, 53 KB | 21.85 ms, 2263 KB | 1.64 ms, 244 KB | 48.22 ms, 4081 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.2 → 2.1 → 2.1 | - | - | - | - |

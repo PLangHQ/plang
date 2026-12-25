@@ -300,6 +300,43 @@
         "health": "suites green outside schema rows",
         "notes": "A changed value passes as of its schema"
       }
+    },
+    {
+      "id": "c9a3f6d1-2b57-4e18-8a4c-6f0d9b2e7a15",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-25T22:25:00Z",
+      "timestamp_end": "2026-12-25T23:10:00Z",
+      "intent": "Review 2c6e70478, the fixes for decisions 40 to 43.",
+      "before": {
+        "assumptions": "coder gate green outside schema rows",
+        "risk": "a way in still reads a named file; a door still trusts a changed value"
+      },
+      "plan": ".bot/schema/codeanalyzer/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v3/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes, two mutations reverted, sweep, bench A B A B, classes added in a scratch worktree, Release walk cost"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "two rows"
+        }
+      ],
+      "after": {
+        "status": "NEEDS WORK",
+        "health": "v2 findings fixed",
+        "notes": "list<number> unchecked; root birth +42 KB partly told"
+      }
     }
   ]
 }
