@@ -1,18 +1,62 @@
 {
   "reviewer": "docs",
   "branch": "sensitive",
-  "timestamp": "2026-12-25T19:22:00Z",
+  "timestamp": "2026-12-25T20:21:49Z",
   "reviewed_version": "v1",
   "summary": "sensitive is documented for program writers and module writers; stale claims that a key prints are replaced. Examples were not built as programs.",
-  "stats": { "gaps_found": 3, "gaps_filled": 2, "docs_updated": 15, "docs_created": 2 },
+  "stats": {
+    "gaps_found": 3,
+    "gaps_filled": 2,
+    "docs_updated": 15,
+    "docs_created": 2
+  },
   "changes": [
-    { "id": 1, "type": "architecture-doc", "action": "created", "file": "doc/secrets.md", "description": "What a program sees" },
-    { "id": 2, "type": "architecture-doc", "action": "created", "file": "Documentation/v0.2/sensitive.md", "description": "Views and what a sender must do" },
-    { "id": 3, "type": "consistency", "action": "updated", "file": "os/system/type/sensitive/type.guide.md", "description": "Named sends and saves carry the characters" }
+    {
+      "id": 1,
+      "type": "architecture-doc",
+      "action": "created",
+      "file": "doc/secrets.md",
+      "description": "What a program sees"
+    },
+    {
+      "id": 2,
+      "type": "architecture-doc",
+      "action": "created",
+      "file": "Documentation/v0.2/sensitive.md",
+      "description": "Views and what a sender must do"
+    },
+    {
+      "id": 3,
+      "type": "consistency",
+      "action": "updated",
+      "file": "os/system/type/sensitive/type.guide.md",
+      "description": "Named sends and saves carry the characters"
+    }
   ],
   "findings": [
-    { "id": 1, "severity": "minor", "category": "stale-doc", "file": "os/system/type/sensitive/type.description.md", "issue": "Says **** everywhere but plang's own store", "resolution": "flagged-for-coder", "detail": "A decider input; the builder decides the wording and re-pins" }
+    {
+      "id": 1,
+      "severity": "minor",
+      "category": "stale-doc",
+      "file": "os/system/type/sensitive/type.description.md",
+      "issue": "Says **** everywhere but plang's own store",
+      "resolution": "flagged-for-coder",
+      "detail": "A decider input; the builder decides the wording and re-pins"
+    }
   ],
-  "claude_md_proposals": [],
+  "claude_md_proposals": [
+    {
+      "from_bot": "architect",
+      "target": "/CLAUDE.md",
+      "decision": "applied",
+      "reason": "A sender asks View.Send: canonical for every new module or sender, and silent when missed."
+    },
+    {
+      "from_bot": "architect",
+      "target": "/CLAUDE.md",
+      "decision": "applied",
+      "reason": "Keys in tests and logs: applied, with the made-up-key sentence limited to tests that need a key's value, so the live llm run keeps the environment's key."
+    }
+  ],
   "character_proposals": []
 }
