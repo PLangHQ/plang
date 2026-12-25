@@ -901,6 +901,18 @@
         "status": "done",
         "notes": "Not merged: waits for the codeanalyzer and security"
       }
+    },
+    {
+      "id": "b4a9d2f1-3c68-4e15-9a7d-6f02c8b15e94",
+      "bot": "security",
+      "timestamp_start": "2026-12-25T18:30:00Z",
+      "timestamp_end": "2026-12-25T19:00:00Z",
+      "intent": "Run the rows for what moved in 80fba9e53 (105, 106).",
+      "plan": ".bot/sensitive/security/v4/result.md",
+      "actions": [
+        {"paths": [".bot/sensitive/security/v4/result.md", ".bot/sensitive/security/v4/verdict.json"], "type": "review", "category": "doc", "confidence": "high", "context": "Archive, app link and http body run; window and sub app to parent by reading; no production files changed."}
+      ],
+      "after": {"status": "PASS", "health": "nothing of the secret left where it shouldn't"}
     }
   ]
 }
