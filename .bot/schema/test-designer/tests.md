@@ -77,6 +77,10 @@ Stage 3 will refuse 45t's change steps at the write; they'll need another way to
 
 45p-45u green, for their reasons (45q stops with "named by the step itself"), but 45p "made anew" (3), which fails only on the schema's name, part (c). 45u: a schema's list field with a null row is a problem; a plain `as list of number` is set, and a wrong row says so when read.
 
+## Stage 2, rows 16a-16d (decision 46, `SchemaBuildsOnTests`)
+
+19 tests, all red: `allOf` and the other words aren't taken yet. Beyond the rows: the nearest default wins, and a named `$defs` built on is one. The two file errors ask the message for the field's name (types that can't both hold) and the other file's name (two that build on each other).
+
 ## Stage 3 (`SchemaWriteTests`, rows 1-9), on 8baa5133d
 
 **34 tests, all red**: the file types are unknown today, and in the two short-form ones a write isn't checked.
