@@ -1,0 +1,165 @@
+diff --git a/PLang.Tests/Modules/App/Modules/sensitive/SensitivePlangFileTests.cs b/PLang.Tests/Modules/App/Modules/sensitive/SensitivePlangFileTests.cs
+new file mode 100644
+index 000000000..ffdb434d3
+--- /dev/null
++++ b/PLang.Tests/Modules/App/Modules/sensitive/SensitivePlangFileTests.cs
+@@ -0,0 +1,159 @@
++namespace PLang.Tests.App.Modules.sensitive_;
++
++/// <summary>
++/// A plang file is what it holds, whether or not somebody has read into it: a secret in it is **** where it is shown,
++/// goes where the step names it whole, and stops the step when it is inside something. A step that takes the file by its
++/// path moves its bytes.
++/// </summary>
++public class SensitivePlangFileTests : SensitiveFixture
++{
++    private string File(string name) => global::app.type.item.path.@this.Resolve(name, Ctx).Absolute;
++
++    private async Task<string> Text(string name) => await System.IO.File.ReadAllTextAsync(File(name));
++
++    private async Task Ok(params string[] steps)
++    {
++        var ran = await Run(steps);
++        await Assert.That(ran.Success).IsTrue().Because(Why(ran));
++    }
++
++    // m.plang holds a secret by itself, or a dict with one inside
++    private async Task Written(bool inside)
++    {
++        if (!inside)
++        {
++            await Secret("password");
++            await Ok("file.save(Path=\"m.plang\", Value=%password%)");
++        }
++        else
++        {
++            // plang saves no secret inside a dict: the file is one another plang wrote
++            var form = new global::app.data.@this("form", global::app.type.item.@this.Create(
++                new Dictionary<string, object?> { ["user"] = "bob", ["password"] = Sensitive(Password) }, Ctx), context: Ctx);
++            using var stream = new System.IO.MemoryStream();
++            await (await App.type.list.Plang.Encode(stream, form, Ctx, global::app.View.Store)).IsSuccess();
++            await System.IO.File.WriteAllBytesAsync(File("m.plang"), stream.ToArray());
++        }
++        await Assert.That(await Text("m.plang")).Contains(Password);
++    }
++
++    // %m% is the file read in, unread
++    private async Task Received(bool inside)
++    {
++        await Written(inside);
++        await Ok("file.read(Path=\"m.plang\")", "variable.set(Name=%m%, Value=%!data%)");
++    }
++
++    [Test]
++    [Arguments(false)]
++    [Arguments(true)]
++    public async Task Shown_ItsSecretIsTheMask(bool inside)
++    {
++        await Received(inside);
++
++        var shown = await Written(await Ctx.Variable.Get("m"), global::app.View.Out);
++
++        await Assert.That(shown).DoesNotContain(Password);
++        await Assert.That(shown).Contains("****");
++    }
++
++    [Test]
++    [Arguments("out.txt")]
++    [Arguments("out.json")]
++    [Arguments("out.plang")]
++    public async Task ASecretInside_StopsASave(string to)
++    {
++        await Received(inside: true);
++
++        var saved = await Run($"file.save(Path=\"{to}\", Value=%m%)");
++
++        await StopsKeeping(saved);
++        await Assert.That(saved.Error!.Key).IsEqualTo("SecretInside");
++        await Assert.That(System.IO.File.Exists(File(to)) && (await Text(to)).Contains(Password)).IsFalse();
++    }
++
++    // named whole, it goes: as the characters it is, and not as the document around them
++    [Test]
++    [Arguments("out.txt")]
++    [Arguments("out.json")]
++    public async Task ASecretByItself_IsSavedWhole(string to)
++    {
++        await Received(inside: false);
++
++        await Ok($"file.save(Path=\"{to}\", Value=%m%)");
++
++        await Assert.That(await Text(to)).Contains(Password);
++        await Assert.That(await Text(to)).DoesNotContain("@schema");
++    }
++
++    [Test]
++    public async Task InAText_ItIsNeverItsCharacters()
++    {
++        await Received(inside: true);
++
++        var built = await Run("variable.set(Name=%t%, Value=\"got %m%\")");
++
++        await Keeps(built, Password);
++        if (built.Success)
++            await Assert.That(await Written(await Ctx.Variable.Get("t"), global::app.View.Out)).DoesNotContain(Password);
++    }
++
++    [Test]
++    public async Task WithNoSecret_AsJson_ItIsPlainJson()
++    {
++        await Ok("file.save(Path=\"n.plang\", Value={\"n\": 1})", "file.read(Path=\"n.plang\")",
++            "variable.set(Name=%n%, Value=%!data%)", "file.save(Path=\"n.json\", Value=%n%)");
++
++        var json = System.Text.Json.JsonDocument.Parse(await Text("n.json")).RootElement;
++
++        await Assert.That(json.EnumerateObject().Count()).IsEqualTo(1);
++        await Assert.That(json.GetProperty("n").GetInt32()).IsEqualTo(1);
++    }
++
++    [Test]
++    public async Task WithNoSecret_AsPlang_ItsBytesGoAsTheyCame()
++    {
++        await Ok("file.save(Path=\"n.plang\", Value={\"n\": 1})", "file.read(Path=\"n.plang\")",
++            "variable.set(Name=%n%, Value=%!data%)", "file.save(Path=\"copy.plang\", Value=%n%)");
++
++        await Assert.That(await Text("copy.plang")).IsEqualTo(await Text("n.plang"));
++    }
++
++    // all of its bytes are judged
++    [Test]
++    public async Task WithMoreAfterItsFirstValue_ItIsRefused()
++    {
++        await Ok("file.save(Path=\"n.plang\", Value={\"n\": 1})");
++        await System.IO.File.AppendAllTextAsync(File("n.plang"), $"{{\"password\": \"{Password}\"}}");
++
++        await StopsKeeping(await Run("file.read(Path=\"n.plang\")", "variable.set(Name=%n%, Value=%!data%)",
++            "file.save(Path=\"out.txt\", Value=%n%)"));
++
++        await Assert.That(System.IO.File.Exists(File("out.txt"))).IsFalse();
++    }
++
++    // on purpose: the step takes the file by its path, and moves its bytes
++    [Test]
++    public async Task ByItsPath_ItsBytesAreCopied()
++    {
++        await Written(inside: true);
++
++        await Ok("file.copy(Source=\"m.plang\", Destination=\"copied.plang\")");
++
++        await Assert.That(await Text("copied.plang")).IsEqualTo(await Text("m.plang"));
++    }
++
++    // on purpose: the step asks for the characters by name
++    [Test]
++    [Arguments("text")]
++    [Arguments("binary")]
++    public async Task ReadAsItsCharacters_ItIsThem(string type)
++    {
++        await Written(inside: true);
++
++        await Ok($"file.read(Path=\"m.plang\", Type=\"{type}\")", "variable.set(Name=%raw%, Value=%!data%)",
++            "file.save(Path=\"raw.txt\", Value=%raw%)");
++
++        await Assert.That(await Text("raw.txt")).IsEqualTo(await Text("m.plang"));
++    }
++}

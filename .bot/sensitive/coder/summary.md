@@ -122,11 +122,12 @@ await format.Encode(stream, judged, context, view);
 - A dict where a list is taken is a list of one (88), so `Parameter=%form%` sends its json. The screen's answer to its host goes through `parent.Json`, the one place that picks the view for the link.
 - A write through a path on a name of plang's own (`%!http.request.setting.defaultheaders%`) is judged as a send is (91, 94), in `variable/code/this.cs`, where the value is still as the step wrote it: a named secret is taken, one inside `%form%` stops. `%!data%` is the program's own and isn't judged.
 - A record's member that can't be made from what a dict holds is declined naming the member and the kind of value, for every record (93): `kind/reflection/this.cs`.
-- Not built: a `.plang` file as what it holds (92). Its shape is with Ingi (95), since it replaces `kind.Check` with `Land`.
+- Not in the branch: a secret in a `.plang` file. It comes with the file format (97), so a plang file that is read is its bytes until then, and `kind.Check` stays. The tests written for it are `plang-file-tests.patch.txt` (`git apply` puts them back), for that branch to start from: 14, of which 2 pass today (a copy by path, a read `as text`), 11 are red for what isn't built, and 1 (`ReadAsItsCharacters_ItIsThem(binary)`) is red for the next line.
+- Found, not fixed, and by its code on runtime2 too (not run there): a file read `as binary` and saved to a `.txt` before anything opened it is written as the words `[531 bytes]`. `channel/type/file/this.cs` asks the value for its `Plain` bytes, and an unopened file has none.
 - Not in the branch: a faster read of a received dict, measured at 20,000 records as 503 → 411 MB and about 2.3 → 1.7 s. The diff is `received-dict-read.patch.txt`, for the backlog's work on the memory of lists and dicts.
 - An upload that reports its progress can be sent again (`http/code/content.cs` reads its content from the start).
 - An llm message whose content isn't text yet (made only when the generated check opens a literal `Message` slot before the run) refuses to be written (`ContentNotText`).
 
 ## What is next
 
-The codeanalyzer's review of 66 to 78, and its bench; the builder runs the llm live.
+The auditor, then the merge.

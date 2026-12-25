@@ -411,6 +411,13 @@
           "category": "code",
           "confidence": "high",
           "context": "91, 94: a write on a name of plang's own is judged as a send is; 93: a record's member that can't be made is declined naming it"
+        },
+        {
+          "paths": ["PLang/app/type/item/kind/reflection/this.cs", ".bot/sensitive/coder/plang-file-tests.patch.txt"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Lowered asks the loop's slot for its type's name; 97: the tests for a secret in a plang file are kept as a patch for the file format's branch"
         }
       ]
     },
