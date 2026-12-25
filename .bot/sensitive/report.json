@@ -697,12 +697,21 @@
           "category": "code",
           "confidence": "high",
           "context": "efefcc6ba, 3978eac6d: PASS; bench A B A B against runtime2, nothing outside its band"
+        },
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v19/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "80fba9e53: PASS; senders, request bodies, random values, half files and four mutations"
         }
       ],
-      "timestamp_end": "2026-12-25T21:30:00Z",
+      "timestamp_end": "2026-12-25T21:45:00Z",
       "after": {
         "status": "PASS",
-        "health": "98-103 hold",
+        "health": "98-106 hold",
         "notes": "Key exposures from this container are reported to the architect (.bot/architect/key-leaks.md on schema)"
       }
     },
