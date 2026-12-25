@@ -1,9 +1,9 @@
 # sensitive — codeanalyzer
 
-**Version:** v15 (v1-v10 the stages and 31-79; v11 80-83, v12 84-86, v13 88-90, v14 91/93/94, v15 96-100)
+**Version:** v16 (v1-v10 the stages and 31-79; v11 80-83, v12 84-86, v13 88-90, v14 91/93/94, v15 96-100, v16 101)
 
-**State:** v15 (ba2ccff8a, 17f23e1fc): **FAIL**, to the coder. See `v15/report.md`: a module option takes a value that
-failed to read; an unread template file of bytes is saved as words; unread json to a url is rewritten (older).
+**State:** v16 (36d73e741): **FAIL**, to the coder. v15's findings are closed (json to a url stays, 102). Left:
+`set.cs:237` reads a value for `as <type>` without asking whether it failed. See `v16/report.md`.
 92 (a secret in a `.plang` file) waits for the file format (97). The older sections below are from early versions.
 
 ## What this is

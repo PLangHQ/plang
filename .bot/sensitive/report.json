@@ -562,12 +562,19 @@
           "category": "code",
           "confidence": "high",
           "context": "96-100 at ba2ccff8a + 17f23e1fc: FAIL; module option takes a failed value, unread template bytes saved as words"
+        },
+        {
+          "paths": [".bot/sensitive/codeanalyzer/v16/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "101 at 36d73e741: FAIL; set ... as <type> drops a failed read before Judged"
         }
       ],
-      "timestamp_end": "2026-12-25T19:20:00Z",
+      "timestamp_end": "2026-12-25T20:00:00Z",
       "after": {
         "status": "FAIL",
-        "health": "plain bytes and the dict member hold; two gaps in 98/99",
+        "health": "the v15 cases hold; one hole left in set ... as",
         "notes": "Key exposures from this container are reported to the architect (.bot/architect/key-leaks.md on schema)"
       }
     },
