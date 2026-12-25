@@ -576,12 +576,19 @@
           "category": "code",
           "confidence": "high",
           "context": "101 at 36d73e741: FAIL; set ... as <type> drops a failed read before Judged"
+        },
+        {
+          "paths": [".bot/sensitive/codeanalyzer/v17/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "103 at d6cefe3c5: PASS; the line pinned by 12 rows"
         }
       ],
-      "timestamp_end": "2026-12-25T20:00:00Z",
+      "timestamp_end": "2026-12-25T20:15:00Z",
       "after": {
-        "status": "FAIL",
-        "health": "the v15 cases hold; one hole left in set ... as",
+        "status": "PASS",
+        "health": "98-103 hold",
         "notes": "Key exposures from this container are reported to the architect (.bot/architect/key-leaks.md on schema)"
       }
     },
