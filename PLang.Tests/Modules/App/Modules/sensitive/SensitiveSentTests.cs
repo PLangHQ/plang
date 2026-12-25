@@ -234,7 +234,8 @@ public class SensitiveSentTests : SensitiveFixture
             await StopsKeeping(written);
             await Assert.That(written.Error!.Key).IsEqualTo("SecretInside");
             await Run("terminal.stop(Process=%program%)");
-            await Assert.That(await Text("ran.txt")).IsEmpty();
+            // stopped before it made its file, the program got nothing either
+            if (System.IO.File.Exists(System.IO.Path.Combine(Dir, "ran.txt"))) await Assert.That(await Text("ran.txt")).IsEmpty();
             return;
         }
         await Assert.That(written.Success).IsTrue().Because(Why(written));
