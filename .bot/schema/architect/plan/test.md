@@ -133,6 +133,8 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 2 | `multipleOf` 0.1 with 0.3 | fits |
 | 3 | `pattern` finds anywhere unless anchored; one that needs a lookahead | an error in the file |
 | 4 | each `format`: right, wrong, and a plang type (`image/gif`). A `uri` stays a text and nothing is fetched when it's written out | both |
+| 4a | `image/gif` (30): a gif's base64, and the same as a data url; `"cat.gif"` and `"/private/anna.gif"`, a file by that name in the app; a png's base64; a text that is no base64 | `image<gif>`; the others a problem, rule `format`, and the file is never read: not at the set, not when `%form%` is written out |
+| 4b | `file`, `url` or `directory` as a `format`, and as a type in the short form | an error in the schema, naming the word |
 | 5 | `minLength` with a `format`: counted on the text as sent | both |
 | 6 | `enum` with another capital letter | refused |
 | 7 | `if`/`then`/`else`: each way; two conditions in `allOf` | both |
@@ -147,7 +149,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 16 | a `$ref` to a file that isn't there | an error in the file, naming both |
 | 17 | a type that names itself in an `anyOf`, data 40 deep | answers in well under a second |
 | 18 | data 65 deep | refused |
-| 19 | `uniqueItems` on 100,000 rows | seconds, not minutes; pinned by comparisons made, not by time |
+| 19 | `uniqueItems` on 100,000 rows | within 60 seconds: every pair compared would be five billion |
 | 20 | a pattern and a text made to stall a regex | answers at once |
 
 ## Stage 3: a later write
