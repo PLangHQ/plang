@@ -224,7 +224,8 @@ In the code: `type/schema/` (the schema, its reader, `list/`), `type/rule/` (wha
 | ~~a hook on `View`~~ | not needed: `Schema` is tagged `[Store]` (26) |
 | the app's list of schemas, internal, on the type list | each file read once |
 | a dict's element type | `dict of number`, as a list has |
-| an internal member on `variable`: is it there? | `exists` and `set default` |
+| ~~an internal member on `variable`: is it there?~~ | not needed: `IsInitialized` (35) |
 | `null` answers its type's fields | `%form.address.street%` when the address wasn't sent |
+| `data.NotFound` with a type, `data.IsUnsent`, both internal (47, Ingi's yes 2026-12-25) | a field the schema has that wasn't sent, told from a name nobody defined |
 
 The surface golden stops the build until each is pinned. The re-pin names decision 16. Anything more on a locked surface comes to the architect first.
