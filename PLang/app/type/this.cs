@@ -151,6 +151,14 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     [global::app.Store]
     public schema.@this? Schema { get; init; }
 
+    /// <summary>Whether this type says what is in a value of it, so making one looks inside: it has a schema, it is a dict
+    /// of one type, or a list of a type that does.</summary>
+    internal bool IsShaped => Schema != null || kind is item.dict.kind.element.@this
+        || kind is item.list.kind.element.@this { Element.IsShaped: true };
+
+    // Whether both say the same of what is in a value: the one schema, by itself or as the element's.
+    private bool SameShape(@this other) => ReferenceEquals(Schema, other.Schema) && ReferenceEquals(kind.Schema, other.kind.Schema);
+
     /// <summary>A type a step writes with a schema is found by what it wrote, once the step runs: a file is read then,
     /// never before.</summary>
     public static bool IsSelected => true;
@@ -310,7 +318,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     {
         // a value that already is this type is no birth: it is answered as it is, nothing fired, nothing read
         if (Answer(raw) is { } value) return new(new global::app.data.@this(name, value, context: context));
-        if (context.Actor is not { } actor) return new(Made(raw, context, name, origin));
+        if (context.Actor is not { } actor) return Making(raw, context, name, origin);
         // the actor's events loaded (the common path): nothing awaited, nothing else allocated when nothing is bound
         var on = actor.@event.On(this);
         return on.IsCompletedSuccessfully ? Birth(on.Result, raw, context, name, origin) : Awaited(on, raw, context, name, origin);
@@ -324,7 +332,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     // The birth through the type's create when something is bound there, else the value just made.
     private System.Threading.Tasks.ValueTask<global::app.data.@this> Birth(global::app.@event.on.@this on,
         object? raw, global::app.actor.context.@this context, string name, global::app.type.item.path.@this? origin)
-        => on.create is { IsBound: true } create ? Born(create, raw, context, name, origin) : new(Made(raw, context, name, origin));
+        => on.create is { IsBound: true } create ? Born(create, raw, context, name, origin) : Making(raw, context, name, origin);
 
     // What a value that already is this type is, as it is — a source declared this type (unread), a value of this
     // type with its kind, a value whose history is this type (an image is-a path); null when making it into this
@@ -338,7 +346,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     };
 
     // This type by name, with a kind that agrees (none declared, or the same one).
-    private bool Same(@this other) => Names(other.Name)
+    private bool Same(@this other) => Names(other.Name) && SameShape(other)
         && (kind.IsEmpty || string.Equals(other.kind.Name, kind.Name, System.StringComparison.OrdinalIgnoreCase));
 
     // The birth with something bound: before is handed the raw, after the value.
@@ -348,8 +356,28 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
         if (await create.before.Start(this, context, new global::app.data.@this(name, raw, context: context)) is { } answer
             && (!answer.Success || answer.Handled))
             return answer;
-        var value = Made(raw, context, name, origin);
+        var value = await Making(raw, context, name, origin);
         return value.Success ? await create.after.Start(this, value, context) : value;
+    }
+
+    // What a birth answers: a type that says what is in it looks inside, and what is there may not be read yet.
+    private System.Threading.Tasks.ValueTask<global::app.data.@this> Making(object? raw, global::app.actor.context.@this context, string name,
+        global::app.type.item.path.@this? origin)
+        => IsShaped ? Shaped(raw, context, name) : new(Made(raw, context, name, origin));
+
+    // The value with everything in it made, or all that doesn't fit in one error.
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Shaped(object? raw, global::app.actor.context.@this context, string name)
+    {
+        var value = raw is byte[] bytes ? System.Text.Encoding.UTF8.GetString(bytes) : raw;
+        var make = new schema.make.@this(context);
+        try
+        {
+            var made = await make.Start(this, new global::app.data.@this(name, value, context: context));
+            return make.Problem.Count > 0 || made == null
+                ? context.Error(new global::app.error.ValidationError(this, make.Problem))
+                : new global::app.data.@this(name, made, context: context);
+        }
+        catch (global::app.error.AppException unread) { return context.Error(unread.Error); }
     }
 
     // The value a birth makes, or the reason this type declined to make it.
@@ -669,7 +697,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
         obj is @this other
         && string.Equals(Name, other.Name, System.StringComparison.OrdinalIgnoreCase)
         && string.Equals(kind.Name, other.kind.Name, System.StringComparison.OrdinalIgnoreCase)
-        && Strict == other.Strict;
+        && Strict == other.Strict && SameShape(other);
 
     // a type's name and its kind's are lowercase from birth
     public override int GetHashCode() => System.HashCode.Combine(Name, kind.Name, Strict);
@@ -698,7 +726,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// lives on the VALUE's type history (a value born from a path carries a "path" entry), asked via
     /// <see cref="item.@this.Is"/>. No CLR-inheritance lattice, no reflection.</summary>
     public bool Is(@this? other)
-        => other != null && Is(other.Name)
+        => other != null && Is(other.Name) && (!other.IsShaped || SameShape(other))
            && (other.kind.IsEmpty || string.Equals(kind.Name, other.kind.Name, System.StringComparison.OrdinalIgnoreCase));
 
     /// <summary>

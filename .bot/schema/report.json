@@ -178,6 +178,19 @@
           "category": "code",
           "confidence": "medium",
           "context": "The build check skipped every slot of a selected type; it now skips only one that holds a key, so an as without a schema is still judged at build."
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/error/validation",
+            "PLang/app/type/this.cs",
+            "PLang/app/type/item/dict/rule",
+            "PLang/app/module/variable/set.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "part B (b): a value is made of its schema in one walk, all problems in one error (17, 27, 28, 37, 38, 39)"
         }
       ],
       "after": {}

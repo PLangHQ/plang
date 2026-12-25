@@ -94,7 +94,8 @@ internal sealed class Reader(item.path.@this path, field.@this fields, global::a
         if (words.TryGetValue("additionalProperties", out var additional))
         {
             if (additional is not item.@bool.@this takes) throw Refused("`additionalProperties` is true or false", place);
-            if (!takes.Value) rule.Add(new item.dict.rule.additionalProperties());
+            if (!takes.Value) rule.Add(new item.dict.rule.additionalProperties(
+                property.Select(field => field.Name).ToHashSet(System.StringComparer.OrdinalIgnoreCase)));
         }
         return new global::app.type.@this(type, null, false, null) { Schema = new(property, rule) };
     }

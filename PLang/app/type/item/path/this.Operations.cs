@@ -34,9 +34,9 @@ public abstract partial class @this
         }
 
         /// <summary>Whether the file is as it was when <paramref name="then"/> was taken: there still, the same size and
-        /// modified time.</summary>
+        /// modified time. One that tells neither (a url's answer may not) can't be said to be.</summary>
         internal bool Same(StatInfo then)
-            => Exists == then.Exists && Modified == then.Modified && Size?.Value == then.Size?.Value;
+            => (!Exists || Modified != null || Size != null) && Exists == then.Exists && Modified == then.Modified && Size?.Value == then.Size?.Value;
     }
 
     /// <summary>

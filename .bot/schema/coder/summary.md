@@ -1,10 +1,9 @@
 # schema: the coder
 
-**Version:** v1, stage 1. Part A is done, with its review's fix (36). Part B (a), the schema and its reading, is done. Next is (b), making a value of it.
+**Version:** v1, stage 1. Part A is done, with its review's fix (36). Part B (a), the schema and its reading, and (b), making a value of it, are done. Next is (c), the names.
 
 **What this is.** A step says what data should look like, and plang makes it so: `set %form% = %request% as createUser.schema.json`.
 
-**Until (b) lands, a schema is read and checked, but no value is made of it:** `as createUser.schema.json` gives the dict as it came.
 
 **What was done, Part A**
 - `module/variable/set.cs`: a value the type hands back as it got it was not made. As text it is written by the text writer; as any other type the step stops. An image has no text, so it stops there too, and the error says `as base64`, which gives its bytes as text (36).
@@ -23,4 +22,18 @@
 - set %x% = %y% as nosuch.schema.json                         → there is no schema nosuch.schema.json: …
 ```
 
-**Next:** (b) making, with every problem in one error; (c) names, `is`, `!type`; (d) the field that wasn't sent, by `IsInitialized` (35).
+
+**What was done, Part B (b)**
+- `type/schema/make/this.cs`: one walk over the value, each field and row read as it is made. What doesn't fit goes in one list and the walk goes on; a value that can't be read ends it with the read's own error (28). A secret in a field is a problem that shows nothing of it (27).
+- `type/this.cs`: the birth sends a type that says what is in it (`IsShaped`) to the walk. Two types are the same only with the same schema object.
+- `error/validation/` and its `list/`: a problem is `field`, `rule`, `message`; 100 at most, and the message says when there are more. `ValidationError.validation` holds the list.
+- `type/item/dict/rule/`: `required` and `additionalProperties` each check their own rule.
+- `module/variable/set.cs`: asks what came back whether it is the type, by name (38); a kind that differs is the strict check's. `made` stays: a secret the type made, and a value whose making threw, are both not the type by their own word, and only `made` tells them apart (read from the code, no test shows it).
+- `StatInfo.Same`: what exists and tells neither size nor time is never the same (57b), so such a url is read each time.
+- The surface golden is re-pinned by decision 16.
+
+```
+%!error.validation.list[0].field%   → age      .rule → type      .message → must be a whole number
+```
+
+**Next:** (c) names, `is`, `!type`; (d) the field that was not sent, by `IsInitialized` (35).

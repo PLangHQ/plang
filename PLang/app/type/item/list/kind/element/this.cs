@@ -19,6 +19,9 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.li
         Schema = element.Schema;
     }
 
+    /// <summary>The type of each row.</summary>
+    internal global::app.type.@this Element => _element;
+
     /// <summary>The kind's class is its element's — a <c>list&lt;action&gt;</c> kind IS the registered action
     /// type at its kind, so it carries action's ClrType, not null.</summary>
     internal override System.Type? ClrType => _element.ClrType;

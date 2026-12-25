@@ -3506,6 +3506,11 @@ type app.channel.list
 
 type app.channel.setting
 
+type app.error.validation
+  .field : text
+  .rule : text
+  .message : text
+
 type app.event.call
   .name : text
   .when : choice<when>

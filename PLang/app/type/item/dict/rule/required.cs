@@ -5,5 +5,10 @@ internal sealed class @required(IReadOnlyList<string> field) : global::app.type.
 {
     internal override string Word => "required";
 
-    internal IReadOnlyList<string> Field => field;
+    internal override void Check(dict.@this sent, dict.@this made, IReadOnlySet<string> refused,
+        System.Func<string, string> place, global::app.error.validation.list.@this problem)
+    {
+        foreach (var name in field)
+            if (!made.Has(name) && !refused.Contains(name)) problem.Add(place(name), Word, "is required");
+    }
 }

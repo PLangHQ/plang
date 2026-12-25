@@ -150,9 +150,9 @@ public partial class Set : IContext, IScope, IKeep
 
         // An omitted `as` clause is an EMPTY slot, not C# null — it holds the null item, which is not truthy. With no type,
         // just set the data. Data flows: bind what was given under the target name, without inspecting or computing it
-        // (no .Value). A template renders on its own door at read; a literal is itself. A self-write (`set %a%=%a%`) is
-        // dropped at build, never handled here. The variable writes itself: a bare name rebinds, `%x.a%` sets a member,
-        // `%x!cost%` the binding's Properties, `%!llm.setting.cache%` a setting's option for this run.
+        // (no .Value). A template renders on its own door at read; a literal is itself. The variable writes itself: a
+        // bare name rebinds, `%x.a%` sets a member, `%x!cost%` the binding's Properties, `%!llm.setting.cache%` a
+        // setting's option for this run.
         var typeValue = Type == null || !await Type.ToBooleanAsync() ? null : await Type.Value();
         if (Type is { Success: false }) return Context.Error(Type.Error!);
         if (typeValue == null) return await name.Set(Binding(name, value), Context);
@@ -230,7 +230,7 @@ public partial class Set : IContext, IScope, IKeep
         // (file.read/channel.read stamp {table,csv}/{object,json} and the same stamp lands here). Store it as-is so it
         // stays lazy: scalar %var% remains the raw source form and verbatim passthrough holds. Re-materializing would
         // parse it on store and defeat the whole lazy path.
-        if (unread && value.Type is { } vt
+        if (unread && value.Type is { } vt && vt.Is(type)
             && string.Equals(vt.Name, type.Name, StringComparison.OrdinalIgnoreCase)
             && string.Equals(vt.kind.Name, type.kind.Name, StringComparison.OrdinalIgnoreCase))
             return await name.Set(Binding(name, value), Context);
@@ -264,15 +264,14 @@ public partial class Set : IContext, IScope, IKeep
                 var born = await type.Create(converted, Context, name);
                 if (!born.Success || born.Handled) return born;
                 made = true;
-                // a type that makes nothing of a dict, a list or a record answers it as it was handed in. As text it is what
+                // a dict, a list or a record that isn't the type is one the type makes nothing of (asked by name: a kind
+                // that differs is the strict check's, below). As text it is what
                 // the text writer writes for it, as a template it stands in shows it; as any other type it can't be made.
                 // An image has no text, and the error says how to have its bytes as one.
-                if (born.Peek() is { IsLeaf: false } structure && ReferenceEquals(structure, converted)
-                    && !structure.Type.Is(type.Name))
+                if (born.Peek() is { IsLeaf: false } structure && !structure.Type.Is(type.Name))
                 {
                     var isText = targetType == typeof(global::app.type.item.text.@this) && type.kind.IsEmpty;
-                    var isImage = structure.Type.Is("image");
-                    if (!isText || isImage)
+                    if (!isText || structure.Type.Is("image"))
                         return Context.Error(new global::app.error.@this(
                             $"cannot make a '{type}' from a {structure.Type.Name} value"
                             + (isText ? ": `as base64` gives its bytes as text" : ""), "TypeConversionFailed", 400));
