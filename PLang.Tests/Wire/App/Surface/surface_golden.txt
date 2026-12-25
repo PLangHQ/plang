@@ -1402,6 +1402,7 @@ abstract class app.type.item.content.this : app.type.item.this [PlangType]
   ctor(System.Type clr, app.type.item.path.this path, app.type.list.this types, app.type.item.template.kind.this template)
   override Cacheable : System.Boolean { get; }
   override Open(app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.error.this>
+  override Plain : System.Byte[] { get; }
   override ToString() : System.String
   override Value(app.data.this data) : System.Threading.Tasks.ValueTask<app.type.item.this>
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
@@ -2629,6 +2630,7 @@ class app.type.item.source : app.type.item.this
   override IsVariable : System.Boolean { get; }
   override Open(app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.error.this>
   override Peek() : System.Object
+  override Plain : System.Byte[] { get; }
   override RawBytes : System.Byte[] { get; }
   override RawText : System.String { get; }
   override ToString() : System.String

@@ -217,7 +217,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
             values.Add((member, context != null && typeof(global::app.type.item.@this).IsAssignableFrom(type)
                 ? slot != null ? Made(slot, context.App.type.list[type], context, view) : null
                 : context != null && type == typeof(global::app.data.@this) ? slot
-                : Lowered(slots, key, type, slot)));
+                : Lowered(slots, key, type)));
         }
         foreach (var (property, value) in values)
             property.SetValue(host, value, System.Reflection.BindingFlags.DoNotWrapExceptions, null, null, null);
@@ -226,16 +226,19 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
     }
 
     // What a slot holds, as the member's C# type; one that has no such form is the error, naming the member and what kind
-    // of value it was given, never the value (it may be a secret). A read with no context has no slot to ask the kind of.
-    private object? Lowered(global::app.type.item.dict.@this slots, string key, global::System.Type type,
-        global::app.data.@this? slot)
+    // of value it was given, never the value (it may be a secret). The slot is asked as stored: the read may have no
+    // context, and a raw one (a C# value) is only a value.
+    private object? Lowered(global::app.type.item.dict.@this slots, string key, global::System.Type type)
     {
         try { return slots.Clr(key, type); }
-        catch (global::System.InvalidCastException cast)
+        // no cast to it, or a C# type nothing can be made as (a text from a dict)
+        catch (global::System.Exception none) when (none is global::System.InvalidCastException or global::System.MissingMethodException)
         {
+            var slot = slots.Stored(key);
+            var value = slot is global::app.data.@this data ? data.Peek() : slot as global::app.type.item.@this;
             throw new global::app.error.AppException(new global::app.error.@this(
-                $"'{key}' can't be made from the {slot?.Peek().Type.Name ?? "value"} it was given", "CreateItemDeclined", 400)
-                { Exception = cast });
+                $"'{key}' can't be made from the {value?.Type.Name ?? "value"} it was given", "CreateItemDeclined", 400)
+                { Exception = none });
         }
     }
 

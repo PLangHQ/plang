@@ -418,6 +418,13 @@
           "category": "code",
           "confidence": "high",
           "context": "Lowered asks the loop's slot for its type's name; 97: the tests for a secret in a plang file are kept as a patch for the file format's branch"
+        },
+        {
+          "paths": ["PLang/app/channel/type/file/this.cs", "PLang/app/type/item/source.cs", "PLang/app/type/item/content/this.cs", "PLang/app/type/item/setting/this.cs", "PLang/app/type/item/setting/action/this.cs", "PLang/app/type/item/kind/reflection/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "98: plain bytes land in a file as they are, read or not; 99: a value a setting can't read is the write's error, and a dict where a text is taken is declined naming the member"
         }
       ]
     },

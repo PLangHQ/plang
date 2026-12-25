@@ -207,13 +207,14 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     }
 
     /// <summary>This setting with <paramref name="key"/> set to <paramref name="value"/>: a copy, through the one convert
-    /// walk (a choice from its text) — nothing of this run is written. A key that is no option, or a value the option
-    /// can't take, is the error.</summary>
+    /// walk (a choice from its text) — nothing of this run is written. A key that is no option, a value that can't be
+    /// read, or one the option can't take, is the error.</summary>
     internal async System.Threading.Tasks.ValueTask<global::app.data.@this> With(string key, object? value,
         global::app.actor.context.@this context)
     {
         if (Property(key) == null && Switch(key)?.SetMethod == null) return context.Error(Unknown(key, context));
         var raw = value is global::app.data.@this given ? await given.Value() : value;
+        if (value is global::app.data.@this { Success: false } unread) return context.Error(unread.Error!);
         var setting = Copy();
         var applied = setting.Apply(new Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase) { [key] = Nested(key, raw, context) ?? raw }, context);
         return applied.Success ? context.Ok(setting) : context.Error(applied.Error!);
@@ -235,6 +236,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(object? value, global::app.actor.context.@this context)
     {
         var given = value is global::app.data.@this data ? await data.Value() : value;
+        if (value is global::app.data.@this { Success: false } unread) return context.Error(unread.Error!);
         if (given is not global::app.type.item.dict.@this options)
             return context.Error(new global::app.error.@this(
                 $"'{Path}' is a setting: give it its options, {{\"option\": value}}, or name one ({Path}.<option>).",

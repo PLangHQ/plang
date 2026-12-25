@@ -97,6 +97,11 @@ public class source : @this
     /// <summary>The raw byte face, when the source carries bytes (not text) — symmetric with RawText.</summary>
     public override byte[]? RawBytes => _value as byte[];
 
+    /// <summary>Declared <c>binary</c>, it is bytes though nobody has read it: its raw, or what its characters say in
+    /// base64. Null for any other declaration, and for one holding variables.</summary>
+    public override byte[]? Plain
+        => !HasVariable && Type.ClrType == typeof(global::app.type.item.binary.@this)
+            ? global::app.type.item.binary.@this.Create((object?)RawBytes ?? RawText, Type)?.Value : null;
 
     /// <summary>
     /// In memory now = the raw source form. A byte raw whose kind is characters (<see

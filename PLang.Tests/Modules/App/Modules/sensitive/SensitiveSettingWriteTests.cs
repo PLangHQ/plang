@@ -151,6 +151,52 @@ public class SensitiveSettingWriteTests : SensitiveFixture
         await Assert.That(asked.Error.Message).DoesNotContain("InvalidCast");
     }
 
+    // so is a dict, with or without a secret in it
+    [Test]
+    [Arguments("Role: %form%, Content: \"x\"", "Role", true)]
+    [Arguments("Role: %form%, Content: \"x\"", "Role", false)]
+    [Arguments("Role: \"user\", Content: \"x\", Images: [%form%]", "Images", true)]
+    [Arguments("Role: \"user\", Content: \"x\", Images: [%form%]", "Images", false)]
+    public async Task ADictAsAMessagesMember_IsDeclinedNamingTheMember(string members, string member, bool secret)
+    {
+        if (secret) await Form();
+        else await Taken("variable.set(Name=%form%, Value={\"user\": \"bob\"})");
+
+        var asked = await Run($"llm.query(Message=[{{{members}}}])");
+
+        await StopsKeeping(asked);
+        await Assert.That(asked.Error!.Message).Contains($"'{member}' can't be made from the {(member == "Role" ? "dict" : "list")} it was given");
+        await Assert.That(asked.Error.Key).IsEqualTo("CreateItemDeclined");
+    }
+
+    // a value nobody has read that fails when it is read (a message that came twice, json that is none): its failure is
+    // the write's answer, the only one
+    [Test]
+    [Arguments("%!http.request.setting%", "again.plang", "NonceReplay")]
+    [Arguments(Headers, "again.plang", "NonceReplay")]
+    [Arguments("%!http.request.setting%", "bad.json", "MaterializeFailed")]
+    [Arguments(Headers, "bad.json", "MaterializeFailed")]
+    public async Task AValueThatFailsWhenRead_IsTheWritesError_AndTheSettingStaysAsItWas(string setting, string file, string key)
+    {
+        App.TestIdentity();
+        await Taken($"variable.set(Name={Headers}, Value={{\"kept\": \"1\"}})", "variable.set(Name=%d%, Value={\"user\": \"bob\"})");
+        using var stream = new MemoryStream();
+        await (await App.type.list.Plang.Encode(stream, await Ctx.Variable.Get("d"), Ctx, global::app.View.Out)).IsSuccess();
+        await (await App.type.list.Plang.Decode(stream.ToArray(), Ctx, view: global::app.View.Out)).IsSuccess();
+        await System.IO.File.WriteAllBytesAsync(System.IO.Path.Combine(Dir, "again.plang"), stream.ToArray());
+        await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(Dir, "bad.json"), "{ \"user\": ");
+        // as a folder's listing holds it: a file no step has read
+        await Ctx.Variable.Set(new global::app.data.@this("got", new global::app.type.item.file.@this(
+            global::app.type.item.path.@this.Resolve(file, Ctx), Ctx), context: Ctx));
+
+        var ran = await Run($"variable.set(Name={setting}, Value=%got%)");
+
+        await Assert.That(ran.Success).IsFalse();
+        await Assert.That(ran.Error!.Key).IsEqualTo(key).Because(Why(ran));
+        await Assert.That(await Holds(At(Headers, "kept"))).IsTrue();
+        await Assert.That(await Holds(At(Headers, "user"))).IsFalse();
+    }
+
     // the step that made the dict named the secret, the one that writes the setting names the dict
     [Test]
     public async Task ADictBuiltInAStepBefore_Stops()

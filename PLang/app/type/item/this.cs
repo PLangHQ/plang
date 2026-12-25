@@ -771,8 +771,8 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     public virtual bool IsLeaf => false;
 
     /// <summary>The plain bytes this value is — a file takes them as they are, whatever its name says. Null for a typed
-    /// value (a text, a read file, a structure): the file's format writes it. Unlike <see cref="RawBytes"/> (any value's
-    /// byte face), only a value that IS bytes, nothing typed, answers.</summary>
+    /// value (a text, an image, a structure): the file's format writes it. Unlike <see cref="RawBytes"/> (any value's
+    /// byte face), only a value that IS bytes, nothing typed, answers, read or not.</summary>
     public virtual byte[]? Plain => null;
 
     /// <summary>
