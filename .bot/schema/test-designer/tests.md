@@ -140,3 +140,7 @@ No row fails for a reason that isn't its own.
 | a goal handed the value knows its fields | `Mine_AGoalHandedTheValue_…` |
 
 Not started: the stage 4 list.
+
+## Stage 1 at c22fafd64, and stage 2 row by row
+
+Stage 1: red only 28a (1 of 4), 28b, 45z. Stage 2 has a test for every row; `SchemaWordListTests` fills what rows 1 and 4 asked and no file had (oneOf with none fitting, bool, unknown words, `format: sensitive` and `text/md`). Row 17 bounds at 10 seconds (a stall, not a fast answer), where the row says well under a second.
