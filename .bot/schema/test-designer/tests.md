@@ -47,6 +47,10 @@ Of mine 324: 295 red, 29 green. Turned green: 45b, 45e (3), 45f (3), 45g (6), 45
 
 Of mine 333: 302 red, 31 green. 43a (2) red. 45l: the dict with the short form's fields is red (the field stays a text: held in a variable, `schema` is still dropped without a word); the file as `kind` of a list and as a field's type red (the step succeeds); the file as a text and as the `name` are green today (an unknown type) and must stay so. "Isn't read" is seen as: the file holds a word no schema has, and the error doesn't name it. 34b (2) red; it waits on decision 35, with 34a.
 
+## Row 45m (`SchemaAsTests`, decision 36), on f8886113b
+
+9 tests: the three images `as text` red (the step succeeds); path, directory and csv table as text, and the three "it isn't that type" stops, green since part A. Of mine 342: 305 red, 37 green. Decision 35 changes no test of mine: none names how a missing field is held.
+
 ## Stage 3 (`SchemaWriteTests`, rows 1-9), on 8baa5133d
 
 **34 tests, all red**: the file types are unknown today, and in the two short-form ones a write isn't checked.
