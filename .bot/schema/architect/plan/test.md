@@ -102,6 +102,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 45i | `if %form% == "{…}"`, the dict's own json | as today, not comparable | green, and must stay so |
 | 45j | `{…} as md`: a kind of text a dict can't be written in | stops, naming the kind (25). Not `as yaml`: that is an item of kind yaml, and valid | red: stays a dict |
 | 45m | no schema (36): an image `as text`, read and not yet read; a path, a directory and a csv table `as text`; `%path% as image`, the table `as list`, `%folder% as file` | stops, and the variable holds the image as before; where it is, and the rows; stops, naming both types | the first is red: `[12 bytes]` |
+| 45n | no schema (36): an image `as base64`, read and not yet read; the error of an image `as text` | its bytes in base64; it says `as base64` | check the first; the error is red |
 
 **The file**
 
