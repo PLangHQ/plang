@@ -22,7 +22,7 @@ public class SchemaMakeTests : SchemaFixture
         await Made($"{{{Sent}, \"age\": \"42\"}}");
 
         await Assert.That(await Text("form.age")).IsEqualTo("42");
-        await Assert.That(await Type("form.age")).IsEqualTo("number");
+        await Assert.That(await Type("form.age")).StartsWith("number");
     }
 
     [Test] // 3

@@ -81,7 +81,7 @@ public class SchemaWriteTests : SchemaFixture
         await Succeeds("variable.set(Name=%form.age%, Value=\"42\")");
 
         await Assert.That(await Text("form.age")).IsEqualTo("42");
-        await Assert.That(await Type("form.age")).IsEqualTo("number");
+        await Assert.That(await Type("form.age")).StartsWith("number");
         await Assert.That(await Type("form")).IsEqualTo("person");
     }
 
@@ -168,7 +168,7 @@ public class SchemaWriteTests : SchemaFixture
             "list.add(ListName=%form.items%, Value=%line%)");
 
         await Assert.That(await Text("form.items.count")).IsEqualTo("3");
-        await Assert.That(await Type("form.items[2].count")).IsEqualTo("number");
+        await Assert.That(await Type("form.items[2].count")).StartsWith("number");
         await Assert.That(await Type("form.items")).IsEqualTo("list<line>");
     }
 
@@ -219,7 +219,7 @@ public class SchemaWriteTests : SchemaFixture
         await Succeeds(step);
 
         await Assert.That(await Text("form.items.count")).IsEqualTo(count);
-        await Assert.That(await Type("form.items[0].count")).IsEqualTo("number");
+        await Assert.That(await Type("form.items[0].count")).StartsWith("number");
         await Assert.That(await Type("form.items")).IsEqualTo("list<line>");
     }
 
@@ -399,7 +399,7 @@ public class SchemaWriteTests : SchemaFixture
         await Made("{apple: 1}", Numbers);
 
         await Succeeds("variable.set(Name=%form.pear%, Value=\"2\")");
-        await Assert.That(await Type("form.pear")).IsEqualTo("number");
+        await Assert.That(await Type("form.pear")).StartsWith("number");
 
         await WriteRefused("variable.set(Name=%form.plum%, Value=\"sent-7731\")", "plum", "type", "sent-7731");
         await Assert.That(await Text("form.count")).IsEqualTo("2");

@@ -106,7 +106,7 @@ public class SchemaNameTests : SchemaFixture
     [Arguments("variable.set(Name=%other%, Value=%form%, Type=\"dict\")")]
     [Arguments("variable.set(Name=%other%, Value=%form%, Type=\"createUser.schema.json\")")]
     [Arguments("variable.set(Name=%box%, Value={user: \"%form%\"}); variable.set(Name=%other%, Value=%box.user%)")]
-    [Arguments("list.add(List=%rows%, Value=%form%); variable.set(Name=%other%, Value=%rows[0]%)")]
+    [Arguments("list.add(ListName=%rows%, Value=%form%); variable.set(Name=%other%, Value=%rows[0]%)")]
     public async Task Mine_AValueMoved_KeepsItsSchema(string move)
     {
         await Made($"{{{Sent}}}");
@@ -137,7 +137,7 @@ public class SchemaNameTests : SchemaFixture
         await Made("{\"age\": \"30\"}", "{name: \"dict\", schema: {name: \"text\", age: \"number\"}}");
 
         await Assert.That(await Type("form")).IsEqualTo("dict");
-        await Assert.That(await Type("form.age")).IsEqualTo("number");
+        await Assert.That(await Type("form.age")).StartsWith("number");
         await Assert.That(await Text("form.name")).IsNull();
         await Stops(["output.write(Data=%form.nmae%)"], "nmae");
     }
@@ -153,7 +153,7 @@ public class SchemaNameTests : SchemaFixture
         await Assert.That(await Type("form.tags[0]")).IsEqualTo("text");
         await Assert.That(await Type("form.at.street")).IsEqualTo("text");
         await Assert.That(await Type("form.billing")).IsEqualTo("address");
-        await Assert.That(await Type("form.billing.no")).IsEqualTo("number");
+        await Assert.That(await Type("form.billing.no")).StartsWith("number");
     }
 
     // 43a: a list of one would hide the sender's mistake (34)
@@ -178,7 +178,7 @@ public class SchemaNameTests : SchemaFixture
             "variable.set(Name=%request%, Value={age: \"3\"})",
             "variable.set(Name=%form%, Value=%request%, Type=%t%)");
 
-        await Assert.That(await Type("form.age")).IsEqualTo("number");
+        await Assert.That(await Type("form.age")).StartsWith("number");
     }
 
     [Test] // the file has a word no schema has: an error that names it would show the file was read
@@ -198,6 +198,19 @@ public class SchemaNameTests : SchemaFixture
         await Assert.That(await IsSet("form")).IsFalse();
     }
 
+    [Test] // mine (34, the coder's): a file named by a text that holds a variable is named by the variable too
+    public async Task Mine_AFileNamedByATextHoldingAVariable_Stops_AndIsNotRead()
+    {
+        File("marked.schema.json", "{ \"type\": \"object\", \"marker7731\": 1 }");
+        await Succeeds("variable.set(Name=%x%, Value=\"marked\")", "variable.set(Name=%request%, Value={a: \"1\"})");
+
+        var result = await Run("variable.set(Name=%form%, Value=%request%, Type=\"%x%.schema.json\")");
+
+        await Assert.That(result.Success).IsFalse().Because("the step should stop");
+        await Assert.That(result.Error!.ToString()).DoesNotContain("marker7731");
+        await Assert.That(await IsSet("form")).IsFalse();
+    }
+
     [Test] // 44
     public async Task S44_AnUnknownTypeInTheShortForm_NamesItAndItsField()
     {
@@ -209,7 +222,7 @@ public class SchemaNameTests : SchemaFixture
     {
         await Made("{\"apple\": \"3\"}", Numbers);
 
-        await Assert.That(await Type("form.apple")).IsEqualTo("number");
+        await Assert.That(await Type("form.apple")).StartsWith("number");
         await Assert.That(await Text("form.pear")).IsNull();
     }
 
@@ -229,7 +242,7 @@ public class SchemaNameTests : SchemaFixture
 
         await Assert.That(await Type("form")).IsEqualTo("dict");
         await Assert.That(await Text("form.name")).IsEqualTo("a");
-        await Assert.That(await Type("form.kind")).IsEqualTo("number");
+        await Assert.That(await Type("form.kind")).StartsWith("number");
         await Assert.That(await Text("form.strict")).IsEqualTo("c");
         await Assert.That(await Text("form.template")).IsEqualTo("d");
         await Assert.That(await Text("form.count")).IsEqualTo("4");
@@ -337,7 +350,7 @@ public class SchemaNameTests : SchemaFixture
     [Test] // 45d: written to a .pr and read back (Goal does), then its formal read again
     [Arguments("{\"name\": \"a\", \"email\": \"b\"}", "createUser.schema.json", "createUser", "createUser.schema.json")]
     [Arguments("[{\"id\": 1}]", "{name: \"list\", kind: \"order.schema.json\"}", "list<order>", "order.schema.json")]
-    [Arguments("{\"a\": 1}", "{name: \"dict\", kind: \"number\"}", "dict", "number")]
+    [Arguments("{\"a\": 1}", "{name: \"dict\", kind: \"number\"}", "dict<number>", "number")]
     [Arguments("{\"name\": \"a\"}", "{name: \"dict\", schema: {name: \"text\", phone: \"text\"}}", "dict", "phone")]
     [Arguments("{\"at\": {\"street\": \"s\"}}", "{name: \"dict\", schema: {tags: {name: \"list\", kind: \"text\"}, at: {name: \"dict\", schema: {street: \"text\"}}}}", "dict", "tags")]
     public async Task S45d_AType_IsTheSame_ThroughThePrAndTheFormal(string value, string type, string made, string written)

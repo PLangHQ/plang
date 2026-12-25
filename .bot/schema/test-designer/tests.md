@@ -59,6 +59,10 @@ Of mine 347: 310 red, 37 green. 45n is red throughout: `as base64` on an image s
 
 Of mine 349: 250 red, 99 green. 57a green. 57b red: its server's answer has neither length nor date, and the second set only asks HEAD and keeps the old schema. The short-form rows read again: each still red fails because no value is made yet (the field stays what was sent); 44a, 44 and the file-in-a-variable rows of 45l are green. `image` in the short form is "no type a field may have" until stage 2.
 
+## Fixes the coder found, once values are made (not pushed then)
+
+A whole number shows as `number<long>`, so a field's type is asked with `StartsWith("number")`; `list.add` takes `ListName`; `dict of number` shows `dict<number>`, as `list<order>` does (red until the coder's commit). Added (mine, the coder's idea): a file named by a text holding a variable stops and isn't read; green today, as an unknown type. Of mine 350: 251 red, 99 green.
+
 ## Stage 3 (`SchemaWriteTests`, rows 1-9), on 8baa5133d
 
 **34 tests, all red**: the file types are unknown today, and in the two short-form ones a write isn't checked.
