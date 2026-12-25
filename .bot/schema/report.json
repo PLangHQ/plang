@@ -76,6 +76,18 @@
         "status": "stages 1 and 2 tested, red",
         "notes": "227 C#: 214 red, 13 green; row 4 (image/gif) and row 19 (counting) put to the architect"
       }
+    },
+    {
+      "id": "e2f7a3c9-51b4-4d80-b6e1-8a40d9c35f27",
+      "bot": "security",
+      "timestamp_start": "2026-12-25T19:10:00Z",
+      "timestamp_end": "2026-12-25T19:40:00Z",
+      "intent": "Answer which types made from sent text reach into the app, before a schema field may have them (30).",
+      "plan": ".bot/schema/security/v2/result.md",
+      "actions": [
+        {"paths": [".bot/schema/security/v2/result.md"], "type": "review", "category": "doc", "confidence": "high", "context": "Types probed with made-up files and variables; no production files changed."}
+      ],
+      "after": {"status": "answered", "notes": "variable, image, path, archive reach into the app; recommend an allow list said by the type, path off it"}
     }
   ]
 }
