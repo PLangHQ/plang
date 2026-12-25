@@ -115,6 +115,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 
 | # | What | Expected | Today |
 |---|---|---|---|
+| 45v | built by the builder, the same intent in several wordings (44): `set %form% = %request% as createUser.schema.json`, `validate %data% as …`, `check that %data% fits …`, `make sure %data% is a valid …, on error call ShowProblems`, one of them in Icelandic | each the same action, with the file as its `Type` | when the LLM has been taught |
 | 46 | from a goal in a folder: `createUser.schema.json`, `../x`, `/x` | the goal's folder; as any file step; the root | red |
 | 47 | no such file | stops, naming the path | red for the reason |
 | 48 | not json; json that is a list | stops, naming the file; nothing of its content in the error | red |
