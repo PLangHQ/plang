@@ -35,6 +35,35 @@ public class SchemaAsTests : SchemaFixture
         await Assert.That(System.IO.File.ReadAllBytes(At("copy.png"))).IsEquivalentTo(Png);
     }
 
+    // ── 45n: its bytes as text are `as base64`, and the refusal says so ──
+
+    [Test]
+    [Arguments(Read, null)]
+    [Arguments(Read, "file.save(Path=\"/first.png\", Value=%photo%)")]
+    [Arguments("variable.set(Name=%photo%, Value=\"/photo.png\", Type=\"image\")", null)]
+    public async Task S45n_AnImageAsBase64_IsItsBytes(string make, string? read)
+    {
+        await Succeeds(make);
+        if (read != null) await Succeeds(read);
+
+        await Succeeds("variable.set(Name=%b%, Value=%photo%, Type=\"base64\")");
+
+        await Assert.That(await Type("b")).IsEqualTo("base64");
+        Listen();
+        await Succeeds("output.write(Data=%b%)");
+        await Assert.That(Output.Trim()).IsEqualTo(Convert.ToBase64String(Png));
+    }
+
+    [Test]
+    [Arguments(Read)]
+    [Arguments("variable.set(Name=%photo%, Value=\"/photo.png\", Type=\"image\")")]
+    public async Task S45n_AnImageAsText_SaysAsBase64(string make)
+    {
+        await Succeeds(make);
+
+        await Stops(["variable.set(Name=%x%, Value=%photo%, Type=\"text\")"], "as base64");
+    }
+
     // ── a path, a directory and a table have one ──
 
     [Test]
