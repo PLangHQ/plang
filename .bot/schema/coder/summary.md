@@ -62,4 +62,10 @@
 - `exists` and `set default` are as they were.
 - Waits for Ingi: a field that may hold any value (`"extra": {}`) is still an error when it wasn't sent, since its null has no type to hold (a red test, `Mine_AFieldOfAnyValue_NotSent_IsEmpty`); and whether `data` may say "defined and not sent" itself, in place of the test above.
 
-**Next:** the reviews of (c) and (d), Ingi's answer, then the builder teaches it.
+
+**After the reviews (48, 49)**
+- The word after `is` is looked for on the disk only when the step wrote it: its operand is the build's own bytes with no variable in it (`Operator.IsType`). Any other word names what the value is, or a file that was read, else `UnknownType`.
+- A file found by going through the app's folders is remembered by its name, and looked at (`Stat`), not searched for, the next time.
+- `NaN`, and a number with no end, is no number to a schema (`type/schema/make/this.cs`). A plain `as number` takes them as before.
+
+**Next:** what the reviews of (c) and (d) find, Ingi's answer on 47, then the builder teaches it.

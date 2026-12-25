@@ -232,6 +232,18 @@
           "category": "code",
           "confidence": "medium",
           "context": "part B (d): a field of the schema that was not sent reads as empty, a name that is no field stops (35)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema/list/this.cs",
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/data/Operator.cs",
+            "PLang/app/type/item/dict/kind/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a word after is from a variable never searches the disk, a found file is remembered (48); NaN is a problem in a schema (49)"
         }
       ],
       "after": {}

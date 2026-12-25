@@ -154,6 +154,8 @@ public sealed class Operator
     private static async Task<Answer> IsType(data.@this? left, data.@this? right, actor.context.@this context)
     {
         if (left == null || right == null) return Answer(context, false);
+        // asked before the word is read: read, one from a variable looks like any text
+        var isStep = right.Peek() is global::app.type.item.source { IsBuilt: true, HasVariable: false };
         var typeName = (await right.Held()).ToString();
         if (!right.Success) return Failed(right, context);
         if (string.IsNullOrWhiteSpace(typeName)) return Answer(context, false);
@@ -165,7 +167,7 @@ public sealed class Operator
             var type = left.Success ? (await left.Follow(context)).Peek().Type : right.Peek().Type;
             try
             {
-                if (await types.schema.Is(type, typeName, context) is not { } answer)
+                if (await types.schema.Is(type, typeName, isStep, context) is not { } answer)
                     return Refused(context, $"Unknown type '{typeName}'", "UnknownType");
                 return left.Success ? Answer(context, answer) : Failed(left, context);
             }

@@ -65,6 +65,51 @@ public class SchemaWrittenTests : SchemaFixture
         await Assert.That(await Type("sum")).StartsWith("number");
     }
 
+    [Test] // mine: a word a variable is written into is from a variable too; a file read before is known by its path
+    public async Task Mine_AWordAfterIs_WithAVariableInIt_IsNeverLookedFor()
+    {
+        File("unread.schema.json", "{\"type\": \"object\"}");
+        await Made("{\"name\": \"a\"}", "shipping.schema.json");
+        await Made("{\"name\": \"a\", \"email\": \"b\"}");
+        const string then = " { variable.set(Name=%is%, Value=true) }";
+        await Succeeds("variable.set(Name=%kind%, Value=\"unread\")", "variable.set(Name=%is%, Value=false)");
+
+        await Stops(["condition.if(Left=%form%, Operator=\"is\", Right=\"%kind%\")" + then], "Unknown type");
+        await Stops(["condition.if(Left=%form%, Operator=\"is\", Right=\"%kind%.schema.json\")" + then], "Unknown type");
+
+        await Succeeds("variable.set(Name=%kind%, Value=\"shipping\")",
+            "condition.if(Left=%form%, Operator=\"is\", Right=\"%kind%.schema.json\")" + then);
+        await Assert.That(await Text("is")).IsEqualTo("false");
+    }
+
+    [Test] // mine: a file somewhere in the app is known until it is gone, and found again where it is then
+    public async Task Mine_AFileFoundByItsName_IsKnownUntilItIsGone()
+    {
+        File("deep/far.schema.json", "{\"type\": \"object\"}");
+        await Made("{\"name\": \"a\", \"email\": \"b\"}");
+        const string ask = "condition.if(Left=%form%, Operator=\"is\", Right=\"far\") { variable.set(Name=%is%, Value=true) }";
+        await Succeeds("variable.set(Name=%is%, Value=false)", ask);
+
+        // one the search would find now, were it asked again
+        System.IO.File.Delete(At("deep/far.schema.json"));
+        await Stops([ask], "Unknown type");
+        File("other/far.schema.json", "{\"type\": \"object\"}");
+        // the one step, run again and again
+        await Goal("Ask", ask);
+        await Succeeds("goal.call(Name=\"Ask\")", "goal.call(Name=\"Ask\")", "goal.call(Name=\"Ask\")");
+        await Assert.That(await Text("is")).IsEqualTo("false");
+    }
+
+    [Test] // mine: a number json can't write is a problem whatever its kind
+    [Arguments("double")]
+    [Arguments("float")]
+    public async Task Mine_ANumberJsonCantWrite_OfAKind_IsAProblem(string kind)
+    {
+        await Refused("{v: \"NaN\"}", $"{{name: \"dict\", schema: {{v: {{name: \"number\", kind: \"{kind}\"}}}}}}");
+
+        await HasProblem("v", "type");
+    }
+
     [Test] // mine: a row that wasn't sent the field is in no comparison, and last in an order
     public async Task Mine_ARowWithoutTheField_IsLeftOutOfAComparison_AndLastInAnOrder()
     {

@@ -68,28 +68,40 @@ internal sealed class @this
         return _read.AddOrUpdate(path, (type, now), (_, kept) => kept.Stat.Same(now) ? kept : (type, now)).Type;
     }
 
+    // Where a file that is somewhere in the app was found, by its name.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, item.path.@this> _found =
+        new(System.StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Whether <paramref name="type"/> is one <paramref name="word"/> names, written after <c>is</c>: a file's
     /// name is any type from a file of that name, a file (<c>orders/line.schema.json</c>) the type from that one. Null when
-    /// no file answers to the word, so it names nothing. A file is looked for only when the type isn't one.</summary>
-    internal async System.Threading.Tasks.Task<bool?> Is(global::app.type.@this type, string word, global::app.actor.context.@this context)
+    /// no file answers to the word, so it names nothing. A file is looked for only when the type isn't one, and only for a
+    /// word <paramref name="isStep"/>, the step itself, wrote: any other could come from outside, and names what the value
+    /// is or a file that was read.</summary>
+    internal async System.Threading.Tasks.Task<bool?> Is(global::app.type.@this type, string word, bool isStep,
+        global::app.actor.context.@this context)
     {
         if (schema.@this.IsFile(word))
         {
             var path = item.path.@this.Resolve(word, context);
             if (type.Schema?.Is(path) == true) return true;
-            return await Exists(path, context) ? false : null;
+            return _read.ContainsKey(path) || isStep && await Exists(path, context) ? false : null;
         }
         if (type.Schema?.Is(word) == true) return true;
         // a word that is no file's name would be read as a pattern or a folder
         if (word.IndexOfAny(['*', '?', '/', '\\']) >= 0) return null;
         var file = word + schema.@this.Extension;
         if (_read.Keys.Any(read => string.Equals(read.Name.ToString(), file, System.StringComparison.OrdinalIgnoreCase))) return false;
+        if (!isStep) return null;
         if (await Exists(item.path.@this.Resolve(file, context), context)) return false;
+        // looked at again, not searched for again
+        if (_found.TryGetValue(file, out var known) && await Exists(known, context)) return false;
         var found = await context.App.filesystem.root.List(file, true, context);
         // an app whose folder isn't on disk has no file
         if (found.Error is { Status.IsNotFound: true }) return null;
         if (!found.Success) throw new global::app.error.AppException(found.Error!);
-        return await found.Value() is { CountRaw: > 0 } ? false : null;
+        if (await found.Value() is not { CountRaw: > 0 } files || files.At(0, context)?.Peek() is not item.path.@this first) return null;
+        _found[file] = first;
+        return false;
     }
 
     private async System.Threading.Tasks.Task<bool> Exists(item.path.@this path, global::app.actor.context.@this context)
