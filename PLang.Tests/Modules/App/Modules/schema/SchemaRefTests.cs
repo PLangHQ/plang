@@ -1,0 +1,196 @@
+using System.Net;
+using app.module.http.code;
+
+namespace PLang.Tests.App.Modules.schema;
+
+/// <summary>test.md stage 2, rows 13-20: <c>$ref</c>, and data or files made to stall the check.</summary>
+public class SchemaRefTests : SchemaRuleFixture
+{
+    // ── 13 ──
+
+    [Test] // beside the schema, not beside the goal: the goal's own line.schema.json asks for another field
+    public async Task S213_ARefToAFile_IsFromTheSchemasFolder()
+    {
+        File("line.schema.json", """{ "type": "object", "properties": { "other": { "type": "string" } }, "required": ["other"] }""");
+        File("types/line.schema.json", """{ "type": "object", "properties": { "count": { "type": "integer" } }, "required": ["count"] }""");
+        File("types/order.schema.json", """{ "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "line.schema.json" } } } }""");
+
+        await Made("{items: [{count: \"2\"}]}", "types/order.schema.json");
+
+        await Assert.That(await Type("form.items")).IsEqualTo("list<line>");
+        await Refused("{items: [{}]}", "types/order.schema.json");
+        await HasProblem("items[0].count", "required");
+    }
+
+    [Test]
+    public async Task S213_ARefToDefs_IsCalledByItsName()
+    {
+        File(Rule, """
+            { "type": "object",
+              "$defs": { "line": { "type": "object", "properties": { "count": { "type": "integer" } }, "required": ["count"] } },
+              "properties": { "items": { "type": "array", "items": { "$ref": "#/$defs/line" } } } }
+            """);
+
+        await Made("{items: [{count: \"2\"}]}", Rule);
+
+        await Assert.That(await Type("form.items")).IsEqualTo("list<line>");
+        await Assert.That(await Type("form.items[0].count")).IsEqualTo("number");
+    }
+
+    // ── 14 ──
+
+    [Test]
+    public async Task S214_TwoFilesThatNameEachOther_Work()
+    {
+        File("a.schema.json", """{ "type": "object", "properties": { "n": { "type": "integer" }, "b": { "$ref": "b.schema.json" } } }""");
+        File("b.schema.json", """{ "type": "object", "properties": { "a": { "$ref": "a.schema.json" } } }""");
+
+        await Made("{b: {a: {n: \"1\"}}}", "a.schema.json");
+        await Assert.That(await Type("form.b.a.n")).IsEqualTo("number");
+
+        await Refused("{b: {a: {n: \"sent-7731\"}}}", "a.schema.json", "sent-7731");
+        await HasProblem("b.a.n", "type");
+    }
+
+    [Test]
+    public async Task S214_ATypeThatNamesItself_Works()
+    {
+        File("node.schema.json", """
+            { "type": "object", "properties": { "name": { "type": "string" },
+              "children": { "type": "array", "items": { "$ref": "node.schema.json" } } } }
+            """);
+
+        await Made("{name: \"a\", children: [{name: \"b\", children: [{name: \"c\"}]}]}", "node.schema.json");
+        await Assert.That(await Text("form.children[0].children[0].name")).IsEqualTo("c");
+
+        await Refused("{children: [{children: [{name: {x: 1}}]}]}", "node.schema.json");
+        await HasProblem("children[0].children[0].name", "type");
+    }
+
+    // ── 15, 16 ──
+
+    private sealed class Wire : HttpMessageHandler
+    {
+        public int Calls { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            { Content = new StringContent("{ \"type\": \"string\" }", System.Text.Encoding.UTF8, "application/json") });
+        }
+    }
+
+    [Test]
+    public async Task S215_ARefToAWebAddress_IsRefused_AndNothingIsAsked()
+    {
+        var wire = new Wire();
+        App.Code.Register<IHttp>(new Default(wire) { Name = "wire" });
+        App.Code.SetDefault<IHttp>("wire");
+
+        await FileRefused("{\"$ref\": \"http://api.test/x.schema.json\"}", "$ref");
+
+        await Assert.That(wire.Calls).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task S216_ARefToAFileThatIsntThere_NamesBoth()
+        => await FileRefused("{\"$ref\": \"gone.schema.json\"}", "gone.schema.json", Rule);
+
+    // ── 17, 18 ──
+
+    /// <summary><c>%n%</c> is <paramref name="depth"/> dicts, one inside the other under <c>next</c>.</summary>
+    private async Task Nested(int depth, string leaf = "{}")
+    {
+        await Succeeds($"variable.set(Name=%n%, Value={leaf})");
+        for (var i = 1; i < depth; i++)
+            await Succeeds("variable.set(Name=%n%, Value={next: %n%})");
+    }
+
+    private void TwoWaysDown()
+    {
+        const string either = """
+            { "type": "object", "additionalProperties": false, "properties": { "next": { "anyOf": [
+                { "$ref": "a.schema.json" }, { "$ref": "b.schema.json" } ] } } }
+            """;
+        File("a.schema.json", either);
+        File("b.schema.json", either);
+    }
+
+    [Test] // tried again at every level, 40 levels of two ways is 2^40
+    public async Task S217_ATypeNamingItselfInAnyOf_AnswersAtOnce()
+    {
+        TwoWaysDown();
+        await Nested(40, "{x: 1}");
+
+        await Within(10, () => Refused("%n%", "a.schema.json"));
+    }
+
+    [Test]
+    public async Task S217_AndOneThatFits_IsMade()
+    {
+        TwoWaysDown();
+        await Nested(40);
+
+        await Within(10, () => Made("%n%", "a.schema.json"));
+    }
+
+    private void Chain()
+        => File("chain.schema.json", """{ "type": "object", "properties": { "next": { "$ref": "chain.schema.json" } } }""");
+
+    [Test]
+    public async Task S218_DataSixtyDeep_IsMade()
+    {
+        Chain();
+        await Nested(60);
+
+        await Made("%n%", "chain.schema.json");
+    }
+
+    [Test]
+    public async Task S218_DataSixtyFiveDeep_IsRefused()
+    {
+        Chain();
+        await Nested(65);
+
+        await Refused("%n%", "chain.schema.json");
+    }
+
+    // ── 19 ──
+
+    private async Task Rows(int? twice = null)
+    {
+        Field("{\"type\": \"array\", \"items\": {\"type\": \"integer\"}, \"uniqueItems\": true}");
+        var rows = Enumerable.Range(0, 100_000).ToList();
+        if (twice != null) rows.Add(twice.Value);
+        await Ctx.Variable.Set("big", "{\"v\": [" + string.Join(",", rows) + "]}");
+    }
+
+    // every pair compared is 5,000,000,000 comparisons: minutes
+    [Test]
+    public async Task S219_UniqueItems_OnAHundredThousandRows_TakesSeconds()
+    {
+        await Rows();
+
+        await Within(60, () => Made("%big%", Rule));
+    }
+
+    [Test]
+    public async Task S219_AndFindsTheOneThatIsTwice()
+    {
+        await Rows(twice: 99_999);
+
+        await Within(60, async () =>
+        {
+            await Refused("%big%", Rule);
+            await HasProblem("v", "uniqueItems");
+        });
+    }
+
+    // ── 20 ──
+
+    [Test] // by backtracking this takes 2^40 steps
+    public async Task S220_APatternMadeToStall_AnswersAtOnce()
+        => await Within(10, () => Breaks("{\"type\": \"string\", \"pattern\": \"^(a+)+$\"}",
+            "\"" + new string('a', 40) + "!\"", "pattern"));
+}

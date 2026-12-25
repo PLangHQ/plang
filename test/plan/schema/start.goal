@@ -1,5 +1,5 @@
 / schema: a schema file is a type. The plan is .bot/schema/architect/plan/. Every row of its test.md for
-/ stage 1 is covered in C# (PLang.Tests, classes Schema*); these plang tests are what only words can show.
+/ stages 1 and 2 are covered in C# (PLang.Tests, classes Schema*); these plang tests are what only words can show.
 Start
 / a set with a schema file makes each field its type and leaves out what the file doesn't name
 - call /plan/schema/module/variable/set/TheFieldsAreMade
@@ -13,3 +13,5 @@ Start
 - call /plan/schema/module/output/write/AFieldTheSchemaDoesntHave
 / a value is its schema's name, and a dict
 - call /plan/schema/module/condition/if/IsItsSchema
+/ stage 2: a value that breaks a rule is refused, naming the field and the rule
+- call /plan/schema/module/variable/set/ABrokenRuleIsAProblem

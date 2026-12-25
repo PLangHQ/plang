@@ -1,0 +1,6 @@
+/ a value of the right type that breaks a rule is a problem naming the field and the rule
+ABrokenRuleIsAProblem
+- variable.set(Name=%request%, Value={age: 12})
+- variable.set(Name=%form%, Value=%request%, Type="adult.schema.json"); on.error(Recovery=[variable.set(Name=%field%, Value=%!error.validation.list[0].field%), variable.set(Name=%rule%, Value=%!error.validation.list[0].rule%)])
+- assert.equals(Expected="age", Actual=%field%)
+- assert.equals(Expected="minimum", Actual=%rule%)
