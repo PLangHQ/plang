@@ -2,8 +2,8 @@
 
 **Version:** v16 (v1-v10 the stages and 31-79; v11 80-83, v12 84-86, v13 88-90, v14 91/93/94, v15 96-100, v16 101)
 
-**State:** v17 (d6cefe3c5): **PASS**, the auditor is on the same commit. v16's one line is in and pinned; v15's
-findings are closed (json to a url stays, 102).
+**State:** v18 (efefcc6ba, 3978eac6d, bench at cc27a4a07 against runtime2): **PASS**, the last check before the
+architect asks Ingi about the merge. v17 (d6cefe3c5) PASS; v15's findings are closed (json to a url stays, 102).
 92 (a secret in a `.plang` file) waits for the file format (97). The older sections below are from early versions.
 
 ## What this is

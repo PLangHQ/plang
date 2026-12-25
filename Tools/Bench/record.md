@@ -56,6 +56,10 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-25 | sensitive | cc27a4a07 (sensitive-head-2) | 2.98 | 0.17 ms, 55 KB | 13.81 ms, 2214 KB | 1.09 ms, 244 KB | 28.35 ms, 4043 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | 4.5 s (338 pass, 0 fail) | 68.8 s (red: Modules) | - | - |
+| 2026-12-25 | sensitive | cc27a4a07 (sensitive-head-1) | 2.68 | 0.19 ms, 55 KB | 16.30 ms, 2219 KB | 1.10 ms, 245 KB | 26.87 ms, 4043 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | 4.1 s (338 pass, 0 fail) | 69.5 s (red: Modules) | - | - |
+| 2026-12-25 | runtime2 | d200c5ae4 (runtime2-parent-2) | 2.99 | 0.21 ms, 53 KB | 14.48 ms, 2201 KB | 1.11 ms, 245 KB | 29.67 ms, 4080 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | 3.9 s (334 pass, 0 fail) | 65.9 s (red: Modules) | - | - |
+| 2026-12-25 | runtime2 | d200c5ae4 (runtime2-parent-1) | 2.81 | 0.25 ms, 53 KB | 13.74 ms, 2201 KB | 1.07 ms, 243 KB | 26.85 ms, 4080 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | 4.0 s (334 pass, 0 fail) | 64.7 s (red: Modules) | - | - |
 | 2026-12-25 | sensitive | f151d85f6 (sensitive-101) | 9.70 | - | - | - | - | - | - | 4.1 s (338 pass, 0 fail) | 70.2 s (red: Modules) | - | - |
 | 2026-12-25 | sensitive | 1e6ebfe47 (sensitive-98) | 12.95 | - | - | - | - | - | - | 5.1 s (338 pass, 0 fail) | 84.4 s (red: Modules) | - | - |
 | 2026-12-24 | sensitive | 171639b7a (sensitive-86) | 22.88 | 0.26 ms, 53 KB | 28.62 ms, 2204 KB | 2.59 ms, 243 KB | 50.09 ms, 4044 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | 5.4 s (338 pass, 0 fail) | - | - | - |
