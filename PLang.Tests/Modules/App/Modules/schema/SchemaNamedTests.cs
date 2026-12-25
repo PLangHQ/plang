@@ -65,7 +65,8 @@ public class SchemaNamedTests : SchemaFixture
 
             await Assert.That(System.Text.Encoding.UTF8.GetString(asked.ToArray())).IsEqualTo("");
             await Assert.That(result.Success).IsFalse().Because("the step should stop");
-            await Assert.That(await IsSet("form")).IsFalse();        }
+            await Assert.That(await IsSet("form")).IsFalse();
+        }
         finally
         {
             System.IO.Directory.Delete(folder, true);
