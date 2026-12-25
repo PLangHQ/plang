@@ -39,7 +39,9 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                 case "kind":     typeKind = reader.String(); break;
                 case "strict":   strict = reader.Bool(); break;
                 case "template": template = reader.String(); break;
-                default:         reader.Skip(); break;
+                default:
+                    throw new global::app.error.DeclinedException(new global::app.error.@this(
+                        $"a type has no '{field}'. It is written with: name, kind, strict, template", "TypeInvalid", 400));
             }
         }
         reader.EndObject();

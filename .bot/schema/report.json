@@ -85,9 +85,57 @@
       "intent": "Answer which types made from sent text reach into the app, before a schema field may have them (30).",
       "plan": ".bot/schema/security/v2/result.md",
       "actions": [
-        {"paths": [".bot/schema/security/v2/result.md"], "type": "review", "category": "doc", "confidence": "high", "context": "Types probed with made-up files and variables; no production files changed."}
+        {
+          "paths": [
+            ".bot/schema/security/v2/result.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Types probed with made-up files and variables; no production files changed."
+        }
       ],
-      "after": {"status": "answered", "notes": "variable, image, path, archive reach into the app; recommend an allow list said by the type, path off it"}
+      "after": {
+        "status": "answered",
+        "notes": "variable, image, path, archive reach into the app; recommend an allow list said by the type, path off it"
+      }
+    },
+    {
+      "id": "47732988-94a5-4c96-a9bc-d43090249b3a",
+      "bot": "coder",
+      "timestamp_start": "2026-12-25T20:44:52Z",
+      "timestamp_end": null,
+      "intent": "Stage 1: what needs no schema (Part A), then the schema itself (Part B).",
+      "before": {
+        "assumptions": "the as can be stopped in variable.set alone; the type door keeps holding containers for parameters",
+        "risk": "a program or a test that counts on an as that changes nothing"
+      },
+      "plan": ".bot/schema/coder/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/variable/set.cs",
+            "PLang/app/type/serializer/Reader.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the stop in the as, after the birth: put in the birth first, which broke saves"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/variable/AsAnotherTypeTests.cs",
+            "PLang.Tests/Types/App/TypeKindStrict/TypeValueModelTests/TypeIsTests.cs",
+            "PLang.Tests/Modules/App/Modules/sensitive/SensitiveAsideTests.cs",
+            "PLang.Tests/Modules/App/Modules/schema/SchemaSecretTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "decision 32, and a value with a variable inside"
+        }
+      ],
+      "after": {}
     }
   ]
 }

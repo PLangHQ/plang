@@ -154,6 +154,7 @@ public partial class Set : IContext, IScope, IKeep
         // dropped at build, never handled here. The variable writes itself: a bare name rebinds, `%x.a%` sets a member,
         // `%x!cost%` the binding's Properties, `%!llm.setting.cache%` a setting's option for this run.
         var typeValue = Type == null || !await Type.ToBooleanAsync() ? null : await Type.Value();
+        if (Type is { Success: false }) return Context.Error(Type.Error!);
         if (typeValue == null) return await name.Set(Binding(name, value), Context);
 
         // Forced type via [Type]: the type makes the value. Conversion failure surfaces as Data.Error (Success=false) —
@@ -252,6 +253,7 @@ public partial class Set : IContext, IScope, IKeep
         // {item, kind: json} would never reach type.Create and would stay text. Is reads the kind (a text is an item but
         // not {item, json}), so a format-typed literal is re-typed through the type's own kind-aware birth (the kind
         // decides eager vs lazy).
+        var made = false;
         if (!keepAsIs && converted != null && !value.Is(type))
         {
             // The build throws on a bad conversion (the throw boundary) — converted is a materialized leaf, so this
@@ -261,7 +263,21 @@ public partial class Set : IContext, IScope, IKeep
             {
                 var born = await type.Create(converted, Context, name);
                 if (!born.Success || born.Handled) return born;
-                converted = born.Peek();
+                made = true;
+                // a type that makes nothing of a dict, a list or a record answers it as it was handed in. As text it is what
+                // the text writer writes for it, as a template it stands in shows it; as any other type it can't be made.
+                if (born.Peek() is { IsLeaf: false } structure && ReferenceEquals(structure, converted)
+                    && !structure.Type.Is(type.Name))
+                {
+                    if (targetType != typeof(global::app.type.item.text.@this) || !type.kind.IsEmpty)
+                        return Context.Error(new global::app.error.@this(
+                            $"cannot make a '{type}' from a {structure.Type.Name} value", "TypeConversionFailed", 400));
+                    var writer = new global::app.type.item.text.Writer(
+                        (await Context.Setting.Get<global::app.setting.@this>()).Culture, global::app.View.Out, Context);
+                    await structure.Output(writer);
+                    converted = writer.Answer(type);
+                }
+                else converted = born.Peek();
             }
             catch (System.Exception ex) when (ex is System.FormatException
                                               or System.InvalidOperationException or System.Text.Json.JsonException)
@@ -272,8 +288,9 @@ public partial class Set : IContext, IScope, IKeep
         }
 
         // The converted value already carries its type — held in a Data directly (no reflective Data<T> mint), made under
-        // the variable's own name, so it is written as made. keepAsIs keeps the value's own richer type.
-        var typedData = new data.@this(name.Code.Root.Name, converted, keepAsIs ? null : type, context: Context);
+        // the variable's own name, so it is written as made. A value the type made is held as the type made it (a dict with
+        // a secret inside, as text, is a secret), and keepAsIs keeps the value's own richer type.
+        var typedData = new data.@this(name.Code.Root.Name, converted, keepAsIs || made ? null : type, context: Context);
 
         // Strict kind for a reference fundamental rides WITH the value to its load seam: a strict kind is validated when
         // the bytes materialize, and a mismatch throws. An already-loaded value (read-lift, raw bytes in hand) validates
@@ -294,10 +311,10 @@ public partial class Set : IContext, IScope, IKeep
 
         // Properties carry per-Data result metadata (test.report's summaryFail, condition.if's branchIndex, etc.) that
         // downstream %var!prop% navigation depends on: the forced-type value is a fresh Data, so they are carried onto
-        // it, each as its value (one read back as its own layer rides as a Data, opened here)
-        if (!ReferenceEquals(value, typedData) && value.HasProperties)
+        // it
+        if (value.HasProperties)
             foreach (var p in value.Properties)
-                typedData.Properties[p.Key] = p.Value is data.@this property ? await property.Value() : p.Value;
+                typedData.Properties[p.Key] = p.Value;
         return await name.Set(typedData, Context);
     }
 

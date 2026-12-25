@@ -1,0 +1,112 @@
+# Baseline, stage 1, at f6af0f736 (before 218e54b27, which changes schema tests only)
+
+```
+=== Modules === FAILED: 117 (total: 3271) [1m 31s 092ms vs ~43s]
+=== Types === green (total: 1096) [15s 315ms vs ~8s]
+=== Wire === green (total: 694) [53s 088ms vs ~25s]
+=== Data === green (total: 974) [39s 388ms vs ~28s]
+=== Generator === green (total: 194) [7s 799ms vs ~4s]
+=== Runtime === green (total: 1517) [31s 960ms vs ~24s]
+Test summary: 352 total, 345 pass, 0 fail, 0 timeout, 6 stale, 1 skipped
+```
+
+Red outside the schema rows: ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil (Modules, known).
+
+Red methods, C#:
+
+```
+failed ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil
+failed Mine_AGoalHandedTheValue_KnowsItsFields
+failed Mine_ASchemaValueSetAsAnotherSchema_IsCheckedByIt
+failed Mine_AValueMoved_KeepsItsSchema
+failed S01_AllFieldsRight_IsSet
+failed S02_ATextNumber_IsTheNumber
+failed S03_NotAWholeNumber_IsAProblem_SayingWhatItMustBe
+failed S04_AllProblems_AreInOneError
+failed S05_ARefusedSet_LeavesTheVariable
+failed S05_ARefusedSet_OfANewVariable_LeavesItNeverSet
+failed S06_AFieldTheSchemaDoesntName_IsLeftOut
+failed S07_WithNoAdditionalProperties_AnExtraFieldIsAProblem
+failed S08_ANullOptionalField_IsAsLeftOut
+failed S09_ANullRequiredField_IsMissing
+failed S10_ANullASchemaAllows_IsHeld
+failed S11_ANumberForAText_IsTheText
+failed S12_ADictForAText_IsAProblem
+failed S13_AProblemInsideAnAddress_NamesItsPath
+failed S14_AProblemInAListInside_NamesItsRow
+failed S15_AListOfASchema_NamesTheWrongRowOnly
+failed S16_AnInteger_RefusesAFraction
+failed S16_AnInteger_TakesAWholeNumber
+failed S17_AJsonText_IsMade
+failed S17_AnHttpAnswer_IsMade
+failed S18_NoDictAtAll_IsOneProblem_WithNoField
+failed S18a_AnHttpAnswerOfBrokenJson_GivesTheReadsError
+failed S19_TheValueItCameFrom_IsAsItWas
+failed S20_ManyProblems_AreCutAt100_AndItSaysThereAreMore
+failed S20a_ASecretInATextField_IsShownAsTheMask
+failed S20a_ASecretInATextField_NamedInARequest_IsSent
+failed S20a_TheWholeValueSent_Stops_NamingTheField
+failed S20b_ASecretForAWholeNumber_IsAProblem_SayingNothingOfIt
+failed S21_ADefault_FillsAFieldNotSent
+failed S22_ASentField_IsNotFilled
+failed S23_ARequiredFieldWithADefault_IsFilled_NoProblem
+failed S24_ADefaultItsTypeRefuses_IsAnErrorInTheFile
+failed S25_InsideAnAddressNotSent_NothingIsFilled
+failed S26_AFieldNotSent_PrintsNothing_IsEmpty_AndIsBlankInAText
+failed S27_AFieldNeitherHas_Stops_NamingIt
+failed S28_AFieldInsideAnAddressNotSent_IsEmpty
+failed S29_AnUndefinedFieldInsideAnAddressNotSent_Stops
+failed S30_AFieldCalledCount_IsTheField
+failed S31_Exists_AsksIfTheFieldIsThere
+failed S32_SetDefault_WritesAFieldNotSent
+failed S33_WhereAFieldIsEmpty_OverRowsWithoutIt_IsEveryRow
+failed S34_TheNamesAndTheCount_AreOfWhatIsThere
+failed S34a_AFieldNotSent_GivenToACall_IsEmptyThere
+failed S35_AListOfOrders_SaysSo
+failed S35_TheTypeIsTheFilesName
+failed S36_ItIsItsSchema_ADict_AndAnItem_NotAText
+failed S37_APlainDictWithTheSameFields_IsNotOne
+failed S39_TwoFilesOfOneName_TheNameIsBoth_ThePathIsOne
+failed S40_IsOnAnotherValue_DoesntHangOnWhatWasRead
+failed S41_ATextSchema_IsATextAndItself
+failed S42_TheShortForm_MakesItsFields
+failed S43_AList_ADict_AndAFile_InTheShortForm
+failed S44_AnUnknownTypeInTheShortForm_NamesItAndItsField
+failed S45_ADictOfNumber_RefusesAText
+failed S45_ADictOfNumber_TakesAnyName
+failed S45a_FieldsNamedAsATypesWords_AreOrdinaryFields
+failed S45b_AWordTypesDontHave_IsNamed
+failed S45c_AListOfASchema_OnADict_IsRefused
+failed S45d_AType_IsTheSame_ThroughThePrAndTheFormal
+failed S45e_AContainerAsAnotherType_Stops
+failed S45f_AsSensitive_OnADictAListOrAHash_Stops
+failed S45g_AContainerAsText_IsTheTextATemplateGives
+failed S45h_ADictWithASecret_AsText_Hashed_Stops
+failed S45h_ADictWithASecret_AsText_IsShownWithTheMask
+failed S45j_ADictAsATextOfAKindItCantBeWrittenIn_Stops
+failed S45k_ASecretAsText_HashesItsCharacters
+failed S45k_ASecretAsText_IsStillShownAsTheMask
+failed S45k_ASecretAsText_NamedInARequest_IsSent
+failed S46_TheFile_IsFoundFromTheGoalsFolder
+failed S47_NoSuchFile_Stops_NamingIt
+failed S48_NotASchema_Stops_NamingTheFile_NotItsContent
+failed S49_AnUnknownWord_Stops_NamingItAndItsPlace
+failed S50_AWordOnTheWrongType_OrNoType_Stops
+failed S51_ANameNotEndingInSchemaJson_SaysHowToNameIt
+failed S52_AFileNamedAsAPlangType_IsRefused
+failed S53_AFileOutsideTheApp_IsAskedFor
+failed S54_TheSameFile_IsReadOnce
+failed S55_AChangedFile_IsReadAgain_AndAValueMadeBeforeKeepsItsFields
+failed S56_TwoFirstUsesAtOnce_AreBothRight
+failed S57_ASubAppOverTheSameFolder_DoesntReadItAgain
+```
+
+Stale, plang:
+```
+  [Stale] /workspace/plang/test/plan/schema/module/condition/if/IsItsSchema.test.goal (0ms)
+  [Stale] /workspace/plang/test/plan/schema/module/output/write/AFieldTheSchemaDoesntHave.test.goal (0ms)
+  [Stale] /workspace/plang/test/plan/schema/module/variable/exists/AFieldNotSent.test.goal (0ms)
+  [Stale] /workspace/plang/test/plan/schema/module/variable/set/TheFieldsAreMade.test.goal (0ms)
+  [Stale] /workspace/plang/test/plan/schema/module/variable/set/DefaultWritesAFieldNotSent.test.goal (0ms)
+  [Stale] /workspace/plang/test/plan/schema/module/variable/set/ARefusedSetIsOneError.test.goal (0ms)
+```

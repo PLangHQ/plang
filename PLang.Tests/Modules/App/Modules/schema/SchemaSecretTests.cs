@@ -76,7 +76,8 @@ public class SchemaSecretTests : SchemaFixture
         await Secret();
         await Succeeds("variable.set(Name=%request%, Value={user: \"jon\", password: %password%})",
             "variable.set(Name=%form%, Value=%request%, Type=\"text\")");
-        await Assert.That(await Type("form")).IsEqualTo("text");
+        // as a template with a secret written into it is
+        await Assert.That(await Type("form")).IsEqualTo("sensitive");
     }
 
     [Test]
