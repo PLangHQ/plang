@@ -18,5 +18,8 @@ set %x% = %photo% as text    ->  "[12 bytes]"   (was: the image)
 ```
 
 ## Next
-The coder fixes finding 1 with a row for it, and the two stale comments. What an image `as text` gives, and whether
-`%path% as image` and `%table% as list` should stop, are the architect's.
+The coder fixes finding 1 (an image `as text` stops, read or not) and the two stale comments, then comes back with the
+commit. Decision 36: the stop is meant for every value, so `%path% as image` and `%table% as list` stopping is right.
+
+**Check at part B's review** (decision 34 point 6, where `variable.set` is rebuilt): `made` and the question whether the
+target type is text (`targetType != typeof(text)`) must be gone from `set.cs`. If either is still there, it is a FAIL.
