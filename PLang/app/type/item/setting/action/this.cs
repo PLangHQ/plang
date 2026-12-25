@@ -51,7 +51,6 @@ public sealed class @this : global::app.type.item.setting.@this
         // born as the option's type — a record from its dict, the members it leaves out at their defaults; a value
         // the option can't take is refused before this run holds it
         var raw = value is global::app.data.@this given ? await given.Value() : value;
-        if (value is global::app.data.@this { Success: false } unread) return context.Error(unread.Error!);
         var binding = new global::app.data.@this(key, raw, context: context);
         if (option.Type.Make(raw, binding) is not { } item)
             return context.Error(binding.Error!);

@@ -98,9 +98,9 @@ public class source : @this
     public override byte[]? RawBytes => _value as byte[];
 
     /// <summary>Declared <c>binary</c>, it is bytes though nobody has read it: its raw, or what its characters say in
-    /// base64. Null for any other declaration, and for one holding variables.</summary>
+    /// base64. Null for any other declaration.</summary>
     public override byte[]? Plain
-        => !HasVariable && Type.ClrType == typeof(global::app.type.item.binary.@this)
+        => Type.ClrType == typeof(global::app.type.item.binary.@this)
             ? global::app.type.item.binary.@this.Create((object?)RawBytes ?? RawText, Type)?.Value : null;
 
     /// <summary>

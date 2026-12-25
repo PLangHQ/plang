@@ -159,10 +159,10 @@ public abstract class @this : global::app.type.item.@this
     public byte[] Bytes => _bytes ?? System.Array.Empty<byte>();
 
     /// <summary>The content's bytes, once sampled, when its format is bytes and nothing more (a zip, a file of no known
-    /// format); null for content that is a typed value (json, an image) and for a template, which its variables fill.</summary>
+    /// format), a template or not: bytes have nothing a variable fills. Null for content that is a typed value (json, an
+    /// image).</summary>
     public override byte[]? Plain
-        => _bytes != null && Type.Template == null
-           && (_format?.Owner is not { } owner || owner.ClrType == typeof(global::app.type.item.binary.@this)) ? _bytes : null;
+        => _bytes != null && (_format?.Owner is not { } owner || owner.ClrType == typeof(global::app.type.item.binary.@this)) ? _bytes : null;
 
     /// <summary>Display is the location — content never leaks through ToString.</summary>
     public override string ToString() => Path.ToString();

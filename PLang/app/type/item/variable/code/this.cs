@@ -77,7 +77,8 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
 
     // What the step writes on a name of plang's own, settled once and judged as a send is: what a setting holds goes out
     // with every request, or to every program, long after this step. A secret the step names is taken; one inside what it
-    // names is the error, saying where it is.
+    // names is the error, saying where it is. The value is read here too, so one that can't be read is the write's answer
+    // and no setting is handed it.
     private async System.Threading.Tasks.ValueTask<global::app.data.@this> Judged(global::app.data.@this given,
         global::app.actor.context.@this context)
     {
@@ -85,6 +86,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
         {
             var (judged, view) = await global::app.View.Send.Judge(given, context);
             await view.Look(judged.Peek(), context);
+            await judged.Value();
             return judged;
         }
         catch (global::app.error.AppException stopped) { return context.Error(stopped.Error); }

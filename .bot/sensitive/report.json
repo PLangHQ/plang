@@ -425,6 +425,13 @@
           "category": "code",
           "confidence": "high",
           "context": "98: plain bytes land in a file as they are, read or not; 99: a value a setting can't read is the write's error, and a dict where a text is taken is declined naming the member"
+        },
+        {
+          "paths": ["PLang/app/type/item/variable/code/this.cs", "PLang/app/type/item/setting/this.cs", "PLang/app/type/item/setting/action/this.cs", "PLang/app/type/item/content/this.cs", "PLang/app/type/item/source.cs", "PLang/app/type/item/path/http/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "101: a value that can't be read is refused where a write on plang's own name is judged, once; a template file of bytes is its bytes; a save to a url keeps its order, its comment corrected"
         }
       ]
     },

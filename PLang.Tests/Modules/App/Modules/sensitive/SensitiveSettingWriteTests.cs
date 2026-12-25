@@ -172,14 +172,17 @@ public class SensitiveSettingWriteTests : SensitiveFixture
     // a value nobody has read that fails when it is read (a message that came twice, json that is none): its failure is
     // the write's answer, the only one
     [Test]
-    [Arguments("%!http.request.setting%", "again.plang", "NonceReplay")]
-    [Arguments(Headers, "again.plang", "NonceReplay")]
-    [Arguments("%!http.request.setting%", "bad.json", "MaterializeFailed")]
-    [Arguments(Headers, "bad.json", "MaterializeFailed")]
-    public async Task AValueThatFailsWhenRead_IsTheWritesError_AndTheSettingStaysAsItWas(string setting, string file, string key)
+    [MatrixDataSource]
+    public async Task AValueThatFailsWhenRead_IsTheWritesError_AndTheSettingStaysAsItWas(
+        [Matrix("Name=%!http.request.setting%, Value=%got%", "Name=%!http.request.setting.defaultheaders%, Value=%got%",
+            "Name=%!http.request.setting%, Value={\"defaultheaders\": %got%}", "Name=%!http.setting.unsigned%, Value=%got%",
+            "Name=%!http.setting%, Value={\"unsigned\": %got%}", "Name=%!app.module[\"http\"].setting.unsigned%, Value=%got%",
+            "Name=%!llm.setting.cache%, Value=%got%", "Name=%!app.test.list%, Value=%got%")] string write,
+        [Matrix("again.plang", "bad.json")] string file)
     {
         App.TestIdentity();
-        await Taken($"variable.set(Name={Headers}, Value={{\"kept\": \"1\"}})", "variable.set(Name=%d%, Value={\"user\": \"bob\"})");
+        await Taken($"variable.set(Name={Headers}, Value={{\"kept\": \"1\"}})", "variable.set(Name=%!http.setting.unsigned%, Value=true)",
+            "variable.set(Name=%d%, Value={\"user\": \"bob\"})");
         using var stream = new MemoryStream();
         await (await App.type.list.Plang.Encode(stream, await Ctx.Variable.Get("d"), Ctx, global::app.View.Out)).IsSuccess();
         await (await App.type.list.Plang.Decode(stream.ToArray(), Ctx, view: global::app.View.Out)).IsSuccess();
@@ -189,12 +192,14 @@ public class SensitiveSettingWriteTests : SensitiveFixture
         await Ctx.Variable.Set(new global::app.data.@this("got", new global::app.type.item.file.@this(
             global::app.type.item.path.@this.Resolve(file, Ctx), Ctx), context: Ctx));
 
-        var ran = await Run($"variable.set(Name={setting}, Value=%got%)");
+        var ran = await Run($"variable.set({write})");
 
         await Assert.That(ran.Success).IsFalse();
-        await Assert.That(ran.Error!.Key).IsEqualTo(key).Because(Why(ran));
+        await Assert.That(ran.Error!.Key).IsEqualTo(file == "bad.json" ? "MaterializeFailed" : "NonceReplay").Because(Why(ran));
         await Assert.That(await Holds(At(Headers, "kept"))).IsTrue();
         await Assert.That(await Holds(At(Headers, "user"))).IsFalse();
+        await Taken("variable.set(Name=%unsigned%, Value=%!http.setting.unsigned%)");
+        await Assert.That(await Held("unsigned")).IsEqualTo("true");
     }
 
     // the step that made the dict named the secret, the one that writes the setting names the dict

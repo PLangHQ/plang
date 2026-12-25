@@ -340,7 +340,8 @@ public sealed partial class @this : global::app.type.item.path.@this
 
     /// <summary>
     /// Write the value to the resource: plain bytes POST as they are,
-    /// everything else POSTs as the text it writes itself as (content not yet read, its characters as they are).
+    /// everything else POSTs as the text it writes itself as. The value is read first, so content nobody has read (a
+    /// plang file) is judged by what it holds; json is written again, not sent with the spaces it came with.
     /// Authorization happens inside WriteBytes/WriteText.
     /// </summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> Save(data.@this? value, actor.context.@this context)

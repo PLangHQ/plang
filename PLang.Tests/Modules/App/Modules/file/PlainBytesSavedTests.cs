@@ -48,12 +48,14 @@ public class PlainBytesSavedTests : variable.NeverSetFixture
 
     private const string AsBinary = "file.read(Path=\"photo.jpg\", Type=\"binary\")";
     private const string AFile = "file.read(Path=\"photo.bin\")";
+    // bytes have nothing a variable fills
+    private const string ATemplate = "file.read(Path=\"photo.bin\", Template=\"plang\")";
     private const string AnAnswer = "http.request(Url=\"http://api.test/photo\", Unsigned=true)";
 
     [Test]
     [MatrixDataSource]
     public async Task PlainBytes_LandAsTheyAre(
-        [Matrix(AsBinary, AFile, AnAnswer)] string step,
+        [Matrix(AsBinary, AFile, ATemplate, AnAnswer)] string step,
         [Matrix(false, true)] bool read,
         [Matrix("copy.txt", "copy.json", "copy.plang", "copy.bin", "copy.jpg")] string to)
     {
