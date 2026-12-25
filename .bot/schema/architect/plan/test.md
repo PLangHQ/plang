@@ -120,6 +120,8 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 55 | the file changed between two sets | the second set uses the new one; a value made before keeps its fields | red |
 | 56 | two steps at the same moment, first use | one read, both right | red |
 | 57 | a sub app over the same folder, 20 times | the file isn't read again | red |
+| 57a | the maker has read a file outside the app; a sub app asks for the same one and is refused permission | the step stops, the kept schema isn't answered | check |
+| 57b | a schema at a url whose answer tells neither size nor time, changed between two sets | the second set uses the new one | red |
 
 **What works now and must stay**
 
