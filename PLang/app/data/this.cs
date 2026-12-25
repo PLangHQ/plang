@@ -152,8 +152,7 @@ public partial class @this
         if (!HasVariable || Error != null || Signature != null) return this;
         @this answer;
         if (!IsVariable) answer = await Rendered();
-        // a field a schema has that wasn't sent is no miss: it holds its type
-        else if (await Follow(Context) is var named && (named.IsInitialized || !named.Type.IsNull)) answer = named.Copy(Name, named._context);
+        else if (await Follow(Context) is var named && (named.IsInitialized || named.IsUnsent)) answer = named.Copy(Name, named._context);
         else answer = await Missed();
         answer.Take(this);
         return answer;
@@ -434,7 +433,7 @@ public partial class @this
             if (Success) await Value();
             return this;
         }
-        return named.IsInitialized || !named.Type.IsNull ? named
+        return named.IsInitialized || named.IsUnsent ? named
             : Context.Error(new global::app.error.@this($"'{Name}' is {Peek()}, a variable that holds nothing", "VariableNotFound", 404));
     }
 
@@ -555,7 +554,16 @@ public partial class @this
     public static @this Null(string name, actor.context.@this context) => new(name, context: context);
     public static @this NotFound(string name, actor.context.@this context)
         => new(name, context: context) { IsInitialized = false };
+    /// <summary>A field a schema has that wasn't sent: nobody gave it (<see cref="IsInitialized"/> is false), and it holds
+    /// a null of <paramref name="type"/>, the field's.</summary>
+    internal static @this NotFound(string name, global::app.type.@this type, actor.context.@this context)
+        => new(name, new global::app.type.item.@null.@this(type), context: context) { IsInitialized = false };
     public static @this Uninitialized(string name, actor.context.@this context) => NotFound(name, context);
+
+    /// <summary>Whether this is a field a schema has that wasn't sent: it reads as empty, where any other name that isn't
+    /// there is the error.</summary>
+    [JsonIgnore]
+    internal bool IsUnsent => !IsInitialized && !Type.IsNull;
 
     /// <summary>
     /// THE typed ask — "I need a T." One branchless line: the door makes the

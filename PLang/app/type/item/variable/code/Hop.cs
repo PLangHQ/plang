@@ -57,13 +57,13 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
     internal virtual System.Threading.Tasks.ValueTask<global::app.data.@this> Set(
         global::app.data.@this? parent, object? value, global::app.actor.context.@this context, bool binding) => Set(parent, value, context);
 
-    /// <summary>Its step, then the steps after it; a step that fails or reaches nothing answers there. A field a schema
-    /// has that wasn't sent holds its type, and the walk goes on into it.</summary>
+    /// <summary>Its step, then the steps after it; a step that fails or reaches nothing answers there. The walk goes
+    /// on into a field that wasn't sent, whose type says what is in it.</summary>
     internal virtual async System.Threading.Tasks.ValueTask<global::app.data.@this> Read(
         global::app.data.@this? previous, global::app.actor.context.@this context)
     {
         var data = await Start(previous, context);
-        return Next is null || !data.Success || !data.IsInitialized && data.Type.IsNull ? data : await Next.Read(data, context);
+        return Next is null || !data.Success || !data.IsInitialized && !data.IsUnsent ? data : await Next.Read(data, context);
     }
 
     /// <summary>The value in <paramref name="parent"/>'s slot at this step, for a write that goes further in. By default

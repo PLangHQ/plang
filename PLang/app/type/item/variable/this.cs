@@ -139,8 +139,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>Why this variable read to nothing: the hop that answered nothing and how far the ones before it reached,
     /// or the name itself when the memory has nothing under it. One that calls a method or runs a goal is not walked
-    /// again to say it. Null when it read to a field a schema has that wasn't sent: that is no miss, it holds its type and
-    /// reads as empty.</summary>
+    /// again to say it. Null when it read to a field that wasn't sent (<c>data.IsUnsent</c>), which reads as empty.</summary>
     internal async System.Threading.Tasks.ValueTask<global::app.error.@this?> Unreached(actor.context.@this context)
     {
         if (await Code.Runs(context)) return new global::app.error.VariableNotFound(Name);
@@ -151,7 +150,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             var type = data?.Type.Name;
             data = await hop.Start(data, context);
             if (!data.Success) return data.Error;
-            if (!data.IsInitialized && data.Type.IsNull)
+            if (!data.IsInitialized && !data.IsUnsent)
                 return type == null ? new global::app.error.VariableNotFound(Code.Root.Name)
                     : new global::app.error.VariableNotFound(Name, reached, type, hop.Text.TrimStart('.'));
             reached += hop.Text;

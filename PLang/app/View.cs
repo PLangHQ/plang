@@ -356,9 +356,9 @@ public abstract class View
     {
         if (!data.Success) return data;
         // what the Data settles to — a reference the Data it names, a template its render; not initialized when a
-        // name it names holds nothing, which is the write's error; a field a schema has that wasn't sent holds its type
+        // name it names holds nothing, which is the write's error; a field that wasn't sent is written as empty
         var answer = await data.Settle();
-        if (!answer.IsInitialized && answer.Type.IsNull || !answer.Success)
+        if (!answer.IsInitialized && !answer.IsUnsent || !answer.Success)
             throw new global::app.error.AppException(answer.Error ?? new global::app.error.VariableNotFound(data.Name));
         return answer;
     }

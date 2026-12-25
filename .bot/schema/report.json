@@ -244,6 +244,18 @@
           "category": "code",
           "confidence": "high",
           "context": "a word after is from a variable never searches the disk, a found file is remembered (48); NaN is a problem in a schema (49)"
+        },
+        {
+          "paths": [
+            "PLang/app/data/this.cs",
+            "PLang/app/View.cs",
+            "PLang/app/type/schema/this.cs",
+            "PLang/app/type/item/variable"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "data tells a field that was not sent: NotFound with a type, IsUnsent (47, approved by Ingi)"
         }
       ],
       "after": {}

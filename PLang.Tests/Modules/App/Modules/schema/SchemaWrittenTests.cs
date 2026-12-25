@@ -144,9 +144,12 @@ public class SchemaWrittenTests : SchemaFixture
         File("note.schema.json", "{\"type\": \"object\", \"properties\": {\"name\": {\"type\": \"string\"}, \"extra\": {}}}");
         await Made("{\"name\": \"a\"}", "note.schema.json");
 
-        await Succeeds("variable.set(Name=%text%, Value=\"[%form.extra%]\")");
+        await Succeeds("variable.set(Name=%text%, Value=\"[%form.extra%]\")", "variable.set(Name=%y%, Value=%form.extra%)",
+            "variable.set(Name=%copy%, Value=\"[%y%]\")", "variable.exists(Name=%form.extra%); variable.set(Name=%there%, Value=%!data%)");
 
         await Assert.That(await Text("text")).IsEqualTo("[]");
+        await Assert.That(await Text("copy")).IsEqualTo("[]");
+        await Assert.That(await Text("there")).IsEqualTo("false");
     }
 
     [Test] // each type a field may have refuses by answering, so a value it can't take is a problem and no fault

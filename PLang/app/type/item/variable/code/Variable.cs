@@ -76,7 +76,7 @@ public sealed class Variable : Hop
         global::app.data.@this? previous, global::app.actor.context.@this context)
     {
         var data = previous ?? await Start(null, context);
-        for (var hop = Next; hop != null && data.Success && (data.IsInitialized || !data.Type.IsNull); hop = hop.Next)
+        for (var hop = Next; hop != null && data.Success && (data.IsInitialized || data.IsUnsent); hop = hop.Next)
         {
             if (IsApp && data.Peek().IsNull) return data;
             data = await hop.Start(data, context);
