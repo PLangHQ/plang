@@ -71,8 +71,8 @@ public class SchemaStaysTests : SchemaFixture
         await Assert.That(bytes).IsLessThan(RowBytes + 24);
     }
 
-    // measured on runtime2 d200c5ae4, per op
-    private const long ReadBytes = 872, WriteBytes = 3896, RowBytes = 3887;
+    // per op, measured on runtime2's code with sensitive in it
+    private const long ReadBytes = 872, WriteBytes = 4024, RowBytes = 3887;
 
     [Test] // 60
     public async Task S60_SettingFromAFileNotRead_DoesntReadIt()

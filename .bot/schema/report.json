@@ -14,33 +14,58 @@
       "plan": ".bot/schema/security/v1/plan.md",
       "actions": [
         {
-          "paths": [".bot/schema/security/v1/result.md", ".bot/schema/security-report.json"],
+          "paths": [
+            ".bot/schema/security/v1/result.md",
+            ".bot/schema/security-report.json"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "formal-step probes with made-up values; no production edits"
         }
       ],
-      "after": { "status": "fail", "notes": "two High, two Medium, older than the branch" }
+      "after": {
+        "status": "fail",
+        "notes": "two High, two Medium, older than the branch"
+      }
     },
     {
       "id": "fbb6c73d-8ec6-4107-bd07-35e9f5df55fc",
       "bot": "test-designer",
       "timestamp_start": "2026-12-24T09:30:00Z",
-      "timestamp_end": "2026-12-24T10:30:00Z",
+      "timestamp_end": "2026-12-25T21:00:00Z",
       "intent": "Stage 1's tests for schema, red before any code.",
-      "before": { "assumptions": "the architect's test.md, stage 1", "risk": "a row passing for the wrong reason" },
+      "before": {
+        "assumptions": "the architect's test.md, stage 1",
+        "risk": "a row passing for the wrong reason"
+      },
       "plan": ".bot/schema/architect/plan/test.md",
       "actions": [
         {
-          "paths": ["PLang.Tests/Modules/App/Modules/schema", "test/plan/schema"],
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/schema",
+            "test/plan/schema"
+          ],
           "type": "create",
           "category": "test",
           "confidence": "medium",
           "context": "rows 1-60 and seven added; no production edits"
+        },
+        {
+          "paths": [
+            "Tools/Build/record.md",
+            "PLang.Tests/Modules/App/Modules/schema"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "merged runtime2 (record.md: both sides kept); rows 18a, 20a, 20b, 45h, 45k; row 59's write pin re-measured 3896 -> 4024"
         }
       ],
-      "after": { "status": "tests written", "notes": "90 C#: 81 red, 9 green; 6 plang tests without .pr; findings in test-designer/tests.md" }
+      "after": {
+        "status": "stage 1's tests run on the merged tree",
+        "notes": "128 C#: 116 red, 12 green"
+      }
     }
   ]
 }

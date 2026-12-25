@@ -1,13 +1,27 @@
 # schema: stage 1's tests, as seen
 
-C#: `PLang.Tests/Modules/App/Modules/schema/` (`SchemaMakeTests` rows 1-20, `SchemaFieldTests` 21-34, `SchemaNameTests` 35-45, `SchemaFileTests` 46-57, `SchemaStaysTests` 58-60). The method name starts with the row (`S27_…`; `Mine_…` for added ones).
+C#: `PLang.Tests/Modules/App/Modules/schema/` (`SchemaMakeTests` rows 1-20, `SchemaFieldTests` 21-34, `SchemaNameTests` 35-45, `SchemaFileTests` 46-57, `SchemaStaysTests` 58-60, `SchemaSecretTests` 20a, 20b, 45h, 45k). The method name starts with the row (`S27_…`; `Mine_…` for added ones).
 plang: `test/plan/schema/`, 6 goals and `start.goal`. No `.pr` yet: `plang --test` says 6 could not load.
 
-## Now (after decisions 18-20), on ca35f0bab, no production change
+## Now (decisions 26-28), runtime2 merged in with `sensitive` (a2c9b29a6), no schema code
+
+**128 C# tests, 116 red, 12 green.** (`./dev.sh test Schema` says 134: it also runs 6 older tests with "Schema" in the name.)
+
+**What moved with the merge:** one. Row 59's write allocates 4024 bytes a row (was 3896), with no schema code, so the pin is re-measured: read 872, write 4024, rows 3885 against the pin's 3887 (four runs alike). Every other red fails with the same words as before the merge.
+
+**New rows** (`SchemaSecretTests`, and 18a in `SchemaMakeTests`):
+
+| Row | Today |
+|---|---|
+| 18a | `createUser` red (unknown type); `dict` green: `MaterializeFailed`, the variable as it was |
+| 20a (4) | red: unknown type |
+| 20b | red: unknown type |
+| 45h (2) | red: stays a dict |
+| 45k (3) | red: `set %t% = %password% as text` stops, `TypeConversionFailed`, "Cannot bind a sensitive to text — it has no textual form." |
+
+## Before the merge (after decisions 18-20), on ca35f0bab
 
 **116 C# tests, 105 red, 11 green** (rows 45g, 45i, 45j added: 45g's six values stay a dict or list today, 45j's `md` succeeds (`yaml` taken out: `as yaml` is an item of kind yaml, and valid), 45i is green: the step stops, "'dict' and 'text' values cannot be compared").
-
-**Owed: row 45h** (`as text` with a secret inside shows `****`, `hash` of it stops), written when `sensitive` is merged into this branch.
 
 Before those rows: 108, 98 red (row 45f added: `as sensitive` on a dict, a list and a hash succeeds today, all three red for that). Before 45f: 105, 95 red (row 34a added: its four cases stop at the set; run once on a plain dict, `is empty`, `exists` and the default behave as the row says and the write out stops, as E13 does today). Before 34a: 101, 91 red (row 45e added: its three cases are red, the set succeeds today; `as text` on a dict is pinned neither way, decision 21). Green: row 38, row 58 (5), row 59 (2), row 60, row 45d's `{name: "dict", kind: "number"}`.
 
@@ -39,7 +53,7 @@ No row fails for a reason that isn't its own.
 | 24 | the error names the file and `default` |
 | 54, 57 | "read once": the file is rewritten with the same size and time, and the old fields are still used |
 | 56 | two starts at once are both right; "one read" isn't observed |
-| 59 | read 872, write 3896, 3887 per row (two fields), the same over three runs; each may grow by less than 24 |
+| 59 | read 872, write 4024 (3896 before `sensitive`), 3887 per row (two fields), the same over three runs; each may grow by less than 24 |
 
 ## Added (mine)
 

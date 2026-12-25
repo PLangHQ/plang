@@ -199,6 +199,24 @@ public class SchemaMakeTests : SchemaFixture
         await Assert.That(await Text("form.age")).IsEqualTo("30");
     }
 
+    [Test] // 18a: broken json not read before the set: the read's own error, and the variable as it was (decision 28)
+    [Arguments("\"dict\"")]
+    [Arguments("\"createUser.schema.json\"")]
+    public async Task S18a_AnHttpAnswerOfBrokenJson_GivesTheReadsError(string type)
+    {
+        App.Code.Register<IHttp>(new Default(new Answer("{\"name\": \"sent-broken-7731\" broken")) { Name = "answer" });
+        App.Code.SetDefault<IHttp>("answer");
+        await Succeeds("variable.set(Name=%form%, Value=\"before\")",
+            "http.request(Url=\"http://api.test/user\", Unsigned=true); variable.set(Name=%request%, Value=%!data%)");
+
+        var result = await Run($"variable.set(Name=%form%, Value=%request%, Type={type})");
+
+        await Assert.That(result.Success).IsFalse().Because("the step should stop");
+        await Assert.That(result.Error!.Key).IsEqualTo("MaterializeFailed").Because(result.Error.Message);
+        await Assert.That(result.Error.ToString()).DoesNotContain("sent-broken-7731");
+        await Assert.That(await Text("form")).IsEqualTo("before");
+    }
+
     [Test] // 18
     [Arguments("\"sent-not-json-7731\"")]
     [Arguments("[\"sent-list-7731\"]")]
