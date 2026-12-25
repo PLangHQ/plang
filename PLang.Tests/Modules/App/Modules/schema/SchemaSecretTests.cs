@@ -1,36 +1,15 @@
-using System.Net;
-using app.module.http.code;
-
 namespace PLang.Tests.App.Modules.schema;
 
-/// <summary>test.md stage 1, a secret in the data (rows 20a, 20b, 45h, 45k; decisions 25 and 27): it stays a secret. A step
-/// that uses it gets its characters or stops; only a showing gives ****.</summary>
+/// <summary>test.md stage 1, a secret in the data (rows 20a, 20b, 45h, 45k; decisions 25 and 27). No field or `as` makes it
+/// a text; a dict holding one is serialized with the mask, and a step that uses that text stops.</summary>
 public class SchemaSecretTests : SchemaFixture
 {
     // made up, and of a length nothing else in an error would have
     private const string Password = "Zq7xK-made-up-and-only-in-the-secret-4471";
 
-    private sealed class Wire : HttpMessageHandler
-    {
-        public string? Body { get; private set; }
-        public int Calls { get; private set; }
-
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            Calls++;
-            Body = request.Content == null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
-            return new HttpResponseMessage(HttpStatusCode.OK)
-            { Content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json") };
-        }
-    }
-
-    private readonly Wire _wire = new();
-
     // %password% is what `ask ... secretly` answers
     private async Task Secret()
     {
-        App.Code.Register<IHttp>(new Default(_wire) { Name = "wire" });
-        App.Code.SetDefault<IHttp>("wire");
         await Ctx.Variable.Set(new global::app.data.@this("password",
             new global::app.type.item.sensitive.@this(Password, App.type.list[typeof(global::app.type.item.sensitive.@this)]),
             context: Ctx));
@@ -55,66 +34,40 @@ public class SchemaSecretTests : SchemaFixture
         await Assert.That(result.Error.ToString()).DoesNotContain(Password);
     }
 
-    // ── 20a: a secret in a text field ──
+    // ── 20a, 20b: a secret in the data is a problem like any other, whatever the field's type ──
 
-    private async Task Login()
+    private async Task RefusedForASecret(string value, string field, string type = "createUser.schema.json")
     {
         await Secret();
-        File("login.schema.json", """
-            { "type": "object", "properties": { "user": { "type": "string" }, "password": { "type": "string" } } }
-            """);
-        await Made("{user: \"jon\", password: %password%}", "login.schema.json");
-    }
+        await Succeeds("variable.set(Name=%form%, Value=\"before\")");
 
-    [Test]
-    [Arguments("%form.password%")]
-    [Arguments("%form%")]
-    public async Task S20a_ASecretInATextField_IsShownAsTheMask(string written)
-    {
-        await Login();
+        await Refused(value, type, sent: [Password, "****"]);
 
-        await ShowsOnlyTheMask(written);
-    }
-
-    [Test]
-    public async Task S20a_ASecretInATextField_NamedInARequest_IsSent()
-    {
-        await Login();
-
-        await Succeeds("http.request(Url=\"http://api.test/x\", Method=\"POST\", Body={\"p\": %form.password%}, Unsigned=true)");
-
-        await Assert.That(_wire.Body).Contains(Password);
-        await Assert.That(_wire.Body).DoesNotContain("****");
-    }
-
-    [Test]
-    public async Task S20a_TheWholeValueSent_Stops_NamingTheField()
-    {
-        await Login();
-
-        await StopsKeepingIt("http.request(Url=\"http://api.test/x\", Method=\"POST\", Body=%form%, Unsigned=true)",
-            "form.password");
-
-        await Assert.That(_wire.Calls).IsEqualTo(0);
-    }
-
-    // ── 20b: a secret where the field is a whole number ──
-
-    [Test]
-    public async Task S20b_ASecretForAWholeNumber_IsAProblem_SayingNothingOfIt()
-    {
-        await Secret();
-
-        await Refused($"{{{Sent}, age: %password%}}", sent: [Password, "****"]);
-
-        await HasProblem("age", "type");
+        await HasProblem(field, "type");
         // nor how long it is
         var length = Password.Length.ToString();
         await Assert.That(await Text("message")).DoesNotContain(length);
         foreach (var problem in await Problems())
             await Assert.That(problem.Message).DoesNotContain(length);
-        await Assert.That(await IsSet("form")).IsFalse();
+        await Assert.That(await Text("form")).IsEqualTo("before");
     }
+
+    [Test]
+    public async Task S20a_ASecretInATextField_IsAProblem_SayingItIsASecret()
+    {
+        File("login.schema.json", """
+            { "type": "object", "properties": { "user": { "type": "string" }, "password": { "type": "string" } } }
+            """);
+
+        await RefusedForASecret("{user: \"jon\", password: %password%}", "password", "login.schema.json");
+
+        var problem = (await Problems()).Single(p => p.Field == "password");
+        await Assert.That(problem.Message).Contains("secret");
+    }
+
+    [Test]
+    public async Task S20b_ASecretForAWholeNumber_IsAProblem_SayingNothingOfIt()
+        => await RefusedForASecret($"{{{Sent}, age: %password%}}", "age");
 
     // ── 45h: a dict with a secret inside, as text ──
 
@@ -143,41 +96,15 @@ public class SchemaSecretTests : SchemaFixture
         await StopsKeepingIt("crypto.hash(Data=%form%)");
     }
 
-    // ── 45k: a secret by itself, as text, is as it was before the `as` ──
+    // ── 45k: a secret by itself is no text: the `as` stops, as it does without a schema (green, must stay) ──
 
-    private async Task SecretAsText()
+    [Test]
+    public async Task S45k_ASecretAsText_Stops_AndSetsNothing()
     {
         await Secret();
-        await Succeeds("variable.set(Name=%t%, Value=%password%, Type=\"text\")");
-    }
 
-    [Test]
-    public async Task S45k_ASecretAsText_IsStillShownAsTheMask()
-    {
-        await SecretAsText();
+        await StopsKeepingIt("variable.set(Name=%t%, Value=%password%, Type=\"text\")", "sensitive");
 
-        await ShowsOnlyTheMask("%t%");
-    }
-
-    [Test]
-    public async Task S45k_ASecretAsText_HashesItsCharacters()
-    {
-        await SecretAsText();
-
-        await Succeeds("crypto.hash(Data=%t%); variable.set(Name=%hashed%, Value=%!data%)",
-            $"crypto.hash(Data=\"{Password}\"); variable.set(Name=%characters%, Value=%!data%)");
-
-        await Assert.That(await Text("hashed")).IsEqualTo(await Text("characters"));
-    }
-
-    [Test]
-    public async Task S45k_ASecretAsText_NamedInARequest_IsSent()
-    {
-        await SecretAsText();
-
-        await Succeeds("http.request(Url=\"http://api.test/x\", Method=\"POST\", Body={\"p\": %t%}, Unsigned=true)");
-
-        await Assert.That(_wire.Body).Contains(Password);
-        await Assert.That(_wire.Body).DoesNotContain("****");
+        await Assert.That(await IsSet("t")).IsFalse();
     }
 }

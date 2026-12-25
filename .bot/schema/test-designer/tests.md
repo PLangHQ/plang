@@ -5,7 +5,7 @@ plang: `test/plan/schema/`, 6 goals and `start.goal`. No `.pr` yet: `plang --tes
 
 ## Now (decisions 26-28), runtime2 merged in with `sensitive` (a2c9b29a6), no schema code
 
-**128 C# tests, 116 red, 12 green.** (`./dev.sh test Schema` says 134: it also runs 6 older tests with "Schema" in the name.)
+**123 C# tests, 110 red, 13 green.** (`./dev.sh test Schema` says 129: it also runs 6 older tests with "Schema" in the name.)
 
 **What moved with the merge:** one. Row 59's write allocates 4024 bytes a row (was 3896), with no schema code, so the pin is re-measured: read 872, write 4024, rows 3885 against the pin's 3887 (four runs alike). Every other red fails with the same words as before the merge.
 
@@ -14,10 +14,10 @@ plang: `test/plan/schema/`, 6 goals and `start.goal`. No `.pr` yet: `plang --tes
 | Row | Today |
 |---|---|
 | 18a | `createUser` red (unknown type); `dict` green: `MaterializeFailed`, the variable as it was |
-| 20a (4) | red: unknown type |
+| 20a | red: unknown type. A problem that says it is a secret (27, corrected) |
 | 20b | red: unknown type |
 | 45h (2) | red: stays a dict |
-| 45k (3) | red: `set %t% = %password% as text` stops, `TypeConversionFailed`, "Cannot bind a sensitive to text — it has no textual form." |
+| 45k | green, must stay: `set %t% = %password% as text` stops and %t% is not set (27, corrected) |
 
 ## Before the merge (after decisions 18-20), on ca35f0bab
 
