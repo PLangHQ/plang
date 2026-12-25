@@ -40,6 +40,15 @@ Formal: `variable.set(Name=%cfg%, Value="{\"port\": 8080}", Type={"name": "json"
 Step text: `convert %json% from json, write to %dict%`
 Formal: `variable.set(Name=%dict%, Value=%json%, Type={"name": "dict"})` — `from json` parses the json text in `%json%` into a dict; the source `%json%` is the Value (never dropped), and `Type` is the target structure that parses it. The opposite of `as json`, which keeps a value as json text.
 
+Step text: `set %invoice% = %body% as invoice.schema.json`
+Formal: `variable.set(Name=%invoice%, Value=%body%, Type="invoice.schema.json")` — the schema file is the type.
+
+Step text: `validate %invoice% as invoice.schema.json`
+Formal: `variable.set(Name=%invoice%, Value=%invoice%, Type="invoice.schema.json")` — no other variable is named, so the data's own gets the result.
+
+Step text: `set %book% = %body% as {title: text, tags: list of text}`
+Formal: `variable.set(Name=%book%, Value=%body%, Type={name: "dict", schema: {title: "text", tags: {name: "list", kind: "text"}}})` — written fields are a schema too.
+
 Step text: `get 'https://example.com/rates.json', write to %rates%`
 
 Step text: `hash %password%, write to %passwordHash%`

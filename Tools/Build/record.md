@@ -577,3 +577,7 @@ of one goal are 5 rows.
 | 2026-12-24 | sensitive | 171639b7a | .bot/sensitive/tester/v1/person/Start.goal again | 21 | 0 | 0 | 0 | first answer stood; step 11 is now name and value |
 | 2026-12-24 | sensitive | 171639b7a | scratch app: an llm call, then an http get with the llm key | 6 | 0 | 0 | 0 | first answer stood |
 | 2026-12-25 | sensitive | cc27a4a07 | scratch app: llm key set by a step from a secret ask, then an llm call; default headers with a %key% in them; set %x% = %got% as text | 11 | 0 | 0 | 0 | first answers stood; all three goals ran as written |
+| 2026-12-25 | schema | e1133a1fe | schema probes before teaching: taught forms, held-out wordings, near steps | 20 | 13 | ? | 13 | 12 schema steps built as file.read and a compare, assert.isTrue, or a set with no or half a Type; `if %form% is createUser` built as ==; 2 retries, not traced to steps |
+| 2026-12-25 | schema | e1133a1fe | the same probes with the teaching, three builds (t1, t2, t3; near steps grew in t2 and t3) | 68 | 4 | 0 | 4 | 39/39 schema steps right, no retry. Wrong: `if %form% is createUser` == (3); `set %x% = %request% as json` with no kind (1, t3; same before the teaching) |
+| 2026-12-25 | schema | e1133a1fe | condition probes with a line on schema names (t4) | 8 | 2 | 0 | 2 | `is createUser` right where the goal shows the schema; `if %line% is order` and `is not order` ==/!= with no schema in the goal |
+| 2026-12-25 | schema | e1133a1fe | test/plan/schema, 7 test goals and start.goal | 44 | 0 | 0 | 0 | formal; all first answers. 5 of 7 tests pass |

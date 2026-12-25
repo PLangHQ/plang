@@ -1,1 +1,1 @@
-Give a named variable a value, optionally coercing to a type or setting only when unset; the value null leaves it holding nothing, whatever it held
+Give a named variable a value, optionally making it a type or the shape a schema gives (the step fails when the data doesn't have it), or setting only when unset; the value null leaves it holding nothing, whatever it held

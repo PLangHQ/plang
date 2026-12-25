@@ -1,5 +1,5 @@
 Left — the value tested · say: the value right after `if` · builder: as the step writes it
-Operator — the comparison, a choice<operator> · say: `>`, `is`, `is not`, `contains`, `starts with`, `is empty`, `is in […]`, `is a <type>`, … · builder: a quoted text after one `=` (`Operator="=="`, never `Operator=="=="`); a negation is its own operator; left out when the step names only Left (then the condition is Left's own truth). The table below maps the words.
+Operator — the comparison, a choice<operator> · say: `>`, `is`, `is not`, `contains`, `starts with`, `is empty`, `is in […]`, `is a <type>` (a schema's name is a type too: what `invoice.schema.json` makes is an `invoice`), … · builder: a quoted text after one `=` (`Operator="=="`, never `Operator=="=="`); a negation is its own operator; left out when the step names only Left (then the condition is Left's own truth). The table below maps the words.
 Right — what Left is compared to · say: the value after the operator · builder: left out for isempty / isnotempty, and when Operator is
 
 | the step says | Operator | Right |
@@ -16,6 +16,8 @@ Right — what Left is compared to · say: the value after the operator · build
 | `is a number` / `is not a list` / `is file` / `is not dict` | `Operator="is"` / `"isnot"` | the type name: number, list, file, dict, path, … |
 
 **`is` / `is not` followed by a TYPE'S NAME — any plang type (`file`, `dict`, `path`, `text`, `number`, `list`, `datetime`, …), with or without `a`/`an` — is the TYPE CHECK `is`/`isnot`, Right the type's name.** `is file` → `Operator="is", Right="file"`; `is not a dict` → `Operator="isnot", Right="dict"`. Never `==`/`!=` (those compare two VALUES — `is "file"` as a quoted string is an equality, but a bare type word is a type check) and never `Operator="not"`.
+
+A schema file makes a type of its own name (`invoice.schema.json` makes an `invoice`), so `if %x% is invoice`, a bare word naming a schema the goal or app has, is the type check too: `Operator="is", Right="invoice"`.
 
 `if %name% is "Ingi", write out "hi"` is `condition.if(Left=%name%, Operator="==", Right="Ingi") { output.write(Data="hi") }`.
 

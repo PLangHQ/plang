@@ -1,1 +1,1 @@
-Set, read, remove and inspect variables in the current scope; making one variable hold nothing, whatever it holds, is done here, and so is asking whether a variable was ever set
+Set, read, remove and inspect variables in the current scope; making one variable hold nothing, whatever it holds, is done here, and so is asking whether a variable was ever set; a step that wants data to have the shape of a schema (a `.schema.json` file or written fields), however it says so, is done here too

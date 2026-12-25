@@ -1,7 +1,7 @@
 {
   "common": {
     "variable.set": {
-      "true": "the step gives a variable a value or keeps a result in one, or clears or empties one variable that stays, in any language: `set %x% = 5`, `set default %x% = …`, `…, write to %x%`, `clear %x%`",
+      "true": "the step gives a variable a value or keeps a result in one, or clears or empties one variable that stays, or wants a variable's data to have the shape of a schema file or of written fields (the data is then made into that shape, or the step fails), in any language: `set %x% = 5`, `set default %x% = …`, `…, write to %x%`, `clear %x%`, `set %x% = %y% as invoice.schema.json`",
       "false": "the step gives no variable a value and leaves none holding nothing; adding to a list or taking an item out of it is not setting a variable, and neither is removing a variable or clearing all variables at once"
     },
     "variable.exists": {
