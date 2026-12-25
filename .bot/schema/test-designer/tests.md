@@ -39,6 +39,20 @@ The first run, before 30: **104 tests, all red**, each because a schema type is 
 
 Added (mine): the words read and not used are taken; a field with no `type` gets it from its words, only `enum` takes any, words of two types are an error; a `default` that breaks its field's rules; an unknown `format`.
 
+## Stage 3 (`SchemaWriteTests`, rows 1-9), on 8baa5133d
+
+**34 tests, all red**: the file types are unknown today, and in the two short-form ones a write isn't checked.
+
+| Row | Read as |
+|---|---|
+| "the error" | one `ValidationError`; the field is the path from the value written to (`age`, `items[2].count`, `address.street`) |
+| 3 | "to empty" is `Value=null` |
+| 4 | the made address holds only `street`; `city` reads empty though required |
+| 6 | insert is `list.add(At=)`, set at `list.set`, sort is `list.query(order)` written back; "a new row is checked" after reverse, remove and sort by adding a wrong one |
+| 9 | the other variable is `set %y% = %form%`, or a list taken from it |
+
+Added (mine): removing a required field is emptying it; a refused write into an absent address makes none; a list of texts and a whole list written; a condition and `minItems`/`maxItems` aren't asked of a write (12); a short form and `dict of number` check writes too.
+
 ## Before the merge (after decisions 18-20), on ca35f0bab
 
 **116 C# tests, 105 red, 11 green** (rows 45g, 45i, 45j added: 45g's six values stay a dict or list today, 45j's `md` succeeds (`yaml` taken out: `as yaml` is an item of kind yaml, and valid), 45i is green: the step stops, "'dict' and 'text' values cannot be compared").

@@ -1,0 +1,407 @@
+namespace PLang.Tests.App.Modules.schema;
+
+/// <summary>test.md stage 3: a later write is checked, by the type of the field or row written; the rules about the whole
+/// are checked only when the whole is made (decision 12).</summary>
+public class SchemaWriteTests : SchemaFixture
+{
+    private const string Person = "person.schema.json";
+    private const string Cart = "cart.schema.json";
+    private const string Profile = "profile.schema.json";
+
+    public SchemaWriteTests()
+    {
+        File(Person, """
+            { "type": "object",
+              "properties": { "name": { "type": "string" }, "email": { "type": "string" }, "phone": { "type": "string" },
+                              "age": { "type": "integer", "minimum": 18 } },
+              "required": ["name", "email"] }
+            """);
+        File("line.schema.json", """
+            { "type": "object", "properties": { "name": { "type": "string" }, "count": { "type": "integer", "minimum": 1 } },
+              "required": ["count"] }
+            """);
+        File(Cart, """
+            { "type": "object",
+              "properties": { "items": { "type": "array", "items": { "$ref": "line.schema.json" } },
+                              "tags": { "type": "array", "items": { "type": "string", "maxLength": 3 } } } }
+            """);
+        File(Profile, """
+            { "type": "object",
+              "properties": { "address": { "type": "object",
+                  "properties": { "street": { "type": "string" }, "city": { "type": "string" } },
+                  "required": ["street", "city"] } } }
+            """);
+    }
+
+    private Task Jon() => Made("{name: \"Jon\", email: \"jon@example.com\", phone: \"555\", age: 20}", Person);
+
+    private Task Order() => Made("{items: [{name: \"a\", count: 2}, {name: \"b\", count: 1}], tags: [\"x\"]}", Cart);
+
+    private const string Recovery = "; on.error(Recovery=[variable.set(Name=%key%, Value=%!error.Key%), "
+        + "variable.set(Name=%message%, Value=%!error.message%), variable.set(Name=%shown%, Value=\"%!error%\"), "
+        + "variable.set(Name=%problems%, Value=%!error.validation.list%)])";
+
+    /// <summary>The write is refused: one ValidationError with that problem, showing nothing of <paramref name="sent"/>.</summary>
+    private async Task WriteRefused(string step, string field, string rule, params string[] sent)
+    {
+        var result = await Run(step + Recovery);
+
+        await Assert.That(await Text("key")).IsEqualTo("ValidationError").Because($"{Why(result)} / {await Text("message")}");
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await HasProblem(field, rule);
+        foreach (var text in sent)
+        {
+            await Assert.That(await Text("message")).DoesNotContain(text);
+            await Assert.That(await Text("shown")).DoesNotContain(text);
+            foreach (var problem in await Problems())
+                await Assert.That(problem.Message).DoesNotContain(text);
+        }
+    }
+
+    // ── 1: a field's own type and rules ──
+
+    [Test]
+    [Arguments("12", "minimum")]
+    [Arguments("\"abc\"", "type")]
+    public async Task S301_AWrongWrite_IsTheError_AndTheFormIsAsItWas(string value, string rule)
+    {
+        await Jon();
+
+        await WriteRefused($"variable.set(Name=%form.age%, Value={value})", "age", rule);
+
+        await Assert.That(await Text("form.age")).IsEqualTo("20");
+        await Assert.That(await Text("form.name")).IsEqualTo("Jon");
+    }
+
+    [Test]
+    public async Task S301_ATextThatIsANumber_IsMadeOne()
+    {
+        await Jon();
+
+        await Succeeds("variable.set(Name=%form.age%, Value=\"42\")");
+
+        await Assert.That(await Text("form.age")).IsEqualTo("42");
+        await Assert.That(await Type("form.age")).IsEqualTo("number");
+        await Assert.That(await Type("form")).IsEqualTo("person");
+    }
+
+    // ── 2 ──
+
+    [Test]
+    public async Task S302_AFieldTheSchemaDoesntHave_Stops()
+    {
+        await Jon();
+
+        await Stops(["variable.set(Name=%form.phnoe%, Value=\"x\")"], "phnoe");
+
+        await Assert.That(await Text("form.count")).IsEqualTo("4");
+    }
+
+    // ── 3: emptying ──
+
+    [Test]
+    public async Task S303_ARequiredFieldCantBeEmptied()
+    {
+        await Jon();
+
+        await WriteRefused("variable.set(Name=%form.email%, Value=null)", "email", "required");
+
+        await Assert.That(await Text("form.email")).IsEqualTo("jon@example.com");
+    }
+
+    [Test]
+    public async Task S303_AnotherEmptied_IsNotSent()
+    {
+        await Jon();
+
+        await Succeeds("variable.set(Name=%form.phone%, Value=null)",
+            "variable.exists(Name=%form.phone%); variable.set(Name=%there%, Value=%!data%)");
+
+        await Assert.That(await Text("there")).IsEqualTo("false");
+        await Assert.That(await Text("form.phone")).IsNull();
+        await Assert.That(await Text("form.count")).IsEqualTo("3");
+    }
+
+    [Test] // mine: removing it is emptying it
+    public async Task Mine_ARequiredFieldCantBeRemoved()
+    {
+        await Jon();
+
+        await WriteRefused("variable.remove(Name=%form.email%)", "email", "required");
+
+        await Assert.That(await Text("form.email")).IsEqualTo("jon@example.com");
+    }
+
+    // ── 4: a write into what isn't there yet ──
+
+    [Test]
+    public async Task S304_AWriteIntoAnAddressNotSent_MakesIt_AndAsksForNothingElse()
+    {
+        await Made("{}", Profile);
+
+        await Succeeds("variable.set(Name=%form.address.street%, Value=\"Main\")");
+
+        await Assert.That(await Text("form.address.street")).IsEqualTo("Main");
+        await Assert.That(await Text("form.address.city")).IsNull();
+        await Assert.That(await Text("form.address.count")).IsEqualTo("1");
+    }
+
+    [Test] // mine
+    public async Task Mine_ARefusedWriteIntoAnAddressNotSent_MakesNone()
+    {
+        await Made("{}", Profile);
+
+        await WriteRefused("variable.set(Name=%form.address.street%, Value={x: \"sent-7731\"})", "address.street", "type",
+            "sent-7731");
+
+        await Assert.That(await Text("form.count")).IsEqualTo("0");
+    }
+
+    // ── 5: rows ──
+
+    [Test]
+    public async Task S305_ARightRow_IsMade()
+    {
+        await Order();
+
+        await Succeeds("variable.set(Name=%line%, Value={name: \"c\", count: \"3\"})",
+            "list.add(ListName=%form.items%, Value=%line%)");
+
+        await Assert.That(await Text("form.items.count")).IsEqualTo("3");
+        await Assert.That(await Type("form.items[2].count")).IsEqualTo("number");
+        await Assert.That(await Type("form.items")).IsEqualTo("list<line>");
+    }
+
+    [Test]
+    [Arguments("{name: \"c\", count: 0}", "items[2].count", "minimum")]
+    [Arguments("{name: \"c\"}", "items[2].count", "required")]
+    public async Task S305_AWrongRow_IsTheError_NamingTheRow(string line, string field, string rule)
+    {
+        await Order();
+
+        await WriteRefused($"list.add(ListName=%form.items%, Value={line})", field, rule);
+
+        await Assert.That(await Text("form.items.count")).IsEqualTo("2");
+    }
+
+    [Test]
+    public async Task S305_AWrongFieldOfARow_IsTheError_NamingTheRow()
+    {
+        await Order();
+
+        await WriteRefused("variable.set(Name=%form.items[0].count%, Value=0)", "items[0].count", "minimum");
+
+        await Assert.That(await Text("form.items[0].count")).IsEqualTo("2");
+    }
+
+    // ── 6: every other way to change a list or a dict ──
+
+    [Test]
+    [Arguments("list.add(ListName=%form.items%, Value={count: \"sent-7731\"}, At=0)")]
+    [Arguments("list.set(ListName=%form.items%, Index=0, Value={count: \"sent-7731\"})")]
+    public async Task S306_AWrongRow_PutInAPlace_IsRefused(string step)
+    {
+        await Order();
+
+        await WriteRefused(step, "items[0].count", "type", "sent-7731");
+
+        await Assert.That(await Text("form.items.count")).IsEqualTo("2");
+        await Assert.That(await Text("form.items[0].name")).IsEqualTo("a");
+    }
+
+    [Test]
+    [Arguments("list.add(ListName=%form.items%, Value={count: \"5\"}, At=0)", "3")]
+    [Arguments("list.set(ListName=%form.items%, Index=0, Value={count: \"5\"})", "2")]
+    public async Task S306_ARightRow_PutInAPlace_IsMade(string step, string count)
+    {
+        await Order();
+
+        await Succeeds(step);
+
+        await Assert.That(await Text("form.items.count")).IsEqualTo(count);
+        await Assert.That(await Type("form.items[0].count")).IsEqualTo("number");
+        await Assert.That(await Type("form.items")).IsEqualTo("list<line>");
+    }
+
+    [Test]
+    [Arguments("list.reverse(ListName=%form.items%)")]
+    [Arguments("list.remove(ListName=%form.items%, At=0)")]
+    [Arguments("list.query(List=%form.items%, Query={order: \"count\"}); variable.set(Name=%form.items%, Value=%!data%)")]
+    public async Task S306_TheTypeStays_ThroughAChange(string step)
+    {
+        await Order();
+
+        await Succeeds(step);
+
+        await Assert.That(await Type("form.items")).IsEqualTo("list<line>");
+        await Assert.That(await Type("form")).IsEqualTo("cart");
+        await Stops(["list.add(ListName=%form.items%, Value={count: 0})"], "count");
+    }
+
+    [Test]
+    public async Task S306_ADictKeepsItsType_WhenAFieldIsRemoved()
+    {
+        await Jon();
+
+        await Succeeds("variable.remove(Name=%form.phone%)");
+
+        await Assert.That(await Type("form")).IsEqualTo("person");
+        await WriteRefused("variable.set(Name=%form.age%, Value=12)", "age", "minimum");
+    }
+
+    [Test] // mine: a list of plain values checks its new one, and makes it
+    public async Task Mine_AListOfTexts_ChecksAndMakesWhatIsAdded()
+    {
+        await Order();
+        await Succeeds("list.add(ListName=%form.tags%, Value=5)");
+        await Assert.That(await Type("form.tags[1]")).IsEqualTo("text");
+
+        await WriteRefused("list.add(ListName=%form.tags%, Value=\"sent-7731\")", "tags[2]", "maxLength", "sent-7731");
+    }
+
+    [Test] // mine: the list written whole
+    public async Task Mine_AWholeListWritten_IsChecked()
+    {
+        await Order();
+
+        await WriteRefused("variable.set(Name=%form.items%, Value=[{count: 1}, {count: 0}])", "items[1].count", "minimum");
+
+        await Assert.That(await Text("form.items[0].name")).IsEqualTo("a");
+    }
+
+    // ── 7: the same value in another variable ──
+
+    [Test]
+    public async Task S307_AWriteThroughAnotherVariable_IsChecked_AndTheFormIsUntouched()
+    {
+        await Jon();
+        await Succeeds("variable.set(Name=%y%, Value=%form%)");
+
+        await WriteRefused("variable.set(Name=%y.age%, Value=12)", "age", "minimum");
+        await Succeeds("variable.set(Name=%y.age%, Value=30)");
+
+        await Assert.That(await Text("y.age")).IsEqualTo("30");
+        await Assert.That(await Text("form.age")).IsEqualTo("20");
+    }
+
+    // ── 8, and decision 12: the rules about the whole aren't asked of a write ──
+
+    [Test]
+    public async Task S308_TwoFieldsThatDependOnEachOther_BothLand()
+    {
+        File("pay.schema.json", """
+            { "type": "object", "properties": { "card": { "type": "string" }, "cvc": { "type": "string" } },
+              "dependentRequired": { "card": ["cvc"], "cvc": ["card"] } }
+            """);
+        await Made("{}", "pay.schema.json");
+
+        await Succeeds("variable.set(Name=%form.card%, Value=\"4111\")", "variable.set(Name=%form.cvc%, Value=\"123\")");
+
+        await Assert.That(await Text("form.card")).IsEqualTo("4111");
+        await Assert.That(await Text("form.cvc")).IsEqualTo("123");
+    }
+
+    [Test] // mine (12)
+    public async Task Mine_AConditionIsNotAskedOfAWrite()
+    {
+        File("place.schema.json", """
+            { "type": "object", "properties": { "country": { "type": "string" }, "state": { "type": "string" } },
+              "if": { "properties": { "country": { "const": "US" } }, "required": ["country"] },
+              "then": { "required": ["state"] } }
+            """);
+        await Made("{country: \"IS\"}", "place.schema.json");
+
+        await Succeeds("variable.set(Name=%form.country%, Value=\"US\")");
+
+        await Assert.That(await Text("form.country")).IsEqualTo("US");
+    }
+
+    [Test] // mine (12): nor the counts
+    [Arguments("{v: [1]}", "list.add(ListName=%form.v%, Value=2); list.add(ListName=%form.v%, Value=3)", "3")]
+    [Arguments("{v: [1, 2]}", "list.remove(ListName=%form.v%, At=0); list.remove(ListName=%form.v%, At=0)", "0")]
+    public async Task Mine_ACountIsNotAskedOfAWrite(string value, string step, string count)
+    {
+        File("bag.schema.json", """
+            { "type": "object", "properties": { "v": { "type": "array", "items": { "type": "integer" },
+              "minItems": 1, "maxItems": 2 } } }
+            """);
+        await Made(value, "bag.schema.json");
+
+        await Succeeds(step);
+
+        await Assert.That(await Text("form.v.count")).IsEqualTo(count);
+    }
+
+    // ── 9: a refused write has changed nothing, and shows nothing of what was sent ──
+
+    [Test]
+    public async Task S309_ARefusedWrite_ChangesNeitherVariable()
+    {
+        await Jon();
+        await Succeeds("variable.set(Name=%y%, Value=%form%)");
+
+        await WriteRefused("variable.set(Name=%form.age%, Value=\"sent-7731\")", "age", "type", "sent-7731");
+
+        await Assert.That(await Text("form.age")).IsEqualTo("20");
+        await Assert.That(await Text("y.age")).IsEqualTo("20");
+    }
+
+    [Test]
+    public async Task S309_ARefusedRow_ChangesNeitherList()
+    {
+        await Order();
+        await Succeeds("variable.set(Name=%lines%, Value=%form.items%)");
+
+        await WriteRefused("list.add(ListName=%lines%, Value={count: \"sent-7731\"})", "[2].count", "type", "sent-7731");
+
+        await Assert.That(await Text("lines.count")).IsEqualTo("2");
+        await Assert.That(await Text("form.items.count")).IsEqualTo("2");
+    }
+
+    // made up, and of a length nothing else in an error would have
+    private const string Password = "Zq7xK-made-up-and-only-in-the-secret-4471";
+
+    [Test]
+    [Arguments("variable.set(Name=%form.name%, Value=%password%)", "name")]
+    [Arguments("variable.set(Name=%form.age%, Value=%password%)", "age")]
+    public async Task S309_ASecretWritten_IsAProblem_SayingItIsASecret(string step, string field)
+    {
+        await Jon();
+        await Ctx.Variable.Set(new global::app.data.@this("password",
+            new global::app.type.item.sensitive.@this(Password, App.type.list[typeof(global::app.type.item.sensitive.@this)]),
+            context: Ctx));
+        await Succeeds("variable.set(Name=%y%, Value=%form%)");
+
+        await WriteRefused(step, field, "type", Password, "****");
+
+        var problem = (await Problems()).Single(p => p.Field == field);
+        await Assert.That(problem.Message).Contains("secret");
+        await Assert.That(problem.Message).DoesNotContain(Password.Length.ToString());
+        await Assert.That(await Text("form.name")).IsEqualTo("Jon");
+        await Assert.That(await Text("form.age")).IsEqualTo("20");
+        await Assert.That(await Text("y.name")).IsEqualTo("Jon");
+    }
+
+    // ── mine: the short form and `dict of` are schemas too ──
+
+    [Test]
+    public async Task Mine_AShortFormWrite_IsChecked()
+    {
+        await Made("{age: 1}", "{name: \"dict\", schema: {age: \"number\"}}");
+
+        await WriteRefused("variable.set(Name=%form.age%, Value=\"sent-7731\")", "age", "type", "sent-7731");
+        await Stops(["variable.set(Name=%form.nmae%, Value=1)"], "nmae");
+    }
+
+    [Test]
+    public async Task Mine_ADictOfNumber_TakesAnyName_ButOnlyNumbers()
+    {
+        await Made("{apple: 1}", Numbers);
+
+        await Succeeds("variable.set(Name=%form.pear%, Value=\"2\")");
+        await Assert.That(await Type("form.pear")).IsEqualTo("number");
+
+        await WriteRefused("variable.set(Name=%form.plum%, Value=\"sent-7731\")", "plum", "type", "sent-7731");
+        await Assert.That(await Text("form.count")).IsEqualTo("2");
+    }
+}
