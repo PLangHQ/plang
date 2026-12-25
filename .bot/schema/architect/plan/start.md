@@ -95,7 +95,7 @@ A null sent for a field that isn't required is as left out: the dict doesn't hol
 
 ### `is createUser`
 
-A value of any `createUser.schema.json` answers yes. For any other value the word must still be known, or a typo would quietly be false. It is known when the app has a file of that name: one already read, one in the goal's folder, else one anywhere in the app (looked for only then). So the answer never hangs on what ran before. A path (`is orders/line.schema.json`) names the one file. No such file is today's `UnknownType` error.
+A value of any `createUser.schema.json` answers yes. For any other value the word must still be known, or a typo would quietly be false. It is known when the app has a file of that name: one already read, one in the goal's folder, else one anywhere in the app (looked for only then). So the answer never hangs on what ran before. A file found that way is remembered. A word from a variable (`is %kind%`) is never looked for on the disk (48). A path (`is orders/line.schema.json`) names the one file. No such file is today's `UnknownType` error.
 
 **One that builds on another** is that one too (46, stage 2). `employee.schema.json` says `"allOf": [{"$ref": "person.schema.json"}]` and its own fields. An employee has both schemas' fields and keeps both schemas' rules, `if %anna% is person` is true, and `%anna!type%` is `employee`. `set %p% = %anna% as person.schema.json` makes a person, with a person's fields only.
 
