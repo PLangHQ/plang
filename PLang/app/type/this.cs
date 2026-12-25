@@ -301,10 +301,12 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
         var context = data.Context!;
         if (raw is item.dict.@this dict && dict.Get<item.text.@this>("name", context)?.ToString() is { Length: > 0 } described)
         {
-            if (dict.Entries(context).FirstOrDefault(word => word.Name.ToLowerInvariant() is not ("name" or "kind" or "strict" or "template")) is { } unknown)
+            // no template: the step marks one when it is built, since a value marked by data would have the program's
+            // variables filled into it
+            if (dict.Entries(context).FirstOrDefault(word => word.Name.ToLowerInvariant() is not ("name" or "kind" or "strict")) is { } unknown)
             {
                 data.Fail(new global::app.error.@this(
-                    $"a type has no '{unknown.Name}'. It is written with: name, kind, strict, template, schema", "TypeInvalid", 400));
+                    $"a type held in a variable takes no '{unknown.Name}'. It is written with: name, kind, strict", "TypeInvalid", 400));
                 return null;
             }
             var held = dict.Get("kind", context)?.Peek();

@@ -214,6 +214,29 @@ public class SchemaWrittenTests : SchemaFixture
         await Stops(["variable.set(Name=%b%, Value=[1], Type=%t%)"], type.Contains("schema") ? "schema" : "kind");
     }
 
+    [Test] // mine: 45aa, only the step marks a template: data that says it is one stops the step
+    [Arguments("{name: \"text\", template: \"plang\"}")]
+    [Arguments("{name: \"list\", kind: {name: \"text\", template: \"plang\"}}")]
+    public async Task Mine_ATemplate_FromAVariable_IsRefused(string type)
+    {
+        await Succeeds("variable.set(Name=%secret%, Value=\"held-7731\")", $"variable.set(Name=%t%, Value={type})");
+
+        var result = await Run("variable.set(Name=%b%, Value=\"x\", Type=%t%)");
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Message).Contains("'template'");
+        await Assert.That(result.Error.Message).Contains("name, kind, strict");
+    }
+
+    [Test] // mine: 45aa, a type plang holds passes as it is
+    public async Task Mine_AValuesOwnType_FromAVariable_IsTaken()
+    {
+        await Succeeds("variable.set(Name=%x%, Value=\"5\", Type=\"number\")", "variable.set(Name=%t%, Value=%x!type%)",
+            "variable.set(Name=%b%, Value=\"7\", Type=%t%)");
+
+        await Assert.That(await Type("b")).StartsWith("number");
+    }
+
     [Test] // mine: a type sent far deeper than any is written answers, and never ends the program
     [Arguments(50, true)]
     [Arguments(20000, false)]
