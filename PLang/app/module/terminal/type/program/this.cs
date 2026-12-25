@@ -44,7 +44,9 @@ public sealed partial class @this(IProgram asked)
         var context = asked.Context;
         // the folders the step gives the program, each verb its own list: any named holds the program, none runs it free
         var fence = new Sandbox(asked);
-        if (await Locate(sandbox: fence.Held) is { } failed) return failed;
+        // a value it can't be given (a secret inside something bigger) stops the start
+        try { if (await Locate(sandbox: fence.Held) is { } failed) return failed; }
+        catch (AppException ex) { return context.Error(ex.Error); }
         // a start trusted by its origin runs by the terminal's defaults, none of the actor's settings
         Setting = Trusted ? new(context.App.type.list[typeof(setting.@this)]) : await context.Setting.Get<setting.@this>();
         if (!fence.Held) return null;
@@ -86,8 +88,13 @@ public sealed partial class @this(IProgram asked)
                 }
 
         // what a clean start keeps of plang's own environment: names, each a plain variable name, never a value
-        var names = keep == null || !await keep.ToBooleanAsync() ? [] : ((await keep.Value())!.Clr<List<object?>>() ?? [])
-            .Select(k => k?.ToString() ?? "").ToList();
+        var names = new List<string>();
+        if (keep != null && (await global::app.View.Use.Option(keep, context)).data?.As<global::app.type.item.list.@this>() is { } kept)
+        {
+            if (await kept.Value() is not { } list) return kept;
+            // as it shows: one that is no name is said in the error
+            foreach (var variable in list.Items(context)) names.Add(await global::app.View.Out.Text(variable, context) ?? "");
+        }
         if (names.FirstOrDefault(k => !System.Text.RegularExpressions.Regex.IsMatch(k, "^[A-Za-z_][A-Za-z0-9_]*$")) is { } bad)
             return context.Error(new ActionError($"Keep names variables to keep, by name: '{bad}' is no variable name.", "KeepInvalid", 400));
 
@@ -109,8 +116,14 @@ public sealed partial class @this(IProgram asked)
         }
 
         var info = new ProcessStartInfo(program.Absolute) { WorkingDirectory = folder?.Absolute ?? context.App.filesystem.root.Absolute };
-        var parameters = parameter == null || !await parameter.ToBooleanAsync() ? null : (await parameter.Value())!.Clr<List<object?>>();
-        foreach (var p in parameters ?? []) info.ArgumentList.Add(p?.ToString() ?? "");
+        if (parameter != null && await global::app.View.Send.Option(parameter, context) is ({ } line, var send))
+        {
+            // judged, and only then made the list it is taken as: a secret by itself is one argument
+            var arguments = line.As<global::app.type.item.list.@this>();
+            if (await arguments.Value() is not { } list) return arguments;
+            foreach (var argument in list.Items(context))
+                info.ArgumentList.Add(await send.Text(argument, context) ?? "");
+        }
 
         // a program held to permissions, or started clean, starts with none of plang's own environment (its keys among
         // it): only the sandbox's base, what it keeps of plang's by name, and what the step gives it
@@ -128,14 +141,21 @@ public sealed partial class @this(IProgram asked)
         // inside what started unasked. Its environment is plang's own and what the step names, nothing else. A clean
         // start takes no environment setting either.
         var trusted = named && global::app.type.item.path.@this.AskedByOs(context);
-        var env = trusted || cleanStart ? new() : (await context.Setting.Get<setting.@this>()).Environment.Clr<Dictionary<string, object?>>() ?? new();
+        // Each one's own secret goes to the program: whoever wrote the setting named it.
+        if (!trusted && !cleanStart)
+            foreach (var entry in (await context.Setting.Get<setting.@this>()).Environment.Entries(context))
+                info.Environment[entry.Name] = await global::app.View.Send.Text(entry, context);
         // a step that writes no Environment reads the setting's through its property — for a trusted or clean start that
         // is the same side door: it takes only what the step itself wrote
         var isStep = asking?.Property["Environment"] != null || environment?.Peek() is { IsNull: false } && asking == null;
-        if (environment != null && (isStep || !(trusted || cleanStart)) && await environment.ToBooleanAsync())
-            foreach (var (key, value) in (await environment.Value())!.Clr<Dictionary<string, object?>>() ?? new())
-                env[key] = value;
-        foreach (var (key, value) in env) info.Environment[key] = value?.ToString();
+        if (environment != null && (isStep || !(trusted || cleanStart))
+            && await (isStep ? global::app.View.Send : global::app.View.Use).Option(environment, context) is ({ } settled, var view))
+        {
+            var entries = settled.As<global::app.type.item.dict.@this>();
+            if (await entries.Value() is not { } dict) return entries;
+            foreach (var entry in dict.Entries(context))
+                info.Environment[entry.Name] = await (isStep ? view : global::app.View.Send).Text(entry, context);
+        }
         (File, Info, Trusted) = (program, info, trusted);
         return null;
     }

@@ -10,17 +10,16 @@ namespace app.module.list.type.query.group;
 /// </summary>
 public sealed class @this : query.@this
 {
-    private readonly global::app.type.item.text.@this _field;
+    // the field as written — read as a text where the query runs, which a secret is not
+    private readonly Data _field;
 
-    private @this(global::app.type.item.text.@this field, global::app.type.@this type) : base(type) => _field = field;
+    private @this(Data field, global::app.type.@this type) : base(type) => _field = field;
 
     /// <summary>The query's <paramref name="group"/>: the field to group by; none named is why on <c>data</c>. Born
     /// holding the app's <c>{query, group}</c>.</summary>
     internal static @this? Create(Data group, Data data, global::app.actor.context.@this context)
     {
-        var types = context.App.type.list;
-        if (group.Peek()?.ToString() is { Length: > 0 } field)
-            return new(new global::app.type.item.text.@this(field, types[typeof(global::app.type.item.text.@this)]), types[typeof(@this)]);
+        if (group.Peek()?.ToString() is { Length: > 0 }) return new(group, context.App.type.list[typeof(@this)]);
         data.Fail(new global::app.error.@this("names the field to group by — group: \"name\"", "QueryInvalid", 400));
         return null;
     }
@@ -30,13 +29,13 @@ public sealed class @this : query.@this
     // each group's items, with the parts after the group applied to them; a part's failure is named by that part
     internal override System.Threading.Tasks.Task<Data> Apply(List rows, IReadOnlyList<query.@this> rest,
         global::app.actor.context.@this context)
-        => rows.Group(_field,
+        => _field.As<global::app.type.item.text.@this>().Use(field => rows.Group(field,
             items => rest.Count == 0 ? System.Threading.Tasks.Task.FromResult<Data>(context.Ok(items))
-                : rest[0].Apply(items, rest.Skip(1).ToList(), context), context);
+                : rest[0].Apply(items, rest.Skip(1).ToList(), context), context));
 
     protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
     {
-        writer.String(_field.ToString());
+        writer.String(_field.Peek().ToString() ?? "");
         return System.Threading.Tasks.ValueTask.CompletedTask;
     }
 }

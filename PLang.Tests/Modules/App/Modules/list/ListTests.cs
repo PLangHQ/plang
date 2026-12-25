@@ -165,9 +165,9 @@ public class ListTests : System.IAsyncDisposable
         var action = new Get(context) { ListName = new app.type.item.variable.@this("myList", context.App.type.list), Index = global::app.data.@this<global::app.type.item.number.@this>.Uninitialized("index", context) };
         var result = await action.Start();
 
-        // the index's own answer — it never resolved to a number
+        // no index was given
         await result.IsFailure();
-        await Assert.That(result.Error!.Key).IsEqualTo("NumberConversionFailed");
+        await Assert.That(result.Error!.Key).IsEqualTo("ValueRequired");
     }
 
     [Test]

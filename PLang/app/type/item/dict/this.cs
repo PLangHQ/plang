@@ -75,21 +75,24 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         var text = ((value as global::app.type.item.@this)?.Clr<object>() ?? value) as string;
         if (text != null && string.IsNullOrWhiteSpace(text)) return new @this(data.Context.App.type.list[typeof(@this)]);
         // A text holding a json object (a rendered template, an LLM's answer) is that object, read
-        // through the same DOM narrower; any other text is not a dict.
+        // through the same DOM narrower; any other text is not a dict, and is declined.
         if (text != null)
         {
             try
             {
                 using var document = System.Text.Json.JsonDocument.Parse(text);
-                return document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
-                    ? data.Context.Json.Parse(document.RootElement.Clone()) as @this
-                    : null;
+                if (document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object)
+                    return data.Context.Json.Parse(document.RootElement.Clone()) as @this;
             }
-            catch (System.Text.Json.JsonException) { return null; }
+            catch (System.Text.Json.JsonException) { }
         }
-        // Never route a dict.@this through reflection (no parameterless ctor); the item owns its own
-        // conversion. Other sources re-tag via Clr.
-        return (value as global::app.type.item.@this)?.Clr(typeof(@this)) as @this;
+        // a C# carrier holds a native mapping, which re-tags through its own Clr
+        else if (value is global::app.type.clr.@this carrier) return carrier.Clr(typeof(@this), data.Context) as @this;
+        if (text == null && value is not global::app.type.item.@this { IsNull: false }) return null;
+        // any other value is no dict: said by its type, never by what it holds
+        data.Fail(new global::app.error.@this(
+            $"cannot make a 'dict' from a {(value as global::app.type.item.@this)?.Type.Name ?? "text"} value", "TypeConversionFailed", 400));
+        return null;
     }
 
     /// <summary>A dict over a foreign CLR dictionary's entries, in its order (its slots are raw values, type-on-read).
@@ -160,6 +163,23 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>A dict's named rows are its entries, each under its key.</summary>
     public override IEnumerable<Data> Rows(actor.context.@this context) => Entries(context);
 
+    /// <summary>A dict also holds a quoted text that gives a name and its value (<c>"Authorization: Bearer %key%"</c>,
+    /// <c>"TOKEN=%key%"</c>): one that is an entry's name, then <c>:</c> or <c>=</c>, then what that entry's value holds.
+    /// The value is asked as it is written, so none of its variables is read.</summary>
+    internal override async System.Threading.Tasks.ValueTask<bool> Holds(string quoted, actor.context.@this context)
+    {
+        if (await base.Holds(quoted, context)) return true;
+        foreach (var entry in Entries(context))
+        {
+            if (!quoted.StartsWith(entry.Name, StringComparison.Ordinal)) continue;
+            var rest = quoted[entry.Name.Length..].TrimStart();
+            if (!rest.StartsWith(':') && !rest.StartsWith('=')) continue;
+            var value = rest[1..].Trim();
+            if (value.Length > 0 && await entry.Peek().Holds(value, context)) return true;
+        }
+        return false;
+    }
+
     /// <summary>The entries in insertion order, one pass, each handed out as the caller reaches it —
     /// a raw slot as a new Data born with <paramref name="context"/>, a stored Data by reference. O(n) once.</summary>
     public IEnumerable<Data> Entries(actor.context.@this context)
@@ -175,7 +195,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         foreach (var entry in Entries(writer.Context))
         {
             writer.Name(entry.Name);
-            await entry.Output(writer);
+            try { await writer.View.Entry(entry, writer); }
+            catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under(entry.Name); }
         }
         writer.EndObject();
     }
@@ -423,9 +444,10 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     internal override bool IsFinal => false;
 
     /// <summary>The item membership hook — key membership (a dict "contains"
-    /// a name when it has that key; values answer through navigation).</summary>
-    public override System.Threading.Tasks.ValueTask<bool> Contains(Data needle)
-        => System.Threading.Tasks.ValueTask.FromResult(Has(needle.ToString()));
+    /// a name when it has that key; values answer through navigation). The needle is read through its value door; one
+    /// that holds nothing is no key.</summary>
+    public override async System.Threading.Tasks.ValueTask<bool> Contains(Data needle)
+        => await needle.Value() is { IsNull: false } value && Has(await value.Letters(needle.Context));
 
     /// <summary>A dict's field is its entry.</summary>
     public override System.Threading.Tasks.Task<Data?> Field(string name, actor.context.@this context)
@@ -480,6 +502,22 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
                 return false;
         }
         return true;
+    }
+
+    /// <summary>Each entry's key and its value's letters, in braces, a value nobody opened read as any other; one that
+    /// can't be read is the error, and a secret stops them, named by its key. O(n) once.</summary>
+    internal override async System.Threading.Tasks.ValueTask<string> Letters(actor.context.@this context)
+    {
+        var words = new List<string>();
+        foreach (var held in _entries)
+        {
+            var entry = Slot(held.Key, held.Value, context);
+            var value = await entry.Value();
+            if (entry.Error is { } failed) throw new global::app.error.AppException(failed);
+            try { words.Add($"{held.Key}: {(value is null ? "" : await value.Letters(context))}"); }
+            catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under(held.Key); }
+        }
+        return $"{{{string.Join(", ", words)}}}";
     }
 
     // Debug view — peeks the raw slot without materializing (a Data slot shows

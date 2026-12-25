@@ -18,8 +18,9 @@ public sealed record @this(
     string? InnerType,    // T inside Data<T>; null for plain Data
     string? DefaultValue, // [Default(...)] literal expression; null when absent
     bool IsSensitive,    // [Sensitive] — masks PrValue/FinalValue in __SnapshotParams
-    bool IsName,  // T : app.type.item.variable.IName — emit MissingRequiredProperty guard on null .Value
-    bool IsWhole) // [Whole] — the Data is taken as it is, a failed one included (no short-circuit on failure)
+    bool IsName,  // T : app.type.item.variable.IName — the slot names a variable, never judged as a literal
+    bool IsWhole, // [Whole] — the Data is taken as it is, a failed one included (no short-circuit on failure)
+    bool IsNotNull = false) // [IsNotNull] — given by nobody, or a null, the step stops (ValueRequired)
     : Base(Name, TypeName)
 {
     public override void EmitProperty(StringBuilder sb)
@@ -150,6 +151,7 @@ public sealed record @this(
             // so the action decides (variable.set stores verbatim; a reader renders). Data flows.
             // A C#-composed Seed's set value passes through untouched.
             sb.AppendLine($"        {TypeName} {Local} = (__seed?.{Name} is {{ IsInitialized: true }} __sv{Name}) ? __sv{Name} : __Copy(action, \"{ParamName}\", context);");
+            EmitValueRequired(sb);
             // A [Whole] slot takes the Data as it is — its failure is what the action works on, not its answer.
             if (!IsWhole)
                 sb.AppendLine($"        if (!{Local}.Success) return (null, __PrefixActionContext({Local}.Error!, action));");
@@ -178,12 +180,29 @@ public sealed record @this(
             sb.AppendLine($"        else {Local} = global::app.data.@this<{InnerType}>.Uninitialized(\"{ParamName}\", context);");
         else if (DefaultValue != null)
             sb.AppendLine($"        else {Local} = {Defaulted("context")};");
+        else if (IsNotNull)
+            sb.AppendLine($"        else {Local} = global::app.data.@this<{InnerType}>.Uninitialized(\"{ParamName}\", context);");
         else
-            sb.AppendLine($"        else {Local} = __d{Name} ?? global::app.data.@this.NotFound(\"{ParamName}\", context).As<{InnerType}>();");
+        {
+            // required: one the step, the settings and the build all leave out is why the step stops
+            sb.AppendLine($"        else if (__d{Name} is null) return (null, new global::app.error.ServiceError("
+                + $"\"Required property '{ParamName}' is missing or null\", __step, \"MissingRequiredProperty\", 400));");
+            sb.AppendLine($"        else {Local} = __d{Name};");
+        }
+        EmitValueRequired(sb);
         sb.AppendLine($"        if (!{Local}.Success) return (null, __PrefixActionContext({Local}.Error!, action));");
         // [Default] also fires when the step value resolves to null (`mime: %unsetVar%`).
         if (DefaultValue != null)
             sb.AppendLine($"        else if ({Local}.Peek() is global::app.type.item.@null.@this) {Local} = {Defaulted("context")};");
+    }
+
+    // An [IsNotNull] slot, asked as it was worked out, whoever gave it: one nobody gave, or a null. A Data C# composed the
+    // action with is C#'s to answer for.
+    private void EmitValueRequired(StringBuilder sb)
+    {
+        if (!IsNotNull) return;
+        sb.AppendLine($"        if (__seed?.{Name} is not {{ IsInitialized: true }} && (!{Local}.IsInitialized || {Local} is {{ Success: true, HasValue: false }}))");
+        sb.AppendLine($"            return (null, new global::app.error.ServiceError(\"'{ParamName}' must have a value\", __step, \"ValueRequired\", 400));");
     }
 
     /// <summary>

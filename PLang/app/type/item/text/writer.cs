@@ -65,6 +65,43 @@ public sealed class Writer : global::app.type.format.IWriter
     public void Double(double value) { if (_depth > 0) Structural().Double(value); else Bare(Written(value)); }
     public void Decimal(decimal value) { if (_depth > 0) Structural().Decimal(value); else Bare(Written((double)value, value)); }
 
+    // Kept by a writer that answers what it wrote: whether a secret was written, and the whole characters up to _read,
+    // each secret's own in the place of what it shows.
+    private readonly MemoryStream? _buffer;
+    private StringBuilder? _characters;
+    private int _read;
+    private bool _hasSecret;
+
+    /// <summary>A writer into its own buffer, for who takes the text it wrote (<see cref="Answer"/>).</summary>
+    internal Writer(global::app.type.item.culture.@this culture, global::app.View view, global::app.actor.context.@this context)
+        : this(new MemoryStream(), Encoding.UTF8, culture, view, context) => _buffer = (MemoryStream)_stream;
+
+    /// <summary>What was written, as a value: a text of <paramref name="type"/>, or a secret when one was written into it.
+    /// What was written is what that secret shows, and its characters are the same with each secret's own in its place; one
+    /// inside a structure stays as the structure shows it: ****, a hidden one.</summary>
+    internal global::app.type.item.@this Answer(global::app.type.@this type)
+    {
+        var shown = Written(0);
+        if (!_hasSecret) return new @this(shown, type);
+        return new global::app.type.item.sensitive.@this(_characters == null ? shown : _characters + Written(_read), shown,
+            _types[typeof(global::app.type.item.sensitive.@this)]);
+    }
+
+    // what the buffer holds from `at` on
+    private string Written(int at) => Encoding.UTF8.GetString(_buffer!.GetBuffer(), at, (int)_buffer.Length - at);
+
+    /// <summary>A secret as the view writes it; a writer that answers what it wrote keeps its characters in its
+    /// place.</summary>
+    public void Sensitive(global::app.type.item.sensitive.@this secret)
+    {
+        _hasSecret = true;
+        var before = _buffer != null && _depth == 0 ? Written(_read) : null;
+        View.Sensitive(secret, this);
+        if (before == null) return;
+        (_characters ??= new()).Append(before).Append(secret.Characters);
+        _read = (int)_buffer!.Length;
+    }
+
     // A number as text, as the culture reads it: at most its decimals (2 for most), trailing zeros dropped, its
     // separator (7,47 in is-IS), no grouping; a non-zero value keeps its first significant digit (0.001, never 0).
     // Json and the wire write the number whole, invariant (the structural writer above).

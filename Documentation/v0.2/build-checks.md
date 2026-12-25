@@ -26,7 +26,7 @@ After the step is judged, the list checks its variables against the settings sto
 |---|---|
 | a `%variable%` | the answer names the same variable (ignoring case); one the answer names that the words don't is invented, a system `%!…%` excepted |
 | a `%!…%` root | it names something plang has: a binding, a shortcut (`%!goal%`, `%!step%`, `%!error%`), an `%!app…%` member, or a module's (`%!llm.setting.cache%`); one that names nothing reads nothing at run |
-| a quoted literal | one of the answer's values **holds** it (`value.Holds(text)`): each value answers for itself, so a `separator` named `comma` holds `","` |
+| a quoted literal | one of the answer's values **holds** it (`value.Holds(text)`): each value answers for itself, so a `separator` named `comma` holds `","`, and a `dict` holds a name and its value in one text: `{Authorization: "Bearer %key%"}` holds `"Authorization: Bearer %key%"`, `{TOKEN: %key%}` holds `"TOKEN=%key%"` (the entry's exact name, `:` or `=`, then what its value holds) |
 | a bare path (`/photos`, `./x`) | the same: held by one of the answer's values |
 | a number written as digits | it stands in the answer on its own, or a value holds it (`value.Holds(number)`): a `duration` written `1s` holds the step's `1000` from `1000 ms` |
 | — | a `text` the answer writes that the step's words don't contain is invented; a choice option, a number and a dict's keys are not texts |

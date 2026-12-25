@@ -42,7 +42,7 @@ public class FormalReaderTests : System.IAsyncDisposable
     // The clauses after the step's first action, in the order they stand in its code.
     private static string Clauses(global::app.data.@this read) =>
         string.Join(", ", ((global::app.goal.step.action.list.@this)read.Peek()!).Items().Skip(1)
-            .Select(m => $"{m.Module.Name}.{m.Name}{(m["Status"] is { } s ? $"({s.Value})" : "")}"));
+            .Select(m => $"{m.Module.Name}.{m.Name}{(m["Status"] is { } s ? $"({s.Value?.RawText ?? s.Value?.ToString()})" : "")}"));
 
     // a goal's name in an action slot is refused where it's read, naming the fix — never held as a value
     // nothing can read back
@@ -700,7 +700,7 @@ public class FormalReaderTests : System.IAsyncDisposable
         await Assert.That(call.Step).IsSameReferenceAs(step);
         var clauses = actions.Skip(1).ToList();
         // a row's value is held raw, as its slice ("A"), until a run reads it
-        await Assert.That(string.Join(",", clauses.Select(m => m.Property["Key"]!.Value!.ToString()))).IsEqualTo("\"B\",\"A\"");
+        await Assert.That(string.Join(",", clauses.Select(m => ((global::app.type.item.source)m.Property["Key"]!.Value!).Raw))).IsEqualTo("\"B\",\"A\"");
         await Assert.That(clauses[0].Step).IsSameReferenceAs(step);
         var recovery = (global::app.goal.step.action.list.@this)clauses[0]["Recovery"]!.Value!;
         await Assert.That(recovery.Items().Single().Step).IsSameReferenceAs(step);

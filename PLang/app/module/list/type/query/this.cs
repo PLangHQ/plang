@@ -56,6 +56,39 @@ public abstract class @this : global::app.type.item.@this, global::app.type.item
     /// <summary>The clauses' names, for a refusal that says what a query takes: <c>distinct, group, order, where</c>.</summary>
     internal static string Names => string.Join(", ", Known.Keys.Order(StringComparer.Ordinal));
 
+    /// <summary>The query a step wrote as <paramref name="data"/>. A query is made by asking its parts what they are, and
+    /// one that is a %variable%, or came in a message and nobody has read, can't say: so a step's own row is read as the
+    /// plain dict it is, one variable for the whole query as what it names, and each part is read before the query is made
+    /// of them. <paramref name="data"/> itself is left as it is.</summary>
+    internal static async System.Threading.Tasks.Task<global::app.data.@this<@this>> From(global::app.data.@this<@this> data,
+        global::app.actor.context.@this context)
+    {
+        Data written = data;
+        if (data.IsVariable) written = await data.Follow(context);
+        else if (data.Peek() is global::app.type.item.source row)
+            written = new Data("query", row.Declared(context.App.type.list["dict"].Kinded(null, row.Type.Template)), context: context);
+        return (await Read(written, context)).As<@this>();
+    }
+
+    // What is written, with each part in it read through its own door.
+    private static async System.Threading.Tasks.Task<Data> Read(Data written, global::app.actor.context.@this context)
+    {
+        var part = written.Copy(context);
+        var value = await part.Value();
+        if (!part.Success || value is not (global::app.type.item.dict.@this or List)) return part;
+        var parts = new System.Collections.Generic.List<Data>();
+        foreach (var held in value.Rows(context)!)
+        {
+            var read = await Read(held, context);
+            if (!read.Success) return read;
+            parts.Add(read);
+        }
+        var types = context.App.type.list;
+        return new Data(part.Name, value is List ? new List(parts, types["list"])
+            : new global::app.type.item.dict.@this(parts.ToDictionary(entry => entry.Name, entry => (object?)entry, StringComparer.OrdinalIgnoreCase), types["dict"]),
+            context: context);
+    }
+
     /// <summary>A query is made from a dict: the list of its clauses, in the order written — one clause is a list of
     /// one. A key that is no clause, or a clause that doesn't read, declines with why, naming the clause.</summary>
     public static @this? Create(object? query, global::app.type.@this? type, Data data)

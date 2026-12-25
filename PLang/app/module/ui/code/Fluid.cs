@@ -62,13 +62,40 @@ public class Fluid : ITemplate
     private global::app.type.item.@this Plang(FluidValue value, global::app.actor.context.@this context)
         => value is Item plang ? plang.Held : global::app.type.item.@this.Create(value.ToObjectValue(), context);
 
-    /// <summary><paramref name="value"/> in the liquid shape it holds its children in, its numbers shown in
-    /// <paramref name="culture"/> (the render's, read once before it starts: liquid asks for text synchronously).</summary>
-    private FluidValue Liquid(global::app.type.item.@this value, global::app.actor.context.@this context,
-        TemplateOptions options, global::app.type.item.culture.@this culture)
+    /// <summary>One render's options, and what it alone knows: the culture its numbers are shown in, read once before it
+    /// starts (liquid asks for text synchronously), and whether it has shown a secret.</summary>
+    private sealed class Page(global::app.type.item.culture.@this culture) : TemplateOptions
+    {
+        public global::app.type.item.culture.@this Culture => culture;
+
+        // a secret was shown in it
+        private bool _secret;
+
+        /// <summary>The characters <paramref name="value"/> shows, what one value was written as: a text, or a secret when
+        /// one was written into it.</summary>
+        public string Show(global::app.type.item.@this value)
+        {
+            if (value is not global::app.type.item.text.@this) _secret = true;
+            return value.ToString()!;
+        }
+
+        /// <summary>The page, once <paramref name="rendered"/>: a text, or a secret when it showed one, which holds what
+        /// was written: shown it is the page, used it stops. (Should the page no longer hold the mask, as when a filter
+        /// took it from a capture, the mask alone is what it holds.)</summary>
+        public global::app.type.item.@this Answer(string rendered, global::app.type.list.@this types)
+        {
+            if (!_secret) return new global::app.type.item.text.@this(rendered, types[typeof(global::app.type.item.text.@this)]);
+            const string mask = global::app.type.item.sensitive.@this.Mask;
+            return new global::app.type.item.sensitive.@this(rendered.Contains(mask) ? rendered : mask, rendered,
+                types[typeof(global::app.type.item.sensitive.@this)]);
+        }
+    }
+
+    /// <summary><paramref name="value"/> in the liquid shape it holds its children in.</summary>
+    private FluidValue Liquid(global::app.type.item.@this value, global::app.actor.context.@this context, Page page)
         => value.IsSequence
-            ? new ArrayValue(value.EnumerateItems(context).Select(pair => FluidValue.Create(pair.value.Peek(), options)).ToList())
-            : new Item(this, value, context, options, culture);
+            ? new ArrayValue(value.EnumerateItems(context).Select(pair => FluidValue.Create(pair.value.Peek(), page)).ToList())
+            : new Item(this, value, context, page);
 
     /// <summary>A value as a template reads it, a variable, a member or an index: one that is not there (nothing bound,
     /// or its read answers 404, as an absent file's does: <c>{% if m.Examples %}</c>) is nil; one there that could not
@@ -83,9 +110,9 @@ public class Fluid : ITemplate
     }
 
     /// <summary>The options a render reads its values through, its numbers shown in <paramref name="culture"/>.</summary>
-    private TemplateOptions Options(global::app.actor.context.@this context, global::app.type.item.culture.@this culture)
+    private Page Options(global::app.actor.context.@this context, global::app.type.item.culture.@this culture)
     {
-        var options = new TemplateOptions();
+        var options = new Page(culture);
         options.MaxSteps = 100_000; // Defense-in-depth: prevent pathological templates from running indefinitely
         options.MaxRecursion = 100; // Prevent deeply recursive includes
         // A plang value navigates by its OWN door (Data.Get — the same navigation list.query /
@@ -108,8 +135,10 @@ public class Fluid : ITemplate
         // it is true, how it compares, what it holds. Converters run wherever FluidValue.Create does — the
         // variable bindings and every member or element a render reaches.
         options.ValueConverters.Add(value =>
-            value is global::app.type.item.@this item ? Liquid(item, context, options, culture) : null);
+            value is global::app.type.item.@this item ? Liquid(item, context, options) : null);
 
+        // A filter's answer is text the template goes on with (`| sha256`), so each of plang's writes its value for use:
+        // a secret in it stops the render.
         // `{{ x | json }}` writes the value through plang's json format, as the json writer shows it (liquid's
         // `json: true` indent is not honoured). Liquid's own json filter reflects the C# object behind the value
         // (IsSequence, RawBytes, …). The value is taken as it is: a text holding %…% is those characters. The json is
@@ -120,7 +149,7 @@ public class Fluid : ITemplate
         {
             var value = new global::app.data.@this("", Plang(input, context), context: context);
             using var json = new MemoryStream();
-            var answer = await context.App.type.list.Mime("application/json").Encode(json, value, context);
+            var answer = await context.App.type.list.Mime("application/json").Encode(json, value, context, global::app.View.Use);
             if (!answer.Success) throw new AppException(answer.Error!);
             return new StringValue(System.Text.Encoding.UTF8.GetString(json.ToArray())
                 .Replace("<", "\\u003C").Replace(">", "\\u003E").Replace("&", "\\u0026"), encode: false);
@@ -129,6 +158,7 @@ public class Fluid : ITemplate
         // `{{ x | raw }}` writes trusted html as it is in a page: the value written through its own write, unescaped.
         options.Filters.AddFilter("raw", async (input, _, template) =>
         {
+            if (input is Item item) return new StringValue(await item.Text(global::app.View.Use), encode: false);
             using var raw = new StringWriter();
             await input.WriteToAsync(raw, NullEncoder.Default, template.CultureInfo);
             return new StringValue(raw.ToString(), encode: false);
@@ -140,7 +170,7 @@ public class Fluid : ITemplate
         {
             var value = new global::app.data.@this("", Plang(input, context), context: context);
             using var text = new MemoryStream();
-            var answer = await context.App.type.list.Mime("text/plain").Encode(text, value, context);
+            var answer = await context.App.type.list.Mime("text/plain").Encode(text, value, context, global::app.View.Use);
             if (!answer.Success) throw new AppException(answer.Error!);
             return new StringValue(System.Text.Encoding.UTF8.GetString(text.ToArray()));
         });
@@ -222,6 +252,7 @@ public class Fluid : ITemplate
                 ?? NullEncoder.Default;
             await fluidTemplate.RenderAsync(writer, encoder, fluidContext);
             var rendered = writer.ToString();
+            var page = options.Answer(rendered, action.Context.App.type.list);
             // The rendered characters go through the declared format's OWN birth (kind.Decode — the same door a
             // url served that format decodes through, content.@this): a .json template is born an unread
             // {item, json}. A plain or inline template has no format and is born a text. Never a late
@@ -231,20 +262,24 @@ public class Fluid : ITemplate
             // unread {item, json}. Any other format (html, md: a code/text format) is the rendered characters
             // themselves, a plain text — never a late stamp, and never a non-text value that a text comparison
             // then refuses.
-            return format is { Name: "item" }
-                ? await format.kind.Decode(System.Text.Encoding.UTF8.GetBytes(rendered), action.Context)
-                : action.Context.Ok(new global::app.type.item.text.@this(rendered,
-                    action.Context.App.type.list[typeof(global::app.type.item.text.@this)]));
+            if (format is not { Name: "item" }) return action.Context.Ok(page);
+            // a structure can't say it holds a secret, so a render into a format read as one stops
+            if (page is not global::app.type.item.text.@this)
+                return action.Context.Error(new global::app.error.@this(
+                    $"the template '{sourceFile}' writes a secret into its {format.kind.Name}, which would hold "
+                    + global::app.type.item.sensitive.@this.Mask + " in its place",
+                    "SecretInTemplate", 400));
+            return await format.kind.Decode(System.Text.Encoding.UTF8.GetBytes(rendered), action.Context);
         }
         // a program's error inside the template — an unknown goal, a failed include — is the render's answer, whole
         catch (AppException ex)
         {
-            return action.Context.Error(ex.Error);
+            return action.Context.Error(Stopped(ex.Error));
         }
         // Fluid reaches a member by reflection, which wraps what the member threw
         catch (System.Reflection.TargetInvocationException ex) when (ex.InnerException is AppException thrown)
         {
-            return action.Context.Error(thrown.Error);
+            return action.Context.Error(Stopped(thrown.Error));
         }
         catch (Exception ex) when (ex is not (NullReferenceException or OutOfMemoryException or StackOverflowException))
         {
@@ -255,6 +290,11 @@ public class Fluid : ITemplate
         }
     }
 
+    // the error a render stopped with; one that met a secret says how a template shows one, with that error its cause
+    private Error Stopped(Error error)
+        => error.Key != "SecretInside" ? error : new(
+            error.Message + ". A filter, a condition or an index in a template uses the value; written alone, as {{ form }}, it shows "
+            + global::app.type.item.sensitive.@this.Mask, error.Key, error.Status) { list = [error] };
 
     /// <summary>
     /// Member access for plang values goes through <c>Data.Get</c> — the value's OWN
@@ -334,14 +374,15 @@ public class Fluid : ITemplate
     /// <c>map</c>, <c>where</c> act on it; any other iterates as <c>[key, value]</c> pairs
     /// (<c>{% for c in decider.common %}{{ c[0] }}</c>).
     /// </summary>
-    private sealed class Item(Fluid template, global::app.type.item.@this item, global::app.actor.context.@this context,
-            TemplateOptions options, global::app.type.item.culture.@this culture)
+    private sealed class Item(Fluid template, global::app.type.item.@this item, global::app.actor.context.@this context, Page page)
         : ObjectValueBase(item)
     {
         /// <summary>What liquid takes the value for when it compares (<c>where:</c>, <c>==</c>, <c>size</c>): a leaf
-        /// what its raw form is to liquid (a text a string, a number a number), anything else an object.</summary>
+        /// what its raw form is to liquid (a text a string, a number a number), anything else, and a leaf with no raw form
+        /// (a secret), an object.</summary>
         public override FluidValues Type
-            => item.IsLeaf ? FluidValue.Create(item.Backing, options).Type : FluidValues.Object;
+            => item.IsLeaf && item.Backing is not global::app.type.item.@this
+                ? FluidValue.Create(item.Backing, page).Type : FluidValues.Object;
 
         public override async ValueTask<FluidValue> GetValueAsync(string name, TemplateContext ctx)
             => FluidValue.Create(await template.Read(await item.Get(Parent, name)), ctx.Options);
@@ -354,38 +395,33 @@ public class Fluid : ITemplate
             => item.EnumerateItems(context).Select(pair =>
                 (FluidValue)new ArrayValue(new[] { FluidValue.Create(pair.key.Peek(), ctx.Options), FluidValue.Create(pair.value.Peek(), ctx.Options) }));
 
-        /// <summary>How the value shows: its Output, written as text in the render's culture. A value reaches a
-        /// template already read (its door opened), so its Output completes at once; a write that failed answers its
-        /// own error, and one still waiting on I/O is refused, never blocked on.</summary>
+        /// <summary>The value's text, for what goes on with it (a filter, a condition, an index): its Output, written for
+        /// use, so a secret in it stops the render. A value reaches a template already read (its door opened), so its
+        /// Output completes at once; a write that failed answers its own error, and one still waiting on I/O is refused,
+        /// never blocked on.</summary>
         public override string ToStringValue()
         {
-            var stream = new MemoryStream();
-            var text = Writer(stream);
-            // liquid asks for the text synchronously (ToStringValue has no async form), so the write is never awaited
-            // here: one that hasn't completed at once is refused, and keeps the stream it is still writing into
-            var output = item.Output(text);
-            if (!output.IsCompleted) throw new AppException(new global::app.error.@this(
+            // liquid asks for the text synchronously (ToStringValue has no async form), so the write is never awaited here
+            var text = Text(global::app.View.Use);
+            if (!text.IsCompleted) throw new AppException(new global::app.error.@this(
                 "a template shows a value whose output waits on I/O — read it first", "TemplateValueUnread", 400));
-            using (stream)
-            {
-                // completed: a write that failed re-raises its own error
-                output.GetAwaiter().GetResult();
-                return System.Text.Encoding.UTF8.GetString(stream.ToArray());
-            }
+            // completed: a write that failed re-raises its own error
+            return text.GetAwaiter().GetResult();
         }
 
+        /// <summary>How the value shows: its Output, a secret in it as ****, which the page then knows of.</summary>
         public override async ValueTask WriteToAsync(TextWriter writer, System.Text.Encodings.Web.TextEncoder encoder,
             System.Globalization.CultureInfo cultureInfo)
-        {
-            using var stream = new MemoryStream();
-            var text = Writer(stream);
-            await item.Output(text);
-            writer.Write(encoder.Encode(System.Text.Encoding.UTF8.GetString(stream.ToArray())));
-        }
+            => writer.Write(encoder.Encode(await Text(global::app.View.Out)));
 
-        // plang's text writer over the stream, its numbers in the render's culture
-        private global::app.type.item.text.Writer Writer(Stream into)
-            => new(into, System.Text.Encoding.UTF8, culture, global::app.View.Out, context);
+        // The value written as text for view, its numbers in the render's culture. What it wrote is a text, unless a
+        // secret was written into it.
+        internal async ValueTask<string> Text(global::app.View view)
+        {
+            var writer = new global::app.type.item.text.Writer(page.Culture, view, context);
+            await item.Output(writer);
+            return page.Show(writer.Answer(context.App.type.list[typeof(global::app.type.item.text.@this)]));
+        }
 
         /// <summary>Whether the value is true — its own truthiness (0, "", false and null are not).</summary>
         public override bool ToBooleanValue() => item.IsTruthy();

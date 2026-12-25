@@ -21,7 +21,10 @@ public sealed class Live : IAnswer
         var key = await ((global::app.module.llm.setting.IKey)llm).Asked(context);
         if (!key.Success) return key;
 
-        var headers = new Dictionary<string, object> { ["Authorization"] = $"Bearer {await key.Value()}" };
+        // a secret still: http sends its characters, and shows what it shows
+        var secret = (await key.Value())!;
+        var headers = new Dictionary<string, object> { ["Authorization"] = new global::app.type.item.sensitive.@this(
+            $"Bearer {secret.Characters}", $"Bearer {secret}", secret.Type) };
 
         var send = new request(context)
         {

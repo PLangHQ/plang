@@ -38,7 +38,7 @@ public class FormalStepTests
         await Assert.That(refused?.Message).IsNull();
         var code = goal.Step[0].Code[0];
         await Assert.That($"{code.Module.Name}.{code.Name}").IsEqualTo("output.write");
-        await Assert.That(code["Data"]?.Value?.ToString()).Contains("a");
+        await Assert.That(code["Data"]?.Value?.RawText).Contains("a");
     }
 
     [Test]

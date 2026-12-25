@@ -1,0 +1,24 @@
+Start
+- ask "Password?" secretly, write to %password%
+- hash %password%, write to %hash%
+- ask "Password again?" secretly, write to %again%
+- verify %again% against %hash%, write to %right%
+- ask "A wrong one?" secretly, write to %guess%
+- verify %guess% against %hash%, write to %wrong%
+- write out "right accepted: %right%, wrong accepted: %wrong%"
+- if %password% == %again% then
+    - write out "the two answers are equal"
+- set %form% = {"user": "anna", "password": %password%}
+- write out "password %password%, form %form%"
+- post to "http://127.0.0.1:8765/login", header "Authorization: Bearer %password%", body {"user": "anna", "password": %password%}, write to %response%
+- write out "kept of the request: %response!Url% %response!RequestHeaders%"
+- save "user=anna;password=%password%" to login.txt
+- run the program "printenv" with the parameter "PL_PASS" and the environment variable PL_PASS=%password%, write to %seen%
+- write out "program said: %seen%"
+- post %form% to "http://127.0.0.1:8765/form", on error call Stopped
+- save %form% to form.json, on error call Stopped
+- hash %form%, write to %formHash%, on error call Stopped
+- write out "done"
+
+Stopped
+- write out "stopped: %!error.message%"

@@ -1,0 +1,117 @@
+diff --git a/PLang/app/type/item/dict/serializer/Reader.cs b/PLang/app/type/item/dict/serializer/Reader.cs
+index 57a3fb432..8d891cbca 100644
+--- a/PLang/app/type/item/dict/serializer/Reader.cs
++++ b/PLang/app/type/item/dict/serializer/Reader.cs
+@@ -21,10 +21,10 @@ public sealed class Reader : global::app.type.reader.ITypeReader
+         var parser = context.Json;
+         // An authored dict (the reader's source carries "plang") is born a template and re-resolves its `%ref%` string
+         // leaves on read — dict.@this.Value → Resolve. A runtime-ingest read (no source template) stays literal.
+-        var dict = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)].Kinded(null, reader.Source?.Type.Template));
+-        while (reader.NextName(out var name))
+-            dict = dict.Set(name, parser.Entry(ref reader));
++        var type = context.App.type.list[typeof(global::app.type.item.dict.@this)].Kinded(null, reader.Source?.Type.Template);
++        var entries = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, object?>>();
++        while (reader.NextName(out var name)) entries.Add(new(name, parser.Entry(ref reader)));
+         reader.EndObject();
+-        return dict;
++        return new global::app.type.item.dict.@this(entries, type);
+     }
+ }
+diff --git a/PLang/app/type/item/dict/this.cs b/PLang/app/type/item/dict/this.cs
+index f6a5a982b..166356c81 100644
+--- a/PLang/app/type/item/dict/this.cs
++++ b/PLang/app/type/item/dict/this.cs
+@@ -109,6 +109,27 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
+         _index = index.ToImmutable();
+     }
+ 
++    /// <summary>A dict of <paramref name="entries"/>, as setting each in turn makes it (<see cref="Put"/>'s rule), its
++    /// keys case-insensitive. O(n log n), filled once: no dict is made on the way.</summary>
++    internal @this(List<KeyValuePair<string, object?>> entries, global::app.type.@this type) : base(type)
++    {
++        var filled = System.Collections.Immutable.ImmutableList.CreateBuilder<KeyValuePair<string, object?>>();
++        var index = System.Collections.Immutable.ImmutableDictionary.CreateBuilder<string, int>(System.StringComparer.OrdinalIgnoreCase);
++        foreach (var (key, value) in entries)
++        {
++            var slot = Under(key, value);
++            if (index.TryGetValue(key, out var at))
++            {
++                filled[at] = new KeyValuePair<string, object?>(filled[at].Key, slot);
++                continue;
++            }
++            index.Add(key, filled.Count);
++            filled.Add(new KeyValuePair<string, object?>(key, slot));
++        }
++        _entries = filled.ToImmutable();
++        _index = index.ToImmutable();
++    }
++
+     /// <summary>A dict no other holder's change reaches: its entries copied (a nested container copied, every other
+     /// value shared), in their order, with its keys' casing. O(n), one pass; the positions are shared.</summary>
+     public override global::app.type.item.@this Copy()
+@@ -282,20 +303,25 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
+     // The one change seam: a new dict, last-wins on a duplicate key (json object
+     // semantics), order and casing kept from the first occurrence. O(log n): a key held is one entry replaced, a new
+     // key one entry and one position added.
+-    private @this Put(string key, object? slot)
++    private @this Put(string key, object? value)
+     {
+-        // `@schema` is the wire marker that tags a serialized envelope — a dict
+-        // carrying it as a data key would be indistinguishable from an envelope
+-        // on read-back. Blocked at the one write seam (both Set overloads route here).
++        var slot = Under(key, value);
++        return _index.TryGetValue(key, out var at)
++            ? new @this(_entries.SetItem(at, new KeyValuePair<string, object?>(_entries[at].Key, slot)), _index, Type)
++            : new @this(_entries.Add(new KeyValuePair<string, object?>(key, slot)), _index.Add(key, _entries.Count), Type);
++    }
++
++    // What is held under `key` when `slot` is set there.
++    private object? Under(string key, object? slot)
++    {
++        // `@schema` is the wire marker that tags a serialized Data: a dict carrying it as a data key would be
++        // indistinguishable from one on read-back.
+         if (string.Equals(key, "@schema", System.StringComparison.OrdinalIgnoreCase))
+             throw new global::app.error.AppException(
+                 "'@schema' is the wire marker and cannot be a dict key.", "ReservedKey", 400);
+         // A Data is held under its key: one named otherwise (a variable's binding handed in) is held as a copy under
+         // the key, so the one who handed it keeps its own name.
+-        if (slot is Data d && d.Name != key) slot = d.Copy(key);
+-        return _index.TryGetValue(key, out var at)
+-            ? new @this(_entries.SetItem(at, new KeyValuePair<string, object?>(_entries[at].Key, slot)), _index, Type)
+-            : new @this(_entries.Add(new KeyValuePair<string, object?>(key, slot)), _index.Add(key, _entries.Count), Type);
++        return slot is Data d && d.Name != key ? d.Copy(key) : slot;
+     }
+ 
+     /// <summary>The entry at <paramref name="key"/> a write goes into: a Data of its own (a held Data's copy), so the
+diff --git a/PLang/app/type/item/serializer/json.cs b/PLang/app/type/item/serializer/json.cs
+index dd5b10182..7e2e7688a 100644
+--- a/PLang/app/type/item/serializer/json.cs
++++ b/PLang/app/type/item/serializer/json.cs
+@@ -169,10 +169,10 @@ public partial class json
+     {
+         // An authored container is born with its template mode so its `%ref%` leaves re-resolve
+         // on read (dict.@this.Value → Resolve); a runtime-ingest read (no source) stays literal.
+-        var d = new dict.@this(_context.App.type.list[typeof(dict.@this)].Kinded(null, source?.Type.Template));
++        var entries = new List<KeyValuePair<string, object?>>();
+         foreach (var prop in element.EnumerateObject())
+-            d = d.Set(prop.Name, Slot(prop.Value, view, source, depth + 1));
+-        return d;
++            entries.Add(new(prop.Name, Slot(prop.Value, view, source, depth + 1)));
++        return new dict.@this(entries, _context.App.type.list[typeof(dict.@this)].Kinded(null, source?.Type.Template));
+     }
+ 
+     private list.@this ArrayLeaf(System.Text.Json.JsonElement element, global::app.View view, global::app.type.item.source? source, int depth)
+diff --git a/PLang/app/type/item/wire/kind/plang/this.cs b/PLang/app/type/item/wire/kind/plang/this.cs
+index 4d2ac76fe..2a27dd412 100644
+--- a/PLang/app/type/item/wire/kind/plang/this.cs
++++ b/PLang/app/type/item/wire/kind/plang/this.cs
+@@ -133,7 +133,8 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
+         byte[] bytes = source.Raw as byte[] ?? System.Text.Encoding.UTF8.GetBytes(source.Raw.ToString() ?? "");
+         var utf8 = new Utf8JsonReader(bytes);
+         utf8.Read();
+-        var reader = new global::app.type.item.kind.json.Reader(utf8, view, context, source);
++        // with its bytes, so each value in it is sliced straight off them
++        var reader = new global::app.type.item.kind.json.Reader(utf8, bytes, view, context, source);
+         return typeReader.Read(ref reader, kind);
+     }
+ }

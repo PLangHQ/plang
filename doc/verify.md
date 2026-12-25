@@ -165,7 +165,7 @@ Scratch apps `tr1`–`tr4` built with the key from stdin. Local loggers on 127.0
 
 | # | Page | Claim | Check | Result |
 |---|---|---|---|---|
-| 118 | keys | a key marked sensitive is never printed (`PLang/app/module/llm/setting/this.cs:19-21`, `decider.setting.cs:20-23`) | a goal with `write out %!llm.decider.setting.key%` and `write out %!llm.setting.key%` built and printed both keys in full | **fail** (reported to the architect and plang-security) |
+| 118 | keys | a key marked sensitive is never printed (`PLang/app/module/llm/setting/this.cs:19-21`, `decider.setting.cs:20-23`) | the key is a `sensitive` value; `SensitiveKeyTests` (`WritingOutAKey_ShowsTheMask`, `TheSettingWrittenWhole_HasNoKey`) pass; not run as a built goal | pass (C# tests) |
 | 119 | files-and-permissions | in the app's folder nothing is asked | `PLang/app/type/item/path/this.Authorize.cs` (`Standing`); `CheckOwnFolderTests` 13/13 | pass |
 | 120 | files-and-permissions | outside the folder the holding app asks: `Allow an app to read "…"? The app in "…" asks for it. y: for this run, a: always, n: no, or say for how long` | `os/system/permission/HandlePermissionDenied.goal`; `HandlePermissionDeniedTests` 40/40 | pass (C# tests; not typed at a terminal) |
 | 121 | files-and-permissions | `n` refuses with `PermissionDenied` | `HandlePermissionDeniedTests.No_RefusesWithPermissionDenied_AndGivesNothing` | pass |

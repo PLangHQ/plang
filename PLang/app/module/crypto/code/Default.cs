@@ -30,7 +30,13 @@ public class Default : ICrypto
         // other tool's. The value IS then a hash (a digest that knows its algorithm), stamped {name: hash, kind:
         // <algorithm>}, so the builder annotates the write-to as `%x% (hash)` and verify reads the algorithm off it.
         using var digest = chosen.Value.Digest();
-        var poured = await value!.Pour(digest, action.Context);
+        data.@this poured;
+        try { poured = await value!.Pour(digest, action.Context); }
+        // a secret inside: the field, by the name the step gave what holds it
+        catch (global::app.type.item.sensitive.InsideException secret)
+        {
+            return action.Context.Error<global::app.module.crypto.type.hash.@this>(secret.Of((await data.Follow(action.Context)).Name).Error);
+        }
         if (!poured.Success) return global::app.data.@this<global::app.module.crypto.type.hash.@this>.From(poured);
         var hash = digest.Hash;
         return action.Context.Ok<global::app.module.crypto.type.hash.@this>(hash,
@@ -53,10 +59,10 @@ public class Default : ICrypto
         // the kind of hash to check with: the bound hash's own, else the kind its type declares, else Algorithm
         global::app.module.crypto.type.hash.@this expected;
         global::app.module.crypto.type.hash.kind.@this algorithm;
-        if (await action.Hash.Value() is global::app.module.crypto.type.hash.@this { Algorithm: { } own } bound)
+        if (await action.Hash.Value() is global::app.module.crypto.type.hash.@this { Algorithm: { } kind } hash)
         {
-            expected = bound;
-            algorithm = own;
+            expected = hash;
+            algorithm = kind;
         }
         else
         {
@@ -70,9 +76,11 @@ public class Default : ICrypto
             try { expected = global::app.module.crypto.type.hash.@this.FromBase64((await action.Hash.Value())?.ToString() ?? "", algorithm); }
             catch (FormatException) { return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError("Hash string is not valid base64", "InvalidHash", 400)); }
         }
+        if (expected.IsMask)
+            return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError(
+                "this hash was made from a hidden secret, not from the password; set the password again", "HashOfMask", 400));
 
-        // Recompute through crypto.hash so the algorithm switch stays in one
-        // place (no forked digest logic here).
+        // The value's digest is crypto.hash's to take, by the same algorithm.
         var hashResult = await Hash(new Hash(action.Context)
         {
             Data = action.Data,

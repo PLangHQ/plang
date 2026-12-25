@@ -40,8 +40,6 @@ public class IncrementalCacheTests
             ImplementsIStep: false,
             ImplementsIStatic: false,
             Properties: new EquatableArray<PropertyBase>(props),
-            HasAnyIsNotNull: false,
-            IsNotNullProperties: EquatableArray<string>.Empty,
             Diagnostics: EquatableArray<DiagnosticInfo>.Empty);
 
     [Test]

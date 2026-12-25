@@ -1,0 +1,11 @@
+/ A password asked twice and answered alike is equal, capital and small letters apart.
+AskedTwiceIsTheSame
+- variable.set(Name=%password%, Value="Correct Horse", Type={name:"sensitive"})
+- variable.set(Name=%again%, Value="Correct Horse", Type={name:"sensitive"})
+- variable.set(Name=%other%, Value="correct horse", Type={name:"sensitive"})
+- variable.set(Name=%same%, Value=false)
+- variable.set(Name=%differ%, Value=false)
+- condition.if(Left=%password%, Operator="==", Right=%again%) { variable.set(Name=%same%, Value=true) }
+- condition.if(Left=%password%, Operator="!=", Right=%other%) { variable.set(Name=%differ%, Value=true) }
+- assert.equals(Expected=true, Actual=%same%, Message="the same answer twice is equal")
+- assert.equals(Expected=true, Actual=%differ%, Message="another case is another password")

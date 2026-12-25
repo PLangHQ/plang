@@ -38,6 +38,8 @@ Store a value in a variable.
 | Type | string | no | — | Type hint (int, string, bool, etc.) |
 | Default | bool | no | false | When true, only sets if the variable doesn't already exist; existing value wins |
 
+With `type`, a value that can't be read stops the step with the read's own error, and the variable keeps what it held (`set %x% = %got% as text`). A `sensitive` value is a [secret](../../doc/secrets.md).
+
 #### `set default`
 
 `set default` is the natural form for "use this value, but only if the caller hasn't already provided one." It's the typical pattern for goal-parameter fallbacks:

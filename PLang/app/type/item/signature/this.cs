@@ -96,7 +96,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         if (Hash.Bytes.Length == 0) return Refused(bearer, "Missing data hash", "DataHashMismatch");
         if (Hash.Algorithm is not { } kind) return Refused(bearer, "The signed hash names no kind — it can't be checked", "DataHashMismatch");
         // re-hashed in the view it is read back in: its own type's (a snapshot's), else the one it was read in
-        if (!(await bearer.Digest(bearer.Type?.View ?? arrival.View, kind, context)).DigestEquals(Hash))
+        if (!(await bearer.Digest(bearer.Type?.View ?? arrival.View.Arrived, kind, context)).DigestEquals(Hash))
             return Refused(bearer, "Data hash does not match signed hash", "DataHashMismatch");
         var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
         if (signer == null) return missing;
@@ -144,13 +144,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     public global::app.type.item.list.@this? Contracts { get; }
 
     /// <summary>Whether this signature asserts exactly <paramref name="required"/>, case aside: none required, it asserts
-    /// none.</summary>
-    internal bool Asserts(global::app.type.item.list.@this? required, global::app.actor.context.@this context)
+    /// none. A secret among them stops the question.</summary>
+    internal async System.Threading.Tasks.Task<bool> Asserts(global::app.type.item.list.@this? required, global::app.actor.context.@this context)
     {
-        var asked = required == null
-            ? new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase)
-            : new System.Collections.Generic.HashSet<string>(
-                System.Linq.Enumerable.Select(required.Items(context), d => d.Peek().ToString() ?? ""), System.StringComparer.OrdinalIgnoreCase);
+        var asked = new System.Collections.Generic.HashSet<string>(
+            required == null ? [] : await required.Words(context), System.StringComparer.OrdinalIgnoreCase);
         return asked.SetEquals(ContractStrings());
     }
 

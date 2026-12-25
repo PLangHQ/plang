@@ -10,7 +10,8 @@ public class BuilderPinTests
             Fixture.Root(), "os", "system", "builder", "BuildGoal", ".build", "start.pr")));
 
     // a property's value as written (a text literal reads back quoted)
-    private static string? Value(global::app.goal.step.action.@this action, string name) => action[name]?.Value?.ToString()?.Trim('"');
+    private static string? Value(global::app.goal.step.action.@this action, string name)
+        => (action[name]?.Value?.RawText ?? action[name]?.Value?.ToString())?.Trim('"');
 
     // an on.error clause's Recovery — the actions its property holds
     private static IEnumerable<global::app.goal.step.action.@this> Recovery(global::app.goal.step.action.@this onError)

@@ -19,6 +19,12 @@ public partial class query : IContext
     [Default(global::app.module.list.type.query.execution.sql)]
     public partial data.@this<global::app.type.item.choice.@this<global::app.module.list.type.query.execution>> Execution { get; init; }
 
-    public async Task<data.@this<app.type.item.list.@this>> Start() => data.@this<app.type.item.list.@this>.From(
-        await List.Use(list => Query.Use(query => Execution.Use(order => query.Run(list, order, Context)))));
+    public async Task<data.@this<app.type.item.list.@this>> Start()
+    {
+        return data.@this<app.type.item.list.@this>.From(await List.Use(async list =>
+        {
+            var asked = await global::app.module.list.type.query.@this.From(Query, Context);
+            return await asked.Use(query => Execution.Use(order => query.Run(list, order, Context)));
+        }));
+    }
 }

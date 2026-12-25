@@ -78,7 +78,7 @@ public class ActorSettingsStoreTests
         await engine.Test().list.Open();
 
         var context = engine.actor.list.User.Context;
-        var original = new global::app.module.identity.Identity("work", context.Text("priv-xyz"),
+        var original = new global::app.module.identity.Identity("work", context.Secret("priv-xyz"),
             engine.type.list[typeof(global::app.module.identity.Identity)]) { PublicKey = "pub-abc" };
         await engine.store.Set("identity", "work",
             new Data("work", original, context: engine.actor.list.User.Context));
@@ -90,6 +90,6 @@ public class ActorSettingsStoreTests
         await Assert.That(loaded!.Name).IsEqualTo("work");
         await Assert.That(loaded.PublicKey).IsEqualTo("pub-abc");
         // the store keeps the identity's private key with it
-        await Assert.That(loaded.Secret?.ToString()).IsEqualTo("priv-xyz");
+        await Assert.That(loaded.Secret?.Characters).IsEqualTo("priv-xyz");
     }
 }

@@ -1,0 +1,927 @@
+{
+  "branch": "sensitive",
+  "sessions": [
+    {
+      "id": "213f6aa3-8a16-400a-bdfa-e28a646aa68a",
+      "bot": "security",
+      "timestamp_start": "2026-12-24T16:17:55Z",
+      "intent": "Full security pass on sensitive at d105caf2c, after the earlier design checks (v1).",
+      "before": {
+        "assumptions": "codeanalyzer v13 and tester passed; decisions 1-90.",
+        "risk": "A secret leaving through a place no table listed."
+      },
+      "plan": ".bot/sensitive/security/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/sensitive/security/v1"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Earlier design checks: sign ruling, stored-secret leak, rulings 43/45, redirects 77."
+        },
+        {
+          "paths": [
+            ".bot/sensitive/security/v2/result.md",
+            ".bot/sensitive/security/v2/verdict.json",
+            ".bot/sensitive/security-report.json",
+            ".bot/sensitive/security/summary.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Full pass run on the built branch against runtime2. PASS, two low, one note."
+        }
+      ],
+      "timestamp_end": "2026-12-24T16:32:00Z",
+      "after": {
+        "status": "PASS",
+        "health": "no open critical or high",
+        "notes": "Two low findings with the architect. Window, parent link and http to https not run."
+      }
+    },
+    {
+      "id": "fbb6c73d-8ec6-4107-bd07-35e9f5df55fc",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-24T08:45:00Z",
+      "timestamp_end": "2026-12-24T09:16:00Z",
+      "intent": "Red tests for the sensitive branch: a secret is used as what it is, or the step stops.",
+      "before": {
+        "assumptions": "The architect's plan and security's runs.",
+        "risk": "A test red for a setup reason reads as a red for the behaviour."
+      },
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/sensitive"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "Stages 0, 1a, 1d, 1c, 1b; reds read for their reason."
+        },
+        {
+          "paths": [
+            "test/plan/sensitive"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "low",
+          "context": "No .pr yet, never run."
+        }
+      ],
+      "after": {
+        "status": "186 tests, 121 red",
+        "health": "goal tests unbuilt",
+        "notes": "A dict signed by `sign` and stored is refused on read, older than this branch."
+      }
+    },
+    {
+      "id": "5d0c2c0e-7f0b-4f43-9a55-3c1b8f6f2a10",
+      "bot": "coder",
+      "timestamp_start": "2026-12-24T08:50:00Z",
+      "intent": "A secret is used as what it is or the step stops; stage 0 first: a stored secret never goes out unread",
+      "before": {
+        "assumptions": "The unread slice's paste is the only leak; the view it was written for is known on the slice",
+        "risk": "Relayed messages must keep their bytes; a .pr's literals are slices too"
+      },
+      "plan": ".bot/sensitive/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/wire/this.cs",
+            "PLang/app/type/item/wire/text.cs",
+            "PLang/app/type/item/wire/template.cs",
+            "PLang/app/goal/this.Item.cs",
+            "PLang/app/goal/step/action/formal/reader.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Unread bytes are pasted only into the view they were written for; a .pr is read as the store's"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/sensitive/this.cs",
+            "PLang/app/module/crypto/type/hash/this.cs",
+            "PLang/app/module/crypto/code/Default.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "1a: a secret's bytes are its characters, a hidden one stops, a hash of the mask is refused"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/text/this.cs",
+            "PLang/app/type/item/text/writer.cs",
+            "PLang/app/type/item/source.cs",
+            "PLang/app/type/format/IWriter.cs",
+            "PLang/app/module/error/throw.cs",
+            "PLang/app/module/assert/code/Default.cs",
+            "PLang/app/module/output/ask.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "1d: a text built from a secret is a secret; what is only shown writes itself with the mask"
+        },
+        {
+          "paths": [
+            "PLang/app/module/llm/setting/IKey.cs",
+            "PLang/app/module/llm/setting/this.cs",
+            "PLang/app/module/llm/decider.setting.cs",
+            "PLang/app/module/llm/code/Live.cs",
+            "PLang/app/module/llm/code/TypeSafe.cs",
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/module/identity/code/Default.cs",
+            "PLang.Tests/Shared/SecretExtensions.cs",
+            "PLang.Tests/Modules/App/Modules/sensitive/IdentityRowTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "1c: the llm key, the decider's key and an identity's private key are sensitive values; saved rows keep their form"
+        },
+        {
+          "paths": [
+            "PLang/app/type/this.cs",
+            "PLang/app/View.cs",
+            "PLang/app/type/item/wire/kind/plang/writer.cs",
+            "PLang.Tests/Modules/App/Modules/sensitive/StoredPropertyTests.cs",
+            "PLang.Tests/Wire/App/Serialization/PropertiesWireShapeTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "31: a property is bare only when its token says its type, else it keeps its row"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/text/writer.cs",
+            "PLang/app/type/item/text/this.cs",
+            "PLang/app/module/assert/code/Default.cs",
+            "PLang/app/module/on/cache.cs",
+            "PLang/app/type/item/sensitive/this.cs",
+            "PLang/app/channel/type/stream/this.cs",
+            "PLang/app/module/error/throw.cs",
+            "PLang.Tests/Modules/App/Modules/sensitive/SensitiveAsideTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "33, 38 and the reviews' small findings"
+        },
+        {
+          "paths": [
+            "PLang/app/View.cs",
+            "PLang/app/type/item/this.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/variable/code/Index.cs",
+            "PLang/app/type/item/base64/this.cs",
+            "PLang/app/type/item/signature/this.cs",
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/module/signing/verify.cs",
+            "PLang/app/module/ui/code/Fluid.cs",
+            "PLang.Tests/Modules/App/Modules/sensitive/SensitiveLettersTests.cs",
+            "PLang.Tests/Modules/App/Modules/sensitive/SensitiveTemplateTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "1b with 34, 35, 36 and 42: a value used is written in View.Use and asked its letters; a secret in it stops the step"
+        },
+        {
+          "paths": [
+            "PLang/app/View.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/separator/this.cs",
+            "PLang/app/type/item/directory/this.cs",
+            "PLang/app/type/item/sensitive/this.cs",
+            "PLang/app/type/item/sensitive/InsideException.cs",
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/module/list/type/query/group/this.cs",
+            "PLang/app/module/list/type/query/order/key/this.cs",
+            "PLang/app/module/list/type/query/where/condition/compare/this.cs",
+            "PLang/app/module/ui/code/Fluid.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "56: the second round of 1b; a separator, a query's field and a directory's needle stop at a secret; a value that can't be read answers its error"
+        },
+        {
+          "paths": [
+            "PLang/app/data/this.cs",
+            "PLang.Tests/Modules/App/Modules/list/ListTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "50, 54: an option nobody gave makes nothing and leaves no error"
+        },
+        {
+          "paths": [
+            "PLang.Generators/Emission/Property/Data/this.cs",
+            "PLang.Generators/Emission/Action/this.cs",
+            "PLang/app/module/goal/call.cs",
+            "PLang/app/module/condition/code/Default.cs",
+            "PLang.Tests/Modules/App/Modules/RequiredOptionTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "59: a required option nobody gave stops the step, in the generated Resolve"
+        },
+        {
+          "paths": [
+            "PLang/app/View.cs",
+            "PLang/app/type/item/wire/this.cs",
+            "PLang/app/type/item/wire/template.cs",
+            "PLang/app/type/item/signature/this.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/kind/json/writer.cs",
+            "PLang.Tests/Modules/App/Modules/sensitive/SensitiveSendTests.cs",
+            "PLang.Tests/Modules/App/Modules/sensitive/SensitiveArrivedTests.cs",
+            "PLang.Tests/Modules/App/Modules/sensitive/LettersUnreadTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Stage 2 part 1 (46 to 48, 51, 52, 57, 58): View.Send, Pastes, an unread slice's ToString and letters"
+        },
+        {
+          "paths": [
+            "PLang/app/View.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/property/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "61 to 63: Send stops unless the value was judged, an added property and an arriving one, a null in a list or dict"
+        },
+        {
+          "paths": [
+            "PLang/app/module/http/IAddressed.cs",
+            "PLang/app/module/http/code/Default.cs",
+            "PLang/app/module/terminal/type/program/this.cs",
+            "PLang/app/module/terminal/type/program/this.Run.cs",
+            "PLang/app/module/terminal/type/process/this.cs",
+            "PLang/app/channel/type/stream/this.cs",
+            "PLang/app/channel/type/file/this.cs",
+            "PLang.Tests/Modules/App/Modules/sensitive/SensitiveUploadTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The senders and the pipe (20, 30, 39, 53, 60, 64): each asks View.Send, none has a check of its own"
+        },
+        {
+          "paths": [
+            "PLang/app/parent/this.cs",
+            "PLang/app/module/window/type/window/this.cs",
+            "PLang/app/type/item/this.cs",
+            "PLang/app/module/screen/type/screen/display/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "The stops (45) in View.Bare; the shell's answer to its host has no test, it needs a display"
+        },
+        {
+          "paths": [
+            "PLang/app/module/llm/query.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "41, 49: a message's content becomes a text once, in View.Out"
+        },
+        {
+          "paths": [
+            "PLang/app/View.cs",
+            "PLang/app/type/item/wire/this.cs",
+            "PLang/app/module/http/code/Default.cs",
+            "PLang/app/module/terminal/type/program/this.cs",
+            "PLang/app/module/llm/type/message/this.cs",
+            "PLang/app/module/list/query.cs",
+            "PLang.Generators/Emission/Property/Data/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Reviews v7 and v8 (66 to 76): a send settles its value once and writes it in a view of that one send, so the write is the check; plang's bytes are pasted into plang's format only; a slice whose types hold no secret is not read into values; one birth for an llm message"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/sensitive/SensitiveReadOnceTests.cs",
+            "PLang.Tests/Modules/App/Modules/sensitive/ReceivedTests.cs",
+            "PLang.Tests/Modules/App/Modules/sensitive/ContainerAsTextTests.cs",
+            "PLang.Tests/Modules/App/Modules/RequiredSettingTests.cs",
+            "PLang.Tests/Modules/App/Modules/list/ArrivedQueryTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "Tests for v7 and v8"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/sensitive/LookTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Asks View.Use.Look where it asked Send.Judge, which no longer looks (73); its assertions are unchanged"
+        },
+        {
+          "paths": [
+            "PLang/app/module/http/code/Default.cs",
+            "PLang/app/module/http/code/content.cs",
+            "PLang/app/module/http/type/redirect/this.cs",
+            "PLang/app/type/item/path/http/this.cs",
+            "PLang/app/View.cs",
+            "PLang/app/channel/type/stream/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "77: plang follows redirects itself, by .NET's rules; an origin the step didn't name gets no secret header, and a secret body that would be sent again stops the step"
+        },
+        {
+          "paths": [
+            "PLang/app/module/llm/type/message/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "78: a message whose content isn't text yet refuses to be written"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/http/RedirectTests.cs",
+            "PLang.Tests/Modules/App/Modules/sensitive/SensitiveRedirectTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "77: following compared with .NET's own client on the same server; the secret rules on both clients"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/path/http/this.cs",
+            "PLang/app/module/http/code/Default.cs",
+            "PLang.Tests/Modules/App/Modules/permission/PermissionDeniedEventTests.cs",
+            "PLang.Tests/Modules/App/Modules/http/RequestActionTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "79: a refused or unreachable redirect of a save that held a secret names only the origin; the http client has no time limit besides the step's Timeout"
+        },
+        {
+          "paths": [
+            "PLang/app/module/terminal/type/program/this.cs",
+            "PLang/app/View.cs",
+            "PLang/app/module/llm/query.cs",
+            "PLang/app/module/llm/type/message/this.cs",
+            "PLang/app/module/list/type/query/this.cs",
+            "PLang/app/module/http/code/Default.cs",
+            "PLang/app/module/http/type/redirect/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "80, 81: a secret by itself is a program's argument; every message goes through From; a query reads its own parts; .NET says where a header goes; a redirect that isn't http isn't followed"
+        },
+        {
+          "paths": [
+            "PLang/app/View.cs",
+            "PLang/app/data/this.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/module/terminal/type/program/this.cs",
+            "PLang/app/module/http/code/Default.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "84, 85: an option is read once, through View.Option; an empty one is left out, an unreadable one stops the step"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/this.cs",
+            "PLang/app/type/item/wire/this.cs",
+            "Documentation/v0.2/build-checks.md"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "86: a dict holds a name and its value given in one quoted text, so the build takes a header step; what is no dict is declined by its type"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/parent/this.cs",
+            "PLang/app/module/screen/type/screen/display/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "88: a dict where a list is taken is a list of one; the screen's answer goes through the parent's Json"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/this.cs",
+            "PLang/app/module/terminal/type/program/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "89: a number is held by a row as it is written; what is no name to keep is said in plang's words"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/variable/code/this.cs",
+            "PLang/app/View.cs",
+            "PLang/app/type/item/kind/reflection/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "91, 94: a write on a name of plang's own is judged as a send is; 93: a record's member that can't be made is declined naming it"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/kind/reflection/this.cs",
+            ".bot/sensitive/coder/plang-file-tests.patch.txt"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Lowered asks the loop's slot for its type's name; 97: the tests for a secret in a plang file are kept as a patch for the file format's branch"
+        },
+        {
+          "paths": [
+            "PLang/app/channel/type/file/this.cs",
+            "PLang/app/type/item/source.cs",
+            "PLang/app/type/item/content/this.cs",
+            "PLang/app/type/item/setting/this.cs",
+            "PLang/app/type/item/setting/action/this.cs",
+            "PLang/app/type/item/kind/reflection/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "98: plain bytes land in a file as they are, read or not; 99: a value a setting can't read is the write's error, and a dict where a text is taken is declined naming the member"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/variable/code/this.cs",
+            "PLang/app/type/item/setting/this.cs",
+            "PLang/app/type/item/setting/action/this.cs",
+            "PLang/app/type/item/content/this.cs",
+            "PLang/app/type/item/source.cs",
+            "PLang/app/type/item/path/http/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "101: a value that can't be read is refused where a write on plang's own name is judged, once; a template file of bytes is its bytes; a save to a url keeps its order, its comment corrected"
+        },
+        {
+          "paths": [
+            "PLang/app/module/variable/set.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "103: set as a type answers the error of a value that can't be read, and writes nothing"
+        },
+        {
+          "paths": [
+            "PLang/app/View.cs",
+            "PLang.Tests/Modules/App/Modules/sensitive/SensitiveBuiltTextTests.cs",
+            "PLang.Tests/Modules/App/Modules/sensitive/SensitiveReadOnceTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "104: tests that a url's error hides the secret; Option's two checks both stay, each with a test; the first Entry is named Inside"
+        },
+        {
+          "paths": [
+            "PLang/app/View.cs",
+            "PLang/app/channel/type/stream/this.cs",
+            "PLang/app/module/http/code/Default.cs",
+            "PLang/app/module/terminal/code/Default.cs",
+            "PLang/app/module/window/type/window/this.cs",
+            "PLang/app/parent/this.cs",
+            "PLang/app/type/item/this.cs",
+            "PLang/app/type/item/sensitive/InsideException.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "105: View.Bare and the stream channel's Sends and HoldsSecret come out; 106: only a send says to name a secret by itself"
+        }
+      ]
+    },
+    {
+      "id": "8a1f4c2e-5b3d-4f7a-9c61-2e0d7b9a4c15",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-24T09:20:00Z",
+      "intent": "Review sensitive stage 0, 1a, 1d, 1c, 31, 33, 1b and stage 2",
+      "before": {
+        "assumptions": "A secret is used as what it is or the step stops",
+        "risk": "A place that writes a value as text writes a secret as ****, and one secret passes for another"
+      },
+      "plan": ".bot/sensitive/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v1/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Stage 0: FAIL, a secret kept as a property comes out"
+        },
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v2/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "1a+1d: FAIL, list.join and `as text` give plain **** text"
+        },
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v3/report.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "1c: the asked-key check is unpinned; a program's own request sends **** until stage 2"
+        },
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v4/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "medium",
+          "context": "Decision 37's table; contracts collision run; several showing rows are by reading"
+        },
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v5/report.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "31, 33 and 1b: FAIL; index slot hop and decision 40 untested, a secret as a separator is taken as ****"
+        },
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v6/report.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "56 and 50: FAIL; 50 lets goal.call and condition.compare answer ok and five actions throw"
+        },
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v7/report.md",
+            ".bot/sensitive/codeanalyzer/v8/report.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "v7 (58, 59, 48, Send) FAIL, ruled in 66-69; v8 (stage 2 at 4de304de1) FAIL: json paste of typed rows, judge-then-read senders, type names for dicts"
+        },
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v9/report.md",
+            ".bot/sensitive/codeanalyzer/v10/report.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "v9 (66-76) senders hold, three smaller findings, ruled 80; v10 (77-79) a content-named secret header crashes a redirect"
+        },
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v11/report.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "short run on 80, 81, 83 at e7ec52ca4: PASS"
+        },
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v12/report.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "84-86 at 171639b7a: FAIL, the number Holds still reads variables"
+        },
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v13/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "88-90 at d105caf2c: PASS; the file-error text ruled in 89 is not in"
+        },
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v14/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "91, 93, 94 at 53787829a: PASS; mutations red; two small notes"
+        },
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v15/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "96-100 at ba2ccff8a + 17f23e1fc: FAIL; module option takes a failed value, unread template bytes saved as words"
+        },
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v16/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "101 at 36d73e741: FAIL; set ... as <type> drops a failed read before Judged"
+        },
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v17/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "103 at d6cefe3c5: PASS; the line pinned by 12 rows"
+        },
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v18/report.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "efefcc6ba, 3978eac6d: PASS; bench A B A B against runtime2, nothing outside its band"
+        },
+        {
+          "paths": [
+            ".bot/sensitive/codeanalyzer/v19/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "80fba9e53: PASS; senders, request bodies, random values, half files and four mutations"
+        }
+      ],
+      "timestamp_end": "2026-12-25T21:45:00Z",
+      "after": {
+        "status": "PASS",
+        "health": "98-106 hold",
+        "notes": "Key exposures from this container are reported to the architect (.bot/architect/key-leaks.md on schema)"
+      }
+    },
+    {
+      "id": "221c86b8-cf81-45d1-b83b-762dbb20d8ad",
+      "bot": "tester",
+      "timestamp_start": "2026-12-24T15:13:01Z",
+      "timestamp_end": "2026-12-24T16:30:00Z",
+      "intent": "Test the sensitive branch: saved rows from runtime2, the gate, whether the tests are true, goals as a person writes them.",
+      "before": {
+        "assumptions": "Reviewed to PASS by the codeanalyzer (v11). One known red: ATeachingFileThatCantBeRead.",
+        "risk": "An identity whose key can't be read after the change is lost."
+      },
+      "plan": ".bot/sensitive/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/sensitive/tester/v1/probe"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "Rows written by runtime2 d200c5ae4 read by the branch, and the other way."
+        },
+        {
+          "paths": [
+            ".bot/sensitive/tester/v1/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "Gate at 1cad7a1ae; mutations on 20, 45, 66, 72, 77, 79, 84, all reverted."
+        },
+        {
+          "paths": [
+            ".bot/sensitive/tester/v1/person/Start.goal"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "A goal in plain words, built by plang-builder and run."
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "health": "gate green apart from the known red",
+        "notes": "Two minor findings: screen answer untested; a dict as Parameter runs with nothing (older)."
+      }
+    },
+    {
+      "id": "7c1e5b0a-9d24-4f37-8a56-2b90c4d17e63",
+      "bot": "security",
+      "timestamp_start": "2026-12-25T18:00:00Z",
+      "timestamp_end": "2026-12-25T18:30:00Z",
+      "intent": "Run the rows for rulings 91 and 93 again on 53787829a.",
+      "before": {
+        "assumptions": "92 is not built (97).",
+        "risk": "A write onto a setting that skips the judging."
+      },
+      "plan": ".bot/sensitive/security/v3/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/sensitive/security/v3/result.md",
+            ".bot/sensitive/security/v3/verdict.json",
+            ".bot/sensitive/security-report.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "91 and 93 run with made-up secrets against a local logger; no production files changed."
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "health": "91 and 93 hold",
+        "notes": "Three notes, none open: see v3/result.md."
+      }
+    },
+    {
+      "id": "b06bb279-5f03-4f28-8536-4fa47fcfb38b",
+      "bot": "auditor",
+      "timestamp_start": "2026-12-25T18:50:00Z",
+      "timestamp_end": "2026-12-25T19:10:11Z",
+      "intent": "Last review of sensitive before docs and the merge question.",
+      "before": {
+        "assumptions": "codeanalyzer, tester and security passed; decisions 1-103.",
+        "risk": "A send or save that is not judged."
+      },
+      "plan": ".bot/sensitive/auditor/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/sensitive/auditor/v1/result.md",
+            ".bot/sensitive/auditor/v1/verdict.json",
+            ".bot/sensitive/auditor/summary.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Gate run, senders traced, six temporary mutations reverted; no production files changed."
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "health": "No leak found",
+        "notes": "See v1/result.md: a test gap on url errors, locked core additions to clear with Ingi."
+      }
+    },
+    {
+      "id": "3909c902-58ca-4636-9742-0bd4cd476a01",
+      "bot": "docs",
+      "timestamp_start": "2026-12-25T18:55:00Z",
+      "timestamp_end": "2026-12-25T19:22:00Z",
+      "intent": "Document sensitive for a program writer and a module writer.",
+      "before": {
+        "assumptions": "Every review passed; no merge in this task.",
+        "risk": "Docs promising more than the masking does."
+      },
+      "plan": ".bot/sensitive/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "doc/secrets.md",
+            "Documentation/v0.2/sensitive.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "Behaviour from the code and the C# tests; examples not built (no decider key)."
+        },
+        {
+          "paths": [
+            "os/system/type/sensitive/type.guide.md",
+            "os/system/type/sensitive/start.md",
+            "Documentation/v0.2/type-reference-generation.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "The guide's old sentence was wrong for named sends; page and golden written to match what TypePageTests renders."
+        },
+        {
+          "paths": [
+            "doc/keys.md",
+            "doc/verify.md",
+            "doc/what-plang-does-not-guarantee.md",
+            "doc/start.md",
+            "doc/files-and-permissions.md",
+            "doc/contributor/the-type-system.md",
+            "docs/modules/http.md",
+            "docs/modules/llm.md",
+            "docs/modules/testing.md",
+            "docs/modules/variable.md",
+            "Documentation/v0.2/good_to_know.md",
+            "Documentation/v0.2/wire-serialization.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Stale claims replaced and pointers added."
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "health": "TypePageTests 10/10 and the decider fixtures pass after the guide edit",
+        "notes": "The type description, a decider input, still says **** everywhere but plang's own store."
+      }
+    },
+    {
+      "id": "a09e5087-e68c-4b39-abd9-2ccffdb22f5f",
+      "bot": "docs",
+      "timestamp_start": "2026-12-25T20:21:49Z",
+      "timestamp_end": "2026-12-25T20:21:49Z",
+      "intent": "Re-check the secret pages after decisions 105/106 and decide the CLAUDE.md proposals",
+      "actions": [
+        {
+          "paths": [
+            "Documentation/v0.2/sensitive.md",
+            "doc/secrets.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "context": "Both hold at 80fba9e53; no page quotes the old error words"
+        },
+        {
+          "paths": [
+            "CLAUDE.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "context": "Applied both architect proposals"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "notes": "Not merged: waits for the codeanalyzer and security"
+      }
+    },
+    {
+      "id": "b4a9d2f1-3c68-4e15-9a7d-6f02c8b15e94",
+      "bot": "security",
+      "timestamp_start": "2026-12-25T18:30:00Z",
+      "timestamp_end": "2026-12-25T19:00:00Z",
+      "intent": "Run the rows for what moved in 80fba9e53 (105, 106).",
+      "plan": ".bot/sensitive/security/v4/result.md",
+      "actions": [
+        {"paths": [".bot/sensitive/security/v4/result.md", ".bot/sensitive/security/v4/verdict.json"], "type": "review", "category": "doc", "confidence": "high", "context": "Archive, app link and http body run; window and sub app to parent by reading; no production files changed."}
+      ],
+      "after": {"status": "PASS", "health": "nothing of the secret left where it shouldn't"}
+    }
+  ]
+}

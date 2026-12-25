@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "sensitive 1a+1d: a list.join or `as text` of a secret is plain **** text, so one secret verifies as another (decisions 33, 34)" }

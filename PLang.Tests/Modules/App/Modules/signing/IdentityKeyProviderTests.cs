@@ -29,7 +29,7 @@ public class IdentityKeyProviderTests
     {
         foreach (var row in (await _app.actor.list.System.Setting.Get<global::app.module.identity.setting.@this>()).Identity.Items(Ctx))
             if ((await row.Value()) is Identity identity && identity.Name == name)
-                return identity.Secret?.ToString() ?? "";
+                return identity.Secret?.Characters ?? "";
         return "";
     }
 

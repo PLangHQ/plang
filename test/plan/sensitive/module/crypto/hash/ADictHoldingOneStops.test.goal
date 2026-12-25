@@ -1,0 +1,14 @@
+/ `hash %form%`, a dict holding a secret, stops and names the field; the error doesn't say the secret.
+ADictHoldingOneStops
+- variable.set(Name=%password%, Value="correct horse", Type={name:"sensitive"})
+- variable.set(Name=%form%, Value={"name": "a", "password": %password%})
+- variable.set(Name=%caught%, Value="nothing stopped")
+- goal.call(Name="HashIt"); on.error(Recovery=[goal.call(Name="Caught")])
+- assert.contains(Value="password", Container=%caught%, Message="the step stops and names the field")
+- assert.notContains(Value="correct horse", Container=%caught%, Message="the error holds no secret")
+
+HashIt
+- crypto.hash(Data=%form%)
+
+Caught
+- variable.set(Name=%caught%, Value=%!error.message%)

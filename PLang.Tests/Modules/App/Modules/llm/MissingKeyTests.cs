@@ -24,7 +24,8 @@ public class MissingKeyTests
 
     // llm's setting with no key held, asked through its key
     private static global::app.module.llm.setting.IKey Unkeyed()
-        => new global::app.module.llm.setting.@this(new global::app.type.@this(typeof(global::app.module.llm.setting.@this))) { Key = "" };
+        => new global::app.module.llm.setting.@this(new global::app.type.@this(typeof(global::app.module.llm.setting.@this)))
+            { Key = new("", new global::app.type.@this(typeof(global::app.type.item.sensitive.@this))) };
 
     [Test]
     public async Task AMissingKey_IsAskedOnce_Saved_AndNeverShown()
@@ -38,13 +39,30 @@ public class MissingKeyTests
         var stored = await new global::app.type.item.variable.@this("%!llm.setting.key%", ctx.App.type.list).Start(ctx);
 
         await first.IsSuccess();
-        await Assert.That((await first.Value())!.ToString()).IsEqualTo(Pasted);
+        await Assert.That((await first.Value())!.Characters).IsEqualTo(Pasted);
         await again.IsSuccess();   // the input is spent: asking again would have failed
-        await Assert.That((await again.Value())!.ToString()).IsEqualTo(Pasted);
-        await Assert.That((await stored.Value())?.ToString()).IsEqualTo(Pasted);
+        await Assert.That((await again.Value())!.Characters).IsEqualTo(Pasted);
+        await Assert.That((await stored.Value() as global::app.type.item.sensitive.@this)?.Characters).IsEqualTo(Pasted);
         var shown = System.Text.Encoding.UTF8.GetString(written.ToArray());
         await Assert.That(shown).Contains("needs a key");
         await Assert.That(shown).DoesNotContain(Pasted);
+    }
+
+    // an answer with nothing in it, or a hidden key pasted from somewhere that showed it, is no key: nothing is saved
+    [Test]
+    [Arguments("\n")]
+    [Arguments("****\n")]
+    public async Task AnAnswerThatIsNoKey_IsNotSaved(string typed)
+    {
+        await using var app = Asking(typed).App;
+        var ctx = app.actor.list.User.Context;
+        var unkeyed = Unkeyed();
+
+        var asked = await unkeyed.Asked(ctx);
+
+        await asked.IsFailure();
+        await Assert.That(asked.Error!.Key).IsEqualTo("MissingLlmKey");
+        await Assert.That(unkeyed.Key.IsTruthy()).IsFalse();
     }
 
     [Test]

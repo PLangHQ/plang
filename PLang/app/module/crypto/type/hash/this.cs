@@ -4,8 +4,7 @@ namespace app.module.crypto.type.hash;
 /// PLang <c>hash</c> value — a cryptographic digest plus the algorithm that
 /// produced it. The algorithm is the value's <c>kind</c> (sha256, keccak256),
 /// so a digest knows how to be verified without the caller re-supplying the
-/// algorithm separately (the decoupling that made <c>crypto.verify</c>
-/// mismatch-prone).
+/// algorithm separately.
 ///
 /// <para>Crypto-owned: it lives under the module that produces it
 /// (<c>crypto.hash</c> returns it) rather than in <c>app/type/</c>, which is
@@ -13,12 +12,8 @@ namespace app.module.crypto.type.hash;
 /// <c>hash</c> — the <c>@this</c>/last-namespace-segment convention is
 /// location-independent.</para>
 ///
-/// <para>Scalar, string-shaped: the wire/render form is the base64 digest
-/// (matches the historical <c>crypto.verify</c> which round-trips through
-/// <c>Convert.FromBase64String</c>). Mirrors the <c>image</c> precedent —
-/// bytes-backed, base64-rendered — but the kind is an algorithm, one kind class
-/// per algorithm under <c>hash/kind/</c>, not extension-derived, so there is no
-/// <c>Build</c> hook.</para>
+/// <para>Scalar, string-shaped: held as bytes, written as the base64 digest. The
+/// kind is an algorithm, one kind class per algorithm under <c>hash/kind/</c>.</para>
 /// </summary>
 [global::app.Attributes.PlangType("hash")]
 public sealed class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
@@ -49,9 +44,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>Canonical string form — base64. The type owns both directions.</summary>
     public string ToBase64() => System.Convert.ToBase64String(Bytes);
 
-    /// <summary>The hash renders itself as its base64 digest — uniform across
-    /// formats (the algorithm rides as the value's kind on the type envelope).</summary>
-    /// <summary>A hash writes its own form — its base64 digest — in every view.</summary>
+    /// <summary>A hash writes itself as its base64 digest in every view; the algorithm is its type's kind.</summary>
     protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
     {
         writer.String(ToBase64());
@@ -72,6 +65,11 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public static @this FromBase64(string base64, kind.@this? algorithm)
         => new(System.Convert.FromBase64String(base64), algorithm);
 
+    /// <summary>This is the digest of a secret's mask, bare or as json writes it (quoted): it was made from a secret as it
+    /// shows, so it is the same for every one and matches none.</summary>
+    internal bool IsMask => Algorithm is { } algorithm
+        && (DigestEquals(Of(System.Text.Encoding.UTF8.GetBytes(global::app.type.item.sensitive.@this.Mask), algorithm))
+            || DigestEquals(Of(System.Text.Encoding.UTF8.GetBytes("\"" + global::app.type.item.sensitive.@this.Mask + "\""), algorithm)));
 
     /// <summary>True when this digest's bytes equal another's.</summary>
     public bool DigestEquals(@this other)

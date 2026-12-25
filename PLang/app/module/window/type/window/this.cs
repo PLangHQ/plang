@@ -92,11 +92,12 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     }
 
     /// <summary>Gives its page <paramref name="message"/>: a <c>message</c> event, origin <c>"plang"</c>, its data the
-    /// message as text (a dict or list as its json).</summary>
+    /// message as text (a dict or list as its json). A secret in it stops the step: the page may show a website.</summary>
     internal async Task<Data> Post(Data message, Context context)
     {
         using var text = new MemoryStream();
-        await global::app.type.item.text.@this.Encode(text, message, context, global::app.View.Out, null, CancellationToken.None);
+        var written = await global::app.type.item.text.@this.Encode(text, message, context, global::app.View.Use, null, CancellationToken.None);
+        if (!written.Success) return written;
         await (await Page()).Post(System.Text.Encoding.UTF8.GetString(text.ToArray()));
         return context.Ok();
     }
@@ -145,7 +146,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
                     arguments = arguments.Set(new Data(argument.Name, await named.Value(), context: context));
                 }
         using var stream = new MemoryStream();
-        await global::app.type.item.text.@this.Encode(stream, new Data("arguments", arguments, context: context), context, global::app.View.Out, null, CancellationToken.None);
+        var written = await global::app.type.item.text.@this.Encode(stream, new Data("arguments", arguments, context: context), context, global::app.View.Use, null, CancellationToken.None);
+        if (!written.Success) return written;
         var goal = JsonValue.Create(name).ToJsonString();
         JsonElement reply;
         try

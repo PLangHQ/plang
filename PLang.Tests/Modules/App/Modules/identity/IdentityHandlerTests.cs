@@ -685,7 +685,7 @@ public class IdentityHandlerTests
         var setting = await Identities(owner);
         var identity = setting.Identity.Items(context).Concat(setting.Archived.Items(context))
             .Select(row => row.Peek()).OfType<Identity>().FirstOrDefault(each => each.Name == name);
-        return identity?.Secret?.ToString() ?? "";
+        return identity?.Secret?.Characters ?? "";
     }
 
     // --- get by-name does NOT overwrite %MyIdentity% ---

@@ -24,20 +24,23 @@ public sealed class Default : IHttp
     public string? Source { get; set; }
 
     private readonly HttpMessageHandler? _handler;
-    // one client per redirect kind, made once by its first asker: the provider is shared by every request at once
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<global::app.module.http.type.redirect.@this, Lazy<HttpClient>> _clients = new();
+    // one client, made by its first asker and shared by every request: it follows no redirect itself, since each one is
+    // asked what may go there, and it has no time limit, since the step's Timeout is the request's only one
+    private readonly Lazy<HttpClient> _client;
 
-    public Default() { }
+    public Default() => _client = new(() => new HttpClient(
+        _handler ?? new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2), AllowAutoRedirect = false },
+        disposeHandler: _handler == null) { Timeout = System.Threading.Timeout.InfiniteTimeSpan });
 
     /// <summary>
     /// Test constructor: injects a custom HttpMessageHandler.
     /// All real provider logic runs — only the HTTP transport is swapped.
     /// </summary>
-    public Default(HttpMessageHandler handler) => _handler = handler;
+    public Default(HttpMessageHandler handler) : this() => _handler = handler;
 
     // --- IHttp: action-level methods ---
 
-    public Task<data.@this> SendAsync(request action) => ExecuteHttpAsync(action.Context, async () =>
+    public Task<data.@this> SendAsync(request action) => Exchange(action, async url =>
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var app = action.Context.App;
@@ -49,21 +52,14 @@ public sealed class Default : IHttp
         var encoding = content.Encoding.ToString();
         var redirect = (await action.Redirect.Value())!;
 
-        // the url the action goes to — the one its build expected
-        var target = await ((global::app.module.http.IAddressed)action).Target();
-        if (!target.Success) return target;
-        var resolvedUrl = (await target.Value())!.ToString();
-
-        var defaultHeaders = action.DefaultHeaders == null || !await action.DefaultHeaders.ToBooleanAsync() ? null
-            : (await action.DefaultHeaders.Value()).Clr<Dictionary<string, object>>();
-        var headers = MergeHeaders(action.Header == null || !await action.Header.ToBooleanAsync() ? null
-            : (await action.Header.Value()).Clr<Dictionary<string, object>>(), defaultHeaders);
+        var headers = await Headers(action, action.Header, action.DefaultHeaders);
         // One Content-Type: a Content-Type header is the content type, in place of the parameter — it names the
         // format the body is written in, and it is sent once, never joined with the parameter's.
-        if (headers.Remove("Content-Type", out var named)) contentType = named;
+        if (headers.Remove("Content-Type", out var named)) contentType = named.Sent;
 
         // Build body
         HttpContent? httpContent = null;
+        var holdsSecret = false;
         // A body is content when given — presence, not truthiness: a body of 0 or false is sent. One left
         // out (or null) is none, so a no-body request (GET, etc.) skips serialization. Presence is read by
         // Peek (HasValue), never by Value — a body still unread ({item, json} holding its raw bytes) stays
@@ -75,44 +71,49 @@ public sealed class Default : IHttp
             mediaType.CharSet ??= encoding;
             // a form body IS a dict — materialize it (a form is key/value, never raw bytes to relay)
             if (string.Equals(mediaType.MediaType, "application/x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase)
-                && (await action.Body.Value())?.Clr<Dictionary<string, object>>() is { } formDict)
+                && await global::app.View.Send.Judge(action.Body, action.Context) is var (judged, view)
+                && await Fields(judged, action.Context) is { } fields)
             {
-                var formValues = new Dictionary<string, string>();
-                foreach (var kvp in formDict)
-                    formValues[kvp.Key] = kvp.Value?.ToString() ?? "";
-                httpContent = new FormUrlEncodedContent(formValues);
+                var form = new Dictionary<string, string>();
+                foreach (var field in fields.Entries(action.Context))
+                    form[field.Name] = await view.Text(field, action.Context) ?? "";
+                httpContent = new FormUrlEncodedContent(form);
+                holdsSecret = view.HoldsSecret;
             }
             else
             {
-                // The body is a channel the value is written to: it opens the value (a file sends its content)
-                // and the content-type's format writes it; one value, so no line framing.
-                await using var body = new global::app.channel.type.stream.@this(action.Context.Actor.Channel, "body", new MemoryStream(),
-                    global::app.channel.ChannelDirection.Output, ownsStream: true) { Mime = contentType };
-                var serialized = await body.Write(action.Body!);
-                if (!serialized.Success) return serialized;
-                httpContent = new ByteArrayContent(((MemoryStream)body.Stream).ToArray());
+                // The value is sent as a file's is written: judged, opened (a file sends its content), and written by the
+                // content type's format.
+                var format = app.type.list.Mime(contentType);
+                var (body, send) = await format.View.Sent.Judge(action.Body, action.Context);
+                if (await body.Peek().Open(action.Context) is { } error) return action.Context.Error(error);
+                using var encoded = new MemoryStream();
+                var written = await format.Encode(encoded, body, action.Context, send);
+                if (!written.Success) return written;
+                httpContent = new ByteArrayContent(encoded.ToArray());
                 httpContent.Headers.ContentType = mediaType;
+                holdsSecret = send.HoldsSecret;
             }
         }
 
-        var httpMethod = ToSystemMethod((await action.Method.Value())!.Value);
-        var requestMessage = new HttpRequestMessage(httpMethod, resolvedUrl) { Content = httpContent };
-        ApplyHeaders(requestMessage, headers);
+        var requestMessage = Message(ToSystemMethod((await action.Method.Value())!.Value), url, httpContent, headers, holdsSecret);
 
-        var completionOption = (action.OnStream == null ? null : await action.OnStream.Value()) != null
+        var onStream = action.OnStream == null ? null : await action.OnStream.Value();
+        var completionOption = onStream != null
             ? HttpCompletionOption.ResponseHeadersRead
             : HttpCompletionOption.ResponseContentRead;
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(action.Context.CancellationToken);
         cts.CancelAfter(timeout);
 
-        var response = await SendHttpAsync(requestMessage, completionOption, redirect, cts.Token);
+        var response = await Send(url.Address, requestMessage, completionOption, redirect, cts.Token);
+        requestMessage = response.RequestMessage!;
 
-        if ((action.OnStream == null ? null : await action.OnStream.Value()) != null)
+        if (onStream != null)
         {
             var maxSSEBuffer = (await action.MaxSSEBufferSize.Value())!.ToInt64();
             return await HandleStreamingAsync(
-                response, requestMessage, (await action.OnStream.Value()), (action.StreamAs == null ? null : await action.StreamAs.Value())?.Value,
+                response, requestMessage, onStream, (action.StreamAs == null ? null : await action.StreamAs.Value())?.Value,
                 unsigned, app, action.Context, maxSSEBuffer, cts.Token);
         }
 
@@ -124,7 +125,7 @@ public sealed class Default : IHttp
         }
     });
 
-    public Task<data.@this> DownloadAsync(download action) => ExecuteHttpAsync(action.Context, async () =>
+    public Task<data.@this> DownloadAsync(download action) => Exchange(action, async url =>
     {
         var app = action.Context.App;
         // T? convention — plang-null pass converts these (value-door-plang-null branch)
@@ -132,22 +133,14 @@ public sealed class Default : IHttp
         System.TimeSpan timeout = (await action.Timeout.Value())!;
         var redirect = (await action.Redirect.Value())!;
 
-        // the url the action goes to — the one its build expected
-        var target = await ((global::app.module.http.IAddressed)action).Target();
-        if (!target.Success) return target;
-        var resolvedUrl = (await target.Value())!.ToString();
-
-        var defaultHeaders = action.DefaultHeaders == null || !await action.DefaultHeaders.ToBooleanAsync() ? null
-            : (await action.DefaultHeaders.Value()).Clr<Dictionary<string, object>>();
-        var headers = MergeHeaders(action.Header == null || !await action.Header.ToBooleanAsync() ? null
-            : (await action.Header.Value()).Clr<Dictionary<string, object>>(), defaultHeaders);
-        var requestMessage = new HttpRequestMessage(SysHttpMethod.Get, resolvedUrl);
-        ApplyHeaders(requestMessage, headers);
+        var headers = await Headers(action, action.Header, action.DefaultHeaders);
+        var requestMessage = Message(SysHttpMethod.Get, url, null, headers);
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(action.Context.CancellationToken);
         cts.CancelAfter(timeout);
 
-        using var response = await SendHttpAsync(requestMessage, HttpCompletionOption.ResponseHeadersRead, redirect, cts.Token);
+        using var response = await Send(url.Address, requestMessage, HttpCompletionOption.ResponseHeadersRead, redirect, cts.Token);
+        requestMessage = response.RequestMessage!;
 
         if (!response.IsSuccessStatusCode)
         {
@@ -205,7 +198,7 @@ public sealed class Default : IHttp
         return moved.Success ? action.Context.Ok<global::app.type.item.path.@this>(path) : moved;
     });
 
-    public Task<data.@this> UploadAsync(upload action) => ExecuteHttpAsync(action.Context, async () =>
+    public Task<data.@this> UploadAsync(upload action) => Exchange(action, async url =>
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var app = action.Context.App;
@@ -215,17 +208,11 @@ public sealed class Default : IHttp
         var encoding = (await action.Encoding.Value())!.Clr<string>()!;
         var redirect = (await action.Redirect.Value())!;
 
-        // the url the action goes to — the one its build expected
-        var target = await ((global::app.module.http.IAddressed)action).Target();
-        if (!target.Success) return target;
-        var resolvedUrl = (await target.Value())!.ToString();
+        var headers = await Headers(action, action.Header, action.DefaultHeaders);
 
-        var defaultHeaders = action.DefaultHeaders == null || !await action.DefaultHeaders.ToBooleanAsync() ? null
-            : (await action.DefaultHeaders.Value()).Clr<Dictionary<string, object>>();
-        var headers = MergeHeaders(action.Header == null || !await action.Header.ToBooleanAsync() ? null
-            : (await action.Header.Value()).Clr<Dictionary<string, object>>(), defaultHeaders);
-
-        var (httpContent, contentErr) = await ResolveUploadContentAsync(action, app, encoding);
+        // whatever the content goes as: a secret the step names is sent, one inside something bigger stops the upload
+        var (judged, view) = await global::app.View.Send.Judge(action.Content, action.Context);
+        var (httpContent, contentErr) = await ResolveUploadContentAsync(action, judged, view, app, encoding);
         if (contentErr != null) return action.Context.Error(contentErr);
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(action.Context.CancellationToken);
@@ -237,11 +224,10 @@ public sealed class Default : IHttp
             httpContent = new content(httpContent,
                 progress => RunCallbackAsync(onProgress, progress, null, "progress", app, action.Context, cts.Token), action.Context);
 
-        var httpMethod = ToSystemMethod((await action.Method.Value())!.Value);
-        var requestMessage = new HttpRequestMessage(httpMethod, resolvedUrl) { Content = httpContent };
-        ApplyHeaders(requestMessage, headers);
+        var requestMessage = Message(ToSystemMethod((await action.Method.Value())!.Value), url, httpContent, headers, view.HoldsSecret);
 
-        using var response = await SendHttpAsync(requestMessage, HttpCompletionOption.ResponseContentRead, redirect, cts.Token);
+        using var response = await Send(url.Address, requestMessage, HttpCompletionOption.ResponseContentRead, redirect, cts.Token);
+        requestMessage = response.RequestMessage!;
 
         var maxResponseSize = (await action.MaxResponseSize.Value())!.ToInt64();
         return await ParseResponseAsync(response, requestMessage, unsigned, app, action.Context, maxResponseSize, sw.Elapsed);
@@ -249,11 +235,23 @@ public sealed class Default : IHttp
 
     // --- Unified error handling ---
 
-    private async Task<data.@this> ExecuteHttpAsync(actor.context.@this context, Func<Task<data.@this>> operation)
+    // The url the action goes to — the one its build expected — is worked out here, once: what is sent, what is kept of it
+    // and what a failure says are of the same one.
+    private async Task<data.@this> Exchange(global::app.module.http.IAddressed action,
+        Func<(global::app.type.item.path.http.@this Address, string? Shown), Task<data.@this>> operation)
     {
+        var context = action.Context;
+        string? shown = null;
         try
         {
-            return await operation();
+            var target = await action.Target();
+            shown = target.shown;
+            if (!target.url.Success) return target.url;
+            return await operation(((await target.url.Value())!, shown));
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == null && shown != null)
+        {
+            return context.Error(new failure(ex, shown));
         }
         catch (Exception ex) when (ex is TaskCanceledException or HttpRequestException
             or IOException or UnauthorizedAccessException or FormatException)
@@ -323,79 +321,132 @@ public sealed class Default : IHttp
 
     // --- Internal HTTP transport ---
 
-    private Task<HttpResponseMessage> SendHttpAsync(
-        HttpRequestMessage request, HttpCompletionOption completionOption,
-        global::app.module.http.type.redirect.@this redirect, CancellationToken ct)
-        => Client(redirect).SendAsync(request, completionOption, ct);
+    // The request sent, and each redirect followed as the step's `redirect` says, up to its max: every request goes this
+    // one way. `address` is the url the step named. The answer knows the request it answers, the last one sent.
+    private async Task<HttpResponseMessage> Send(global::app.type.item.path.http.@this address, HttpRequestMessage request,
+        HttpCompletionOption completionOption, global::app.module.http.type.redirect.@this redirect, CancellationToken ct)
+    {
+        for (var followed = 0; ; followed++)
+        {
+            // only the last answer's content is ever read
+            var response = await _client.Value.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+            if (followed < redirect.Max.ToInt32() && redirect.Next(request, response) is { } next)
+            {
+                var method = redirect.Method(request.Method, response.StatusCode);
+                response.Dispose();
+                request = Hop(address, request, next, method);
+                continue;
+            }
+            response.RequestMessage = request;
+            if (completionOption == HttpCompletionOption.ResponseHeadersRead) return response;
+            try { await response.Content.LoadIntoBufferAsync(ct); }
+            catch { response.Dispose(); throw; }
+            return response;
+        }
+    }
+
+    // The request that goes on to `next`: the one before it, but for its Authorization, which .NET never sends on, and for
+    // its body when the method turned into a GET. To another origin than `address`, the step's own, no header that holds
+    // a secret goes, and as each hop is made from the one before, none comes back; a body that holds one stops the step.
+    private HttpRequestMessage Hop(global::app.type.item.path.http.@this address, HttpRequestMessage request, Uri next, SysHttpMethod method)
+    {
+        var hop = new HttpRequestMessage(method, next) { Content = method == request.Method ? request.Content : null };
+        foreach (var option in request.Options) ((IDictionary<string, object?>)hop.Options)[option.Key] = option.Value;
+        foreach (var header in request.Headers.NonValidated) hop.Headers.TryAddWithoutValidation(header.Key, header.Value);
+        hop.Headers.Authorization = null;
+        if (hop.Content == null && hop.Headers.TransferEncodingChunked == true) hop.Headers.TransferEncodingChunked = false;
+        if (address.IsOrigin(next)) return hop;
+
+        if (hop.Content != null && request.Options.TryGetValue(new HttpRequestOptionsKey<bool>(SecretContent), out var holdsSecret) && holdsSecret)
+            throw new global::app.error.AppException(address.Elsewhere(next));
+        request.Options.TryGetValue(new HttpRequestOptionsKey<Dictionary<string, string>>(ShownHeaders), out var secret);
+        foreach (var name in secret?.Keys.AsEnumerable() ?? [])
+        {
+            Remove(name, hop.Headers);
+            Remove(name, hop.Content?.Headers);
+        }
+        return hop;
+    }
+
+    // .NET throws on a name these headers can't hold: one that isn't among them has nothing to remove
+    private void Remove(string name, HttpHeaders? headers)
+    {
+        if (headers?.NonValidated.Contains(name) == true) headers.Remove(name);
+    }
 
     public void Dispose()
     {
-        foreach (var client in _clients.Values)
-            if (client.IsValueCreated) client.Value.Dispose();
-        _clients.Clear();
+        if (_client.IsValueCreated) _client.Value.Dispose();
     }
 
-    // One HttpClient per distinct redirect policy — the redirect record is the key (value-equal). The
-    // policy is baked into the handler at construction, so a client is reused across requests with the
-    // same policy (socket reuse / pooling) while each request still picks its own. The only lowering to
-    // CLR is at the SocketsHttpHandler (BCL) boundary.
-    private HttpClient Client(global::app.module.http.type.redirect.@this redirect)
-        => _clients.GetOrAdd(redirect, kind => new Lazy<HttpClient>(() => _handler != null
-            ? new HttpClient(_handler, disposeHandler: false)
-            : new HttpClient(new SocketsHttpHandler
-            {
-                PooledConnectionLifetime = TimeSpan.FromMinutes(2),
-                AllowAutoRedirect = kind.Follow.Value,
-                MaxAutomaticRedirections = kind.Max.ToInt32()
-            }))).Value;
     // --- Header helpers ---
 
-    private static Dictionary<string, string> MergeHeaders(
-        Dictionary<string, object>? stepHeaders,
-        Dictionary<string, object>? defaultHeaders)
+    // The headers a request goes with, each as it is sent and as it shows (a secret is ****): the step's own over the
+    // defaults.
+    private async Task<Dictionary<string, (string Sent, string Shown)>> Headers(global::app.module.http.IAddressed action,
+        data.@this<global::app.type.item.dict.@this>? header, data.@this<global::app.type.item.dict.@this>? defaults)
     {
-        var merged = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-        if (defaultHeaders != null)
+        var headers = new Dictionary<string, (string Sent, string Shown)>(StringComparer.OrdinalIgnoreCase);
+        var asking = action.Context.call.Current?.Action;
+        foreach (var (given, name) in new[] { (defaults, "DefaultHeaders"), (header, "Header") })
         {
-            foreach (var kvp in defaultHeaders)
-                merged[kvp.Key] = kvp.Value?.ToString() ?? "";
+            if (given == null) continue;
+            // what the step wrote is judged as one: a secret inside a dict it only names stops. A setting's headers, and
+            // plang's own (the llm's key), were named by whoever wrote each one, so each is judged by itself.
+            var isStep = asking == null || asking.Property[name] != null;
+            var (option, send) = await (isStep ? global::app.View.Send : global::app.View.Use).Option(given, action.Context);
+            if (option == null) continue;
+            var dict = option.As<global::app.type.item.dict.@this>();
+            if (await dict.Value() is not { } entries) throw new global::app.error.AppException(dict.Error!);
+            foreach (var entry in entries.Entries(action.Context))
+            {
+                // a content type is read here, for the format it names: a secret there stops
+                var view = entry.Name.Equals("Content-Type", StringComparison.OrdinalIgnoreCase) ? global::app.View.Use
+                    : isStep ? send : global::app.View.Send;
+                headers[entry.Name] = (await view.Text(entry, action.Context) ?? "", await global::app.View.Out.Text(entry, action.Context) ?? "");
+            }
         }
-
-        if (stepHeaders != null)
-        {
-            foreach (var kvp in stepHeaders)
-                merged[kvp.Key] = kvp.Value?.ToString() ?? "";
-        }
-
-        return merged;
+        return headers;
     }
 
-    private static void ApplyHeaders(HttpRequestMessage request, Dictionary<string, string> headers)
+    // what a request's options hold of its secrets: its url as it shows, each header that holds one as it shows, and
+    // whether its content holds one
+    private const string ShownUrl = "plang.url", ShownHeaders = "plang.headers", SecretContent = "plang.content";
+
+    // The request as it is sent, knowing how it shows. One that holds a secret, wherever in it, shows the url the step
+    // named: a server it is redirected by can write the secret into the next.
+    private HttpRequestMessage Message(SysHttpMethod method, (global::app.type.item.path.http.@this Address, string? Shown) url,
+        HttpContent? content, Dictionary<string, (string Sent, string Shown)> headers, bool holdsSecret = false)
     {
-        foreach (var kvp in headers)
+        var request = new HttpRequestMessage(method, url.Address.ToString()) { Content = content };
+        var secret = headers.Where(header => header.Value.Sent != header.Value.Shown)
+            .ToDictionary(header => header.Key, header => header.Value.Shown, StringComparer.OrdinalIgnoreCase);
+        if (url.Shown != null || secret.Count > 0 || holdsSecret)
+            request.Options.Set(new HttpRequestOptionsKey<string>(ShownUrl), url.Shown ?? request.RequestUri!.ToString());
+        request.Options.Set(new HttpRequestOptionsKey<Dictionary<string, string>>(ShownHeaders), secret);
+        request.Options.Set(new HttpRequestOptionsKey<bool>(SecretContent), holdsSecret);
+        foreach (var (name, header) in headers)
         {
             // Sanitize CRLF to prevent header injection
-            var value = kvp.Value.Replace("\r", "").Replace("\n", "");
-            if (IsContentHeader(kvp.Key))
-            {
-                // a content header replaces what the content already carries — one value, never joined
-                request.Content?.Headers.Remove(kvp.Key);
-                request.Content?.Headers.TryAddWithoutValidation(kvp.Key, value);
-            }
-            else
-                request.Headers.TryAddWithoutValidation(kvp.Key, value);
+            var value = header.Sent.Replace("\r", "").Replace("\n", "");
+            // one the request doesn't take is its content's, when it has one, and replaces what the content already
+            // carries: one value, never joined
+            if (request.Headers.TryAddWithoutValidation(name, value)) continue;
+            Remove(name, content?.Headers);
+            content?.Headers.TryAddWithoutValidation(name, value);
         }
+        return request;
     }
 
-    private static bool IsContentHeader(string name) =>
-        name.Equals("Content-Type", StringComparison.OrdinalIgnoreCase) ||
-        name.Equals("Content-Length", StringComparison.OrdinalIgnoreCase) ||
-        name.Equals("Content-Encoding", StringComparison.OrdinalIgnoreCase) ||
-        name.Equals("Content-Language", StringComparison.OrdinalIgnoreCase) ||
-        name.Equals("Content-Disposition", StringComparison.OrdinalIgnoreCase) ||
-        name.Equals("Content-Range", StringComparison.OrdinalIgnoreCase);
-
+    // What a form is made of: the dict a value is; null for a value that is none.
+    private async Task<global::app.type.item.dict.@this?> Fields(data.@this value, actor.context.@this context)
+        => await value.Value() switch
+        {
+            global::app.type.item.dict.@this dict => dict,
+            { IsLeaf: false } item when item.Clr<Dictionary<string, object>>() is { } map
+                => global::app.type.item.@this.Create(map, context) as global::app.type.item.dict.@this,
+            _ => null,
+        };
 
     // --- Response parsing ---
 
@@ -515,12 +566,15 @@ public sealed class Default : IHttp
     {
         var props = data.Properties;
 
-        props["Url"] = request.RequestUri?.ToString();
+        // a url or a header that holds a secret is kept as it shows
+        props["Url"] = request.Options.TryGetValue(new HttpRequestOptionsKey<string>(ShownUrl), out var url)
+            ? url : request.RequestUri?.ToString();
         props["Method"] = request.Method.Method;
 
+        request.Options.TryGetValue(new HttpRequestOptionsKey<Dictionary<string, string>>(ShownHeaders), out var shown);
         var reqHeaders = new Dictionary<string, object?>();
         foreach (var h in request.Headers)
-            reqHeaders[h.Key] = string.Join(", ", h.Value);
+            reqHeaders[h.Key] = shown != null && shown.TryGetValue(h.Key, out var header) ? header : string.Join(", ", h.Value);
         props["RequestHeaders"] = reqHeaders;
 
         if (request.Content != null)
@@ -747,32 +801,36 @@ public sealed class Default : IHttp
 
     // HttpContent is a transport artifact, never a PLang value — it rides as a plain
     // (HttpContent?, error) tuple, not Data<HttpContent>.
-    private static async Task<(HttpContent? Content, global::app.error.@this? Error)> ResolveUploadContentAsync(
-        upload action, global::app.@this app, string encoding)
+    private async Task<(HttpContent? Content, global::app.error.@this? Error)> ResolveUploadContentAsync(
+        upload action, data.@this judged, global::app.View view, global::app.@this app, string encoding)
     {
-        var content = await action.Content.Value();
         var context = action.Context;
+        var characters = await view.Secret(judged, context);
+        var content = await judged.Value();
 
         // The value writes ITSELF in the body's format — no Lower + STJ (which emits the wrapper's C#
         // property bag), no type-shape branch. Text writes a leaf bare and a container as json; json writes json.
+        // One that can't be written is why nothing is sent.
         async Task<string> Body(string mime)
         {
             using var ms = new MemoryStream();
-            await context.App.type.list.Mime(mime).Encode(ms, action.Content, context, encoding: Encoding.GetEncoding(encoding));
+            var written = await context.App.type.list.Mime(mime).Encode(ms, judged, context, view, Encoding.GetEncoding(encoding));
+            if (written.Error is { } error) throw new global::app.error.AppException(error);
             return Encoding.GetEncoding(encoding).GetString(ms.ToArray());
         }
 
-        if ((action.As == null ? null : await action.As.Value()) is { } asChoice && asChoice is { } && (ContentAs?)asChoice is { } contentAs)
+        if ((action.As == null ? null : await action.As.Value()) is { } asChoice && (ContentAs?)asChoice is { } contentAs)
         {
             switch (contentAs)
             {
-                case ContentAs.File: return await CreateFileContentAsync(app, context, content!.ToString()!);
-                case ContentAs.Base64: return (CreateBase64Content(content!.ToString()!), null);
-                case ContentAs.Form: return await CreateFormContentAsync(app, context, content!);
+                // a file is found by its name: a secret names none
+                case ContentAs.File: return await CreateFileContentAsync(app, context, await global::app.View.Use.Text(judged, context) ?? "");
+                case ContentAs.Base64: return (CreateBase64Content(await view.Text(judged, context) ?? ""), null);
+                case ContentAs.Form: return await Form(judged, view, context);
                 case ContentAs.Text:
                     return (new StringContent(await Body("text/plain"), Encoding.GetEncoding(encoding)), null);
                 default:
-                    return (new StringContent(content!.ToString()!, Encoding.GetEncoding(encoding)), null);
+                    return (new StringContent(await view.Text(judged, context) ?? "", Encoding.GetEncoding(encoding)), null);
             }
         }
 
@@ -780,8 +838,12 @@ public sealed class Default : IHttp
         if (content is global::app.type.item.dict.@this
             || content is Clr { Value: Dictionary<string, object> })
         {
-            return await CreateFormContentAsync(app, context, content);
+            return await Form(judged, view, context);
         }
+
+        // a secret goes as a text does, bare; it is never tried as a file's name
+        if (characters != null)
+            return (new StringContent(characters, Encoding.GetEncoding(encoding)), null);
 
         if (content is global::app.type.item.text.@this)
         {
@@ -829,24 +891,20 @@ public sealed class Default : IHttp
         return content;
     }
 
-    private static async Task<(HttpContent? Content, global::app.error.@this? Error)> CreateFormContentAsync(global::app.@this app, actor.context.@this context, object content)
+    // A form of the content's fields, each in the view the content is sent in; content that is no dict is its one field, data.
+    private async Task<(HttpContent? Content, global::app.error.@this? Error)> Form(data.@this content, global::app.View view, actor.context.@this context)
     {
         var form = new MultipartFormDataContent();
-        Dictionary<string, object> fields;
+        var fields = await Fields(content, context) is { } dict
+            ? dict.Entries(context).Select(entry => (entry.Name, entry)) : [("data", content)];
 
-        // A native dict value (the production shape — Content resolved from %var%) lowers to its
-        // entries via its own Clr; a raw CLR Dictionary passes straight through.
-        if (((content as global::app.type.item.@this)?.Clr<Dictionary<string, object>>()
-             ?? content as Dictionary<string, object>) is { } dict)
-            fields = dict;
-        else
-            fields = new Dictionary<string, object> { ["data"] = content };
-
-        foreach (var kvp in fields)
+        foreach (var (name, field) in fields)
         {
-            var value = kvp.Value?.ToString() ?? "";
-            if (value.StartsWith('@'))
+            // @ names a file as it is written, so it is what the field shows that says so: a secret that begins with one
+            // is sent, and one inside a file's name stops
+            if (await global::app.View.Out.Text(field, context) is { } shown && shown.StartsWith('@'))
             {
+                var value = (await global::app.View.Use.Text(field, context))!;
                 // The file's raw bytes, through the gate: out-of-root form fields the actor hasn't
                 // authorized get denied at the gate, not silently exfiltrated.
                 var fp = global::app.type.item.path.@this.Resolve(value[1..], context);
@@ -856,11 +914,11 @@ public sealed class Default : IHttp
                         ?? new ServiceError($"Could not read form file: {value[1..]}", "FileReadError", 500));
                 var fileContent = new ByteArrayContent((await read.Value())!.Clr<byte[]>()!);
                 fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
-                form.Add(fileContent, kvp.Key, fp.Name.ToString());
+                form.Add(fileContent, name, fp.Name.ToString());
             }
             else
             {
-                form.Add(new StringContent(value), kvp.Key);
+                form.Add(new StringContent(await view.Text(field, context) ?? ""), name);
             }
         }
 

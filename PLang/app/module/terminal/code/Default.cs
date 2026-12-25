@@ -54,7 +54,7 @@ public sealed class Default : ITerminal
             _child.Add(os);   // it ends with this plang, however this plang ends
             // the pipe pair is a channel of the program's, belonging to the actor that started it and nobody else (not
             // listed among its named channels: each program has its own): messages each ended — a newline, until the
-            // one who reads it sets another end
+            // one who reads it sets another end.
             var channel = os.Pipe is { } pair
                 ? new global::app.channel.type.stream.@this(context.Actor.Channel, "pipe", pair, ownsStream: true) { Framed = true }
                 : null;

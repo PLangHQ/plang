@@ -31,17 +31,21 @@ public sealed class @this : global::app.channel.@this
         if (!allowed.Success || allowed.Exits) return allowed;
         try
         {
-            // plain bytes land as they are, whatever the file's name says; a typed value goes through its format
-            if (data.Peek()?.Plain is { } plain)
-                return await Path.WriteBytes(plain, context);
-
+            var format = Path.Kind(context).kind;
+            // a step sends the value here: a secret it names lands whole, one inside something bigger stops the write
+            (data, var view) = await format.View.Sent.Judge(data, context);
             var opened = await data.Peek().Open(context);
             if (opened != null) return context.Error(opened);
+            // plain bytes land as they are, whatever the file's name says; a typed value goes through its format
+            if (data.Peek().Plain is { } plain)
+                return await Path.WriteBytes(plain, context);
+
             using var encoded = new MemoryStream();
-            var result = await Path.Kind(context).kind.Encode(encoded, data, context, ct: ct);
+            var result = await format.Encode(encoded, data, context, view, ct: ct);
             if (!result.Success) return result;
             return await Path.WriteBytes(encoded.ToArray(), context);
         }
+        catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return context.Error(new ServiceError(ex.Message, "IOError", 500));

@@ -442,7 +442,8 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// <summary>Does this value, as an answer writes it, hold the text a step quoted (<paramref name="quoted"/>)? By its
     /// own written form, by default — the build's check that an answer kept what the step said. A value that stands for
     /// what it doesn't write (a separator named <c>comma</c> stands for <c>,</c>) answers by that too. A value with rows (a
-    /// list's elements, a dict's entries) also holds what any of them holds — each answers by its own, so a text inside
+    /// list's elements, a dict's entries) also holds what any of them holds — each answers by its own, as it is written
+    /// and with none of its variables read, so a text inside
     /// a list is found by its characters, never by the escaped form the list writes it in.</summary>
     internal virtual async System.Threading.Tasks.ValueTask<bool> Holds(string quoted, global::app.actor.context.@this context)
     {
@@ -450,7 +451,7 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
         await Output(writer);
         if (writer.ToString().Contains(quoted)) return true;
         foreach (var row in Rows(context) ?? [])
-            if (await row.Value() is { } value && !ReferenceEquals(value, this) && await value.Holds(quoted, context)) return true;
+            if (row.Peek() is var value && !ReferenceEquals(value, this) && await value.Holds(quoted, context)) return true;
         return false;
     }
 
@@ -465,7 +466,7 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
         if (System.Text.RegularExpressions.Regex.IsMatch(writer.ToString(),
                 $@"(?<![\d.]){System.Text.RegularExpressions.Regex.Escape(number.ToString())}(?![\d.]|\.\d)")) return true;
         foreach (var row in Rows(context) ?? [])
-            if (await row.Value() is { } value && !ReferenceEquals(value, this) && await value.Holds(number, context)) return true;
+            if (row.Peek() is var value && !ReferenceEquals(value, this) && await value.Holds(number, context)) return true;
         return false;
     }
 
@@ -746,6 +747,11 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// </summary>
     public virtual string? RawText => null;
 
+    /// <summary>The value's letters, as a step works with them (<c>startswith</c>, <c>endswith</c>, a text or a dict that
+    /// <c>contains</c> it, a join, a group, an index, a contract): what it says as text. A secret answers nothing about its
+    /// own, and stops; so does a value that holds one.</summary>
+    internal virtual System.Threading.Tasks.ValueTask<string> Letters(actor.context.@this context) => new(ToString()!);
+
     /// <summary>
     /// The raw byte form this value carries (binary's bytes, an image's loaded bytes,
     /// text's UTF-8 content), or null when the value has no byte face — a container
@@ -765,8 +771,8 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     public virtual bool IsLeaf => false;
 
     /// <summary>The plain bytes this value is — a file takes them as they are, whatever its name says. Null for a typed
-    /// value (a text, a read file, a structure): the file's format writes it. Unlike <see cref="RawBytes"/> (any value's
-    /// byte face), only a value that IS bytes, nothing typed, answers.</summary>
+    /// value (a text, an image, a structure): the file's format writes it. Unlike <see cref="RawBytes"/> (any value's
+    /// byte face), only a value that IS bytes, nothing typed, answers, read or not.</summary>
     public virtual byte[]? Plain => null;
 
     /// <summary>
@@ -798,11 +804,11 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// <summary>This value's own bytes, poured into <paramref name="into"/> as they come — what a digest of the value
     /// takes, so it matches any other tool's: a value's json text in its own key order (a dict's entries as they were
     /// added); a text, binary or file answers its own. Ok, or why the bytes could not be had (a file the actor may not
-    /// read).</summary>
+    /// read); a secret inside a value stops the write, naming its field.</summary>
     public virtual async System.Threading.Tasks.Task<global::app.data.@this> Pour(System.IO.Stream into, actor.context.@this context)
     {
         await using (var utf8 = new System.Text.Json.Utf8JsonWriter(into))
-            await Output(new global::app.type.item.kind.json.Writer(utf8, global::app.View.Out, context));
+            await Output(new global::app.type.item.kind.json.Writer(utf8, global::app.View.Use, context));
         return context.Ok();
     }
 
@@ -813,10 +819,11 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
 
     /// <summary>What packing this value writes into <paramref name="into"/>, and what that holds — so unpacking gives
     /// it back: a value packs as its Data whole, <paramref name="self"/>, in plang's own format (held: <c>data</c>); a
-    /// file answers its contents and its name. Ok, or why it can't be packed.</summary>
+    /// file answers its contents and its name. Ok, or why it can't be packed (a value that is or holds a secret: an
+    /// archive's bytes are written in every view).</summary>
     internal virtual async System.Threading.Tasks.Task<(global::app.data.@this result, string held, string? name)> Pack(
         global::app.data.@this self, System.IO.Stream into, actor.context.@this context)
-        => (await context.App.type.list.Plang.Encode(into, self, context, ct: context.CancellationToken), "data", null);
+        => (await context.App.type.list.Plang.Encode(into, self, context, global::app.View.Use, ct: context.CancellationToken), "data", null);
 
     /// <summary>
     /// This value as a diagnostic shows it — an assertion message, a test report line, a debug dump. A leaf
@@ -890,14 +897,16 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
             if (value is global::app.data.@this data)
             {
                 writer.Name(entry.WireName);
-                await data.Output(writer);
+                try { await data.Output(writer); }
+                catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under(entry.WireName); }
                 continue;
             }
             var member = Create(value, writer.Context);
             // an empty list says nothing, as a null says nothing
             if (member.IsSequence && !member.IsTruthy()) continue;
             writer.Name(entry.WireName);
-            await writer.View.Member(entry, member, writer);
+            try { await writer.View.Member(entry, member, writer); }
+            catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under(entry.WireName); }
         }
         writer.EndObject();
     }

@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "Send can write an unnamed secret in clear (%forms.random%); relaying a dict costs 60x; a dict goes out 4.3x larger since stage 0; a received where is refused" }

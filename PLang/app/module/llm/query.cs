@@ -59,21 +59,26 @@ public partial class query : IContext
 
     /// <summary>The messages as they are sent: a step's own messages hold their variables in the row it wrote
     /// (<c>[{Role: user, Content: "Say hello to %name%"}]</c>), so the row is read as the plain list it is, whose leaves
-    /// render with the asker as any list's do, and the messages are made from what it rendered — a message's members
-    /// are its characters then. A variable that isn't there fails the read, whole.</summary>
+    /// render with the asker as any list's do, and each message is made from what its element rendered
+    /// (<see cref="LlmMessage.From"/>). A variable that isn't there fails the read, whole.</summary>
     internal async Task<global::app.data.@this> Messages(global::app.actor.context.@this context)
     {
-        if (Message.Peek() is not global::app.type.item.source { HasVariable: true } row)
-            return context.Ok(await Message.Value());
-        var plain = context.App.type.list[typeof(global::app.type.item.list.@this)].Kinded(null, row.Type.Template);
-        var read = new global::app.data.@this("message", row.Declared(plain), context: context);
-        if (await read.Value() is not global::app.type.item.list.@this rendered || !read.Success) return read;
-        // each rendered element asked as a message, its type's own birth: a text is the user's message, a dict its record
+        var written = Message.Peek() is global::app.type.item.source { IsVariable: false } row
+            ? row.Declared(context.App.type.list[typeof(global::app.type.item.list.@this)].Kinded(null, row.Type.Template))
+            : Message.Peek();
+        // one variable for all of them is what it names
+        var read = await new global::app.data.@this("message", written, context: context).Follow(context);
+
+        var value = await read.Value();
+        if (!read.Success) return read;
+        // one value is one message, as a list of it
+        var elements = value is global::app.type.item.list.@this list ? list.Items(context) : [read];
         var messages = new List<LlmMessage>();
-        foreach (var element in rendered.Items(context))
+        foreach (var element in elements)
         {
-            if (await element.Value<LlmMessage>() is { } message) messages.Add(message);
-            else if (!element.Success) return element;
+            var made = await LlmMessage.From(element, context);
+            if (!made.Success) return made;
+            if (await made.Value() is LlmMessage message) messages.Add(message);
         }
         return context.Ok(new global::app.type.item.list.@this<LlmMessage>(messages,
             context.App.type.list[typeof(global::app.type.item.list.@this<LlmMessage>)]));

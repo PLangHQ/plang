@@ -83,7 +83,7 @@ public partial class request : IContext, IAddressed
     // A literal url says what its body will be by its extension — the path's Kind; none for a %variable% url
     // or an extension no type has.
     public async Task<data.@this> Build() => Url.HasVariable || BaseUrl?.HasVariable == true ? Context.Ok()
-        : await (await ((IAddressed)this).Target()).Use(url =>
+        : await (await ((IAddressed)this).Target()).url.Use(url =>
         {
             var kind = url.Kind(Context);
             return Task.FromResult(kind.IsNull ? Context.Ok() : Context.Ok(kind));

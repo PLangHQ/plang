@@ -51,7 +51,7 @@ public class DeciderKeyProbeTests
 
         // another actor's settings do not hold it
         var system = await app.actor.list.System.Context.Setting.Get<global::app.module.llm.decider.setting>();
-        await Assert.That(system.Key.ToString()).DoesNotContain(Pasted);
+        await Assert.That(system.Key.Characters).DoesNotContain(Pasted);
         // the setting's debug dump masks it; nothing written to the user's output holds it
         using var debug = new System.IO.MemoryStream();
         var setting = await user.Setting.Get<global::app.module.llm.decider.setting>();

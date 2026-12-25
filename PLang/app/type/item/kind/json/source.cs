@@ -17,17 +17,17 @@ public class source : global::app.type.item.source
 
     // What the characters stand for, once opened, per context that opened them — kept, so a truth asked first and a
     // navigation after parse once; never handed to another context (a typed row inside is born with the one that
-    // parsed it). Weakly held: a context gone takes its parse with it.
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<global::app.actor.context.@this, global::app.type.item.@this> _opened = new();
+    // parsed it). Weakly held: a context gone takes its parse with it. Made by the first that opens it.
+    private System.Runtime.CompilerServices.ConditionalWeakTable<global::app.actor.context.@this, global::app.type.item.@this>? _opened;
 
     // the characters as they are: bytes are their UTF-8
     private string Characters => Raw as string ?? System.Text.Encoding.UTF8.GetString((byte[])Raw);
 
     internal override global::app.type.item.@this? Parse(global::app.actor.context.@this ctx)
     {
-        if (_opened.TryGetValue(ctx, out var opened)) return opened;
+        if (_opened != null && _opened.TryGetValue(ctx, out var opened)) return opened;
         var parsed = base.Parse(ctx);
-        if (parsed != null) _opened.AddOrUpdate(ctx, parsed);
+        if (parsed != null) System.Threading.LazyInitializer.EnsureInitialized(ref _opened).AddOrUpdate(ctx, parsed);
         return parsed;
     }
 

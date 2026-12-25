@@ -103,7 +103,7 @@ public class Ed25519ProviderTests : System.IAsyncDisposable
 
     // an identity holding the pair's private key (or another key text), as one just made does
     private global::app.module.identity.Identity Identity(KeyPair kp, string? privateKey = null)
-        => new("k", Ctx.Text(privateKey ?? kp.PrivateKey), app.type.list[typeof(global::app.module.identity.Identity)]) { PublicKey = kp.PublicKey };
+        => new("k", Ctx.Secret(privateKey ?? kp.PrivateKey), app.type.list[typeof(global::app.module.identity.Identity)]) { PublicKey = kp.PublicKey };
 
     private async Task<global::app.data.@this> Signed(KeyPair kp, string payload = "payload")
         => await Identity(kp).Sign(new global::app.data.@this("x", Ctx.Text(payload), context: Ctx), null, null, null, Ctx);

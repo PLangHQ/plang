@@ -91,12 +91,14 @@ public class PropertiesWireShapeTests
     {
         var dt = new DateTime(2026, 5, 27, 12, 0, 0, DateTimeKind.Utc);
         var back = await RoundTrip(dt);
-        // DateTime serialises to ISO 8601 string; read-back is a string. Coerce.
-        await Assert.That(DateTime.Parse((await back.Opened("k"))!.ToString()!).ToUniversalTime()).IsEqualTo(dt);
+        // its token is a string, which says text: the type is written beside it, and a datetime comes back
+        var read = await back.Opened("k") as global::app.type.item.datetime.@this;
+        await Assert.That(read).IsNotNull();
+        await Assert.That(read!.Value.UtcDateTime).IsEqualTo(dt);
     }
 
-    // A datetime property signed for the wire verifies when it is read back as text: the digest hashes the characters the
-    // wire writes, the same whether the value is held as a datetime or as the text read back. On the real signer.
+    // A datetime property signed for the wire verifies when it is read back: the digest hashes the characters the wire
+    // writes, the same whether the value is the datetime signed or the one read back. On the real signer.
     [Test] public async Task Properties_RoundTrip_DateTimePrimitive_VerifiesOnTheRealSigner()
     {
         await using var app = global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
@@ -120,8 +122,10 @@ public class PropertiesWireShapeTests
     {
         var bytes = new byte[] { 1, 2, 3, 4 };
         var back = await RoundTrip(bytes);
-        // byte[] serialises to base64 string on the wire; read-back is the string.
-        await Assert.That((await back.Opened("k"))).IsEqualTo(Convert.ToBase64String(bytes));
+        // its token is a base64 string, which says text: the type is written beside it, and the bytes come back
+        var read = await back.Opened("k") as global::app.type.item.binary.@this;
+        await Assert.That(read).IsNotNull();
+        await Assert.That(read!.Value).IsEquivalentTo(bytes);
     }
 
     [Test] public async Task Properties_RoundTrip_NestedDictOfPrimitives()

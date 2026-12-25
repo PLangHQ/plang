@@ -32,7 +32,7 @@ Every write is `value.Output(writer)`. `Output` is not virtual (`item/this.cs:84
 
 So the code for a look is in the value's class. A new domain type ships by tagging the members that should show: `[Out]` (the wire), `[Store]` (kept), `[Debug]` (a dump). The base `Write` writes the tagged members (`app/this.cs:28-33` documents it for the app). Do not add a `JsonConverter` for a domain type.
 
-The view decides what shows (`PLang/app/View.cs:7-14`): **Store** is what plang keeps, the `[Store]` members, nothing masked; **Out** is the wire, the `[Out]` members, with `[Sensitive]` members left out; **Debug** is a dump of every member, sensitive ones masked as `****`. A type that tags nothing shows every public member in Store and Out.
+The view decides what shows (`PLang/app/View.cs:7-14`): **Store** is what plang keeps, the `[Store]` members, nothing masked; **Out** is the wire, the `[Out]` members, with `[Sensitive]` members left out; **Debug** is a dump of every member, sensitive ones masked as `****`; **Use** and **Send** decide what a `sensitive` value does in a step (`Documentation/v0.2/sensitive.md`). A type that tags nothing shows every public member in Store and Out.
 
 ## Data is the wire shape
 

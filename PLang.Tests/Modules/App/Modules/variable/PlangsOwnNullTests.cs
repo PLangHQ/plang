@@ -57,7 +57,7 @@ public class PlangsOwnNullTests : System.IAsyncDisposable
 
         await (await goal.Start(Ctx)).IsSuccess();
 
-        await Assert.That((await Ctx.Variable.Get("after")).Peek().ToString()).IsEqualTo("1");
+        await Assert.That((await (await Ctx.Variable.Get("after")).Value())!.ToString()).IsEqualTo("1");
         // a sort's write-back is a set of its own, which writes what the ignored failure answered
         if (!step.StartsWith("list.query")) await Unbound();
     }

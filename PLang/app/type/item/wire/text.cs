@@ -14,11 +14,13 @@ public sealed class text : @this
     /// <summary>The text as written: the characters its string token holds, unquoted, as a source's are.</summary>
     public override string? RawText => System.Text.Json.JsonSerializer.Deserialize<string>((string)Raw);
 
-    // in formal it is the text written, unless the one writing it out opened it
+    // in formal a step's own text (the build's bytes) is the text written, unless the one writing it out opened it; any
+    // other text is the value it stands for, which writes itself (a secret from plang's store is never its characters)
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.goal.step.action.formal.Writer writer)
     {
-        if (Pending(writer.Context) is { } value) { await value.Output(writer); return; }
-        writer.String(RawText!);
+        if (Pending(writer.Context) is { } value) await value.Output(writer);
+        else if (IsBuilt) writer.String(RawText!);
+        else await Write((global::app.type.format.IWriter)writer);
     }
 
     // re-declared, it is still one written text, read as its new type (a template is never declared over one: a

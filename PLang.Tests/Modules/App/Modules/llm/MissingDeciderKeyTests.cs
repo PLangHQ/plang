@@ -46,7 +46,8 @@ public class MissingDeciderKeyTests
 
     // the decider's setting with no key held, asked through its key
     private static global::app.module.llm.setting.IKey Unkeyed()
-        => new global::app.module.llm.decider.setting(new global::app.type.@this(typeof(global::app.module.llm.decider.setting))) { Key = "" };
+        => new global::app.module.llm.decider.setting(new global::app.type.@this(typeof(global::app.module.llm.decider.setting)))
+            { Key = new("", new global::app.type.@this(typeof(global::app.type.item.sensitive.@this))) };
 
     [Test]
     public async Task AMissingKey_IsAskedOnce_Saved_AndNeverShown()
@@ -59,7 +60,7 @@ public class MissingDeciderKeyTests
         var decided = await Decided(ctx);
 
         await asked.IsSuccess();
-        await Assert.That((await asked.Value())!.ToString()).IsEqualTo(Pasted);
+        await Assert.That((await asked.Value())!.Characters).IsEqualTo(Pasted);
         await decided.IsSuccess();   // the input is spent: asking again would have failed
         await Assert.That(service.LastRequest!.Headers.Authorization?.Parameter).IsEqualTo(Pasted);
         var shown = System.Text.Encoding.UTF8.GetString(written.ToArray());
