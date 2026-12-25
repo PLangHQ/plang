@@ -70,11 +70,20 @@
           "category": "test",
           "confidence": "medium",
           "context": "20a and 45k rewritten to decision 27 corrected; stage 2's rows, 104 tests, all red"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/schema"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "rows 4a, 4b, 44a, 44b (decisions 30, 31); stage 3's rows 1-9, 34 tests, all red; read against part A"
         }
       ],
       "after": {
-        "status": "stages 1 and 2 tested, red",
-        "notes": "227 C#: 214 red, 13 green; row 4 (image/gif) and row 19 (counting) put to the architect"
+        "status": "stages 1-3 tested; 1 partly built (part A)",
+        "notes": "324 C#: 295 red, 29 green"
       }
     },
     {

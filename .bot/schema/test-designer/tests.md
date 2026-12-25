@@ -23,7 +23,7 @@ plang: `test/plan/schema/`, 6 goals and `start.goal`. No `.pr` yet: `plang --tes
 
 **After decision 30 (rows 4a, 4b): 118 tests, all red** (of mine 241: 228 red, 13 green). The `"cat.gif"` right case is gone. 4a's "never read" is seen only from outside: the set is refused and neither the error nor the output holds the file's bytes. 4b also asks that the message says `read` (30), and takes `{name: "list", kind: "file"}` as a field too (mine); mine also: a `path` may be a field's type (red: a text today). No stage 1 test has `file`, `url`, `directory` or `image` as a field's type (row 43's file is a schema file).
 
-**After decision 31 (closed list):** of mine 290: 276 red, 14 green. Stage 1 gains rows 44a (10 red) and 44b (9 red, `text` green) in `SchemaClosedListTests`. Stage 2's 4b is now every type of 44a as a `format` at five depths (35) and a file's name for an `image` in the short form; 4a gains a url (mine). `Mine_APath` is gone: `path` is a 44a case. **Owed:** the two `S45h` tests want `!type` `sensitive`, not `text` (32), changed once the coder's part A is in.
+**After decision 31 (closed list):** of mine 290: 276 red, 14 green. Stage 1 gains rows 44a (10 red) and 44b (9 red, `text` green) in `SchemaClosedListTests`. Stage 2's 4b is now every type of 44a as a `format` at five depths (35) and a file's name for an `image` in the short form; 4a gains a url (mine). `Mine_APath` is gone: `path` is a 44a case. The two `S45h` tests are changed by the coder to `sensitive` (32).
 
 The first run, before 30: **104 tests, all red**, each because a schema type is unknown today, so nothing past the set is shown to work or fail yet. A row about a broken file also asks that the error is not `UnknownType` (without that, a message that only names the file passed today). One plang test: `module/variable/set/ABrokenRuleIsAProblem`.
 
@@ -38,6 +38,10 @@ The first run, before 30: **104 tests, all red**, each because a schema type is 
 | 19 | 100,000 rows within 60 s (the row says so now) |
 
 Added (mine): the words read and not used are taken; a field with no `type` gets it from its words, only `enum` takes any, words of two types are an error; a `default` that breaks its field's rules; an unknown `format`.
+
+## With the coder's part A (bed37b28b)
+
+Of mine 324: 295 red, 29 green. Turned green: 45b, 45e (3), 45f (3), 45g (6), 45h (2), 45j. Turned red: 44b's `text`, and rightly: every short form now stops with "a type has no 'schema'" until part B, where before `schema` was dropped. 45h, read after the coder's change to `sensitive`: still says the row.
 
 ## Stage 3 (`SchemaWriteTests`, rows 1-9), on 8baa5133d
 
