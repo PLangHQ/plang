@@ -21,14 +21,19 @@ The rows are in the order they were reported.
 
 Every one of them is a key that stood as plain text in a bot's container: in the environment or in an address. Whatever ran there could read it, and one print was enough. None came from the vault.
 
+So the surest fix isn't in plang: no key in a container's environment or in an address. A key fetched from the vault when it's needed, or held in plang's own settings, isn't there for the next program to print. Rows 1, 4 and 5 had the key from the environment, and rows 2 and 6 from an address.
+
 ## What plang stops, and what it doesn't
 
 Stops, on `sensitive`:
 - A key asked for secretly, or held by a setting, is a `sensitive`. It is `****` in what is written out, in debug, a trace, a snapshot and an error.
 - It is sent only when the step names it. Inside something bigger it stops the step and says which field.
-- A goal can't read plang's environment. The two keys plang takes from there itself, OpenAI's and TypeSafe's, are `sensitive` from the start (by reading).
+- The two keys plang takes from its environment itself, OpenAI's and TypeSafe's, are `sensitive` from the start (by reading). The environment they came from isn't: see below.
 
 Doesn't stop:
-- **A program plang starts.** It gets plang's whole environment, keys and all, unless the step says `with a clean environment`, and what it prints is a plain text. So a goal that runs `printenv` shows every key (by reading).
+- **A program plang starts.** It gets plang's whole environment, keys and all, and what it prints is a plain text, so a goal that runs `printenv` shows every key (run by security, made-up variables). `with a clean environment` gives it none of them, but that is no wall: on Linux the program can still read them from plang's own process (run).
+- **A goal that reads the environment as a file.** `copy //proc/self/environ to env.txt`, then `read env.txt` and `write out`, printed all of it, after one permission question for the first step (run). The first version of this file said a goal can't.
+- **A server that sends back what it got.** A goal sends the key as a header, the answer is a plain text with the key in it, and `write out` shows it (run). It's row 4 from a goal.
+- **A dll a goal loads.** It sees the environment too (by reading).
 - **C# tests of plang itself.** They are not goals, and they see the container's environment.
 - **A secret read back from a `.plang` file** (`sensitive` decision 97, waits for the file format).
