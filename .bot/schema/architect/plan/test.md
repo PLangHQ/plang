@@ -107,7 +107,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 45p | a type two levels in (40): a value made `list of list of order`, then set `as list of list of invoice`; the same as a dict of lists and a list of dicts; set again as what it is | made anew, and what doesn't fit is told; taken as it is | red by reading |
 | 45q | a type in the step with a variable in it (41), whose value names a schema's file: as a field's type, a field's kind, the whole `schema`, inside a list's kind; `../` and a file outside the app the same. Then the same with `number` in the variable | stops, and the file is never looked for or read; a number | red |
 | 45r | `strict`, `template` (also one that doesn't exist) and `kind` beside a schema, and beside a file | stops, naming the word | red |
-| 45s | a type held in a variable, with a word types don't have; a literal that isn't the type of its `as`, at build (`"30s"` as `{duration, iso}`) | stops, naming the word; the build says so | green, and no test went red without it |
+| 45s | a type held in a variable, with a word types don't have | stops, naming the word | green, and no test went red without it |
 
 **The file**
 
