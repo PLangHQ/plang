@@ -65,7 +65,7 @@ A whole number shows as `number<long>`, so a field's type is asked with `StartsW
 
 ## Rows 45o-45s (decisions 39-41)
 
-45o (`SchemaAsTests`), 45p (`SchemaDepthTests`), 45q (`SchemaNamedTests`), 45r and 45s (`SchemaSaidTests`). 45r: 7 red, `kind` beside a schema already refused. 45s: the unknown word's test goes red with `type.Create`'s refusal taken out. The build one does **not** go red with `Data<T>.IsSelected` answering `T.IsSelected`: the generator's `!Success ||` (same commit) reports a literal that fails either way; no build difference found. The same "30s" case is also in `StrictValidateBuildTests`.
+45o (`SchemaAsTests`), 45p (`SchemaDepthTests`), 45q (`SchemaNamedTests`), 45r and 45s (`SchemaSaidTests`). 45r: 7 red, `kind` beside a schema already refused. 45s: the unknown word's test goes red with `type.Create`'s refusal taken out. The build one does **not** go red with `Data<T>.IsSelected` answering `T.IsSelected`: the generator's `!Success ||` (same commit) reports a literal that fails either way; no build difference found. The same "30s" case is also in `StrictValidateBuildTests`. Decision 42: the `IsSelected` change goes out again, and the build test is dropped.
 
 ## Stage 3 (`SchemaWriteTests`, rows 1-9), on 8baa5133d
 
