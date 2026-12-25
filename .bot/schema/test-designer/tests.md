@@ -73,6 +73,10 @@ A whole number shows as `number<long>`, so a field's type is asked with `StartsW
 
 Stage 3 will refuse 45t's change steps at the write; they'll need another way to an unchecked change then, or go.
 
+## On the coder's fix (2c6e70478), decision 45
+
+45p-45u green, for their reasons (45q stops with "named by the step itself"), but 45p "made anew" (3), which fails only on the schema's name, part (c). 45u: a schema's list field with a null row is a problem; a plain `as list of number` is set, and a wrong row says so when read.
+
 ## Stage 3 (`SchemaWriteTests`, rows 1-9), on 8baa5133d
 
 **34 tests, all red**: the file types are unknown today, and in the two short-form ones a write isn't checked.

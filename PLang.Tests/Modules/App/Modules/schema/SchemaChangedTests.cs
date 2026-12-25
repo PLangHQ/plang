@@ -102,11 +102,30 @@ public class SchemaChangedTests : SchemaFixture
     }
 
     [Test] // leaving it out would move the rows after it
-    public async Task S45u_ANullRowInAListOfNumber_IsAProblem()
+    public async Task S45u_ANullRowInAFieldThatIsAListOfNumber_IsAProblem()
     {
-        await Refused("[1, null]", "{name: \"list\", kind: \"number\"}");
+        await Refused("{v: [1, null]}", "{name: \"dict\", schema: {v: {name: \"list\", kind: \"number\"}}}");
 
-        await HasProblem("[1]", "type");
+        await HasProblem("v[1]", "type");
         await Assert.That(await IsSet("form")).IsFalse();
+    }
+
+    // a list that isn't a schema's isn't walked when it is set (45)
+
+    [Test]
+    public async Task S45u_APlainListOfNumber_WithANullRow_IsSet()
+    {
+        await Made("[1, null]", "{name: \"list\", kind: \"number\"}");
+
+        await Assert.That(await Text("form.count")).IsEqualTo("2");
+        await Assert.That(await Text("form[0]")).IsEqualTo("1");
+    }
+
+    [Test]
+    public async Task S45u_APlainListOfNumber_SaysAWrongRowWhenItIsRead()
+    {
+        await Made("[1, \"abc\"]", "{name: \"list\", kind: \"number\"}");
+
+        await Stops(["variable.set(Name=%n%, Value=%form[1]%); output.write(Data=%n%)"], "number");
     }
 }
