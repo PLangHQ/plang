@@ -180,6 +180,11 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 8 | two fields that depend on each other, set one after the other | both writes land |
 | 9 | a write that is refused: `%form%`, and a `%y%` set to it before; a secret written to a text field | neither has changed, and the error doesn't hold what was sent; refused as in stage 1's 20a |
 | 10 | two fields that depend on each other, the second never set, then `validate %form% as` its schema (43, with stage 2's rules) | the error, naming the rule |
+
+Stage 1's 45t changes a value by writes that this stage refuses. Its change steps then stop, so its cases move to rows 1 to 6, and row 10 keeps what 45t was for: that `as` a schema checks a value that has it.
+
+| # | Step | Expected |
+|---|---|---|
 | 11 | every way to change a dict or a list that isn't checked, if one is found | the schema is gone from its type, never kept unchecked |
 
 ## Stage 4: missing is an error for all data
