@@ -166,6 +166,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 6 | every other way to change a list or a dict (insert, set at, sort, reverse, remove) | the type stays, a new row is checked |
 | 7 | `set %y% = %form%`, then a write through `%y%` | checked; `%form%` untouched |
 | 8 | two fields that depend on each other, set one after the other | both writes land |
+| 9 | a write that is refused: `%form%`, and a `%y%` set to it before; a secret written to a text field | neither has changed, and the error doesn't hold what was sent; refused as in stage 1's 20a |
 
 ## Stage 4: missing is an error for all data
 
