@@ -235,6 +235,7 @@ public partial class Set : IContext, IScope, IKeep
             return await name.Set(Binding(name, value), Context);
 
         if (unread) converted = await value.Value();
+        if (!value.Success) return value;
 
         // The value composes the declared type as a facet under a DIFFERENT name (an image has-a path, so an image bound
         // to a `path` slot satisfies `path`) — keep its own richer type; downgrading would drop the bytes. Same-name is

@@ -432,6 +432,13 @@
           "category": "code",
           "confidence": "high",
           "context": "101: a value that can't be read is refused where a write on plang's own name is judged, once; a template file of bytes is its bytes; a save to a url keeps its order, its comment corrected"
+        },
+        {
+          "paths": ["PLang/app/module/variable/set.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "103: set as a type answers the error of a value that can't be read, and writes nothing"
         }
       ]
     },

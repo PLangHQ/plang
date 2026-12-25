@@ -177,12 +177,15 @@ public class SensitiveSettingWriteTests : SensitiveFixture
         [Matrix("Name=%!http.request.setting%, Value=%got%", "Name=%!http.request.setting.defaultheaders%, Value=%got%",
             "Name=%!http.request.setting%, Value={\"defaultheaders\": %got%}", "Name=%!http.setting.unsigned%, Value=%got%",
             "Name=%!http.setting%, Value={\"unsigned\": %got%}", "Name=%!app.module[\"http\"].setting.unsigned%, Value=%got%",
-            "Name=%!llm.setting.cache%, Value=%got%", "Name=%!app.test.list%, Value=%got%")] string write,
+            "Name=%!llm.setting.cache%, Value=%got%", "Name=%!app.test.list%, Value=%got%",
+            "Name=%!http.setting.unsigned%, Value=%got%, Type=\"bool\"", "Name=%!http.setting.timeout%, Value=%got%, Type=\"number\"",
+            "Name=%!llm.setting.cache%, Value=%got%, Type=\"text\"", "Name=%!http.request.setting.defaultheaders%, Value=%got%, Type=\"dict\"",
+            "Name=%!app.test.list%, Value=%got%, Type=\"list\"", "Name=%mine%, Value=%got%, Type=\"text\"")] string write,
         [Matrix("again.plang", "bad.json")] string file)
     {
         App.TestIdentity();
         await Taken($"variable.set(Name={Headers}, Value={{\"kept\": \"1\"}})", "variable.set(Name=%!http.setting.unsigned%, Value=true)",
-            "variable.set(Name=%d%, Value={\"user\": \"bob\"})");
+            "variable.set(Name=%mine%, Value=\"as it was\")", "variable.set(Name=%d%, Value={\"user\": \"bob\"})");
         using var stream = new MemoryStream();
         await (await App.type.list.Plang.Encode(stream, await Ctx.Variable.Get("d"), Ctx, global::app.View.Out)).IsSuccess();
         await (await App.type.list.Plang.Decode(stream.ToArray(), Ctx, view: global::app.View.Out)).IsSuccess();
@@ -200,6 +203,7 @@ public class SensitiveSettingWriteTests : SensitiveFixture
         await Assert.That(await Holds(At(Headers, "user"))).IsFalse();
         await Taken("variable.set(Name=%unsigned%, Value=%!http.setting.unsigned%)");
         await Assert.That(await Held("unsigned")).IsEqualTo("true");
+        await Assert.That(await Held("mine")).IsEqualTo("as it was");
     }
 
     // the step that made the dict named the secret, the one that writes the setting names the dict
