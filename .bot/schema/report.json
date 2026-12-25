@@ -145,6 +145,25 @@
         }
       ],
       "after": {}
+    },
+    {
+      "id": "5d0f3a7e-91c4-4b2a-a6d8-3e7b14c9f052",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-25T21:00:00Z",
+      "timestamp_end": "2026-12-25T21:45:00Z",
+      "intent": "Review stage 1 Part A (bed37b28b).",
+      "before": { "assumptions": "the coder's gate is green on Part A rows", "risk": "made ? null : type changes every as" },
+      "plan": ".bot/schema/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [".bot/schema/codeanalyzer/v1/report.md"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "before/after matrix, three mutations reverted, sweep at commit and parent; probes deleted"
+        }
+      ],
+      "after": { "status": "FAIL", "health": "leaf conversions unchanged", "notes": "An image as text becomes [12 bytes]" }
     }
   ]
 }
