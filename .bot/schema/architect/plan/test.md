@@ -117,6 +117,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 
 | # | What | Expected | Today |
 |---|---|---|---|
+| 45aa | a type held in a variable, `{name: "text", template: "plang"}`, also one level down in a `kind`, and a value with `%secret%` written in it (51) | stops, naming `template`; the value is as it was, nothing filled in | red: dropped unsaid |
 | 45z | a type held in a variable, its `kind` a dict: `{name: "list", kind: {name: "dict", kind: "number"}}` (50) | the same type as written in the step, or stops naming `kind`; never a bare list | red by reading |
 | 45v | built by the builder, the same intent in several wordings (44): `set %form% = %request% as createUser.schema.json`, `validate %data% as …`, `check that %data% fits …`, `make sure %data% is a valid …, on error call ShowProblems`, one of them in Icelandic | each the same action, with the file as its `Type` | when the LLM has been taught |
 | 45y | a schema's number sent `"NaN"`, `"Infinity"`, `"-Infinity"`, `"1e999999"` (49); a plain `"NaN" as number` | the problem, "must be a number"; as today | red |
