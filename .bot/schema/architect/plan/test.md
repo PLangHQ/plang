@@ -107,7 +107,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 45p | a type two levels in (40): a value made `list of list of order`, then set `as list of list of invoice`; the same as a dict of lists and a list of dicts; set again as what it is | made anew, and what doesn't fit is told; the same fields and type, checked again (43) | red |
 | 45q | a type in the step with a variable in it (41), whose value names a schema's file: as a field's type, a field's kind, the whole `schema`, inside a list's kind; `../` and a file outside the app the same. Then the same with `number` in the variable | stops, and the file is never looked for or read; a number | red |
 | 45t | a value made of a schema, then changed: a field of the wrong type, a field it doesn't have, a required one emptied, a wrong row added to a typed list, the same one level down; then `as` the schema again, into itself and into another variable (43) | the error with each problem, and the variable as it was | red |
-| 45u | `dict of number` sent `{a: 1, b: null}`; a list of number sent `[1, null]` (43) | `b` is as not sent, reads empty; the row is a problem | check |
+| 45u | `dict of number` sent `{a: 1, b: null}`; a schema's field that is a list of number, sent `[1, null]` (43); a plain `[1, null] as list of number` (45) | `b` is as not sent, reads empty; the row is a problem; the set is ok | check |
 | 45r | `strict`, `template` (also one that doesn't exist) and `kind` beside a schema, and beside a file | stops, naming the word | red |
 | 45s | a type held in a variable, with a word types don't have | stops, naming the word | green, and no test went red without it |
 
