@@ -11,9 +11,10 @@ The rows are in the order they were reported.
 | 1 | 2026-10-25 | OpenAI, the last 4 characters | The architect checked in bash which key the container had, and printed its end | The architect's session log | No | **Yes, on `sensitive`** (by reading). A goal can ask whether the key is empty or equal to another, and nothing else about it. Shown, it is `****` |
 | 2 | 2026-10-25 | GitHub | It stood in the git remote address in doc2's container, so `git remote -v` would show it. doc2 found it and said it hadn't printed it | Taken out of the architect's container (the address is plain today); the others not checked | Not known | **No.** plang doesn't know that a text another program prints holds a key |
 | 3 | 2026-10-26 | OpenAI and TypeSafe, the first 60 characters of each | doc2 ran a plang goal, `write out %!llm.setting.key%`, to check the docs' claim that a key is never printed. It was printed | doc2's session log | "Later" (Ingi) | **plang did it.** The key's setting was marked secret, but reading the key itself gave a plain text. On `sensitive` the same step writes `****` (run) |
-| 4 | 2026-12-24 | OpenAI, whole | A C# probe of the codeanalyzer's took the container's real key, sent a request to a fake server in memory, and printed what the server got | The codeanalyzer's session log | No (Ingi, 2026-12-24) | **Half.** What the goal shows of its own request is `Bearer ****` (run). The server gets the real key, as it must, so a fake server that prints what it gets still shows it |
+| 4 | 2026-12-24 | OpenAI, whole | A C# probe of the codeanalyzer's sent `%!llm.setting.key%` to a fake server in memory and printed what the server got. It had set no key of its own, so plang took the container's real one from the environment | The codeanalyzer's session log | No (Ingi, 2026-12-24) | **Half.** What the goal shows of its own request is `Bearer ****` (run). The server gets the real key, as it must, so a fake server that prints what it gets still shows it |
 | 5 | 2026-12-24 | GitHub | A C# test of the coder's printed the container's token | The coder's session log | No (Ingi, 2026-12-25) | How it was printed is being asked |
 | 6 | 2026-05-23, 2026-06-20 and 2026-06-21 | GitHub, the same token each time | A git command that lists the remotes printed the address, and the token stood in it, as in row 2 | Three of the docs bot's session logs | Not known whether that token is still in use. The address in its container is plain today | **No**, as row 2: a goal that runs `git remote -v` gets the same text back |
+| 7 | 2026-10-13 and 2026-10-20 | GitHub, whole, the token still in use | A git command that names the remotes printed the address with the token in it, as in rows 2 and 6 | Two of the codeanalyzer's session logs. Not in git's history. The address in its container is plain today | No (Ingi, 2026-12-25) | **No**, as row 2 |
 
 **Nearly:** in the app systems work a test's expected file would have held the container's OpenAI key, since the test wrote out every setting's default. The coder saw it before it was printed.
 
@@ -21,7 +22,7 @@ The rows are in the order they were reported.
 
 Every one of them is a key that stood as plain text in a bot's container: in the environment or in an address. Whatever ran there could read it, and one print was enough. None came from the vault.
 
-So the surest fix isn't in plang: no key in a container's environment or in an address. A key fetched from the vault when it's needed, or held in plang's own settings, isn't there for the next program to print. Rows 1, 4 and 5 had the key from the environment, and rows 2 and 6 from an address.
+So the surest fix isn't in plang: no key in a container's environment or in an address. A key fetched from the vault when it's needed, or held in plang's own settings, isn't there for the next program to print. Rows 1, 4 and 5 had the key from the environment, and rows 2, 6 and 7 from an address.
 
 ## What plang stops, and what it doesn't
 
@@ -31,7 +32,7 @@ Stops, on `sensitive`:
 - The two keys plang takes from its environment itself, OpenAI's and TypeSafe's, are `sensitive` from the start (by reading). The environment they came from isn't: see below.
 
 Doesn't stop:
-- **A program plang starts.** It gets plang's whole environment, keys and all, and what it prints is a plain text, so a goal that runs `printenv` shows every key (run by security, made-up variables). `with a clean environment` gives it none of them, but that is no wall: on Linux the program can still read them from plang's own process (run).
+- **A program plang starts.** plang asks before it starts one, but then it gets plang's whole environment, keys and all, and what it prints is a plain text, so a goal that runs `printenv` shows every key (run by security, made-up variables). `with a clean environment` gives it none of them, but that is no wall: on Linux the program can still read them from plang's own process (run).
 - **A goal that reads the environment as a file.** `copy //proc/self/environ to env.txt`, then `read env.txt` and `write out`, printed all of it, after one permission question for the first step (run). The first version of this file said a goal can't.
 - **A server that sends back what it got.** A goal sends the key as a header, the answer is a plain text with the key in it, and `write out` shows it (run). It's row 4 from a goal.
 - **A dll a goal loads.** It sees the environment too (by reading).
