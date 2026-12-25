@@ -1,0 +1,4 @@
+a=1
+b=2
+count stopped: 'd' is a dict, not a list
+count of a dict: 

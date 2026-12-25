@@ -1,0 +1,167 @@
+{
+  "name": "Start",
+  "comment": "sensitive: a secret is used as what it is, or the step stops. The plan is .bot/sensitive/architect/plan/. Every row\nof its stages 0 and 1 is covered in C# (PLang.Tests, classes Sensitive*); these plang tests are the ones a developer meets.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call Now",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Now"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call AfterTheNewView",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "AfterTheNewView"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Now",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/sensitive/module/crypto/verify/TheRightPasswordOnly",
+          "line": {
+            "number": 9,
+            "indent": 0
+          },
+          "comment": "verify is true for the right password only",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/sensitive/module/crypto/verify/TheRightPasswordOnly"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /plan/sensitive/module/condition/if/AskedTwiceIsTheSame",
+          "line": {
+            "number": 11,
+            "indent": 0
+          },
+          "comment": "a password asked twice and answered alike is equal",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/sensitive/module/condition/if/AskedTwiceIsTheSame"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /plan/sensitive/module/condition/if/ContainsStops",
+          "line": {
+            "number": 13,
+            "indent": 0
+          },
+          "comment": "`if %password% contains` stops",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/sensitive/module/condition/if/ContainsStops"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "f81545e2b60d53a9029bb8d14ff7bfabe95cc201faedd1147595f4336998e17b"
+    },
+    {
+      "name": "AfterTheNewView",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/sensitive/module/crypto/hash/ADictHoldingOneStops",
+          "line": {
+            "number": 17,
+            "indent": 0
+          },
+          "comment": "a dict holding a secret doesn't hash",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/sensitive/module/crypto/hash/ADictHoldingOneStops"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "233736a1ce08f331feab8f640c16afd39e7ca31a85f77c80fa14d1d800b6126d"
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "9c1322ba4d3e79b296e910a5d7419095e21d8d40b1e378dd91876ccf25a593a1"
+}

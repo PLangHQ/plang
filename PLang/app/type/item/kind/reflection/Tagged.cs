@@ -23,7 +23,7 @@ public static class Tagged
     /// the same reference is handed back to every caller for the same key.
     /// </summary>
     public static IReadOnlyList<Entry> PropertiesFor(System.Type type, global::app.View view)
-        => _cache.GetOrAdd((type, view), key => Compute(key.Type, key.View));
+        => _cache.GetOrAdd((type, view.Shown), key => Compute(key.Type, key.View));
 
     private static IReadOnlyList<Entry> Compute(System.Type type, global::app.View view)
     {

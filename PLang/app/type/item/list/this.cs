@@ -111,8 +111,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     /// <summary>The ICreate courier face — a <c>list</c> passes through; a blank string is an empty
     /// list (the LLM emits <c>""</c> for <c>[]</c>); a native sequence re-tags through its own
-    /// <c>Clr</c>, as a dict does its own list form; any other value is a list of one, as the list's reader reads one
-    /// value — never lowered to a list it has no form of. Uses <c>data.Context</c> for the born-with-context
+    /// <c>Clr</c>; any other value, a dict too, is a list of one, as the list's reader reads one value — never lowered to a list it has no form of. Uses <c>data.Context</c> for the born-with-context
     /// construction.</summary>
     public static @this? Create(object? value, global::app.type.@this? type, Data data)
     {
@@ -130,9 +129,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         if ((((value as global::app.type.item.@this)?.Clr<object>() ?? value) is string s) && string.IsNullOrWhiteSpace(s)) return new @this(Of());
         // Never route a list.@this through reflection (it has no parameterless ctor); the item owns its own
         // conversion.
-        // a C# carrier holds a native sequence, and a dict has a list form of its own: each re-tags through its Clr
-        if (value is global::app.type.clr.@this or global::app.type.item.dict.@this)
-            return ((global::app.type.item.@this)value).Clr(typeof(@this), data.Context) as @this;
+        // a C# carrier holds a native sequence, which re-tags through its Clr
+        if (value is global::app.type.clr.@this carrier) return carrier.Clr(typeof(@this), data.Context) as @this;
         return value is global::app.type.item.@this { IsNull: false } one ? new @this(new[] { one }, Of()) : null;
     }
 
@@ -305,8 +303,13 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     {
         // an array whose elements each self-describe (@schema).
         writer.BeginArray(CountRaw);
+        int at = 0;
         foreach (var element in Items(writer.Context))
-            await element.Output(writer);
+        {
+            try { await writer.View.Entry(element, writer); }
+            catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under($"[{at}]"); }
+            at++;
+        }
         writer.EndArray();
     }
 
@@ -728,19 +731,39 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     private Data OutOfRange(global::app.type.item.number.@this index, actor.context.@this context)
         => context.Error(new global::app.error.ValidationError($"Index {index} out of range (0..{CountRaw - 1})", "IndexOutOfRange"));
 
-    /// <summary>The elements' text, one after another with <paramref name="separator"/> between them. O(n) once.</summary>
+    /// <summary>The elements' text, one after another with <paramref name="separator"/> between them. An element that is a
+    /// secret, or holds one, gives no letters to join: the error says to write one text. One that can't be read is the
+    /// answer. O(n) once.</summary>
     public async System.Threading.Tasks.Task<Data> Join(global::app.type.item.separator.@this separator, actor.context.@this context)
     {
-        var text = new System.Text.StringBuilder();
-        var first = true;
+        try { return context.Ok<global::app.type.item.text.@this>(string.Join(separator.Characters, await Words(context))); }
+        catch (global::app.type.item.sensitive.InsideException inside)
+        {
+            return context.Error(new global::app.error.@this(
+                $"can't join: {inside.Error.Message}. To put a secret after a text, write them as one: \"%salt%%password%\"",
+                "ElementNotJoined", 400) { list = [inside.Error] });
+        }
+        catch (global::app.error.AppException refused) { return context.Error(refused.Error); }
+    }
+
+    /// <summary>Each element's letters, in order; one that holds nothing has none, one that can't be read stops them with
+    /// its error, and a secret stops them, one inside an element named by its place. O(n) once.</summary>
+    internal async System.Threading.Tasks.Task<List<string>> Words(actor.context.@this context)
+    {
+        var words = new List<string>();
         foreach (var element in Items(context))
         {
-            if (!first) text.Append(separator.Characters);
-            first = false;
-            text.Append((await element.Value())?.ToString() ?? "");
+            var value = await element.Value();
+            if (element.Error is { } failed) throw new global::app.error.AppException(failed);
+            try { words.Add(value is null ? "" : await value.Letters(context)); }
+            catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under($"[{words.Count}]"); }
         }
-        return context.Ok<global::app.type.item.text.@this>(text.ToString());
+        return words;
     }
+
+    /// <summary>Its elements' letters, in brackets.</summary>
+    internal override async System.Threading.Tasks.ValueTask<string> Letters(actor.context.@this context)
+        => $"[{string.Join(", ", await Words(context))}]";
 
     /// <summary>Whether any element's field holds — whether <see cref="Where"/> would keep any; an error is the answer.
     /// The elements are judged one at a time and the first that holds answers: O(n) at most, stopping there. A field no
@@ -910,7 +933,9 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         foreach (var element in Items(context))
         {
             var field = await element.Get(key.ToString());
-            var name = field.IsInitialized ? (await field.Value())?.ToString() ?? "" : "";
+            var value = field.IsInitialized ? await field.Value() : null;
+            if (field.Error is { } failed) return context.Error(failed);
+            var name = value is null ? "" : await value.Letters(context);
             if (!buckets.TryGetValue(name, out var bucket))
             {
                 buckets[name] = bucket = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();

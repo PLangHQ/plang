@@ -87,7 +87,7 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
         await Assert.That(subs.PublicKey).IsEqualTo(makers.PublicKey);
         await Assert.That(await KeyRow(sub, subs)).IsNotNull();
         // what a step holds of it writes no key in any view, though the app holds it
-        await Assert.That(subs.Secret?.ToString()).IsEqualTo(Key);
+        await Assert.That(subs.Secret?.Characters).IsEqualTo(Key);
         await Assert.That(await Written(subs, sub.actor.list.User.Context)).DoesNotContain(Key);
     }
 
@@ -104,7 +104,7 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
         var read = await Loaded("MyIdentity", again.actor.list.System.Context);
 
         await Assert.That(read.PublicKey).IsEqualTo(made.PublicKey);
-        await Assert.That(read.Secret?.ToString()).IsEqualTo(Key);
+        await Assert.That(read.Secret?.Characters).IsEqualTo(Key);
     }
 
     // a sub app in its own folder has its own %MyIdentity%, not its maker's, whoever made it; its key is in its own .data
@@ -169,7 +169,7 @@ public class SubAppFullPassProbeTests : System.IAsyncDisposable
         var mine = await Loaded("MyIdentity", ctx);
         await Assert.That(await Written(mine, ctx)).DoesNotContain(Key);
         // the sub app's own key, held by its identity, written only to its own database
-        await Assert.That(mine.Secret?.ToString()).IsEqualTo(Key);
+        await Assert.That(mine.Secret?.Characters).IsEqualTo(Key);
         // the sub's User acts for nobody until its start sets it
         var id = await (await ctx.Variable.Get("Identity")).Held();
         await Assert.That(id is null or global::app.type.item.@null.@this).IsTrue();

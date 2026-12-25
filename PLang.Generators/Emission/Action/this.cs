@@ -226,48 +226,6 @@ public static class @this
         sb.AppendLine($"        var __seed = action?.Seed as {info.ClassName};");
         sb.AppendLine();
 
-        // [IsNotNull] validation
-        if (info.HasAnyIsNotNull)
-        {
-            sb.AppendLine("        if (action != null)");
-            sb.AppendLine("        {");
-            foreach (var name in info.IsNotNullProperties)
-            {
-                var lower = name.ToLowerInvariant();
-                sb.Append($$"""
-                                if (__seed?.{{name}} is not { IsInitialized: true } &&
-                                    (action["{{lower}}"]?.Value?.IsNull ?? true))
-                                    return (null, new global::app.error.ServiceError(
-                                        "'{{lower}}' must have a value", __step, "ValueRequired", 400));
-
-                    """);
-            }
-            sb.AppendLine("        }");
-        }
-
-        // Missing-required-parameter validation for name slots (Data<variable>, non-nullable).
-        var nameProps = info.Properties
-            .OfType<DataProperty>()
-            .Where(p => p.IsName && !p.IsNullable)
-            .ToList();
-        if (nameProps.Count > 0)
-        {
-            sb.AppendLine("        if (action != null)");
-            sb.AppendLine("        {");
-            foreach (var prop in nameProps)
-            {
-                var lower = prop.Name.ToLowerInvariant();
-                sb.Append($$"""
-                                if (__seed?.{{prop.Name}} is not { IsInitialized: true } &&
-                                    action["{{lower}}"]?.Value == null)
-                                    return (null, new global::app.error.ServiceError(
-                                        "Required property '{{lower}}' is missing or null", __step, "MissingRequiredProperty", 400));
-
-                    """);
-            }
-            sb.AppendLine("        }");
-        }
-
         // Resolve each parameter into a local (decode %var%/literal in this context).
         var dataProps = info.Properties.OfType<DataProperty>().ToList();
         foreach (var prop in dataProps)
@@ -415,7 +373,7 @@ public static class @this
         // A literal is judged as written (Resolve); a name slot names, it is not read. Only a variable whose read only
         // looks up is read: one that calls a method is left to the action, so what the method does happens once.
         foreach (var prop in info.Properties.OfType<DataProperty>()
-                     .Where(p => !p.IsName && info.IsNotNullProperties.Contains(p.Name)))
+                     .Where(p => p is { IsName: false, IsNotNull: true }))
         {
             var lower = prop.Name.ToLowerInvariant();
             sb.Append($$"""

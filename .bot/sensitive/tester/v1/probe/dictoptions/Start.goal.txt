@@ -1,0 +1,17 @@
+Start
+- variable.set(Name=%password%, Value="Hunter-made-up-1", Type={name:"sensitive"})
+- variable.set(Name=%form%, Value={"user": "anna", "PL_PASS": %password%})
+- variable.set(Name=%a%, Value="nothing")
+- variable.set(Name=%b%, Value="nothing")
+- output.write(Data="A: program parameter is the dict")
+- terminal.start(App="echo", Parameter=%form%); variable.set(Name=%a%, Value=%!data%); on.error(Recovery=[goal.call(Name="Stopped")])
+- output.write(Data="A gave: %a%")
+- output.write(Data="B: program environment is the dict")
+- terminal.start(App="printenv", Parameter=["PL_PASS"], Environment=%form%); variable.set(Name=%b%, Value=%!data%); on.error(Recovery=[goal.call(Name="Stopped")])
+- output.write(Data="B gave: %b%")
+- output.write(Data="C: request header is the dict")
+- http.request(Url="http://127.0.0.1:8765/dictheader", Header=%form%); variable.set(Name=%c%, Value=%!data%); on.error(Recovery=[goal.call(Name="Stopped")])
+- output.write(Data="done")
+
+Stopped
+- output.write(Data="stopped: %!error.message%")

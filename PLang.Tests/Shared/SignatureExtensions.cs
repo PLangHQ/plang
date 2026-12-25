@@ -22,7 +22,7 @@ public static class SignatureExtensions
         var binary = signed.Context.App.type.list[typeof(global::app.type.item.binary.@this)];
         return signed.Holding(new global::app.type.item.signature.@this(layer.Type, layer.Data, layer.Algorithm, layer.Nonce,
             new global::app.type.item.datetime.@this(layer.Created.Value - ago, layer.Created.Type), layer.Identity, layer.Hash,
-            unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary), layer.Identity.Secret!),
+            unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary), signed.Context.Text(layer.Identity.Secret!.Characters)),
             layer.Expires is { } end ? new global::app.type.item.datetime.@this(end.Value - ago, end.Type) : null, layer.Contracts));
     }
 

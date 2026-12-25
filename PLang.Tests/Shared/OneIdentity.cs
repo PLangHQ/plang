@@ -27,7 +27,7 @@ public class OneIdentity(string name, string publicKey, string privateKey) : glo
     /// <summary>The public key the provider's identity holds.</summary>
     public string PublicKey => publicKey;
 
-    private Identity Mine(global::app.actor.context.@this context) => new("default", context.Text(privateKey),
+    private Identity Mine(global::app.actor.context.@this context) => new("default", context.Secret(privateKey),
         context.App.type.list[typeof(Identity)])
     {
         PublicKey = publicKey,

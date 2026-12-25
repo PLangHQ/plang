@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "a received dict written as plain json is plang's typed rows; every sender that judges then reads can send an unnamed secret (66); dicts go out as C# type names" }

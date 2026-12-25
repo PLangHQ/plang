@@ -1,0 +1,13 @@
+/ A secret is asked nothing about its letters: `if %password% contains "123"` stops, and the error doesn't say the secret.
+ContainsStops
+- variable.set(Name=%password%, Value="ab123cd", Type={name:"sensitive"})
+- variable.set(Name=%caught%, Value="nothing stopped")
+- goal.call(Name="AskIt"); on.error(Recovery=[goal.call(Name="Caught")])
+- assert.notEquals(Expected="nothing stopped", Actual=%caught%, Message="the step should stop")
+- assert.notContains(Value="ab123cd", Container=%caught%, Message="the error holds no secret")
+
+AskIt
+- condition.if(Left=%password%, Operator="contains", Right="123") { variable.set(Name=%ran%, Value=true) }
+
+Caught
+- variable.set(Name=%caught%, Value=%!error.message%)

@@ -42,7 +42,7 @@ public class DebugViewTests : System.IAsyncDisposable
         {
             Name = "Setting",
             Type = Ctx.App.type.list[typeof(global::app.module.llm.decider.setting)],
-            Value = new global::app.module.llm.decider.setting(Ctx.App.type.list[typeof(global::app.module.llm.decider.setting)]) { Key = "the-private-key" },
+            Value = new global::app.module.llm.decider.setting(Ctx.App.type.list[typeof(global::app.module.llm.decider.setting)]) { Key = Ctx.Secret("the-private-key") },
         });
         var goal = Make.Goal(Ctx, "Start", "/Start.goal", Make.Step("read a.txt", action));
 

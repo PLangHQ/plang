@@ -1,0 +1,17 @@
+/ sensitive: a secret is used as what it is, or the step stops. The plan is .bot/sensitive/architect/plan/. Every row
+/ of its stages 0 and 1 is covered in C# (PLang.Tests, classes Sensitive*); these plang tests are the ones a developer meets.
+Start
+- call Now
+- call AfterTheNewView
+
+Now
+/ verify is true for the right password only
+- call /plan/sensitive/module/crypto/verify/TheRightPasswordOnly
+/ a password asked twice and answered alike is equal
+- call /plan/sensitive/module/condition/if/AskedTwiceIsTheSame
+/ `if %password% contains` stops
+- call /plan/sensitive/module/condition/if/ContainsStops
+
+AfterTheNewView
+/ a dict holding a secret doesn't hash
+- call /plan/sensitive/module/crypto/hash/ADictHoldingOneStops

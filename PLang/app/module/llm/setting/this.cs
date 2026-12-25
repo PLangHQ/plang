@@ -6,8 +6,10 @@ namespace app.module.llm.setting;
 /// </summary>
 public sealed class @this : global::app.type.item.setting.module.@this, IKey
 {
-    /// <summary>Born holding its type — the app's list hands it its own class.</summary>
-    public @this(global::app.type.@this type) : base(type) { }
+    /// <summary>Born holding its type — the app's list hands it its own class — and the environment's key, if any.</summary>
+    public @this(global::app.type.@this type) : base(type)
+        => Key = new(System.Environment.GetEnvironmentVariable("OPENAI_API_KEY") ?? "",
+            new global::app.type.@this(typeof(global::app.type.item.sensitive.@this)));
 
     /// <summary>A settings class is a type but never LLM vocabulary — kept out of the catalog.</summary>
     public static bool Internal => true;
@@ -17,10 +19,9 @@ public sealed class @this : global::app.type.item.setting.module.@this, IKey
         = global::app.module.cache.type.cache.use;
 
     /// <summary>The key a query is sent with — <c>%!llm.setting.key%</c>; when none is saved, the
-    /// <c>OPENAI_API_KEY</c> environment variable's. Hidden where its setting is written or dumped; a goal that reads it
-    /// and writes it out prints it.</summary>
-    [Out, Store, Sensitive] public global::app.type.item.text.@this Key { get; set; }
-        = System.Environment.GetEnvironmentVariable("OPENAI_API_KEY") ?? "";
+    /// <c>OPENAI_API_KEY</c> environment variable's. A secret: written out it is <c>****</c>, and its setting written
+    /// whole leaves it out.</summary>
+    [Out, Store, Sensitive] public global::app.type.item.sensitive.@this Key { get; set; }
 
     /// <summary>What a query asks for when no key is held.</summary>
     global::app.type.item.text.@this IKey.Question => "This program uses an LLM and needs a key. Paste it:";

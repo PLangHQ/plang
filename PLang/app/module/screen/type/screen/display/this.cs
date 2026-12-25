@@ -295,14 +295,9 @@ public sealed class @this : screen.@this
                 await Answer(new() { ["error"] = ran.Error?.Message ?? "failed" });
                 return;
             }
-            using var stream = new MemoryStream();
-            var encoded = await context.App.type.list.Mime("application/json").Encode(stream, ran, context);
-            if (!encoded.Success) { await Answer(new() { ["error"] = encoded.Error?.Message ?? "its answer couldn't be written" }); return; }
-            var text = Encoding.UTF8.GetString(stream.ToArray());
-            JsonNode? result;
-            try { result = JsonNode.Parse(text); }
-            catch (JsonException) { result = JsonValue.Create(text); }
-            await Answer(new() { ["result"] = result });
+            var (result, failed) = await context.App.parent.Json(ran, context);
+            await Answer(failed == null ? new() { ["result"] = result }
+                : new() { ["error"] = failed.Error?.Message ?? "its answer couldn't be written" });
         }, context);
     }
 

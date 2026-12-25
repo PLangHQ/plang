@@ -578,6 +578,20 @@ public class RequestActionTests
         await Assert.That(result.Error!.Key).IsEqualTo("Timeout");
     }
 
+    // .NET's client cuts a request at 100 seconds unless told not to, whatever the step's Timeout says. Nothing a request
+    // shows tells that limit without waiting for it, so the client is read.
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task TheClient_HasNoTimeLimitOfItsOwn(bool ofTheTests)
+    {
+        using var provider = ofTheTests ? new Default(_handler) : new Default();
+        var client = (Lazy<HttpClient>)typeof(Default)
+            .GetField("_client", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(provider)!;
+
+        await Assert.That(client.Value.Timeout).IsEqualTo(System.Threading.Timeout.InfiniteTimeSpan);
+    }
+
     #endregion
 
     #region Signing

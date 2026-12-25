@@ -20,14 +20,14 @@ An identity is kept as a setting, so its private key is in the same store, unenc
 
 ## What is printed
 
-A key declared sensitive in the source is documented as never shown (`PLang/app/module/llm/setting/this.cs:19-21` and `PLang/app/module/llm/decider.setting.cs:20-23`). In practice, a goal that writes a key variable with `write out` built, ran, and printed that key in full to the output. Read an app's goals before you run it, and look for any step that writes a key variable. This is recorded as a failure of the "never shown" claim in [verify.md](verify.md). It is with the security owners to assess.
+The model key and the decider key are [secrets](secrets.md): `write out %!llm.setting.key%` prints `****`, and so do debug output and errors. The setting written whole leaves the key out.
 
-What does not print, as seen: the build's own output, and error messages did not contain a key in any run for these pages.
+That is what plang shows. It is not a wall around the characters: a goal can read the environment a key came from, and a server that answers back what it was sent returns plain text. See [what plang does not do](secrets.md#what-plang-does-not-do). Read an app's goals before you run it.
 
 ## What is sent with a key
 
-A key travels in an `Authorization: Bearer …` header to the service it belongs to, and nowhere else seen. See [what leaves the machine](what-leaves-the-machine.md).
+plang sends a key in an `Authorization: Bearer …` header to the service it belongs to. A step of a program that names the key sends it where the step says, so look for steps that name `%!llm.setting.key%`. See [what leaves the machine](what-leaves-the-machine.md).
 
 ## Tests
 
-None was found for the claim that a saved key is stored as plain text or that a goal can print it. The statements above come from runs.
+That a key is shown as `****` and sent whole is covered by C# tests (`PLang.Tests/Modules/App/Modules/sensitive/SensitiveKeyTests.cs`). That a saved key is stored as plain text comes from a run.

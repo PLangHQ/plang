@@ -1,0 +1,1 @@
+{"status": "fail", "summary": "101 at 36d73e741: the v15 cases are closed; set ... as <type> (set.cs:237) drops a failed read before Judged, so a module option becomes null and the step answers ok. One line, tried. Sweep 1 red (known), plang tests 338 pass."}

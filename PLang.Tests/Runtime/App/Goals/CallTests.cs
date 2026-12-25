@@ -121,16 +121,16 @@ public class CallTests
         await Assert.That(ran.Error!.Key).IsEqualTo("ParameterUnnamed");
     }
 
-    // a plain list slot given a dict converts as it always has (to no rows) — only a goal call reads a dict's entries
-    // as its named rows
+    // a plain list slot given a dict holds it as its one row — only a goal call reads a dict's entries as its rows
     [Test]
-    public async Task APlainListGivenADict_ConvertsAsBefore()
+    public async Task APlainListGivenADict_HoldsItAsOne()
     {
         var ctx = Ctx;
         var dict = ctx.Ok(global::app.type.item.@this.Create(new Dictionary<string, object?> { ["a"] = 1 }, ctx));
+        var held = dict.Peek();
         var asList = await dict.Value<global::app.type.item.list.@this>();
-        await Assert.That(asList).IsNotNull();
-        await Assert.That(asList!.CountRaw).IsEqualTo(0);
+        await Assert.That(asList!.CountRaw).IsEqualTo(1);
+        await Assert.That(ReferenceEquals(asList.Items(ctx).Single().Peek(), held)).IsTrue();
     }
 
     [Test]

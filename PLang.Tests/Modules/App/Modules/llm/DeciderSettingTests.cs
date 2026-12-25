@@ -88,11 +88,11 @@ public class DeciderSettingTests : System.IAsyncDisposable
     [Test] public async Task ASavedKey_IsReadBack()
     {
         var setting = (await Ctx.Setting.Get<decider.setting>()).Copy();
-        ((decider.setting)setting).Key = "saved-key-2";
+        ((decider.setting)setting).Key = Ctx.Secret("saved-key-2");
 
         await (await Ctx.Setting.Save(setting)).IsSuccess();
 
-        await Assert.That((await Ctx.Setting.Get<decider.setting>()).Key.ToString()).IsEqualTo("saved-key-2");
+        await Assert.That((await Ctx.Setting.Get<decider.setting>()).Key.Characters).IsEqualTo("saved-key-2");
     }
 
     [Test] public async Task TheKey_IsNeverShown()

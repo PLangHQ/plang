@@ -114,7 +114,7 @@ public class @this : global::app.channel.type.session.@this
                     return global::app.data.@this.FromError(new ServiceError($"Channel '{Name}' has ended", "ChannelEnded", 410), Context!);
                 bytes = message;
             }
-            else bytes = await ReadAllBytesAsync(ct);
+            else bytes = await Content(ct);
             return await Read(bytes, ct);
         }
         catch (Exception ex) when (ex is not (NullReferenceException or OutOfMemoryException or StackOverflowException))
@@ -137,22 +137,23 @@ public class @this : global::app.channel.type.session.@this
         // "output" channel (the input channel is typically stdin and is
         // input-only). Falls back to writing via self only when self is
         // bidirectional and no output channel is registered (test fixtures).
-        var question = action.Question == null ? null : await action.Question.Value();
+        // the question is only shown, so it is taken as the value it is, never as a text's characters
+        var question = action.Question == null ? null : await action.Question.Value<global::app.type.item.@this>();
         // The ask goes out as itself — a pending Ask with its question — and the format shows it: in text its question,
         // a line a person reads; in plang's own the whole Ask, which a program running this plang reads as an ask.
         if (question?.IsTruthy() == true)
         {
             var output = action.Context?.Actor?.Channel.Get(global::app.channel.list.@this.Output);
-            global::app.data.@this asked =
+            global::app.data.@this ask =
                 action.Context!.Ok(new module.output.Ask(action.Context.App.type.list[typeof(module.output.Ask)]) { Question = question });
             if (output != null && output.CanWrite)
             {
-                var writeRes = await output.WriteAsync(asked, ct);
+                var writeRes = await output.WriteAsync(ask, ct);
                 if (!writeRes.Success) return writeRes;
             }
             else if (CanWrite)
             {
-                var writeRes = await Write(asked, ct);
+                var writeRes = await Write(ask, ct);
                 if (!writeRes.Success) return writeRes;
             }
             // No writer at all — proceed to read; the prompt is just lost.
@@ -220,16 +221,13 @@ public class @this : global::app.channel.type.session.@this
     }
 
     // The stream's whole content, as bytes.
-    private async Task<byte[]> ReadAllBytesAsync(CancellationToken cancellationToken = default)
+    private async Task<byte[]> Content(CancellationToken ct)
     {
-        if (!CanRead)
-            throw new InvalidOperationException($"Channel '{Name}' does not support reading");
-
         if (Stream is MemoryStream ms)
             return ms.ToArray();
 
         using var buffer = new MemoryStream();
-        await Stream.CopyToAsync(buffer, cancellationToken);
+        await Stream.CopyToAsync(buffer, ct);
         return buffer.ToArray();
     }
 

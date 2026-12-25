@@ -16,7 +16,7 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     public Identity(string name, global::app.type.@this type) : base(type) { Name = name; }
 
     /// <summary>A new identity, holding its private key from its birth.</summary>
-    internal Identity(string name, global::app.type.item.text.@this? secret, global::app.type.@this type) : base(type)
+    internal Identity(string name, global::app.type.item.sensitive.@this? secret, global::app.type.@this type) : base(type)
     {
         Name = name;
         Secret = secret;
@@ -46,13 +46,14 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     /// <summary>When this identity was created (UTC).</summary>
     [LlmBuilder, Store] public global::app.type.item.datetime.@this? Created { get; init; }
 
-    /// <summary>The Ed25519 private key, base64: saved with the identity in its row, never written where a secret isn't
-    /// kept. Null for an identity that isn't the app's (one read from a signature, a text).</summary>
-    [Store, Sensitive] public global::app.type.item.text.@this? Secret { get; init; }
+    /// <summary>The Ed25519 private key, base64, a secret: saved with the identity in its row, never written where a secret
+    /// isn't kept, and shown as <c>****</c>. Null for an identity that isn't the app's (one read from a signature, a
+    /// text).</summary>
+    [Store, Sensitive] public global::app.type.item.sensitive.@this? Secret { get; init; }
 
     /// <summary><paramref name="data"/> signed by this identity: settled in <paramref name="view"/> (none: what crosses to
-    /// others), hashed in the view it is read back in — the one given, else its own type's (a snapshot's), else what
-    /// crosses to others — and the signature, born with its bytes by this identity's key, set on that Data: the Data
+    /// others, which a secret inside stops), hashed in the view it is read back in — the one given, else its own type's (a
+    /// snapshot's), else what crosses to others, the same — and the signature, born with its bytes by this identity's key, set on that Data: the Data
     /// it signs, never a copy. <paramref name="expires"/> and <paramref name="contracts"/> are opened here, where they are
     /// used. It is hashed with <paramref name="hash"/> (none: the app's signing setting's). One with no private key here
     /// (another's, read off a signature) can't sign.</summary>
@@ -82,13 +83,37 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
         if (signer == null) return context.Error(missing!);
 
+        // a contract goes out readable, so the signature is born with their letters: a secret stops the sign
+        global::app.type.item.list.@this? asserted;
+        try
+        {
+            asserted = contracts == null ? null
+                : new(System.Collections.Immutable.ImmutableList.CreateRange<object?>(await contracts.Words(context)), contracts.Type);
+        }
+        catch (global::app.type.item.sensitive.InsideException inside)
+        {
+            return context.Error(new global::app.error.@this(
+                $"a contract goes out readable in the signature, and one of these holds a secret: {inside.Error.Message}",
+                "SecretInContract", 400) { list = [inside.Error] });
+        }
+        catch (global::app.error.AppException exception) { return context.Error(exception.Error); }
+
         // the data as the view it is signed in takes it, settled once — plang's own store as written, anything that
         // crosses a copy of what it names: the variable changing afterwards changes nothing it holds
         global::app.data.@this settled;
-        try { settled = await data.Settle(view ?? global::app.View.Out); }
+        global::app.module.crypto.type.hash.@this digest;
+        try
+        {
+            settled = await data.Settle(view ?? global::app.View.Use);
+            digest = await settled.Digest(view ?? settled.Type?.View ?? global::app.View.Use,
+                hash ?? (await context.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value, context);
+        }
+        // a secret inside: the field, by the name the step gave what holds it
+        catch (global::app.type.item.sensitive.InsideException inside)
+        {
+            return context.Error(inside.Of((await data.Follow(context)).Name).Error);
+        }
         catch (global::app.error.AppException exception) { return context.Error(exception.Error); }
-        var digest = await settled.Digest(view ?? settled.Type?.View ?? global::app.View.Out,
-            hash ?? (await context.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value, context);
 
         // the machine's, never %NowUtc% and %GUID%, which a program can set
         var now = System.DateTimeOffset.UtcNow;
@@ -108,9 +133,11 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                 new global::app.type.item.text.@this(nonce, text),
                 new global::app.type.item.datetime.@this(now, datetime),
                 this, digest,
-                unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary), secret),
+                // a signer may be another's code, which can't open a secret: it is handed the key's characters
+                unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary),
+                    new global::app.type.item.text.@this(secret.Characters, text)),
                 lasts is { } duration ? new global::app.type.item.datetime.@this(now.Add(duration.Value), datetime) : null,
-                contracts);
+                asserted);
             return settled;
         }
         // the key's math refuses a key that isn't one (NSec's own throw, which carries no Error)

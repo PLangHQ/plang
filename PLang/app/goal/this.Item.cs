@@ -54,11 +54,12 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         try
         {
             // A goal's .pr is the build's own bytes, read off its file: the one source that grants its templates every
-            // variable they list (the build, reading its own answer, is the other).
+            // variable they list (the build, reading its own answer, is the other). They are what plang keeps, so they
+            // are read as its store's.
             var pr = new global::app.type.item.source(raw, context.App.type.list["goal"], origin: origin, built: true);
             var utf8 = new System.Text.Json.Utf8JsonReader(raw);
             utf8.Read();
-            var json = new global::app.type.item.kind.json.Reader(utf8, raw, global::app.View.Out, context, pr);
+            var json = new global::app.type.item.kind.json.Reader(utf8, raw, global::app.View.Store, context, pr);
             var goal = new serializer.Reader().Read(ref json, null);
             return System.Threading.Tasks.Task.FromResult(new global::app.data.@this(name, goal, context: context));
         }

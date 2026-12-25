@@ -1,0 +1,1 @@
+{"status": "pass", "summary": "efefcc6ba and 3978eac6d clean; bench at cc27a4a07 against runtime2 d200c5ae4, A B A B at load < 3: nothing outside its band. A write on a ! name allocates 1-2.5 KB more (94, 101)."}

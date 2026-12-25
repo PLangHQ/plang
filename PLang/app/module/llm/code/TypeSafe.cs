@@ -39,7 +39,10 @@ public sealed class TypeSafe : IDecider
             ["model"] = (await action.Model.Value()).ToString(),
         };
 
-        var headers = new Dictionary<string, object> { ["Authorization"] = $"Bearer {await key.Value()}" };
+        // a secret still: http sends its characters, and shows what it shows
+        var secret = (await key.Value())!;
+        var headers = new Dictionary<string, object> { ["Authorization"] = new global::app.type.item.sensitive.@this(
+            $"Bearer {secret.Characters}", $"Bearer {secret}", secret.Type) };
 
         var http = new request(context)
         {

@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "No leak found. Minor: url-error hiding is untested; View.Bare, View.Whole and stream.Sends/HoldsSecret have no recorded yes from Ingi.", "next_bot": "docs", "next_scope": "sensitive; say what a new sender must do to judge a value" }

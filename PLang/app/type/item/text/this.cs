@@ -51,22 +51,28 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         System.Text.Encoding? encoding, System.Threading.CancellationToken ct)
     {
         var characters = encoding ?? System.Text.Encoding.UTF8;
-        // a result that had failed before it was written out is shown — its error is what is written; a value that
-        // fails here, as it is read (a %variable% not set), is the write's own failure, never written as the content
-        var failed = !data.Success;
-        // the value as it is held, opened to be written out (a reference's content sampled), never read through its
-        // value door: content not yet read writes its characters as they are
-        var settled = await data.Settle();
-        if (!failed && !settled.Success) return settled;
-        var value = settled.Peek();
-        if (await value.Open(context) is { } unopened) return context.Error(unopened);
-        if (value is @this text)
-            await stream.WriteAsync(characters.GetBytes(text.ToString()), ct);
-        else
-            await data.Output(new global::app.type.item.text.Writer(stream, characters,
-                (await context.Setting.Get<global::app.setting.@this>()).Culture, view, context));
-        await stream.FlushAsync(ct);
-        return context.Ok();
+        try
+        {
+            // a result that had failed before it was written out is shown — its error is what is written; a value that
+            // fails here, as it is read (a %variable% not set), is the write's own failure, never written as the content
+            var failed = !data.Success;
+            (data, view) = await view.Judge(data, context);
+            // the value as it is held, opened to be written out (a reference's content sampled), never read through its
+            // value door: content not yet read writes its characters as they are
+            var settled = await data.Settle();
+            if (!failed && !settled.Success) return settled;
+            var value = settled.Peek();
+            if (await value.Open(context) is { } unopened) return context.Error(unopened);
+            if (value is @this text)
+                await stream.WriteAsync(characters.GetBytes(text.ToString()), ct);
+            else
+                await data.Output(new global::app.type.item.text.Writer(stream, characters,
+                    (await context.Setting.Get<global::app.setting.@this>()).Culture, view, context));
+            await stream.FlushAsync(ct);
+            return context.Ok();
+        }
+        // a write that refused itself is the encode's answer, as in json
+        catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
     }
 
     public static IReadOnlyList<string> Alias { get; } = ["string"];
@@ -128,7 +134,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// <see cref="Cacheable"/>). Full-match <c>%x%</c> answers with the
     /// variable's value through ITS own door (door recursion; the answer may
     /// be any type); partial (<c>"hello %name%"</c>) interpolates single-pass
-    /// into fresh, unstamped text. An unset full-match ref is THIS type's own
+    /// into fresh, unstamped text — a secret itself (a sensitive value) when a
+    /// secret is written into it. An unset full-match ref is THIS type's own
     /// failure story — reported on the data binding, answer absent.
     /// </summary>
     public override async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Value(global::app.data.@this data)
@@ -137,18 +144,17 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         var context = data.Context;
         if (context?.Variable == null) return this;
         if (IsVariable) return await _variable[0].Value(data);
-        return new @this(await Rendered(context), Type.Family);
+        return await Rendered(context);
     }
-
 
     // The template rendered: one pass in order — each literal written as it is, each variable written
     // in place through its value's own door (its Output into a text writer: a wire materializes to
     // bare content, a container renders its json text, a null prints nothing). A variable whose read
     // fails stops the render with that read's error; one that isn't there is an error at the reference.
-    private async System.Threading.Tasks.ValueTask<string> Rendered(global::app.actor.context.@this context)
+    // One a secret is written into is a secret: the writer answers what it wrote.
+    private async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Rendered(global::app.actor.context.@this context)
     {
-        using var ms = new System.IO.MemoryStream();
-        var w = new global::app.type.item.text.Writer(ms, System.Text.Encoding.UTF8,
+        var w = new global::app.type.item.text.Writer(
             (await context.Setting.Get<global::app.setting.@this>()).Culture, global::app.View.Out, context);
         int pos = 0;
         for (int at = _value.IndexOf('%'); at >= 0; at = _value.IndexOf('%', at + 1))
@@ -177,7 +183,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
             at = pos - 1;
         }
         w.String(_value[pos..]);
-        return System.Text.Encoding.UTF8.GetString(ms.ToArray());
+        return w.Answer(Type.Family);
     }
 
     // The variable written at `at`, the longest when one's text starts another's.
@@ -403,7 +409,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// through its value door: a literal operand can still be lazy, and its ToString() (Peek)
     /// would then read "(null)", making every contains false. A needle that holds nothing is in no text.</summary>
     public override async System.Threading.Tasks.ValueTask<bool> Contains(global::app.data.@this needle)
-        => await needle.Value() is { IsNull: false } value && Contains(value.ToString()!);
+        => await needle.Value() is { IsNull: false } value && Contains(await value.Letters(needle.Context));
 
     /// <summary>text's raw string face — its characters.</summary>
     public override string? RawText => _value;

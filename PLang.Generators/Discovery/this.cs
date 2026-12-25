@@ -108,8 +108,6 @@ public static class @this
             implementsIStep,
             implementsIStatic,
             new EquatableArray<PropertyBase>(properties),
-            HasIsNotNull(classSymbol),
-            new EquatableArray<string>(ScanIsNotNullProperties(classSymbol)),
             new EquatableArray<DiagnosticInfo>(diagnostics));
     }
 
@@ -178,11 +176,9 @@ public static class @this
                 var ltIdx = typeNameStr.IndexOf('<');
                 innerType = ltIdx >= 0 ? typeNameStr.Substring(ltIdx + 1, typeNameStr.Length - ltIdx - 2) : "object";
 
-                // Detect whether T is an IName (a variable-name slot). A non-nullable name
-                // slot carries the missing-parameter contract: a missing/null slot must
-                // surface a MissingRequiredProperty ServiceError, not bubble through as an
-                // NRE when the handler reads .Value. The generator matches the marker by
-                // interface name because it cannot typeof the runtime type here.
+                // Detect whether T is an IName (a variable-name slot): it takes a name, so its literal is
+                // never judged as a value. The generator matches the marker by interface name because it
+                // cannot typeof the runtime type here.
                 if (namedType!.TypeArguments.Length > 0
                     && namedType.TypeArguments[0] is INamedTypeSymbol innerNamed
                     && innerNamed.AllInterfaces.Any(i =>
@@ -202,7 +198,9 @@ public static class @this
                 defaultValue = $"{innerType}.Default";
             // [Whole] — the parameter takes its Data as it is, a failed one included.
             var isWhole = prop.GetAttributes().Any(a => a.AttributeClass?.Name == "WholeAttribute");
-            return new DataProperty(prop.Name, typeNameStr, isNullable, isPlainData, innerType, defaultValue, isSensitive, isName, isWhole);
+            // [IsNotNull] — the step stops when nobody gives the parameter a value.
+            var isNotNull = prop.GetAttributes().Any(a => a.AttributeClass?.Name == "IsNotNullAttribute");
+            return new DataProperty(prop.Name, typeNameStr, isNullable, isPlainData, innerType, defaultValue, isSensitive, isName, isWhole, isNotNull);
         }
 
         // No leaf matches — PLNG001 has already flagged this property; emit nothing
@@ -227,19 +225,6 @@ public static class @this
         return arg.Value.ToString()!.ToLowerInvariant();
     }
 
-    private static bool HasIsNotNull(INamedTypeSymbol classSymbol) =>
-        classSymbol.GetMembers().OfType<IPropertySymbol>()
-            .Any(p => p.GetAttributes().Any(a => a.AttributeClass?.Name == "IsNotNullAttribute")
-                      && !p.Type.IsValueType);
-
-    /// <summary>List of property names that carry [IsNotNull] AND aren't value types.</summary>
-    private static List<string> ScanIsNotNullProperties(INamedTypeSymbol classSymbol) =>
-        classSymbol.GetMembers().OfType<IPropertySymbol>()
-            .Where(p => p.GetAttributes().Any(a => a.AttributeClass?.Name == "IsNotNullAttribute")
-                        && !p.Type.IsValueType)
-            .Select(p => p.Name)
-            .ToList();
-
 }
 
 /// <summary>
@@ -258,8 +243,6 @@ public sealed record ActionClassInfo(
     bool ImplementsIStep,
     bool ImplementsIStatic,
     EquatableArray<PropertyBase> Properties,
-    bool HasAnyIsNotNull,
-    EquatableArray<string> IsNotNullProperties,
     EquatableArray<DiagnosticInfo> Diagnostics);
 
 /// <summary>

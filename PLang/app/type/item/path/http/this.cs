@@ -107,6 +107,23 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// <summary>The parsed request URI.</summary>
     public Uri Uri => _uri;
 
+    /// <summary>Whether <paramref name="address"/> is at this location's own origin: its scheme, host and port. The same
+    /// host's https is too, for an http one, each on its default port; a subdomain is another.</summary>
+    internal bool IsOrigin(Uri address)
+        => string.Equals(_uri.IdnHost, address.IdnHost, StringComparison.OrdinalIgnoreCase)
+           && (_uri.Scheme == address.Scheme && _uri.Port == address.Port
+               || _uri is { Scheme: "http", IsDefaultPort: true } && address is { Scheme: "https", IsDefaultPort: true });
+
+    /// <summary>Why a body with a secret, sent here, isn't sent again to <paramref name="address"/>, where the server
+    /// redirects it. Only the origin is named: the rest of the address is the server's to write, and may hold the secret.</summary>
+    internal Error Elsewhere(Uri address)
+        => new($"The server redirects to {Origin(address)}, which this step didn't name, and what would be sent again holds a secret: "
+               + "it was not sent there", "SecretRedirected", 400);
+
+    // an address without what its server wrote after the host
+    private string Origin(Uri address)
+        => new UriBuilder(address.Scheme, address.IdnHost, address.IsDefaultPort ? -1 : address.Port).ToString().TrimEnd('/');
+
     /// <summary>
     /// Canonical-form URL — two HttpPaths addressing the same logical resource
     /// produce the same <c>Absolute</c>, so an access matches reliably.
@@ -240,7 +257,7 @@ public sealed partial class @this : global::app.type.item.path.@this
         }
         catch (System.Exception ex) when (IsNetworkError(ex))
         {
-            return (null, NetworkError(ex));
+            return (null, NetworkError(ex, Raw));
         }
     }
 
@@ -299,12 +316,14 @@ public sealed partial class @this : global::app.type.item.path.@this
     public override Task<data.@this<global::app.type.item.path.@this>> Append(string content, actor.context.@this context)
         => Post(new StringContent(content, Encoding.UTF8), context);
 
-    // A write: the content posted here, through the write gate; this location when the server takes it.
-    private async Task<data.@this<global::app.type.item.path.@this>> Post(HttpContent content, actor.context.@this context)
+    // A write: the content posted here, through the write gate; this location when the server takes it. Content that holds
+    // a secret goes to no other origin.
+    private async Task<data.@this<global::app.type.item.path.@this>> Post(HttpContent content, actor.context.@this context,
+        bool holdsSecret = false)
     {
         var verb = Verb.write;
         if (await AuthGate(verb, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
-        var sent = await Send(HttpMethod.Post, content, readBody: false, verb, context);
+        var sent = await Send(HttpMethod.Post, content, readBody: false, verb, context, holdsSecret ? this : null);
         return sent.Success ? context.Ok<global::app.type.item.path.@this>(this) : data.@this<global::app.type.item.path.@this>.From(sent);
     }
 
@@ -321,20 +340,24 @@ public sealed partial class @this : global::app.type.item.path.@this
 
     /// <summary>
     /// Write the value to the resource: plain bytes POST as they are,
-    /// everything else POSTs as the text it writes itself as (content not yet read, its characters as they are).
+    /// everything else POSTs as the text it writes itself as. The value is read first, so content nobody has read (a
+    /// plang file) is judged by what it holds; json is written again, not sent with the spaces it came with.
     /// Authorization happens inside WriteBytes/WriteText.
     /// </summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> Save(data.@this? value, actor.context.@this context)
     {
         if (value == null) return await WriteText("", context);
         // the save sends the value, so it opens it: a value its own open refuses is the answer, and nothing is sent
+        global::app.View view;
+        try { (value, view) = await global::app.View.Send.Judge(value, context); }
+        catch (global::app.error.AppException ex) { return data.@this<global::app.type.item.path.@this>.From(context.Error(ex.Error)); }
         var item = await value.Value();
         if (!value.Success) return data.@this<global::app.type.item.path.@this>.From(value);
         if (item.Plain is { } plain) return await WriteBytes(plain, context);
         using var text = new System.IO.MemoryStream();
-        var written = await context.App.type.list.Mime("text/plain").Encode(text, value, context);
+        var written = await context.App.type.list.Mime("text/plain").Encode(text, value, context, view);
         if (!written.Success) return data.@this<global::app.type.item.path.@this>.From(written);
-        return await WriteText(System.Text.Encoding.UTF8.GetString(text.ToArray()), context);
+        return await Post(new StringContent(Encoding.UTF8.GetString(text.ToArray()), Encoding.UTF8), context, view.HoldsSecret);
     }
 
     // --- Destructive ---------------------------------------------------------
@@ -363,12 +386,15 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// the trust boundary of an origin they didn't explicitly OK.
     ///
     /// <paramref name="verb"/> rides along so the redirect hop's AuthGate
-    /// uses the same verb the calling FS-action started with.
+    /// uses the same verb the calling FS-action started with. <paramref name="step"/> is the location the step
+    /// named, when the content holds a secret: no hop sends it to another origin. Null when it holds none.
     /// </summary>
-    private Task<data.@this> Send(HttpMethod method, HttpContent? content, bool readBody, Verb verb, actor.context.@this context)
-        => SendWithHops(method, content, readBody, verb, MaxRedirectHops, context);
+    private Task<data.@this> Send(HttpMethod method, HttpContent? content, bool readBody, Verb verb, actor.context.@this context,
+        @this? step = null)
+        => SendWithHops(method, content, readBody, verb, MaxRedirectHops, context, step);
 
-    private async Task<data.@this> SendWithHops(HttpMethod method, HttpContent? content, bool readBody, Verb verb, int hopsLeft, actor.context.@this context)
+    private async Task<data.@this> SendWithHops(HttpMethod method, HttpContent? content, bool readBody, Verb verb, int hopsLeft,
+        actor.context.@this context, @this? step)
     {
         try
         {
@@ -380,7 +406,7 @@ public sealed partial class @this : global::app.type.item.path.@this
 
             // 3xx → manual redirect with consent + fresh signing on each hop.
             if ((int)resp.StatusCode >= 300 && (int)resp.StatusCode < 400 && resp.Headers.Location != null)
-                return await FollowRedirect(resp, method, content, readBody, verb, hopsLeft, context);
+                return await FollowRedirect(resp, method, content, readBody, verb, hopsLeft, context, step);
 
             if (!resp.IsSuccessStatusCode)
                 return context.Error(MapStatus(resp.StatusCode));
@@ -398,7 +424,8 @@ public sealed partial class @this : global::app.type.item.path.@this
         }
         catch (System.Exception ex) when (IsNetworkError(ex))
         {
-            return context.Error(NetworkError(ex));
+            // a redirect's address is the server's to write, and may hold the secret the step sent
+            return context.Error(NetworkError(ex, step == null || step == this ? Raw : Origin(_uri)));
         }
     }
 
@@ -411,7 +438,7 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// keep method and body.
     /// </summary>
     private async Task<data.@this> FollowRedirect(HttpResponseMessage resp, HttpMethod method, HttpContent? content,
-        bool readBody, Verb verb, int hopsLeft, actor.context.@this context)
+        bool readBody, Verb verb, int hopsLeft, actor.context.@this context, @this? step)
     {
         if (hopsLeft <= 0)
             return context.Error(new Error(
@@ -439,6 +466,7 @@ public sealed partial class @this : global::app.type.item.path.@this
         HttpContent? nextContent = null;
         if (nextMethod != HttpMethod.Get && content != null)
         {
+            if (step != null && !step.IsOrigin(target)) return context.Error(step.Elsewhere(target));
             var bytes = await content.ReadAsByteArrayAsync();
             var rebuilt = new ByteArrayContent(bytes);
             foreach (var h in content.Headers)
@@ -449,9 +477,13 @@ public sealed partial class @this : global::app.type.item.path.@this
         var nextPath = new @this(target.ToString(), Typed(target.ToString(), context));
 
         // The consent prompt for the new host. AuthGate returns null on grant.
-        if (await nextPath.AuthGate(verb, context) is { } denial) return denial;
+        // Whoever is asked is asked about the whole address; the refusal of a write that held a secret names only its origin,
+        // and leaves its cause out, which names it whole.
+        if (await nextPath.AuthGate(verb, context) is { } denial)
+            return step == null || denial.Exits || denial.Error is not { } refused ? denial
+                : context.Error(new Error($"The server redirects to {Origin(target)}, and going on there wasn't allowed", refused.Key, refused.Status));
 
-        return await nextPath.SendWithHops(nextMethod, nextContent, readBody, verb, hopsLeft - 1, context);
+        return await nextPath.SendWithHops(nextMethod, nextContent, readBody, verb, hopsLeft - 1, context, step);
     }
 
     /// <summary>
@@ -504,7 +536,7 @@ public sealed partial class @this : global::app.type.item.path.@this
         ex is HttpRequestException or TaskCanceledException or System.Net.Sockets.SocketException
             or System.IO.IOException;
 
-    // the network failed on the way to this location: said as such, the failure whole as its cause
-    private Error NetworkError(System.Exception ex) =>
-        new($"Network failure reaching {Raw}", "NetworkError", 503) { list = [Error.FromException(ex)] };
+    // the network failed on the way to `address`: said as such, the failure whole as its cause
+    private Error NetworkError(System.Exception ex, string address) =>
+        new($"Network failure reaching {address}","NetworkError", 503) { list = [Error.FromException(ex)] };
 }

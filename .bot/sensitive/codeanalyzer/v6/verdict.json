@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "56 holds; 50 lets goal.call with no goal and condition.compare with no operator answer ok, and five actions throw NullReference" }

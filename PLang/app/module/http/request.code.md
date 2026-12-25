@@ -37,41 +37,33 @@ http.request  →  Default.SendAsync                          PLang/app/module/h
 │         each value is its ToString(). Header's value comes through its typed door, so it is rendered.
 ├─ :62   one Content-Type: a Content-Type header is taken out of the headers and is the content type,
 │         in place of the parameter — it names the format the body is written in, and is sent once
-├─ :69   bodyVal = await Body.Value()   (skipped when Body is absent or empty)
-│         reads the body's value only to test the form case below. Side effect: a file reference
-│         reached through a %var% samples its bytes here (content/this.cs:85-93), which is why a
-│         `%file%` body sends the file's content (see "What the channel opens").
-├─ :73-74 mediaType = MediaTypeHeaderValue.Parse(contentType); its charset, else the encoding
-├─ :75-82 the media type is application/x-www-form-urlencoded and the value lowers to a dictionary
-│         → FormUrlEncodedContent from each entry's ToString()
-├─ :87-88 otherwise: a stream channel over a new MemoryStream, Output, owns the stream, Mime = contentType,
-│         not framed (stream/this.cs:44)
-├─ :89   body.Write(action.Body)  — the Body Data as the step gave it, not bodyVal
-│   └─ stream channel Write                                   PLang/app/channel/type/stream/this.cs:49
-│      ├─ :59  context = the channel's Context (null: this channel is in no list) ?? data.Context
-│      ├─ :62  data.Peek().Open(context) — opens the item the Body Data holds (type/item/this.cs:488-489,
-│      │       no-op by default; a file reference samples its bytes, content/this.cs:124-128)
-│      ├─ :64  format = app.type.list.Mime(contentType)       PLang/app/type/list/this.cs:110-111
-│      │       the kind whose MIME matches (parameters after `;` ignored, type/kind/this.cs:84-90);
-│      │       a MIME no format answers is binary's own kind
-│      └─ :65  format.Encode(Stream, data, context, encoding)
-│              application/json → item's json kind            PLang/app/type/item/kind/json/this.cs:37-55
-│                 :44  Utf8JsonWriter over the stream, default options
-│                 :45  data.Output(json.Writer(emitsSchema: false), View.Out, context)
-│              text/plain → text's Encode                     PLang/app/type/item/text/this.cs:47-58
-│                 :52  the value is a text → its characters in the encoding; else the text Writer
-│              other kinds → their type's IEncode, bound at registration (type/kind/this.cs:241-247)
-├─ :91   ByteArrayContent over the buffer
-├─ :92   httpContent.Headers.ContentType = mediaType
-├─ :96-97 HttpRequestMessage(method, url) { Content }
-├─ :98   ApplyHeaders(request, headers)                       :343-358
-│         CR/LF stripped (:348); a content header (IsContentHeader, :360-366: Content-Type, -Length,
-│         -Encoding, -Language, -Disposition, -Range) replaces what the content already carries
-│         (:352-353, never joined); the rest go on request.Headers (:356)
-└─ :107  SendHttpAsync → the HttpClient for this redirect policy (:288-318)
+├─ :70-71 mediaType = MediaTypeHeaderValue.Parse(contentType); its charset, else the encoding (skipped, with all of the
+│         body, when Body is absent or holds nothing)
+├─ :73-82 the media type is application/x-www-form-urlencoded and the body, judged in View.Send, is a dict
+│         → FormUrlEncodedContent, each entry's text as the view Judge answered writes it
+├─ otherwise the body is written as the file channel writes a file:
+│      ├─ format = app.type.list.Mime(contentType)            PLang/app/type/list/this.cs
+│      │       the kind whose MIME matches (parameters after `;` ignored); a MIME no format answers is binary's own kind
+│      ├─ format.View.Sent.Judge(Body)                        PLang/app/View.cs
+│      │       the body settled once, and the view of this one send: a secret the step named goes whole, one inside
+│      │       something bigger stops the step
+│      ├─ body.Peek().Open(context) — a file reference samples its bytes, which are what is sent
+│      └─ format.Encode(a memory of its own, body, context, that view)
+│              application/json → item's json kind            PLang/app/type/item/kind/json/this.cs
+│              text/plain → text's Encode                     PLang/app/type/item/text/this.cs
+│              other kinds → their type's IEncode, bound at registration
+├─ ByteArrayContent over the bytes, its ContentType = mediaType; holdsSecret = the view's
+├─ Message(method, url, httpContent, headers, holdsSecret)
+│         HttpRequestMessage(method, url) { Content }; CR/LF stripped from each header's value. Where a header goes is
+│         .NET's answer: one request.Headers doesn't take (Content-*, Allow, Expires, Last-Modified) is the content's,
+│         and replaces what the content already carries (never joined); with no content it is left out
+└─ :107  Send → the one HttpClient, which follows no redirect itself: redirect.Next says where a response sends the
+          request on to (null: the response is the answer), and Hop makes the request that goes there. To another
+          origin than the step's, a header that holds a secret is removed wherever it is, and a body that holds one
+          stops the step
 ```
 
-The upload action goes through the same `ApplyHeaders` (`:193`): a `Content-Type` header replaces the content's own.
+The upload action goes through the same `Message` (`:225`): a `Content-Type` header replaces the content's own.
 
 The request is not signed here: request signing left this module in a13fd386a (June). `Unsigned` only decides whether an `application/plang` response is accepted (`:390-401`).
 
@@ -101,6 +93,6 @@ A text's kind is found by asking the types with the text's own type (`type.list.
 - declines `Parse`/`Load`, so a read keeps it text;
 - answers `Open` (the json parse), which only navigation asks: `%x.a%` and `foreach %x%` open the characters at the first navigation and keep what they opened (`text/this.cs:274-285`, `:287-317`). The text stays text and writes its characters. Characters that don't read as json answer `MaterializeFailed` (json's `Open`). A text whose kind opens nothing answers `CantNavigateText`.
 
-## What the channel opens
+## What is opened
 
-`stream/this.cs:62` opens `data.Peek()`: the item the Body Data itself holds. For a body written `%var%`, that item is the reference (a `source`), whose `Open` is the default no-op. The bound value is reached later, through `source.Output` (`source.cs:296-300`), and nothing opens it there. A `%file%` body still sends its content only because `Default.cs:69` read the body's value first and the file reference kept the sampled bytes. A value nested inside the body (a file inside a dict) is never opened: it writes its location (`content/this.cs:115`).
+`Judge` settles the body first, so for a body written `%var%` what is opened is the value the variable holds: a `%file%` body sends the file's content. A value nested inside the body (a file inside a dict) is not opened by it.

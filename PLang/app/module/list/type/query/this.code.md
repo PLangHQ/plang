@@ -13,6 +13,9 @@ base declaring `[Kinds]` (`type/list/Registry.cs`).
 ## Made from its dict
 
 ```
+query.From(Query, context)                             type/query/this.cs — what the action asks
+├─ the step's row read as a plain dict, or what one %variable% names; each part in it read (query.Read)
+└─ made a query of by Create
 query.Create(raw, declared, data)                      type/query/this.cs
 ├─ a query → itself; a dict → query.list.Create(dict, data); else why on data, naming the parts
 query.list.Create(dict, data)                          type/query/list/this.cs

@@ -31,7 +31,7 @@ public class IdentityDataTests
     }
 
     // an identity holding its private key in memory, as one just made does
-    private Identity CreateTestIdentity() => new("test", _app.actor.list.System.Context.Text("dGVzdHByaXZhdGVrZXk="),
+    private Identity CreateTestIdentity() => new("test", _app.actor.list.System.Context.Secret("dGVzdHByaXZhdGVrZXk="),
         _app.type.list[typeof(global::app.module.identity.Identity)])
     {
         PublicKey = "dGVzdHB1YmxpY2tleQ",

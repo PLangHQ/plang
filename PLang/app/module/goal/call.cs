@@ -56,30 +56,31 @@ public partial class Call : IContext
 
     public async Task<data.@this> Start()
     {
-        // The goal is the one the name selects, as seen from the goal this call sits in; a %variable% name
-        // selects here, in the caller's context.
-        if (await Name.Value() is not { } goal) return Name;
-
-        // the actor named runs it; none named, this one — to its end, or in parallel as one of its tasks, in a context
-        // of its own whose first frame keeps every write the task makes and reads through to the frame this call is
-        // in, then this context's memory
-        var parallel = Parallel != null && await Parallel.ToBooleanAsync();
-        var from = Context.call.Current;
-        return await Context.App.actor.list.Use(Actor, Context, async runs =>
+        // The goal is the one the name selects, as seen from the goal this call sits in; a %variable% name selects
+        // here, in the caller's context.
+        return await Name.Use(async goal =>
         {
-            // the parameters are settled now, in the caller — a call in parallel too: settled later, in its task, they
-            // were whatever the caller's variables held by then (two calls from PlangOS in a row: the second's
-            // overwrote the first's before the first's task read it, and both ran the second)
-            var bound = new List<data.@this>();
-            if (await Bind(runs, bound) is { } failed) return failed;
-            return parallel
-                ? Context.Ok(runs.Actor.Task.Start(goal, async token =>
-                {
-                    using var child = Context.Child(runs.Actor, token);
-                    await using (child.call.Isolate(null, await child.call.Setting(), caller: from))
-                        return await goal.Start(child, bound);
-                }))
-                : await goal.Start(runs, bound);
+            // the actor named runs it; none named, this one — to its end, or in parallel as one of its tasks, in a
+            // context of its own whose first frame keeps every write the task makes and reads through to the frame
+            // this call is in, then this context's memory
+            var parallel = Parallel != null && await Parallel.ToBooleanAsync();
+            var from = Context.call.Current;
+            return await Context.App.actor.list.Use(Actor, Context, async runs =>
+            {
+                // the parameters are settled now, in the caller — a call in parallel too: settled later, in its task,
+                // they would be whatever the caller's variables hold by then (of two calls in a row, both would run
+                // with the second's)
+                var bound = new List<data.@this>();
+                if (await Bind(runs, bound) is { } failed) return failed;
+                return parallel
+                    ? Context.Ok(runs.Actor.Task.Start(goal, async token =>
+                    {
+                        using var child = Context.Child(runs.Actor, token);
+                        await using (child.call.Isolate(null, await child.call.Setting(), caller: from))
+                            return await goal.Start(child, bound);
+                    }))
+                    : await goal.Start(runs, bound);
+            });
         });
     }
 

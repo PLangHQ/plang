@@ -110,7 +110,8 @@ public class @this : global::app.channel.type.session.@this, global::app.type.it
 
     public override async Task<global::app.data.@this> Ask(module.output.ask action, CancellationToken ct = default)
     {
-        var prompt = action.Context.Ok(action.Question == null ? null : await action.Question.Value());
+        // the question as the value it is: a secret in it goes to the goal as a secret
+        var prompt = action.Context.Ok(action.Question == null ? null : await action.Question.Value<global::app.type.item.@this>());
         // The goal's result is the answer, as it came.
         return await InvokeGoal(prompt, ct);
     }

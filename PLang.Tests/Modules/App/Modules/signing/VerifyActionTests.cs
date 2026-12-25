@@ -213,7 +213,7 @@ public class VerifyActionTests
 
         // the signer whole, as it was handed: its key and its private key
         await Assert.That(signed.Signature!.Identity.Equals(signer)).IsTrue();
-        await Assert.That(signed.Signature.Identity.Secret?.ToString()).IsEqualTo(signer.Secret!.ToString());
+        await Assert.That(signed.Signature.Identity.Secret?.Characters).IsEqualTo(signer.Secret!.Characters);
         var identity = await Read("signed!signature.identity");
         await identity.IsSuccess();
         await Assert.That(await identity.Value()).IsTypeOf<global::app.module.identity.Identity>();
@@ -238,7 +238,7 @@ public class VerifyActionTests
         var written = System.Text.Encoding.UTF8.GetString(stream.ToArray());
 
         await Assert.That(System.Text.Json.Nodes.JsonNode.Parse(written)!["identity"]!.GetValue<string>()).IsEqualTo(signer.PublicKey);
-        await Assert.That(written).DoesNotContain(signer.Secret!.ToString());
+        await Assert.That(written).DoesNotContain(signer.Secret!.Characters);
     }
 
     // A value signed here and read back verifies, and its signer is the one that signed, by key: someone else's form of

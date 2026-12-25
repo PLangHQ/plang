@@ -174,8 +174,8 @@ public sealed class Default : IIdentity
         if (keyErr != null)
             return context.Error<Identity>(keyErr);
 
-        var identity = new Identity(name, new global::app.type.item.text.@this(keys!.PrivateKey,
-            app.type.list[typeof(global::app.type.item.text.@this)]), app.type.list[typeof(Identity)])
+        var identity = new Identity(name, new global::app.type.item.sensitive.@this(keys!.PrivateKey,
+            app.type.list[typeof(global::app.type.item.sensitive.@this)]), app.type.list[typeof(Identity)])
         {
             PublicKey = keys.PublicKey,
             Created = new(DateTimeOffset.UtcNow, app.type.list[typeof(global::app.type.item.datetime.@this)])

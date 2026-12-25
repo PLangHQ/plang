@@ -254,7 +254,7 @@ public class IdentityErrorPathTests
         await Assert.That(recording.Written.Keys).IsEquivalentTo([((await Ctx.Setting.Get<global::app.module.identity.setting.@this>()).Path)]);
         var stored = (await Ctx.Setting.Get<global::app.module.identity.setting.@this>()).Identity.Items(Ctx)
             .Select(r => (Identity)r.Peek()!).Single(i => i.Name == "next");
-        await Assert.That(stored.Secret?.ToString()).IsEqualTo(next.Secret!.ToString());
+        await Assert.That(stored.Secret?.Characters).IsEqualTo(next.Secret!.Characters);
 
         SwapDataSource(_app, new FailingSaveDataSource(recording));
         var failing = new Create(Ctx) { Name = (global::app.type.item.text.@this)"never" };

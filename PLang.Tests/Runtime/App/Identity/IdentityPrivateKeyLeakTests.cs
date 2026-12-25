@@ -79,7 +79,7 @@ public class IdentityPrivateKeyLeakTests : System.IAsyncDisposable
     public async Task MyIdentity_HoldsNoPrivateKey()
     {
         var mine = await User.Variable.Get("MyIdentity");
-        await Assert.That((await app.Identity()).Secret?.ToString()).IsEqualTo(Key);
+        await Assert.That((await app.Identity()).Secret?.Characters).IsEqualTo(Key);
         foreach (var view in new[] { global::app.View.Out, global::app.View.Snapshot, global::app.View.Debug })
         {
             using var stream = new System.IO.MemoryStream();
@@ -98,7 +98,7 @@ public class IdentityPrivateKeyLeakTests : System.IAsyncDisposable
     [Test]
     public async Task MyIdentity_SavedToAPrFile_IsTheVariablesName()
     {
-        await Assert.That((await app.Identity()).Secret?.ToString()).IsEqualTo(Key);
+        await Assert.That((await app.Identity()).Secret?.Characters).IsEqualTo(Key);
         var saved = await (await User.Action("file.save(Path=\"/me.pr\", Value=%MyIdentity%)")).Start(User);
         await Assert.That(saved.Success).IsTrue();
         await Assert.That(Written("me.pr")).IsEqualTo("\"%MyIdentity%\"");
@@ -113,7 +113,7 @@ public class IdentityPrivateKeyLeakTests : System.IAsyncDisposable
     {
         const string secret = "llm-api-key-never-in-a-pr";
         var setting = (global::app.module.llm.setting.@this)(await User.Setting.Get<global::app.module.llm.setting.@this>()).Copy();
-        setting.Key = new global::app.type.item.text.@this(secret, app.type.list[typeof(global::app.type.item.text.@this)]);
+        setting.Key = User.Secret(secret);
         await User.Variable.Set("llm", setting);
         var saved = await (await User.Action("file.save(Path=\"/llm.pr\", Value=%llm%)")).Start(User);
         await Assert.That(saved.Success).IsTrue();

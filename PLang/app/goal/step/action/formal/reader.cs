@@ -415,9 +415,9 @@ public sealed class Reader
             var bytes = Encoding.UTF8.GetBytes(json);
             var utf8 = new System.Text.Json.Utf8JsonReader(bytes);
             utf8.Read();
-            // the build reading its own answer: its templates hold every variable they list
+            // the build reading its own answer: its templates hold every variable they list, and it is what the .pr keeps
             var written = new global::app.type.item.source(bytes, marked, marked.Template != null ? variables : null, built: true);
-            var reader = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Out, _context, written);
+            var reader = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Store, _context, written);
             return marked.Read(ref reader);
         }
 

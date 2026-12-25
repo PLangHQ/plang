@@ -44,7 +44,7 @@ public partial class Throw : IContext
         // A fix left out, or empty, is none — asked through its truthiness, so an error thrown without a
         // fix gets none rather than "".
         string? fix = FixSuggestion == null || !await FixSuggestion.ToBooleanAsync() ? null
-            : (await FixSuggestion.Value())?.Clr<string>();
+            : await Shown(await FixSuggestion.Value<global::app.type.item.@this>());
 
         // Re-raise: `- throw %!error%` hands an existing error straight through rather
         // than wrapping it as a new error's payload. A first-class, intended pattern.
@@ -57,17 +57,18 @@ public partial class Throw : IContext
         // `- throw %!error%` lands the error in the (text) Message slot, not Data. Re-raise
         // it from there too — resolve Message as the apex value (NOT text, which would choke
         // coercing the error object) and hand the existing error straight through.
-        if (Message != null && await Message.Value<global::app.type.item.@this>() is global::app.error.@this msgError)
+        var message = Message == null ? null : await Message.Value<global::app.type.item.@this>();
+        if (message is global::app.error.@this error)
         {
-            if (fix != null) msgError.FixSuggestion = fix;
-            return Error(msgError);
+            if (fix != null) error.FixSuggestion = fix;
+            return Error(error);
         }
 
         // Key carries its own [Default] — the unset case is answered there, once, where the
         // builder can also read it. A second fallback here would be the default stored twice.
         string key = (await Key.Value())!.Clr<string>()!;
         var status = (await Status.Value())!;
-        string message = Message == null ? "" : (await Message.Value())?.Clr<string>() ?? "";
+        string text = await Shown(message);
 
         // Normalize the attached values to a list so 1..N is uniform: an already-list
         // value rides as-is, a single value wraps as a list of one. The error never
@@ -95,6 +96,16 @@ public partial class Throw : IContext
             }
         }
 
-        return Error(new ServiceError(message, key, status) { Data = attached, FixSuggestion = fix, list = causes });
+        return Error(new ServiceError(text, key, status) { Data = attached, FixSuggestion = fix, list = causes });
+    }
+
+    // What the error says is only shown, so a value writes itself as text for others: a secret in it is masked.
+    private async Task<string> Shown(global::app.type.item.@this? value)
+    {
+        if (value == null) return "";
+        using var stream = new System.IO.MemoryStream();
+        var written = await Context.App.type.list["text"].kind.Encode(stream, Context.Ok(value), Context, View.Out);
+        if (!written.Success) throw new AppException(written.Error!);
+        return System.Text.Encoding.UTF8.GetString(stream.ToArray());
     }
 }

@@ -65,6 +65,9 @@ public sealed class Reader : global::app.type.reader.ITypeReader
             var element = new global::app.type.item.list.kind.element.@this(entry, nested);
             return new global::app.type.@this(entry, element, strict, marked);
         }
-        return reader.Context.App.type.list[new global::app.type.@this(name, typeKind, strict, marked), reader.Context];
+        // a message names a type per value: one the app has is asked by its name, with nothing made to ask it
+        var list = reader.Context.App.type.list;
+        if (!strict && list.Contains(name)) return list[name].Kinded(string.IsNullOrEmpty(typeKind) ? null : typeKind, marked);
+        return list[new global::app.type.@this(name, typeKind, strict, marked), reader.Context];
     }
 }

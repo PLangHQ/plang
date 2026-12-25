@@ -36,19 +36,11 @@ public sealed class @this
     }
 
     /// <summary><paramref name="rows"/> sorted by this key — a new list (<c>list.Sort</c>). The field is read here,
-    /// where the query runs: a %variable% not set fails (VariableNotFound).</summary>
-    internal async System.Threading.Tasks.Task<Data> Sort(List rows, global::app.actor.context.@this context)
-    {
-        global::app.type.item.text.@this? by = null;
-        if (_field != null)
-        {
-            var read = await _field.Settle();
-            if (!read.Success) return read;
-            by = (await read.Value())?.ToString() is { Length: > 0 } name
-                ? new global::app.type.item.text.@this(name, context.App.type.list[typeof(global::app.type.item.text.@this)]) : null;
-        }
-        return await rows.Sort(by, _desc, context);
-    }
+    /// where the query runs, as a text: a %variable% not set fails (VariableNotFound), and so does a secret; an empty
+    /// one names no field.</summary>
+    internal System.Threading.Tasks.Task<Data> Sort(List rows, global::app.actor.context.@this context)
+        => _field == null ? rows.Sort(null, _desc, context)
+            : _field.As<global::app.type.item.text.@this>().Use(field => rows.Sort(field.ToString().Length > 0 ? field : null, _desc, context));
 
     /// <summary>Writes the key as <c>{field, desc}</c>, its field as written; a key with no field writes only its
     /// desc.</summary>

@@ -38,8 +38,10 @@ class app.StoreAttribute : System.Attribute
 abstract class app.View
   static readonly Debug : app.View
   static readonly Out : app.View
+  static readonly Send : app.View
   static readonly Snapshot : app.View
   static readonly Store : app.View
+  static readonly Use : app.View
 
 enum app.Wiring
   static const console : app.Wiring
@@ -1134,7 +1136,7 @@ interface app.type.format.IWriter
   abstract View : app.View { get; }
   virtual BeginRecord(app.data.this record, System.Boolean layer) : System.Threading.Tasks.ValueTask
   virtual EndRecord(app.data.this record) : System.Threading.Tasks.ValueTask
-  virtual Sensitive(System.String characters) : System.Void
+  virtual Sensitive(app.type.item.sensitive.this secret) : System.Void
   virtual Variable(System.String name) : System.Void
   virtual Write(app.type.item.this value) : System.Threading.Tasks.ValueTask
 
@@ -1400,6 +1402,7 @@ abstract class app.type.item.content.this : app.type.item.this [PlangType]
   ctor(System.Type clr, app.type.item.path.this path, app.type.list.this types, app.type.item.template.kind.this template)
   override Cacheable : System.Boolean { get; }
   override Open(app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.error.this>
+  override Plain : System.Byte[] { get; }
   override ToString() : System.String
   override Value(app.data.this data) : System.Threading.Tasks.ValueTask<app.type.item.this>
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
@@ -2483,9 +2486,13 @@ class app.type.item.sensitive.serializer.Reader : app.type.reader.ITypeReader
 
 class app.type.item.sensitive.this : app.type.item.this, app.type.item.ICreate<app.type.item.sensitive.this> [PlangType]
   ctor(System.String characters, app.type.this type)
+  override Contains(app.data.this needle) : System.Threading.Tasks.ValueTask<System.Boolean>
   override IsLeaf : System.Boolean { get; }
   override IsTruthy() : System.Boolean
+  override Pour(System.IO.Stream into, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this>
+  override Rank : System.Int32 { get; }
   override ToString() : System.String
+  protected override Order(app.type.item.this other, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.Comparison>
   protected override Write(app.type.format.IWriter w) : System.Threading.Tasks.ValueTask
   static Create(System.Object raw, app.type.this type, app.data.this data) : app.type.item.sensitive.this
   static Shape : System.String { get; }
@@ -2623,6 +2630,7 @@ class app.type.item.source : app.type.item.this
   override IsVariable : System.Boolean { get; }
   override Open(app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.error.this>
   override Peek() : System.Object
+  override Plain : System.Byte[] { get; }
   override RawBytes : System.Byte[] { get; }
   override RawText : System.String { get; }
   override ToString() : System.String
@@ -2696,6 +2704,7 @@ class app.type.item.text.Writer : app.type.format.IWriter
   Long(System.Int64 value) : System.Void
   Name(System.String name) : System.Void
   Null() : System.Void
+  Sensitive(app.type.item.sensitive.this secret) : System.Void
   String(System.String value) : System.Void
   TimeSpan(System.TimeSpan value) : System.Void
   Value(System.Object normalized) : System.Void
@@ -3058,6 +3067,7 @@ class app.type.item.wire.text : app.type.item.wire.this
 
 class app.type.item.wire.this : app.type.item.source [PlangType]
   ctor(System.String slice, app.type.this type, app.type.item.wire.kind.plang.this reader, app.View view, System.Collections.Generic.IReadOnlyList<app.type.item.variable.this> variable = …, System.Boolean built = …)
+  override ToString() : System.String
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   protected override Write(app.type.item.kind.json.Writer writer) : System.Threading.Tasks.ValueTask
   protected override Write(app.type.item.wire.kind.plang.Writer writer) : System.Threading.Tasks.ValueTask

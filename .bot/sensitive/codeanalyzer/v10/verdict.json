@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "77-79 hold, no secret gets past; a secret header with a content-header name (Expires, Allow) crashes the cross-origin redirect" }

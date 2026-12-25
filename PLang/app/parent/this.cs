@@ -87,11 +87,13 @@ public sealed class @this : global::app.type.item.@this
             answer.TrySetResult(reply.Clone());
     }
 
-    // a value as json, for the trip up: what it holds, written by plang's json format
-    private static async Task<(JsonNode?, global::app.data.@this?)> Json(global::app.data.@this value, global::app.actor.context.@this context)
+    /// <summary>A value as json, for the trip to the parent, a call's argument and the answer to one of its calls: what it
+    /// holds, written by plang's json format, or why it can't go. A secret in it stops it, since json holds no types and it
+    /// would arrive as a text.</summary>
+    internal async Task<(JsonNode?, global::app.data.@this?)> Json(global::app.data.@this value, global::app.actor.context.@this context)
     {
         using var stream = new MemoryStream();
-        var encoded = await context.App.type.list.Mime("application/json").Encode(stream, value, context);
+        var encoded = await context.App.type.list.Mime("application/json").Encode(stream, value, context, global::app.View.Use);
         if (!encoded.Success) return (null, encoded);
         var text = System.Text.Encoding.UTF8.GetString(stream.ToArray());
         try { return (JsonNode.Parse(text), null); }

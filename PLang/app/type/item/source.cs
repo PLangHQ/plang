@@ -97,6 +97,11 @@ public class source : @this
     /// <summary>The raw byte face, when the source carries bytes (not text) — symmetric with RawText.</summary>
     public override byte[]? RawBytes => _value as byte[];
 
+    /// <summary>Declared <c>binary</c>, it is bytes though nobody has read it: its raw, or what its characters say in
+    /// base64. Null for any other declaration.</summary>
+    public override byte[]? Plain
+        => Type.ClrType == typeof(global::app.type.item.binary.@this)
+            ? global::app.type.item.binary.@this.Create((object?)RawBytes ?? RawText, Type)?.Value : null;
 
     /// <summary>
     /// In memory now = the raw source form. A byte raw whose kind is characters (<see
@@ -178,10 +183,14 @@ public class source : @this
         {
             // A partial template is a text's to render, as Output hands it to one: the text fills the
             // variables this source holds, and this type makes itself from the text it renders to (a path
-            // from its text, as from any text). What a variable held is filled once, never read as a template.
+            // from its text, as from any text). What a variable held is filled once, never read as a template. Where a
+            // text is declared, whatever the template renders to that is no text goes on as it is, whatever its type: the
+            // one such answer a render gives is a secret, when one is written into it. No text is made of it.
             if (Text(asking) is { } template)
             {
-                var value = Type.Make(await template.Value(data), asking);
+                var rendered = await template.Value(data);
+                var value = Type.ClrType == typeof(global::app.type.item.text.@this) && rendered is not global::app.type.item.text.@this
+                    ? rendered : Type.Make(rendered, asking);
                 value.history.Add(this);
                 return await value.Value(data);
             }
@@ -353,8 +362,9 @@ public class source : @this
     // What it stands for, read when the one writing it out opened it, per context that opened it: a source is shared
     // by every run, and a read is born with the context that read it. Weakly held: a context gone takes its read with
     // it. Only its own write hands it on, once. Held here, beside the Data's kept value and json's per-context parse,
-    // because a write holds what it opened without changing the Data it writes (a Data the writer never owns).
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<global::app.actor.context.@this, global::app.type.item.@this> _read = new();
+    // because a write holds what it opened without changing the Data it writes (a Data the writer never owns). Made by
+    // the first that opens it: a message holds a source per value, and most are never opened.
+    private System.Runtime.CompilerServices.ConditionalWeakTable<global::app.actor.context.@this, global::app.type.item.@this>? _read;
 
     /// <summary>Opened to be written out (Out; plang's store never opens, so a .pr keeps it as written): a declared
     /// literal is a value whose bytes are not read yet (a dict, a list), read now as its type makes it, so it writes
@@ -362,11 +372,12 @@ public class source : @this
     /// reason.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.error.@this?> Open(global::app.actor.context.@this context)
     {
-        if (HasVariable || _read.TryGetValue(context, out _)) return null;
+        if (HasVariable || _read?.TryGetValue(context, out _) == true) return null;
         var read = new global::app.data.@this("", this, context: context);
         var value = await read.Value();
         if (!read.Success) return read.Error;
-        if (!ReferenceEquals(value, this)) _read.AddOrUpdate(context, value);
+        if (!ReferenceEquals(value, this))
+            System.Threading.LazyInitializer.EnsureInitialized(ref _read).AddOrUpdate(context, value);
         return null;
     }
 
@@ -378,7 +389,7 @@ public class source : @this
     /// Handed once, to the write that opened it: a later write (a store's) finds nothing and writes it as written.</summary>
     private protected global::app.type.item.@this? Pending(global::app.actor.context.@this context)
     {
-        if (!_read.TryGetValue(context, out var value)) return null;
+        if (_read == null || !_read.TryGetValue(context, out var value)) return null;
         _read.Remove(context);
         return value;
     }
