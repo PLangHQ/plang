@@ -55,16 +55,17 @@ public class SchemaDepthTests : SchemaFixture
     }
 
     [Test]
-    [Arguments("list", "list", "[[{id: 1}]]")]
-    [Arguments("dict", "list", "{a: [{id: 1}]}")]
-    [Arguments("list", "dict", "[{a: {id: 1}}]")]
-    public async Task S45p_SetAgainAsWhatItIs_IsTakenAsItIs(string outer, string inner, string value)
+    [Arguments("list", "list", "[[{id: 1}]]", "y[0][0]")]
+    [Arguments("dict", "list", "{a: [{id: 1}]}", "y.a[0]")]
+    [Arguments("list", "dict", "[{a: {id: 1}}]", "y[0].a")]
+    public async Task S45p_SetAgainAsWhatItIs_HasTheSameFieldsAndType(string outer, string inner, string value, string at)
     {
         await MadeOfOrders(value, outer, inner);
-        var made = await (await Ctx.Variable.Get("x")).Value();
 
         await Succeeds($"variable.set(Name=%y%, Value=%x%, Type={Two(outer, inner, "order.schema.json")})");
 
-        await Assert.That(await (await Ctx.Variable.Get("y")).Value()).IsSameReferenceAs(made);
+        await Assert.That(await Type(at)).IsEqualTo(await Type("x" + at[1..]));
+        await Assert.That(await Type(at + ".id")).StartsWith("number");
+        await Assert.That(await Text(at + ".id")).IsEqualTo("1");
     }
 }

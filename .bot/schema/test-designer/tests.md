@@ -67,6 +67,12 @@ A whole number shows as `number<long>`, so a field's type is asked with `StartsW
 
 45o (`SchemaAsTests`), 45p (`SchemaDepthTests`), 45q (`SchemaNamedTests`), 45r and 45s (`SchemaSaidTests`). 45r: 7 red, `kind` beside a schema already refused. 45s: the unknown word's test goes red with `type.Create`'s refusal taken out. The build one does **not** go red with `Data<T>.IsSelected` answering `T.IsSelected`: the generator's `!Success ||` (same commit) reports a literal that fails either way; no build difference found. The same "30s" case is also in `StrictValidateBuildTests`. Decision 42: the `IsSelected` change goes out again, and the build test is dropped.
 
+## Rows 45t and 45u (decision 43), on the pushed part B (b)
+
+45t (`SchemaChangedTests`): 17 red, `as` takes the changed value unchecked. 45u: the list's null row red, the dict's null green. 45p "set again" no longer asks the same value: the type `%x%` shows and the fields (green). The type's name is part (c), so 45p "made anew" stays red on its name until then, with the fix in.
+
+Stage 3 will refuse 45t's change steps at the write; they'll need another way to an unchecked change then, or go.
+
 ## Stage 3 (`SchemaWriteTests`, rows 1-9), on 8baa5133d
 
 **34 tests, all red**: the file types are unknown today, and in the two short-form ones a write isn't checked.
