@@ -222,6 +222,43 @@
         "health": "leaf conversions unchanged",
         "notes": "An image as text becomes [12 bytes]"
       }
+    },
+    {
+      "id": "b7e2c915-4a3d-4f08-9c6b-1d5a8e30f274",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-25T21:50:00Z",
+      "timestamp_end": "2026-12-25T22:45:00Z",
+      "intent": "Review schema part A fix and part B (a) and (b).",
+      "before": {
+        "assumptions": "coder gate green outside schema rows",
+        "risk": "a type trusted without looking; data naming a schema file"
+      },
+      "plan": ".bot/schema/codeanalyzer/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v2/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes deleted, mutations reverted, sweep, bench A B A B"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "byte bands and lowest rows, asked by the architect; four rows"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "suites green outside schema rows",
+        "notes": "A changed value passes as of its schema"
+      }
     }
   ]
 }

@@ -1,25 +1,31 @@
 # schema — codeanalyzer
 
-**Version:** v1 (stage 1, Part A, bed37b28b)
+**Version:** v2 (fab9cf265, c98db475d part B (a), 8046203f1 part B (b))
 
-**State:** **FAIL**. An image `as text` becomes the text `[12 bytes]`; before, it stayed the image.
+**State:** **FAIL**. `v2/report.md`.
 
 ## What this is
-`set %x% = %v% as <type>` now stops when a dict, a list or a record can't be made the type, writes it as text for
-`as text`, and a type written with an unknown word is an error (decisions 19, 21, 25, 32).
+A type can say what is in a value: `set %data% = %data% as createUser.schema.json` checks it and makes it one, with all
+problems in one error.
 
 ## What was done
-`v1/report.md`: before/after matrix (values × `as` types), mutations (all three pinned), sweep against the parent.
+Probes (name a schema file every way; write into a made value; release of request apps; walk cost), `made` mutation,
+sweep, bench A B A B, byte bands in `Tools/Bench/record.md`.
+
+## Open, for the coder's next commit (review it whole, decisions 40 to 43)
+- A changed value still passes as of its schema. Ruled: `as` always checks; a change drops the schema (43).
+- Data picks which schema file is read through a shape's `%…%` (41). Re-run every way in, `../`, outside the app.
+- `strict`/`template`/`kind` beside a schema or a file dropped silently (41).
+- `make.Leaf` keeps only what a type throws to refuse (43).
+- Bench: root birth about +50 KB and root request +42 KB over fab9cf265; decision 41 asks the growth by parts.
+- Walk cost after the coder's change: measure in **Release** (43). Before, Debug: 20 fields 68.6 KB; 10,000 x 5 rows
+  76,695 KB.
 
 ## Code example
 ```
-read a.png, write to %photo%
-set %x% = %photo% as text    ->  "[12 bytes]"   (was: the image)
+set %f% = {age: "3"} as u.schema.json
+set %f.age% = "abc"
+set %g% = %f% as u.schema.json     ->  ok (wrong: must be refused)
 ```
 
-## Next
-The coder fixes finding 1 (an image `as text` stops, read or not) and the two stale comments, then comes back with the
-commit. Decision 36: the stop is meant for every value, so `%path% as image` and `%table% as list` stopping is right.
-
-**Check at part B's review** (decision 34 point 6, where `variable.set` is rebuilt): `made` and the question whether the
-target type is text (`targetType != typeof(text)`) must be gone from `set.cs`. If either is still there, it is a FAIL.
+v1's finding (an image `as text`) is fixed by fab9cf265.

@@ -29,19 +29,29 @@ it may sit in either mode (root request 3555–3841), so compare a row before it
 | Number | Band (two runs, load < 3) | From |
 |---|---|---|
 | Sub app birth, ms | ±0.02 ms (0.14–0.16) | 6 Release rounds |
-| Sub app birth, KB | ±5 KB (122–128) | 6 rounds |
+| Sub app birth, KB | ±2 KB (53/53, 55/55) | pairs of one commit, tiered PGO off |
 | Root birth, ms | ±1.5 ms (18.4–20.5) | 9 Release rounds |
-| Root birth, KB | ±25 KB (2,357–2,377 at stage 5) | 3 rounds |
+| Root birth, KB | ±25 KB (2,201/2,201, 2,214/2,219, 2,263/2,264; one commit read 2,202 and 2,225) | pairs of one commit, tiered PGO off |
 | Sub request app, ms each | ±0.15 ms (1.99–2.30) | 6 Release rounds |
-| Sub request app, KB each | ±10 KB (603–614) | 3 rounds |
+| Sub request app, KB each | ±3 KB (243/245, 244/245, 244/246) | pairs of one commit, tiered PGO off |
 | Root request app, ms each | ±1 ms (17.2–18.3) | 6 Release rounds |
-| Root request app, KB each | ±120 KB (3,636–3,858 at stage 5; 4,247–4,249 at stage 3b) | 6 rounds |
+| Root request app, KB each | ±3 KB (4,043/4,043, 4,080/4,080, 4,037/4,039, 4,080/4,081) | pairs of one commit, tiered PGO off |
 | Held MB, 0 / 1k / 2k / 3k | ±0.1 MB each; **flat means the last three within 0.2 MB** | 9 runs |
 | Held MB after the rest | ±0.2 MB (root 1.7–1.8, sub 2.6) | 2 runs |
 | `plang --test`, s | ±0.5 s (4.7–5.6); the coder saw 5.0–5.4 at load ~12 | 3 rounds |
 | C# sweep, s | **±7 s** (40.6, 41.6, 54.7: 14 s apart at one load, in Modules and Runtime) | 3 rounds |
 | C# build, clean, s | **±10 s when the machine is quiet** (33.8, 33.8, 47.5, 48.7, 53.5, 53.8 over 8 runs on 2 tips); two runs took 93 and 168 s with another session's compiler running beside them. A clean build is the number most hurt by a neighbour: a clean build above 60 s with `VBCSCompiler` busy elsewhere (`ps`) is the neighbour, run it again. | 8 runs |
 | C# build, incremental, s | ±2 s (9.5, 10.1, 10.6, 11.6, 12.6, 13.8; 14.9 and 22.7 once each, with a neighbour) | 8 runs |
+
+**Compare a byte column twice:** with the parent's row, and with the lowest row on record, since small steps add up. The
+lowest with tiered PGO off (2026-12-25):
+
+| Number | Lowest | Row |
+|---|---|---|
+| Sub app birth, KB | 51 | b60c9e301, 57c559f77 |
+| Root birth, KB | 2,163 | 57c559f77 |
+| Sub request app, KB each | 235 | c39d37d0c |
+| Root request app, KB each | 3,597 | 615f8a5b2 |
 
 The sweep's red suites and `plang --test`'s counts are not noisy: they are a name, and any new name is a regression
 (at stage 5 the sweep's 6 red are `Wire`'s, the same names as at stage 0; `plang --test` fails
@@ -56,6 +66,10 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-25 | schema | fab9cf265 (ca-schema-before-2) | 16.24 | 0.23 ms, 53 KB | 17.75 ms, 2202 KB | 1.35 ms, 243 KB | 51.69 ms, 4037 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-25 | schema | fab9cf265 (ca-schema-before-1) | 28.84 | 0.29 ms, 53 KB | 25.50 ms, 2225 KB | 2.61 ms, 241 KB | 61.11 ms, 4039 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-25 | schema | 49392dce4 (ca-schema-plang-2) | 24.08 | 0.25 ms, 53 KB | 21.85 ms, 2263 KB | 1.64 ms, 244 KB | 48.22 ms, 4081 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.2 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-25 | schema | 49392dce4 (ca-schema-plang-1) | 22.28 | 0.32 ms, 53 KB | 30.74 ms, 2264 KB | 2.35 ms, 246 KB | 49.41 ms, 4080 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-25 | sensitive | cc27a4a07 (sensitive-head-2) | 2.98 | 0.17 ms, 55 KB | 13.81 ms, 2214 KB | 1.09 ms, 244 KB | 28.35 ms, 4043 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | 4.5 s (338 pass, 0 fail) | 68.8 s (red: Modules) | - | - |
 | 2026-12-25 | sensitive | cc27a4a07 (sensitive-head-1) | 2.68 | 0.19 ms, 55 KB | 16.30 ms, 2219 KB | 1.10 ms, 245 KB | 26.87 ms, 4043 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | 4.1 s (338 pass, 0 fail) | 69.5 s (red: Modules) | - | - |
 | 2026-12-25 | runtime2 | d200c5ae4 (runtime2-parent-2) | 2.99 | 0.21 ms, 53 KB | 14.48 ms, 2201 KB | 1.11 ms, 245 KB | 29.67 ms, 4080 KB | 1.6 → 2.2 → 2.2 → 2.2 | 0.1 → 2.1 → 2.1 → 2.1 | 3.9 s (334 pass, 0 fail) | 65.9 s (red: Modules) | - | - |
