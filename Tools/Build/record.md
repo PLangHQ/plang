@@ -573,3 +573,4 @@ of one goal are 5 rows.
 | 2026-12-24 | sensitive | 171639b7a | scratch copies, 5 builds: header "Authorization: Bearer %password%", header "X-Probe: made-up", headers Authorization: "Bearer %key%", environment "TOKEN=%password%" | 30 | 0 | 0 | 0 | 6 steps each; all right on the first answer, no retry |
 | 2026-12-24 | sensitive | 171639b7a | .bot/sensitive/tester/v1/person/Start.goal again | 21 | 0 | 0 | 0 | first answer stood; step 11 is now name and value |
 | 2026-12-24 | sensitive | 171639b7a | scratch app: an llm call, then an http get with the llm key | 6 | 0 | 0 | 0 | first answer stood |
+| 2026-12-25 | sensitive | cc27a4a07 | scratch app: llm key set by a step from a secret ask, then an llm call; default headers with a %key% in them; set %x% = %got% as text | 11 | 0 | 0 | 0 | first answers stood; all three goals ran as written |
