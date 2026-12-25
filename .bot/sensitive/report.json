@@ -439,6 +439,13 @@
           "category": "code",
           "confidence": "high",
           "context": "103: set as a type answers the error of a value that can't be read, and writes nothing"
+        },
+        {
+          "paths": ["PLang/app/View.cs", "PLang.Tests/Modules/App/Modules/sensitive/SensitiveBuiltTextTests.cs", "PLang.Tests/Modules/App/Modules/sensitive/SensitiveReadOnceTests.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "104: tests that a url's error hides the secret; Option's two checks both stay, each with a test; the first Entry is named Inside"
         }
       ]
     },

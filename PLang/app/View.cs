@@ -79,7 +79,7 @@ public abstract class View
 
     /// <summary>Why <paramref name="secret"/>, met in the entry <paramref name="name"/> of what is sent, stops it: by
     /// default as it was met.</summary>
-    internal virtual global::app.error.AppException Entry(global::app.type.item.sensitive.InsideException secret, string name) => secret;
+    internal virtual global::app.error.AppException Inside(global::app.type.item.sensitive.InsideException secret, string name) => secret;
 
     /// <summary>The view a step's own send of what this one writes goes in: what it writes for others is sent (a secret the
     /// step names whole), any other is itself (what plang keeps).</summary>
@@ -231,6 +231,7 @@ public abstract class View
         {
             var read = await option.Settle();
             if (!read.IsInitialized) return (null, this);
+            // a failure the variable holds: only its value goes on from here
             if (read.Error is { } unread) throw new global::app.error.AppException(unread);
             // under the variable's name, which is what an error calls it
             option = new global::app.data.@this(option.Peek().Variable[0].Name, read.Peek(), context: context);
@@ -259,7 +260,7 @@ public abstract class View
             var lowered = value.Clr<object>();
             return lowered is global::app.type.item.@this item ? await item.Letters(context) : lowered?.ToString();
         }
-        catch (global::app.type.item.sensitive.InsideException secret) { throw Entry(secret, data.Name); }
+        catch (global::app.type.item.sensitive.InsideException secret) { throw Inside(secret, data.Name); }
     }
 
     /// <summary>What <paramref name="data"/> holds as this view writes it, when it is a secret itself (its characters in a
@@ -824,7 +825,7 @@ public abstract class View
             finally { _inside--; }
         }
 
-        internal override global::app.error.AppException Entry(global::app.type.item.sensitive.InsideException secret, string name)
+        internal override global::app.error.AppException Inside(global::app.type.item.sensitive.InsideException secret, string name)
             => Stopped(name.Length == 0 ? secret : secret.Under(name), _whole);
 
         // why a secret in what `name` names stops the write

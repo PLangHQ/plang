@@ -162,6 +162,32 @@ public class SensitiveBuiltTextTests : SensitiveFixture
         }
     }
 
+    // what .NET says of a host nobody knows: it names the host
+    private sealed class Unknown : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            => throw new HttpRequestException(HttpRequestError.NameResolutionError,
+                $"Name or service not known ({request.RequestUri!.Host}:{request.RequestUri.Port})");
+    }
+
+    // an error about a url says the url as it shows (a host is lowercase, so the secret is too)
+    [Test]
+    [Arguments("ftp://x.test/?k=%key%", "InvalidUrlScheme")]
+    [Arguments("http://%key%.invalid/", "HttpError")]
+    public async Task AnErrorAboutAUrl_ShowsTheMask(string url, string key)
+    {
+        const string characters = "zq7xk-only-in-the-secret";
+        App.Code.Register<IHttp>(new Default(new Unknown()) { Name = "unknown" });
+        App.Code.SetDefault<IHttp>("unknown");
+        await Secret("key", characters);
+
+        var result = await Run($"http.request(Url=\"{url}\", Unsigned=true)");
+
+        await StopsKeeping(result, characters);
+        await Assert.That(result.Error!.Key).IsEqualTo(key);
+        await Assert.That(result.Error.Message).Contains("****");
+    }
+
     // a step that takes a text: until it can have the characters it stops (1d); then it sends them (stage 2). Never ****
     [Test]
     public async Task AStepThatTakesAText_GivenABuiltSecret_NeverGetsTheMask()

@@ -323,6 +323,30 @@ public class SensitiveReadOnceTests : SensitiveFixture
         await Assert.That(sent).IsEmpty();
     }
 
+    // a variable that holds a failure, or a path into what can't be read, is no option left out: the step stops with why
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    [MatrixDataSource]
+    public async Task AnOptionInAVariableThatFailed_Stops(
+        [Matrix("terminal.start(App=\"//bin/echo\", Parameter=OPTION)", Env + "Environment=OPTION)", Env + "Keep=OPTION)",
+            "http.request(Url=\"http://api.test/x\", Header=OPTION, Unsigned=true)",
+            "http.request(Url=\"http://api.test/x\", DefaultHeaders=OPTION, Unsigned=true)")] string step,
+        [Matrix("%failed%", "%file.user%")] string option)
+    {
+        await App.GivePrograms();
+        await Changing("", "", 0);
+        await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(Dir, "option.json"), "{\"broken");
+        await (await Run("file.read(Path=\"option.json\")", "variable.set(Name=%file%, Value=%!data%)")).IsSuccess();
+        var failed = new global::app.data.@this("failed", context: Ctx);
+        failed.Fail(new global::app.error.@this("it went wrong", "WentWrong", 400));
+        await Ctx.Variable.Set(failed);
+
+        var (answer, sent) = await Asked(step.Replace("OPTION", option));
+
+        await Assert.That(answer.Success).IsFalse();
+        await Assert.That(answer.Error!.Key).IsEqualTo(option == "%failed%" ? "WentWrong" : "MaterializeFailed").Because(answer.Error.Message);
+        await Assert.That(sent).IsEmpty();
+    }
+
     // a value that is no dict: the step stops with plang's own error, whichever value it is, and shows no secret
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     [MatrixDataSource]
