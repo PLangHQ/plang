@@ -22,12 +22,14 @@ The rows are in the order they were reported.
 | 12 | 2026-09-27 | GitHub, whole | Probably the git address, as in row 2 | The coder's session log | No (Ingi, 2026-12-25) | **No**, as row 2 |
 | 13 | 2026-10-02 | OpenAI, whole | The text plang writes for the llm in a build lists every setting with its default, and the llm key's default was the container's real key. A C# test wrote that text to a file and `git diff` printed it. A build with that code would have sent the key to the llm; whether one ran isn't known | The coder's session log. Fixed four minutes later, before it was committed, and not in git's history | No (Ingi, 2026-12-24) | **plang did it.** Since then a secret setting is listed with its name and type only. The same command on `sensitive`, with a made-up key, shows no key (run) |
 | 14 | 2026-05-30, 05-31, 06-04, 06-22 and 10-13 | GitHub, the token still in use | `git remote` printed the address with the token in it | Five of the tester's session logs. Not in git's history. The address in its container is plain today | No (Ingi, 2026-12-25) | **No**, as row 2 |
+| 15 | 2026-05-24 and 2026-06-18 | GitHub, the token still in use | A command that read git's remotes or settings printed it | Two of the builder's session logs. Not in git's history. Its git settings are plain today | No (Ingi, 2026-12-25) | **No**, as row 2 |
+| 16 | 2026-12-23 | OpenAI, whole | Written to a file, not shown: C# test runs left two settings files in `/tmp` with the container's key in them. That the test took it from the environment is the builder's reading | Nowhere: the builder removed both | No (Ingi, 2026-12-24) | **plang wrote it**, as it should a key it is told to save, and readable, as in row 9 |
 
 ## What they have in common
 
 Every one of them is a key that stood as plain text in a bot's container: in the environment, in an address, or in a settings file. Whatever ran there could read it, and one print was enough. None came from the vault.
 
-So the surest fix isn't in plang: no key in a container's environment or in an address. A key fetched from the vault when it's needed, or held in plang's own settings, isn't there for the next program to print. Rows 1, 4, 5, 10, 11 and 13 had the key from the environment, and most likely row 3 too, rows 2, 6, 7, 8, 12 and 14 from an address, and row 9 from plang's own settings file, which needs encryption before it's a safe place.
+So the surest fix isn't in plang: no key in a container's environment or in an address. A key fetched from the vault when it's needed, or held in plang's own settings, isn't there for the next program to print. Rows 1, 4, 5, 10, 11, 13 and 16 had the key from the environment, and most likely row 3 too, rows 2, 6, 7, 8, 12, 14 and 15 from an address, and row 9 from plang's own settings file, which needs encryption before it's a safe place.
 
 ## What plang stops, and what it doesn't
 
@@ -44,3 +46,10 @@ Doesn't stop:
 - **C# tests of plang itself.** They are not goals, and they see the container's environment.
 - **Another program that reads plang's settings file.** The keys stand there as readable text until the encryption branch (row 9).
 - **A secret read back from a `.plang` file** (`sensitive` decision 97, waits for the file format).
+
+## Looked at, and not a leak
+
+- **A Chrome profile on `main`** (`Tests/WebCrawler/chrome`, 663 files, committed in 2024 and 2025, gone from runtime2). The architect counted its rows: no cookies, no saved logins, no history, no cards, no signed in account. A Google-shaped key stands in two of its files, most likely Chrome's own, which every copy of Chrome holds (not checked).
+- **git's history** holds none of the keys above (four bots counted, each for the keys it has).
+
+Asked, 2026-12-25: the coder, the codeanalyzer, the builder, the tester, security, the test designer and docs. Security knows of none. What can't be found by counting: a key replaced since, or a short part of one.
