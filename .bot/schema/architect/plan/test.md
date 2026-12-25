@@ -116,6 +116,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | # | What | Expected | Today |
 |---|---|---|---|
 | 45v | built by the builder, the same intent in several wordings (44): `set %form% = %request% as createUser.schema.json`, `validate %data% as …`, `check that %data% fits …`, `make sure %data% is a valid …, on error call ShowProblems`, one of them in Icelandic | each the same action, with the file as its `Type` | when the LLM has been taught |
+| 45y | a schema's number sent `"NaN"`, `"Infinity"`, `"-Infinity"`, `"1e999999"` (49); a plain `"NaN" as number` | the problem, "must be a number"; as today | red |
 | 45w | `if %x% is %kind%` (48): `%kind%` the name of the value's schema; of another one that was read; of one that wasn't; a path to a schema's file, `../` too | true; false; `UnknownType`, and the disk isn't asked, nor permission | red by reading |
 | 45x | `is order` 100 times in a loop, on values that aren't one, the file in another folder of the app and never read (48) | false each time, and the folders are gone through once | red by reading |
 | 46 | from a goal in a folder: `createUser.schema.json`, `../x`, `/x` | the goal's folder; as any file step; the root | red |
