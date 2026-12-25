@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "v2's findings are fixed; list<number> is not checked (row 45u red) and root birth is +42 KB over the parent, partly told." }
+{ "status": "fail", "summary": "v2's findings are fixed and no code finding blocks; root birth is +42 KB over the parent with about 30 KB of it not told." }

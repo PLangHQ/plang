@@ -1,7 +1,7 @@
 # schema v3: 2c6e70478, the fixes for decisions 40 to 43
 
-**Verdict: NEEDS WORK** (small). Every finding of v2 is fixed. Open: `list<number>` is not checked (row 45u, red), and
-root birth is up 42 KB over the parent with about a quarter of it told.
+**Verdict: NEEDS WORK, for the bench alone.** Every finding of v2 is fixed. Open: root birth is up 42 KB over the parent,
+with about 30 KB of it not told.
 
 ## v2's findings
 - **A1, a file named by data: fixed.** 20 ways through a variable are refused and none reads: whole, half and
@@ -16,10 +16,8 @@ root birth is up 42 KB over the parent with about a quarter of it told.
   value, never anything else.
 
 ## Open
-1. **`list<number>` is not checked at all** (row `S45u_ANullRowInAListOfNumber_IsAProblem`, red; the coder has asked the
-   architect). `[1, "abc"] as {name: "list", kind: "number"}` answers ok, so does `[1, null]`, and so does a set again
-   after `list.add` of `"abc"`; the result calls itself `list<number>`. The same at 8046203f1. `dict<number>` refuses.
-   `type.IsShaped` (`type/this.cs:156`) takes a dict of anything but a list only of a shaped element.
+1. **Not a finding (decision 45):** a plain `list<number>` is read by the row, so `[1, "abc"]` as one answers ok and the
+   wrong row says so when it is read. Row 45u is now about a schema's list.
 2. **A `number` takes `NaN`, `Infinity` and `1e999999` from a text** (all held as doubles). Json has no such numbers.
    This is the number type's own maker, not the walk; whether a schema should refuse them is the architect's call.
 3. **Minor.** `"%a%.schema.json"` is refused, not read, but says `%% holds a text`, not that the step names the file.
