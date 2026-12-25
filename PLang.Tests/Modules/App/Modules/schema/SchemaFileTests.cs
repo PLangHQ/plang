@@ -188,4 +188,87 @@ public class SchemaFileTests : SchemaFixture
             await Assert.That((await name.Value())?.ToString()).IsEqualTo("a");
         }
     }
+
+    [Test] // 57a: a sub app shares its maker's kept schemas, never its maker's permission (37)
+    public async Task S57a_ASchemaTheMakerRead_IsRefusedToASubAppThatMayNot()
+    {
+        var outside = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-outside-" + System.Guid.NewGuid().ToString("N")[..8]);
+        System.IO.Directory.CreateDirectory(outside);
+        try
+        {
+            var file = System.IO.Path.Combine(outside, "out.schema.json");
+            System.IO.File.WriteAllText(file, One("name"));
+            await Rooted();
+            App.TestIdentity();
+            // the sub app's question is answered no, by the app it is asked of
+            foreach (var actor in new[] { App.actor.list.User, App.actor.list.System })
+                actor.Channel.Register(new global::app.channel.type.stream.@this(actor.Channel, global::app.channel.list.@this.Input,
+                    new System.IO.MemoryStream(System.Text.Encoding.UTF8.GetBytes("n\nn\n")), global::app.channel.ChannelDirection.Input, ownsStream: true));
+            await App.Give(global::app.type.item.path.@this.Resolve("/" + file, Ctx), global::app.type.item.path.verb.read);
+            await Made("{\"name\": \"a\"}", "/" + file);
+
+            await using var sub = App.actor.list.User.Sub(Dir);
+            var context = sub.actor.list.User.Context;
+            global::app.data.@this result = context.Ok();
+            foreach (var step in Make("{\"name\": \"a\"}", "/" + file))
+                result = await (await context.Action(step)).Start(context);
+
+            await Assert.That(result.Success).IsFalse().Because("the sub app was never given the file");
+            await Assert.That(result.Error!.Key).IsEqualTo("PermissionDenied").Because(result.Error.Message);
+        }
+        finally { System.IO.Directory.Delete(outside, true); }
+    }
+
+    /// <summary>A server whose answer tells neither how long the file is nor when it changed.</summary>
+    private sealed class Untold : System.IDisposable
+    {
+        private readonly System.Net.HttpListener _listener = new();
+
+        public string Url { get; }
+        public string Body { get; set; } = "";
+
+        public Untold()
+        {
+            var free = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            free.Start();
+            var port = ((System.Net.IPEndPoint)free.LocalEndpoint).Port;
+            free.Stop();
+            _listener.Prefixes.Add($"http://127.0.0.1:{port}/");
+            _listener.Start();
+            Url = $"http://127.0.0.1:{port}/untold.schema.json";
+            _ = Serve();
+        }
+
+        private async Task Serve()
+        {
+            while (_listener.IsListening)
+            {
+                try
+                {
+                    var call = await _listener.GetContextAsync();
+                    call.Response.ContentType = "application/json";
+                    call.Response.SendChunked = true;
+                    if (call.Request.HttpMethod != "HEAD")
+                        await call.Response.OutputStream.WriteAsync(System.Text.Encoding.UTF8.GetBytes(Body));
+                    call.Response.Close();
+                }
+                catch (System.Exception) when (!_listener.IsListening) { return; }
+            }
+        }
+
+        public void Dispose() => _listener.Close();
+    }
+
+    [Test] // 57b: with nothing to tell an old file from a new one, it is read again
+    public async Task S57b_AUrlThatTellsNeitherSizeNorTime_IsReadAgain()
+    {
+        using var server = new Untold { Body = One("name") };
+        App.TestIdentity();
+        await App.Give(global::app.type.item.path.@this.Resolve(server.Url, Ctx), global::app.type.item.path.verb.read);
+        await Made("{\"name\": \"a\"}", server.Url);
+        // a word no schema has: the second set names it only if it read the new file
+        server.Body = "{\"type\":\"object\",\"marker7731\":1}";
+
+        await Stops(Make("{\"name\": \"a\"}", server.Url), "marker7731");
+    }
 }

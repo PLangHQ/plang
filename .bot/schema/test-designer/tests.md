@@ -55,6 +55,10 @@ Of mine 333: 302 red, 31 green. 43a (2) red. 45l: the dict with the short form's
 
 Of mine 347: 310 red, 37 green. 45n is red throughout: `as base64` on an image stops today (before part A it did nothing and said nothing). S49's schema was broken json (one brace too many). S53's app is now a root of its own: a sub app's question goes to the parent every test shares, where no test can answer it.
 
+## Rows 57a and 57b (decision 37), with part B (a) in (c98db475d)
+
+Of mine 349: 250 red, 99 green. 57a green. 57b red: its server's answer has neither length nor date, and the second set only asks HEAD and keeps the old schema. The short-form rows read again: each still red fails because no value is made yet (the field stays what was sent); 44a, 44 and the file-in-a-variable rows of 45l are green. `image` in the short form is "no type a field may have" until stage 2.
+
 ## Stage 3 (`SchemaWriteTests`, rows 1-9), on 8baa5133d
 
 **34 tests, all red**: the file types are unknown today, and in the two short-form ones a write isn't checked.
