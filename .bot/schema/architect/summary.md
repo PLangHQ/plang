@@ -1,6 +1,6 @@
 # schema: the architect's log
 
-Cut from runtime2 d200c5ae4 (the merge of `never-set`), 2026-12-24. The plan is `plan/start.md`, written the same day. Ingi said yes to its additions to the locked core the same day (16). Next: the test designer writes stage 1's tests from `plan/test.md`. What was agreed before the branch was cut is in `.bot/architect/backlog.md`, "A schema is a plang type".
+Cut from runtime2 d200c5ae4 (the merge of `never-set`), 2026-12-24. `sensitive` is in runtime2 since 2026-12-25 (a9fe0e380) and goes in here before stage 1's code. The plan is `plan/start.md`, written the same day. Ingi said yes to its additions to the locked core the same day (16). Next: the test designer writes stage 1's tests from `plan/test.md`. What was agreed before the branch was cut is in `.bot/architect/backlog.md`, "A schema is a plang type".
 
 ## What this is
 
@@ -40,6 +40,9 @@ plang can't tell a typo from a field a service left out unless the program says 
 | 23 | A field of something empty (`%user.phone%` with `%user%` empty, a dict with nothing in it the same) is missing: the step stops and says that `%user%` is empty. Empty is one intent. A schema that defines the field answers empty, as in an address that wasn't sent | the architect's, from 2 |
 | 24 | `if %event.guest% is empty`, no `guest` in the data, stops. It was true since app-systems 463, where Ingi said what isn't there is not truthy. A value that is empty stays so, and a variable or a field with nothing in it is still not truthy | the architect's reading of 2, which is Ingi's and newer; told to him |
 | 25 | A dict or a list `as text` is serialized into a text, the same characters `"form: %form%"` gives. How it is serialized is to be defined, not hardcoded (json is hardcoded in the text writer today, `type/item/text/writer.cs`, `Structural`); that is a piece of its own, on the backlog, and `as text` follows it since both ask the text writer. `as json` and `as yaml` are another thing: type `item`, kind `json` or `yaml`, not a text. It stays a dict now, and nothing says so. A kind of text a dict can't be written in (`as md`) stops, by 21. Only `as` changes: `%form% == "…"` is still not comparable (`type/item/text/this.cs`, `Order`). With a secret inside, the text is what a template gives: it shows `****`, and a step that uses it stops (`sensitive` 33 and 40, where this was left to this branch). In stage 1, beside 21 | Ingi: "yes" to a text, then "turning it into text serializes it, how that serialization is done should be defined, not hardcoded as json" and "as yaml is valid, just different thing". `as md` is the architect's |
+| 26 | Nothing is added to `View`. The plan had a hook there, so that only plang's store and a snapshot write a type's schema. It isn't needed: `type.Schema` is tagged `[Store]`, and every view already answers which tagged members it shows (`Shows`; a snapshot shows what the store does). A type's own write asks that, and names no view | the architect, after Ingi's no to `View.Bare` (2026-12-25: "99% sure that is nonsense to add to view", `sensitive` 105) |
+| 27 | A secret in the data (`{password: %password%} as createUser.schema.json`, the field a `string`) fits a text field and stays a secret: shown it is `****`, and a request that names `%form.password%` sends it. The field is never made a text of its characters, nor of `****`. For any other type (a number, a date) it is a problem like any value that doesn't fit, and the problem says nothing of it. `as text` on a secret by itself answers the same, since it goes through the same door | the architect, from `sensitive`: a step gets a secret's characters or stops, and what is made of a secret is one |
+| 28 | A value that can't be read answers the read's own error, not a `ValidationError`, and the variable is as it was (`sensitive` 103). A text that was read and isn't json is a value that doesn't fit: the error, one problem, no field | the architect |
 
 ### Replaced decisions
 
@@ -49,10 +52,11 @@ plang can't tell a typo from a field a service left out unless the program says 
 | the backlog's "expressions in a schema … Nothing decided" | 1 | conditions, no calculation |
 | the architect's leaving out `anyOf`, `oneOf` and `not` | 9 | all three are taken |
 | `never-set` 8, a missing field given to a call is a name with nothing in it | 22 | the caller stops, unless a schema defines the field |
+| 16's hook on `View` (one row of the list Ingi said yes to) | 26 | a `[Store]` tag on `type.Schema`, no addition |
 | app-systems 463, a missing field is empty | 24 | the step stops, unless a schema defines the field |
 
 ## Open
 
-- **Hashing a sensitive value hashes its mask:** has a branch of its own, `sensitive`, cut from runtime2 the same day. It merges before this one's stage with sensitive fields. Its rule meets this one's: a step that sends or hashes a whole `%form%` with a sensitive field stops and names the field.
+- ~~Hashing a sensitive value hashes its mask~~: done, `sensitive`, merged 2026-12-25. Its rule holds here: a step that sends or hashes a whole `%form%` with a secret in it stops and names the field.
 - **No hash made for passwords:** the kinds are `keccak256` and `sha256`, both fast and unsalted. A form with a password needs one that is slow and salted. To Ingi, not for this branch unless he says so.
 - **`%!error.list%` reads as every error**, as Ingi read it. `%!error.cause.list%` would say what it holds (`throw …, cause %errors%` already uses the word). A rename for a cleanup branch, his to say.

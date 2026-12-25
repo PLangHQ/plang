@@ -1,8 +1,8 @@
 # schema
 
-A schema says which fields data has and what each may hold. It is a plang type, read from a json schema file. The branch is cut from runtime2 d200c5ae4.
+A schema says which fields data has and what each may hold. It is a plang type, read from a json schema file. The branch is cut from runtime2 d200c5ae4, and takes in a9fe0e380 (`sensitive`) before stage 1's code.
 
-**Status, 2026-12-24:** ready. Every decision is made (`../summary.md`), and Ingi has said yes to the additions to the locked core, at the bottom, and to `default`. The tests come first: `test.md`, stage 1.
+**Status, 2026-12-25:** ready for the coder once `sensitive` is merged in and stage 1's tests have run on that. Every decision is made (`../summary.md`), and Ingi has said yes to the additions to the locked core, at the bottom, and to `default`. Nothing is added to `View` (26).
 
 ## Why
 
@@ -68,7 +68,7 @@ After: a field the schema has and the data doesn't is empty. A field neither has
 
 A field's type is written as any type is, so a field may be called `name` or `kind`. The type's own reader reads it, and refuses a word types don't have (19).
 
-**The value makes itself, then the rules look at it.** A type makes its values through one door (`type.Make(raw, data)`, `type/this.cs:497`). A dict with a schema makes each defined field by the field's type through that same door, so nesting needs nothing of its own. Then each rule checks the value made.
+**The value makes itself, then the rules look at it.** A type makes its values through one door (`type.Make(raw, data)`, `type/this.cs:502`). A dict with a schema makes each defined field by the field's type through that same door, so nesting needs nothing of its own. Then each rule checks the value made.
 
 **A rule is a small class under the type it is about:** `minLength` under text, `minimum` under number, `items` under list, `required` under dict. There is no validator that knows all types. The file's reader picks the class by the word. A word it doesn't know, or one that isn't that type's (`minLength` on an integer), is an error that names the word and where it stands.
 
@@ -80,10 +80,10 @@ A field's type is written as any type is, so a field may be called `name` or `ki
 | does the file still say the same? | the same list | stat, as `goal/list/this.cs` does |
 | what fields are there? | the type | `Property`, exists |
 | does this value fit? | each rule, handed the value | NEW, `type/rule` |
-| what does a missing field answer? | the dict, in its `Get` (`dict/this.cs:278`) | an override that exists |
+| what does a missing field answer? | the dict, in its `Get` (`dict/this.cs:299`) | an override that exists |
 | is this field there? | the variable, which asks who holds it | NEW, internal: `exists` and `set default` both ask it |
 | is this a createUser? | the value's type | `Is`, exists |
-| how is the type kept? | the view | NEW hook, beside `Variables` (`View.cs:104`) |
+| how is the type kept? | the view, which shows a type's `Schema` by its `[Store]` tag, as it does any member | `Shows`, exists |
 
 ### A missing field
 
@@ -115,7 +115,7 @@ Every other word is refused.
 - **The short form** takes a type's name for each field, a list (`list of text`) or fields of its own (`{address: {street: text}}`). None is required. A type may be a file there too (`{address: address.schema.json}`).
 - **`default`** fills a field that wasn't sent (in json schema it is only a note). The field is then there like any other: it exists, it is written out, and `required` is satisfied. It is made by the field's own type, and one that breaks the field's own rules is an error in the file. Inside an address that wasn't sent, nothing is filled.
 - **`integer`** is a whole number as large as `long` holds, since services send times in milliseconds. `42.0` is one, `42.5` isn't.
-- **A text field** takes a text, a number or true/false (42 becomes "42"). A dict or a list sent there is a problem, never its json.
+- **A text field** takes a text, a number or true/false (42 becomes "42"), and a secret, which stays a secret (27). A dict or a list sent there is a problem, never its json.
 - **`enum`, `const`, `uniqueItems`** compare letters as written, capital and small apart, as json schema does.
 - **`format`** takes the standard names (`date-time`, `date`, `time`, `duration`, `uuid`: plang's types; `email`, `uri`: texts that are checked) and every plang type (`image/gif`, `sensitive`). A `uri` stays a text: a `url` value would fetch its page when it's written. The text rules look at the text as sent, then the format makes the type.
 - **`anyOf`, `oneOf`** become the first type in the list the value fits. `not` only refuses.
@@ -128,6 +128,7 @@ One `ValidationError` (`error/ValidationError.cs`, exists), 400. Each problem is
 
 - **Nothing in it says what was sent**, neither the message nor what caused it: it could be a password. A type's own refusal does say it ("Cannot parse 'abc' as date"), so a field its type refuses says what it must be instead ("must be a date, like 2026-12-24").
 - All problems at once, 100 at most, and the message then says there are more.
+- **A value that can't be read** (an http answer whose json is broken) isn't a value that doesn't fit: the step answers the read's own error, and the variable is as it was (28).
 
 ### A later write
 
@@ -155,7 +156,7 @@ Each is red tests, coder, codeanalyzer. The builder builds the goals.
 | 4 | **Missing is an error for all data.** `if %user.phnoe% is empty`, `%price[product]%`, `%items[5]%`, an option (`git push %user.branch%`), a call's parameter: not in the data and not defined stops the step. The error gives the ways out: `if variable … exists`, `set default … to empty`, a schema. A filter on rows (`where phone is empty`) names no variable and stays as it is, and `{{ name }}` in a page prints nothing | 2 |
 | 5 | **Kept and sent** | 8 |
 | 6 | **The llm step's `schema`** is the same schema. The answer is made that type. When it doesn't fit, the llm is told the problems and asked again, by the retry that exists (`Limit.retry`, `OpenAi.cs`). It is sent as json schema. A schema in free words is sent and not checked | 7 |
-| 7 | **A sensitive field**, after `sensitive` is merged | 6 |
+| 7 | **A sensitive field** (`sensitive` is merged) | 6 |
 | 8 | **The build stops** on a field the schema doesn't have, on the walk that follows variables through a goal (`goal.step.list.Scope`). Left to the run: no schema, a goal handed the variable, the steps after a `call`, a field only some of an `anyOf` have | 3 |
 
 Stage 4 can break programs that work today, so it's measured first: the test designer lists which of our own goals and tests read a field that may be missing.
@@ -216,7 +217,7 @@ In the code: `type/schema/` (the schema, its reader, `list/`), `type/rule/` (wha
 | `type.Schema` | the one new fact of a type |
 | `type.IsSelected`, `type.Select` | a type is loaded when asked for, as a goal is |
 | `schema` and `property` in a type's written form | how the store and a `.pr` keep it |
-| a hook on `View` | only plang's store and a snapshot write that |
+| ~~a hook on `View`~~ | not needed: `Schema` is tagged `[Store]` (26) |
 | the app's list of schemas, internal, on the type list | each file read once |
 | a dict's element type | `dict of number`, as a list has |
 | an internal member on `variable`: is it there? | `exists` and `set default` |
