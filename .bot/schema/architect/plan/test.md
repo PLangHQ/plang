@@ -161,6 +161,10 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 14 | two files that name each other; a type that names itself | works |
 | 15 | `$ref` to a web address | refused, no request made |
 | 16 | a `$ref` to a file that isn't there | an error in the file, naming both |
+| 16a | `employee` builds on `person` by `allOf` and `$ref` (46): both schemas' fields; a rule of person's broken; `is employee`, `is person`, `!type`; a third that builds on employee, `is person` | made; told; true, true, `employee`; true |
+| 16b | a person `is employee`; a schema with the same fields that doesn't build on person, `is person`; person in an `if` or an `anyOf` that applied, `is person` | false, each |
+| 16c | two parents; a field in both, with a rule in each; types that can't both hold; two files that build on each other | `is` each; both rules kept; an error in the file, naming the field; an error in the file |
+| 16d | an employee `as person.schema.json`; `is` on the same | a person, without `salary`; `%anna%` unchanged |
 | 17 | a type that names itself in an `anyOf`, data 40 deep | answers in well under a second |
 | 18 | data 65 deep | refused |
 | 19 | `uniqueItems` on 100,000 rows | within 60 seconds: every pair compared would be five billion |

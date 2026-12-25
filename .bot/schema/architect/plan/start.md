@@ -43,6 +43,7 @@ After: a field the schema has and the data doesn't is empty. A field neither has
 | the data has a field the schema doesn't name | left out; an error with `"additionalProperties": false` |
 | `set %form.age% = 12` | the same error as above, `%form%` unchanged |
 | `if %form% is createUser` | true |
+| `if %anna% is person`, an employee, whose schema builds on person | true |
 | `validate %data% as createUser.schema.json` | the same as `set %data% = %data% as …`: `%data%` becomes a createUser, or the step stops with the problems and it stays as it was |
 | `as list of order.schema.json` | each row is an order |
 | `as {name: text, phone: text}` | the short form: fields and types, no file |
@@ -95,6 +96,8 @@ A null sent for a field that isn't required is as left out: the dict doesn't hol
 ### `is createUser`
 
 A value of any `createUser.schema.json` answers yes. For any other value the word must still be known, or a typo would quietly be false. It is known when the app has a file of that name: one already read, one in the goal's folder, else one anywhere in the app (looked for only then). So the answer never hangs on what ran before. A path (`is orders/line.schema.json`) names the one file. No such file is today's `UnknownType` error.
+
+**One that builds on another** is that one too (46, stage 2). `employee.schema.json` says `"allOf": [{"$ref": "person.schema.json"}]` and its own fields. An employee has both schemas' fields and keeps both schemas' rules, `if %anna% is person` is true, and `%anna!type%` is `employee`. `set %p% = %anna% as person.schema.json` makes a person, with a person's fields only.
 
 ### The rules
 
