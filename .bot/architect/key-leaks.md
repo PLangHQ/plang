@@ -2,6 +2,8 @@
 
 Every time a bot printed a key or left one where others could read it, and whether plang would have stopped it had the work been a plang goal and not bash, python or C#. Asked for by Ingi, 2026-12-25. The architect keeps it; a bot that shows a key tells the architect the same day. No key is ever written here, not a part of one either.
 
+The rows are in the order they were reported.
+
 "On `sensitive`" means plang with that branch merged. (run) = a test or a run showed it; (by reading) = only the code says so.
 
 | # | When | Key | What happened | Where it is now | Replaced? | Would plang have stopped it? |
@@ -11,6 +13,7 @@ Every time a bot printed a key or left one where others could read it, and wheth
 | 3 | 2026-10-26 | OpenAI and TypeSafe, the first 60 characters of each | doc2 ran a plang goal, `write out %!llm.setting.key%`, to check the docs' claim that a key is never printed. It was printed | doc2's session log | "Later" (Ingi) | **plang did it.** The key's setting was marked secret, but reading the key itself gave a plain text. On `sensitive` the same step writes `****` (run) |
 | 4 | 2026-12-24 | OpenAI, whole | A C# probe of the codeanalyzer's took the container's real key, sent a request to a fake server in memory, and printed what the server got | The codeanalyzer's session log | No (Ingi, 2026-12-24) | **Half.** What the goal shows of its own request is `Bearer ****` (run). The server gets the real key, as it must, so a fake server that prints what it gets still shows it |
 | 5 | 2026-12-24 | GitHub | A C# test of the coder's printed the container's token | The coder's session log | No (Ingi, 2026-12-25) | How it was printed is being asked |
+| 6 | 2026-05-23, 2026-06-20 and 2026-06-21 | GitHub, the same token each time | A git command that lists the remotes printed the address, and the token stood in it, as in row 2 | Three of the docs bot's session logs | Not known whether that token is still in use. The address in its container is plain today | **No**, as row 2: a goal that runs `git remote -v` gets the same text back |
 
 **Nearly:** in the app systems work a test's expected file would have held the container's OpenAI key, since the test wrote out every setting's default. The coder saw it before it was printed.
 
