@@ -3,96 +3,119 @@ namespace app.type.schema.make;
 /// <summary>
 /// One value being made a type that says what is in it: a walk over the value, each field and row read as it is made.
 /// What doesn't fit is told in the one list the walk holds, and the walk goes on, so a program hears of all of it at
-/// once. A value that can't be read is no value that doesn't fit: the read's own error ends the walk.
+/// once. A value that can't be read is no value that doesn't fit: the read's own error ends the walk. A value made by the
+/// type before is walked like any other: a field may have been set since.
 /// </summary>
 internal sealed class @this(global::app.actor.context.@this context)
 {
     /// <summary>What didn't fit.</summary>
     internal global::app.error.validation.list.@this Problem { get; } = new();
 
+    // Where the walk stands, from the root: a field's name, or a row's number. Written out only when a problem is told.
+    private readonly System.Collections.Generic.List<(string? Name, int At)> _place = [];
+
     /// <summary><paramref name="value"/> made a <paramref name="type"/>; null when it doesn't fit, said in
-    /// <see cref="Problem"/>. <paramref name="place"/> is where it stands from the root, empty for the root.</summary>
-    internal async System.Threading.Tasks.ValueTask<item.@this?> Start(global::app.type.@this type, global::app.data.@this value, string place = "")
+    /// <see cref="Problem"/>.</summary>
+    internal async System.Threading.Tasks.ValueTask<item.@this?> Start(global::app.type.@this type, global::app.data.@this value)
+        => await Start(type, await Read(value));
+
+    private async System.Threading.Tasks.ValueTask<item.@this?> Start(global::app.type.@this type, item.@this item)
     {
-        var item = await value.Value();
-        if (!value.Success) throw new global::app.error.AppException(value.Error!);
-        // made by this type before: it fits
-        if (item.Type.Is(type) && type.IsShaped) return item;
         if (type.Polymorphic) return item;
         if (item is item.sensitive.@this && type.Name != "sensitive")
         {
-            Problem.Add(place, "type", $"is a secret, and must be {Must(type)}");
+            Problem.Add(Place(), "type", $"is a secret, and must be {field.@this.Must(type)}");
             return null;
         }
         // the whole may come as json's text; what is inside it is what it is
-        if (place.Length == 0 && type.Name is "dict" or "list" && item is item.text.@this text) item = Json(text) ?? item;
+        if (_place.Count == 0 && type.Name is "dict" or "list" && item is item.text.@this text) item = Json(text) ?? item;
 
-        var made = (type.Name, item) switch
-        {
-            ("dict", item.dict.@this dict) => await Dict(type, dict, place),
-            ("list", item.list.@this list) => await List(type, list, place),
-            ("dict" or "list", _) or (_, { IsLeaf: false }) => null,
-            _ => Leaf(type, item),
-        };
-        // what is inside has told its own
-        if (made == null && !(type.Name == "dict" && item is item.dict.@this || type.Name == "list" && item is item.list.@this))
-            Problem.Add(place, "type", $"must be {Must(type)}");
+        // a dict and a list tell what is wrong inside them, and are made of the rest
+        if (type.Name == "dict" && item is item.dict.@this dict) return await Dict(type, dict);
+        if (type.Name == "list" && item is item.list.@this list) return await List(type, list);
+
+        var made = type.Name is "dict" or "list" || !item.IsLeaf || item.IsNull ? null
+            : type.Make(item, _refusal ??= new global::app.data.@this("", context: context));
+        if (made != null) return made;
+        _refusal = null;
+        Problem.Add(Place(), "type", $"must be {field.@this.Must(type)}");
+        return null;
+    }
+
+    // Where a type says why it refuses a value; one for the walk until a type has.
+    private global::app.data.@this? _refusal;
+
+    // The value of the field `name`, or of the row `at`, made a `type`.
+    private async System.Threading.Tasks.ValueTask<item.@this?> Inside(global::app.type.@this type, item.@this item, string? name, int at = 0)
+    {
+        _place.Add((name, at));
+        var made = await Start(type, item);
+        _place.RemoveAt(_place.Count - 1);
         return made;
     }
 
-    private async System.Threading.Tasks.ValueTask<item.@this?> Dict(global::app.type.@this type, item.dict.@this dict, string place)
+    private async System.Threading.Tasks.ValueTask<item.@this> Dict(global::app.type.@this type, item.dict.@this dict)
     {
-        var made = new item.dict.@this(type);
+        // filled whole before the dict is made of it: a dict changed is a new dict
+        var entries = new System.Collections.Generic.Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase);
         if (type.kind is item.dict.kind.element.@this { Element: var element })
         {
             foreach (var entry in dict.Entries(context))
-                if (!(await Read(entry)).IsNull && await Start(element, entry, Under(place, entry.Name)) is { } value)
-                    made = made.Set(entry.Name, value);
-            return made;
+                if (await Read(entry) is { IsNull: false } item && await Inside(element, item, entry.Name) is { } value)
+                    entries[entry.Name] = value;
+            return new item.dict.@this(entries, type);
         }
         // a dict that says no fields takes any
         if (type.Schema is not { } schema || schema.Property.Count == 0 && schema.Rule.Count == 0)
         {
-            foreach (var entry in dict.Entries(context)) made = made.Set(entry);
-            return made;
+            foreach (var entry in dict.Entries(context)) entries[entry.Name] = entry;
+            return new item.dict.@this(entries, type);
         }
 
-        var refused = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+        // the fields already told of
+        System.Collections.Generic.HashSet<string>? refused = null;
         foreach (var property in schema.Property)
         {
+            var item = dict.Get(property.Name, context) is { } sent ? await Read(sent) : null;
             // a null the schema doesn't take is as a field not sent
-            var sent = dict.Get(property.Name, context);
-            var isNull = sent == null || (await Read(sent)).IsNull;
-            if (sent != null && isNull && property.Nullable)
-                made = made.Set(property.Name, new item.@null.@this(property.Type));
-            else if (isNull)
+            if (item is { IsNull: true } && property.Nullable) entries[property.Name] = new item.@null.@this(property.Type);
+            else if (item is null or { IsNull: true })
             {
-                if (property.Default != null) made = made.Set(property.Name, property.Default);
+                if (property.Default != null) entries[property.Name] = property.Default;
             }
-            else if (await Start(property.Type, sent!, Under(place, property.Name)) is { } value) made = made.Set(property.Name, value);
-            else refused.Add(property.Name);
+            else if (await Inside(property.Type, item, property.Name) is { } value) entries[property.Name] = value;
+            else (refused ??= new(System.StringComparer.OrdinalIgnoreCase)).Add(property.Name);
         }
-        foreach (var rule in schema.Rule) rule.Check(dict, made, refused, name => Under(place, name), Problem);
+        var made = new item.dict.@this(entries, type);
+        foreach (var rule in schema.Rule) rule.Check(dict, made, refused, this);
         return made;
     }
 
-    private async System.Threading.Tasks.ValueTask<item.@this?> List(global::app.type.@this type, item.list.@this list, string place)
+    private async System.Threading.Tasks.ValueTask<item.@this> List(global::app.type.@this type, item.list.@this list)
     {
         if (type.kind is not item.list.kind.element.@this { Element: var element }) return list;
         var rows = new System.Collections.Generic.List<item.@this>();
         var at = 0;
         foreach (var row in list.Items(context))
-            if (await Start(element, row, $"{place}[{at++}]") is { } value) rows.Add(value);
+            if (await Inside(element, await Read(row), null, at++) is { } value) rows.Add(value);
         return new item.list.@this(rows, type);
     }
 
-    // A value of one piece, made by the type itself; null when the type refuses it.
-    private item.@this? Leaf(global::app.type.@this type, item.@this value)
+    /// <summary>The field <paramref name="name"/>, of the dict the walk stands in, breaks <paramref name="rule"/>.</summary>
+    internal void Tell(string name, global::app.type.rule.@this rule, string message)
+        => Problem.Add(_place.Count == 0 ? name : $"{Place()}.{name}", rule.Word, message);
+
+    // Where the walk stands, as a problem says it: `items[2].count`, `[1].id`, empty for the value itself.
+    private string Place()
     {
-        var data = new global::app.data.@this("", context: context);
-        try { return value.IsNull ? null : type.Make(value, data); }
-        catch (System.Exception refused) when (refused is global::app.error.AppException or System.FormatException
-            or System.InvalidCastException or System.OverflowException or System.ArgumentException) { return null; }
+        var place = new System.Text.StringBuilder();
+        foreach (var (name, at) in _place)
+        {
+            if (name == null) { place.Append('[').Append(at).Append(']'); continue; }
+            if (place.Length > 0) place.Append('.');
+            place.Append(name);
+        }
+        return place.ToString();
     }
 
     private item.@this? Json(item.text.@this text)
@@ -110,24 +133,4 @@ internal sealed class @this(global::app.actor.context.@this context)
         var item = await value.Value();
         return value.Success ? item : throw new global::app.error.AppException(value.Error!);
     }
-
-    private string Under(string place, string name) => place.Length == 0 ? name : $"{place}.{name}";
-
-    // What a value of the type is, for one who sent something else.
-    private string Must(global::app.type.@this type) => type.Name switch
-    {
-        "number" when type.kind.Name == "long" => "a whole number",
-        "number" => "a number",
-        "bool" => "true or false",
-        "text" => "a text",
-        "date" => "a date, like 2026-12-24",
-        "datetime" => "a date and a time, like 2026-12-24T10:00:00Z",
-        "time" => "a time, like 12:30:00",
-        "duration" => "a duration, like PT5M",
-        "guid" => "a guid",
-        "binary" => "bytes",
-        "dict" => "an object of fields",
-        "list" => "a list",
-        _ => $"a {type.Name}",
-    };
 }

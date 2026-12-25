@@ -18,7 +18,7 @@ internal sealed class @this : global::app.type.kind.@this<global::app.type.item.
     /// <summary>The kind of dict whose values are of the type <paramref name="name"/>; null when no field may have
     /// it.</summary>
     public override global::app.type.kind.@this? Coin(string name)
-        => _types.schema.Takes(name)
+        => _types.Contains(name) && global::app.type.schema.field.@this.Takes(_types[name])
             ? _coined.GetOrAdd(_types[name].Name, n => new element.@this(Family, _types[n]))
             : null;
 }

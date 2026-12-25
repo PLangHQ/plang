@@ -156,8 +156,13 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     internal bool IsShaped => Schema != null || kind is item.dict.kind.element.@this
         || kind is item.list.kind.element.@this { Element.IsShaped: true };
 
-    // Whether both say the same of what is in a value: the one schema, by itself or as the element's.
-    private bool SameShape(@this other) => ReferenceEquals(Schema, other.Schema) && ReferenceEquals(kind.Schema, other.kind.Schema);
+    // Whether both say the same of what is in a value: the one schema, and what a list or a dict is of the same type, all
+    // the way in. Two that say nothing of it are told apart by their names alone.
+    private bool SameShape(@this other)
+        => !IsShaped && !other.IsShaped || ReferenceEquals(Schema, other.Schema) && Equals(Element, other.Element);
+
+    // What a list or a dict of one type is of; null for any other type.
+    private @this? Element => (kind as item.list.kind.element.@this)?.Element ?? (kind as item.dict.kind.element.@this)?.Element;
 
     /// <summary>A type a step writes with a schema is found by what it wrote, once the step runs: a file is read then,
     /// never before.</summary>
@@ -167,7 +172,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// <c>{name: "dict", schema: {…}}</c>), as <paramref name="asker"/> finds its file, or why it is none. Any other key
     /// names no such type.</summary>
     public static System.Threading.Tasks.ValueTask<global::app.data.@this<@this>?> Select(item.@this key, global::app.actor.context.@this asker)
-        => asker.App.type.list.schema is { } schemas && schemas.Has(key, asker) ? new(schemas.Type(key, asker)!) : default;
+        => schema.@this.Has(key, asker) ? new(asker.App.type.list.schema.Type(key, asker)!) : default;
 
     [JsonConstructor]
     /// <summary>A type object holds an already-canonical name — <c>app.Type[name]</c> is the one door
@@ -299,11 +304,18 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
                     $"a type has no '{unknown.Name}'. It is written with: name, kind, strict, template, schema", "TypeInvalid", 400));
                 return null;
             }
-            return context.App.type.list[new @this(described, dict.Get<item.text.@this>("kind", context)?.ToString(),
+            var kind = dict.Get<item.text.@this>("kind", context)?.ToString();
+            // a file here was filled in by a variable: one the step wrote is selected, never made here
+            if (schema.@this.IsFile(described) || schema.@this.IsFile(kind))
+            {
+                data.Fail(new global::app.error.@this("a schema's file is named by the step itself, never by a variable", "SchemaInvalid", 400));
+                return null;
+            }
+            return context.App.type.list[new @this(described, kind,
                 dict.Get<item.@bool.@this>("strict", context)?.Value == true), context];
         }
         // a schema's file is no name: the type it says is selected, its file read (Select)
-        if (raw is item.@this { IsLeaf: true } leaf && leaf.RawText is { Length: > 0 } named && !context.App.type.list.schema.IsFile(named))
+        if (raw is item.@this { IsLeaf: true } leaf && leaf.RawText is { Length: > 0 } named && !schema.@this.IsFile(named))
             return context.App.type.list[new @this(named), context];
         data.Fail(new global::app.error.@this(
             $"%{data.Name}% holds a {(raw as item.@this)?.Type.Name ?? raw?.GetType().Name} — a type is its name (path) or {{name, kind?, strict?}}",
@@ -337,8 +349,9 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     // What a value that already is this type is, as it is — a source declared this type (unread), a value of this
     // type with its kind, a value whose history is this type (an image is-a path); null when making it into this
     // type is a birth (a structure this type doesn't take is a birth attempt). A strict declaration always checks
-    // and a template is a birth fact, so either holds nothing.
-    private item.@this? Answer(object? raw) => Strict || Template != null ? null : raw switch
+    // and a template is a birth fact, so either holds nothing; nor does a type that says what is in a value, since a field
+    // may have been set since the value was made.
+    private item.@this? Answer(object? raw) => Strict || Template != null || IsShaped ? null : raw switch
     {
         item.source src when Same(src.Type) => src,
         item.@this { IsLeaf: true } leaf when Same(leaf.Type) || (!Names(leaf.Type.Name) && leaf.Is(this)) => leaf,

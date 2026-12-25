@@ -36,4 +36,15 @@
 %!error.validation.list[0].field%   → age      .rule → type      .message → must be a whole number
 ```
 
-**Next:** (c) names, `is`, `!type`; (d) the field that was not sent, by `IsInitialized` (35).
+
+**The review's fixes (39-43)**
+- A schema's file is named only by the step itself. The name is judged in `type/schema/field/this.cs` `Named`, where the file would be opened, after its variables are filled in. The guard that looked at the type before that is gone.
+- `type/serializer/Reader.cs`: a `name` or a `kind` with a variable in it is filled in when the step runs; before, `{name: "list", kind: "%t%"}` checked nothing. `strict`, `template` and `kind` beside a schema or a file are refused by name.
+- `as` a schema always checks, also a value made by it before: a field may have been set since.
+- `type/this.cs` `SameShape`: two types are compared all the way in.
+- `type/list/this.cs`: an app makes nothing of schemas until a step asks for one; a sub app asks its maker's.
+- The words a value must be are one constant table with the types a field may have.
+- The walk writes a problem's place only when it tells one, and fills a dict once. Release: 2.2 KB for a row of five texts. A number made from a text is 0.8 KB more, the number's own cost with or without a schema.
+- `Data<T>.IsSelected` is as on runtime2.
+
+**Next:** (c) names, `is`, `!type` (its first edits are stashed in the coder container as "schema (c) names"); (d) the field that was not sent, by `IsInitialized` (35).

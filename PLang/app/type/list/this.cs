@@ -21,12 +21,17 @@ public sealed partial class @this
     {
         code = new Code();
         Reader = new reader.code(code);
-        schema = new(this);
         Scan();
     }
 
-    /// <summary>The schemas: the types this app's schema files are. A sub app has its maker's.</summary>
-    internal global::app.type.schema.list.@this schema { get; }
+    /// <summary>The schemas: the types this app's schema files are, made by the first step that asks for one. A sub app has
+    /// its maker's, whichever of them asks first.</summary>
+    internal global::app.type.schema.list.@this schema => _maker?.schema ?? _schema
+        ?? System.Threading.Interlocked.CompareExchange(ref _schema, new(this), null) ?? _schema;
+    private global::app.type.schema.list.@this? _schema;
+
+    // The list of the app that made this one's; null for a root app's, and for the code's.
+    private readonly @this? _maker;
 
     /// <summary>An app's types: a layer of its own over <paramref name="under"/>, the list its origin answers, which it
     /// holds whole as its first row and reads through — no entry copied, so a type it reaches is that list's own object.
@@ -37,7 +42,7 @@ public sealed partial class @this
         code = new Code();
         Reader = new reader.layer(under.Reader);
         // the list under a root app's is the code's, every app's: its schemas are no app's files
-        schema = under.Under.Length == 0 ? new(this) : under.schema;
+        _maker = under.Under.Length == 0 ? null : under;
         // the scan is the list under's: this list reads no class of its own until it loads one
         base.Add(under);
     }

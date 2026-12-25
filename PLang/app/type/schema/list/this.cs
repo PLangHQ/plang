@@ -20,39 +20,38 @@ internal sealed class @this
         _field = new(types, this);
     }
 
-    /// <summary>Whether <paramref name="name"/> is written as a schema's file is, not as a type's name. One that ends in
-    /// <c>.json</c> alone is too: <see cref="Load"/> says how to name it.</summary>
-    internal bool IsFile(string? name) => name?.EndsWith(".json", System.StringComparison.OrdinalIgnoreCase) == true;
-
-    /// <summary>Whether <paramref name="name"/> is a type of plang's a field may have.</summary>
-    internal bool Takes(string name) => _field.Takes(name);
-
-    /// <summary>Whether <paramref name="written"/>, a type as it was written, has a schema: it names a file or says a
-    /// dict's fields, at any depth.</summary>
-    internal bool Has(item.@this? written, global::app.actor.context.@this context)
-        => HasFile(written, context) || written is item.dict.@this type && (type.Has("schema") || Has(type.Get("kind", context)?.Peek(), context));
-
-    // Whether a type as it was written names a schema's file, at any depth.
-    private bool HasFile(item.@this? written, global::app.actor.context.@this context) => written switch
-    {
-        item.text.@this text => IsFile(text.ToString()),
-        item.dict.@this type => HasFile(type.Get("name", context)?.Peek(), context) || HasFile(type.Get("kind", context)?.Peek(), context)
-            || type.Get("schema", context)?.Peek() is item.dict.@this fields && fields.Entries(context).Any(field => HasFile(field.Peek(), context)),
-        _ => false,
-    };
-
-    /// <summary>The type <paramref name="written"/> says, each file it names read; why it is none, else. Only a type the
-    /// step itself wrote names a file: its value is of the type <c>type</c>, as the type's reader answers it. One a
-    /// variable holds could come from outside, and its sender would pick which file is read.</summary>
+    /// <summary>The type <paramref name="written"/> says, each file it names read; why it is none, else. One the step
+    /// itself wrote, with no variable in it, is of the type <c>type</c>, as the type's reader answers it; only that one
+    /// names a file.</summary>
     internal async System.Threading.Tasks.Task<global::app.data.@this<global::app.type.@this>> Type(item.@this written,
         global::app.actor.context.@this context)
     {
-        if (written.Type.Name != "type" && HasFile(written, context))
-            return context.Error<global::app.type.@this>(new global::app.error.@this(
-                "a schema's file is named by the step itself, never by a variable", "SchemaInvalid", 400));
-        try { return context.Ok(await _field.Read(written, "", context)); }
+        try
+        {
+            // its name and its kind as their variables fill them: with no schema in it then, it is a type like any other
+            if (written is item.dict.@this dict && !dict.Has("schema") && !IsStep(written))
+            {
+                var filled = new System.Collections.Generic.Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase);
+                foreach (var word in dict.Entries(context))
+                {
+                    filled[word.Name] = await word.Value();
+                    if (!word.Success) return context.Error<global::app.type.@this>(word.Error!);
+                }
+                written = new item.dict.@this(filled, dict.Type);
+                if (!schema.@this.Has(written, context))
+                {
+                    var data = context.Ok(written);
+                    return global::app.type.@this.Create(written, null, data) is { } plain ? context.Ok(plain)
+                        : context.Error<global::app.type.@this>(data.Error!);
+                }
+            }
+            return context.Ok(await _field.Read(written, "", IsStep(written), context));
+        }
         catch (global::app.error.AppException refused) { return context.Error<global::app.type.@this>(refused.Error); }
     }
+
+    // Whether the step itself wrote the whole of it.
+    private bool IsStep(item.@this written) => written.Type.Name == "type";
 
     /// <summary>The type the file <paramref name="name"/> says, found from the running goal's folder: the one read before
     /// while the file is as it was, else read now. One that can't be read, or is no schema, declines.</summary>

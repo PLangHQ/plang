@@ -20,6 +20,21 @@ public sealed class @this
     /// <summary>What a schema file's name ends with.</summary>
     internal const string Extension = ".schema.json";
 
+    /// <summary>Whether <paramref name="name"/> is written as a schema's file is, not as a type's name. One that ends in
+    /// <c>.json</c> alone is too, and its load says how to name it. Asked of every type read, so it makes nothing.</summary>
+    internal static bool IsFile(string? name) => name?.EndsWith(".json", System.StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>Whether <paramref name="written"/>, a type as it was written, has a schema: it is a file, or says a dict's
+    /// fields, alone or as what a list or a dict is of. A word with a variable in it may say either, once it is filled in.
+    /// It guards nothing: which file is read is judged where it would be opened.</summary>
+    internal static bool Has(item.@this? written, global::app.actor.context.@this context) => written switch
+    {
+        item.text.@this text => text.HasVariable || IsFile(text.ToString()),
+        item.dict.@this type => type.Has("schema") || Has(type.Get("name", context)?.Peek(), context)
+            || Has(type.Get("kind", context)?.Peek(), context),
+        _ => false,
+    };
+
     /// <summary>The file it was read from; null for one written where it is used.</summary>
     public item.path.@this? Path { get; }
 

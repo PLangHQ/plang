@@ -788,11 +788,8 @@ public class @this<T> : @this
     /// </summary>
     public new ValueTask<T?> Value() => Value<T>();
 
-    /// <summary>This slot holds a key its type is selected by (a goal by its name, a type by its schema's file) — one that
-    /// exists, known only at run. A slot not read yet may hold one; a <typeparamref name="T"/>, or what its Create makes
-    /// one of, is no key.</summary>
-    public bool IsSelected => T.IsSelected && Peek() is not T
-        && (Peek() is global::app.type.item.source || T.Create(Peek(), null, new global::app.data.@this(Name, context: Context)) is null);
+    /// <summary>This slot holds a type selected by key (a goal by its name) — one that exists, known only at run.</summary>
+    public bool IsSelected => T.IsSelected;
 
     public @this(string name = "", T? value = default, type? type = null, @this? parent = null,
         actor.context.@this? context = null)

@@ -30,17 +30,25 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         if (reader.Peek() == global::app.type.format.TokenKind.String)
         {
             var word = reader.String();
-            return list.schema.IsFile(word) ? new global::app.type.item.text.@this(word, step ? types : list["text"])
+            return global::app.type.schema.@this.IsFile(word) ? new global::app.type.item.text.@this(word, step ? types : list["text"])
                 : list[new global::app.type.@this(word), reader.Context];
         }
         reader.BeginObject();
-        string? name = null, typeKind = null, template = null; bool strict = false;
+        string? name = null, typeKind = null, template = null; bool? strict = null;
+        // a name or a kind with a variable in it, kept as written: what it says is known when the step runs
+        global::app.type.item.@this? filled = null, filledKind = null;
         global::app.type.item.@this? nested = null;
         object? schema = null;
         while (reader.NextName(out var field))
         {
             switch (field)
             {
+                case "name" when reader.Source is { Variable.Count: > 0 } && reader.Peek() == global::app.type.format.TokenKind.String:
+                                 var word = reader.Context.Json.Entry(ref reader);
+                                 name = word?.ToString(); filled = word is global::app.type.item.@this { HasVariable: true } named ? named : null; break;
+                case "kind" when reader.Source is { Variable.Count: > 0 } && reader.Peek() == global::app.type.format.TokenKind.String:
+                                 var of = reader.Context.Json.Entry(ref reader);
+                                 typeKind = of?.ToString(); filledKind = of is global::app.type.item.@this { HasVariable: true } kinded ? kinded : null; break;
                 case "name":     name = reader.String(); break;
                 // a kind nests: its value is a type itself ({list, kind: {list, kind: path}}). Read that
                 // inner type, which the outer's element kind then holds; a bare string is a simple kind name.
@@ -56,12 +64,17 @@ public sealed class Reader : global::app.type.reader.ITypeReader
             }
         }
         reader.EndObject();
-        if (schema != null || list.schema.IsFile(name) || list.schema.IsFile(typeKind) || nested is global::app.type.item.dict.@this)
+        if (schema != null || global::app.type.schema.@this.IsFile(name) || global::app.type.schema.@this.IsFile(typeKind)
+            || nested is global::app.type.item.dict.@this
+            || filled != null || filledKind != null)
         {
             var written = new global::app.type.item.dict.@this(step ? types : list["dict"]);
-            if (name != null) written = written.Set("name", name);
-            if (nested != null || typeKind != null) written = written.Set("kind", (object?)nested ?? typeKind);
+            if (name != null) written = written.Set("name", (object?)filled ?? name);
+            if (nested != null || typeKind != null) written = written.Set("kind", (object?)nested ?? (object?)filledKind ?? typeKind);
             if (schema != null) written = written.Set("schema", schema);
+            // neither goes with a schema: kept as written, so it is refused by its name
+            if (strict != null) written = written.Set("strict", strict);
+            if (template != null) written = written.Set("template", template);
             return written;
         }
         if (name == null) return new global::app.type.item.@null.@this(types.Kinded(kind));
@@ -83,11 +96,13 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         if (nested is global::app.type.@this inner)
         {
             var entry = list[new global::app.type.@this(name), reader.Context];
-            var element = new global::app.type.item.list.kind.element.@this(entry, inner);
-            return new global::app.type.@this(entry, element, strict, marked);
+            global::app.type.kind.@this element = entry.Name == "dict" && global::app.type.schema.field.@this.Takes(inner)
+                ? new global::app.type.item.dict.kind.element.@this(entry, inner)
+                : new global::app.type.item.list.kind.element.@this(entry, inner);
+            return new global::app.type.@this(entry, element, strict == true, marked);
         }
         // a message names a type per value: one the app has is asked by its name, with nothing made to ask it
-        if (!strict && list.Contains(name)) return list[name].Kinded(string.IsNullOrEmpty(typeKind) ? null : typeKind, marked);
-        return list[new global::app.type.@this(name, typeKind, strict, marked), reader.Context];
+        if (strict != true && list.Contains(name)) return list[name].Kinded(string.IsNullOrEmpty(typeKind) ? null : typeKind, marked);
+        return list[new global::app.type.@this(name, typeKind, strict == true, marked), reader.Context];
     }
 }

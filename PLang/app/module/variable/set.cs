@@ -184,8 +184,9 @@ public partial class Set : IContext, IScope, IKeep
 
         // A value that already is the declared type is kept as it is (`%!data%` is the Data it names), never read and
         // never converted: a file stays the file, unread, and is no new birth. Only a value that isn't the type is opened
-        // and converted below (a re-kind and a strict declaration go on too).
-        if (!type.Strict && value.Peek() is { IsNull: false } item && item.Is(type)
+        // and converted below (a re-kind and a strict declaration go on too). A type that says what is in a value always
+        // looks: a field may have been set since the value was made.
+        if (!type.Strict && !type.IsShaped && value.Peek() is { IsNull: false } item && item.Is(type)
             && (type.kind.IsEmpty || string.Equals(item.Type.kind.Name, type.kind.Name, StringComparison.OrdinalIgnoreCase)))
             return await name.Set(Binding(name, value), Context);
 
@@ -230,7 +231,7 @@ public partial class Set : IContext, IScope, IKeep
         // (file.read/channel.read stamp {table,csv}/{object,json} and the same stamp lands here). Store it as-is so it
         // stays lazy: scalar %var% remains the raw source form and verbatim passthrough holds. Re-materializing would
         // parse it on store and defeat the whole lazy path.
-        if (unread && value.Type is { } vt && vt.Is(type)
+        if (unread && !type.IsShaped && value.Type is { } vt
             && string.Equals(vt.Name, type.Name, StringComparison.OrdinalIgnoreCase)
             && string.Equals(vt.kind.Name, type.kind.Name, StringComparison.OrdinalIgnoreCase))
             return await name.Set(Binding(name, value), Context);
@@ -242,7 +243,7 @@ public partial class Set : IContext, IScope, IKeep
         // to a `path` slot satisfies `path`) — keep its own richer type; downgrading would drop the bytes. Same-name is
         // excluded so `as text/md` over `{text}` (and strict) still applies. Ask the VALUE — its type history answers "an
         // image is-a path" from the "path" entry it was born with (no CLR-inheritance lattice on the type entity).
-        var keepAsIs = value.Type != null
+        var keepAsIs = !type.IsShaped && value.Type != null
             && !string.Equals(value.Type.Name, type.Name, StringComparison.OrdinalIgnoreCase)
             && value.Is(type);
 
@@ -254,7 +255,7 @@ public partial class Set : IContext, IScope, IKeep
         // not {item, json}), so a format-typed literal is re-typed through the type's own kind-aware birth (the kind
         // decides eager vs lazy).
         var made = false;
-        if (!keepAsIs && converted != null && !value.Is(type))
+        if (!keepAsIs && converted != null && (type.IsShaped || !value.Is(type)))
         {
             // The build throws on a bad conversion (the throw boundary) — converted is a materialized leaf, so this
             // re-types eagerly. A kind-validatable target defers: its failure surfaces when the value loads (its own load

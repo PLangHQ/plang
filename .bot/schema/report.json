@@ -191,6 +191,19 @@
           "category": "code",
           "confidence": "high",
           "context": "part B (b): a value is made of its schema in one walk, all problems in one error (17, 27, 28, 37, 38, 39)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema",
+            "PLang/app/type/serializer/Reader.cs",
+            "PLang/app/type/this.cs",
+            "PLang/app/type/list/this.cs",
+            "PLang/app/module/variable/set.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the reviews of part B (a) and (b): data named which schema file was read; a changed value passed unchecked (40-43)"
         }
       ],
       "after": {}
