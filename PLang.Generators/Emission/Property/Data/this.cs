@@ -221,9 +221,11 @@ public sealed record @this(
         // optional slot has nothing to judge. The typed view's own door is the verdict — a
         // decline lands on the view (Success false, the type's reason in Error).
         // A key of a type whose values are selected (a goal's name) is selected at run — the one it names may be
-        // built later, and only the run knows its caller.
-        sb.AppendLine($"        if (!{Name}.HasVariable && {Name}.Peek() is {{ IsNull: false }} and not global::app.type.item.variable.@this");
-        sb.AppendLine($"            && !{Name}.IsSelected)");
+        // built later, and only the run knows its caller. Whether the slot holds one shows once it is read, through the
+        // untyped door, which selects nothing.
+        sb.AppendLine($"        var __judged{Name} = !{Name}.HasVariable && {Name}.Peek() is {{ IsNull: false }} and not global::app.type.item.variable.@this;");
+        sb.AppendLine($"        if (__judged{Name} && {Name}.IsSelected) await ((global::app.data.@this){Name}).Value();");
+        sb.AppendLine($"        if (__judged{Name} && (!{Name}.Success || !{Name}.IsSelected))");
         sb.AppendLine("        {");
         sb.AppendLine($"            await {Name}.Value();");
         // A decline of a value written in another type than its slot's is a program built against an older catalog:

@@ -145,6 +145,21 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// </summary>
     public global::app.type.item.template.kind.@this? Template { get; init; }
 
+    /// <summary>What a value of this type looks like — its fields and rules, from a schema's file or written in the step;
+    /// null for a type that says none.</summary>
+    [JsonIgnore]
+    [global::app.Store]
+    public schema.@this? Schema { get; init; }
+
+    /// <summary>A type a step writes with a schema is found by what it wrote, once the step runs: a file is read then,
+    /// never before.</summary>
+    public static bool IsSelected => true;
+
+    /// <summary>The type <paramref name="key"/> writes when it has a schema (<c>createUser.schema.json</c>,
+    /// <c>{name: "dict", schema: {…}}</c>), as <paramref name="asker"/> finds its file, or why it is none. Any other key
+    /// names no such type.</summary>
+    public static System.Threading.Tasks.ValueTask<global::app.data.@this<@this>?> Select(item.@this key, global::app.actor.context.@this asker)
+        => asker.App.type.list.schema is { } schemas && schemas.Has(key, asker) ? new(schemas.Type(key, asker)!) : default;
 
     [JsonConstructor]
     /// <summary>A type object holds an already-canonical name — <c>app.Type[name]</c> is the one door
@@ -269,9 +284,18 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
         if (raw is @this self) return self;
         var context = data.Context!;
         if (raw is item.dict.@this dict && dict.Get<item.text.@this>("name", context)?.ToString() is { Length: > 0 } described)
+        {
+            if (dict.Entries(context).FirstOrDefault(word => word.Name.ToLowerInvariant() is not ("name" or "kind" or "strict" or "template")) is { } unknown)
+            {
+                data.Fail(new global::app.error.@this(
+                    $"a type has no '{unknown.Name}'. It is written with: name, kind, strict, template, schema", "TypeInvalid", 400));
+                return null;
+            }
             return context.App.type.list[new @this(described, dict.Get<item.text.@this>("kind", context)?.ToString(),
                 dict.Get<item.@bool.@this>("strict", context)?.Value == true), context];
-        if (raw is item.@this { IsLeaf: true } leaf && leaf.RawText is { Length: > 0 } named)
+        }
+        // a schema's file is no name: the type it says is selected, its file read (Select)
+        if (raw is item.@this { IsLeaf: true } leaf && leaf.RawText is { Length: > 0 } named && !context.App.type.list.schema.IsFile(named))
             return context.App.type.list[new @this(named), context];
         data.Fail(new global::app.error.@this(
             $"%{data.Name}% holds a {(raw as item.@this)?.Type.Name ?? raw?.GetType().Name} — a type is its name (path) or {{name, kind?, strict?}}",

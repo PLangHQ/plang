@@ -3265,6 +3265,11 @@ abstract class app.type.reader.this
   TypeOf(System.String kind) : System.String
   static const AnyKind : System.String
 
+class app.type.schema.this
+  Name : System.String { get; }
+  Path : app.type.item.path.this { get; }
+  Property : app.type.property.list.this { get; }
+
 class app.type.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
   Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
@@ -3309,6 +3314,7 @@ class app.type.this : app.type.item.this, app.type.item.ICreate<app.type.this>, 
   Polymorphic : System.Boolean { get; }
   Property : app.type.property.list.this { get; init; }
   Read(app.type.item.kind.json.Reader& reader) : app.type.item.this
+  Schema : app.type.schema.this { get; init; } [Store]
   Shape : System.String { get; init; }
   Strict : System.Boolean { get; init; }
   Template : app.type.item.template.kind.this { get; init; }
@@ -3332,8 +3338,10 @@ class app.type.this : app.type.item.this, app.type.item.ICreate<app.type.this>, 
   protected virtual OwnProperty : app.type.property.list.this { get; }
   protected virtual OwnValues : System.Collections.Generic.IReadOnlyList<System.String> { get; }
   static Create(System.Object raw, app.type.this type, app.data.this data) : app.type.this
+  static IsSelected : System.Boolean { get; }
   static List(app.this app) : app.type.list.this
   static Null : app.type.this { get; }
+  static Select(app.type.item.this key, app.actor.context.this asker) : System.Threading.Tasks.ValueTask<app.data.this<app.type.this>>
   virtual IsClosed : System.Boolean { get; }
   virtual Offers(app.goal.step.this step) : System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<app.type.item.this>>
 

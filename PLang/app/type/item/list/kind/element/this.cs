@@ -13,7 +13,11 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.li
     /// itself kinded (a list of lists: <c>{list, kind: {list, kind: path}}</c>), that kind rides as this kind's own,
     /// so the nesting is kept, not flattened.</summary>
     public @this(global::app.type.@this owner, global::app.type.@this element)
-        : base(element.Name, element.kind.IsEmpty ? null : element.kind, owner) => _element = element;
+        : base(element.Name, element.kind.IsEmpty ? null : element.kind, owner)
+    {
+        _element = element;
+        Schema = element.Schema;
+    }
 
     /// <summary>The kind's class is its element's — a <c>list&lt;action&gt;</c> kind IS the registered action
     /// type at its kind, so it carries action's ClrType, not null.</summary>

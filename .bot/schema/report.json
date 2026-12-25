@@ -142,6 +142,42 @@
           "category": "test",
           "confidence": "high",
           "context": "decision 32, and a value with a variable inside"
+        },
+        {
+          "paths": [
+            "PLang/app/module/variable/set.cs",
+            "PLang.Tests/Modules/App/Modules/variable/AsAnotherTypeTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Review of part A (36): an image as text stops instead of becoming the placeholder a writer shows for bytes."
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema",
+            "PLang/app/type/rule",
+            "PLang/app/type/item/dict/kind",
+            "PLang/app/type/item/dict/rule",
+            "PLang/app/type/this.cs",
+            "PLang/app/type/serializer/Reader.cs",
+            "PLang/app/type/list/this.cs",
+            "PLang/app/type/list/Registry.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "medium",
+          "context": "Part B (a): the schema, its file reader, the closed list of field types, the app list of schemas, type.Select. No value is made of a schema yet."
+        },
+        {
+          "paths": [
+            "PLang/app/data/this.cs",
+            "PLang.Generators/Emission/Property/Data/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "The build check skipped every slot of a selected type; it now skips only one that holds a key, so an as without a schema is still judged at build."
         }
       ],
       "after": {}
@@ -152,18 +188,27 @@
       "timestamp_start": "2026-12-25T21:00:00Z",
       "timestamp_end": "2026-12-25T21:45:00Z",
       "intent": "Review stage 1 Part A (bed37b28b).",
-      "before": { "assumptions": "the coder's gate is green on Part A rows", "risk": "made ? null : type changes every as" },
+      "before": {
+        "assumptions": "the coder's gate is green on Part A rows",
+        "risk": "made ? null : type changes every as"
+      },
       "plan": ".bot/schema/codeanalyzer/v1/plan.md",
       "actions": [
         {
-          "paths": [".bot/schema/codeanalyzer/v1/report.md"],
+          "paths": [
+            ".bot/schema/codeanalyzer/v1/report.md"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "before/after matrix, three mutations reverted, sweep at commit and parent; probes deleted"
         }
       ],
-      "after": { "status": "FAIL", "health": "leaf conversions unchanged", "notes": "An image as text becomes [12 bytes]" }
+      "after": {
+        "status": "FAIL",
+        "health": "leaf conversions unchanged",
+        "notes": "An image as text becomes [12 bytes]"
+      }
     }
   ]
 }

@@ -21,8 +21,12 @@ public sealed partial class @this
     {
         code = new Code();
         Reader = new reader.code(code);
+        schema = new(this);
         Scan();
     }
+
+    /// <summary>The schemas: the types this app's schema files are. A sub app has its maker's.</summary>
+    internal global::app.type.schema.list.@this schema { get; }
 
     /// <summary>An app's types: a layer of its own over <paramref name="under"/>, the list its origin answers, which it
     /// holds whole as its first row and reads through — no entry copied, so a type it reaches is that list's own object.
@@ -32,6 +36,8 @@ public sealed partial class @this
     {
         code = new Code();
         Reader = new reader.layer(under.Reader);
+        // the list under a root app's is the code's, every app's: its schemas are no app's files
+        schema = under.Under.Length == 0 ? new(this) : under.schema;
         // the scan is the list under's: this list reads no class of its own until it loads one
         base.Add(under);
     }
