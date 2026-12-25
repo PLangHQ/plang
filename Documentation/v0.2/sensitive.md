@@ -12,11 +12,10 @@ A secret is `type/item/sensitive`. It writes itself by handing itself to the wri
 | `Out` | `****` | `****` | what is shown: `write out`, an error, an llm message |
 | `Debug` | `****` | `****` | a dump |
 | `Snapshot` | null | null | a run's state at rest |
-| `Use` | stops | stops | a step that uses a value (hash, sign, a text's letters) |
+| `Use` | stops | stops | a step that uses a value (hash, sign, a text's letters), and one that puts it where a secret can't stay one: an archive, a window's page, the link between two apps |
 | `Send` | characters | stops | a request, a file, a program, a setting |
-| `Bare` (internal) | stops | stops | an archive, a window's page, the link between an app and its app |
 
-`Use`, `Send` and `Bare` stop with `SecretInside` (400), naming the field (`form.users[0].password`).
+`Use` and `Send` stop with `SecretInside` (400), naming the field (`form.users[0].password`).
 
 ## What a sender must do
 
@@ -36,7 +35,7 @@ var (judged, view) = await global::app.View.Send.Judge(action.Body, action.Conte
 
 "Named" means a variable the step wrote holds the secret itself (`{password: %password%}`, `"key=%password%"`, `%form.password%`). `%form%` with a secret inside doesn't name it.
 
-A channel whose writes leave the program says so (`Sends` on the stream channel): what a step writes to it is sent, not shown.
+A stream channel shows: a secret written to one is `****`. The file channel sends.
 
 ## Using a value
 

@@ -93,7 +93,7 @@ public sealed class @this : global::app.type.item.@this
     internal async Task<(JsonNode?, global::app.data.@this?)> Json(global::app.data.@this value, global::app.actor.context.@this context)
     {
         using var stream = new MemoryStream();
-        var encoded = await context.App.type.list.Mime("application/json").Encode(stream, value, context, global::app.View.Bare);
+        var encoded = await context.App.type.list.Mime("application/json").Encode(stream, value, context, global::app.View.Use);
         if (!encoded.Success) return (null, encoded);
         var text = System.Text.Encoding.UTF8.GetString(stream.ToArray());
         try { return (JsonNode.Parse(text), null); }

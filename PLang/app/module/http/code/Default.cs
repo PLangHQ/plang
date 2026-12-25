@@ -82,15 +82,17 @@ public sealed class Default : IHttp
             }
             else
             {
-                // The body is a channel the value is written to: it opens the value (a file sends its content)
-                // and the content-type's format writes it; one value, so no line framing.
-                await using var body = new global::app.channel.type.stream.@this(action.Context.Actor.Channel, "body", new MemoryStream(),
-                    global::app.channel.ChannelDirection.Output, ownsStream: true) { Mime = contentType, Sends = true };
-                var serialized = await body.Write(action.Body!);
-                if (!serialized.Success) return serialized;
-                httpContent = new ByteArrayContent(((MemoryStream)body.Stream).ToArray());
+                // The value is sent as a file's is written: judged, opened (a file sends its content), and written by the
+                // content type's format.
+                var format = app.type.list.Mime(contentType);
+                var (body, send) = await format.View.Sent.Judge(action.Body, action.Context);
+                if (await body.Peek().Open(action.Context) is { } error) return action.Context.Error(error);
+                using var encoded = new MemoryStream();
+                var written = await format.Encode(encoded, body, action.Context, send);
+                if (!written.Success) return written;
+                httpContent = new ByteArrayContent(encoded.ToArray());
                 httpContent.Headers.ContentType = mediaType;
-                holdsSecret = body.HoldsSecret;
+                holdsSecret = send.HoldsSecret;
             }
         }
 

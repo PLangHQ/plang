@@ -8,7 +8,8 @@ namespace app;
 ///         kept as written (<c>%name%</c>).</item>
 ///   <item><b>Out</b> — the wire, what others see: the <c>[Out]</c> members, <c>[Sensitive]</c> left out,
 ///         <c>[Masked]</c> as <c>****</c>; a value used (rendered, resolved).</item>
-///   <item><b>Use</b> — a value a step uses (hashes, signs): what Out shows, but a secret inside stops the write and
+///   <item><b>Use</b> — a value a step uses (hashes, signs), or puts where a secret can't stay one (an archive, a
+///         window's page, the link between two apps): what Out shows, but a secret, named or inside, stops the write and
 ///         the error names its field; its characters are never written.</item>
 ///   <item><b>Send</b> — a value a step sends to a server, a file or a program: what Out shows, but a secret the step
 ///         names is written whole; one inside something the step names stops the write and the error names its field.</item>
@@ -33,10 +34,6 @@ public abstract class View
     /// <summary>What a step sends out of the program: as Out, but a secret the step names is its characters, and one
     /// inside something bigger stops the write.</summary>
     public static readonly View Send = new send();
-
-    /// <summary>What goes where a secret can't stay one (an archive, a window's page, the link between two apps): as Out,
-    /// but a secret stops the write, named by the step or inside something bigger, and the error says what takes one.</summary>
-    internal static readonly View Bare = new bare();
 
     /// <summary>A dump.</summary>
     public static readonly View Debug = new debug();
@@ -685,10 +682,8 @@ public abstract class View
 
     // what Out writes, and stops at every secret, as Use does: a format that never asks for the value to be judged sends
     // none. Judged, the value is written in a view of that one send, which takes the secrets the step named.
-    private class send : use
+    private sealed class send : use
     {
-        private protected virtual sent Sending => new();
-
         // Settled here, once: what is written is what was judged, whatever a variable answers the next time it is read. A
         // name that can't be read is the write's own error.
         internal override async System.Threading.Tasks.ValueTask<(global::app.data.@this data, View view)> Judge(
@@ -698,7 +693,7 @@ public abstract class View
             var settled = await Settle(data);
             // a value given whole is held as it is, never opened: bytes nobody has read stay the bytes that are sent
             if (data.HasVariable && await settled.Peek().Open(context) is { } error) throw new global::app.error.AppException(error);
-            var view = Sending;
+            var view = new sent();
             await view.Take(data, settled, context);
             return (settled, view);
         }
@@ -706,17 +701,9 @@ public abstract class View
         public override string ToString() => "Send";
     }
 
-    // what goes where a secret can't stay one: judged as Send, and no secret is taken
-    private sealed class bare : send
-    {
-        private protected override sent Sending => new unsecret();
-
-        public override string ToString() => "Bare";
-    }
-
     // One send's view, made where its value was judged: a secret the step named is written whole, and any other stops the
     // write, named as the step names what holds it.
-    private class sent : use
+    private sealed class sent : use
     {
         private readonly System.Collections.Generic.HashSet<global::app.type.item.sensitive.@this> _secret
             = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
@@ -750,7 +737,13 @@ public abstract class View
             var secret = await global::app.type.item.sensitive.@this.In(settled);
             if (settled.Error is { } failed) throw new global::app.error.AppException(failed);
             if (secret is { IsHidden: true }) await Hidden(written, context);
-            if (secret != null && Takes(secret)) return;
+            if (secret != null)
+            {
+                // a hidden one's real characters aren't here: asked for them, it says so, and the send stops before it starts
+                _ = secret.Whole;
+                _secret.Add(secret);
+                return;
+            }
             if (written.HasVariable && !written.IsVariable && settled.Peek().Rows(context) is { } values)
             {
                 var literal = written.Peek() is global::app.type.item.source source ? source.Read(context) : written.Peek();
@@ -779,15 +772,6 @@ public abstract class View
         // what the step calls it: its variable, else the name it was given under; a literal holding variables has none
         private string Named(global::app.data.@this written)
             => written.IsVariable ? written.Peek().Variable[0].Name : written.HasVariable ? "" : written.Name;
-
-        // Whether a secret the step named goes; a hidden one is none to send.
-        private protected virtual bool Takes(global::app.type.item.sensitive.@this secret)
-        {
-            // a hidden one's real characters aren't here: asked for them, it says so, and the send stops before it starts
-            _ = secret.Whole;
-            _secret.Add(secret);
-            return true;
-        }
 
         internal override void Sensitive(global::app.type.item.sensitive.@this secret, global::app.type.format.IWriter writer)
         {
@@ -829,9 +813,10 @@ public abstract class View
             => Stopped(name.Length == 0 ? secret : secret.Under(name), _whole);
 
         // why a secret in what `name` names stops the write
-        private protected virtual global::app.error.AppException Stopped(global::app.type.item.sensitive.InsideException secret, string name)
-            => new(!secret.IsWhole ? secret.Of(name).Error : new global::app.error.@this(
-                $"{(name.Length > 0 ? name : "what is sent")} holds a secret, name it by itself", secret.Error.Key, secret.Error.Status));
+        private global::app.error.AppException Stopped(global::app.type.item.sensitive.InsideException secret, string name)
+            => new(new global::app.error.@this(
+                (secret.IsWhole ? $"{(name.Length > 0 ? name : "what is sent")} holds" : $"{secret.Of(name).Path} is")
+                + " a secret, name it by itself", secret.Error.Key, secret.Error.Status));
 
         internal override async System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
         {
@@ -842,22 +827,6 @@ public abstract class View
         }
 
         public override string ToString() => "Send";
-    }
-
-    // a send that takes no secret, named by the step or not
-    private sealed class unsecret : sent
-    {
-        private protected override bool Takes(global::app.type.item.sensitive.@this secret) => false;
-
-        private protected override global::app.error.AppException Stopped(global::app.type.item.sensitive.InsideException secret, string name)
-        {
-            var named = secret.IsWhole && name.Length > 0 ? secret.Under(name) : secret.Of(name);
-            return new(new global::app.error.@this(
-                $"{(named.IsWhole ? "the value" : named.Path)} is a secret, and it would be plain text where this goes: "
-                + "a request, a file and a program take a secret", secret.Error.Key, secret.Error.Status) { list = [secret.Error] });
-        }
-
-        public override string ToString() => "Bare";
     }
 
     // what Out writes, with each secret as its characters are, a hidden one's too, and nothing stopping the write: a

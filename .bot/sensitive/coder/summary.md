@@ -77,15 +77,15 @@ A dict or list read from the store holds the signature the store made over its o
 - `View.Entry`: a null in a list or dict is written `null`; as a record with no type it read back as a dict.
 - `View.Text(data, context)`: a value for a place that takes only text (a url, a header, an argument, an environment variable, a form field). Each sender asks it in `View.Send`; none has a check of its own.
 - `http/IAddressed.Target()` answers the url and how it shows, read once; `code/Default.cs` keeps the shown url and headers in the request's options, for `!Url` and `!RequestHeaders`. The step's own headers are judged whole, a setting's entry by entry.
-- The stream channel's `Sends` marks a request's body and a program's pipe. A program's stdin is written by `process.Send` and `program.Run`, judged there.
-- `View.Bare`: an archive, a window's page, and the link between two apps take no secret; the error says a request, a file and a program do.
+- A request's body is written as the file channel writes a file: judged, opened, encoded in the view it got (105). A program's stdin is written by `process.Send` and `program.Run`, judged there. A program's pipe is a channel like any other (`****`): no step can write to it.
+- An archive, a window's page, and the link between two apps are written in `View.Use`, which stops at every secret (105, Ingi: no view of their own). A stop in `Use` says `form.password is a secret, and this step can't use a value that holds one`; only a send says `name it by itself` (106). Over the link and to a page the error names the field without the variable (`password`).
 - `llm/query.cs` `Messages`: a content that is a dict, a list, a file or a secret becomes a text once, in `View.Out`.
 
 ## Left
 
 Not run: the bench, the live llm.
 
-- The answer the shell sends its host (`screen/display/this.cs` `Called`) is written in `View.Bare` and has no test: it needs a display. The host's answer back is written by the host's own goal, not here.
+- The answer the shell sends its host (`screen/display/this.cs` `Called`) is written in `View.Use` and has no test: it needs a display. The host's answer back is written by the host's own goal, not here.
 - Backlog, on runtime2 too: a property set right after its variable (`set %x% = …`, `set %x.y% = …`) is lost the first time; a text saved to a name with no extension fails (`NoEncoder`).
 
 ## Stage 2, part 3: the reviews v7 and v8 (66 to 76)

@@ -20,47 +20,49 @@ public class SensitiveLeavingTests : SensitiveFixture
         await IsSecret("form.password");
     }
 
-    // the stop says what does take a secret (decision 45)
-    private async Task StopsSayingWhatTakesOne(global::app.data.@this result)
+    // no secret goes there, so the stop says what the secret is and never to name it by itself
+    private async Task StopsSaying(global::app.data.@this result, string secret)
     {
         await StopsKeeping(result);
-        await Assert.That(result.Error!.Message).Contains("request");
-        await Assert.That(result.Error.Message).Contains("file");
-        await Assert.That(result.Error.Message).Contains("program");
+        await Assert.That(result.Error!.Key).IsEqualTo("SecretInside").Because(result.Error.Message);
+        await Assert.That(result.Error.Message).StartsWith($"{secret} is a secret, and this step");
+        await Assert.That(result.Error.Message).DoesNotContain("name it by itself");
     }
 
     // ── an archive ──
 
     [Test]
-    [Arguments("%password%")]
-    [Arguments("%form%")]
-    [Arguments("{\"data\": %form%}")]
-    public async Task AnArchive_OfASecret_Stops(string value)
+    [Arguments("%password%", "the value")]
+    [Arguments("%form%", "form.password")]
+    [Arguments("{\"data\": %form%}", "Value.data.password")]
+    public async Task AnArchive_OfASecret_Stops(string value, string secret)
     {
         await Held();
 
         var result = await Run($"archive.pack(Value={value}); variable.set(Name=%packed%, Value=%!data%)");
 
-        await StopsSayingWhatTakesOne(result);
+        await StopsSaying(result, secret);
         await Assert.That(await IsSet("packed")).IsFalse();
     }
 
     // ── a window's page ──
 
-    // the window is never shown: today the step waits 30 seconds for its page, so these are slow while they are red
+    // the window is never shown: a step that reached for its page would wait 30 seconds and say there is none, so one
+    // that says the secret stopped before the page
     [Test]
-    [Arguments("window.post(Data=%password%, Window=%window%)")]
-    [Arguments("window.post(Data={\"data\": %form%}, Window=%window%)")]
-    [Arguments("window.call(Name=\"Show\", Parameter=[{code: %password%}], Window=%window%)")]
-    [Arguments("window.call(Name=\"Show\", Parameter=[{form: %form%}], Window=%window%)")]
-    public async Task AWindowsPage_GivenASecret_Stops(string step)
+    [Arguments("window.post(Data=%password%, Window=%window%)", "the value")]
+    [Arguments("window.post(Data=%form%, Window=%window%)", "password")]
+    [Arguments("window.post(Data={\"data\": %form%}, Window=%window%)", "data.password")]
+    [Arguments("window.call(Name=\"Show\", Parameter=[{code: %password%}], Window=%window%)", "code")]
+    [Arguments("window.call(Name=\"Show\", Parameter=[{form: %form%}], Window=%window%)", "form.password")]
+    public async Task AWindowsPage_GivenASecret_Stops(string step, string secret)
     {
         await Held();
         await Ctx.Variable.Set("window", new global::app.module.window.type.window.@this());
 
         var result = await Run(step);
 
-        await StopsSayingWhatTakesOne(result);
+        await StopsSaying(result, secret);
     }
 
     // ── the link to the parent app ──
@@ -93,27 +95,27 @@ public class SensitiveLeavingTests : SensitiveFixture
     }
 
     [Test]
-    [Arguments("%password%")]
-    [Arguments("%form%")]
-    [Arguments("\"code %password%\"")]
-    public async Task ACallToTheParent_WithASecret_Stops_AndSendsNothing(string value)
+    [Arguments("%password%", "the value")]
+    [Arguments("%form%", "password")]
+    [Arguments("\"code %password%\"", "the value")]
+    public async Task ACallToTheParent_WithASecret_Stops_AndSendsNothing(string value, string secret)
     {
         await Held();
         var up = Parent();
 
         var result = await Run(CallParent.Replace("VALUE", value));
 
-        await StopsSayingWhatTakesOne(result);
+        await StopsSaying(result, secret);
         await Assert.That(up).IsEmpty();
     }
 
     // the same link the other way: a call down to a plang this app started
     [Test]
-    [Arguments("%password%", false)]
-    [Arguments("%form%", false)]
-    [Arguments("\"code %password%\"", false)]
-    [Arguments("\"hello\"", true)]
-    public async Task ACallToAStartedPlang_WithASecret_Stops_AndSendsNothing(string value, bool goes)
+    [Arguments("%password%", "the value")]
+    [Arguments("%form%", "password")]
+    [Arguments("\"code %password%\"", "the value")]
+    [Arguments("\"hello\"", null)]
+    public async Task ACallToAStartedPlang_WithASecret_Stops_AndSendsNothing(string value, string? secret)
     {
         await Held();
         var process = new global::app.module.terminal.type.process.@this(App.type.list[typeof(global::app.module.terminal.type.process.@this)]);
@@ -129,13 +131,13 @@ public class SensitiveLeavingTests : SensitiveFixture
 
         var result = await Run("goal.call(Name=\"%container.goal[\\\"Question\\\"]%\", Parameter=[{code: VALUE}])".Replace("VALUE", value));
 
-        if (goes)
+        if (secret == null)
         {
             await Assert.That(result.Success).IsTrue().Because(Why(result));
             await Assert.That(down.Single()).Contains("hello");
             return;
         }
-        await StopsSayingWhatTakesOne(result);
+        await StopsSaying(result, secret);
         await Assert.That(down).IsEmpty();
     }
 

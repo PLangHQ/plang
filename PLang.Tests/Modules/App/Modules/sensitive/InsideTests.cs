@@ -21,7 +21,7 @@ public class InsideTests : SensitiveFixture
 
             await StopsKeeping(result);
             await Assert.That(result.Error!.Key).IsEqualTo("SecretInside").Because(result.Error.Message);
-            await Assert.That(result.Error.Message).IsEqualTo($"{field} is a secret, name it by itself");
+            await Assert.That(result.Error.Message).IsEqualTo($"{field} is a secret, and this step can't use a value that holds one");
         }
     }
 
@@ -35,7 +35,7 @@ public class InsideTests : SensitiveFixture
         var result = await Run("signing.sign(Data=%v%)");
 
         await StopsKeeping(result);
-        await Assert.That(result.Error!.Message).IsEqualTo("v!pin is a secret, name it by itself");
+        await Assert.That(result.Error!.Message).IsEqualTo("v!pin is a secret, and this step can't use a value that holds one");
     }
 
     // the secret by itself: there is no field to name

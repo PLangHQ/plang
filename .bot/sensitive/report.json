@@ -446,6 +446,13 @@
           "category": "code",
           "confidence": "high",
           "context": "104: tests that a url's error hides the secret; Option's two checks both stay, each with a test; the first Entry is named Inside"
+        },
+        {
+          "paths": ["PLang/app/View.cs", "PLang/app/channel/type/stream/this.cs", "PLang/app/module/http/code/Default.cs", "PLang/app/module/terminal/code/Default.cs", "PLang/app/module/window/type/window/this.cs", "PLang/app/parent/this.cs", "PLang/app/type/item/this.cs", "PLang/app/type/item/sensitive/InsideException.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "105: View.Bare and the stream channel's Sends and HoldsSecret come out; 106: only a send says to name a secret by itself"
         }
       ]
     },

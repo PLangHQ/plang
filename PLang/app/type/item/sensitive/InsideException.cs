@@ -16,7 +16,7 @@ internal sealed class InsideException : global::app.error.AppException
     private InsideException(string path)
         : base(path.Length == 0
                 ? $"the value is a secret, and this step would use it as {@this.Mask}: a secret answers only whether it is empty and whether it is equal"
-                : $"{path} is a secret, name it by itself",
+                : $"{path} is a secret, and this step can't use a value that holds one",
             "SecretInside", 400) => _path = path;
 
     /// <summary>Where the secret is (<c>form.users[0].password</c>); empty when the value is the secret.</summary>

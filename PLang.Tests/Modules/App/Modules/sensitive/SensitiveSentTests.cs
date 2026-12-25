@@ -211,39 +211,6 @@ public class SensitiveSentTests : SensitiveFixture
         await Ran();
     }
 
-    // what a program reads on its pipe is sent to it, as its input is
-    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
-    [Arguments("%password%", true)]
-    [Arguments("{\"code\": %password%}", true)]
-    [Arguments("%form%", false)]
-    [Arguments("{\"data\": %form%}", false)]
-    public async Task AProgramsPipe_GetsTheCharacters_AndNothingForOneInside(string value, bool goes)
-    {
-        await App.GivePrograms();
-        await Held();
-        await Succeeds($"terminal.open(App=\"//bin/sh\", Parameter=[\"-c\", \"head -n 1 <&3 > {Marker}\"], Pipe=true)",
-            "variable.set(Name=%program%, Value=%!data%)");
-
-        // the pipe has no name for a step to write to: written on the channel itself, with what a step wrote
-        var program = (global::app.module.terminal.type.process.@this)(await (await Ctx.Variable.Get("program")).Value())!;
-        var step = await Ctx.Action($"output.write(Data={value})");
-        var written = await program.pipe!.WriteAsync(step["Data"]!.Data(Ctx));
-
-        if (!goes)
-        {
-            await StopsKeeping(written);
-            await Assert.That(written.Error!.Key).IsEqualTo("SecretInside");
-            await Run("terminal.stop(Process=%program%)");
-            // stopped before it made its file, the program got nothing either
-            if (System.IO.File.Exists(System.IO.Path.Combine(Dir, "ran.txt"))) await Assert.That(await Text("ran.txt")).IsEmpty();
-            return;
-        }
-        await Assert.That(written.Success).IsTrue().Because(Why(written));
-        await Succeeds("terminal.wait(Process=%program%)");
-        await Ran();
-        await Assert.That(await Text("ran.txt")).DoesNotContain("****");
-    }
-
     [Test]
     public async Task ALineSentToARunningProgram_IsTheCharacters()
     {
