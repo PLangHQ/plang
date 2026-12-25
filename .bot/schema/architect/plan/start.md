@@ -135,7 +135,7 @@ One `ValidationError` (`error/ValidationError.cs`, exists), 400. Each problem is
 
 `set %form.age% = 12` and `add %line% to %order.items%` check what is written, the field or the row, by its own type. A required field can't be emptied. A field the schema doesn't have is refused.
 
-The rules about the whole (`if`, `anyOf`, `dependentRequired`, the counts) are checked when the whole is made, not at each write. Checked at each, two fields that depend on each other could never be set one after the other.
+The rules about the whole (`if`, `anyOf`, `dependentRequired`, the counts) are checked when the whole is made, not at each write. Checked at each, two fields that depend on each other could never be set one after the other. `validate %form% as createUser.schema.json` after them checks the whole again: `as` a schema always checks, also a value that has it (43). A change that nobody checked never keeps the schema.
 
 ### Kept, and sent
 

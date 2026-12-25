@@ -104,8 +104,10 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 45m | no schema (36): an image `as text`, read and not yet read; a path, a directory and a csv table `as text`; `%path% as image`, the table `as list`, `%folder% as file` | stops, and the variable holds the image as before; where it is, and the rows; stops, naming both types | the first is red: `[12 bytes]` |
 | 45n | no schema (36): an image `as base64`, read and not yet read; the error of an image `as text` | its bytes in base64; it says `as base64` | check the first; the error is red |
 | 45o | a variable set to itself as a schema (39), one that fits and one that doesn't; the second with an error handler that reads it; the first also from the step `validate %data% as …`, once the builder is taught | it is the type, its fields made; the problems, and it holds what was sent | red |
-| 45p | a type two levels in (40): a value made `list of list of order`, then set `as list of list of invoice`; the same as a dict of lists and a list of dicts; set again as what it is | made anew, and what doesn't fit is told; taken as it is | red by reading |
+| 45p | a type two levels in (40): a value made `list of list of order`, then set `as list of list of invoice`; the same as a dict of lists and a list of dicts; set again as what it is | made anew, and what doesn't fit is told; the same fields and type, checked again (43) | red |
 | 45q | a type in the step with a variable in it (41), whose value names a schema's file: as a field's type, a field's kind, the whole `schema`, inside a list's kind; `../` and a file outside the app the same. Then the same with `number` in the variable | stops, and the file is never looked for or read; a number | red |
+| 45t | a value made of a schema, then changed: a field of the wrong type, a field it doesn't have, a required one emptied, a wrong row added to a typed list, the same one level down; then `as` the schema again, into itself and into another variable (43) | the error with each problem, and the variable as it was | red |
+| 45u | `dict of number` sent `{a: 1, b: null}`; a list of number sent `[1, null]` (43) | `b` is as not sent, reads empty; the row is a problem | check |
 | 45r | `strict`, `template` (also one that doesn't exist) and `kind` beside a schema, and beside a file | stops, naming the word | red |
 | 45s | a type held in a variable, with a word types don't have | stops, naming the word | green, and no test went red without it |
 
@@ -176,6 +178,8 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 7 | `set %y% = %form%`, then a write through `%y%` | checked; `%form%` untouched |
 | 8 | two fields that depend on each other, set one after the other | both writes land |
 | 9 | a write that is refused: `%form%`, and a `%y%` set to it before; a secret written to a text field | neither has changed, and the error doesn't hold what was sent; refused as in stage 1's 20a |
+| 10 | two fields that depend on each other, the second never set, then `validate %form% as` its schema (43, with stage 2's rules) | the error, naming the rule |
+| 11 | every way to change a dict or a list that isn't checked, if one is found | the schema is gone from its type, never kept unchecked |
 
 ## Stage 4: missing is an error for all data
 
