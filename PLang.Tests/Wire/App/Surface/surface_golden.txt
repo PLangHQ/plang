@@ -1255,6 +1255,7 @@ class app.type.item.base64.this : app.type.item.this, app.type.item.ICreate<app.
   static Create(System.Object raw, app.type.this type, app.actor.context.this context) : app.type.item.base64.this
   static Create(System.Object value, app.type.this type, app.data.this data) : app.type.item.base64.this
   static Shape : System.String { get; }
+  static Takes(app.type.this other) : System.Boolean
 
 class app.type.item.binary.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }

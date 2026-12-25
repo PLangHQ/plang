@@ -266,12 +266,16 @@ public partial class Set : IContext, IScope, IKeep
                 made = true;
                 // a type that makes nothing of a dict, a list or a record answers it as it was handed in. As text it is what
                 // the text writer writes for it, as a template it stands in shows it; as any other type it can't be made.
+                // An image has no text, and the error says how to have its bytes as one.
                 if (born.Peek() is { IsLeaf: false } structure && ReferenceEquals(structure, converted)
                     && !structure.Type.Is(type.Name))
                 {
-                    if (targetType != typeof(global::app.type.item.text.@this) || !type.kind.IsEmpty)
+                    var isText = targetType == typeof(global::app.type.item.text.@this) && type.kind.IsEmpty;
+                    var isImage = structure.Type.Is("image");
+                    if (!isText || isImage)
                         return Context.Error(new global::app.error.@this(
-                            $"cannot make a '{type}' from a {structure.Type.Name} value", "TypeConversionFailed", 400));
+                            $"cannot make a '{type}' from a {structure.Type.Name} value"
+                            + (isText ? ": `as base64` gives its bytes as text" : ""), "TypeConversionFailed", 400));
                     var writer = new global::app.type.item.text.Writer(
                         (await Context.Setting.Get<global::app.setting.@this>()).Culture, global::app.View.Out, Context);
                     await structure.Output(writer);
@@ -319,9 +323,8 @@ public partial class Set : IContext, IScope, IKeep
     }
 
 
-    /// <summary>
-    /// Reflection construction of Data&lt;T&gt; for a runtime type not in the hot if-chain.
-    /// </summary>
+    /// <summary>A sample of <paramref name="targetType"/> made from the raw value, for the strict kind check to ask — by the
+    /// first constructor that takes it; null when none does.</summary>
     private static object? TryInstantiateValidator(System.Type targetType, object? rawValue)
     {
         if (rawValue == null) return null;

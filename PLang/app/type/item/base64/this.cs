@@ -10,6 +10,8 @@ namespace app.type.item.base64;
 public sealed class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
 {
     public static string Shape => "string";
+    /// <summary>An image's bytes as text are its base64.</summary>
+    public static bool Takes(global::app.type.@this other) => other.Is("image");
 
     // THE backing — private, per text's discipline. Null only while a held source
     // awaits its encode at the Value door.

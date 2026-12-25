@@ -37,6 +37,38 @@ public class AsAnotherTypeTests : NeverSetFixture
         await Assert.That((await Ctx.Variable.Get("x")).Type!.Name).IsEqualTo("image");
     }
 
+    // its bytes have no text: what a dump shows for them ("[43 bytes]") is no value
+    [Test]
+    [Arguments("file.read(Path=\"/a.gif\"); variable.set(Name=%photo%, Value=%!data%)")]
+    [Arguments("variable.set(Name=%photo%, Value=\"/a.gif\", Type=\"image\")")]
+    public async Task AnImage_AsText_Stops_AndTheVariableIsAsItWas(string photo)
+    {
+        System.IO.File.WriteAllBytes(System.IO.Path.Combine(Dir, "a.gif"), System.Convert.FromBase64String(Gif));
+
+        var result = await Run(photo, "variable.set(Name=%x%, Value=\"before\")", "variable.set(Name=%x%, Value=%photo%, Type=\"text\")");
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Message)
+            .IsEqualTo("cannot make a 'text' from a image value: `as base64` gives its bytes as text");
+        await Assert.That(await Held("x")).IsEqualTo("before");
+    }
+
+    // what that error says to write
+    [Test]
+    [Arguments("file.read(Path=\"/a.gif\"); variable.set(Name=%photo%, Value=%!data%)")]
+    [Arguments("variable.set(Name=%photo%, Value=\"/a.gif\", Type=\"image\")")]
+    public async Task AnImage_AsBase64_IsItsBytesAsText(string photo)
+    {
+        System.IO.File.WriteAllBytes(System.IO.Path.Combine(Dir, "a.gif"), System.Convert.FromBase64String(Gif));
+
+        var result = await Run(photo, "variable.set(Name=%x%, Value=%photo%, Type=\"base64\")");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("x")).IsEqualTo(Gif);
+    }
+
+    private const string Gif = "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
     // a list slot given one dict is a list of one: only the `as` refuses it
     [Test]
     public async Task AListOption_GivenADict_IsAListOfOne()
