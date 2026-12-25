@@ -185,36 +185,63 @@ public class SchemaRuleTests : SchemaRuleFixture
     public async Task S204a_WhatIsNoGif_IsAProblem(string value)
         => await Breaks(Image, $"\"{value}\"", "format", sent: [value]);
 
-    // ── 4b: a type that opens something else when written out is no field's type ──
-
-    [Test]
-    [Arguments("file")]
-    [Arguments("url")]
-    [Arguments("directory")]
-    public async Task S204b_AsAFormat_IsAnErrorInTheSchema(string word)
-        => await FileRefused($"{{\"type\": \"string\", \"format\": \"{word}\"}}", word, "read");
-
-    [Test]
-    [Arguments("\"file\"", "file")]
-    [Arguments("\"url\"", "url")]
-    [Arguments("\"directory\"", "directory")]
-    [Arguments("{name: \"list\", kind: \"file\"}", "file")] // mine: a list of them opens them too
-    public async Task S204b_InTheShortForm_IsAnErrorInTheSchema(string type, string word)
+    [Test] // mine (security v2): an image from a sent url fetched that url when written out
+    public async Task S204a_AUrl_IsAProblem_AndNothingIsAsked()
     {
-        var result = await Run(Make("{v: \"a\"}", "{name: \"dict\", schema: {v: " + type + "}}"));
+        var wire = new Wire();
+        App.Code.Register<IHttp>(new Default(wire) { Name = "wire" });
+        App.Code.SetDefault<IHttp>("wire");
+        await Succeeds("variable.set(Name=%form%, Value=\"before\")");
 
-        await Assert.That(result.Success).IsFalse().Because("the step should stop");
-        await Assert.That(result.Error!.Message).Contains(word);
-        await Assert.That(result.Error.Message).Contains("read");
-        await Assert.That(await IsSet("form")).IsFalse();
+        await Breaks(Image, "\"http://api.test/sent-7731.gif\"", "format", sent: ["sent-7731"]);
+
+        Listen();
+        await Succeeds("output.write(Data=%form%)");
+        await Assert.That(wire.Calls).IsEqualTo(0);
     }
 
-    [Test] // mine (30): a path only says where
-    public async Task Mine_APath_MayBeAFieldsType()
-    {
-        await Made("{v: \"a.txt\"}", "{name: \"dict\", schema: {v: \"path\"}}");
+    // ── 4b: a type no field may be, as a format, at every depth (decision 31) ──
 
-        await Assert.That(await Type("form.v")).IsEqualTo("path");
+    [Test]
+    [MatrixDataSource]
+    public async Task S204b_AsAFormat_IsAnErrorInTheSchema_AtEveryDepth(
+        [Matrix("variable", "path", "file", "url", "directory", "archive", "goal")] string word,
+        [Matrix("top", "items", "additionalProperties", "anyOf", "$ref")] string depth)
+    {
+        var bad = $"{{\"type\": \"string\", \"format\": \"{word}\"}}";
+        File("other.schema.json", bad);
+        var field = depth switch
+        {
+            "top" => bad,
+            "items" => $"{{\"type\": \"array\", \"items\": {bad}}}",
+            "additionalProperties" => $"{{\"type\": \"object\", \"additionalProperties\": {bad}}}",
+            "anyOf" => $"{{\"anyOf\": [{bad}, {{\"type\": \"number\"}}]}}",
+            _ => "{\"$ref\": \"other.schema.json\"}",
+        };
+        File(Rule, "{ \"type\": \"object\", \"properties\": { \"avatar\": " + field + " } }");
+
+        var result = await Run(Make("{}", Rule));
+
+        await Assert.That(result.Success).IsFalse().Because("the step should stop");
+        await Assert.That(result.Error!.Key).IsNotEqualTo("UnknownType").Because(result.Error.Message);
+        await Assert.That(result.Error.Message).Contains(word);
+        // where it stands: the field, or the other file
+        await Assert.That(result.Error.Message).Contains(depth == "$ref" ? "other.schema.json" : "avatar");
+    }
+
+    [Test] // 4b: and a sent file's name for an image in the short form is a problem, as in 4a
+    public async Task S204b_AFilesNameForAnImage_InTheShortForm_IsAProblem()
+    {
+        System.IO.File.WriteAllBytes(At("anna.gif"), Convert.FromBase64String(Gif));
+        await Succeeds("variable.set(Name=%form%, Value=\"before\")");
+
+        await Refused("{avatar: \"anna.gif\"}", "{name: \"dict\", schema: {avatar: \"image\"}}", "anna.gif");
+
+        await HasProblem("avatar", "format");
+        Listen();
+        await Succeeds("output.write(Data=%form%)");
+        await Assert.That(Output).Contains("before");
+        await Assert.That(Output).DoesNotContain(Gif[..12]);
     }
 
     [Test] // 4: a dict is no image
