@@ -155,7 +155,7 @@ Each is red tests, coder, codeanalyzer. The builder builds the goals.
 | 3 | **A later write** is checked | the agreed shape |
 | 4 | **Missing is an error for all data.** `if %user.phnoe% is empty`, `%price[product]%`, `%items[5]%`, an option (`git push %user.branch%`), a call's parameter: not in the data and not defined stops the step. The error gives the ways out: `if variable … exists`, `set default … to empty`, a schema. A filter on rows (`where phone is empty`) names no variable and stays as it is, and `{{ name }}` in a page prints nothing | 2 |
 | 5 | **Kept and sent** | 8 |
-| 6 | **The llm step's `schema`** is the same schema. The answer is made that type. When it doesn't fit, the llm is told the problems and asked again, by the retry that exists (`Limit.retry`, `OpenAi.cs`). It is sent as json schema. A schema in free words is sent and not checked | 7 |
+| 6 | **The llm step's `schema`** is the same schema. The answer is made that type. When it doesn't fit, the llm is told the problems and asked again, by the retry that exists (`Limit.retry`, `OpenAi.cs`). It is sent as json schema. A schema in free words is sent and not checked. `write to %review% as review.schema.json` on an llm step means the same as `schema: review.schema.json`: the builder puts it on the llm, and the variable's type comes from there | 7, 33 |
 | 7 | **A sensitive field** (`sensitive` is merged) | 6 |
 | 8 | **The build stops** on a field the schema doesn't have, on the walk that follows variables through a goal (`goal.step.list.Scope`). Left to the run: no schema, a goal handed the variable, the steps after a `call`, a field only some of an `anyOf` have | 3 |
 
