@@ -622,6 +622,19 @@
         {"paths": [".bot/sensitive/security/v3/result.md", ".bot/sensitive/security/v3/verdict.json", ".bot/sensitive/security-report.json"], "type": "review", "category": "doc", "confidence": "high", "context": "91 and 93 run with made-up secrets against a local logger; no production files changed."}
       ],
       "after": {"status": "PASS", "health": "91 and 93 hold", "notes": "Three notes, none open: see v3/result.md."}
+    },
+    {
+      "id": "b06bb279-5f03-4f28-8536-4fa47fcfb38b",
+      "bot": "auditor",
+      "timestamp_start": "2026-12-25T18:50:00Z",
+      "timestamp_end": "2026-12-25T20:00:00Z",
+      "intent": "Last review of sensitive before docs and the merge question.",
+      "before": {"assumptions": "codeanalyzer, tester and security passed; decisions 1-103.", "risk": "A send or save that is not judged."},
+      "plan": ".bot/sensitive/auditor/v1/plan.md",
+      "actions": [
+        {"paths": [".bot/sensitive/auditor/v1/result.md", ".bot/sensitive/auditor/v1/verdict.json", ".bot/sensitive/auditor/summary.md"], "type": "review", "category": "doc", "confidence": "high", "context": "Gate run, senders traced, six temporary mutations reverted; no production files changed."}
+      ],
+      "after": {"status": "PASS", "health": "No leak found", "notes": "See v1/result.md: a test gap on url errors, locked core additions to clear with Ingi."}
     }
   ]
 }
