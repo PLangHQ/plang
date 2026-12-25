@@ -165,8 +165,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     {
         var asked = (type ?? data.Type).kind;
         var named = asked is { IsEmpty: false } k ? k.Name : null;
-        // Pass-through — a number already of the declared kind (or with none declared) rides out as it is.
-        if (raw is @this same && (named is null || string.Equals(same.Kind.Name, named, System.StringComparison.OrdinalIgnoreCase)))
+        // Pass-through — a number already of the declared kind (or with none declared) rides out as it is; one declared a
+        // schema's type is born holding it.
+        if (raw is @this same && (type?.Schema == null || same.Type.Is(type)) && (named is null || string.Equals(same.Kind.Name, named, System.StringComparison.OrdinalIgnoreCase)))
             return same;
         if (named is not null)
         {
@@ -204,16 +205,16 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
                 return null;
             }
         }
-        if (Create(raw) is { } n) return ReferenceEquals(n, raw) ? n : Retype(n);
+        if (Create(raw) is { } n) return ReferenceEquals(n, raw) && type?.Schema == null ? n : Retype(n);
         data.Fail(new global::app.error.@this(
             $"Cannot convert {(raw as global::app.type.item.@this)?.Type.Name ?? raw?.GetType().Name} to number.",
             "NumberConversionFailed", 400));
         return null;
 
         // gives a number made here the app's {number, <its kind>}, as the binding's asker names the app (a binding with
-        // no context, the operator's, keeps the operator's birth)
+        // no context, the operator's, keeps the operator's birth); a schema's type is the declared one, with that kind
         @this Retype(@this number) => data.Context is { } context
-            ? new(context.App.type.list["number"].Kinded(number.Kind.Name), number)
+            ? new((type?.Schema == null ? context.App.type.list["number"] : type).Kinded(number.Kind.Name), number)
             : number;
     }
 

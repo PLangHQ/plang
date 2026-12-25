@@ -7,29 +7,22 @@ namespace app.type.schema.list;
 internal sealed class @this
 {
     private readonly global::app.type.list.@this _types;
-    private readonly field.@this _field;
 
     // The type each file was read into, and the file as it was before the read.
     private readonly System.Collections.Concurrent.ConcurrentDictionary<item.path.@this,
         (global::app.type.@this Type, item.path.@this.StatInfo Stat)> _read = new();
 
     /// <summary>The schemas of the app <paramref name="types"/> are the types of.</summary>
-    internal @this(global::app.type.list.@this types)
-    {
-        _types = types;
-        _field = new(types, this);
-    }
+    internal @this(global::app.type.list.@this types) => _types = types;
 
-    /// <summary>The type <paramref name="written"/> says, each file it names read; why it is none, else. One the step
-    /// itself wrote, with no variable in it, is of the type <c>type</c>, as the type's reader answers it; only that one
-    /// names a file.</summary>
+    /// <summary>The type <paramref name="written"/> says, each file it names read; why it is none, else.</summary>
     internal async System.Threading.Tasks.Task<global::app.data.@this<global::app.type.@this>> Type(item.@this written,
         global::app.actor.context.@this context)
     {
         try
         {
             // its name and its kind as their variables fill them: with no schema in it then, it is a type like any other
-            if (written is item.dict.@this dict && !dict.Has("schema") && !IsStep(written))
+            if (written is item.dict.@this dict && !dict.Has("schema"))
             {
                 var filled = new System.Collections.Generic.Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase);
                 foreach (var word in dict.Entries(context))
@@ -45,13 +38,10 @@ internal sealed class @this
                         : context.Error<global::app.type.@this>(data.Error!);
                 }
             }
-            return context.Ok(await _field.Read(written, "", IsStep(written), context));
+            return context.Ok(await new field.@this(written, _types, this, context).Start());
         }
         catch (global::app.error.AppException refused) { return context.Error<global::app.type.@this>(refused.Error); }
     }
-
-    // Whether the step itself wrote the whole of it.
-    private bool IsStep(item.@this written) => written.Type.Name == "type";
 
     /// <summary>The type the file <paramref name="name"/> says, found from the running goal's folder: the one read before
     /// while the file is as it was, else read now. One that can't be read, or is no schema, declines.</summary>
@@ -73,9 +63,40 @@ internal sealed class @this
         var file = await path.Read(context);
         if (!file.Success) throw new global::app.error.AppException(file.Error!);
         if (await file.Value() is not item.dict.@this root) throw Refused($"{path.Raw} is no schema plang can use: it isn't a json object");
-        var type = await new serializer.Reader(path, _field, _types, context).Read(root);
+        var type = await new serializer.Reader(path, _types, context).Read(root);
         // two first asks at once both read it, and both answer the one that is kept
         return _read.AddOrUpdate(path, (type, now), (_, kept) => kept.Stat.Same(now) ? kept : (type, now)).Type;
+    }
+
+    /// <summary>Whether <paramref name="type"/> is one <paramref name="word"/> names, written after <c>is</c>: a file's
+    /// name is any type from a file of that name, a file (<c>orders/line.schema.json</c>) the type from that one. Null when
+    /// no file answers to the word, so it names nothing. A file is looked for only when the type isn't one.</summary>
+    internal async System.Threading.Tasks.Task<bool?> Is(global::app.type.@this type, string word, global::app.actor.context.@this context)
+    {
+        if (schema.@this.IsFile(word))
+        {
+            var path = item.path.@this.Resolve(word, context);
+            if (type.Schema?.Is(path) == true) return true;
+            return await Exists(path, context) ? false : null;
+        }
+        if (type.Schema?.Is(word) == true) return true;
+        // a word that is no file's name would be read as a pattern or a folder
+        if (word.IndexOfAny(['*', '?', '/', '\\']) >= 0) return null;
+        var file = word + schema.@this.Extension;
+        if (_read.Keys.Any(read => string.Equals(read.Name.ToString(), file, System.StringComparison.OrdinalIgnoreCase))) return false;
+        if (await Exists(item.path.@this.Resolve(file, context), context)) return false;
+        var found = await context.App.filesystem.root.List(file, true, context);
+        // an app whose folder isn't on disk has no file
+        if (found.Error is { Status.IsNotFound: true }) return null;
+        if (!found.Success) throw new global::app.error.AppException(found.Error!);
+        return await found.Value() is { CountRaw: > 0 } ? false : null;
+    }
+
+    private async System.Threading.Tasks.Task<bool> Exists(item.path.@this path, global::app.actor.context.@this context)
+    {
+        var stat = await path.Stat(context);
+        if (!stat.Success) throw new global::app.error.AppException(stat.Error!);
+        return await stat.Value() is { Exists: true };
     }
 
     private global::app.error.DeclinedException Refused(string why) => new(new global::app.error.@this(why, "SchemaInvalid", 400));

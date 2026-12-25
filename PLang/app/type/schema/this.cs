@@ -42,6 +42,12 @@ public sealed class @this
     /// file.</summary>
     public string? Name => Path?.Name.ToString()[..^Extension.Length];
 
+    /// <summary>Whether a value of it is one of <paramref name="word"/>, the name of a schema's file.</summary>
+    internal bool Is(string word) => string.Equals(Name, word, System.StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether a value of it is one of the schema the file <paramref name="path"/> is.</summary>
+    internal bool Is(item.path.@this path) => path.Equals(Path);
+
     /// <summary>The fields, each with its type, whether it may be null, and what it is when it wasn't sent. None for the
     /// schema of a value that has no fields.</summary>
     public property.list.@this Property { get; }

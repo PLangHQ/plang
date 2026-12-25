@@ -160,7 +160,17 @@ public sealed class Operator
         // the word names a type or a kind: the value answers which it is
         var types = context.App.type.list;
         if (!types.Contains(typeName) && !types.HasKind(typeName))
-            return Refused(context, $"Unknown type '{typeName}'", "UnknownType");
+        {
+            // else it names a schema's file, and a value is one only once a step made it so: nothing is read to ask
+            var type = left.Success ? (await left.Follow(context)).Peek().Type : right.Peek().Type;
+            try
+            {
+                if (await types.schema.Is(type, typeName, context) is not { } answer)
+                    return Refused(context, $"Unknown type '{typeName}'", "UnknownType");
+                return left.Success ? Answer(context, answer) : Failed(left, context);
+            }
+            catch (global::app.error.AppException unread) { return Failed(context.Error(unread.Error), context); }
+        }
         if (!left.Success) return Failed(left, context);
         var value = await left.Follow(context);
         if (!value.IsInitialized) return Answer(context, false);

@@ -204,6 +204,19 @@
           "category": "code",
           "confidence": "high",
           "context": "the reviews of part B (a) and (b): data named which schema file was read; a changed value passed unchecked (40-43)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema",
+            "PLang/app/type/this.cs",
+            "PLang/app/data/Operator.cs",
+            "PLang/app/type/item/number",
+            "PLang/app/type/item/bool/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "part B (c): the name of a schema file on !type and after is; one object for one read of a type (45)"
         }
       ],
       "after": {}

@@ -28,6 +28,43 @@ public class SchemaWrittenTests : SchemaFixture
         await Stops(["variable.set(Name=%form%, Value=%request%, Type=%t%)"], "'phone'");
     }
 
+    [Test] // mine: a file whose whole is one value names it too, sent as its text or as itself
+    [Arguments("integer", "\"42\"", "number")]
+    [Arguments("integer", "42", "number")]
+    [Arguments("number", "1.5", "number")]
+    [Arguments("boolean", "\"true\"", "bool")]
+    [Arguments("boolean", "true", "bool")]
+    [Arguments("string", "42", "text")]
+    [Arguments("array", "[1]", "list")]
+    public async Task Mine_AFileOfOneValue_NamesIt(string json, string value, string made)
+    {
+        File("whole.schema.json", $"{{\"type\": \"{json}\"}}");
+        await Made(value, "whole.schema.json");
+
+        await Assert.That(await Type("form")).IsEqualTo("whole");
+        await Assert.That(await Text("form")).IsEqualTo(value.Trim('"'));
+        foreach (var word in new[] { "whole", "whole.schema.json", made })
+        {
+            await Succeeds("variable.set(Name=%is%, Value=false)",
+                $"condition.if(Left=%form%, Operator=\"is\", Right=\"{word}\") {{ variable.set(Name=%is%, Value=true) }}");
+            await Assert.That(await Text("is")).IsEqualTo("true").Because(word);
+        }
+    }
+
+    [Test] // mine: what is worked out from a value of a schema was never checked by it
+    [Arguments("math.add(A=%form%, B=1)")]
+    [Arguments("math.add(A=1, B=%form%)")]
+    [Arguments("math.add(A=%form%, B=%form%)")]
+    public async Task Mine_ASumOfASchemasNumber_IsAPlainNumber(string sum)
+    {
+        File("whole.schema.json", "{\"type\": \"integer\"}");
+        await Made("42", "whole.schema.json");
+
+        await Succeeds($"{sum}; variable.set(Name=%sum%, Value=%!data%)");
+
+        await Assert.That(await Type("sum")).StartsWith("number");
+    }
+
     [Test] // each type a field may have refuses by answering, so a value it can't take is a problem and no fault
     [Arguments("number")]
     [Arguments("bool")]

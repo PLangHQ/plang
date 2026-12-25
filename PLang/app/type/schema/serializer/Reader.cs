@@ -4,8 +4,7 @@ namespace app.type.schema.serializer;
 /// Reads one json schema file into the type it says. Every word is taken, or refused by its name and where it stands: a
 /// word passed over would be a rule nobody checks. Nothing else of what the file holds is told.
 /// </summary>
-internal sealed class Reader(item.path.@this path, field.@this fields, global::app.type.list.@this types,
-    global::app.actor.context.@this context)
+internal sealed class Reader(item.path.@this path, global::app.type.list.@this types, global::app.actor.context.@this context)
 {
     /// <summary>The type the file's content, <paramref name="root"/>, says.</summary>
     internal async System.Threading.Tasks.Task<global::app.type.@this> Read(item.dict.@this root)
@@ -66,8 +65,16 @@ internal sealed class Reader(item.path.@this path, field.@this fields, global::a
         var words = (written is item.list.@this list ? list.Items(context).Select(row => row.Peek()) : [written])
             .Select(word => word is item.text.@this ? word.ToString()! : $"a {word.Type.Name}").ToList();
         var nullable = words.Remove("null");
-        return words is [var word] && fields.Json(word) is { } type ? (type, nullable)
-            : throw Refused($"`type` is one of string, number, integer, boolean, object, array, and \"null\" beside it, not '{string.Join(", ", words)}'", place);
+        return (words is [var word] ? word : null) switch
+        {
+            "string" => (types["text"], nullable),
+            "number" => (types["number"], nullable),
+            "integer" => (types["number"].Kinded("long"), nullable),
+            "boolean" => (types["bool"], nullable),
+            "object" => (types["dict"], nullable),
+            "array" => (types["list"], nullable),
+            _ => throw Refused($"`type` is one of string, number, integer, boolean, object, array, and \"null\" beside it, not '{string.Join(", ", words)}'", place),
+        };
     }
 
     // The dict with its fields and its rules.

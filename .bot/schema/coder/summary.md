@@ -47,4 +47,11 @@
 - The walk writes a problem's place only when it tells one, and fills a dict once. Release: 2.2 KB for a row of five texts. A number made from a text is 0.8 KB more, the number's own cost with or without a schema.
 - `Data<T>.IsSelected` is as on runtime2.
 
-**Next:** (c) names, `is`, `!type` (its first edits are stashed in the coder container as "schema (c) names"); (d) the field that was not sent, by `IsInitialized` (35).
+
+**The names (c)**
+- A type read from a schema's file goes by the file's name: `%form!type%` is `createUser`, a list of them `list<createUser>` (`type/this.cs` `Face`).
+- `%x% is createUser` and `%x% is createUser.schema.json` are answered by `schema.list.Is`. A word no type, kind or file answers to is still an unknown type (15). `is dict` stays true too.
+- A file whose whole is one value (a number, true or false, a plain list) names it as well: `number`, `bool` and the walk make the value again as the declared type. What math works out of such a number is a plain number.
+- A type is read as written by one object for the read (`type/schema/field/this.cs`), which holds who wrote the whole and where it stands (45).
+
+**Next:** (d) the field that was not sent, by `IsInitialized` (35).

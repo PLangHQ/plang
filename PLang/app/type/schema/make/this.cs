@@ -93,7 +93,9 @@ internal sealed class @this(global::app.actor.context.@this context)
 
     private async System.Threading.Tasks.ValueTask<item.@this> List(global::app.type.@this type, item.list.@this list)
     {
-        if (type.kind is not item.list.kind.element.@this { Element: var element }) return list;
+        // one that says nothing of its rows is only named by its schema
+        if (type.kind is not item.list.kind.element.@this { Element: var element })
+            return type.Schema == null ? list : new item.list.@this(list.Items(context), type);
         var rows = new System.Collections.Generic.List<item.@this>();
         var at = 0;
         foreach (var row in list.Items(context))

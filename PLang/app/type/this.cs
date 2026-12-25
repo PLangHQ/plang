@@ -68,7 +68,10 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
 
     /// <summary>The word a type goes by with its kind (<c>text</c>, <c>list&lt;path&gt;</c>): what text writes, and what a
     /// formal row names its type by (<c>Path: path = …</c>).</summary>
-    internal virtual string Face => Family.Word ?? (kind.IsEmpty ? Name : $"{Name}<{kind.Name}>");
+    /// <remarks>A type read from a schema's file goes by the file's name, alone or as what a list or a dict is of
+    /// (<c>createUser</c>, <c>list&lt;order&gt;</c>).</remarks>
+    internal virtual string Face => Schema?.Name ?? Family.Word ?? (Element is { IsShaped: true } element ? $"{Name}<{element.Face}>"
+        : kind.IsEmpty ? Name : $"{Name}<{kind.Name}>");
 
     // The word a class of options goes by where a step names it (signing.setting), its Name staying its identity: its
     // class's facts answer it when asked (they keep it). Null for any other type, and for a type not born from its
@@ -752,7 +755,8 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     {
         if (string.IsNullOrWhiteSpace(typeName)) return false;
         if (string.Equals(typeName, "item", System.StringComparison.OrdinalIgnoreCase)) return true;
-        return string.Equals(Name, typeName, System.StringComparison.OrdinalIgnoreCase);
+        return string.Equals(Name, typeName, System.StringComparison.OrdinalIgnoreCase)
+            || Schema?.Is(typeName) == true;
     }
 
     // --- The facts ---
@@ -968,9 +972,12 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// <summary>This type's family with the kind named <paramref name="kind"/> ({number} or {number, int} and long →
     /// {number, long}; none, the family itself), marked <paramref name="template"/> when one is given: made once, by the list that made this type, and
     /// kept there — the object that list answers for that identity. A type no list made (its identity alone) makes it
-    /// here, as an operator's birth does.</summary>
+    /// here, as an operator's birth does. A schema's type keeps its schema, and is made for each ask: it is no list's.</summary>
     internal @this Kinded(string? kind, global::app.type.item.template.kind.@this? template = null)
-        => Types?.Made(Family, Name, kind, Strict, template ?? Template) ?? new(Name, ClrType, kind, Strict, template ?? Template);
+    {
+        var type = Types?.Made(Family, Name, kind, Strict, template ?? Template) ?? new(Name, ClrType, kind, Strict, template ?? Template);
+        return Schema == null ? type : new(Family, type.kind.IsEmpty ? null : type.kind, Strict, template ?? Template) { Schema = Schema };
+    }
 
     // The members of the class this type describes — the type list's one list per class, which a value of that class
     // reads its members from too. A class under it that is no kind of its own (an error's subclass) is read by its
