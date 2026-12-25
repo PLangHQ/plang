@@ -87,6 +87,8 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 42 | `as {name: text, age: number}` | fields made; none required; a missing one empty; an unknown one stops; `!type` is `dict` | red |
 | 43 | a list, a dict and a file inside the short form | each made | red |
 | 44 | a type nobody knows in it (`{name: txet}`) | stops, naming `txet` and `name` | red |
+| 44a | a type plang has that no field may be, in the short form (31): `variable`, `path`, `file`, `url`, `directory`, `archive`, `goal`; one of them also as `list of`, and one level down | stops, naming the word and the field; a variable or a file of the app with the sent name is never read | red |
+| 44b | each type a field may be, in the short form, but `image` (stage 2): a value that fits | made | red |
 | 45 | `as dict of number` | `"3"` is 3; any name; a missing one is empty; "abc" is the error | red |
 | 45a | fields called `name`, `kind`, `strict` and `template` in the short form | four ordinary fields | red |
 | 45b | `Type={name: "text", phone: "text"}` | stops, naming `phone` | red: a text, `phone` dropped |
@@ -134,7 +136,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 3 | `pattern` finds anywhere unless anchored; one that needs a lookahead | an error in the file |
 | 4 | each `format`: right, wrong, and a plang type (`image/gif`). A `uri` stays a text and nothing is fetched when it's written out | both |
 | 4a | `image/gif` (30): a gif's base64, and the same as a data url; `"cat.gif"` and `"/private/anna.gif"`, a file by that name in the app; a png's base64; a text that is no base64 | `image<gif>`; the others a problem, rule `format`, and the file is never read: not at the set, not when `%form%` is written out |
-| 4b | `file`, `url` or `directory` as a `format`, and as a type in the short form | an error in the schema, naming the word |
+| 4b | the types of 44a as a `format`, at the top, in `items`, in `additionalProperties`, in an `anyOf` and in a `$ref`'s file; `image` in the short form with a file's name sent | an error in the schema, naming the word and where it stands; the last a problem, as in 4a |
 | 5 | `minLength` with a `format`: counted on the text as sent | both |
 | 6 | `enum` with another capital letter | refused |
 | 7 | `if`/`then`/`else`: each way; two conditions in `allOf` | both |
