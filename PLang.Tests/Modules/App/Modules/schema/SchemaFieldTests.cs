@@ -185,4 +185,18 @@ public class SchemaFieldTests : SchemaFixture
             if (callerHasItsOwn) await Assert.That(await Text("phone")).IsEqualTo("caller's");
         }
     }
+
+    // 34b: a field not sent, set to another variable, is as after a call (waits on decision 35, as 34a does)
+    [Test]
+    [Arguments("condition.if(Left=%y%, Operator=\"isempty\") { output.write(Data=\"true\") }", "true")]
+    [Arguments("variable.set(Name=%y%, Value=\"none\", Default=true); output.write(Data=%y%)", "none")]
+    public async Task S34b_AFieldNotSent_SetToAVariable_IsEmptyThere(string then, string printed)
+    {
+        await Jon();
+        Listen();
+
+        await Succeeds("variable.set(Name=%y%, Value=%form.phone%)", then);
+
+        await Assert.That(Output.Trim()).IsEqualTo(printed);
+    }
 }

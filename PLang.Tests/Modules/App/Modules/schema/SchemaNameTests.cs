@@ -156,6 +156,48 @@ public class SchemaNameTests : SchemaFixture
         await Assert.That(await Type("form.billing.no")).IsEqualTo("number");
     }
 
+    // 43a: a list of one would hide the sender's mistake (34)
+    [Test]
+    [Arguments("{name: \"dict\", schema: {tags: {name: \"list\", kind: \"text\"}}}")]
+    [Arguments("tags.schema.json")]
+    public async Task S43a_AListFieldSentOneText_IsAProblem(string type)
+    {
+        File("tags.schema.json", """{ "type": "object", "properties": { "tags": { "type": "array", "items": { "type": "string" } } } }""");
+
+        await Refused("{tags: \"sent-red-7731\"}", type, "sent-red-7731");
+
+        await HasProblem("tags", "type");
+    }
+
+    // ── 45l: a type held in a variable: the short form works, and it never names a file (34) ──
+
+    [Test]
+    public async Task S45l_ATypeInAVariable_WithTheShortFormsFields_Works()
+    {
+        await Succeeds("variable.set(Name=%t%, Value={name: \"dict\", schema: {age: \"number\"}})",
+            "variable.set(Name=%request%, Value={age: \"3\"})",
+            "variable.set(Name=%form%, Value=%request%, Type=%t%)");
+
+        await Assert.That(await Type("form.age")).IsEqualTo("number");
+    }
+
+    [Test] // the file has a word no schema has: an error that names it would show the file was read
+    [Arguments("\"marked.schema.json\"", "{a: \"1\"}")]
+    [Arguments("{name: \"marked.schema.json\"}", "{a: \"1\"}")]
+    [Arguments("{name: \"list\", kind: \"marked.schema.json\"}", "[{a: \"1\"}]")]
+    [Arguments("{name: \"dict\", schema: {a: \"marked.schema.json\"}}", "{a: {}}")] // mine: a field's type in it
+    public async Task S45l_AFileNamedByAVariable_Stops_AndIsNotRead(string type, string value)
+    {
+        File("marked.schema.json", "{ \"type\": \"object\", \"marker7731\": 1 }");
+        await Succeeds($"variable.set(Name=%t%, Value={type})", $"variable.set(Name=%request%, Value={value})");
+
+        var result = await Run("variable.set(Name=%form%, Value=%request%, Type=%t%)");
+
+        await Assert.That(result.Success).IsFalse().Because("the step should stop");
+        await Assert.That(result.Error!.ToString()).DoesNotContain("marker7731");
+        await Assert.That(await IsSet("form")).IsFalse();
+    }
+
     [Test] // 44
     public async Task S44_AnUnknownTypeInTheShortForm_NamesItAndItsField()
     {

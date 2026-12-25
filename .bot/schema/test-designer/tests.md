@@ -43,6 +43,10 @@ Added (mine): the words read and not used are taken; a field with no `type` gets
 
 Of mine 324: 295 red, 29 green. Turned green: 45b, 45e (3), 45f (3), 45g (6), 45h (2), 45j. Turned red: 44b's `text`, and rightly: every short form now stops with "a type has no 'schema'" until part B, where before `schema` was dropped. 45h, read after the coder's change to `sensitive`: still says the row.
 
+## Rows 43a, 45l, 34b (decision 34), on 0a21443ce
+
+Of mine 333: 302 red, 31 green. 43a (2) red. 45l: the dict with the short form's fields is red (the field stays a text: held in a variable, `schema` is still dropped without a word); the file as `kind` of a list and as a field's type red (the step succeeds); the file as a text and as the `name` are green today (an unknown type) and must stay so. "Isn't read" is seen as: the file holds a word no schema has, and the error doesn't name it. 34b (2) red; it waits on decision 35, with 34a.
+
 ## Stage 3 (`SchemaWriteTests`, rows 1-9), on 8baa5133d
 
 **34 tests, all red**: the file types are unknown today, and in the two short-form ones a write isn't checked.
