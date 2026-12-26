@@ -51,6 +51,9 @@ public class @this
     /// the value was made by. Two values of one schema have one type, whichever parts applied.</summary>
     internal virtual @this Said => this;
 
+    /// <summary>What it knows of others, and the type it was before; null for one that knows none.</summary>
+    internal virtual whole.@this.Known? Known => null;
+
     /// <summary><paramref name="type"/>, which has this schema, as it was put together, before it was stood where a field
     /// does.</summary>
     internal virtual global::app.type.@this Unplaced(global::app.type.@this type) => type;

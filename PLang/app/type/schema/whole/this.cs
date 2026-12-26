@@ -40,17 +40,47 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         var on = All(part);
         var made = new written.@this(property, Rule(rule.Concat(on.SelectMany(one => one.Rule))), name, on, place: place);
         _made.Add(made);
+        _here.Add(made);
         _apart[made] = place;
         _of[property] = made;
         return Kept(Typed(narrower, made));
     }
 
+    // The schemas made here. Any other was finished by the read that made it, and every value of its file shares it: nothing
+    // is written in one.
+    private readonly System.Collections.Generic.HashSet<schema.@this> _here = [];
+
     // `type`, that a file says or that was put together.
     private global::app.type.@this Kept(global::app.type.@this type)
     {
-        _typed.Add(type);
+        if (type.Schema != null && _here.Contains(type.Schema)) _typed.Add(type);
         return type;
     }
+
+    /// <summary>What a schema knows of others: the <paramref name="Type"/> it was before it knew any, those that say more of
+    /// a value beside it (<paramref name="Side"/>), and those that ask inside it (<paramref name="Asks"/>). Each is what it
+    /// was alone, so there is one schema for each set of them, and the sets end.</summary>
+    internal sealed record Known(global::app.type.@this Type, global::app.type.@this[] Side, global::app.type.@this[] Asks);
+
+    private Known Knows(global::app.type.@this type) => type.Schema?.Known ?? new(type, [], []);
+
+    // The schema that knows each set.
+    private readonly System.Collections.Generic.Dictionary<string, schema.@this> _known = [];
+
+    // What such a set is found by.
+    private string Set(Known known)
+    {
+        return $"{Number(known.Type)} beside {Each(known.Side)} asked {Each(known.Asks)}";
+
+        string Each(global::app.type.@this[] each) => string.Join(' ', each.Select(Number).Order());
+        // two types of one schema say the same
+        int Number(global::app.type.@this type) => this.Number((object?)type.Schema ?? type);
+    }
+
+    // `known` with those of `more` that say what `schema` doesn't: one it is says nothing new.
+    private global::app.type.@this[] With(global::app.type.@this[] known, System.Collections.Generic.IEnumerable<global::app.type.@this> more, schema.@this schema)
+        => [.. known.Concat(more.Where(one => one.Schema is { } said && !System.Array.TrueForAll(said.All, schema.All.Contains)))
+            .DistinctBy(one => one.Schema)];
 
     // The schema that has each list of fields.
     private readonly System.Collections.Generic.Dictionary<property.list.@this, schema.@this> _of = [];
@@ -103,11 +133,12 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         var fields = new property.list.@this();
         foreach (var field in both.Schema!.Property) fields.Add(field);
         var whole = _whole[set] = Typed(both, new value.@this(Said(type, part), fields, both.Schema.Rule, [.. all.Distinct()]));
+        _here.Add(whole.Schema!);
         Side();
         Side(whole.Schema!);
-        Side();
-        Ask();
+        Finish();
         Ask(whole);
+        Finish();
         foreach (var field in whole.Schema!.Said.Stand(whole.Schema.Property)) whole.Schema.Property.Set(field);
         return whole;
 
@@ -137,8 +168,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     // What a field says itself, of the type it is with what the parts that apply to its dict say of it too.
     private global::app.type.@this Itself(global::app.type.@this type)
     {
-        type = type.Schema?.Unplaced(type) ?? type;
-        if (type.Schema != null && _alone.TryGetValue(type.Schema, out var its)) type = its.Type;
+        type = Knows(type.Schema?.Unplaced(type) ?? type).Type;
         return _from.GetValueOrDefault(type)?[0] ?? type;
     }
 
@@ -189,10 +219,21 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         Side();
         var asked = new System.Collections.Generic.HashSet<schema.@this>();
         foreach (var made in _made) await Default(made, asked);
-        Ask();
+        Finish();
     }
 
-    // The types a file says, and those put together, each with its schema.
+    // Has each one made here know what others say of it, and have what is asked inside it: either may make more. After this
+    // none of them changes.
+    private void Finish()
+    {
+        while (_sided < _typed.Count || _asked < _typed.Count)
+        {
+            Side();
+            Ask();
+        }
+    }
+
+    // The types made here, a file's and those put together, each with its schema.
     private readonly System.Collections.Generic.List<global::app.type.@this> _typed = [];
 
     // How many of those have in their fields what a part that may not apply says of them.
@@ -218,10 +259,6 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         }
     }
 
-    // What each was before it knew what others say of it, and those; and each by both.
-    private readonly System.Collections.Generic.Dictionary<schema.@this, (global::app.type.@this Type, global::app.type.@this[] Side)> _alone = [];
-    private readonly System.Collections.Generic.Dictionary<string, schema.@this> _sides = [];
-
     // `type`, what a field or a row is, knowing what each of `side` says of it.
     private global::app.type.@this Sided(global::app.type.@this type, System.Collections.Generic.IEnumerable<global::app.type.@this> side,
         file.place.@this? place)
@@ -230,24 +267,27 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
             return Sided(element, side.Select(Element).OfType<global::app.type.@this>(), place?.Row) is var row && ReferenceEquals(row, element) ? type
                 : Typed(Of(type, row, null), type.Schema);
         if (type.Name != "dict") return type;
-        var (alone, known) = type.Schema == null ? (type, []) : _alone.GetValueOrDefault(type.Schema, (type, []));
-        var schema = alone.Schema ?? new written.@this(new(), []);
-        // one it is says nothing new, and of one that knows others only what it says itself, which may be nothing: so the
-        // sets end
-        global::app.type.@this[] all = [.. known.Concat(side
-            .Select(one => one.Schema != null && _alone.TryGetValue(one.Schema, out var its) ? its.Type : one)
-            .Where(one => one.Schema is { } said && !System.Array.TrueForAll(said.All, schema.All.Contains))).DistinctBy(one => one.Schema)];
-        if (all.Length == known.Length) return type;
-        var set = $"{Set([alone])} beside {Set(all)}";
-        if (_sides.TryGetValue(set, out var made)) return Typed(type, made);
+        var known = Knows(type);
+        var schema = type.Schema ?? new written.@this(new(), []);
+        // of one that knows others only what it says itself, which may be nothing
+        var all = With(known.Side, side.Select(one => Knows(one).Type), schema);
+        if (all.Length == known.Side.Length) return type;
+        var knows = known with { Side = all };
+        var set = Set(knows);
+        if (_known.TryGetValue(set, out var made)) return Typed(type, made);
         Count(place);
-        var fields = new property.list.@this();
-        foreach (var field in schema.Property) fields.Add(field);
-        made = _sides[set] = new written.@this(fields, Rule(schema.Rule.Concat(all.Select(one => new item.rule.side(one)))), null, schema.All,
-            schema.Nullable, place ?? schema.Place, schema);
-        foreach (var (name, written) in schema.Written) made.Written[name] = written;
-        _alone[made] = (alone, all);
+        made = _known[set] = Copy(schema, schema.Rule.Concat(all.Skip(known.Side.Length).Select(one => new item.rule.side(one))),
+            place ?? schema.Place, known.Type.Schema ?? schema, knows);
         return Kept(Typed(type, made));
+    }
+
+    // What `schema` says, with the rules `rule`, knowing `known`: it is made here, so its fields may still change.
+    private schema.@this Copy(schema.@this schema, System.Collections.Generic.IEnumerable<global::app.type.rule.@this> rule,
+        file.place.@this? place, schema.@this top, Known known)
+    {
+        var made = new written.@this(schema, Rule(rule), known, place, top);
+        _here.Add(made);
+        return made;
     }
 
     // How many of those were asked what their rules only ask about.
@@ -265,19 +305,29 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     // answer differently of the value that was made. A value with no fields of its own keeps every name as it is.
     private void Ask(global::app.type.@this type)
     {
-        if (!HasFields(type) || !_asks.Add(type.Schema!)) return;
+        if (!HasFields(type) || !_here.Contains(type.Schema!) || !_asks.Add(type.Schema!)) return;
         foreach (var rule in type.Schema!.Rule)
-            if (rule.Asks is { } asks) Ask(type.Schema, asks);
+            if (rule.Asks is { } asks)
+                foreach (var each in Asking(asks)) Ask(type.Schema, each);
+    }
+
+    // `asks`, and every type its answer turns on: those its rules ask about or may have apply, and theirs, each once.
+    private System.Collections.Generic.IEnumerable<global::app.type.@this> Asking(global::app.type.@this asks)
+    {
+        System.Collections.Generic.List<global::app.type.@this> asking = [asks];
+        for (var at = 0; at < asking.Count; at++)
+            foreach (var type in asking[at].Schema?.Every() ?? [])
+                if (!asking.Exists(one => ReferenceEquals(one.Schema, type.Schema))) asking.Add(type);
+        return asking;
     }
 
     // Whether a value of `type` has the fields its schema says and no other: one of one type takes any name.
     private bool HasFields(global::app.type.@this type)
         => type.Schema is { Property.Count: > 0 } && Element(type) == null;
 
-    // Whether a value of `type`, which has no fields, may have some by a part of it, and `asks` isn't asked of those yet.
-    private bool MayHaveFields(global::app.type.@this type, global::app.type.@this asks)
-        => type.Schema is { Property.Count: 0 } schema && Element(type) == null && schema.Parts().Exists(HasFields)
-           && !System.Array.Exists(schema.Rule, rule => ReferenceEquals(rule.Asks, asks));
+    // Whether a value of `type`, which has no fields, may have some by a part of it.
+    private bool MayHaveFields(global::app.type.@this type)
+        => type.Schema is { Property.Count: 0 } schema && Element(type) == null && schema.Parts().Exists(HasFields);
 
     // Puts the fields that only `asks` names in `schema`: they are as they were sent. One that may have no other gets none,
     // and only what is asked inside those it has.
@@ -294,33 +344,35 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         }
     }
 
-    // What each schema is with what another asks about inside a field or a row of it.
-    private readonly System.Collections.Generic.Dictionary<(schema.@this Schema, schema.@this Asks), schema.@this> _inside = [];
-
     // `type`, what a field or a row is, with the fields that only `asks` names. It goes by its own name.
     private global::app.type.@this Asked(global::app.type.@this type, global::app.type.@this asks)
     {
         if (Element(type) is { } element && Element(asks) is { } row)
             return Asked(element, row) is var inside && ReferenceEquals(inside, element) ? type : Typed(Of(type, inside, null), type.Schema);
         if (asks.Schema == null || type.Schema is not { } schema) return type;
-        if (!HasFields(type) && !MayHaveFields(type, asks)) return type;
+        var hasFields = HasFields(type);
+        if (!hasFields && !MayHaveFields(type)) return type;
         Ask(type);
-        if (_inside.TryGetValue((schema, asks.Schema), out var known)) return ReferenceEquals(known, schema) ? type : Typed(type, known);
-        // it has the fields of whichever of its parts applies: the names are put among those then
-        if (!HasFields(type))
-            return Typed(type, _inside[(schema, asks.Schema)] =
-                new written.@this(schema.Property, Rule(schema.Rule.Append(new item.rule.asked(asks))), null, schema.All, schema.Nullable,
-                    schema.Place, schema));
-        var fields = new property.list.@this();
-        foreach (var field in schema.Property) fields.Add(field);
+        var known = Knows(type);
+        // one that others ask inside of asks what they do too
+        var its = Knows(asks);
+        var all = With(known.Asks, its.Asks.Prepend(its.Type).SelectMany(Asking).Select(one => Knows(one).Type), schema);
+        if (all.Length == known.Asks.Length) return type;
+        var knows = known with { Asks = all };
+        var set = Set(knows);
+        if (_known.TryGetValue(set, out var one)) return ReferenceEquals(one, schema) ? type : Typed(type, one);
+        Count(schema.Place);
+        var more = all.Skip(known.Asks.Length);
+        // with no fields it has those of whichever of its parts applies: the names are put among those then
+        var made = Copy(schema, hasFields ? schema.Rule : schema.Rule.Concat(more.Select(each => new item.rule.asked(each))), schema.Place, schema, knows);
         // kept before its fields are, since a type may have itself in it
-        var made = _inside[(schema, asks.Schema)] = new written.@this(fields, schema.Rule, null, schema.All, schema.Nullable, schema.Place, schema);
-        foreach (var (name, written) in schema.Written) made.Written[name] = written;
-        Ask(made, asks);
-        // one that already has all it names is as it was
+        _known[set] = made;
+        if (!hasFields) return Kept(Typed(type, made));
+        foreach (var each in more) Ask(made, each);
+        // one that already has all they name is as it was
         if (made.Property.Count > schema.Property.Count || made.Property.Any(field => !ReferenceEquals(field, schema.Property[field.Name])))
-            return Typed(type, made);
-        _inside[(schema, asks.Schema)] = schema;
+            return Kept(Typed(type, made));
+        _known[set] = schema;
         return type;
     }
 
@@ -333,13 +385,15 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     // The types each was put together from; the number each type goes by, and what each set of them is.
     private readonly System.Collections.Generic.Dictionary<global::app.type.@this, global::app.type.@this[]> _from =
         new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
-    private readonly System.Collections.Generic.Dictionary<global::app.type.@this, int> _number =
+    private readonly System.Collections.Generic.Dictionary<object, int> _number =
         new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
     private readonly System.Collections.Generic.Dictionary<string, global::app.type.@this> _type = [];
 
     // What a set of types is found by, whatever their order: they are the very same objects.
     private string Set(System.Collections.Generic.IEnumerable<global::app.type.@this> each)
-        => string.Join(' ', each.Select(type => _number.TryGetValue(type, out var number) ? number : _number[type] = _number.Count).Distinct().Order());
+        => string.Join(' ', each.Select(Number).Distinct().Order());
+
+    private int Number(object one) => _number.TryGetValue(one, out var number) ? number : _number[one] = _number.Count;
 
     // A value that is each of these at once.
     private global::app.type.@this Both(System.Collections.Generic.IEnumerable<global::app.type.@this> each, file.place.@this? place)
@@ -400,6 +454,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         var made = new written.@this(new(), Rule(all.SelectMany(one => one.Rule)), all, nullable, top, place ?? top?.Place);
         kept[set] = made;
         _made.Add(made);
+        _here.Add(made);
         _apart[made] = place;
         return made;
     }

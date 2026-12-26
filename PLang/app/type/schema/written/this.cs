@@ -33,4 +33,23 @@ internal sealed class @this : schema.@this
     internal override global::app.type.rule.@this[] Rule { get; }
     internal override bool Nullable { get; }
     internal override schema.@this[] All { get; }
+    internal override whole.@this.Known? Known => _known;
+
+    private readonly whole.@this.Known? _known;
+
+    /// <summary>One that says what <paramref name="schema"/> does, of a list of fields of its own and with the rules
+    /// <paramref name="rule"/>, and knows <paramref name="known"/> of others. It stands at <paramref name="place"/> and goes by
+    /// the name of <paramref name="top"/>.</summary>
+    internal @this(schema.@this schema, global::app.type.rule.@this[] rule, whole.@this.Known known, file.place.@this? place, schema.@this top)
+        : base(place, top)
+    {
+        Fields = new();
+        foreach (var field in schema.Property) Fields.Add(field);
+        foreach (var (name, written) in schema.Written) Written[name] = written;
+        Rule = rule;
+        Nullable = schema.Nullable;
+        // it is one of its own too: put together with another, what it knows is kept
+        All = [this, .. schema.All];
+        _known = known;
+    }
 }
