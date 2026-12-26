@@ -968,6 +968,33 @@
         "health": "gate as expected",
         "notes": "111 and 108"
       }
+    },
+    {
+      "id": "9567f563-4105-415a-bff0-83945a6d69f8",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T08:30:00Z",
+      "timestamp_end": "2026-12-26T09:07:11Z",
+      "intent": "Review 112, 113, 114 (v15)",
+      "before": {
+        "assumptions": "coder gate clean but for later rows",
+        "risk": "a write losing names; flaky variable read"
+      },
+      "plan": ".bot/schema/codeanalyzer/v15/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v15/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes, 2500-seed fuzz, cost table, gate, three mutations, all reverted"
+        }
+      ],
+      "after": {
+        "status": "FAIL, to coder",
+        "notes": "the unrepeatable red not reproduced in 122 loaded runs"
+      }
     }
   ]
 }

@@ -33,3 +33,8 @@ Two quiet losses (file with no own fields; `if`/`not` inside a part field), writ
 
 ## v14 (3b4688f2d, 7aa82e9e4, 3f8b77c0f) — FAIL
 111 ways that fail (list, text), file named without folder; 108 body not its type stops the recovery, problem+json bytes, shape; 104 ok. Gate as expected. Two write-loop mutations survive. Next: coder (with 112).
+
+## v15 — review of 112, 113, 114 (173aedec4): FAIL
+Report in `v15/report.md`. For the coder: (1) `whole.IsOnlyChoice` against the `asked` rule, (2) `+plang` at
+http `code/Default.cs:471,639`, (3) `make/this.cs:167` false refusal, `IsAsked` has no test. Shape of `make` answered.
+Next for me: the architect's `data<T>.Fail` throws trial (mutation only, nothing kept).
