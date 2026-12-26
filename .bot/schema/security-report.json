@@ -177,9 +177,9 @@
         "PLang/app/type/item/text/rule/pattern.cs"
       ],
       "exploit_sketch": "security/v9/result.md",
-      "proposed_fix": "A secret's pattern says \"isn't what the file allows\", as enum and const do",
-      "status": "open"
+      "proposed_fix": "Kept (architect, 169): a pattern is the rule, and a refused person or model has to be told it",
+      "status": "accepted-risk"
     }
   ],
-  "summary": "Stages 1 to 7 and the type event pass at 316063c7a. Open: 10 medium, 9 and 11 low. 6 and 7 are with from-outside."
+  "summary": "Stages 1 to 7 and the type event pass at 316063c7a. Open: 10 medium (mended by 197, not yet run again), 9 low."
 }
