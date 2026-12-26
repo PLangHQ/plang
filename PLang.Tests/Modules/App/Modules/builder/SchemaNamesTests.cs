@@ -65,7 +65,7 @@ public class SchemaNamesTests : RefusedAnswerBuildTests
         var untold = await Asked("a");
 
         await Assert.That(untold).DoesNotContain(Line);
-        awaitAssert.That(Lines(told).Length).IsEqualTo(1);
+        await Assert.That(Lines(told).Length).IsEqualTo(1);
         var lines = told.Split('\n').ToList();
         lines.RemoveAll(line => line.Contains(Line));
         await Assert.That(string.Join("\n", lines)).IsEqualTo(untold);
