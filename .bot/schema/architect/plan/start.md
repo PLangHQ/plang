@@ -2,7 +2,7 @@
 
 A schema says which fields data has and what each may hold. It is a plang type, read from a json schema file. The branch is cut from runtime2 d200c5ae4, and takes in a9fe0e380 (`sensitive`) before stage 1's code.
 
-**Status, 2026-12-26:** stage 1 is done. Stage 2's last part is reworked (96, 97) and stage 3 is built; both are in review. Stage 4 is next. Every decision is in `../summary.md`, and the tests of all eight stages are in `test.md`. Ingi has said yes to the additions to the locked core, at the bottom. Nothing is added to `View` (26).
+**Status, 2026-12-26:** stages 1 to 4 are built. Two faults in a later write and six points of the last review are being fixed (112, 114), with Ingi's answers (115). Stage 5 is next. Every decision is in `../summary.md`, and the tests of all eight stages are in `test.md`. Ingi has said yes to the additions to the locked core, at the bottom. Nothing is added to `View` (26).
 
 ## Why
 
@@ -164,7 +164,7 @@ Each is red tests, coder, codeanalyzer. The builder builds the goals.
 | 5 | **Kept and sent** | 8 |
 | 6 | **The llm step's `schema`** is the same schema. The answer is made that type. When it doesn't fit, the llm is told the problems and asked again, by the retry that exists (`Limit.retry`, `OpenAi.cs`). A file is sent as it was written, with its descriptions, and the short form as json schema (76). A schema in free words is sent and not checked. `write to %review% as review.schema.json` on an llm step means the same as `schema: review.schema.json`: the LLM that builds the step puts it on the llm action (taught, 44), and the variable's type comes from there | 7, 33 |
 | 7 | **A sensitive field** (`sensitive` is merged) | 6 |
-| 8 | **The build stops** on a field the schema doesn't have, on the walk that follows variables through a goal (`goal.step.list.Scope`). Left to the run: no schema, a goal handed the variable, the steps after a `call`, a field only some of an `anyOf` have | 3 |
+| 8 | **The build stops** on a schema's file that is missing or broken (115), and on a field the schema doesn't have, on the walk that follows variables through a goal (`goal.step.list.Scope`). Left to the run: no schema, a goal handed the variable, the steps after a `call`, a field only some of an `anyOf` have | 3 |
 
 Stage 4 can break programs that work today, so it's measured first: the test designer lists which of our own goals and tests read a field that may be missing.
 
@@ -234,5 +234,7 @@ In the code: `type/schema/` (the schema, its reader, `list/`), `type/rule/` (wha
 | `kind.Coin(type)` instead of `kind.Coin(name)` (60, Ingi's yes 2026-12-26) | a list or a dict of a type is made in one place, which asks the closed list |
 | `item.Retype(type)`, internal (61, Ingi's yes 2026-12-26) | a value holds its schema's type, with no line for it in each type |
 | `Is(name, context)` instead of `Is(name, types)`, on `data` and `item` (75, Ingi's yes 2026-12-26) | the value itself answers `is <word>`, in one place |
+| internal members on `type` (`IsShaped`, `IsNested`, `Takes(value)`, `Element`, `Field(name)`, `Unshaped`), on a list's kind (`Element`), on `dict` (`Remove(key)`) and on the variable's step (`Asked`, `Placed`, `Runs`) (110, Ingi's yes 2026-12-26) | what a type with a schema knows of what is in a value, and what a write asks |
+| `error.detail`, a dict, instead of `error.details` (115, Ingi 2026-12-26) | a singular name |
 
-The surface golden stops the build until each is pinned. The re-pin names the decision: 16, 47, 52, 60, 61 or 75. Anything more on a locked surface comes to the architect first.
+The surface golden stops the build until each is pinned. The re-pin names the decision: 16, 47, 52, 60, 61, 75, 110 or 115. Anything more on a locked surface comes to the architect first.

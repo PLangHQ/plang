@@ -78,7 +78,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | # | Step | Expected | Today |
 |---|---|---|---|
 | 35 | `%form!type%`; of a list of orders | `createUser`; `list<order>` | red |
-| 35a | `%form!type%` compared (52): `==` with "createUser", "CREATEUSER", "dict"; `!=` "dict"; a plain number's with "number"; a list of orders' with "list<order>"; `%a!type% == %b!type%`, the same and another; `%form!type% is createUser` with no quotes, and `is dict` | true, true, false; true; true; true; true, false; true, true | red: an error, the last two quietly false |
+| 35a | `%form!type%` compared (52): `==` with "createUser", "CREATEUSER", "dict"; `!=` "dict"; a plain number's with "number"; a list of orders' with "list<order>"; `%a!type% == %b!type%`, the same and another | true, true, false; true; true; true; true, false | red: an error. Without quotes it's the builder's to write as `==` (115), so row 45v2 has it |
 | 36 | `is createUser`, `is dict`, `is text`, `is item` | true, true, false, true | red |
 | 37 | `is createUser` on a plain dict with the same fields | false | red: unknown type |
 | 38 | `is creatUser` | stops: unknown type | green |
@@ -133,7 +133,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 45z | a type held in a variable, its `kind` a dict: `{name: "list", kind: {name: "dict", kind: "number"}}` (50) | the same type as written in the step, or stops naming `kind`; never a bare list | red by reading |
 | 45v | built by the builder, the same intent in several wordings (44): `set %form% = %request% as createUser.schema.json`, `validate %data% as …`, `check that %data% fits …`, `make sure %data% is a valid …, on error call ShowProblems`, one of them in Icelandic | each the same action, with the file as its `Type` | when the LLM has been taught |
 | 45y | a schema's number sent `"NaN"`, `"Infinity"`, `"-Infinity"`, `"1e999999"` (49); a plain `"NaN" as number` | the problem, "must be a number"; as today | red |
-| 45v2 | built by the builder (52): `if %form!type% = "createUser"`, `… is "createUser"`, `… equals "createUser"`, and `… is createUser` | the first three `==`; the last gives the same answer at run | check |
+| 45v2 | built by the builder (52): `if %form!type% = "createUser"`, `… is "createUser"`, `… equals "createUser"`, and `… is createUser` | `==`, all four (115); `is not createUser` is `!=`; `if %form% is createUser` stays `is` | check |
 | 45w | `if %x% is %kind%` (48): `%kind%` the name of the value's schema; of another one that was read; of one that wasn't; a path to a schema's file, `../` too | true; false; `UnknownType`, and the disk isn't asked, nor permission | red by reading |
 | 45x | `is order` 100 times in a loop, on values that aren't one, the file in another folder of the app and never read (48) | false each time, and the folders are gone through once | red by reading |
 | 46 | from a goal in a folder: `createUser.schema.json`, `../x`, `/x` | the goal's folder; as any file step; the root | red |
@@ -190,10 +190,10 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 12b | `country` a text that must be "US" or "IS", sent `"XX"`; an `if` on it with a `then` and an `else` that each require a field; then an `anyOf` and a `not` that ask about it (92) | one problem, `country`'s; nothing about the others |
 | 12c | a field that is an `anyOf` of two dicts, sent as json's text (`"{\"number\": \"4111\"}"`); the whole sent as json's text, the file's top an `anyOf` (92) | a problem, as for a field with no `anyOf`; made |
 | 12d | the type of 17, data nested 1,000 deep, made in a loop (92). Red it may end the process: run it alone | refused, "nested deeper than 64" |
-| 12e | two values of one file, one that a `then` with a field applied to and one it didn't: `%a!type% == %b!type%`, `is` its name; `%a.state%` and `%b.state%`, not sent in either (92) | true; both; empty for the first, and the step stops for the second |
+| 12e | two values of one file, one that a `then` with a field applied to and one it didn't: `%a!type% == %b!type%`, `is` its name; `%a.state%` and `%b.state%`, not sent in either (92) | true; both; empty, both (115) |
 | 12f | what the problem says when none fits (92): `card` and `bank`; two parts with only a `required` each; one sent a secret-looking value | the two names; each name that is missing; never what was sent |
 | 12g | a `not`, and an `if` with an `else`, whose type has itself in a field, on a value that is any (`{}`) besides; sent data 1,000 deep, made in a loop (94) | refused, "nested deeper than 64", both; today the `not` lets it through |
-| 12h | `%a%` of a file whose `then` has a field and applied to it; `set %b% = %c% as %a!type%`, where the `then` doesn't apply to %c% and its field is sent (94) | %b% as if made by the file: the field is left out, and reading it stops the step |
+| 12h | `%a%` of a file whose `then` has a field and applied to it; `set %b% = %c% as %a!type%`, where the `then` doesn't apply to %c% and its field is sent (94) | %b% as if made by the file: the field is left out, and reads empty (115) |
 | 12i | two parts that both apply (an `anyOf`, a `then`), each saying `x` is an object, one with `a` and one with `b`, both sent; the same as rows of a list; `x.a` a date in one and a text in the other; a `minLength` in one and a `pattern` in the other (96) | `a` and `b` both there, each row too; a date; each rule asked | red: `a` is gone |
 | 12j | two `then`s that both apply, one says `x` has the format `date`, the other `sensitive`, sent `"2026-01-01"` (96) | one problem, at `x`, naming both types, never what was sent |
 | 12k | 12 `if`s that each add a field, 2,000 rows, so that more than 1,000 sets of them are used (96) | every row made, each with the fields of its own `then`s |
@@ -306,11 +306,13 @@ First a list, before any test: which of our own goals (`os/`) and tests read a f
 | 20 | a missing field handed to a goal channel, and to a window's argument (105, two of v12's mutations live) | the step stops, naming it; nothing is written or opened |
 | 21 | the decider's service refuses a request as too much (108): 8 questions where it takes 3 in one | every question is answered once, under its own id; the state is whole in each request; `usage` is the sum |
 | 22 | one question alone is too much; another 400 (a wrong key, a question it can't read) (108) | the service's error, and nothing is asked again |
-| 24 | an http request refused with a json body and with a plain text (109): `%!error.details.body%`, and a field of it | the body; the field for json; the message as today |
+| 24 | an http request refused with a json body and with a plain text (109): `%!error.detail.body%`, and a field of it (named so by 115) | the body; the field for json; the message as today |
 | 25 | the ways out for what can't take a name (114): `%form.rows.nope%`, `%form.rows[5].a%`, `%form.k.nope%` with k a text; the same three with no schema; an empty list; beside them a dict, `{}` and null | the first four: "ask first" alone. A dict and `{}`: all three ways. Null: asking first and `set default`, not the schema. Following each one that is offered works |
 | 26 | `$ref` to `sub/addr.schema.json`, with another `addr.schema.json` beside the form (114): a field of it that isn't there, read and written | the error names `sub/addr.schema.json` |
 | 27 | `application/problem+json`, refused and as a good answer; `application/vnd.api+json; charset=utf-8`; `application/geo+json` and `application/x+nosuch` (114) | json for the first three, a field of each is read; the last two are bytes, as today |
-| 28 | a 502 that says json and is an html page (114) | the step fails with the 502, its message with the text; `%!error.message%` in the handler works; `%!error.details.body%` stops there, saying it can't be read as json |
+| 28 | a 502 that says json and is an html page (114) | the step fails with the 502, its message with the text; `%!error.message%` in the handler works; `%!error.detail.body%` stops there, saying it can't be read as json |
+| 29 | a field only a `then` names, one only an `else` names, one inside the `address` a `then` gives, in a list's row; the side not applied (115): read in every kind of step, `exists`, `set default`, `is empty`; beside them a name only an `anyOf`'s option that wasn't taken has, and one nothing has | empty; false; filled; true. The last two stop the step |
+| 30 | `%!error.detail%` and `%!error.detail.body%` (115) | the dict, and a field of it; `%!error.details%` isn't there |
 | 23 | what fits is asked as today (108) | one request, the same body |
 
 The list is `.bot/schema/test-designer/stage4.md`: nothing in `os/` breaks, two goals in `test/`, nine C# tests. Those that pin the old answer are changed by 22 to 24, each named and ruled in 80.
@@ -334,7 +336,7 @@ First a list: every place that writes in the store's view (a saved setting, a sn
 | 10 | data from outside that says it is one (`{"@schema": …}`, a `type` with a `schema` in it, in http and in a file) | plain data: no file is opened, `is createUser` false |
 | 11 | a sub app over the same folder, handed a createUser | its type, and no file read again |
 | 12 | a snapshot resumed in an app whose folder doesn't have the file | as 5 |
-| 13 | a kept value that a `then` with a field applied to, the field not sent; read back in an app that hasn't read the file (92) | the field reads empty; one that only the `else` has stops the step |
+| 13 | a kept value that a `then` with a field applied to, the field not sent; read back in an app that hasn't read the file (92) | the field reads empty; one that only the `else` has reads empty too (115) |
 
 ## Stage 6: the llm
 
@@ -400,8 +402,10 @@ The build says no only when it is sure. A stop that is wrong is worse than one l
 | 9 | `"additionalProperties": true`; `dict of number` | a name the file doesn't have builds, since only the data says; any name builds |
 | 10 | a field of `allOf`'s file (46) | builds; one neither has stops |
 | 11 | a goal that hasn't changed, the file has | isn't built again (3); caught at the run |
+| 12 | a step that names a schema's file that isn't there; one that isn't json; one with a mistake in it; one whose `$ref` names a file that isn't there (115) | the build stops, naming the step, the file and what is wrong with it, in the words the run uses |
+| 13 | `as %file%`, the name in a variable; a step in a goal nothing calls | builds; stops as in 12 |
 
-Two parts wait for Ingi before they get rows: a schema's file that is missing or broken at build, and the app's schema names shown to the LLM that builds (53).
+One part waits for Ingi before it gets rows: the app's schema names shown to the LLM that builds (53).
 
 ## The plang tests, in words (62)
 
