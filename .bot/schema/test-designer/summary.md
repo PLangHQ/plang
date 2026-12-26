@@ -8,7 +8,10 @@ named below. C# in `PLang.Tests/Modules/App/Modules/schema/` (classes `Schema*`)
 and row 19 in `RefusedAnswerBuildTests`). Plang in `test/plan/schema/`, P1 to P32. Stage 1 and the rows' history:
 `tests.md`. Stage 4's existing tests that pin the old answer: `stage4.md`.
 
-**Red, waiting for code:** stage 2 part 3 (`SchemaChoiceTests`), 45ah, 45ai, 16f, 16g; stage 3 (`SchemaWriteTests`,
+**Since (decisions 92 to 95, e980c2105):** part 3 is in and stage 2 is green but 7a (needs stage 5's store). Rows
+12g, 12h, 8a, 8b are added; stage 3's tests follow decision 95.
+
+**Red, waiting for code:** 12g, 12h, 7a; stage 3 (`SchemaWriteTests`,
 `SchemaChangeMemberTests`), 4 (`SchemaMissingTests`), 5 (`SchemaStoredTests`), 6 (`SchemaLlmTests`), 7
 (`SchemaSensitiveTests`), 8 (`SchemaBuildTests`). `WaitsForIngi_S35a_*` waits for Ingi (52).
 
