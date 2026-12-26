@@ -66,6 +66,24 @@ public class SchemaMissingTests : SchemaFixture
         await Assert.That(System.IO.File.Exists(At("marker"))).IsFalse();
     }
 
+    [Test] // 4: an option by itself, a path
+    public async Task S404_APathNotThere_Stops()
+    {
+        await User();
+
+        await Stops(["file.read(Path=%user.file%)"], "user.file");
+    }
+
+    [Test] // 4: an option by itself, a modifier's
+    public async Task S404_ATimeoutNotThere_Stops_AndTheActionDoesNotRun()
+    {
+        await User();
+
+        await Stops(["variable.set(Name=%ran%, Value=true); on.timeout(After=%user.wait%)"], "user.wait");
+
+        await Assert.That(await Ran()).IsFalse();
+    }
+
     // ── 5: a call's parameter ──
 
     [Test]
