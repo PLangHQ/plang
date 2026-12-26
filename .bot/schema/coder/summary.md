@@ -1,6 +1,6 @@
 # schema: the coder
 
-**Version:** v1. Stages 1, 2 and 3 are done, with their reviews' fixes up to decision 99. Next is stage 4.
+**Version:** v1. Stages 1 to 4 are done; 1 to 3 with their reviews' fixes up to decision 99. Next is stage 5.
 
 **What this is.** A step says what data should look like, and plang makes it so: `set %form% = %request% as createUser.schema.json`.
 
@@ -130,4 +130,16 @@
 "if": {"required": ["card"]}   → … to ask whether it was sent, write "card": {} in the `if`'s own `properties`
 ```
 
-**Next:** stage 4, after the test designer has changed its eleven old answers (80). Waits for Ingi: `if %form!type% is createUser` unquoted (52), the surface golden's `.details` line under `type error` (88), and a virtual on `item` so that a dict and a list each answer their own checked write (97, 5).
+**Stage 4: a missing field stops the step where it is read (2, 80, 102)**
+- `type/item/variable/this.cs`: `Get`, what a step's use of a variable asks, answers a miss as a failure with why. `source` and `text` ask it too, so an `if`, a call's parameter and a `foreach` all stop. `Start` still answers "nothing there" with no error, for `exists`, `set default` and a write.
+- A field a schema has that wasn't sent is there, and empty: no error. An argument a tool declares and the model left out is the same (`llm/code/OpenAi.cs`).
+- `error/VariableNotFound.cs`: the words. `View.Option`: a missing option stops; an unsent one is as one left out.
+- What a field that only a `then` names answers (100) is one line, in `schema.Unsent`.
+- Cost of a read that finds its value: none (a `set` of a plain field 12,505 B, was 12,513; the time is the same within noise).
+- Not covered: an option whose failed read the action itself ignores. Seven were run and each succeeded in silence (`set default`, `terminal.start` Clean and WorkingDirectory, `goal.call` Parallel and Parameter, `timer.start` Name, `on.error` Ignore). It was so before stage 4; asked the architect.
+
+```
+if %user.phone% is empty   → %user.phone% isn't there: %user% (a dict) has no 'phone'. If it may be missing, ask first (`if variable %user.phone% exists, …`), …
+```
+
+**Next:** stage 5. Waits for Ingi: `if %form!type% is createUser` unquoted (52), the surface golden's `.details` line under `type error` (88), and what a field only a `then` names answers (100).

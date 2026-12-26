@@ -143,6 +143,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
                 if (argument.Peek() is { IsNull: false })
                 {
                     var named = await argument.Follow(context);
+                    if (!named.Success) return named;
                     arguments = arguments.Set(new Data(argument.Name, await named.Value(), context: context));
                 }
         using var stream = new MemoryStream();

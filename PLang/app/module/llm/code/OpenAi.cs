@@ -935,12 +935,12 @@ public sealed class OpenAi : ILlm
             }
             return Supplied();
 
-            // the model's arguments, then each name declared with no value it left out
+            // the model's arguments, then each name declared with no value it left out: a field that wasn't sent, of its type
             List<data.@this> Supplied() =>
             [
                 .. arguments,
                 .. declared.Where(d => d.Peek().IsNull && !arguments.Exists(a => string.Equals(a.Name, d.Name, StringComparison.OrdinalIgnoreCase)))
-                    .Select(d => context.NotFound(d.Name)),
+                    .Select(d => data.@this.NotFound(d.Name, d.Type, context)),
             ];
         }
     }

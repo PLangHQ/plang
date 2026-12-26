@@ -163,9 +163,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
             if (variable == null) continue;
             w.String(_value[pos..at]);
             pos = at + variable.Text.Length;
-            var bound = await variable.Start(context);
+            var bound = (await variable.Get(context))!;
             if (!bound.Success) throw new global::app.error.AppException(bound.Error!);
-            if (!bound.IsInitialized && !bound.IsUnsent) throw new global::app.error.AppException(await variable.Unreached(context));
             // The crash net for this render's door (Start + Output, not the variable's Value door, which has its
             // own): a value reached again while it is being written into a template would recurse until the
             // process dies. Unreachable today — every binding a program writes is settled where it is written
@@ -216,8 +215,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         => Type.Template != null && _variable is [var only] && only.Text == _value;
 
     /// <inheritdoc/>
-    public override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Get(actor.context.@this ctx)
-        => IsVariable ? await _variable[0].Start(ctx) : null;
+    public override System.Threading.Tasks.ValueTask<global::app.data.@this?> Get(actor.context.@this ctx)
+        => IsVariable ? _variable[0].Get(ctx) : default;
 
     // What the characters stand for, as their kind opens them, when it opens any — opened at the first navigation,
     // not before, and kept; the text stays the text it is. Only what opened is kept: it holds no

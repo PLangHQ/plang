@@ -392,6 +392,19 @@
           "category": "code",
           "confidence": "high",
           "context": "which parts apply is settled first and the value made once (96); a write asks what the file says (97); a kept file holds nothing of its first reader (99)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/variable",
+            "PLang/app/data",
+            "PLang/app/error/VariableNotFound.cs",
+            "PLang/app/View.cs",
+            "PLang/app/module"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 4: a missing field stops where it is read (102); a walk of the whole path before the action was tried and dropped, since it reads each option twice"
         }
       ],
       "after": {}

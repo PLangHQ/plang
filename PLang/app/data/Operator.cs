@@ -178,9 +178,9 @@ public sealed class Operator
     /// <summary>
     /// A value's own truth, as an answer — a condition with no Operator, <c>isnotempty</c> (and, inverted,
     /// <c>isempty</c>), and each side of <c>and</c>/<c>or</c>. The value answers through the truthiness door
-    /// (<see cref="data.@this.ToBooleanAsync"/>): what doesn't exist — a reference to nothing, an operand left
-    /// out — is not truthy, with no error. A failed operand, failed before it was asked or on the way (a parse,
-    /// a read), is the answer.
+    /// (<see cref="data.@this.ToBooleanAsync"/>): an operand left out, or a field a schema has that wasn't
+    /// sent, is not truthy, with no error. A failed operand, failed before it was asked or on the way (a parse,
+    /// a reference to nothing), is the answer.
     /// </summary>
     public static async Task<Answer> Truth(data.@this? data, actor.context.@this context)
     {
@@ -192,8 +192,8 @@ public sealed class Operator
 
     private static async Task<Answer> Equal(data.@this? left, data.@this? right, actor.context.@this context)
     {
-        // Each operand as it holds (Data.Held): a reference to nothing is null, so `%event.guest% == null` is
-        // true; an operand whose read failed is the answer.
+        // Each operand as it holds (Data.Held): a field a schema has that wasn't sent is null, so `%form.phone% == null`
+        // is true; an operand whose read failed (a reference to nothing) is the answer.
         var rv = right == null ? null : await right.Held();
         if (right is { Success: false }) return Failed(right, context);
         var lv = left == null ? null : await left.Held();
@@ -223,8 +223,8 @@ public sealed class Operator
 
     // Membership — the ITEM owns the answer (text substring, list element
     // equality through THE comparison entry, dict key, directory listing).
-    // Each side as it holds (Data.Held): a reference to nothing is null, which contains nothing; a side whose read
-    // failed is the answer.
+    // Each side as it holds (Data.Held): a field a schema has that wasn't sent is null, which contains nothing; a side
+    // whose read failed is the answer.
     private static async Task<Answer> Contains(data.@this? left, data.@this? right, actor.context.@this context)
     {
         if (left == null || right == null) return Answer(context, false);
@@ -236,8 +236,8 @@ public sealed class Operator
     }
 
     // How one text stands to another: startswith/endswith are text questions, so a non-text answers through its
-    // canonical text form. Each side as it holds (Data.Held): a reference to nothing is null, which is no text; a side
-    // whose read failed is the answer.
+    // canonical text form. Each side as it holds (Data.Held): a field a schema has that wasn't sent is null, which is no
+    // text; a side whose read failed is the answer.
     private static async Task<Answer> Worded(data.@this? left, data.@this? right, actor.context.@this context,
         Func<string, string, bool> stands)
     {

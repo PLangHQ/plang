@@ -46,8 +46,8 @@ public class source : @this
     public override bool IsVariable { get; }
 
     /// <inheritdoc/>
-    public override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Get(actor.context.@this ctx)
-        => IsVariable ? await _variable[0].Start(ctx) : null;
+    public override System.Threading.Tasks.ValueTask<global::app.data.@this?> Get(actor.context.@this ctx)
+        => IsVariable ? _variable[0].Get(ctx) : default;
 
     /// <summary>Whether its bytes are the build's own — a goal's <c>.pr</c>, or the build reading its own
     /// answer: only those reads grant it. A birth fact; a re-declared source keeps it.</summary>

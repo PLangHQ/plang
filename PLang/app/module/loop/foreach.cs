@@ -112,21 +112,21 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
     private bool Ends(data.@this result) => result.Returned || !result.Success;
 
     /// <summary>Each element of the collection as the names a run of the body binds — %item%, and %key% when one is
-    /// named — or, for an element that fails to read, that failure (and no more). The collection is read here, in the
-    /// loop's step (a template renders, a reference resolves); a value-less one (the null citizen, an absent slot)
-    /// has no elements. Each element is as it is here, as a set reads a value.</summary>
+    /// named — or, for a collection or an element that fails to read, that failure (and no more). The collection is read
+    /// here, in the loop's step (a template renders, a reference resolves); a value-less one (the null citizen, an absent
+    /// slot) has no elements. Each element is as it is here, as a set reads a value.</summary>
     private async System.Collections.Generic.IAsyncEnumerable<(System.Collections.Generic.List<data.@this> Names, data.@this? Failed)> Bound(
         global::app.type.item.variable.@this itemVariable, global::app.type.item.variable.@this? keyVariable)
     {
         var collection = await Collection.Value();
+        if (!Collection.Success) { yield return ([], Collection); yield break; }
         if (collection == null || collection.IsNull || collection.Peek() == null) yield break;
         // Data owns enumeration: dicts yield (dictKey, value), lists yield (index, element)
         foreach (var (key, item) in await Collection.EnumerateItems())
         {
             var settled = await item.Settle();
-            if (settled.IsInitialized && !settled.Success) { yield return ([], settled); yield break; }
-            var names = new List<data.@this>
-                { settled.IsInitialized ? settled.Copy(itemVariable.Name) : Context.NotFound(itemVariable.Name) };
+            if (!settled.Success) { yield return ([], settled); yield break; }
+            var names = new List<data.@this> { settled.Copy(itemVariable.Name) };
             if (keyVariable != null) names.Add(key.Copy(keyVariable.Name));
             yield return (names, null);
         }

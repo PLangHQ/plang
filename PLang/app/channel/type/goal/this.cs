@@ -138,7 +138,7 @@ public class @this : global::app.channel.type.session.@this, global::app.type.it
         // (%message.message%, %message.key%), never this write's own failure; a value that fails as it is read is.
         var failed = data.Error;
         var value = await data.Settle();
-        if (failed == null && value.IsInitialized && !value.Success) return value;
+        if (failed == null && !value.Success) return value;
         var message = failed != null
             ? new data.@this(MessageName, failed, context: context)
             : new data.@this(MessageName, value.Peek(), value.Type, context: context);

@@ -217,8 +217,8 @@ public abstract class View
     }
 
     /// <summary>An option of a step, read once, as this view takes it: the Data to use and the view to write it in. Null
-    /// when it holds nothing (null, an empty list or dict, a property that isn't there): as one left out. One that can't
-    /// be read isn't empty: that stops the step.</summary>
+    /// when it holds nothing (null, an empty list or dict, a field a schema has that wasn't sent): as one left out. One
+    /// that can't be read, or isn't there, isn't empty: that stops the step.</summary>
     internal async System.Threading.Tasks.ValueTask<(global::app.data.@this? data, View view)> Option(
         global::app.data.@this given, global::app.actor.context.@this context)
     {
@@ -227,9 +227,9 @@ public abstract class View
         if (option.IsVariable)
         {
             var read = await option.Settle();
-            if (!read.IsInitialized) return (null, this);
-            // a failure the variable holds: only its value goes on from here
+            // one that isn't there, or a failure the variable holds: only its value goes on from here
             if (read.Error is { } unread) throw new global::app.error.AppException(unread);
+            if (!read.IsInitialized) return (null, this);
             // under the variable's name, which is what an error calls it
             option = new global::app.data.@this(option.Peek().Variable[0].Name, read.Peek(), context: context);
         }

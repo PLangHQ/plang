@@ -147,12 +147,17 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         var reached = "";
         for (code.Hop? hop = Code.Root; hop != null; hop = hop.Next)
         {
-            var type = data?.Type.Name;
-            data = await hop.Start(data, context);
+            var parent = data;
+            data = await hop.Start(parent, context);
             if (!data.Success) return data.Error!;
             if (!data.IsInitialized && !data.IsUnsent)
-                return type == null ? new global::app.error.VariableNotFound(Code.Root.Name)
-                    : new global::app.error.VariableNotFound(Name, reached, type, hop.Text.TrimStart('.'));
+            {
+                if (parent == null) return new global::app.error.VariableNotFound(Code.Root.Name);
+                var item = parent.Peek();
+                // null, or a dict or a list with nothing in it; a number 0 and a false hold something
+                var empty = item.IsNull || !item.IsLeaf && !item.IsTruthy();
+                return new global::app.error.VariableNotFound(this, reached, empty ? null : parent.Type.Name, hop.Text.TrimStart('.'));
+            }
             reached += hop.Text;
         }
         return new global::app.error.VariableNotFound(Name);
@@ -187,7 +192,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public async System.Threading.Tasks.Task<global::app.data.@this> Use<TAs>(actor.context.@this context,
         System.Func<TAs, System.Threading.Tasks.Task<global::app.data.@this>> then)
         => await Missing(context) is { } missing ? context.Error(missing)
-            : await (await Content(await Start(context))).Use(then);
+            : await (await Content(await Found(await Start(context), context))).Use(then);
 
     /// <summary>What the variable holds, as a <typeparamref name="TAs"/>, handed to <paramref name="then"/>, which
     /// answers it changed — a new value, written back (<see cref="Replace"/>), so what is bound on the set runs AFTER
@@ -204,7 +209,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             // the root's binding read once and the variable read from it, so what is changed and what the change is
             // written over are of one moment
             var held = await Code.Root.Start(null, context);
-            var data = await Content(await Code.Root.Read(held, context));
+            var data = await Content(await Found(await Code.Root.Read(held, context), context));
             var newer = false;
             var answer = await data.Use<TAs>(async value =>
             {
@@ -259,7 +264,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         }
         try
         {
-            var resolved = await Start(data.Context);
+            var resolved = await Found(await Start(data.Context), data.Context);
             // a use never writes a failure on the holder: the binding is read through a Data of its own, so a read that
             // fails (a file gone) fails this use and the variable reads again at its next; a read that succeeds is the
             // binding's, what it came with and the value it narrowed to (data.Carry)
@@ -275,7 +280,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 resolved = use;
             }
             if (resolved.IsUnsent && resolved.Success) return resolved.Peek();
-            data.Fail(resolved.Success ? await Unreached(data.Context) : resolved.Error!);
+            data.Fail(resolved.Error!);
             return data.Empty;
         }
         finally { resolving.Value--; }
@@ -343,9 +348,21 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>A variable holds itself.</summary>
     public override IReadOnlyList<@this> Variable => [this];
 
-    /// <inheritdoc/>
+    /// <summary>What the variable holds, for a step that uses it. One that isn't there answers no value, failed with why;
+    /// a field that wasn't sent is there, empty. Whether it is there at all is asked with <see cref="Start"/>.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Get(actor.context.@this ctx)
-        => await Start(ctx);
+        => await Found(await Start(ctx), ctx);
+
+    // `data`, what this variable read to, failed with why when it isn't there. One that is there costs nothing.
+    private System.Threading.Tasks.ValueTask<global::app.data.@this> Found(global::app.data.@this data, actor.context.@this context)
+        => !data.Success || data.IsInitialized || data.IsUnsent ? new(data) : Failed(data, context);
+
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Failed(global::app.data.@this data, actor.context.@this context)
+    {
+        var missing = context.NotFound(data.Name);
+        missing.Fail(await Unreached(context));
+        return missing;
+    }
 
     /// <summary>One variable navigated as itself (<c>%!app.variable.user.name%</c>): its members, and its
     /// <c>type</c> — the type of what it holds.</summary>

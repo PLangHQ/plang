@@ -16,10 +16,17 @@ public class VariableNotFound : Error
               + $"whichever fits), or ask whether it is there (`if variable %{name}% exists, …`).";
 
     /// <summary>The path <paramref name="name"/> broke on the way: <paramref name="reached"/> is the deepest part that
-    /// answered, a <paramref name="type"/>, and <paramref name="hop"/> the step that answered nothing on it.</summary>
+    /// answered, a <paramref name="type"/>, and <paramref name="hop"/> what it doesn't have.</summary>
     public VariableNotFound(string name, string reached, string type, string hop)
-        : base($"Variable %{name}% is not set: navigated as far as '{reached}' "
-             + $"(a {type}), but '.{hop}' resolved to nothing on it. "
-             + "Check the dot-path matches the value's actual shape.",
+        : base($"%{name}% isn't there: %{reached}% (a {type}) has no '{hop}'.", "VariableNotFound", 404) { }
+
+    /// <summary>What <paramref name="variable"/> reads isn't there: <paramref name="reached"/> is the deepest part that
+    /// answered, a <paramref name="type"/> (null when it is empty), and <paramref name="hop"/> what it doesn't have.
+    /// Says the ways out, but for a name of plang's own, which is never the program's to set.</summary>
+    internal VariableNotFound(global::app.type.item.variable.@this variable, string reached, string? type, string hop)
+        : base($"%{variable.Name}% isn't there: %{reached}% " + (type == null ? "is empty." : $"(a {type}) has no '{hop}'.")
+             + (variable.Name.StartsWith('!') ? ""
+                : $" If it may be missing, ask first (`if variable %{variable.Name}% exists, …`), give it a value to start from "
+                  + $"(`set default %{variable.Name}% to empty`), or say what %{reached}% has in a schema."),
                "VariableNotFound", 404) { }
 }

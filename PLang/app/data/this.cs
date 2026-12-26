@@ -152,8 +152,11 @@ public partial class @this
         if (!HasVariable || Error != null || Signature != null) return this;
         @this answer;
         if (!IsVariable) answer = await Rendered();
-        else if (await Follow(Context) is var named && (named.IsInitialized || named.IsUnsent)) answer = named.Copy(Name, named._context);
-        else answer = await Missed();
+        else
+        {
+            var named = await Follow(Context);
+            answer = named.Copy(Name, named._context);
+        }
         answer.Take(this);
         return answer;
     }
@@ -176,16 +179,6 @@ public partial class @this
         var failed = new @this(Name, Empty, context: _context);
         failed.Fail(why);
         return failed;
-    }
-
-    // The miss: no value, as Follow answered it, failed with what the reference's own door says (asked of a copy).
-    private async System.Threading.Tasks.ValueTask<@this> Missed()
-    {
-        var asked = Copy();
-        await asked.Value();
-        var missed = NotFound(Name, _context);
-        missed.Fail(asked.Error!);
-        return missed;
     }
 
     /// <summary>
@@ -440,13 +433,8 @@ public partial class @this
     {
         if (!IsInitialized) return null;
         var named = await Follow(Context);
-        if (ReferenceEquals(named, this))
-        {
-            if (Success) await Value();
-            return this;
-        }
-        return named.IsInitialized || named.IsUnsent ? named
-            : Context.Error(new global::app.error.@this($"'{Name}' is {Peek()}, a variable that holds nothing", "VariableNotFound", 404));
+        if (ReferenceEquals(named, this) && Success) await Value();
+        return named;
     }
 
     /// <summary>This carrier as the step gave it, read where it is written (<see cref="Settle"/>: a reference the Data
@@ -697,7 +685,7 @@ public partial class @this
     /// <summary>
     /// What this holds, read, as a question asks it (truthiness, equality): a reference (<see cref="IsVariable"/>)
     /// answers what it names, and a reference to nothing — an unset variable, a property its value hasn't —
-    /// answers the null item, with no error (a question about it has an answer); any other value is opened
+    /// is a failed read (a field a schema has that wasn't sent answers the null item); any other value is opened
     /// through its door (a literal parses, a template renders, a file's content is read). A failure on the
     /// way is this Data's, as a read's is, and the answer is the absent item; a Data that already failed is
     /// not read again (a second read would replace its first error).
