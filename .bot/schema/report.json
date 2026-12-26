@@ -1332,6 +1332,34 @@
         "health": "both findings fixed",
         "notes": "stage 5 rows not built yet"
       }
+    },
+    {
+      "id": "516a2d17-75b9-4199-9d57-2d82a1ff8da2",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T14:35:00Z",
+      "timestamp_end": "2026-12-26T14:58:57Z",
+      "intent": "Review f8deac430 (stage 5, second commit)",
+      "before": {
+        "assumptions": "a kept value answers as before, except ruling 146",
+        "risk": "data from outside choosing the opened file; an address asked what it cannot answer"
+      },
+      "plan": ".bot/schema/codeanalyzer/v22/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v22/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "random and minimal probes, one mutation reverted; findings 1 and 2 run, the cause of 2 by reading"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "two blocking, one older",
+        "notes": "to coder"
+      }
     }
   ]
 }

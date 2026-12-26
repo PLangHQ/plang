@@ -64,3 +64,10 @@ reads itself (IDecode), a code.load dll included.
 ## v21 (cbef1e44b): PASS
 - Both v19 findings fixed. Nothing gets past Raw with skipInputValidation.
 - Next: stage 5 second and third commits when the coder sends them.
+
+## v22 (f8deac430, stage 5's second commit): FAIL
+- Kept value under then/anyOf: list.add appends twice, reverse does nothing, remove takes two (Variable.Change redoes when dict.Shaped remakes).
+- Kept value takes nested writes its file refuses (then/else/anyOf); S526's inside-write row passes only by its first write.
+- Older: `%form.a% = {…}` isn't checked against then/else/anyOf, fresh.
+- Probes that keep and read back across sub apps need `AsOneTest()` (extend SchemaStoredTests).
+- Next: review the fix, then stage 5's third commit. Report: v22/report.md.
