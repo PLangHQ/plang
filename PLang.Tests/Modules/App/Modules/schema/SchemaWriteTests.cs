@@ -1118,6 +1118,50 @@ public class SchemaWriteTests : SchemaRuleFixture
         await Stops(["variable.set(Name=%form.nmae%, Value=1)"], "nmae");
     }
 
+    // ── 8w (148): a file that is only an `anyOf`, and a write no option takes ──
+
+    // `n` a whole number or `s` a text, each required; `beside` is a field of the file's own, `open` an option that says nothing
+    private async Task Either(bool beside = false, bool open = false)
+    {
+        var own = beside ? """ "properties": { "z": { "type": "string" } }, """ : "";
+        File("either.schema.json", "{ \"type\": \"object\", " + own + " \"anyOf\": [ "
+            + """{ "properties": { "n": { "type": "integer" } }, "required": ["n"] }, """
+            + """{ "properties": { "s": { "type": "string" } }, "required": ["s"] }"""
+            + (open ? ", {}" : "") + " ] }");
+        await Made("{n: 1}", "either.schema.json");
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task S308w_AWriteNoOptionTakes_IsRefused_NamingTheField(bool beside)
+    {
+        await Either(beside);
+
+        await Stops(["variable.set(Name=%form.n%, Value=\"x\")"], "n");
+        await Assert.That(await Text("form.n")).IsEqualTo("1");
+
+        await Succeeds("variable.set(Name=%form.n%, Value=\"7\")");
+        await Assert.That(await Type("form.n")).StartsWith("number");
+        await Assert.That(await Text("form.n")).IsEqualTo("7");
+
+        await Succeeds("variable.set(Name=%form.s%, Value=\"a\")");
+        await Assert.That(await Text("form.s")).IsEqualTo("a");
+    }
+
+    [Test]
+    public async Task S308w_WithAnOptionThatSaysNothing_TheWriteIsTakenAsSent_AsAsDoes()
+    {
+        await Either(open: true);
+
+        await Succeeds("variable.set(Name=%form.n%, Value=\"x\")");
+        await Assert.That(await Text("form.n")).IsEqualTo("x");
+        await Assert.That(await Type("form.n")).StartsWith("text");
+
+        await Made("{n: \"x\"}", "either.schema.json");
+        await Assert.That(await Type("form.n")).StartsWith("text");
+    }
+
     // ── 8v (145): a write loses no field quietly; then 8u (125, 112): a part that lets any name through names none ──
 
     [Test]

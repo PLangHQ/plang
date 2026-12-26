@@ -531,9 +531,10 @@ public class SchemaStoredTests : SchemaRuleFixture
         await Assert.That(await Type("back[1]")).IsEqualTo("order");
     }
 
-    // a file whose fields are only under a `then`, or an `anyOf`
+    // a file whose fields are only under a `then`, or an `anyOf`. The `if` asks another field than the one written, so
+    // the `then` still applies after the write (148)
     private const string UnderThen = """
-        { "type": "object", "if": { "properties": { "n": { "const": 1 } } }, "then": { "properties": { "n": { "type": "integer" } } } }
+        { "type": "object", "if": { "properties": { "k": { "const": 1 } } }, "then": { "properties": { "n": { "type": "integer" } } } }
         """;
 
     private const string UnderAnyOf = """
@@ -552,7 +553,7 @@ public class SchemaStoredTests : SchemaRuleFixture
     public async Task S514_FirstAWrite_WhereOnlyAPartSaysFields_IsChecked(string place, string file, string write, string names)
     {
         File("under.schema.json", file);
-        await Made("{n: 1}", "under.schema.json");
+        await Made(file == UnderThen ? "{k: 1, n: 1}" : "{n: 1}", "under.schema.json");
 
         await Kept(place);
 
@@ -862,6 +863,53 @@ public class SchemaStoredTests : SchemaRuleFixture
             Console.WriteLine($"BYTES {name}: saved {typed.saved / Rows} a row beside {plain.saved / Rows}; " +
                 $"restored {typed.restored / Rows} allocated a row beside {plain.restored / Rows}");
         }
+    }
+
+    // ── 32 (148): a kept value whose file isn't read yet, given to what expects something else ──
+
+    private static readonly System.Collections.Generic.Dictionary<string, string[]> Uses = new()
+    {
+        ["foreach"] = ["variable.set(Name=%out%, Value=\"\")",
+            "loop.foreach(Collection=%V%, Item=%i%, Key=%key%); variable.set(Name=%out%, Value=\"%out%;%key%=%i%\")"],
+        ["sort"] = ["list.query(List=%V%, Query={order: {}}); variable.set(Name=%out%, Value=%!data%)"],
+        ["add to a list of text"] = ["variable.set(Name=%out%, Value=[\"a\"], Type={name: \"list\", kind: \"text\"})",
+            "list.add(ListName=%out%, Value=%V%)"],
+        ["join"] = ["list.join(ListName=%V%, Separator=\",\"); variable.set(Name=%out%, Value=%!data%)"],
+        ["as list"] = ["variable.set(Name=%out%, Value=%V%, Type=\"list\")"],
+        ["as image"] = ["variable.set(Name=%out%, Value=%V%, Type=\"image\")"],
+        ["as path"] = ["variable.set(Name=%out%, Value=%V%, Type=\"path\")"],
+        ["as url"] = ["variable.set(Name=%out%, Value=%V%, Type=\"url\")"],
+        ["a list property"] = ["list.query(List=%V%, Query={}); variable.set(Name=%out%, Value=%!data%)"],
+        ["a path property"] = ["file.exists(Path=%V%); variable.set(Name=%out%, Value=%!data%)"],
+        ["a url property"] = ["http.request(Url=\"/ask\", BaseUrl=%V%); variable.set(Name=%out%, Value=%!data%)"],
+    };
+
+    public static IEnumerable<(string place, string use)> Given() =>
+        from place in Places() from use in Uses.Keys select (place, use);
+
+    // what the use answers for the variable `name`: what it left, or the error's key. Never a C# error
+    private async Task<string> Used(string use, string name)
+    {
+        global::PLang.Tests.App.Modules.llm.LlmTestHelper.SetupMockHttp(App).Handler = _ => Task.FromResult(
+            global::PLang.Tests.App.Modules.llm.LlmTestHelper.JsonResponse("{}"));
+        await Succeeds("variable.set(Name=%out%, Value=0)");
+        var result = await Run(Uses[use].Select(step => step.Replace("%V%", $"%{name}%")).ToArray());
+        if (!result.Success) await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
+        var answer = result.Success ? "left " + await Text("out") : "error " + result.Error!.Key;
+        await Succeeds("variable.set(Name=%out%, Value=0)");
+        return answer;
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Given))]
+    public async Task S532_AKeptValue_GivenToWhatExpectsSomethingElse_AnswersAsOneNeverKept(string place, string use)
+    {
+        await Made($"{{{Sent}}}");
+        var fresh = await Used(use, "form");
+
+        await Kept(place);
+
+        await Assert.That(await Used(use, "back")).IsEqualTo(fresh);
     }
 
     // ── 17 (122): a type that is a place inside a file is written with the place ──
