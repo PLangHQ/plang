@@ -167,6 +167,39 @@ public class SchemaChoiceEdgeTests : SchemaRuleFixture
         await Within(10, () => Made($"\"{deep.Replace("{\\\"n\\\": 0}", "{\\\"n\\\": 1}")}\"", "a.schema.json"));
     }
 
+    [Test] // too deep to say whether it fits is no "it doesn't", whichever part asks
+    [Arguments("\"not\": { \"$ref\": \"chain.schema.json\" }")]
+    [Arguments("\"if\": { \"$ref\": \"chain.schema.json\" }, \"then\": {}, \"else\": {}")]
+    [Arguments("\"anyOf\": [ { \"$ref\": \"chain.schema.json\" }, { \"properties\": { \"next\": {} } } ]")]
+    [Arguments("\"not\": { \"not\": { \"$ref\": \"chain.schema.json\" } }")]
+    public async Task TooDeep_IsRefused_WhicheverPartAsks(string part)
+    {
+        File("chain.schema.json", """{ "type": "object", "properties": { "next": { "$ref": "chain.schema.json" } } }""");
+        File(Rule, $"{{ \"type\": \"object\", \"additionalProperties\": true, {part} }}");
+        var steps = new List<string> { "variable.set(Name=%n%, Value={})" };
+        for (var i = 1; i < 1000; i++) steps.Add("variable.set(Name=%n%, Value={next: %n%})");
+        await Succeeds([.. steps]);
+
+        await Within(20, () => Stops(Make("%n%", Rule), "nested deeper than 64"));
+    }
+
+    [Test] // the type of a value the `then` applied to makes another as the file says
+    public async Task AsAnotherValuesType_ThePartsAreAskedAnew()
+    {
+        File(Rule, """
+            { "type": "object", "properties": { "kind": { "type": "string" } },
+              "if": { "properties": { "kind": { "const": "a" } } }, "then": { "properties": { "x": { "type": "integer" } } } }
+            """);
+        await Made("{kind: \"a\", x: 1}", Rule);
+
+        await Succeeds("variable.set(Name=%b%, Value={kind: \"b\", x: 2}, Type=%form!type%)",
+            "variable.set(Name=%c%, Value={kind: \"a\", x: 3}, Type=%form!type%)");
+
+        await Assert.That(await Text("b.count")).IsEqualTo("1");
+        await Stops(["variable.set(Name=%z%, Value=%b.x%)"], "x");
+        await Assert.That(await Text("c.x")).IsEqualTo("3");
+    }
+
     [Test]
     public async Task ManyRows_ThatTheSamePartsApplyTo_ShareOneSchema()
     {

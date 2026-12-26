@@ -28,15 +28,16 @@ internal sealed class @this(global::app.actor.context.@this context)
         // the whole may come as json's text; what is inside it is what it is
         if (_place.Count == 0 && type.Name is "dict" or "list" && item is item.text.@this text) item = Json(text) ?? item;
         if (item.IsNull && type.Schema?.Nullable == true) return new item.@null.@this(type);
+        // the type of another value has the fields of the parts that applied to that one: this one is made by what was written
+        if (type.Schema is { } its && !ReferenceEquals(its, its.Said)) type = Typed(type, its.Said);
         var made = await Made(type, item);
         if (made == null || type.Schema == null) return made;
         // what the value is with the parts of the schema that apply to it; one of no type is only what those say
         var whole = type.Polymorphic ? null : made;
-        item.@this? filled = null;
         foreach (var rule in type.Schema.Rule)
         {
             rule.Check(item, whole ?? made, this);
-            if (rule.Turn != 1 || await rule.Part(filled ??= Filled(type, item), this) is not { } part) continue;
+            if (await rule.Part(item, type, this) is not { } part) continue;
             whole = whole == null ? Named(type, part) : With(whole, part);
         }
         return whole ?? made;
@@ -107,13 +108,23 @@ internal sealed class @this(global::app.actor.context.@this context)
             (one.Field == place ? "it" : one.Field[place.Length..].TrimStart('.')) + " " + (one.Message.Length > 100 ? "doesn't fit" : one.Message)));
     }
 
-    // `item` with the fields of `type` that weren't sent as they are then.
-    private item.@this Filled(global::app.type.@this type, item.@this item)
+    // Each value whose defaults were filled in: every part is asked about the one that was made.
+    private System.Collections.Generic.Dictionary<(object Type, object Value, string Place), item.@this>? _filled;
+
+    /// <summary><paramref name="item"/> as it came, with the fields of <paramref name="type"/> that weren't sent as they are
+    /// then.</summary>
+    internal item.@this Filled(global::app.type.@this type, item.@this item)
     {
         if (item is not item.dict.@this dict || !type.Schema!.Property.Any(field => field.Default != null)) return item;
+        var kept = (_root ?? this)._filled ??= new(new Same());
+        return kept.TryGetValue((type.Schema, item, ""), out var known) ? known : kept[(type.Schema, item, "")] = Fill(type, dict);
+    }
+
+    private item.dict.@this Fill(global::app.type.@this type, item.dict.@this dict)
+    {
         var entries = new System.Collections.Generic.Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase);
         foreach (var entry in dict.Entries(context)) entries[entry.Name] = entry;
-        foreach (var field in type.Schema.Property)
+        foreach (var field in type.Schema!.Property)
             if (field.Default != null && (dict.Get(field.Name, context)?.Peek() is null or { IsNull: true } && !(dict.Has(field.Name) && field.Nullable)))
                 entries[field.Name] = field.Default;
         return new item.dict.@this(entries, dict.Type);
@@ -220,7 +231,13 @@ internal sealed class @this(global::app.actor.context.@this context)
         _place.Add((name, at));
         // counted before it is walked: what is sent could be nested deeper than the stack is
         var isDeeper = _place.Count >= field.@this.Deepest && !item.IsLeaf;
-        if (isDeeper) Problem.Add(Place(), "type", $"is nested deeper than {field.@this.Deepest}");
+        if (isDeeper)
+        {
+            var deeper = $"is nested deeper than {field.@this.Deepest}";
+            Problem.Add(Place(), "type", deeper);
+            // no part can say whether it fits, so the value is refused whichever part asked
+            _root?.Problem.Add(Place(), "type", deeper);
+        }
         item.@this? made = null;
         if (!isDeeper && (_root == null || item.IsLeaf)) made = await Start(type, item);
         // inside a part, what is there may be asked by each part and at each level: it is answered once
