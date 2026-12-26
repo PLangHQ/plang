@@ -94,6 +94,16 @@ public class SchemaKeptTests : SchemaRuleFixture
         await Assert.That(await Text("form.v.count")).IsEqualTo("1");
     }
 
+    // 6e (74): red until parts 2 and 3, `$ref` and `anyOf`
+    [Test]
+    public async Task Stage2Parts_S206e_ARowThatIsARefOrNull_HoldsBoth()
+    {
+        await Fits(Rows("{\"anyOf\": [{\"$ref\": \"order.schema.json\"}, {\"type\": \"null\"}]}"), "[{id: 1}, null]");
+
+        await Is("form.v[0]", "order", true);
+        await Assert.That(await Text("form.v.count")).IsEqualTo("2");
+    }
+
     [Test]
     public async Task S206d_ANullRow_WhereTheFileDoesntSayNull_IsAProblem()
         => await Breaks(Rows(NotNullable), "[\"a\", null]", "type", at: "v[1]");

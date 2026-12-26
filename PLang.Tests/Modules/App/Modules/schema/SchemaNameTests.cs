@@ -251,6 +251,15 @@ public class SchemaNameTests : SchemaFixture
         await Is("form", name, false);
         await Is("form", "dict", true);
         await Assert.That(await Type("form")).IsEqualTo($"{name}.schema.json");
+    }
+
+    [Test] // red until a type is compared with a text (52), whatever the file is named
+    [Arguments("event")]
+    [Arguments("text")]
+    public async Task Waits52_S45af_ItsTypeEqualsTheFileName(string name)
+    {
+        await MadeNamed(name);
+
         await Succeeds("variable.set(Name=%same%, Value=false)",
             $"condition.if(Left=%form!type%, Operator=\"==\", Right=\"{name}.schema.json\") {{ variable.set(Name=%same%, Value=true) }}");
         await Assert.That(await Text("same")).IsEqualTo("true");
