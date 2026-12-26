@@ -466,7 +466,7 @@ The build says no only when it is sure. A stop that is wrong is worse than one l
 | 11 | a goal that hasn't changed, the file has | isn't built again (3); caught at the run |
 | 12 | a step that names a schema's file that isn't there; one that isn't json; one with a mistake in it; one whose `$ref` names a file that isn't there (115) | the build stops, naming the step, the file and what is wrong with it, in the words the run uses |
 | 13 | `as %file%`, the name in a variable; a step in a goal nothing calls | builds; stops as in 12 |
-| 14 | `set %bills% = %body% as dict of invoice.schema.json`, measured over 20 builds (134) | the type is the dict with the file as its kind, never the file alone. Lost 4 to 7 of 20 before this stage, and the build says nothing |
+| 14 | `set %bills% = %body% as dict of invoice.schema.json`, measured over 20 builds (134); no test, the builder's measure, with the count in its report | the type is the dict with the file as its kind, never the file alone. Lost 4 to 7 of 20 before this stage, and the build says nothing |
 | 15 | a built goal with a row whose type is `{name: "review.schema.json"}`, and one of `{name: "list", kind: "review.schema.json"}`; with no value (a tool's parameter), and with one (177) | refused when the goal is read, each: the error names the file and says that a row's type can't be a schema's file |
 
 One part waits for Ingi before it gets rows: the app's schema names shown to the LLM that builds (53).
