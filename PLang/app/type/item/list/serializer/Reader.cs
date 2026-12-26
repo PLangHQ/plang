@@ -20,7 +20,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         var parser = context.Json;
         // An authored list (the reader's source carries "plang") is born a template and re-resolves its `%ref%` string
         // leaves on read — list.@this.Value → Resolve. A runtime-ingest read (no source template) stays literal.
-        var type = context.App.type.list[typeof(global::app.type.item.list.@this)].Kinded(null, reader.Source?.Type.Template);
+        var type = context.App.type.list[typeof(global::app.type.item.list.@this)].Kinded(kind, reader.Source?.Type.Template);
         // the rows filled once, in place: the list takes them as they stand, no second copy
         var rows = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();
         // The element type rides as this list's kind (list<action> = {list, kind:action}). A bare element

@@ -257,6 +257,42 @@ public class SchemaAddressTests : SchemaStoredTests
         return (holder, new(value));
     }
 
+    // ── 3 (148, 152): a list or a dict of one type, with no file, is of that type after it is kept ──
+
+    public static IEnumerable<(string place, string type, string value, string step)> OfOneType() =>
+        from place in Places()
+        from one in new[]
+        {
+            ("{name: \"list\", kind: \"number\"}", "[1, 2]", "list.add(ListName=%V%, Value=\"x\")"),
+            ("{name: \"list\", kind: \"text\"}", "[\"a\"]", "list.add(ListName=%V%, Value={a: 1})"),
+            ("{name: \"list\", kind: \"dict\"}", "[{a: 1}]", "list.add(ListName=%V%, Value=5)"),
+            ("{name: \"dict\", kind: \"number\"}", "{a: 1}", "variable.set(Name=%V.b%, Value=\"x\")"),
+            ("{name: \"dict\", kind: {name: \"list\", kind: \"number\"}}", "{a: [1]}", "variable.set(Name=%V.b%, Value=\"x\")"),
+            ("{name: \"list\", kind: {name: \"list\", kind: \"number\"}}", "[[1], [2]]", "list.add(ListName=%V%, Value=\"x\")"),
+            ("{name: \"list\", kind: {name: \"list\", kind: \"number\"}}", "[[1], [2]]", "list.add(ListName=%V%, Value=[\"x\"])"),
+        }
+        select (place, one.Item1, one.Item2, one.Item3);
+
+    [Test]
+    [MethodDataSource(nameof(OfOneType))]
+    public async Task S503_AListOrADictOfOneType_IsOfItAfterItIsKept(string place, string type, string value, string step)
+    {
+        await Succeeds($"variable.set(Name=%form%, Value={value}, Type={type})");
+        await Kept(place);
+        await Succeeds($"variable.set(Name=%form%, Value={value}, Type={type})");
+
+        await Assert.That(await Answers("back")).IsEqualTo(await Answers("form"));
+
+        // its type, what a wrong row or field answers, and what is there after it
+        async Task<string> Answers(string name)
+        {
+            var before = await Type(name);
+            var written = await Run(step.Replace("%V", "%" + name));
+            var read = await Run($"output.write(Data=%{name}%)");
+            return $"{before}; {written.Success} {written.Error?.Message}; {read.Success} {read.Error?.Message}; {await Type(name)}".Replace(name, "it");
+        }
+    }
+
     // ── 8w (148): a file that says no field itself ──
 
     [Test] // written so, the `then` doesn't apply, and nothing else says what `n` is
