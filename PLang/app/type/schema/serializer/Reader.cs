@@ -93,7 +93,7 @@ internal sealed class Reader(item.path.@this path, global::app.type.list.@this t
         else if (about.TryGetValue("format", out var format)) type = Format(format, place);
 
         if (rule.Count > 0 || about.ContainsKey("properties"))
-            type = new global::app.type.@this(type.Family, type.kind.IsEmpty ? null : type.kind, false, null) { Schema = new(property, rule) };
+            type = new global::app.type.@this(type.Family, type.kind.IsEmpty ? null : type.kind, false, null) { Schema = new(property, [.. rule]) };
         return new property.@this
         {
             Name = name, Type = type, Nullable = nullable, Default = await Default(@default, type, nullable, place),

@@ -45,12 +45,11 @@ internal sealed class @this(global::app.actor.context.@this context)
         if (type.Name == "dict" && item is item.dict.@this dict) return await Dict(type, dict);
         if (type.Name == "list" && item is item.list.@this list) return await List(type, list);
 
-        var isFormat = type.Name == "image" || type.Schema?.Rule.Any(rule => rule.Word == "format") == true;
         var content = type.Name == "image" ? Image(item)
             : type.Name is "dict" or "list" || !item.IsLeaf || item.IsNull ? null
-            // a format is said in a text; a value that is the type already was made of one
-            : isFormat && type.Name != "text" && item.Type.Name != "text" && item.Type.Name != type.Name ? null
             : item;
+        if (type.Schema != null && type.Name != "image")
+            foreach (var rule in type.Schema.Rule) content = content == null ? null : rule.From(content, type, this);
         var made = content == null ? null : type.Make(content, _refusal ??= new global::app.data.@this("", context: context));
         // the bytes say which kind of image it is
         if (made is item.image.@this image && !type.kind.IsEmpty && image.Type.kind.Name != type.kind.Name) made = null;
@@ -64,6 +63,7 @@ internal sealed class @this(global::app.actor.context.@this context)
         };
         if (made != null && isWritable) return made;
         _refusal = null;
+        var isFormat = type.Name == "image" || type.Schema?.Rule.Any(rule => rule is global::app.type.item.text.rule.format) == true;
         Problem.Add(Place(), isFormat ? "format" : "type", $"must be {field.@this.Must(type)}");
         return null;
     }

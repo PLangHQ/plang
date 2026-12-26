@@ -10,7 +10,7 @@ public sealed class @this
 {
     /// <summary>A schema of the fields <paramref name="property"/> and the rules <paramref name="rule"/>, read from
     /// <paramref name="path"/>; one with no path is written where it is used.</summary>
-    internal @this(property.list.@this property, IReadOnlyList<global::app.type.rule.@this> rule, item.path.@this? path = null)
+    internal @this(property.list.@this property, global::app.type.rule.@this[] rule, item.path.@this? path = null)
     {
         Property = property;
         Rule = rule;
@@ -65,6 +65,7 @@ public sealed class @this
         => Property.Count == 0 ? null : value.Context.Error(new global::app.error.VariableNotFound(
             $"{value.Path}.{name}", value.Path, Name ?? value.Type.Name, name));
 
-    /// <summary>The rules a value keeps, beside its fields having their types.</summary>
-    internal IReadOnlyList<global::app.type.rule.@this> Rule { get; }
+    /// <summary>The rules a value keeps, beside its fields having their types. An array: they are walked for every value,
+    /// and that makes nothing.</summary>
+    internal global::app.type.rule.@this[] Rule { get; }
 }
