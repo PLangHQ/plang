@@ -76,6 +76,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | # | Step | Expected | Today |
 |---|---|---|---|
 | 35 | `%form!type%`; of a list of orders | `createUser`; `list<order>` | red |
+| 35a | `%form!type%` compared (52): `==` with "createUser", "CREATEUSER", "dict"; `!=` "dict"; a plain number's with "number"; a list of orders' with "list<order>"; `%a!type% == %b!type%`, the same and another; `%form!type% is createUser` with no quotes, and `is dict` | true, true, false; true; true; true; true, false; true, true | red: an error, the last two quietly false |
 | 36 | `is createUser`, `is dict`, `is text`, `is item` | true, true, false, true | red |
 | 37 | `is createUser` on a plain dict with the same fields | false | red: unknown type |
 | 38 | `is creatUser` | stops: unknown type | green |
@@ -124,6 +125,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 45z | a type held in a variable, its `kind` a dict: `{name: "list", kind: {name: "dict", kind: "number"}}` (50) | the same type as written in the step, or stops naming `kind`; never a bare list | red by reading |
 | 45v | built by the builder, the same intent in several wordings (44): `set %form% = %request% as createUser.schema.json`, `validate %data% as …`, `check that %data% fits …`, `make sure %data% is a valid …, on error call ShowProblems`, one of them in Icelandic | each the same action, with the file as its `Type` | when the LLM has been taught |
 | 45y | a schema's number sent `"NaN"`, `"Infinity"`, `"-Infinity"`, `"1e999999"` (49); a plain `"NaN" as number` | the problem, "must be a number"; as today | red |
+| 45v2 | built by the builder (52): `if %form!type% = "createUser"`, `… is "createUser"`, `… equals "createUser"`, and `… is createUser` | the first three `==`; the last gives the same answer at run | check |
 | 45w | `if %x% is %kind%` (48): `%kind%` the name of the value's schema; of another one that was read; of one that wasn't; a path to a schema's file, `../` too | true; false; `UnknownType`, and the disk isn't asked, nor permission | red by reading |
 | 45x | `is order` 100 times in a loop, on values that aren't one, the file in another folder of the app and never read (48) | false each time, and the folders are gone through once | red by reading |
 | 46 | from a goal in a folder: `createUser.schema.json`, `../x`, `/x` | the goal's folder; as any file step; the root | red |
