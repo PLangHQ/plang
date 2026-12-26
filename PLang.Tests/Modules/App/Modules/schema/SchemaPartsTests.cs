@@ -92,7 +92,43 @@ public class SchemaPartsTests : SchemaRuleFixture
     {
         Built("{\"type\": \"number\"}", "\"additionalProperties\": { \"type\": \"boolean\" },");
 
-        await Stops(Make(Anna, Employee), "no value is both", "number");
+        await Stops(Make(Anna, Employee), "no value is both", "number", "`*`");
+    }
+
+    // ── 16f, 16g (90): what a parent says holds when the child only adds to it ──
+
+    [Test]
+    public async Task S216f_AFieldTheChildOnlyDescribes_StillTakesNull()
+    {
+        File("person.schema.json", """
+            { "type": "object", "required": ["name"], "properties": { "name": { "type": ["string", "null"] } } }
+            """);
+        File("employee.schema.json", """
+            { "type": "object", "allOf": [ { "$ref": "person.schema.json" } ],
+              "properties": { "name": { "description": "as on the passport" } } }
+            """);
+
+        await Made("{name: null}", "employee.schema.json");
+
+        await ReadsEmpty("form.name");
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task S216g_AParentsDefaultThatBreaksTheChildsRule_IsAnErrorInTheFile_ReadBeforeOrNot(bool parentFirst)
+    {
+        File("person.schema.json", """
+            { "type": "object", "properties": { "country": { "type": "string", "default": "IS" } } }
+            """);
+        File("employee.schema.json", """
+            { "type": "object", "allOf": [ { "$ref": "person.schema.json" } ],
+              "properties": { "country": { "type": "string", "minLength": 3 } } }
+            """);
+        if (parentFirst) await Made("{}", "person.schema.json");
+
+        // the same words either way; which of the two files they name is the reader's
+        await Stops(Make("{}", "employee.schema.json"), "country", "`default` doesn't fit");
     }
 
     // ── 17a, 17b: schemas that combine each other, or in very many ways (86, 87) ──
@@ -202,6 +238,21 @@ public class SchemaPartsTests : SchemaRuleFixture
         await Stops(Make("{one: {a: \"x\"}}", $"{{name: \"dict\", kind: {type}}}"), "dict", kind);
     }
 
+    [Test] // 84, 89: a message from outside that says its value is one. Unsigned: the type is read before that is asked
+    [Arguments("\"path\"")]
+    [Arguments("{\"name\":\"path\"}")]
+    public async Task S45ah_AMessageThatSaysItsValueIsOne_AnswersTheTypesOwnError(string kind)
+    {
+        var wire = "{\"@schema\":\"data\",\"type\":{\"name\":\"dict\",\"kind\":" + kind + "},\"value\":{\"a\":1}}";
+
+        var back = Ctx.Format("application/plang").Deserialize(wire, Ctx);
+        await back.Value();
+
+        await Assert.That(back.Success).IsFalse();
+        await Assert.That(back.Error!.Key).IsNotEqualTo("UnsignedPlang").Because(back.Error.Message);
+        await Assert.That(back.Error.Message).Contains("dict").And.Contains("path");
+    }
+
     [Test]
     public async Task S45ah_ADictOfNumber_InBothSpellings_IsChecked()
     {
@@ -224,6 +275,7 @@ public class SchemaPartsTests : SchemaRuleFixture
                 "card": { "type": "object", "required": ["number"], "properties": { "number": { "type": "string" } } },
                 "bank": { "type": "object", "required": ["iban"], "properties": { "iban": { "type": "string" } } } } }
             """);
+        await AsOneTest();
         await Made("{iban: \"IS12\"}", "payment.schema.json");
         var saved = await App.store.Set("kept", "payment", await Ctx.Variable.Get("form"));
         await Assert.That(saved.Success).IsTrue().Because(saved.Error?.Message ?? "");
@@ -248,15 +300,30 @@ public class SchemaPartsTests : SchemaRuleFixture
         await Assert.That(await Type("x")).IsEqualTo("list<list<list<number>>>");
     }
 
+    // a plain list isn't walked when it is set (45): a wrong row says so when it is read
     [Test]
-    public async Task S45ai_AndOneFromAVariable_ChecksAsDeepAsItSays()
+    public async Task S45ai_AWrongRowThreeDeep_StopsWhenRead_TheTypeFromAVariable()
     {
-        await Succeeds($"variable.set(Name=%t%, Value={Deep})");
+        await Succeeds($"variable.set(Name=%t%, Value={Deep})", "variable.set(Name=%y%, Value=[[[\"a\"]]], Type=%t%)");
 
-        await Stops(["variable.set(Name=%y%, Value=[[[\"a\"]]], Type=%t%)"], "number");
+        await Stops(["output.write(Data=%y[0][0][0]%)"], "number");
     }
 
     [Test]
-    public async Task S45ai_AndOneWrittenInTheStep_ChecksAsDeepAsItSays()
-        => await Stops([$"variable.set(Name=%y%, Value=[[[\"a\"]]], Type={Deep})"], "number");
+    public async Task S45ai_AWrongRowThreeDeep_StopsWhenRead_TheTypeWrittenInTheStep()
+    {
+        await Succeeds($"variable.set(Name=%y%, Value=[[[\"a\"]]], Type={Deep})");
+
+        await Stops(["output.write(Data=%y[0][0][0]%)"], "number");
+    }
+
+    [Test]
+    public async Task S45ai_SetAgainAsTheSameOfText_IsOfText()
+    {
+        await Succeeds($"variable.set(Name=%x%, Value=[[[1]]], Type={Deep})",
+            $"variable.set(Name=%y%, Value=%x%, Type={Deep.Replace("\"number\"", "\"text\"")})");
+
+        await Assert.That(await Type("y")).IsEqualTo("list<list<list<text>>>");
+        await Assert.That(await Type("y[0][0][0]")).IsEqualTo("text");
+    }
 }

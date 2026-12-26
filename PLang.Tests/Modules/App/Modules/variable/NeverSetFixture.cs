@@ -18,12 +18,20 @@ public abstract class NeverSetFixture : System.IAsyncDisposable
         App = global::PLang.Tests.Root.App(Dir).Testing();
     }
 
-    /// <summary>From here the test runs in another app on the same folder, one that has read and held nothing. The first
-    /// one stays open (their store is one) until the test ends.</summary>
+    /// <summary>The app made one test's own, as a test run makes it, so the apps inside it on this folder open its
+    /// stores. Before anything is run.</summary>
+    protected async Task AsOneTest()
+    {
+        await App.DisposeAsync();
+        App = await global::PLang.Tests.Parent.App(Dir).OneTest();
+    }
+
+    /// <summary>From here the test runs in another app inside this one, on the same folder: one that has read and held
+    /// nothing. The first one stays open (their store is one) until the test ends.</summary>
     protected void Another()
     {
         _first ??= App;
-        App = global::PLang.Tests.Parent.App(Dir).Testing();
+        App = _first.actor.list.User.Sub(Dir);
     }
 
     private global::app.@this? _first;
