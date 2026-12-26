@@ -213,6 +213,26 @@ public class SchemaRuleOverRandomTests : SchemaFixture
         }
 
         Walk(file);
+        if (random.Next(100) < 50) AsksInsideItsOwn(file, random, name);
+    }
+
+    // security's shape: a field, or a field's rows, that is the file's own type, and an `if` that asks inside it and
+    // names no type. It asks something of its own, so it can't drop out as one that only names the type does
+    private void AsksInsideItsOwn(JsonObject file, System.Random random, string name)
+    {
+        if (file["properties"] is not JsonObject fields) file["properties"] = fields = new JsonObject();
+        var (text, needed) = (Texts[random.Next(Texts.Length)], Texts[random.Next(Texts.Length)]);
+        var asked = new JsonObject { ["properties"] = new JsonObject { [text] = new JsonObject { ["const"] = random.Next(1, 3).ToString() } } };
+        var own = new JsonObject { ["$ref"] = name };
+        var at = random.Next(2) == 0 ? "rows" : Objects[random.Next(Objects.Length)];
+        fields[at] = at == "rows" ? new JsonObject { ["type"] = "array", ["items"] = own } : own;
+        fields[needed] ??= new JsonObject { ["type"] = "string" };
+        file["if"] = new JsonObject
+        {
+            ["properties"] = new JsonObject { [at] = at == "rows" ? new JsonObject { ["type"] = "array", ["items"] = asked } : asked }
+        };
+        file["then"] = random.Next(2) == 0 ? new JsonObject { ["required"] = new JsonArray(needed) } : new JsonObject();
+        file.Remove("else");
     }
 
     // a value with a chain of objects and rows 1 to 20 deep in it
