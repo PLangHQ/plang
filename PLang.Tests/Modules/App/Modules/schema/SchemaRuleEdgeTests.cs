@@ -224,6 +224,42 @@ public class SchemaRuleEdgeTests : SchemaRuleFixture
         await Assert.That(values.Select(value => value.GetHashCode()).Distinct().Count()).IsGreaterThan(990);
     }
 
+    // Eight bytes whose two halves a hash that adds them up can't tell apart, whatever number it starts from: the first
+    // moves only the top bits of the sum, and the second takes that away again.
+    private static byte[] Halves(int n)
+    {
+        const uint second = 3266489917, first = 668265263;
+        uint inverse = second;
+        for (var i = 0; i < 5; i++) inverse *= 2 - second * inverse;
+        var high = (uint)(n % 32768) << 17;
+        var one = inverse * high;
+        // the first half's move, turned 17 to the left and multiplied, is what the second half has to undo
+        var moved = System.Numerics.BitOperations.RotateLeft(high, 17) * first;
+        return [.. System.BitConverter.GetBytes(one), .. System.BitConverter.GetBytes(inverse * (0u - moved))];
+    }
+
+    [Test]
+    [Arguments("binary")]
+    [Arguments("number")]
+    [Arguments("duration")]
+    [Arguments("list")]
+    public async Task HalvesChosenToCancel_DontShareAHash(string type)
+    {
+        object Of(byte[] bytes) => type switch
+        {
+            "binary" => bytes,
+            "number" => new System.Numerics.BigInteger(bytes),
+            "duration" => new System.TimeSpan(System.BitConverter.ToInt64(bytes)),
+            _ => bytes,
+        };
+        var same = new global::app.type.rule.same(Ctx);
+        var hashes = Enumerable.Range(1, 1000).Select(n => type == "list"
+            ? same.GetHashCode(new global::app.type.item.list.@this([App.type.list["binary"].Make(Halves(n), Ctx)], App.type.list["list"]))
+            : App.type.list[type].Make(Of(Halves(n)), Ctx).GetHashCode());
+
+        await Assert.That(hashes.Distinct().Count()).IsGreaterThan(990);
+    }
+
     [Test] // equal numbers are the same, however each is held
     [Arguments("[1, 1.0]")]
     [Arguments("[1.50, 1.5]")]

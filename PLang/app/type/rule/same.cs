@@ -23,9 +23,10 @@ internal sealed class same(global::app.actor.context.@this context) : IEqualityC
         {
             case item.text.@this text: return string.GetHashCode(text.RawText, System.StringComparison.Ordinal);
             case item.list.@this list:
-                var rows = new System.HashCode();
-                foreach (var row in list.Items(context)) rows.Add(GetHashCode(row.Peek()));
-                return rows.ToHashCode();
+                // over the rows' hashes with a text's keyed hash: a sender knows some of them (a date's, true's), and could
+                // choose lists with one hash of any other
+                int[] rows = [.. list.Items(context).Select(row => GetHashCode(row.Peek()))];
+                return string.GetHashCode(System.Runtime.InteropServices.MemoryMarshal.Cast<int, char>(rows), System.StringComparison.Ordinal);
             case item.dict.@this dict:
                 // the order of its names says nothing
                 var entries = 0;

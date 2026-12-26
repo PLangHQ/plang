@@ -115,13 +115,15 @@ public sealed partial class @this
         return _value.Equals(other._value);
     }
 
-    // Of all the digits, and started anew in each process: one who sends numbers can't choose many with one hash, which
-    // would make a look among them compare each with all.
+    // The hash .NET gives a text, over the number's bytes: it has a key of its own in each process, so one who sends numbers
+    // can't choose many with one hash, which would make a look among them compare each with all.
     public override int GetHashCode()
     {
-        if (TryIntegerValue(this, out var iv)) return System.HashCode.Combine(iv);
-        var bits = System.BitConverter.DoubleToInt64Bits(AsDouble());
-        return System.HashCode.Combine((int)bits, (int)(bits >> 32));
+        System.Span<byte> bytes = stackalloc byte[32];
+        if (!TryIntegerValue(this, out var iv)) System.BitConverter.TryWriteBytes(bytes, AsDouble());
+        // a number longer than that has as many bytes as it needs, a whole number of characters
+        else if (!iv.TryWriteBytes(bytes, out _)) iv.TryWriteBytes(bytes = new byte[iv.GetByteCount() + 1 & ~1], out _);
+        return string.GetHashCode(System.Runtime.InteropServices.MemoryMarshal.Cast<byte, char>(bytes), System.StringComparison.Ordinal);
     }
 
     private static bool TryIntegerValue(@this n, out BigInteger iv)

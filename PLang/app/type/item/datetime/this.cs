@@ -130,6 +130,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     public bool Equals(@this? other) => other is not null && AreEqual(other);
     public override bool Equals(object? obj) => Equals(obj as @this);
-    // the whole of the instant, in two halves: folded into one, a sender could choose many with one hash
-    public override int GetHashCode() => System.HashCode.Combine((int)Value.UtcTicks, (int)(Value.UtcTicks >> 32));
+    // the hash .NET gives a text, over the instant: it has a key, so a sender can't choose many with one hash
+    public override int GetHashCode() => string.GetHashCode(
+        System.Runtime.InteropServices.MemoryMarshal.Cast<long, char>([Value.UtcTicks]), System.StringComparison.Ordinal);
 }
