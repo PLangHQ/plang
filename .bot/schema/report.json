@@ -529,6 +529,34 @@
         "health": "not the full part 2 review",
         "notes": "never ends on two names; exponential walk over parts"
       }
+    },
+    {
+      "id": "f1c8d2a5-7b3e-4c19-a6d4-82e5b0f9c713",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T03:05:00Z",
+      "timestamp_end": "2026-12-26T03:12:00Z",
+      "intent": "Check the fixes of the reading that did not end.",
+      "before": {
+        "assumptions": "fixes pushed",
+        "risk": "a limit too low or too slow"
+      },
+      "plan": ".bot/schema/codeanalyzer/v7/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v7/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "the same probes plus rings, shared fields and long chains"
+        }
+      ],
+      "after": {
+        "status": "fixes hold",
+        "health": "parts 2 and 3 not reviewed",
+        "notes": "1000 is quick and enough"
+      }
     }
   ]
 }
