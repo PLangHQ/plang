@@ -158,43 +158,67 @@ public class SchemaRefTests : SchemaRuleFixture
 
     // ── 19 ──
 
-    private async Task Rows(int? twice = null)
+    // How long is told against the machine's own pace, not by the clock: other work shares it. An ordinary input an eighth
+    // the size runs first; work that grows with the rows takes about 8 times as long, work that grows with their square
+    // 64 times or far more.
+
+    private static string List(IEnumerable<string> rows) => "{\"v\": [" + string.Join(",", rows) + "]}";
+
+    private async Task<double> Seconds(object value, int within, System.Func<Task>? work = null)
     {
-        Field("{\"type\": \"array\", \"items\": {\"type\": \"integer\"}, \"uniqueItems\": true}");
-        var rows = Enumerable.Range(0, 100_000).ToList();
-        if (twice != null) rows.Add(twice.Value);
-        await Ctx.Variable.Set("big", "{\"v\": [" + string.Join(",", rows) + "]}");
+        await Ctx.Variable.Set("big", value);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        await Within(within, work ?? (() => Made("%big%", Rule)));
+        return clock.Elapsed.TotalSeconds;
     }
 
-    // every pair compared is 5,000,000,000 comparisons: minutes
+    /// <summary><paramref name="chosen"/>, of <paramref name="count"/> rows, takes no more than 24 times what
+    /// <paramref name="ordinary"/> takes for an eighth of them.</summary>
+    private async Task Grows(System.Func<int, object> ordinary, int count, object chosen, System.Func<Task>? work = null)
+    {
+        await Seconds(ordinary(1_000), within: 300);
+        var small = await Seconds(ordinary(count / 8), within: 300);
+        var bound = 24 * System.Math.Max(small, 0.1);
+
+        var big = await Seconds(chosen, within: (int)System.Math.Ceiling(bound), work);
+
+        System.Console.Out.WriteLine($"19b: {count} values, {big:F1}s; an eighth of ordinary ones, {small:F2}s");
+        await Assert.That(big).IsLessThan(bound);
+    }
+
+    private const string UniqueWholes = "{\"type\": \"array\", \"items\": {\"type\": \"integer\"}, \"uniqueItems\": true}";
+
+    private static string Wholes(int count) => List(Enumerable.Range(0, count).Select(i => Invariant(i)));
+
     [Test]
     public async Task S219_UniqueItems_OnAHundredThousandRows_TakesSeconds()
     {
-        await Rows();
+        Field(UniqueWholes);
 
-        await Within(60, () => Made("%big%", Rule));
+        await Grows(Wholes, 100_000, Wholes(100_000));
     }
 
     [Test]
     public async Task S219_AndFindsTheOneThatIsTwice()
     {
-        await Rows(twice: 99_999);
+        Field(UniqueWholes);
 
-        await Within(60, async () =>
-        {
-            await Refused("%big%", Rule);
-            await HasProblem("v", "uniqueItems");
-        });
+        await Grows(Wholes, 100_000, List(Enumerable.Range(0, 100_000).Append(99_999).Select(i => Invariant(i))),
+            work: async () =>
+            {
+                await Refused("%big%", Rule);
+                await HasProblem("v", "uniqueItems");
+            });
     }
 
     // ── 19a: different numbers with one hash (56) ──
 
     private const string UniqueNumbers = "{\"type\": \"array\", \"items\": {\"type\": \"number\"}, \"uniqueItems\": true}";
 
-    private async Task Sent(IEnumerable<string> rows)
+    private Task Sent(IEnumerable<string> rows)
     {
         Field(UniqueNumbers);
-        await Ctx.Variable.Set("big", "{\"v\": [" + string.Join(",", rows) + "]}");
+        return Grows(Wholes, 100_000, List(rows));
     }
 
     [Test] // .NET's hash of a double is its two halves xor each other: the same halves give 0, whatever they are
@@ -206,19 +230,12 @@ public class SchemaRefTests : SchemaRuleFixture
             return System.BitConverter.Int64BitsToDouble(((long)half << 32) | (uint)half);
         }).ToList();
         await Assert.That(doubles.Select(number => number.GetHashCode()).Distinct().Count()).IsEqualTo(1);
-        await Sent(doubles.Select(number => number.ToString("R", System.Globalization.CultureInfo.InvariantCulture)));
-
-        await Within(60, () => Made("%big%", Rule));
+        await Sent(doubles.Select(number => Invariant(number, "R")));
     }
 
     [Test] // a long's hash folds the same way, and these are all 0 by it
     public async Task S219a_WholeNumbersThatLandTogether_TakeSeconds()
-    {
-        await Sent(Enumerable.Range(1, 100_000)
-            .Select(i => (((long)i << 32) | (uint)i).ToString(System.Globalization.CultureInfo.InvariantCulture)));
-
-        await Within(60, () => Made("%big%", Rule));
-    }
+        => await Sent(Enumerable.Range(1, 100_000).Select(i => Invariant(((long)i << 32) | (uint)i)));
 
     // ── 19b: two halves chosen against HashCode.Combine (63) ──
     // Combine's seed only shifts where such values land, never whether they land together.
@@ -233,15 +250,12 @@ public class SchemaRefTests : SchemaRuleFixture
         }
     }
 
-    private async Task Taken(string item, IEnumerable<string> rows, int seconds = 60)
+    private async Task Taken(string item, IEnumerable<string> rows, System.Func<int, string> ordinary)
     {
         Field("{\"type\": \"array\", \"items\": " + item + ", \"uniqueItems\": true}");
         var sent = rows.Take(100_000).ToList();
-        await Ctx.Variable.Set("big", "{\"v\": [" + string.Join(",", sent) + "]}");
 
-        var clock = System.Diagnostics.Stopwatch.StartNew();
-        await Within(seconds, () => Made("%big%", Rule));
-        System.Console.Out.WriteLine($"19b: {sent.Count} values, {clock.Elapsed.TotalSeconds:F1}s");
+        await Grows(count => List(Enumerable.Range(1, count).Select(ordinary)), sent.Count, List(sent));
     }
 
     private static string Invariant(System.IFormattable value, string? format = null)
@@ -254,7 +268,7 @@ public class SchemaRefTests : SchemaRuleFixture
     [Test, Explicit]
     public async Task Alone_ChosenDoubles()
         => await Taken("{\"type\": \"number\"}", Chosen().Select(bits => System.BitConverter.UInt64BitsToDouble(bits))
-            .Where(double.IsFinite).Select(number => Invariant(number, "R")));
+            .Where(double.IsFinite).Select(number => Invariant(number, "R")), i => Invariant(i * 1.5, "R"));
 
     [Test]
     public async Task S219b_WholeNumbers_TakeSeconds()
@@ -262,7 +276,7 @@ public class SchemaRefTests : SchemaRuleFixture
 
     [Test, Explicit]
     public async Task Alone_ChosenWholeNumbers()
-        => await Taken("{\"type\": \"integer\"}", Chosen().Select(bits => Invariant(unchecked((long)bits))));
+        => await Taken("{\"type\": \"integer\"}", Chosen().Select(bits => Invariant(unchecked((long)bits))), i => Invariant(i));
 
     [Test] // a date's ticks end in the year 9999: about one in six of the chosen values is one
     public async Task S219b_Dates_TakeSeconds()
@@ -274,7 +288,7 @@ public class SchemaRefTests : SchemaRuleFixture
             Chosen().Where(bits => bits <= (ulong)System.DateTime.MaxValue.Ticks)
                 .Select(bits => "\"" + Invariant(new System.DateTime((long)bits, System.DateTimeKind.Utc), "O") + "\""),
             // 22,424 of them, so fewer comparisons than the others: 12 seconds with one hash, under 1 without
-            seconds: 5);
+            i => "\"" + Invariant(System.DateTime.UnixEpoch.AddSeconds(i), "O") + "\"");
 
     [Test]
     public async Task S219b_Durations_TakeSeconds()
@@ -283,7 +297,8 @@ public class SchemaRefTests : SchemaRuleFixture
     [Test, Explicit]
     public async Task Alone_ChosenDurations()
         => await Taken("{\"type\": \"string\", \"format\": \"duration\"}", Chosen().Select(bits =>
-            "\"" + System.Xml.XmlConvert.ToString(System.TimeSpan.FromTicks(unchecked((long)bits))) + "\""));
+            "\"" + System.Xml.XmlConvert.ToString(System.TimeSpan.FromTicks(unchecked((long)bits))) + "\""),
+            i => "\"" + System.Xml.XmlConvert.ToString(System.TimeSpan.FromSeconds(i)) + "\"");
 
     [Test]
     public async Task S219b_Binaries_TakeSeconds()
@@ -293,13 +308,15 @@ public class SchemaRefTests : SchemaRuleFixture
     public async Task Alone_ChosenBinaries()
     {
         Field("{\"type\": \"array\", \"uniqueItems\": true}");
-        var sent = Chosen().Take(100_000).Select(bits => (object?)System.BitConverter.GetBytes(bits)).ToList();
-        await Ctx.Variable.Set("big", new Dictionary<string, object?> { ["v"] = sent });
+        static object Binaries(IEnumerable<ulong> words)
+            => new Dictionary<string, object?> { ["v"] = words.Select(bits => (object?)System.BitConverter.GetBytes(bits)).ToList() };
+
+        var sent = Binaries(Chosen().Take(100_000));
+        await Ctx.Variable.Set("big", sent);
         await Assert.That(await Type("big.v[0]")).IsEqualTo("binary");
 
-        var clock = System.Diagnostics.Stopwatch.StartNew();
-        await Within(60, () => Made("%big%", Rule));
-        System.Console.Out.WriteLine($"19b: {sent.Count} values, {clock.Elapsed.TotalSeconds:F1}s");
+        await Grows(count => Binaries(Enumerable.Range(1, count).Select(i => unchecked((ulong)i * 0x9E37_79B9_7F4A_7C15))),
+            100_000, sent);
     }
 
     // ── 19c: equal values written differently are the same ──
