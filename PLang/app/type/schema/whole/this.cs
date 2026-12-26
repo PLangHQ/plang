@@ -259,22 +259,24 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
             if (rule.Asks is { } asks) Ask(type.Schema, asks);
     }
 
-    // Whether a value of `type` has the fields its schema says and no other: one of one type takes any name, and one that
-    // may have no other refuses it.
+    // Whether a value of `type` has the fields its schema says and no other: one of one type takes any name.
     private bool HasFields(global::app.type.@this type)
-        => type.Schema is { Property.Count: > 0 } schema && Element(type) == null && !System.Array.Exists(schema.Rule, rule => rule.Closes);
+        => type.Schema is { Property.Count: > 0 } && Element(type) == null;
 
     // Whether a value of `type`, which has no fields, may have some by a part of it, and `asks` isn't asked of those yet.
     private bool MayHaveFields(global::app.type.@this type, global::app.type.@this asks)
         => type.Schema is { Property.Count: 0 } schema && Element(type) == null && schema.Parts().Exists(HasFields)
-           && !System.Array.Exists(schema.Rule, rule => rule.Closes || ReferenceEquals(rule.Asks, asks));
+           && !System.Array.Exists(schema.Rule, rule => ReferenceEquals(rule.Asks, asks));
 
-    // Puts the fields that only `asks` names in `schema`: they are as they were sent.
+    // Puts the fields that only `asks` names in `schema`: they are as they were sent. One that may have no other gets none,
+    // and only what is asked inside those it has.
     private void Ask(schema.@this schema, global::app.type.@this asks)
     {
+        var isClosed = System.Array.Exists(schema.Rule, rule => rule.Closes);
         foreach (var field in asks.Schema?.Property.ToList() ?? [])
         {
             var named = schema.Property[field.Name];
+            if (named == null && isClosed) continue;
             var type = named == null ? types["item"] : Asked(named.Type, field.Type);
             if (named != null && ReferenceEquals(type, named.Type)) continue;
             schema.Property.Set(new property.@this { Name = field.Name, Type = type, Nullable = named?.Nullable ?? true, Default = named?.Default });

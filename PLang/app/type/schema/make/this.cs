@@ -151,6 +151,7 @@ internal sealed class @this(global::app.actor.context.@this context)
         var (applies, _) = await Settle(said, Opened(dict.Set(name, value)), [], isMade: !IsAsked(said, name));
         if (IsAny(Of(said, applies))) return AsSent(dict, name, value);
         System.Collections.Generic.List<(property.@this Field, Answer Answer)> asked = [];
+        System.Collections.Generic.IReadOnlyList<global::app.error.validation.@this> refused = [];
         foreach (var part in parts.Select(one => new System.Collections.Generic.List<whole.@this.Part> { new(one, false, []) }).Prepend(applies).Append([]))
         {
             if (Of(said, part).Field(name) is not { } field || asked.Exists(one => ReferenceEquals(one.Field, field))) continue;
@@ -160,13 +161,14 @@ internal sealed class @this(global::app.actor.context.@this context)
             _place.RemoveAt(_place.Count - 1);
             if (answer is { Made: { } made, Problem.Count: 0 } && Keeps(made, item)) return Written(dict, field, value, item, made);
             asked.Add((field, answer));
+            if (ReferenceEquals(part, applies)) refused = answer.Problem;
         }
 
-        // some of what was sent nothing here names, and that is left out as ever: what one of them has, tells of, or the file
-        // names is asked for by its place
+        // some of what was sent nothing here names, and that is left out as ever: what one of them has, the file names, or
+        // the parts that apply refuse is asked for by its place
         var place = asked.ConvertAll(one => (one.Answer.Made == null ? [] : Within(one.Answer.Made, name)).ToHashSet(System.StringComparer.OrdinalIgnoreCase));
         var known = Within(item, name).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
-        known.IntersectWith(place.SelectMany(each => each).Concat(asked.SelectMany(one => one.Answer.Problem.Select(problem => problem.Field)))
+        known.IntersectWith(place.SelectMany(each => each).Concat(refused.Select(problem => problem.Field))
             .Concat(Named([.. Every([said]).Select(type => type.Field(name)?.Type).OfType<global::app.type.@this>()], item, name)));
         for (var at = 0; at < asked.Count; at++)
             if (asked[at].Answer is { Made: { } made, Problem.Count: 0 } && known.IsSubsetOf(place[at]))
