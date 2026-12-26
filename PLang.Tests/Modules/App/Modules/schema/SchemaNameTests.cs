@@ -226,24 +226,107 @@ public class SchemaNameTests : SchemaFixture
         await ReadsEmpty("form.pear");
     }
 
-    // ── 45ad: a schema file may have the name of one of plang's kinds (70), never of one of its types (10) ──
+    // ── 45af: a file named as one of plang's types goes by its whole file name; the word alone stays plang's (73) ──
+
+    private const string OneId = "{\"type\": \"object\", \"properties\": {\"id\": {\"type\": \"integer\"}}}";
+
+    private Task MadeNamed(string name)
+    {
+        File($"{name}.schema.json", OneId);
+        return Made("{id: \"1\"}", $"{name}.schema.json");
+    }
 
     [Test]
     [Arguments("event")]
     [Arguments("message")]
-    [Arguments("task")]
     [Arguments("file")]
-    public async Task S45ad_ASchemaNamedAsAPlangType_IsRefused(string name)
+    [Arguments("image")]
+    [Arguments("goal")]
+    [Arguments("text")]
+    public async Task S45af_AValueGoesByTheWholeFileName_AndIsADict(string name)
     {
-        File($"{name}.schema.json", "{\"type\": \"object\", \"properties\": {\"id\": {\"type\": \"integer\"}}}");
+        await MadeNamed(name);
 
-        var result = await Run(Make("{id: \"1\"}", $"{name}.schema.json"));
-
-        await Assert.That(result.Success).IsFalse().Because("the step should stop");
-        await Assert.That(result.Error!.Key).IsNotEqualTo("UnknownType").Because(result.Error.Message);
-        await Assert.That(result.Error.Message).Contains("plang");
-        await Assert.That(result.Error.Message).Contains(name);
+        await Is("form", $"{name}.schema.json", true);
+        await Is("form", name, false);
+        await Is("form", "dict", true);
+        await Assert.That(await Type("form")).IsEqualTo($"{name}.schema.json");
+        await Succeeds("variable.set(Name=%same%, Value=false)",
+            $"condition.if(Left=%form!type%, Operator=\"==\", Right=\"{name}.schema.json\") {{ variable.set(Name=%same%, Value=true) }}");
+        await Assert.That(await Text("same")).IsEqualTo("true");
     }
+
+    [Test]
+    [Arguments("event")]
+    [Arguments("message")]
+    [Arguments("file")]
+    [Arguments("image")]
+    [Arguments("goal")]
+    [Arguments("text")]
+    public async Task S45af_ARowOfAListOfThem_GoesByItToo(string name)
+    {
+        File($"{name}.schema.json", OneId);
+        await Made("[{id: \"1\"}]", $"{{name: \"list\", kind: \"{name}.schema.json\"}}");
+
+        await Is("form[0]", $"{name}.schema.json", true);
+        await Is("form[0]", name, false);
+        await Assert.That(await Type("form[0]")).IsEqualTo($"{name}.schema.json");
+    }
+
+    [Test]
+    [Arguments("event")]
+    [Arguments("message")]
+    [Arguments("file")]
+    [Arguments("image")]
+    [Arguments("goal")]
+    [Arguments("text")]
+    public async Task S45af_SavedToTheStoreAndReadBack_ItIsTheSame(string name)
+    {
+        await MadeNamed(name);
+
+        var saved = await App.store.Set("kept", name, await Ctx.Variable.Get("form"));
+        await Assert.That(saved.Success).IsTrue().Because(saved.Error?.Message ?? "");
+        var back = await App.store.Get<global::app.type.item.dict.@this>("kept", name);
+        await Assert.That(back.Success).IsTrue().Because(back.Error?.Message ?? "");
+        await Ctx.Variable.Set("back", await back.Value());
+
+        await Is("back", $"{name}.schema.json", true);
+        await Is("back", name, false);
+    }
+
+    [Test] // plang's own image never becomes one of the file's
+    public async Task S45af_AnImageOfPlangsOwn_IsNotTheFiles()
+    {
+        File("image.schema.json", OneId);
+        System.IO.File.WriteAllBytes(At("photo.png"), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D]);
+        await Succeeds("file.read(Path=\"/photo.png\"); variable.set(Name=%photo%, Value=%!data%)");
+
+        await Is("photo", "image", true);
+        await Is("photo", "image.schema.json", false);
+    }
+
+    [Test]
+    public async Task S45af_ATextOfPlangsOwn_IsNotTheFiles()
+    {
+        File("text.schema.json", OneId);
+        await Succeeds("variable.set(Name=%word%, Value=\"abc\")");
+
+        await Is("word", "text", true);
+        await Is("word", "text.schema.json", false);
+    }
+
+    [Test] // and a value of the file's is never taken for an image: as a text it is any dict
+    public async Task S45af_AValueOfImageSchema_AsText_IsWrittenAsAnyDict()
+    {
+        await MadeNamed("image");
+        Listen();
+
+        await Succeeds("variable.set(Name=%t%, Value=%form%, Type=\"text\")", "output.write(Data=%t%)");
+
+        await Assert.That(Output.Replace(" ", "").Replace("\n", "").Replace("\r", "")).Contains("{\"id\":1}");
+    }
+
+    // ── 45ad: a schema file may have the name of one of plang's kinds (70) ──
 
     [Test]
     [Arguments("order")]

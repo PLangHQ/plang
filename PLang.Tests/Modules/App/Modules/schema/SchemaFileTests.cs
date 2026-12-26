@@ -86,16 +86,15 @@ public class SchemaFileTests : SchemaFixture
         await Stops(Make($"{{{Sent}}}", "createUser.json"), ".schema.json");
     }
 
-    [Test] // 52
-    public async Task S52_AFileNamedAsAPlangType_IsRefused()
+    [Test] // 52, a named change (73): it was refused
+    public async Task S52_AFileNamedAsAPlangType_IsReadAsAnyOther()
     {
         File("text.schema.json", "{\"type\":\"string\"}");
 
-        var result = await Run(Make("\"a\"", "text.schema.json"));
+        await Made("\"a\"", "text.schema.json");
 
-        await Assert.That(result.Success).IsFalse();
-        await Assert.That(result.Error!.Key).IsNotEqualTo("UnknownType").Because(result.Error.Message);
-        await Assert.That(result.Error.Message).Contains("text");
+        await Assert.That(await Text("form")).IsEqualTo("a");
+        await Assert.That(await Type("form")).IsEqualTo("text.schema.json");
     }
 
     [Test] // 53
