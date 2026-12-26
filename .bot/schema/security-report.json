@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "schema",
-  "timestamp": "2026-12-26T20:59:51.571314Z",
+  "timestamp": "2026-12-26T21:58:17.430624Z",
   "phase": "red",
   "attack_surface": [
     {
@@ -134,8 +134,22 @@
       ],
       "exploit_sketch": "security/v7/result.md, F1",
       "proposed_fix": "whole's own rule, one type for each set, in Asked too, with the count as a second guard (180)",
+      "status": "fixed"
+    },
+    {
+      "id": 9,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "A contrived recursive schema whose `if`s ask into each other, under the 1000 limit, costs about 55 KB and 3 ms an object",
+      "preconditions": "A program checks data against such a schema",
+      "impact": "80 KB of json peaks near 630 MB and takes 29 s",
+      "affected_files": [
+        "PLang/app/type/schema/whole/this.cs"
+      ],
+      "exploit_sketch": "security/v8/result.md",
+      "proposed_fix": "None asked: everyday schemas with `if` cost at most twice the memory",
       "status": "open"
     }
   ],
-  "summary": "Stages 1 to 5 at e1eff7661: fail on finding 8. Kept values, claims from another app, check errors and large data held. 6 and 7 are with from-outside."
+  "summary": "Stages 1 to 5 pass at e9d660913: finding 8 is fixed, run. 9 is low. 6 and 7 are with from-outside. Stages 6, 7 and the type event are not reviewed."
 }

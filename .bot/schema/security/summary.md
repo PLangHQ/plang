@@ -1,6 +1,6 @@
 # security — schema
 
-**Version:** v7. **FAIL**, at e1eff7661 (stages 1 to 5).
+**Version:** v8. **PASS**, at e9d660913 (stages 1 to 5).
 
 **What this is:** the `schema` branch gives types made from json schema files. A value can be checked against one, keeps
 it, and comes back of it from plang's store and a snapshot.
@@ -13,13 +13,12 @@ it, and comes back of it from plang's store and a snapshot.
 - v7: the full pass, run (179). Kept values, schemas claimed by another app, check errors and large data held.
 
 **Open**
-- High: a schema that asks about itself with `if` stack-overflows on data two levels deep (`v7/result.md`, F1; 180).
+- Low: a contrived schema under the 1000 limit costs 55 KB an object (`v8/result.md`).
 
 **The pattern**
 ```
 "if": {"properties": {"n": {"$ref": "#/$defs/a"}}}, "then": {}     inside the schema named a
-{"f": {"n": {"n": {}}}}                                             the process exits -6
+{"f": {"n": {"n": {}}}}                                             was a stack overflow; passes since 2eb8bb5dc
 ```
 
-**Next:** coder fixes F1 (180); re-run `v7/result.md`'s repros (both files, and the list asked inside its items).
-Then stages 6, 7 and the event on a type once the codeanalyzer has passed them.
+**Next:** stages 6, 7 and the event on a type, once the codeanalyzer has passed them.

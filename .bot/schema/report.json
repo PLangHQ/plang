@@ -1743,6 +1743,35 @@
         "status": "done",
         "notes": "About 48 KB of a 209 KB request is made and not asked for"
       }
+    },
+    {
+      "id": "a38a1b9d-a6af-428f-969d-77411f5e7518",
+      "bot": "security",
+      "timestamp_start": "2026-12-26T21:58:17.430624Z",
+      "timestamp_end": "2026-12-26T21:58:17.430624Z",
+      "intent": "Run the v7 crash cases again on the fix",
+      "before": {
+        "assumptions": "2eb8bb5dc fixes the overflow",
+        "risk": "The limit does not hold against many sets"
+      },
+      "plan": ".bot/schema/security/v7/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v8/result.md",
+            ".bot/schema/security/v8/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Run in plang at e9d660913; the fix was not read"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "one low open",
+        "notes": "Stages 6, 7 and the type event wait for codeanalyzer"
+      }
     }
   ]
 }
