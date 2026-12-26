@@ -586,3 +586,4 @@ of one goal are 5 rows.
 | 2026-12-25 | schema | f5bc30f7d | correction of the row two above: `as yaml` is {item, yaml} (Ingi, decision 25) | 40 | 2 | 0 | 2 | the 8 {item, yaml} were right; wrong were bare item (1) and {text, yaml} (1) |
 | 2026-12-25 | schema | c2386b624 | correction of the row two above: the same 40 with the other formats taught as text | 40 | 10 | 0 | 10 | `as yaml` {text, yml} 10/10, wrong by decision 25 |
 | 2026-12-26 | schema | c2386b624 | 5 steps (the four and `as md`) 10 times, json and yaml taught as item with that kind | 50 | 0 | 0 | 0 | first answers, no retry; `as md` {text, md} |
+| 2026-12-26 | schema | ec58e29c5 | set %form% as createUser.schema.json, then %form!type% = / is / equals "createUser" and is createUser, 5 builds | 25 | 0 | 0 | 0 | first answers, no retry; the quoted three are ==, the bare `is createUser` is `is` |
