@@ -164,6 +164,36 @@ public class RefusedBodyTests : NeverSetFixture
         await Assert.That(await IsSet("title")).IsFalse();
     }
 
+    // ── 31 (118): an unsigned request's refused answer takes no plang body either ──
+
+    [Test]
+    [Arguments("application/plang")]
+    [Arguments("application/x+plang")]
+    [Arguments("APPLICATION/X+PLANG")]
+    [Arguments("text/html+plang")]
+    public async Task S431_AnUnsignedRequestsRefusedPlang_IsTheStatus_ItsBodyNotKept(string contentType)
+    {
+        Refuses("{}", contentType, System.Net.HttpStatusCode.Forbidden);
+
+        var result = await Run("http.request(Url=\"https://service.example/ask\", Unsigned=true)");
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Key).IsEqualTo("HttpError");
+        await Assert.That(result.Error.Status.Code.ToInt32()).IsEqualTo(403);
+        await Assert.That(result.Error.list.Select(one => one.Key)).Contains("UnsignedPlang");
+
+        await Succeeds("http.request(Url=\"https://service.example/ask\", Unsigned=true); "
+            + "on.error(Recovery=[variable.exists(Name=%!error.detail.body%), variable.set(Name=%kept%, Value=%!data%)])");
+
+        await Assert.That(await Held("kept")).IsEqualTo("false");
+    }
+
+    private async Task Succeeds(string step)
+    {
+        var result = await Run(step);
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+    }
+
     [Test]
     [Arguments(Json, "application/json")]
     [Arguments(Plain, "text/plain")]

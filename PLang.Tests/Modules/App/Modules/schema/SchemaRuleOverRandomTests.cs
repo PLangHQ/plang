@@ -260,6 +260,9 @@ public class SchemaRuleOverRandomTests : SchemaFixture
         var wrong = new List<string>();
         var made = 0;
         var asked = 0;
+        // the losses of names, one example of each shape, so one cause can't hide another
+        var shapes = new HashSet<string>();
+        var losing = 0;
         for (var number = 0; number < files; number++)
         {
             var seed = from + number;
@@ -269,7 +272,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
             File(name, file.ToJsonString());
             var make = await Goal($"Make{number}", $"variable.set(Name=%form%, Value=%request%, Type=\"{name}\")");
             var again = await Goal($"Again{number}", $"variable.set(Name=%again%, Value=%form%, Type=\"{name}\")");
-            for (var at = 0; at < values && wrong.Count < 3; at++)
+            for (var at = 0; at < values && (asksNames || wrong.Count < 3); at++)
             {
                 var value = Value(random, 1);
                 await Ctx.Variable.Set("request", Sends(value));
@@ -287,7 +290,12 @@ public class SchemaRuleOverRandomTests : SchemaFixture
                     asked += names.Count;
                     var lost = names.Where(place => !has.Contains(place)).ToList();
                     if (lost.Count > 0)
-                        wrong.Add(Seen(seed, file, value, $"made {Written((await Holds("form"))!)}, without {string.Join(", ", lost)}"));
+                    {
+                        losing++;
+                        var closed = file["additionalProperties"] is null ? "open" : "closed";
+                        if (shapes.Add($"{closed} {string.Join(", ", lost)}") && wrong.Count < 12)
+                            wrong.Add(Seen(seed, file, value, $"made {Written((await Holds("form"))!)}, without {string.Join(", ", lost)}"));
+                    }
                     continue;
                 }
                 var held = Written((await Holds("form"))!);
@@ -297,6 +305,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
                     wrong.Add(Seen(seed, file, value, $"made {held}, of that {twice}"));
             }
         }
+        if (losing > 0) wrong.Insert(0, $"{losing} values lost a name, in {shapes.Count} shapes");
         await Assert.That(string.Join("", wrong)).IsEqualTo("");
         // files that refuse everything would say nothing
         await Assert.That(made).IsGreaterThan(files * values / 4);

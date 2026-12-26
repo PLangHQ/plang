@@ -166,6 +166,86 @@ public class SchemaChoiceTests : SchemaRuleFixture
         await ReadsEmpty("b.state");
     }
 
+    // ── 12ab (118): an `anyOf` field keeps its option's name when the file asks about something inside it ──
+
+    [Test]
+    [Arguments("")]                              // the file with no `if`, for what it says beside it
+    [Arguments("""
+        , "if": { "properties": { "pet": { "properties": { "name": { "const": "Rex" } }, "required": ["name"] } }, "required": ["pet"] },
+        "then": { "properties": { "k": { "type": "string" } } }
+        """)]
+    [Arguments("""
+        , "if": { "required": ["k"] },
+        "then": { "not": { "properties": { "pet": { "properties": { "name": { "const": "Tom" } }, "required": ["name"] } }, "required": ["pet"] } }
+        """)]
+    public async Task S212ab_AnOptionsName_IsKept_WhenTheFileAsksInsideTheField(string asks)
+    {
+        File("pets.schema.json", $$"""
+            { "type": "object", "properties": { "k": { "type": "string" }, "pet": { "anyOf": [ { "$ref": "#/$defs/cat" }, { "$ref": "#/$defs/dog" } ] } }{{asks}},
+              "$defs": {
+                "cat": { "type": "object", "required": ["lives"], "properties": { "lives": { "type": "integer" }, "name": { "type": "string" } } },
+                "dog": { "type": "object", "required": ["bark"], "properties": { "bark": { "type": "string" }, "name": { "type": "string" } } } } }
+            """);
+        await Made("{k: \"1\", pet: {lives: 9, name: \"Rex\"}}", "pets.schema.json");
+
+        await Assert.That(await Type("form.pet")).IsEqualTo("cat");
+        await Is("form.pet", "cat", true);
+
+        await Succeeds("variable.set(Name=%form.pet%, Value={bark: \"woof\", name: \"Rex\"})");
+
+        await Assert.That(await Type("form.pet")).IsEqualTo("dog");
+        await Is("form.pet", "dog", true);
+    }
+
+    // ── 12ac (119): a closed type is walked into for what its conditions ask inside a field ──
+
+    // `closed`, a type with `additionalProperties: false` whose condition asks about `b.m`, as the file, as a field's
+    // type and as a list's row's: the file, the value sent, and where the closed one stands
+    private async Task<(global::app.data.@this Result, string At)> Closed(string where, string word, string extra)
+    {
+        var asks = "{ \"properties\": { \"b\": { \"properties\": { \"m\": { \"const\": \"1\" } }, \"required\": [\"m\"] } }, \"required\": [\"b\"] }";
+        var condition = word == "not" ? $"\"not\": {asks}" : $"\"if\": {asks}, \"then\": {{}}";
+        var closed = "{ \"type\": \"object\", \"additionalProperties\": false, \"properties\": { \"b\": { \"type\": \"object\", "
+            + $"\"properties\": {{ \"r\": {{ \"type\": \"integer\" }} }} }} }}, {condition} }}";
+        var value = $"{{b: {{m: \"2\", r: 3}}{extra}}}";
+        var (file, sent, at) = where switch
+        {
+            "a field" => ($"{{ \"type\": \"object\", \"properties\": {{ \"box\": {closed} }} }}", $"{{box: {value}}}", "form.box."),
+            "a row" => ($"{{ \"type\": \"object\", \"properties\": {{ \"rows\": {{ \"type\": \"array\", \"items\": {closed} }} }} }}",
+                $"{{rows: [{value}]}}", "form.rows[0]."),
+            _ => (closed, value, "form."),
+        };
+        File("closed.schema.json", file);
+        return (await Run(Make(sent, "closed.schema.json")), at);
+    }
+
+    [Test]
+    [Arguments("the file", "not")]
+    [Arguments("the file", "if")]
+    [Arguments("a field", "not")]
+    [Arguments("a field", "if")]
+    [Arguments("a row", "not")]
+    [Arguments("a row", "if")]
+    public async Task S212ac_WhatIsAskedInsideAClosedTypesField_IsKept(string where, string word)
+    {
+        var (result, at) = await Closed(where, word, "");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Text(at + "b.m")).IsEqualTo("2");
+    }
+
+    [Test]
+    [Arguments("the file")]
+    [Arguments("a field")]
+    [Arguments("a row")]
+    public async Task S212ac_ANameOfTheClosedTypesOwn_ThatNothingSays_IsStillRefused(string where)
+    {
+        var (result, _) = await Closed(where, "not", ", zz: 1");
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Message).Contains("zz");
+    }
+
     // ── 12e: one file, one type, whichever parts applied ──
 
     [Test]

@@ -890,6 +890,74 @@ public class RequestActionTests
         await Assert.That(result.Error!.Key).IsEqualTo("UnsignedPlang");
     }
 
+    // ── schema test.md stage 4, row 31 (118): whether an answer is plang is the format's to say, however it's spelled ──
+
+    private void Answers(string body, string contentType)
+        => _handler.Handler = _ =>
+        {
+            var content = new ByteArrayContent(Encoding.UTF8.GetBytes(body));
+            content.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse(contentType);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        };
+
+    [Test]
+    [Arguments("application/plang")]
+    [Arguments("application/x+plang")]
+    [Arguments("APPLICATION/X+PLANG")]
+    [Arguments("text/html+plang")]
+    public async Task S431_AnUnsignedRequest_TakesNoPlangAnswer_HoweverSpelled(string contentType)
+    {
+        Answers("{}", contentType);
+
+        var action = new request(Ctx) { Url = (global::app.type.item.text.@this)"https://api.example.com/plang", Unsigned = (global::app.type.item.@bool.@this)true };
+        var result = await new global::app.goal.step.action.composed.@this(action, Ctx).Start(Ctx);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("UnsignedPlang");
+    }
+
+    [Test]
+    [Arguments("application/plang")]
+    [Arguments("application/x+plang")]
+    [Arguments("APPLICATION/X+PLANG")]
+    [Arguments("text/html+plang")]
+    public async Task S431_AnUnsignedRequest_TakesNoPlangStream_HoweverSpelled(string contentType)
+    {
+        Answers("{}\n", contentType);
+
+        var action = new request(Ctx) { Url = (global::app.type.item.text.@this)"https://api.example.com/plang-stream",
+            OnStream = Make.Call(Ctx, "HandlePlang"),
+            Unsigned = (global::app.type.item.@bool.@this)true
+        };
+        var result = await new global::app.goal.step.action.composed.@this(action, Ctx).Start(Ctx);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("UnsignedPlang");
+    }
+
+    [Test] // the request is signed: a line that isn't never reaches the goal
+    [Arguments("application/plang")]
+    [Arguments("application/x+plang")]
+    [Arguments("APPLICATION/X+PLANG")]
+    [Arguments("text/html+plang")]
+    public async Task S431_AStreamOfASignedRequest_ChecksEachLine_HoweverSpelled(string contentType)
+    {
+        Answers("{\"@schema\":\"data\",\"type\":{\"name\":\"text\"},\"value\":\"unsigned-7731\"}\n", contentType);
+        _app.goal.list.Add(await RealGoalLoad.ViaChannel(_app, Make.Goal(Ctx, "KeepChunk",
+            Make.Step("set %seen% = %myChunk%",
+                Make.Action(Ctx, "variable", "set", Make.Param(Ctx, "Name", "seen", "variable"), Make.Param(Ctx, "Value", "%myChunk%", "variable"))))));
+
+        var action = new request(Ctx) { Url = (global::app.type.item.text.@this)"https://api.example.com/signed-stream",
+            OnStream = Make.Call(Ctx, "KeepChunk", ("myChunk", "%chunk%"))
+        };
+        await new global::app.goal.step.action.composed.@this(action, Ctx).Start(Ctx);
+
+        // a line that can't be trusted is that chunk's own failure; what it says never reaches the goal
+        var seen = await Ctx.Variable.Get("seen");
+        var text = seen.IsInitialized ? (await seen.Value())?.ToString() ?? "" : "";
+        await Assert.That(text).DoesNotContain("unsigned-7731");
+    }
+
     [Test]
     public async Task Get_DefaultAndStepHeaders_BothApplied()
     {

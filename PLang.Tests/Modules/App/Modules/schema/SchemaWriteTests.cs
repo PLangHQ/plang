@@ -502,6 +502,57 @@ public class SchemaWriteTests : SchemaRuleFixture
         await Assert.That(await Text("form.address.street")).IsEqualTo("a");
     }
 
+    // ── 8s (118): a name no part has is left out, also when a part that doesn't apply closes the field ──
+
+    [Test]
+    public async Task S308s_ANameNoPartHas_IsLeftOut_ThoughAPartThatDoesntApplyClosesTheField()
+    {
+        File("closed.schema.json", """
+            { "type": "object", "properties": { "k": { "type": "string" },
+                "a": { "type": "object", "properties": { "q": { "type": "string" } } } },
+              "if": { "properties": { "k": { "const": "1" } }, "required": ["k"] },
+              "then": { "properties": { "a": { "type": "object", "properties": { "q": { "type": "string" } }, "additionalProperties": false } } } }
+            """);
+        await Made("{k: \"2\", a: {q: \"x\"}}", "closed.schema.json");
+
+        await Succeeds("variable.set(Name=%form.a%, Value={q: \"y\", p: \"z\"})",
+            "variable.exists(Name=%form.a.p%); variable.set(Name=%has%, Value=%!data%)");
+
+        await Assert.That(await Text("form.a.q")).IsEqualTo("y");
+        await Assert.That(await Text("has")).IsEqualTo("false");
+    }
+
+    // ── 8t (118): what an `if` compares with a number is read as one before it is asked ──
+
+    [Test]
+    public async Task S308t_ANumberSentAsText_AnIfAsksAbout_AppliesItsThen()
+    {
+        File("limit.schema.json", """
+            { "type": "object", "properties": { "a": { "type": "object",
+                "properties": { "n": { "type": "number" }, "q": { "type": "number" } } } },
+              "if": { "properties": { "a": { "properties": { "n": { "const": 9 } }, "required": ["n"] } }, "required": ["a"] },
+              "then": { "properties": { "a": { "type": "object", "properties": { "q": { "type": "number", "maximum": 10 } } } } } }
+            """);
+        await Made("{a: {n: 1, q: 1}}", "limit.schema.json");
+
+        await WriteRefused("variable.set(Name=%form.a%, Value={n: \"9\", q: 50})", "a.q", "maximum");
+    }
+
+    [Test] // the same where the `then` makes something of the field: only a `9` read as a number finds it applies
+    public async Task S308t_ANumberSentAsText_AnIfAsksAbout_TheFieldIsMadeAsItsThenSays()
+    {
+        File("counted.schema.json", """
+            { "type": "object", "properties": { "a": { "type": "object", "properties": { "n": { "type": "number" }, "q": {} } } },
+              "if": { "properties": { "a": { "properties": { "n": { "const": 9 } }, "required": ["n"] } }, "required": ["a"] },
+              "then": { "properties": { "a": { "type": "object", "properties": { "q": { "type": "number" } } } } } }
+            """);
+        await Made("{a: {q: \"x\"}}", "counted.schema.json");
+
+        await Succeeds("variable.set(Name=%form.a%, Value={n: \"9\", q: \"50\"})");
+
+        await Assert.That(await Type("form.a.q")).StartsWith("number");
+    }
+
     // ── 8m (112): where only a part that doesn't apply says a field, a write keeps it as `as` does: as sent ──
 
     private const string Details = "\"details\": { \"type\": \"object\", \"properties\": { \"number\": { \"type\": \"string\" } } }";
@@ -628,10 +679,13 @@ public class SchemaWriteTests : SchemaRuleFixture
     public async Task Alone_BytesOfAWrite()
     {
         await Succeeds("variable.set(Name=%n%, Value=[1, 2, 3], Type={name: \"list\", kind: \"number\"})",
-            "variable.set(Name=%p%, Value=[1, 2, 3])");
+            "variable.set(Name=%p%, Value=[1, 2, 3])", "variable.set(Name=%five%, Value=5)");
+        // a number that has been read (120): the step's own `5` is read by a list of number at the write and by a plain
+        // list at its first use, and that reading isn't what is measured
+        await Assert.That(await Text("five")).IsEqualTo("5");
 
-        var set = await Bytes("variable.set(Name=%p[0]%, Value=5)", "variable.set(Name=%n[0]%, Value=5)");
-        var add = await Bytes("list.add(ListName=%p%, Value=5)", "list.add(ListName=%n%, Value=5)");
+        var set = await Bytes("variable.set(Name=%p[0]%, Value=%five%)", "variable.set(Name=%n[0]%, Value=%five%)");
+        var add = await Bytes("list.add(ListName=%p%, Value=%five%)", "list.add(ListName=%n%, Value=%five%)");
 
         Console.Out.WriteLine($"8j: set {set.plain} plain, {set.typed} typed; add {add.plain} plain, {add.typed} typed");
         await Assert.That(await Type("n")).IsEqualTo("list<number>");
