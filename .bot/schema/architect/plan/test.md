@@ -185,7 +185,9 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 18 | data 65 deep | refused |
 | 19 | `uniqueItems` on 100,000 rows | within 60 seconds: every pair compared would be five billion |
 | 19a | `uniqueItems` on 100,000 numbers chosen to have one hash, all different (56): doubles, and whole numbers that land together | as row 19 | red by reading |
-| 19b | `uniqueItems` on 100,000 values whose two halves are chosen against `HashCode.Combine` (63): for j from 0 to 131,071, low half = (j · 2^15) · 2828982549 and high half = −(j · 668265263) · 2828982549, both mod 2^32; read as a double's bits (the finite ones), as a whole number of 64 bits, as a date's ticks and a duration's (those in range) | as row 19, each kind | doubles, dates, durations red by calculation; whole numbers to be run |
+| 19b | `uniqueItems` on 100,000 values whose two halves are chosen against `HashCode.Combine` (63): for j from 0 to 131,071, low half = (j · 2^15) · 2828982549 and high half = −(j · 668265263) · 2828982549, both mod 2^32; read as a double's bits (the finite ones), as a whole number of 64 bits, as a date's ticks and a duration's (those in range), and as the 8 bytes of a `binary` (65) | as row 19, each kind | doubles, dates, durations red by calculation; whole numbers and `binary` red, run in .NET outside plang |
+| 19c | `uniqueItems` on equal values written differently (65): 1 and 1.0, 0.0 and -0.0, one instant at two offsets, a list of each | told as the same, each | green, and must stay so |
+| 19d | `uniqueItems` on two images with the same bytes, and on two that differ (66) | told as the same; fits | the first red by reading |
 | 20 | a pattern and a text made to stall a regex | answers at once |
 
 ## Stage 3: a later write
@@ -268,4 +270,4 @@ One test for each thing `start.md` shows the developer, one behaviour in each, e
 | P19 | a file with `if`/`then`: `pay` is `card`, so `cardNumber` is required | asked for when it applies, not when it doesn't | 2 |
 | P20 | a `set` that wants the shape, said in three other ways than the one the LLM is shown (`set %x% = %y% as z.schema.json`, which the other tests use) | the same as P1, each time | 1 |
 
-`set %form.age% = 12` comes with stage 3, what a missing field does without a schema with stage 4, the llm's schema with stage 6 and a sensitive field with stage 7: each stage writes its own here before its code.
+`set %form.age% = 12` comes with stage 3, what a missing field does without a schema with stage 4, the llm's schema with stage 6 and a sensitive field with stage 7: each stage writes its own here before its code. Stage 7 also gets `uniqueItems` on two equal secrets (66).
