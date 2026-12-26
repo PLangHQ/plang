@@ -477,6 +477,8 @@ The build says no only when it is sure. A stop that is wrong is worse than one l
 | 17 | the same with nothing in between that may change it | stops, as today |
 | 18 | a goal built before: its set is changed to another schema, and a step below it, whose own words are the same, reads a field the new one lacks (189) | the build stops, naming that step |
 | 19 | the words of the error at the run and at the build (189): a schema with 3 fields, one with 60; a plain dict | the 3; 20 and "40 more"; a plain dict's names are never listed |
+| 20 | a text whose characters the build can't know (192): `read count.txt, write to %n%`, then an option that takes a number, `%n%`; the same with an option that is a choice; and what an llm or a web request answered | builds, each: "5" is a number when it runs. Not known whether it does today |
+| 21 | `set default %x% = 5` (192): `%x%` handed in and not known; known as a text before; then an option that takes only a text | builds, both; a `%x%` known as a list before still stops where no list goes |
 
 One part waits for Ingi before it gets rows: the app's schema names shown to the LLM that builds (53).
 

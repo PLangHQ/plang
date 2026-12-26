@@ -384,6 +384,8 @@ From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor
 - **Carriers opened only to be handed on** (2026-10-17, decision 851): scan handlers for a `.Value()`/`.Use(...)`/`Given()` whose only purpose is to pass the value to the next owner, and owner parameters typed as values where the carrier could flow. Codeanalyzer.
 - *unverified* **Template workarounds for plang values** (2026-09-26): `append: ""` in `os/system/builder/llm/templates/decider1.template:34-35`, `properties.template:29` and `os/system/builder/templates/output/build-output.template:1`, and `step.Pick` not being enumerable (`goal/step/pick/list/this.cs:23`, read as `.Item`). Fluid now has an adapter for plang items (`module/ui/code/Fluid.cs:337`), so they may be removable; knowing that takes a build and the decider tests.
 
+- **The build checks a list's old literal after a write into it** (the coder, by reading, on `schema`, 2026-12-26; 192): after `set %x% = ["a"]` and `set %x[0]% = 1`, or `list.set`, the build's walk still holds `["a"]`, so an option that takes a list of numbers could stop a right build. The type stays right, only the value it was written with is old. Rare; not run.
+
 ### The builder bot's
 
 - doc2's build findings: counts with `after each goal` + `before action output.write` (untraced), and `- make it better` building, then dying with NullReferenceException (the coder fixes the throw). The other five build right on Luna (2026-12-22).
