@@ -246,6 +246,51 @@ public class SchemaWholeTests : SchemaRuleFixture
         await Assert.That(string.Join("; ", problems.Select(p => $"{p.Field}/{p.Rule}"))).IsEqualTo("x/minimum");
     }
 
+    // ── 12y (112): a condition's names are kept inside a part's field too ──
+
+    private const string Not = "\"not\": { \"properties\": { \"q\": { \"const\": \"1\" } }, \"required\": [\"q\"] }";
+    private const string If = "\"if\": { \"properties\": { \"q\": { \"const\": \"1\" } }, \"required\": [\"q\"] }, "
+        + "\"then\": { \"properties\": { \"r\": { \"type\": \"integer\" } }, \"required\": [\"r\"] }";
+
+    private static string PartsA(string condition)
+        // the part's `a` says only the condition
+        => "{ \"properties\": { \"a\": { \"type\": \"object\", " + condition + " } } }";
+
+    private static string Then(string condition)
+        => "\"if\": { \"properties\": { \"k\": { \"const\": \"1\" } }, \"required\": [\"k\"] }, \"then\": " + PartsA(condition);
+
+    private static string Option(string condition) => "\"anyOf\": [ " + PartsA(condition) + " ]";
+
+    public static IEnumerable<(string, string)> InAParts()
+    {
+        foreach (var condition in new[] { Not, If })
+        {
+            yield return (Then(condition), "2");
+            yield return (Option(condition), "2");
+        }
+        // the value the `if` holds for
+        yield return (Then(If), "1");
+        yield return (Option(If), "1");
+    }
+
+    [Test]
+    [MethodDataSource(nameof(InAParts))]
+    public async Task S212y_AFieldAConditionNames_InsideAPartsField_IsKept(string words, string q)
+    {
+        // the file says `a` itself; the part's `a` adds the condition
+        File(Rule, "{ \"type\": \"object\", \"properties\": { \"k\": { \"type\": \"string\" }, "
+            + "\"a\": { \"type\": \"object\", \"properties\": { \"r\": { \"type\": \"integer\" } } } }, " + words + " }");
+        await Made($"{{k: \"1\", a: {{r: 7, q: \"{q}\"}}}}", Rule);
+
+        await Assert.That(await Text("form.a.q")).IsEqualTo(q);
+        await Succeeds("variable.set(Name=%form%, Value=%form%, Type=\"rule.schema.json\")");
+        await Assert.That(await Text("form.a.q")).IsEqualTo(q).Because("made again");
+
+        await Succeeds($"variable.set(Name=%form.a%, Value={{r: 8, q: \"{q}\"}})");
+        await Assert.That(await Text("form.a.r")).IsEqualTo("8");
+        await Assert.That(await Text("form.a.q")).IsEqualTo(q).Because("written");
+    }
+
     // ── 12j: no value can be both ──
 
     [Test]

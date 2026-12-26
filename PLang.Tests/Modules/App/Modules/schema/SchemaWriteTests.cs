@@ -465,6 +465,99 @@ public class SchemaWriteTests : SchemaRuleFixture
         await Assert.That(await Text("form.address.street")).IsEqualTo("a");
     }
 
+    // ── 8m (112): where only a part that doesn't apply says a field, a write keeps it as `as` does: as sent ──
+
+    private const string Details = "\"details\": { \"type\": \"object\", \"properties\": { \"number\": { \"type\": \"string\" } } }";
+    private const string ByThen = "\"if\": { \"properties\": { \"kind\": { \"const\": \"card\" } }, \"required\": [\"kind\"] }, "
+        + "\"then\": { \"properties\": { " + Details + " } }";
+    private const string ByOption = "\"anyOf\": [ { \"required\": [\"kind\"], \"properties\": { \"kind\": { \"const\": \"card\" }, "
+        + Details + " } }, {} ]";
+
+    private async Task Cash(string words)
+    {
+        File("cash.schema.json", "{ \"type\": \"object\", " + words + " }");
+        await Made("{kind: \"cash\"}", "cash.schema.json");
+    }
+
+    [Test]
+    [Arguments(ByThen)]
+    [Arguments(ByOption)]
+    public async Task S308m_DetailsNoPartLimits_AreKeptAsSent(string words)
+    {
+        await Cash(words);
+
+        await Succeeds("variable.set(Name=%form.details%, Value={note: \"keep me\"})");
+
+        await Assert.That(await Text("form.details.note")).IsEqualTo("keep me");
+    }
+
+    [Test]
+    [Arguments(ByThen)]
+    [Arguments(ByOption)]
+    public async Task S308m_ANumberThePartCallsAText_IsKeptAsSent(string words)
+    {
+        await Cash(words);
+
+        await Succeeds("variable.set(Name=%form.details%, Value={number: 7, note: \"keep me\"})");
+
+        await Assert.That(await Text("form.details.note")).IsEqualTo("keep me");
+        await Assert.That(await Text("form.details.number")).IsEqualTo("7");
+        await Assert.That(await Type("form.details.number")).StartsWith("number");
+    }
+
+    [Test]
+    [Arguments(ByThen)]
+    [Arguments(ByOption)]
+    public async Task S308m_ATextWhereThePartSaysAnObject_IsKept(string words)
+    {
+        await Cash(words);
+
+        await Succeeds("variable.set(Name=%form.details%, Value=\"cash\")");
+
+        await Assert.That(await Text("form.details")).IsEqualTo("cash");
+    }
+
+    // ── 8n (112): a write that loses nothing costs close to what it does when only the file says the rows, in bytes ──
+
+    [Test]
+    public async Task S308n_AListWrittenWhereAPartSaysMore_CostsCloseToWhereTheFileSaysIt()
+        => await Alone<SchemaWriteTests>(nameof(Alone_BytesOfAListWritten));
+
+    [Test, Explicit] // measured: nothing else may run in its process
+    public async Task Alone_BytesOfAListWritten()
+    {
+        const int count = 1000;
+        File("flat.schema.json", """
+            { "type": "object", "properties": { "country": { "type": "string" },
+                "items": { "type": "array", "items": { "type": "object",
+                  "properties": { "no": { "type": "integer" }, "note": { "type": "string" } } } } } }
+            """);
+        More("if");
+        var big = "[" + string.Join(",", Enumerable.Range(0, count).Select(i => $"{{\"no\":{i},\"note\":\"w\"}}")) + "]";
+        await Ctx.Variable.Set("rows", Ctx.Json.Parse(System.Text.Json.JsonDocument.Parse(big).RootElement.Clone()));
+        await Succeeds("variable.set(Name=%flat%, Value={country: \"US\"}, Type=\"flat.schema.json\")",
+            "variable.set(Name=%part%, Value={country: \"US\"}, Type=\"more.schema.json\")");
+
+        var file = await BytesOfARun("variable.set(Name=%flat.items%, Value=%rows%)", count);
+        var part = await BytesOfARun("variable.set(Name=%part.items%, Value=%rows%)", count);
+
+        Console.Out.WriteLine($"8n: {file} bytes a row where the file says it, {part} where a part does");
+        await Assert.That(await Text("part.items[999].note")).IsEqualTo("w");
+        // three times as much today
+        await Assert.That(part).IsLessThan(file * 2);
+    }
+
+    private int _runs;
+
+    private async Task<long> BytesOfARun(string step, int rows)
+    {
+        var goal = await Goal($"Listed{_runs++}", step);
+        for (var i = 0; i < 3; i++) await (await goal.Start(Ctx)).IsSuccess();
+        var before = System.GC.GetTotalAllocatedBytes(precise: true);
+        for (var i = 0; i < 10; i++) await goal.Start(Ctx);
+        return (System.GC.GetTotalAllocatedBytes(precise: true) - before) / 10 / rows;
+    }
+
     // ── 8h (12, 103): two fields that depend on each other both ways can still be set, one and then the other ──
 
     [Test]
