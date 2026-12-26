@@ -100,7 +100,7 @@ internal sealed class @this(global::app.actor.context.@this context)
         // by what the file says, never by which parts applied when the whole was made: this write may change that
         var said = type.Schema is { } schema && !ReferenceEquals(schema, schema.Said) ? Typed(type, schema.Said) : type;
         var its = said.Field(name);
-        var parts = Naming(said, name, its);
+        var parts = said.Schema?.Naming(name, its != null) ?? [];
         if (parts.Count > 0 || isEmpty && its != null) return await Set(dict, said, name, value, item, isEmpty, parts);
         if (its == null)
         {
@@ -116,31 +116,6 @@ internal sealed class @this(global::app.actor.context.@this context)
         return made == null || Problem.Count > 0 ? Refused(type) : Written(dict, its, value, item, made);
     }
 
-    // The parts of `said` that say something of the field `name`, which is `its` by `said` itself. One that has the field
-    // only since the value does says nothing of it.
-    private System.Collections.Generic.List<global::app.type.@this> Naming(global::app.type.@this said, string name, property.@this? its)
-    {
-        System.Collections.Generic.List<global::app.type.@this> naming = [];
-        foreach (var part in said.Schema?.Parts() ?? naming)
-            if (part.Field(name) is { } field && (its == null || Says(field))) naming.Add(part);
-        return naming;
-    }
-
-    // Whether `field` says more than that it is there or not.
-    private bool Says(property.@this field) => !field.Type.Polymorphic || field.Type.Schema != null;
-
-    // Whether which parts of `said` apply to a value may turn on what is in its field `name`.
-    private bool IsAsked(global::app.type.@this said, string name)
-    {
-        foreach (var type in said.Schema!.Parts().Prepend(said))
-            foreach (var rule in type.Schema?.Rule ?? [])
-            {
-                if (rule.Asks?.Field(name) is { } asked && Says(asked)) return true;
-                if (rule.Names && rule.Parts.Any(part => part.Field(name) is { } field && Says(field))) return true;
-            }
-        return false;
-    }
-
     // `dict` with `value`, that holds `item`, written in the field `name`, which `parts` say something of. It is what the
     // first of these says that takes it and loses nothing any of them names: the file with every part that applies to the
     // value with this in it; with one that may apply later, since this may be written before what makes it apply; alone. A
@@ -148,7 +123,7 @@ internal sealed class @this(global::app.actor.context.@this context)
     private async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(item.dict.@this dict, global::app.type.@this said, string name,
         global::app.data.@this value, item.@this item, bool isEmpty, System.Collections.Generic.List<global::app.type.@this> parts)
     {
-        var (applies, _) = await Settle(said, Opened(dict.Set(name, value)), [], isMade: !IsAsked(said, name));
+        var (applies, _) = await Settle(said, Opened(dict.Set(name, value)), [], isMade: said.Schema?.IsAsked(name) != true);
         if (IsAny(Of(said, applies))) return AsSent(dict, name, value);
         System.Collections.Generic.List<(property.@this Field, Answer Answer)> asked = [];
         System.Collections.Generic.IReadOnlyList<global::app.error.validation.@this> refused = [];
@@ -169,7 +144,7 @@ internal sealed class @this(global::app.actor.context.@this context)
         var place = asked.ConvertAll(one => (one.Answer.Made == null ? [] : Within(one.Answer.Made, name)).ToHashSet(System.StringComparer.OrdinalIgnoreCase));
         var known = Within(item, name).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
         known.IntersectWith(place.SelectMany(each => each).Concat(refused.Select(problem => problem.Field))
-            .Concat(Named([.. Every([said]).Select(type => type.Field(name)?.Type).OfType<global::app.type.@this>()], item, name)));
+            .Concat(Named([.. said.Schema!.Every().Prepend(said).Select(type => type.Field(name)?.Type).OfType<global::app.type.@this>()], item, name)));
         for (var at = 0; at < asked.Count; at++)
             if (asked[at].Answer is { Made: { } made, Problem.Count: 0 } && known.IsSubsetOf(place[at]))
                 return Written(dict, asked[at].Field, value, item, made);
@@ -191,18 +166,11 @@ internal sealed class @this(global::app.actor.context.@this context)
         foreach (var lost in place) Problem.Add(lost, "properties", "would be lost: only a part of the schema that doesn't apply has it");
     }
 
-    // `types` with their parts, whether they apply or not, and what the rules of all these only ask about.
-    private System.Collections.Generic.List<global::app.type.@this> Every(System.Collections.Generic.List<global::app.type.@this> types)
-    {
-        var all = types.SelectMany(type => (type.Schema?.Parts() ?? []).Prepend(type)).ToList();
-        return [.. all, .. all.SelectMany(type => type.Schema?.Rule ?? []).Select(rule => rule.Asks).OfType<global::app.type.@this>()];
-    }
-
     // Each place in `item`, which stands at `place` and may be any of `types`, that one of them names, or a part of one,
     // whether it applies or not.
     private System.Collections.Generic.IEnumerable<string> Named(System.Collections.Generic.List<global::app.type.@this> types, item.@this item, string place)
     {
-        var all = Every(types);
+        var all = types.SelectMany(type => (type.Schema?.Every() ?? []).Prepend(type)).ToList();
         var at = 0;
         var inside = item switch
         {
@@ -223,7 +191,7 @@ internal sealed class @this(global::app.actor.context.@this context)
 
     // Whether a value of `type` has no fields that are said, and takes any name.
     private bool IsAny(global::app.type.@this type)
-        => type.Element == null && type.Schema!.Property.Count == 0 && !System.Array.Exists(type.Schema.Rule, rule => rule.Closes);
+        => type.Element == null && type.Schema!.IsAny;
 
     // `dict` with `value` as `name`, of which nothing is said: its type says nothing of it either.
     private global::app.data.@this AsSent(item.dict.@this dict, string name, global::app.data.@this value)

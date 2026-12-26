@@ -294,7 +294,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         if (!Type.IsShaped) return new(context.Ok(changed));
         var isField = (Type.Field(key)?.Type ?? Type.Schema?.Of(key)) is { } type
             ? ((value as Data)?.Peek() ?? value as global::app.type.item.@this)?.Type.Is(type) == true
-            : Type.Schema is { Property.Count: 0 } schema && System.Array.TrueForAll(schema.Rule, rule => rule.IsOutside);
+            : Type.Schema?.IsSilent == true;
         return new(context.Ok(isField ? changed.Retype(Type) : changed));
     }
 

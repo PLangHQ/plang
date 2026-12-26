@@ -137,6 +137,38 @@ public sealed class @this
 
     private System.Collections.Generic.List<global::app.type.@this>? _parts;
 
+    /// <summary>The types that say anything of a value of it, but for the one it is of: its parts, and what its rules and
+    /// theirs only ask about.</summary>
+    internal System.Collections.Generic.IEnumerable<global::app.type.@this> Every()
+        => Parts().Concat(Parts().Select(part => part.Schema).OfType<@this>().Prepend(this).SelectMany(one => one.Rule)
+            .Select(rule => rule.Asks).OfType<global::app.type.@this>());
+
+    /// <summary>The parts that say something of the field <paramref name="name"/>. When the value has it by itself
+    /// (<paramref name="isField"/>), one that only says it is there says nothing.</summary>
+    internal System.Collections.Generic.List<global::app.type.@this> Naming(string name, bool isField)
+        => Parts().FindAll(part => isField ? Says(part, name) : part.Field(name) != null);
+
+    /// <summary>Whether which of its parts apply to a value may turn on what is in the field <paramref name="name"/>.</summary>
+    internal bool IsAsked(string name)
+        => Parts().Select(part => part.Schema).OfType<@this>().Prepend(this).SelectMany(one => one.Rule)
+            .Any(rule => Says(rule.Asks, name) || rule.Names && rule.Parts.Any(part => Says(part, name)));
+
+    // Whether `type` says more of the field `name` than that it is there or not.
+    private bool Says(global::app.type.@this? type, string name)
+        => type?.Field(name) is { } field && (!field.Type.Polymorphic || field.Type.Schema != null);
+
+    /// <summary>Whether a value of it has no field but those it names.</summary>
+    internal bool IsClosed => System.Array.Exists(Rule, rule => rule.Closes);
+
+    /// <summary>Whether it names no field, and a value of it takes any.</summary>
+    internal bool IsAny => Property.Count == 0 && !IsClosed;
+
+    /// <summary>Whether it says nothing of the value itself, so no change to one could break it.</summary>
+    internal bool IsSilent => Property.Count == 0 && System.Array.TrueForAll(Rule, rule => rule.IsOutside);
+
+    /// <summary>Whether all it says of the value itself is which one of several it is (<c>anyOf</c>).</summary>
+    internal bool IsChoice => Property.Count == 0 && System.Array.TrueForAll(Rule, rule => rule.Names || rule.IsOutside);
+
     // The parts of the rules that `takes` picks, and theirs, all the way, each once.
     private System.Collections.Generic.List<global::app.type.@this> Through(System.Func<global::app.type.rule.@this, bool> takes)
     {

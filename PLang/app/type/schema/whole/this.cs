@@ -84,7 +84,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     internal global::app.type.@this Of(global::app.type.@this type, System.Collections.Generic.IReadOnlyList<Part> part)
     {
         // of no type and no name, a value is what it fits, and that is all it is
-        if (part is [{ Names: true } only] && type is { Polymorphic: true, Schema.Name: null } && IsOnlyChoice(type))
+        if (part is [{ Names: true } only] && type is { Polymorphic: true, Schema: { Name: null, IsChoice: true } })
             return only.Each.Count == 0 ? only.Type : Of(only.Type, only.Each);
 
         System.Collections.Generic.List<global::app.type.@this> each = [type];
@@ -137,13 +137,10 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     private schema.@this Said(global::app.type.@this type, System.Collections.Generic.IReadOnlyList<Part> part)
     {
         var said = type.Schema!;
-        if (!IsOnlyChoice(type) || part.FirstOrDefault(one => one.Names) is not { Type.Schema: not null } named) return said;
+        if (!type.kind.IsEmpty || !said.IsChoice || part.FirstOrDefault(one => one.Names) is not { Type.Schema: not null } named) return said;
         var its = Said(named.Type, named.Each);
         return its.Name != null || said.Name == null ? its : said;
     }
-
-    private static bool IsOnlyChoice(global::app.type.@this type)
-        => type.kind.IsEmpty && type.Schema!.Property.Count == 0 && System.Array.TrueForAll(type.Schema.Rule, rule => rule.Names || rule.IsOutside);
 
     // Each rule once, in its turn.
     private global::app.type.rule.@this[] Rule(System.Collections.Generic.IEnumerable<global::app.type.rule.@this> rule)
@@ -272,11 +269,10 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     // and only what is asked inside those it has.
     private void Ask(schema.@this schema, global::app.type.@this asks)
     {
-        var isClosed = System.Array.Exists(schema.Rule, rule => rule.Closes);
         foreach (var field in asks.Schema?.Property.ToList() ?? [])
         {
             var named = schema.Property[field.Name];
-            if (named == null && isClosed) continue;
+            if (named == null && schema.IsClosed) continue;
             var type = named == null ? types["item"] : Asked(named.Type, field.Type);
             if (named != null && ReferenceEquals(type, named.Type)) continue;
             schema.Property.Set(new property.@this { Name = field.Name, Type = type, Nullable = named?.Nullable ?? true, Default = named?.Default });

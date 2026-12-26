@@ -57,6 +57,22 @@ public class SchemaClosedTests : SchemaFixture
         await Stops(Make("{b: {x: \"a\"}, z: \"2\"}", Rule), "z");
     }
 
+    [Test] // what an `if` asks about a field that is wrong has no answer: neither its `then` nor its `else` is told of
+    [Arguments("then", "1")]
+    [Arguments("else", "9")]
+    public async Task AWrite_ThatIsWrongWhereTheIfAsks_IsToldOnce(string word, string n)
+    {
+        File(Rule, Object($"\"a\": {Object("\"n\": { \"type\": \"number\" }, \"q\": { \"type\": \"number\" }")}",
+            ", \"if\": { \"properties\": { \"a\": { \"properties\": { \"n\": { \"const\": 9 } }, \"required\": [\"n\"] } }, \"required\": [\"a\"] }, \""
+            + word + "\": { \"properties\": { \"a\": { \"properties\": { \"q\": { \"maximum\": 10 } } } } }"));
+        await Made($"{{a: {{n: {n}, q: 1}}}}", Rule);
+
+        var refused = await Run("variable.set(Name=%form.a%, Value={n: \"x\", q: 50})");
+
+        await Assert.That(refused.Error!.Message).Contains("a.n");
+        await Assert.That(refused.Error.Message).DoesNotContain("a.q");
+    }
+
     [Test] // a part that doesn't apply closes the field: what no part names is left out, as `as` does; what one names is refused
     public async Task AWrite_IsJudgedByThePartsThatApply()
     {
