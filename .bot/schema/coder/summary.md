@@ -1,6 +1,6 @@
 # schema: the coder
 
-**Version:** v1. Stages 1 to 4 are done, with their reviews' fixes: 103, 105, 106, 107. Next is 104, 108, then stage 5.
+**Version:** v1. Stages 1 to 4 are done, with their reviews' fixes: 103 to 108 and 111. Next is stage 5.
 
 **What this is.** A step says what data should look like, and plang makes it so: `set %form% = %request% as createUser.schema.json`.
 
@@ -166,4 +166,14 @@ if variable %form.phnoe% exists   → false
 %form[%k%]%                       → %form[%k%]% isn't there: %form% (a form) has no '[%k%]'. If it may be missing, …
 ```
 
-**Next:** 104 (options that can't be read; written, held for its own commit), 108 (the decider asks in two when the service says it is too much), then stage 5. Waits for Ingi: `if %form!type% is createUser` unquoted (52), the surface golden's `.details` line under `type error` (88), what a field only a `then` names answers (100), and new members on locked classes (110).
+**Options that can't be read (104), ways out that work (111), the decider in halves (108)**
+- 104: a program's `Clean` and `WorkingDirectory`, `set default`'s `Default`, `ask`'s `Sensitive` and a goal call's `Parameter` are read before the action does anything; one that can't be read is the step's answer.
+- 111: for a value whose schema says its fields, the error says where to add one: the file's name, or "what %form% is set as" for fields said in the step. A write offers only that. A value with no schema gets the three ways as before.
+- 108: `TypeSafe` halves the questions when the service answers `max_tokens_exceeded`, each half with the whole state, and sums `usage`. One question alone, or any other refusal, is the error, asked once.
+- `http` keeps a refused answer's body under `%!error.details.body%`, of its content type and unread. One over 4 KB isn't kept, as it isn't in the message.
+
+```
+%form.phnoe% isn't there: %form% (a createUser) has no 'phnoe'. If it may be missing, ask first (`if variable %form.phnoe% exists, …`), or add it to createUser.schema.json.
+```
+
+**Next:** stage 5. Waits for Ingi: `if %form!type% is createUser` unquoted (52), the surface golden's `.details` line under `type error` (88), what a field only a `then` names answers (100), and new members on locked classes (110).

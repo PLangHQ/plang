@@ -435,6 +435,23 @@
           "category": "code",
           "confidence": "high",
           "context": "107 and 105: what a value doesn't have isn't there, whatever the value; the variable alone says why; exists is false for it; a write's sets ignore case; a rule answers Reads and Closes"
+        },
+        {
+          "paths": [
+            "PLang/app/module/terminal/type/program/this.cs",
+            "PLang/app/module/variable/set.cs",
+            "PLang/app/module/variable/get.cs",
+            "PLang/app/module/output/ask.cs",
+            "PLang/app/module/goal/call.cs",
+            "PLang/app/error/VariableNotFound.cs",
+            "PLang/app/type/item/variable/this.cs",
+            "PLang/app/module/http/code/Default.cs",
+            "PLang/app/module/llm/code/TypeSafe.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "104: an option that can't be read stops the step before it acts. 111: the error offers only ways out that work. 108: the decider asks in halves when its service says it is too much, read from the refused body http now keeps under the error's details"
         }
       ],
       "after": {}

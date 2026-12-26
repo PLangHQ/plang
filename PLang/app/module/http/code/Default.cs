@@ -533,19 +533,26 @@ public sealed class Default : IHttp
     }
 
     /// <summary>
-    /// Reads an error HTTP response and builds a Data error with properties.
+    /// Reads an error HTTP response and builds a Data error with properties. The body the service sent is kept under the
+    /// error's details (<c>%!error.details.body%</c>), of its content type and unread, as a good answer's is.
     /// </summary>
     private static async Task<data.@this> ReadErrorResponseAsync(
         HttpResponseMessage response, HttpRequestMessage request, actor.context.@this context, CancellationToken ct = default)
     {
         var errorBody = "";
+        data.@this? body = null;
         global::app.error.@this? unread = null;
         // An error body that can't be read (size cap, slow sender, network) is said on the error — the status
         // still answers, and why its body is missing isn't lost.
         try
         {
-            var read = await ReadLimitedStringAsync(response.Content, MaxErrorBodySize, context, ct);
-            if (read.Success) errorBody = (await read.Value())!.Clr<string>()!;
+            var read = await ReadLimitedBytesAsync(response.Content, MaxErrorBodySize, context, ct);
+            if (read.Success)
+            {
+                var bytes = (await read.Value())!.Clr<byte[]>()!;
+                errorBody = Encoding.UTF8.GetString(bytes);
+                body = await context.App.type.list.Mime(response.Content.Headers.ContentType?.MediaType ?? "text/plain").Decode(bytes, context, "http");
+            }
             else unread = read.Error;
         }
         catch (Exception ex) when (ex is not (NullReferenceException or OutOfMemoryException or StackOverflowException))
@@ -554,7 +561,11 @@ public sealed class Default : IHttp
         }
         var err = context.Error(new ServiceError(
             $"{(int)response.StatusCode} {response.ReasonPhrase}: {errorBody}".Trim(),
-            "HttpError", (int)response.StatusCode));
+            "HttpError", (int)response.StatusCode)
+        {
+            // one that isn't what its content type says is the text it is
+            Details = unread != null ? null : new() { ["body"] = body is { Success: true } ? body : context.Ok(errorBody) },
+        });
         if (unread != null) err.Error!.list.Add(unread);
         BuildProperties(err, request, response);
         return err;
