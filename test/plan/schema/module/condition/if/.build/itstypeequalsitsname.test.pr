@@ -202,6 +202,13 @@
                 "name": "bool"
               },
               "value": false
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": "bool"
             }
           ],
           "default": [
@@ -307,6 +314,13 @@
                 "name": "bool"
               },
               "value": false
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": "bool"
             }
           ],
           "default": [
@@ -669,7 +683,7 @@
                 "name": "choice",
                 "kind": "operator"
               },
-              "value": "is"
+              "value": "=="
             },
             {
               "name": "Right",
@@ -868,9 +882,387 @@
           ]
         }
       ]
+    },
+    {
+      "index": 14,
+      "text": "set %isNot% = false",
+      "line": {
+        "number": 19,
+        "indent": 0
+      },
+      "comment": "`is not` a word is `!=`",
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%isNot%",
+              "variable": [
+                {
+                  "text": "%isNot%",
+                  "code": [
+                    {
+                      "variable": "isNot"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "text": "if %form!type% is not createUser, set %isNot% = true",
+      "line": {
+        "number": 20,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "condition",
+          "name": "if",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%form!type%",
+              "variable": [
+                {
+                  "text": "%form!type%",
+                  "code": [
+                    {
+                      "variable": "form"
+                    },
+                    {
+                      "property": "!type"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "!="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "createUser"
+            }
+          ],
+          "child": [
+            {
+              "index": 0,
+              "text": "variable.set(Name=%isNot%, Value=true)",
+              "line": {
+                "number": 20,
+                "indent": 0
+              },
+              "code": [
+                {
+                  "module": "variable",
+                  "name": "set",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "variable"
+                      },
+                      "value": "%isNot%",
+                      "variable": [
+                        {
+                          "text": "%isNot%",
+                          "code": [
+                            {
+                              "variable": "isNot"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Value",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": true
+                    }
+                  ],
+                  "default": [
+                    {
+                      "name": "default",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "text": "assert %isNot% is false",
+      "line": {
+        "number": 21,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "isFalse",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%isNot%",
+              "variable": [
+                {
+                  "text": "%isNot%",
+                  "code": [
+                    {
+                      "variable": "isNot"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "text": "set %isOne% = false",
+      "line": {
+        "number": 23,
+        "indent": 0
+      },
+      "comment": "asked of the value itself, `is` stays `is`",
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%isOne%",
+              "variable": [
+                {
+                  "text": "%isOne%",
+                  "code": [
+                    {
+                      "variable": "isOne"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": "bool"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "text": "if %form% is createUser, set %isOne% = true",
+      "line": {
+        "number": 24,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "condition",
+          "name": "if",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%form%",
+              "variable": [
+                {
+                  "text": "%form%",
+                  "code": [
+                    {
+                      "variable": "form"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "is"
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "createUser"
+            }
+          ],
+          "child": [
+            {
+              "index": 0,
+              "text": "variable.set(Name=%isOne%, Value=true)",
+              "line": {
+                "number": 24,
+                "indent": 0
+              },
+              "code": [
+                {
+                  "module": "variable",
+                  "name": "set",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "variable"
+                      },
+                      "value": "%isOne%",
+                      "variable": [
+                        {
+                          "text": "%isOne%",
+                          "code": [
+                            {
+                              "variable": "isOne"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Value",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": true
+                    }
+                  ],
+                  "default": [
+                    {
+                      "name": "default",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "text": "assert %isOne% is true",
+      "line": {
+        "number": 25,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "isTrue",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%isOne%",
+              "variable": [
+                {
+                  "text": "%isOne%",
+                  "code": [
+                    {
+                      "variable": "isOne"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "visibility": "Public",
   "file": "ItsTypeEqualsItsName.test.goal",
-  "hash": "60effb40145327055bdbde818e723df9a59d976b0ef462665efae5e064a0abbe"
+  "hash": "625ad87339d0116834a708c32bb3597e2e85ceeb50a21e0c62243f77ae28ad8c"
 }
