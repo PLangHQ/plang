@@ -144,7 +144,7 @@ public sealed class Default : IHttp
 
         if (!response.IsSuccessStatusCode)
         {
-            return await ReadErrorResponse(response, requestMessage, action.Context, cts.Token);
+            return await ReadErrorResponse(response, requestMessage, unsigned, action.Context, cts.Token);
         }
 
         var totalBytes = response.Content.Headers.ContentLength;
@@ -306,19 +306,6 @@ public sealed class Default : IHttp
         return context.Ok<global::app.type.item.binary.@this>(limited.ToArray());
     }
 
-    /// <summary>
-    /// Reads HTTP content as UTF-8 string with a byte size limit. Thin wrapper
-    /// over <see cref="ReadLimitedBytes"/> — size-cap / slow-loris logic
-    /// lives in one place.
-    /// </summary>
-    private static async Task<data.@this<global::app.type.item.text.@this>> ReadLimitedString(
-        HttpContent content, long maxBytes, actor.context.@this context, CancellationToken ct = default)
-    {
-        var bytes = await ReadLimitedBytes(content, maxBytes, context, ct);
-        if (!bytes.Success) return context.Error<global::app.type.item.text.@this>(bytes.Error!);
-        return context.Ok<global::app.type.item.text.@this>(Encoding.UTF8.GetString((await bytes.Value())!.Clr<byte[]>()!));
-    }
-
     // --- Internal HTTP transport ---
 
     // The request sent, and each redirect followed as the step's `redirect` says, up to its max: every request goes this
@@ -459,33 +446,19 @@ public sealed class Default : IHttp
         long maxResponseSize = DefaultMaxResponseSize,
         System.TimeSpan duration = default)
     {
-        var contentType = response.Content.Headers.ContentType?.MediaType ?? "";
+        if (!response.IsSuccessStatusCode) return await ReadErrorResponse(response, request, unsigned, context);
 
-        if (!response.IsSuccessStatusCode)
+        var format = Format(response, context);
+        if (Refused(format, unsigned) is { } refused)
         {
-            return await ReadErrorResponse(response, request, context);
+            var err = context.Error(refused);
+            BuildProperties(err, request, response);
+            return err;
         }
 
-        // application/plang response — keeps the historic shape (deserialized
-        // Data flows through); no Response wrapping here.
-        if (contentType.StartsWith("application/plang", StringComparison.OrdinalIgnoreCase))
-        {
-            if (unsigned)
-            {
-                var err = context.Error(new ServiceError(
-                    "Unsigned request received application/plang response — this is not allowed",
-                    "UnsignedPlang", 403));
-                BuildProperties(err, request, response);
-                return err;
-            }
-
-            return await ParsePlangResponse(response, request, app, context, maxResponseSize);
-        }
-
-        // The response body is decoded by its Content-Type's format into LAZY Data, born with the asker's
-        // context — the body is NOT deserialized at read time, it materializes on first touch (navigation /
-        // As<T>). A status check (%response!status%) reads a Property and never touches the body. A response
-        // with no Content-Type is web text.
+        // The body is decoded by its format, with the asker's context, and stays unread until it is used: a status check
+        // (%response!status%) reads a property and never the body. plang's own is a whole Data, checked by its format here,
+        // where it arrives: the answer is the Data sent, the failure it carries, or why it can't be trusted.
         var bytesRead = await ReadLimitedBytes(response.Content, maxResponseSize, context);
         if (!bytesRead.Success)
         {
@@ -493,7 +466,6 @@ public sealed class Default : IHttp
             return bytesRead;
         }
 
-        var format = context.App.type.list.Mime(string.IsNullOrEmpty(contentType) ? "text/plain" : contentType);
         var result = await format.Decode((await bytesRead.Value())!.Clr<byte[]>()!, context, "http");
         // Metadata (status, headers, duration, url, ...) rides as Properties —
         // read with `!`. BuildProperties populates the protocol metadata; duration
@@ -505,56 +477,43 @@ public sealed class Default : IHttp
         return result;
     }
 
-    /// <summary>
-    /// An application/plang response is a whole Data, read by plang's own format and checked here, where it
-    /// arrives, so the answer is the Data sent — or the failure it carries, or why it couldn't be trusted. Same door serves <c>StreamPlang</c>'s per-line NDJSON read.
-    /// </summary>
-    private async Task<data.@this> ParsePlangResponse(
-        HttpResponseMessage response,
-        HttpRequestMessage request,
-        AppType app,
-        actor.context.@this context,
-        long maxResponseSize = DefaultMaxResponseSize)
-    {
-        var bodyRead = await ReadLimitedString(response.Content, maxResponseSize, context);
-        if (!bodyRead.Success)
-        {
-            BuildProperties(bodyRead, request, response);
-            return bodyRead;
-        }
-        var body = (await bodyRead.Value())!.Clr<string>()!;
+    // The format an answer is in, by its content type; web text with none.
+    private static global::app.type.kind.@this Format(HttpResponseMessage response, actor.context.@this context)
+        => context.App.type.list.Mime(response.Content.Headers.ContentType?.MediaType is { Length: > 0 } type ? type : "text/plain");
 
-        // Read in the transport's own view — the sender signed what it sent in Out. Decode checks the signature where
-        // the response arrives, before this read's own facts are written onto it: a refusal, or a parse failure
-        // (PlangDeserializeError), is the read's error; the value stays unparsed until it is used.
-        var read = await context.App.type.list.Plang.Decode(Encoding.UTF8.GetBytes(body), context);
-        BuildProperties(read, request, response);
-        return read;
-    }
+    private static bool IsPlang(global::app.type.kind.@this format) => format is global::app.type.item.wire.kind.plang.@this;
+
+    // Why an answer in this format isn't taken: plang's own comes only to a request that was signed. Null when it is.
+    private static ServiceError? Refused(global::app.type.kind.@this format, bool unsigned)
+        => unsigned && IsPlang(format) ? new("Unsigned request received a plang response — this is not allowed", "UnsignedPlang", 403) : null;
 
     /// <summary>
     /// Reads an error HTTP response and builds a Data error with properties. The body the service sent is kept under the
-    /// error's details (<c>%!error.details.body%</c>), of its content type and unread, as a good answer's is.
+    /// error's details (<c>%!error.details.body%</c>), of its content type and unread, as a good answer's is; one a good
+    /// answer couldn't have isn't read.
     /// </summary>
     private static async Task<data.@this> ReadErrorResponse(
-        HttpResponseMessage response, HttpRequestMessage request, actor.context.@this context, CancellationToken ct = default)
+        HttpResponseMessage response, HttpRequestMessage request, bool unsigned, actor.context.@this context, CancellationToken ct = default)
     {
+        var format = Format(response, context);
         var errorBody = "";
         data.@this? body = null;
-        global::app.error.@this? unread = null;
+        global::app.error.@this? unread = Refused(format, unsigned);
         // An error body that can't be read (size cap, slow sender, network) is said on the error — the status
         // still answers, and why its body is missing isn't lost.
         try
         {
-            var read = await ReadLimitedBytes(response.Content, MaxErrorBodySize, context, ct);
-            if (read.Success)
+            if (unread == null)
             {
-                var bytes = (await read.Value())!.Clr<byte[]>()!;
-                errorBody = Encoding.UTF8.GetString(bytes);
-                body = await context.App.type.list.Mime(response.Content.Headers.ContentType?.MediaType ?? "text/plain").Decode(bytes, context, "http");
-                unread = body.Error;
+                var read = await ReadLimitedBytes(response.Content, MaxErrorBodySize, context, ct);
+                if (read.Success)
+                {
+                    var bytes = (await read.Value())!.Clr<byte[]>()!;
+                    errorBody = Encoding.UTF8.GetString(bytes);
+                    body = await format.Decode(bytes, context, "http");
+                }
+                unread = (body ?? read).Error;
             }
-            else unread = read.Error;
         }
         catch (Exception ex) when (ex is not (NullReferenceException or OutOfMemoryException or StackOverflowException))
         {
@@ -629,21 +588,16 @@ public sealed class Default : IHttp
         {
             using (response)
             {
-                return await ReadErrorResponse(response, request, context, ct);
+                return await ReadErrorResponse(response, request, unsigned, context, ct);
             }
         }
 
-        var contentType = response.Content.Headers.ContentType?.MediaType ?? "";
-        var format = streamAs ?? DetectStreamFormat(contentType);
-
-        var isPlang = contentType.StartsWith("application/plang", StringComparison.OrdinalIgnoreCase);
-        if (isPlang && unsigned)
+        var format = Format(response, context);
+        if (Refused(format, unsigned) is { } refused)
         {
             using (response)
             {
-                var err = context.Error(new ServiceError(
-                    "Unsigned request received application/plang streaming response — this is not allowed",
-                    "UnsignedPlang", 403));
+                var err = context.Error(refused);
                 BuildProperties(err, request, response);
                 return err;
             }
@@ -653,7 +607,7 @@ public sealed class Default : IHttp
         {
             using var stream = await response.Content.ReadAsStreamAsync(ct);
 
-            switch (format)
+            switch (streamAs ?? DetectStreamFormat(response.Content.Headers.ContentType?.MediaType ?? ""))
             {
                 case StreamFormat.Bytes:
                     await StreamBytes(stream, onStream, app, context, ct);
@@ -664,7 +618,7 @@ public sealed class Default : IHttp
                     break;
 
                 default:
-                    if (isPlang)
+                    if (IsPlang(format))
                         await StreamPlang(stream, onStream, app, context, ct);
                     else
                         await StreamLines(stream, onStream, app, context, ct);
