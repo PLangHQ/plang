@@ -101,7 +101,7 @@ internal sealed class Writer(global::app.actor.context.@this context)
         // the very types: two that are equal may say different things of it
         var type = new System.Collections.Generic.HashSet<global::app.type.@this>(
             each.SelectMany(one => (one.Schema?.Every() ?? []).Prepend(one)), System.Collections.Generic.ReferenceEqualityComparer.Instance);
-        if (!type.Any(one => IsSecret(one, []))) return;
+        if (!type.Any(IsSecret)) return;
         // a place under which no value is written says nothing
         var at = place.Concat(type.SelectMany(one => one.Schema?.All ?? []).Select(schema => schema.Place).OfType<file.place.@this>().Select(one => one.Value))
             .Distinct().Where(one => one.File.Literal.Exists(literal => literal.Place.Value.IsIn(one))).ToList();
@@ -125,6 +125,9 @@ internal sealed class Writer(global::app.actor.context.@this context)
     private int Number(object one) => _number.TryGetValue(one, out var number) ? number : _number[one] = _number.Count;
 
     private readonly System.Collections.Generic.Dictionary<object, int> _number = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+
+    /// <summary>Whether a value of <paramref name="type"/> is a secret, or may have one in it.</summary>
+    internal bool IsSecret(global::app.type.@this type) => IsSecret(type, []);
 
     // Whether a value of `type` is a secret, or has one in it. A type may have itself in it: each schema is asked once.
     private bool IsSecret(global::app.type.@this type, System.Collections.Generic.HashSet<schema.@this> asked)

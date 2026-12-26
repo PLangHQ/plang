@@ -103,12 +103,16 @@ public sealed class OpenAi : ILlm
         // kept is opened here, so what is sent and what is checked are one.
         global::app.type.@this? type = null;
         string? schema = null;
+        // whether the answer may have a secret in it, by its schema
+        var isSecret = false;
         try
         {
             if (await shape.Value() is global::app.type.@this written)
             {
                 type = await app.type.list.schema.Open(written, context);
-                schema = await new global::app.type.schema.serializer.Writer(context).Text(type);
+                var writer = new global::app.type.schema.serializer.Writer(context);
+                schema = await writer.Text(type);
+                isSecret = writer.IsSecret(type);
             }
             else if (!shape.Peek().IsNull)
             {
@@ -157,7 +161,7 @@ public sealed class OpenAi : ILlm
             var cached = await app.store.Get<global::app.type.item.@this>(CacheTable, cacheKey);
             // A missing key returns the null citizen (Ok(null) → Peek is null.this),
             // which is a real instance — test .IsNull, not a C# != null reference check.
-            if (cached.Success && cached.Peek() is { IsNull: false } && await RestoreFromCache(cached, type) is { } kept)
+            if (cached.Success && cached.Peek() is { IsNull: false } && await RestoreFromCache(cached, type, isSecret) is { } kept)
             {
                 SetProp(kept, "Schema", (object?)type ?? schema);
                 return kept;
@@ -257,8 +261,6 @@ public sealed class OpenAi : ILlm
                 return context.Error(new ActionError("No choices in LLM response", "EmptyResponse", 500));
 
             string? content = (await Nav<text>(response, "choices[0].message.content"))?.ToString();
-            // the answer's characters as they are kept and shown, by everything that does either
-            var raw = new text(content ?? "", app.type.list["text"]);
 
             // Check finish_reason BEFORE parsing content — a truncated response
             // is not a JSON bug, it's the model running out of output budget. The
@@ -287,7 +289,7 @@ public sealed class OpenAi : ILlm
                     Detail = (global::app.type.item.dict.@this)item.Create(new Dictionary<string, object?>
                     {
                         ["FinishReason"] = finishReason,
-                        ["RawResponse"] = content == null ? null : raw,
+                        ["RawResponse"] = content == null ? null : await Raw(content, null, isSecret, context),
                         ["Model"] = model,
                         ["PromptTokens"] = totalPromptTokens,
                         ["CompletionTokens"] = totalCompletionTokens,
@@ -360,6 +362,9 @@ public sealed class OpenAi : ILlm
 
             // --- No tool calls — content response ---
             var result = await Answer(content ?? "", effectiveFormat, type, context);
+            // by everything that keeps the answer's characters or shows them
+            var raw = await Raw(content ?? "", result, isSecret, context);
+            await (context.App.debug?.Response(raw.ToString(), context) ?? Task.CompletedTask);
 
             // --- The schema --- an answer that doesn't fit is asked for again, told what is wrong and nothing of what it
             // held; any other error (an event that refuses it) is the query's.
@@ -418,8 +423,6 @@ public sealed class OpenAi : ILlm
             // --- The conversation as sent (pre-mutation originals) and the answer: what a later query continues ---
             originalMessages.Add(new LlmMessage { Role = "assistant", Content = raw.ToString() });
             var conversed = global::app.type.item.@this.Create(originalMessages, context);
-
-            await (context.App.debug?.Response(raw.ToString(), context) ?? Task.CompletedTask);
 
             // --- Cache store ---
             // Properties are [JsonIgnore] on Data, so store metadata as the value itself
@@ -726,6 +729,21 @@ public sealed class OpenAi : ILlm
         return await type.Create(value, context);
     }
 
+    // The characters `said` of an answer, as they are kept and shown. When a secret may be in them they are one: kept whole,
+    // and shown as the value `answer` that was made of them, its secrets masked; masked whole when none was. The characters
+    // themselves are never searched for it: a key written twice or a letter written as \u would leave it in.
+    private async Task<item> Raw(string said, data.@this? answer, bool isSecret, actor.context.@this context)
+    {
+        var types = context.App.type.list;
+        if (!isSecret) return new text(said, types["text"]);
+        if (answer?.Success != true) return new global::app.type.item.sensitive.@this(said, types["sensitive"]);
+        using var stream = new MemoryStream();
+        var written = await types["text"].kind.Encode(stream, answer, context, global::app.View.Out);
+        return written.Success
+            ? new global::app.type.item.sensitive.@this(said, Encoding.UTF8.GetString(stream.ToArray()), types["sensitive"])
+            : new global::app.type.item.sensitive.@this(said, types["sensitive"]);
+    }
+
     // --- Parameter schema ---
 
     private static Dictionary<string, object> BuildParamSchema(IReadOnlyList<data.@this> parameters, actor.context.@this context)
@@ -821,7 +839,7 @@ public sealed class OpenAi : ILlm
     /// can't be read, or what they say is no <paramref name="type"/>, and the model is asked.
     /// The cache stores metadata as a dictionary since Data.Properties is [JsonIgnore].
     /// </summary>
-    private async Task<data.@this?> RestoreFromCache(data.@this cached, global::app.type.@this? type)
+    private async Task<data.@this?> RestoreFromCache(data.@this cached, global::app.type.@this? type, bool isSecret)
     {
         // a stored dict is still its characters until it is read
         var cachedValue = await cached.Value();
@@ -848,6 +866,7 @@ public sealed class OpenAi : ILlm
             global::app.type.item.wire.@this => null,   // still encoded
             global::app.type.item.source { RawText: { } raw } => raw,
             global::app.type.item.text.@this t => t.Clr<string>(),
+            global::app.type.item.sensitive.@this secret => secret.Characters,
             _ => null,
         };
         if (AsText(props.GetValueOrDefault("RawResponse")) is not { } said) return null;
@@ -856,6 +875,7 @@ public sealed class OpenAi : ILlm
         SetProp(result, "Cached", true);
         foreach (var kvp in props)
             SetProp(result, kvp.Key, kvp.Value);
+        SetProp(result, "RawResponse", await Raw(said, result, isSecret, cached.Context));
         return result;
     }
 
