@@ -647,6 +647,34 @@
         "health": "suites green outside later stages",
         "notes": "parts drop each other nested fields; C# dictionaries exponential under anyOf"
       }
+    },
+    {
+      "id": "b6d1f4a8-3e72-4b9c-a015-7c8d2e5f9a31",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T04:18:00Z",
+      "timestamp_end": "2026-12-26T04:28:00Z",
+      "intent": "Measure decision 29 in Release.",
+      "before": {
+        "assumptions": "by reading it is the debug build alone",
+        "risk": "a real cost per write"
+      },
+      "plan": ".bot/schema/codeanalyzer/v8/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v8/report.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "same probe at the commit before the merge, the merge and schema"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "health": "no cost in Release",
+        "notes": "stage 3 and the 96 rework still to review"
+      }
     }
   ]
 }
