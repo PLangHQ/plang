@@ -366,10 +366,7 @@ public sealed class OpenAi : ILlm
             // held; any other error (an event that refuses it) is the query's.
             if (result.Error is ValidationError unfit && type != null && validationRetries < limit.Retry.ToInt64())
             {
-                validationRetries++;
-                await (context.App.debug?.Write($"llm.query: the answer doesn't fit (retry {validationRetries}/{limit.Retry}): {unfit.Message}", context)
-                    ?? Task.CompletedTask);
-                messages.Add(Again(unfit.Message));
+                await Retry(unfit.Message);
                 continue;
             }
             if (!result.Success && type != null) return result;
@@ -408,17 +405,13 @@ public sealed class OpenAi : ILlm
 
                     if (validationRetries >= limit.Retry.ToInt64())
                     {
-                        await context.Actor.Channel[global::app.channel.list.@this.Output].WriteText(
-                            $"  Validation failed (no retries left): {validationError}");
+                        await Debug($"no retries left: {validationError}");
                         return context.Error(new ActionError(
                             $"LLM validation failed: {validationError}",
                             "ValidationFailed", 400));
                     }
 
-                    validationRetries++;
-                    await context.Actor.Channel[global::app.channel.list.@this.Output].WriteText(
-                        $"  Validation failed (retry {validationRetries}/{limit.Retry}): {validationError}");
-                    messages.Add(Again(validationError));
+                    await Retry(validationError);
                     continue; // re-query
                 }
             }
@@ -470,6 +463,16 @@ public sealed class OpenAi : ILlm
 
             return result;
         }
+
+        // The next question tells the model why its answer was refused; the program's output is told nothing of it.
+        async Task Retry(string why)
+        {
+            validationRetries++;
+            await Debug($"retry {validationRetries}/{limit.Retry}: {why}");
+            messages.Add(new LlmMessage { Role = "user", Content = $"Your response failed validation: {why}\nPlease fix and try again." });
+        }
+
+        Task Debug(string text) => context.App.debug?.Write($"llm.query: the answer was refused, {text}", context) ?? Task.CompletedTask;
 
         // Loop exited via break (limit.tool): the model has given no answer, so nothing was made what the schema says
         if (type != null)
@@ -682,11 +685,6 @@ public sealed class OpenAi : ILlm
 
         return $"You MUST respond in ```{effectiveFormat}``` code block" + (schema != null ? $", schema: {schema}" : "");
     }
-
-    // What the model is told of an answer that was refused.
-    private static LlmMessage Again(string why)
-        => new() { Role = "user", Content = $"Your response failed validation: {why}\nPlease fix and try again." };
-
     // The part of the model's answer its format asks for: the answer as it is when no format was asked; the
     // content of a code block fenced as the format (or any code block) — a json answer fenced as ```json too.
     private static string ExtractResponse(string content, string? format)
