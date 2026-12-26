@@ -217,6 +217,87 @@ public class SchemaChoiceTests : SchemaRuleFixture
         await Is("form.pet", "dog", true);
     }
 
+    // ── 12ae (96, 135): what a part says of a field is the field's, at every depth ──
+
+    // `a` is an object and no more in the file itself; `said` is how another part says more of it. `q.schema.json` says
+    // `a.p.q` is a number. The answer is the file a value is made as, a row of it when `isRow`.
+    private string Deep(string said, bool isRow)
+    {
+        const string q = """{ "type": "object", "properties": { "a": { "type": "object", "properties": { "p": { "type": "object", "properties": { "q": { "type": "number" } } } } } } }""";
+        File("q.schema.json", q);
+        // an option says what `m` is too, the first a text, the second a number: which was taken is seen on `m`
+        var first = q.Replace("\"properties\": { \"a\":", "\"properties\": { \"m\": { \"type\": \"string\" }, \"a\":");
+        var part = said switch
+        {
+            "anyOf" => $$"""
+                "anyOf": [ {{first}}, { "type": "object", "properties": { "m": { "type": "number" } } } ]
+                """,
+            "then" => $$"""
+                "if": { "required": ["k"] }, "then": {{q}}
+                """,
+            _ => "\"allOf\": [ { \"$ref\": \"q.schema.json\" } ]",
+        };
+        File("deep.schema.json", "{ \"type\": \"object\", \"properties\": { \"k\": { \"type\": \"string\" }, "
+            + "\"a\": { \"type\": \"object\" } }, " + part + " }");
+        if (!isRow) return "deep.schema.json";
+        File("rows.schema.json", """{ "type": "array", "items": { "$ref": "deep.schema.json" } }""");
+        return "rows.schema.json";
+    }
+
+    private static string Sent(string q, bool isRow)
+    {
+        var one = $"{{k: \"1\", m: \"5\", a: {{p: {{q: \"{q}\"}}}}}}";
+        return isRow ? $"[{one}]" : one;
+    }
+
+    public static IEnumerable<(string said, bool isRow)> SaidDeep() =>
+        from said in new[] { "anyOf", "then", "allOf" } from isRow in new[] { false, true } select (said, isRow);
+
+    [Test]
+    [MethodDataSource(nameof(SaidDeep))]
+    public async Task S212ae_ATextThatIsANumber_IsTheNumber(string said, bool isRow)
+    {
+        var file = Deep(said, isRow);
+
+        await Made(Sent("1", isRow), file);
+
+        var at = isRow ? "form[0]" : "form";
+        await Assert.That(await Type(at + ".a.p.q")).StartsWith("number");
+        await Assert.That(await Text(at + ".a.p.q")).IsEqualTo("1");
+        // the first option fits, so the second isn't asked
+        if (said == "anyOf") await Assert.That(await Type(at + ".m")).StartsWith("text");
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task S212ae_AnOptionATextDoesntFit_IsPassedBy_AndTheNextIsAsked(bool isRow)
+    {
+        var file = Deep("anyOf", isRow);
+
+        await Made(Sent("x", isRow), file);
+
+        var at = isRow ? "form[0]" : "form";
+        await Assert.That(await Text(at + ".a.p.q")).IsEqualTo("x");
+        await Assert.That(await Type(at + ".m")).StartsWith("number");
+    }
+
+    [Test]
+    [Arguments("then", false)]
+    [Arguments("then", true)]
+    [Arguments("allOf", false)]
+    [Arguments("allOf", true)]
+    public async Task S212ae_ATextThatIsNoNumber_IsTheErrorThere(string said, bool isRow)
+    {
+        var file = Deep(said, isRow);
+
+        await Refused(Sent("x", isRow), file);
+
+        var problems = await Problems();
+        await Assert.That(string.Join("; ", problems.Select(one => $"{one.Field}/{one.Rule}")))
+            .IsEqualTo(isRow ? "[0].a.p.q/type" : "a.p.q/type");
+    }
+
     // ── 12ac (119): a closed type is walked into for what its conditions ask inside a field ──
 
     // `closed`, a type with `additionalProperties: false` whose condition asks about `b.m`, as the file, as a field's
