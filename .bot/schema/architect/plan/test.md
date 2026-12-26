@@ -203,7 +203,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 12o | a field that is wrong in itself, and an `anyOf` where no option fits; an `anyOf` where every option fails on the same field; a `dependentRequired` that needs a field sent wrong (the same) | that field's one problem, each time, and nothing about the options |
 | 12p | one value held in two fields, wrong for the same part in both (the same) | two problems, each at its own place |
 | 12q | `if` with `required: ["card"]`, and no field `card` anywhere; the same with `"card": {}` in the `if`'s own `properties` (96) | an error in the file that says to write that; applies when `card` was sent |
-| 12r | a file with a default, first read by a sub app that has ended (96) | the sub app isn't held; another file that builds on it gets the default |
+| 12r | a file with a default, and one with none, first read by a sub app that has ended (96, 99) | the sub app isn't held, both; another file that builds on the first gets the default |
 | 12s | a default that only a `then` has: the `then` applies and the field wasn't sent; another part that asks about that field (97) | filled; the other part sees no such field, whichever stands first |
 | 13 | `$ref` to a file beside the schema (not the goal), to `#/$defs/line`; its name | green |
 | 14 | two files that name each other; a type that names itself | works |
@@ -244,7 +244,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 8a | `state` named only by the `then` for `country` "US" (95): %form% made with "IS", then `set %form.country% = "US"`, `set %form.state% = "NY"`, `validate`; `state` set to a dict; a name no part has | all three go, and `%form.state%` is NY; refused, its type; stops |
 | 8b | `payment` is a card or a bank and wasn't sent (95): `set %form.payment.number% = "4111"`, then `validate`; one that is a card already, `set %form.payment.iban%` | it is a card; stops, a card has no `iban` |
 | 8c | `state` is of the US list in one `then` and of the Canadian one in another (97): a US form, `set %form.country% = "CA"`, `set %form.state% = "ON"`, `validate`; the same with `state` a text in the file's own fields | all three go, both |
-| 8d | a `then` that requires `state`, applied; `set %form.country% = "IS"`, `set %form.state% to empty`, `validate`; a part's field that is an object, written into after another part's took its place | all three go; `%form%` is still of its file |
+| 8d | a `then` that requires `state`, applied, with `state` among the file's own fields, and with it only in the `then`; `set %form.country% = "IS"`, `set %form.state% to empty`, `validate`; a part's field that is an object, written into after another part's took its place | all three go; `%form%` is still of its file |
 | 9 | a write that is refused: `%form%`, and a `%y%` set to it before; a secret written to a text field | neither has changed, and the error doesn't hold what was sent; refused as in stage 1's 20a |
 | 10 | two fields that depend on each other, the second never set, then `validate %form% as` its schema (43, with stage 2's rules) | the error, naming the rule |
 
