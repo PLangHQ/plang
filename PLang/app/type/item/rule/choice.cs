@@ -52,6 +52,8 @@ internal sealed class not(global::app.type.@this type) : choice
 {
     internal override string Word => "not";
 
+    internal override global::app.type.@this? Asks => type;
+
     internal override async ValueTask<global::app.type.@this?> Part(item.@this sent, global::app.type.schema.make.@this make)
     {
         if ((await make.Fit(type, sent)).Problem.Count == 0) make.Tell(this, "is what it may not be");
@@ -64,6 +66,8 @@ internal sealed class not(global::app.type.@this type) : choice
 internal sealed class @if(global::app.type.@this type, global::app.type.@this? then, global::app.type.@this? @else) : choice
 {
     internal override string Word => "if";
+
+    internal override global::app.type.@this? Asks => type;
 
     internal override IReadOnlyList<global::app.type.@this> Parts => [.. new[] { then, @else }.OfType<global::app.type.@this>()];
 

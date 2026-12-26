@@ -42,7 +42,14 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         _made.Add(made);
         _apart[made] = place;
         _of[property] = made;
-        return Typed(narrower, made);
+        return Kept(Typed(narrower, made));
+    }
+
+    // `type`, that a file says.
+    private global::app.type.@this Kept(global::app.type.@this type)
+    {
+        _typed.Add(type);
+        return type;
     }
 
     // The schema that has each list of fields.
@@ -82,7 +89,8 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
 
         System.Collections.Generic.List<global::app.type.@this> each = [type];
         Add(part);
-        var set = Set(each);
+        // two values of the same parts may differ in which of them they are
+        var set = $"{Set(each)} is {Is(part)}";
         if (_whole.TryGetValue(set, out var known)) return known;
 
         _before = _both.Count;
@@ -90,7 +98,12 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         Join();
         var all = type.Schema!.All.AsEnumerable();
         Name(part);
-        return _whole[set] = Typed(both, new(Said(type, part), both.Schema!.Property, both.Schema.Rule, [.. all.Distinct()]));
+        // its fields may be the file's own: what is asked about is put in a list of this value's
+        var fields = new property.list.@this();
+        foreach (var field in both.Schema!.Property) fields.Add(field);
+        var whole = _whole[set] = Typed(both, new(Said(type, part), fields, both.Schema.Rule, [.. all.Distinct()]));
+        Ask(whole);
+        return whole;
 
         void Add(System.Collections.Generic.IReadOnlyList<Part> part)
         {
@@ -100,6 +113,10 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
                 Add(one.Each);
             }
         }
+
+        // the parts the value is, in their order, each with those it is besides
+        string Is(System.Collections.Generic.IReadOnlyList<Part> part)
+            => string.Join(' ', part.Where(one => one.Names).Select(one => $"{_number[one.Type]}({Is(one.Each)})"));
 
         void Name(System.Collections.Generic.IReadOnlyList<Part> part)
         {
@@ -136,7 +153,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
 
     /// <summary>The type of a value that is a <paramref name="type"/> or null.</summary>
     internal global::app.type.@this Nullable(global::app.type.@this type, file.place.@this place)
-        => Typed(type, Schema(All([type]), true, place));
+        => Kept(Typed(type, Schema(All([type]), true, place)));
 
     /// <summary>The list, or the dict, that is of <paramref name="element"/>.</summary>
     internal global::app.type.@this Of(global::app.type.@this type, global::app.type.@this element, file.place.@this? place)
@@ -160,6 +177,65 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         Join();
         var asked = new System.Collections.Generic.HashSet<schema.@this>();
         foreach (var made in _made) await Default(made, asked);
+        for (var at = 0; at < _typed.Count; at++) Ask(_typed[at]);
+    }
+
+    // The types a file says, each with its schema.
+    private readonly System.Collections.Generic.List<global::app.type.@this> _typed = [];
+
+    // Those whose fields have what their rules only ask about among them.
+    private readonly System.Collections.Generic.HashSet<schema.@this> _asks = [];
+
+    // Puts among the fields of a value of `type` what only a rule that asks (`if`, `not`) names: left out, the rule would
+    // answer differently of the value that was made. A value with no fields of its own keeps every name as it is.
+    private void Ask(global::app.type.@this type)
+    {
+        if (!HasFields(type) || !_asks.Add(type.Schema!)) return;
+        foreach (var rule in type.Schema!.Rule)
+            if (rule.Asks is { } asks) Ask(type.Schema, asks);
+    }
+
+    // Whether a value of `type` has the fields its schema says and no other: one of one type takes any name, and one that
+    // may have no other refuses it.
+    private bool HasFields(global::app.type.@this type)
+        => type.Schema is { Property.Count: > 0 } schema && Element(type) == null && !System.Array.Exists(schema.Rule, rule => rule.Word == "additionalProperties");
+
+    // Puts the fields that only `asks` names in `schema`: they are as they were sent.
+    private void Ask(schema.@this schema, global::app.type.@this asks)
+    {
+        foreach (var field in asks.Schema?.Property.ToList() ?? [])
+        {
+            var named = schema.Property[field.Name];
+            var type = named == null ? types["item"] : Asked(named.Type, field.Type);
+            if (named != null && ReferenceEquals(type, named.Type)) continue;
+            schema.Property.Set(new property.@this { Name = field.Name, Type = type, Nullable = named?.Nullable ?? true, Default = named?.Default });
+            if (named == null) schema.Written[field.Name] = default;
+        }
+    }
+
+    // What each schema is with what another asks about inside a field or a row of it.
+    private readonly System.Collections.Generic.Dictionary<(schema.@this Schema, schema.@this Asks), schema.@this> _inside = [];
+
+    // `type`, what a field or a row is, with the fields that only `asks` names. It goes by its own name.
+    private global::app.type.@this Asked(global::app.type.@this type, global::app.type.@this asks)
+    {
+        if (Element(type) is { } element && Element(asks) is { } row)
+            return Asked(element, row) is var inside && ReferenceEquals(inside, element) ? type : Typed(Of(type, inside, null), type.Schema);
+        if (asks.Schema == null || !HasFields(type)) return type;
+        Ask(type);
+        var schema = type.Schema!;
+        if (_inside.TryGetValue((schema, asks.Schema), out var known)) return ReferenceEquals(known, schema) ? type : Typed(type, known);
+        var fields = new property.list.@this();
+        foreach (var field in schema.Property) fields.Add(field);
+        // kept before its fields are, since a type may have itself in it
+        var made = _inside[(schema, asks.Schema)] = new(fields, schema.Rule, schema.Path, schema.Name, schema.All, schema.Nullable);
+        foreach (var (name, written) in schema.Written) made.Written[name] = written;
+        Ask(made, asks);
+        // one that already has all it names is as it was
+        if (made.Property.Count > schema.Property.Count || made.Property.Any(field => !ReferenceEquals(field, schema.Property[field.Name])))
+            return Typed(type, made);
+        _inside[(schema, asks.Schema)] = schema;
+        return type;
     }
 
     // Putting two fields together may make a schema of both, whose fields are put together in their turn.
@@ -201,7 +277,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
             // one that says all that the others do is the type
             return System.Array.Find(from, type => ReferenceEquals(type.Schema, schema) && type.Name == narrower.Name
                        && (ReferenceEquals(type.kind, narrower.kind) || Element(narrower) == null && type.kind.Name == narrower.kind.Name))
-                   ?? Typed(narrower, schema);
+                   ?? Kept(Typed(narrower, schema));
         }
     }
 

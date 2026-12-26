@@ -92,59 +92,90 @@ internal sealed class @this(global::app.actor.context.@this context)
     {
         var type = dict.Type;
         var item = await Read(value);
-        System.Collections.Generic.List<property.@this> fields;
         // by what the file says, never by which parts applied when the whole was made: this write may change that
         var said = type.Schema is { } schema && !ReferenceEquals(schema, schema.Said) ? Typed(type, schema.Said) : type;
-        if (said.Field(name) is { } its) fields = [its];
-        else
+        var its = said.Field(name);
+        var parts = Naming(said, name, its);
+        if (parts.Count > 0 || isEmpty && its != null) return await Set(dict, said, name, value, item, isEmpty, parts);
+        if (its == null)
         {
-            // one that only a part has may be written before the part applies: which do is asked of the whole
-            var parts = type.Schema!.Said.Parts();
-            // of several that have it, those that apply to the value with this in it come first
-            if (parts.Count(part => part.Field(name) != null) > 1)
-            {
-                var applies = new System.Collections.Generic.HashSet<global::app.type.@this>(System.Collections.Generic.ReferenceEqualityComparer.Instance);
-                Apply((await Settle(said, Opened(dict.Set(name, value)), [])).Part);
-                parts = [.. parts.OrderBy(part => applies.Contains(part) ? 0 : 1)];
-
-                void Apply(System.Collections.Generic.IReadOnlyList<whole.@this.Part> each)
-                {
-                    foreach (var part in each)
-                    {
-                        applies.Add(part.Type);
-                        Apply(part.Each);
-                    }
-                }
-            }
-            fields = parts.Select(part => part.Field(name)).OfType<property.@this>().ToList();
-            if (fields.Count == 0 && (type.Schema.Property.Count > 0 || parts.Exists(part => part.Schema?.Property.Count > 0)))
-                return context.Error(new global::app.error.VariableNotFound($"{into.Path}.{name}", into.Path,
-                    type.Schema.Name ?? type.Name, name));
-            // one that says nothing of its fields, nor any part of it, takes any
-            if (fields.Count == 0) return context.Ok(dict.Set(name, value).Retype(type));
+            // one that says no fields has those of the parts that apply with this in it, and takes any name when none does
+            var whole = said;
+            if (said.Schema!.Property.Count == 0 && said.Schema.Parts().Exists(part => part.Schema?.Property.Count > 0))
+                whole = Of(said, (await Settle(said, Opened(dict.Set(name, value)), [])).Part);
+            return whole.Schema!.Property.Count == 0 || whole.Field(name) != null
+                ? context.Ok(dict.Set(name, value).Retype(type))
+                : context.Error(new global::app.error.VariableNotFound($"{into.Path}.{name}", into.Path, type.Schema!.Name ?? type.Name, name));
         }
+        if (item.IsNull) return Emptied(dict, its);
+        var made = await Inside(its.Type, item, name);
+        return made == null || Problem.Count > 0 ? Refused(type) : Written(dict, its, value, item, made);
+    }
 
-        if (item.IsNull) return Emptied(dict, fields[0]);
-        if (fields.Count == 1 && !isEmpty)
+    // The parts of `said` that say something of the field `name`, which is `its` by `said` itself. One that has the field
+    // only since the value does says nothing of it.
+    private System.Collections.Generic.List<global::app.type.@this> Naming(global::app.type.@this said, string name, property.@this? its)
+    {
+        System.Collections.Generic.List<global::app.type.@this> naming = [];
+        foreach (var part in said.Schema?.Parts() ?? naming)
+            if (part.Field(name) is { } field && (its == null || !field.Type.Polymorphic || field.Type.Schema != null)) naming.Add(part);
+        return naming;
+    }
+
+    // `dict` with `value`, that holds `item`, written in the field `name`, which `parts` say something of. It is what the
+    // first of these says that takes it and loses nothing any of them names: the file with every part that applies to the
+    // value with this in it; with one that may apply later, since this may be written before what makes it apply; alone.
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(item.dict.@this dict, global::app.type.@this said, string name,
+        global::app.data.@this value, item.@this item, bool isEmpty, System.Collections.Generic.List<global::app.type.@this> parts)
+    {
+        var (applies, _) = await Settle(said, Opened(dict.Set(name, value)), []);
+        System.Collections.Generic.HashSet<string> sent = [.. Within(item, name)];
+        System.Collections.Generic.HashSet<string> known = [];
+        System.Collections.Generic.List<(property.@this Field, Answer Answer, System.Collections.Generic.HashSet<string> Place)> asked = [];
+        foreach (var part in parts.Select(one => new System.Collections.Generic.List<whole.@this.Part> { new(one, false, []) }).Prepend(applies).Append([]))
         {
-            var made = await Inside(fields[0].Type, item, name);
-            return made == null || Problem.Count > 0 ? Refused(type)
-                : context.Ok(dict.Set(fields[0].Name, Slot(value, item, made)).Retype(With(type, fields[0])));
-        }
-        // several parts have it: it is what the first that takes it says
-        Answer? first = null;
-        foreach (var field in fields)
-        {
+            if (Of(said, part).Field(name) is not { } field || asked.Exists(one => ReferenceEquals(one.Field, field))) continue;
+            if (item.IsNull) return Emptied(dict, field);
             _place.Add((name, 0));
             var answer = isEmpty ? await Empty(field.Type, item) : await Fit(field.Type, item);
             _place.RemoveAt(_place.Count - 1);
-            first ??= answer;
-            if (answer.Made == null || answer.Problem.Count > 0) continue;
-            if (Problem.Count > 0) break;
-            return context.Ok(dict.Set(field.Name, Slot(value, item, answer.Made)).Retype(With(type, field)));
+            System.Collections.Generic.HashSet<string> place = [.. answer.Made == null ? [] : Within(answer.Made, name)];
+            if (answer is { Made: { } made, Problem.Count: 0 } && sent.IsSubsetOf(place)) return Written(dict, field, value, item, made);
+            asked.Add((field, answer, place));
+            known.UnionWith(place);
+            known.UnionWith(answer.Problem.Select(problem => problem.Field));
         }
-        Tell(Untold(first!.Value));
-        return Refused(type);
+        // some of what was sent nothing here names, and that is left out as ever
+        known.IntersectWith(sent);
+        foreach (var (field, answer, place) in asked)
+            if (answer is { Made: { } made, Problem.Count: 0 } && known.IsSubsetOf(place)) return Written(dict, field, value, item, made);
+        var first = asked[0];
+        Tell([.. first.Answer.Problem]);
+        if (Problem.Count == 0)
+            foreach (var lost in known.Except(first.Place))
+                Problem.Add(lost, "properties", "would be lost: only a part of the schema that doesn't apply has it");
+        return Refused(dict.Type);
+    }
+
+    // The type of a value of `said` that each of `part` applies to.
+    private global::app.type.@this Of(global::app.type.@this said, System.Collections.Generic.IReadOnlyList<whole.@this.Part> part)
+        => part.Count == 0 ? said : ((_root ?? this)._whole ??= new(context.App.type.list, context)).Of(said, part);
+
+    // `dict` with `made`, what was made of `value`, in `field`.
+    private global::app.data.@this Written(item.dict.@this dict, property.@this field, global::app.data.@this value, item.@this item, item.@this made)
+        => context.Ok(dict.Set(field.Name, Slot(value, item, made)).Retype(With(dict.Type, field)));
+
+    // Each place in `item`, which stands at `place`, that holds something, as a problem says it.
+    private System.Collections.Generic.IEnumerable<string> Within(item.@this item, string place)
+    {
+        var at = 0;
+        var inside = item switch
+        {
+            item.dict.@this dict => dict.Entries(context).Select(entry => ($"{place}.{entry.Name}", entry.Peek())),
+            item.list.@this list => list.Items(context).Select(row => ($"{place}[{at++}]", row.Peek())),
+            _ => [],
+        };
+        return inside.Where(one => !one.Item2.IsNull).SelectMany(one => Within(one.Item2, one.Item1).Prepend(one.Item1));
     }
 
     // `dict` with nothing in `field`, as if it hadn't been sent.

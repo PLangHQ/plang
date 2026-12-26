@@ -13,8 +13,9 @@ public sealed class @this
     /// and the rules are all of them, those of <paramref name="on"/> too: every schema it builds on, all the way, each
     /// once.</summary>
     internal @this(property.list.@this property, global::app.type.rule.@this[] rule, item.path.@this? path = null, string? name = null,
-        System.Collections.Generic.IReadOnlyList<@this>? on = null)
+        System.Collections.Generic.IReadOnlyList<@this>? on = null, bool nullable = false)
     {
+        Nullable = nullable;
         Property = property;
         Rule = rule;
         Path = path;
@@ -117,13 +118,14 @@ public sealed class @this
             $"{value.Path}.{name}", value.Path, Name ?? value.Type.Name, name));
 
     /// <summary>The types a value of it may be besides, whether they apply to one or not: those its rules may have apply,
-    /// and theirs, all the way, each once.</summary>
+    /// and theirs, all the way, each once. Found at the first ask, once the whole file is read.</summary>
     internal System.Collections.Generic.List<global::app.type.@this> Parts()
     {
+        if (_parts != null) return _parts;
         System.Collections.Generic.List<global::app.type.@this> parts = [];
         System.Collections.Generic.HashSet<@this> asked = [this];
         Of(this);
-        return parts;
+        return _parts = parts;
 
         void Of(@this schema)
         {
@@ -136,6 +138,8 @@ public sealed class @this
                 }
         }
     }
+
+    private System.Collections.Generic.List<global::app.type.@this>? _parts;
 
     /// <summary>The rules a value keeps, beside its fields having their types. An array: they are walked for every value,
     /// and that makes nothing.</summary>

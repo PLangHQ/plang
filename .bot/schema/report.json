@@ -405,6 +405,20 @@
           "category": "code",
           "confidence": "high",
           "context": "stage 4: a missing field stops where it is read (102); a walk of the whole path before the action was tried and dropped, since it reads each option twice"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema",
+            "PLang/app/type/item/variable/code/Hop.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/rule/this.cs",
+            "PLang/app/type/item/rule/choice.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "103 and 106: a write in one loop that loses nothing the file or a part names; fields only an if or a not asks about are kept"
         }
       ],
       "after": {}

@@ -1,6 +1,6 @@
 # schema: the coder
 
-**Version:** v1. Stages 1 to 4 are done; 1 to 3 with their reviews' fixes up to decision 99. Next is stage 5.
+**Version:** v1. Stages 1 to 4 are done, with their reviews' fixes up to decision 103, and 106. Next is 105, 104, then stage 5.
 
 **What this is.** A step says what data should look like, and plang makes it so: `set %form% = %request% as createUser.schema.json`.
 
@@ -142,4 +142,16 @@
 if %user.phone% is empty   → %user.phone% isn't there: %user% (a dict) has no 'phone'. If it may be missing, ask first (`if variable %user.phone% exists, …`), …
 ```
 
-**Next:** stage 5. Waits for Ingi: `if %form!type% is createUser` unquoted (52), the surface golden's `.details` line under `type error` (88), and what a field only a `then` names answers (100).
+**A later write loses nothing (103, 106)**
+- `type/schema/make/this.cs` `Set`: a write to a field that a part says something of is what the first of these says that takes it and loses nothing any of them names: the file with every part that applies with the write in it; the file with one other part that names the field, each in turn; the file alone. None does: refused, naming each place that would be lost. A field no part says anything of returns before that, and costs what it did.
+- A file that says no fields takes any name in a write too, until a part applies.
+- `type/schema/whole/this.cs`: what only an `if` or a `not` asks about (`rule.Asks`) is a field of a value that has fields, at every depth and in rows, so a value made again is the same. Not where `additionalProperties` is said. The key of what is put together holds which part the value is, so a row doesn't hang on the rows before it.
+- `Hop.Put`: a row that is what the list's rows are asks nothing. `list.IsRow` is internal for it. `dict.Set` from C# keeps a schema only when it has neither fields nor rules.
+- Cost, Debug: `%n[0]%` on a list of number 18,601 → 13,256 B (a plain list 13,265); a plain field 19,689 → 19,442; a field that a part says something of 22,193 → 72,526, left so by 106.
+
+```
+%form.address% = {street, state}, country "US"   → state is kept, a `then` gives it
+the same with country "IS", state "New York"     → refused at address.state
+```
+
+**Next:** 105 (a miss is not there, whatever the value; `exists` says so), then 104 (options that can't be read), then stage 5. Waits for Ingi: `if %form!type% is createUser` unquoted (52), the surface golden's `.details` line under `type error` (88), and what a field only a `then` names answers (100).

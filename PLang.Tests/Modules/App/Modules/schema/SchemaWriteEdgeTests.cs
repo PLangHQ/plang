@@ -16,6 +16,159 @@ public class SchemaWriteEdgeTests : SchemaRuleFixture
             .IsEqualTo($"{field}:{rule}");
     }
 
+    [Test] // a field written whole has what a part that applies says of it too, as the value made at once has
+    [Arguments("{street: \"b\", state: \"NY\"}")]
+    [Arguments("%address%")]
+    public async Task AFieldWrittenWhole_KeepsWhatAnApplyingPartSaysOfIt(string address)
+    {
+        File(Rule, """
+            { "type": "object", "properties": { "country": { "type": "string" },
+                "address": { "type": "object", "properties": { "street": { "type": "string" } } },
+                "items": { "type": "array", "items": { "type": "object", "properties": { "no": { "type": "integer" } } } } },
+              "if": { "properties": { "country": { "const": "US" } }, "required": ["country"] },
+              "then": { "properties": { "address": { "type": "object", "properties": { "state": { "type": "string", "maxLength": 2 } } },
+                "items": { "type": "array", "items": { "type": "object", "properties": { "note": { "type": "string" } } } } } } }
+            """);
+        await Made("{country: \"US\", address: {street: \"a\", state: \"CA\"}}", Rule);
+
+        await Succeeds("variable.set(Name=%address%, Value={street: \"b\", state: \"NY\"})",
+            $"variable.set(Name=%form.address%, Value={address})", "variable.set(Name=%form.items%, Value=[{no: 4, note: \"w\"}])");
+        await Assert.That(await Text("form.address.street")).IsEqualTo("b");
+        await Assert.That(await Text("form.address.state")).IsEqualTo("NY");
+        await Assert.That(await Text("form.items[0].note")).IsEqualTo("w");
+        await Refuses("variable.set(Name=%form.address%, Value={state: \"New York\"})", "address.state", "maxLength");
+
+        // the part applies no longer, and an address is what the file says again
+        await Succeeds("variable.set(Name=%form.country%, Value=\"IS\")", "variable.set(Name=%form.address%, Value={street: \"c\", other: 1})", Whole);
+        await Assert.That(await Text("form.address.street")).IsEqualTo("c");
+        await Stops(["variable.set(Name=%z%, Value=%form.address.state%)"], "state");
+    }
+
+    [Test] // two parts apply and each says the field: it has what both say
+    public async Task AFieldTwoApplyingPartsSay_IsWrittenAsBothSay()
+    {
+        File(Rule, """
+            { "type": "object", "properties": { "k": { "type": "string" } },
+              "anyOf": [ { "properties": { "x": { "type": "object", "properties": { "a": { "type": "string" } } } } } ],
+              "if": { "properties": { "k": { "const": "1" } } },
+              "then": { "properties": { "x": { "type": "object", "properties": { "b": { "type": "string" } } } } } }
+            """);
+        await Made("{k: \"1\", x: {a: \"A\", b: \"B\"}}", Rule);
+
+        await Succeeds("variable.set(Name=%form.x%, Value={a: \"C\", b: \"D\"})", Whole);
+
+        await Assert.That(await Text("form.x.a")).IsEqualTo("C");
+        await Assert.That(await Text("form.x.b")).IsEqualTo("D");
+    }
+
+    [Test] // which of its parts is what a row is, never what a row before it was tried as
+    [Arguments("[{x: \"1\", y: \"2\"}, {y: \"2\", kind: \"swap\"}]", 0)]
+    [Arguments("[{y: \"2\", kind: \"swap\"}, {x: \"1\", y: \"2\"}]", 1)]
+    public async Task WhatARowIs_DoesNotTurnOnTheRowsBeforeIt(string rows, int at)
+    {
+        File("a.schema.json", """{ "type": "object", "properties": { "x": { "type": "string" } }, "required": ["x"] }""");
+        File("b.schema.json", """{ "type": "object", "properties": { "y": { "type": "string" } }, "required": ["y"] }""");
+        File(Rule, """
+            { "type": "array", "items": { "anyOf": [
+              { "anyOf": [ { "$ref": "a.schema.json" }, { "$ref": "b.schema.json" } ],
+                "if": { "properties": { "kind": { "const": "swap" } }, "required": ["kind"] },
+                "then": { "$ref": "a.schema.json" }, "else": { "$ref": "b.schema.json" } },
+              { "type": "object", "properties": { "y": { "type": "string" }, "kind": { "type": "string" } }, "required": ["kind"] } ] } }
+            """);
+        await Made(rows, Rule);
+
+        await Is($"form[{at}]", "a", true);
+        await Is($"form[{at}]", "b", false);
+    }
+
+    [Test] // a file that takes no other field takes none that only its `if` asks about
+    public async Task AFieldOnlyAnIfAsksAbout_IsRefused_WhereNoOtherMayBe()
+    {
+        File(Rule, """
+            { "type": "object", "additionalProperties": false, "properties": { "name": { "type": "string" } },
+              "if": { "properties": { "k": { "const": "1" } }, "required": ["k"] }, "then": { "required": ["name"] } }
+            """);
+        await Refused("{name: \"a\", k: \"2\"}", Rule);
+        await HasProblem("k", "additionalProperties");
+
+        await Made("{name: \"a\"}", Rule);
+        await Stops(["variable.set(Name=%form.k%, Value=\"2\")"], "k");
+    }
+
+    [Test] // what is written comes from a variable, and an option of an `anyOf` is what says the rest of it
+    public async Task WrittenFromAVariable_KeepsWhatAnOptionSaysOfIt()
+    {
+        File(Rule, """
+            { "type": "object", "properties": { "country": { "type": "string" }, "address": { "type": "object", "properties": { "street": { "type": "string" } } } },
+              "anyOf": [ { "required": ["country"], "properties": { "country": { "const": "US" }, "address": { "type": "object", "properties": { "state": { "type": "string" } } } } },
+                         { "properties": { "country": { "const": "IS" } } } ] }
+            """);
+        await Made("{country: \"US\", address: {street: \"a\", state: \"CA\"}}", Rule);
+
+        await Succeeds("variable.set(Name=%address%, Value={street: \"b\", state: \"NY\"})", "variable.set(Name=%form.address%, Value=%address%)", Whole);
+
+        await Assert.That(await Text("form.address.street") + await Text("form.address.state") + await Text("address.state")).IsEqualTo("bNYNY");
+    }
+
+    // `country` is named only by the `if`, inside the address and inside each row
+    private void Asked() => File(Rule, """
+        { "type": "object", "properties": {
+            "address": { "$ref": "address.schema.json" },
+            "items": { "type": "array", "items": { "type": "object", "properties": { "no": { "type": "integer" } } } } },
+          "if": { "properties": { "address": { "properties": { "country": { "const": "US" } }, "required": ["country"] },
+                                  "items": { "items": { "properties": { "kind": { "type": "string" } } } } }, "required": ["address"] },
+          "then": { "properties": { "tax": { "type": "integer" } } } }
+        """);
+
+    [Test] // what only an `if` asks about, inside a field or a row, is there to be asked again, and written as sent
+    public async Task WhatAnIfAsksInsideAField_IsKept_WhenMadeAndWhenWritten()
+    {
+        File("address.schema.json", """{ "type": "object", "properties": { "street": { "type": "string" } } }""");
+        Asked();
+        await Made("{address: {street: \"a\", country: \"US\", other: 1}, items: [{no: 1, kind: \"x\"}], tax: 3}", Rule);
+        for (var time = 0; time < 2; time++)
+        {
+            await Assert.That(await Text("form.address.country") + await Text("form.items[0].kind") + await Text("form.tax")).IsEqualTo("USx3");
+            await Is("form.address", "address", true);
+            await Stops(["variable.set(Name=%z%, Value=%form.address.other%)"], "other");
+            await Succeeds(Whole);
+        }
+
+        await Succeeds("variable.set(Name=%form.address%, Value={street: \"b\", country: \"IS\"})", "variable.set(Name=%form.address.country%, Value=\"US\")",
+            "list.add(ListName=%form.items%, Value={no: 2, kind: \"y\"})", Whole);
+        await Assert.That(await Text("form.address.country") + await Text("form.items[1].kind") + await Text("form.tax")).IsEqualTo("USy3");
+    }
+
+    [Test] // the `if`'s names don't make a value with no fields of its own drop the others, and may be written
+    public async Task AFileWithNoFields_KeepsEveryName_UntilAPartApplies()
+    {
+        File(Rule, """
+            { "type": "object", "if": { "properties": { "k": { "const": "1" } }, "required": ["k"] },
+              "then": { "properties": { "m": { "type": "integer" } } } }
+            """);
+        await Made("{k: \"2\", other: 1}", Rule);
+        await Assert.That(await Text("form.k") + await Text("form.other")).IsEqualTo("21");
+
+        await Succeeds("variable.set(Name=%form.k%, Value=\"1\")", "variable.set(Name=%form.m%, Value=\"5\")", Whole);
+        await Assert.That(await Text("form.k") + await Text("form.m")).IsEqualTo("15");
+    }
+
+    [Test] // a type that has itself in it, asked about by one that does too
+    public async Task ATypeWithItselfInIt_KeepsWhatIsAskedAtEachLevel()
+    {
+        File(Rule, """
+            { "type": "object", "properties": { "name": { "type": "string" }, "child": { "$ref": "#/$defs/own" } },
+              "not": { "$ref": "#/$defs/asks" },
+              "$defs": { "own": { "type": "object", "properties": { "name": { "type": "string" }, "child": { "$ref": "#/$defs/own" } } },
+                         "asks": { "type": "object", "required": ["k", "child"], "properties": { "k": { "const": "no" }, "child": { "$ref": "#/$defs/asks" } } } } }
+            """);
+        await Made("{name: \"a\", k: \"1\", child: {k: \"2\", child: {k: \"3\", other: 1}}}", Rule);
+        await Succeeds(Whole);
+
+        await Assert.That(await Text("form.k") + await Text("form.child.k") + await Text("form.child.child.k")).IsEqualTo("123");
+        await Stops(["variable.set(Name=%z%, Value=%form.child.child.other%)"], "other");
+    }
+
     private void Order() => File(Rule, """
         { "type": "object", "properties": {
             "name": { "type": "string" },

@@ -27,6 +27,22 @@ public class SchemaChangeMemberTests : SchemaFixture
         await Assert.That(await Type("form")).IsEqualTo("createUser");
     }
 
+    [Test] // a schema with no fields of its own, only a part's: the key is that part's to ask about
+    public async Task S311_ADictOfOneThatOnlyAPartHasFieldsOf_WithAKeySet_HasNone()
+    {
+        File("part.schema.json", """
+            { "type": "object", "if": { "properties": { "k": { "const": "1" } }, "required": ["k"] },
+              "then": { "properties": { "a": { "type": "integer" } } } }
+            """);
+        await Made("{k: \"2\"}", "part.schema.json");
+        var form = await Held<Dict>("form");
+
+        var changed = await (await form.Set("a", false, "x", Ctx)).Value();
+
+        await Assert.That(await TypeOf(changed!)).IsEqualTo("dict");
+        await Assert.That(await Type("form")).IsEqualTo("part");
+    }
+
     [Test]
     [Arguments("add")]
     [Arguments("set")]

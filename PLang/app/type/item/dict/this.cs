@@ -287,13 +287,13 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     /// <summary>A dict owns its child write — the dict with the key set (created or overwritten). A dict keys by
     /// name whether the leaf was <c>[k]</c> or <c>.k</c>, so <paramref name="isIndex"/> is moot. One of a schema stays one
-    /// when <paramref name="value"/> is of the field's type.</summary>
+    /// when <paramref name="value"/> is of the field's type, or the schema says nothing that could be broken.</summary>
     public override System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex, object? value, actor.context.@this context)
     {
         var changed = Set(key, value);
         if (!Type.IsShaped) return new(context.Ok(changed));
         var isField = Type.Field(key) is { } field ? ((value as Data)?.Peek() ?? value as global::app.type.item.@this)?.Type.Is(field.Type) == true
-            : Type.Schema is { Property.Count: 0 };
+            : Type.Schema is { Property.Count: 0, Rule.Length: 0 };
         return new(context.Ok(isField ? changed.Retype(Type) : changed));
     }
 

@@ -823,8 +823,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         return context.Ok(item != null ? item.Enroll(this, value, at, context) : Place(value.Copy(context), at));
     }
 
-    // Whether `item` is what this list says its rows are, with nothing in it to ask.
-    private bool IsRow(global::app.type.item.@this? item) => !Type.IsShaped && Type.Element is { } element && item?.Type.Is(element) == true;
+    /// <summary>Whether <paramref name="item"/> is what this list says its rows are, with nothing in it to ask.</summary>
+    internal bool IsRow(global::app.type.item.@this? item) => !Type.IsShaped && Type.Element is { } element && item?.Type.Is(element) == true;
 
     /// <summary>A list enrolls in another as one chunk that reads its elements in place. O(log n).</summary>
     internal override @this Enroll(@this into, Data carrier, global::app.type.item.number.@this at, actor.context.@this context)
