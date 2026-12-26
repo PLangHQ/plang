@@ -24,6 +24,18 @@ public sealed class Property : Hop
     /// what holds it.</summary>
     internal override bool IsProgram => !IsBinding;
 
+    /// <summary>The field a schema says, else the value's own member (<c>count</c>), else what a dict of one type is of. Null
+    /// when a schema names the fields and this is none of them, nor one that a part of it may have. One whose file isn't
+    /// read says nothing.</summary>
+    internal override global::app.type.@this? Of(global::app.type.@this type)
+    {
+        if (IsBinding || type.Name == "list" || type.Schema is { IsAddress: true }) return base.Of(type);
+        if (type.Schema?.Of(Name) is { } field) return field;
+        if (type.Property?[Name] != null) return base.Of(type);
+        if (type.Element is { } element) return element;
+        return type.Schema is { IsAny: false } schema && schema.Naming(Name, isField: false).Count == 0 ? null : base.Of(type);
+    }
+
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Start(
         global::app.data.@this? previous, global::app.actor.context.@this context)
     {

@@ -165,12 +165,39 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                     hop.Text.TrimStart('.'), new(item.IsNull || isDict, isDict && !item.IsNull, field != null ? says : null, isWrite), field);
             }
             reached += hop.Text;
-            // a field inside a file's is said by that file, unless it is another file's; so is what a list is of
-            var type = data.Peek().Type;
-            while (type is { Schema: null, Element: { } element }) type = element;
-            if (type.Schema != null) says = type.Schema.Path?.ToString() ?? says ?? $"what %{reached}% is set as";
+            says = Says(data.Peek().Type, reached, says);
         }
         return new global::app.error.VariableNotFound(Name);
+    }
+
+    // What says the fields of a value of `type`, `reached` on the way: its file, or the one it is in; so is what a list is
+    // of. `says` when it says none.
+    private string? Says(global::app.type.@this type, string reached, string? says)
+    {
+        while (type is { Schema: null, Element: { } element }) type = element;
+        return type.Schema == null ? says : type.Schema.Path?.ToString() ?? says ?? $"what %{reached}% is set as";
+    }
+
+    /// <summary>Why a step can't read this variable, or write it (<paramref name="isWrite"/>), whatever it holds when the
+    /// step runs: the type the build's walk knows its root by (<paramref name="scratch"/>) says there is no such thing, on
+    /// the way or in a variable written inside it. Null when there may be. In the run's own words.</summary>
+    internal global::app.error.@this? Unknown(actor.context.@this scratch, bool isWrite = false)
+    {
+        foreach (var inside in Code.Items().SelectMany(hop => hop.Inside))
+            if (inside.Unknown(scratch) is { } unknown) return unknown;
+        if (scratch.Variable.Peek(Code.Root.Name)?.Type is not { } type) return null;
+        var reached = Code.Root.Text;
+        string? says = null;
+        for (var hop = Code.Root.Next; hop != null; hop = hop.Next)
+        {
+            says = Says(type, reached, says);
+            if (hop.Of(type) is not { } next)
+                return new global::app.error.VariableNotFound(this, reached, type.Schema!.Name ?? type.Name, hop.Text.TrimStart('.'),
+                    new(Takes: true, IsDict: true, says, isWrite), type.Schema.Property);
+            reached += hop.Text;
+            type = next;
+        }
+        return null;
     }
 
     /// <summary>Runs the code: what the variable holds.</summary>

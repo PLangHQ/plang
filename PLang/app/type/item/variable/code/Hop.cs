@@ -51,6 +51,10 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
         return false;
     }
 
+    /// <summary>The type this step leads to on a value of <paramref name="type"/>, as far as that says: <c>item</c> when it
+    /// may be anything, null when a value of it surely has no such thing. Nothing is read.</summary>
+    internal virtual global::app.type.@this? Of(global::app.type.@this type) => Type.Types!["item"];
+
     /// <summary>Its one step on <paramref name="previous"/> — the root has none.</summary>
     public abstract System.Threading.Tasks.ValueTask<global::app.data.@this> Start(
         global::app.data.@this? previous, global::app.actor.context.@this context);

@@ -635,7 +635,7 @@ interface app.module.IKeep
 interface app.module.ILoop
 
 interface app.module.IScope
-  abstract Scope() : System.Threading.Tasks.Task
+  abstract Scope() : System.Threading.Tasks.Task<app.error.this>
 
 interface app.module.IStatic
   abstract Static : System.Collections.Concurrent.ConcurrentDictionary<System.String, System.Object> { get; set; }

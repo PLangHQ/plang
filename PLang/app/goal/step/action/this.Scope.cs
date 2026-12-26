@@ -9,17 +9,22 @@ public partial class @this
     /// return's empty value as <c>%!data%</c> (a typed null where the type has no empty value). An action
     /// that runs what the walk doesn't go into (<see cref="IsCaller"/>) leaves no variable known. The
     /// steps of its branch body are walked in place, each keeping what it knows. One error per
-    /// property the store says is the wrong type; a handler that doesn't bind is left to Build.</summary>
+    /// property the store says is the wrong type or isn't there, and the <c>IScope</c>'s own; a handler that doesn't bind
+    /// is left to Build. It is in the action's frame, as its run is, so a file it names is found from its goal's
+    /// folder.</summary>
     public async System.Threading.Tasks.Task<System.Collections.Generic.List<global::app.error.@this>> Scope(
         global::app.actor.context.@this scratch)
     {
+        await using var call = Frame(scratch.call, await scratch.call.Setting(), scratch.Variable);
         var declined = new System.Collections.Generic.List<global::app.error.@this>();
         var (handler, bindError) = await Bind(scratch);
         if (bindError == null && handler is global::app.module.IClass @class)
             declined.AddRange(await @class.Check());
         if (IsCaller) scratch.Variable.Clear();
         if (bindError == null && handler is global::app.module.IScope scope)
-            await scope.Scope();
+        {
+            if (await scope.Scope() is { } refused) declined.Add(refused);
+        }
         else
         {
             var returned = Return ?? scratch.App.type.list["item"];

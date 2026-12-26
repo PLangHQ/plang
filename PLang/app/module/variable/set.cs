@@ -15,20 +15,27 @@ namespace app.module.variable;
 [Action("set", Cacheable = false)]
 public partial class Set : IContext, IScope, IKeep
 {
-    /// <summary>At the build's walk: the name takes what the build knows the value is — one literal,
-    /// or one whole variable the store knows. A template, a variable the store doesn't know, or
-    /// nothing leaves the name unknown, whatever it held. A setting (<c>%!x%</c>), a property (<c>%x!p%</c>)
-    /// and a write deeper in are no change to what is known; nor is a default, since the name may hold something
-    /// already.</summary>
-    public async Task Scope()
+    /// <summary>At the build's walk: the name takes what the build knows the value is — a type that says what is in a value,
+    /// its file read, one literal, or one whole variable the store knows, when no type is asked of it. A template, a variable
+    /// the store doesn't know, or nothing leaves the name unknown, whatever it held. A setting (<c>%!x%</c>), a property
+    /// (<c>%x!p%</c>) and a write deeper in are no change to what is known; nor is a default, since the name may hold
+    /// something already. Answers why it can't be: a type that doesn't read, or a write to what isn't there.</summary>
+    public async Task<global::app.error.@this?> Scope()
     {
         var name = await Name.Value();
-        if (name == null || name.Code.Count != 1 || name.Code.Root.Name.StartsWith('!')) return;
-        if (await Default.ToBooleanAsync()) return;
-        if (Value.IsVariable && await Value.Follow(Context) is { IsInitialized: true } known) await name.Set(known, Context);
+        var isTyped = Type?.Peek() is { IsNull: false };
+        var type = isTyped && !Type!.HasVariable ? await Type.Value() : null;
+        if (Type is { Success: false }) return Type.Error;
+        if (name == null || name.Code.Root.Name.StartsWith('!')) return null;
+        if (name.Code.Count != 1) return name.Unknown(Context, isWrite: true);
+        if (await Default.ToBooleanAsync()) return null;
+        var root = name.Code.Root.Name;
+        if (type is { IsShaped: true }) await name.Set(new data.@this(root, type.Empty(Context), type, context: Context), Context);
+        else if (!isTyped && Value.IsVariable && await Value.Follow(Context) is { IsInitialized: true } known) await name.Set(known, Context);
         // a literal is read as the value it is
         else if (!Value.HasVariable && await Value.Value() is { IsNull: false }) await name.Set(Binding(name, Value), Context);
-        else await Context.Variable.Remove(name.Code.Root.Name);
+        else await Context.Variable.Remove(root);
+        return null;
     }
 
     // What the variable binds: a Data of its own over the value, carrying what the given Data carries — a root's under

@@ -455,16 +455,17 @@ public partial class @this
     /// action's handler starts, and by a clause's event before the clause runs.</summary>
     internal async System.Threading.Tasks.ValueTask<global::app.error.@this?> Missing(actor.context.@this context)
     {
-        foreach (var variable in _variable ?? Variable(context))
+        // a fact of this loaded action, found once
+        foreach (var variable in _variable ?? System.Threading.Interlocked.CompareExchange(ref _variable, Variable(context).ToArray(), null) ?? _variable)
             if (await variable.Missing(context) is { } missing) return missing;
         return null;
     }
 
-    // The variables the step's options read, in the catalog's order: a fact of this loaded action, found once.
-    private global::app.type.item.variable.@this[] Variable(actor.context.@this context)
-        => System.Threading.Interlocked.CompareExchange(ref _variable,
-            (Module[Name]?.Property ?? []).Where(property => !property.IsName)
-                .SelectMany(property => this[property.Name]?.Variable(context) ?? []).ToArray(), null) ?? _variable!;
+    /// <summary>The variables the step's options read, in the catalog's order: not one an option names (where a set
+    /// writes), nor one in an action held as a value.</summary>
+    internal IEnumerable<global::app.type.item.variable.@this> Variable(actor.context.@this context)
+        => (Module[Name]?.Property ?? []).Where(property => !property.IsName)
+            .SelectMany(property => this[property.Name]?.Variable(context) ?? []);
     private global::app.type.item.variable.@this[]? _variable;
 
     /// <summary>This action bound: its handler minted and its parameters bound as typed views —

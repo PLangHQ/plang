@@ -10,15 +10,17 @@ namespace app.module.loop;
 [Action("foreach")]
 public partial class Foreach : IContext, IStep, IScope, ILoop
 {
-    /// <summary>At the build's walk: the item is bound to its collection's element — the empty value
-    /// of the collection's kind — when the store knows the collection and its kind.</summary>
-    public async Task Scope()
+    /// <summary>At the build's walk: the item is bound to its collection's element — the empty value of what the collection
+    /// is of — when the store knows the collection and that; else it isn't known, whatever it held.</summary>
+    public async Task<app.error.@this?> Scope()
     {
-        if (!Collection.IsVariable || await Collection.Follow(Context) is not { IsInitialized: true } known
-            || known.Type?.kind is not { IsEmpty: false } kind || !Context.App.type.list.Contains(kind.Name)) return;
-        var element = Context.App.type.list[kind.Name];
-        if (await Item!.Value() is not { } named) return;
-        await named.Set(new data.@this(named.Name, element.Empty(Context), element, context: Context), Context);
+        if (await Item!.Value() is not { } named) return null;
+        var element = Collection.IsVariable && await Collection.Follow(Context) is { IsInitialized: true, Type: { } type }
+            ? type.Element ?? (!type.kind.IsEmpty && Context.App.type.list.Contains(type.kind.Name) ? Context.App.type.list[type.kind.Name] : null)
+            : null;
+        if (element == null) await Context.Variable.Remove(named.Code.Root.Name);
+        else await named.Set(new data.@this(named.Name, element.Empty(Context), element, context: Context), Context);
+        return null;
     }
 
     public partial data.@this Collection { get; init; }

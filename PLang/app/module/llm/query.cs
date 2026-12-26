@@ -10,8 +10,20 @@ namespace app.module.llm;
 /// </summary>
 [Action("query")]
 [RequiresCapability("llm")]
-public partial class query : IContext
+public partial class query : IContext, IScope
 {
+    /// <summary>At the build's walk: the answer is of the type its schema says, its file read; any other answer isn't known.
+    /// Answers why the schema can't be used.</summary>
+    public async System.Threading.Tasks.Task<global::app.error.@this?> Scope()
+    {
+        var shape = Schema is { HasVariable: true } ? Context.Ok() : await Shape();
+        if (!shape.Success) return shape.Error;
+        if (shape.Peek() is global::app.type.@this type)
+            await Context.Variable.Set("!data", new data.@this("!data", type.Empty(Context), type, context: Context));
+        else await Context.Variable.Remove("!data");
+        return null;
+    }
+
     /// <summary>Build-time judgement of my own Message, read as authored (Peek). A missing Message
     /// is the action's own required-parameter verdict, not mine.</summary>
     public async System.Threading.Tasks.Task<global::app.error.@this?> Validate()
