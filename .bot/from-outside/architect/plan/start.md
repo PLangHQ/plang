@@ -13,7 +13,7 @@ What another plang app sends comes in with its types, and only the types that ha
 
 An answer in plang's own format says what each value is, and that's right: a number arrives as a number, a date as a date. But a goal is a type too, and so is a file. The friend's app can send a goal, and `call` runs its steps here, with this app's rights. It can send a `file` with only a path, and it's **this** app's file that is read and sent on. The signature doesn't help: it says who wrote the message, and any app's is taken.
 
-No type has to be named in the data for it. An answer whose content type is `application/plang-goal`, the one a `.pr` has, is read as a goal, and `call` runs it (the codeanalyzer, run on `schema`, 2026-12-26: unsigned, and with `Unsigned=true` too). It is even read as the build's own work, which may fill in every variable of the program.
+No type has to be named in the data for it. `read https://friend.com/x.pr` is a goal, by the ending of the address, and any address is when its content type is `application/plang-goal`, the one a `.pr` has. `call` runs it (the codeanalyzer, run on runtime2, 2026-12-26). It is even read as the build's own work, which may fill in every variable of the program. An answer to `get` had the same door for a day on `schema`, and it is closed there (133).
 
 The other direction loses data, and needs no other app (the coder, run on `schema`, 2026-12-26):
 
@@ -84,7 +84,7 @@ Nothing else is expected. The shape is the coder's, and the question is asked in
 3. **An address that ends in `.plang`** fails with "cannot make a 'wire' from a text value" (run).
 4. **Unread and passed on.** An answer nobody opened, kept in the store or in a snapshot: what was refused before must be refused after, though it is this app's own store that is read then, which asks no type. So what is kept has to say that it came from outside (security). Unread plain json does that already: it is kept under its own format, `{item, json}`, and is read back by that format's rules. What came as plang and was never opened could be kept the same way; opening it only to judge it would cost what lazy saves.
 5. **Which programs and tests** keep a path, a file or a goal in a `.plang` file. The plang tests found keep dicts and snapshots only.
-6. **Who takes a format from what a sender says.** An http answer, good, refused and streamed (run for a good one). By reading: a `url`, by its content type and, with none, by the ending of its address, so `https://friend.com/x.pr` is a goal; a channel, whose format somebody set. A program that reads a `.pr` of its own (`read file`) is a case to decide with the coder's list.
+6. **Who takes a format from what a sender says.** A `url`, by its content type and, with none, by the ending of its address (run). A channel, whose format somebody set (by reading). An http answer is refused on `schema` by asking the format whether it is one plang keeps things in (its own view is `Store`): look whether that question does for all of them, before anything new. A program that reads a `.pr` of its own (`read file`) is a case to decide with the coder's list.
 7. **A file's place out of a dict.** A `file` and a `url` are made from `{path: …}`, "as a snapshot keeps it". The mark doesn't cover that: plang's store and its own snapshots keep every type. It holds only when a file's content is never written under the type `file` (stage 1), so rows 13 and 16 ask the store and a snapshot too.
 
 ## The stages
@@ -114,7 +114,7 @@ Nothing else is expected. The shape is the coder's, and the question is asked in
 | 14 | a text file and an image the same way | the text, the image | plang |
 | 15 | a value whose type makes nothing of it, in plang's own form | an error that names the type, never empty | C# |
 | 16 | `{"path": "private-notes.txt"}` in a json file nobody opened, and the same from an address: saved to a `.plang` file, kept in plang's store and in a snapshot, sent to a second app; read back and looked into | the dict `{path: …}`; no file opened, in either app (security v5) | C#, two apps |
-| 17 | an answer with the content type `application/plang-goal`, in any casing, signed for and with `Unsigned=true`; good, refused (403) and streamed; `call` on it | stops, naming goal; no step ran. The status of a 403 still answers | C# |
+| 17 | an http answer with the content type `application/plang-goal` | as `schema` leaves it (its row 33), the error naming goal | C# |
 | 18 | `read https://friend.com/x.pr`, with that content type, with none, and with `application/json` | the first two stop, naming goal; the last is a dict | C# |
 | 19 | this app's own goals, called and loaded | as today | the suites |
 
