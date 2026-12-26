@@ -168,12 +168,6 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 6 uses goal.call, which the decider was not sure of (0.95)"
-        }
       ]
     },
     {
@@ -558,6 +552,12 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 22 uses goal.call, which the decider was not sure of (0.96)"
+        }
       ]
     },
     {
@@ -925,9 +925,33 @@
           ]
         }
       ]
+    },
+    {
+      "index": 38,
+      "text": "call /plan/schema/app/goal/list/SetVisibilityIsReadBack",
+      "line": {
+        "number": 81,
+        "indent": 0
+      },
+      "comment": "stage 7: the goal listing's visibility, set and read back (166)",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/app/goal/list/SetVisibilityIsReadBack"
+            }
+          ]
+        }
+      ]
     }
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "2c23bb5da73644979db2d137842b4e41b2b33e3c0fe30a00463c954047c3557a"
+  "hash": "11d762de499c1d5a3bf4cf31ae141c3ca98338faf1c981c4f50c16a9f86a96ff"
 }
