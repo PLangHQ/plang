@@ -32,6 +32,10 @@ a secret from a sentence there. Say so in the docs: the file is sent whole. Don'
 4. **The errors** in part 1 above.
 5. **The input isn't covered.** A secret the model took out of a message is in that user turn as plain text, in
    `!Messages`, the store and debug's LLM USER. The ruling guards the answer's copies only.
+**Point 2 is not taken (178), and I agree:** `sensitive` stops a hidden one at use. Read after the ruling: `Pour`,
+`Order`, a step's send (`View.cs:752-756`), a key (`llm/setting/IKey.cs:24,32`) and a hash of the mask all refuse it.
+I found no reader of `Characters` that takes a program's hidden secret past those.
+
 6. A model can put the secret in a tool call's argument or in another field. Nothing can catch that.
 
 Right as thought: the store keeping it whole. Make `RawResponse` a secret once, where the answer is read, so the property,
