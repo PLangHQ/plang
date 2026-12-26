@@ -300,6 +300,67 @@ public class SchemaPartEdgeTests : SchemaRuleFixture
         await Assert.That(employee.Equals(person)).IsFalse();
     }
 
+    // ── what a field several schemas have says of null, and its default ──
+
+    [Test]
+    [Arguments("{ \"description\": \"her name\" }", true)]
+    [Arguments("{ \"minLength\": 2 }", true)]
+    [Arguments("{ \"type\": [\"string\", \"null\"] }", true)]
+    [Arguments("{ \"type\": \"string\" }", false)]
+    public async Task ANull_IsTaken_WhenOneSaysSo_AndNoneSaysNot(string mine, bool isTaken)
+    {
+        Homes(mine, "{ \"type\": [\"string\", \"null\"] }");
+        // read by an earlier step, and it says the same
+        await Made("{f: null}", "its.schema.json");
+
+        await Made("{f: null}", "mine.schema.json");
+
+        await Assert.That(await Text("form.count")).IsEqualTo(isTaken ? "1" : "0");
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task ADefault_IsAskedTheRulesOfTheFieldItEndsOn(bool isReadBefore)
+    {
+        Homes("{ \"minLength\": 5 }", "{ \"type\": \"string\", \"default\": \"x\" }");
+        if (isReadBefore) await Made("{}", "its.schema.json");
+
+        await FileRefusedAs("mine.schema.json", "mine.schema.json", "`f`", "default");
+    }
+
+    // ── a list of lists of a plain type ──
+
+    [Test] // its rows are made their type when they are read, however deep; the set looks at none
+    [Arguments("{name: \"list\", kind: {name: \"list\", kind: \"number\"}}", "[[\"a\"]]", "%x[0][0]%")]
+    [Arguments("{name: \"list\", kind: {name: \"list\", kind: {name: \"list\", kind: \"number\"}}}", "[[[\"a\"]]]", "%x[0][0][0]%")]
+    public async Task ARowInAListOfLists_IsToldWhenItIsRead(string type, string value, string row)
+    {
+        await Succeeds($"variable.set(Name=%x%, Value={value}, Type={type})");
+        await Stops([$"output.write(Data={row})"], "number");
+
+        await Succeeds($"variable.set(Name=%x%, Value={value.Replace("a", "7")}, Type={type})");
+        await Succeeds($"variable.set(Name=%row%, Value={row})");
+        await Assert.That(await Type("row")).StartsWith("number");
+    }
+
+    [Test]
+    public async Task TwoListsOfLists_AreTheSame_OnlyAllTheWayIn()
+    {
+        async Task<global::app.type.@this> Of(string kind)
+        {
+            await Succeeds($"variable.set(Name=%x%, Value=[], Type={{name: \"list\", kind: {{name: \"list\", kind: \"{kind}\"}}}})");
+            return (await Ctx.Variable.Get("x"))!.Type!;
+        }
+        var number = await Of("number");
+        var text = await Of("text");
+
+        await Assert.That(number.Equals(await Of("number"))).IsTrue();
+        await Assert.That(number.Equals(text)).IsFalse();
+        await Assert.That(number.Is(text)).IsFalse();
+        await Assert.That(number.Is(await Of("number"))).IsTrue();
+    }
+
     // ── schemas that combine each other ──
 
     // `count` schemas, each with a field that is itself and the next at once, the last with the first

@@ -216,23 +216,23 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         }
         if (!isNamed && part.Count == 0 && rule.Count == 0 && !about.ContainsKey("properties")) return new(type, nullable, @default);
 
+        var made = _whole.Type(type, property, rule, [.. part.Select(said => said.Type)], place, path, name);
         if (about.TryGetValue("properties", out var properties))
         {
             if (properties is not item.dict.@this fields) throw place.Refused("`properties` is an object, each field's name and its schema");
-            _unread.Enqueue(() => Fields(fields, property, place));
+            _unread.Enqueue(() => Fields(fields, made.Schema!, place));
         }
-        return new(_whole.Type(type, property, rule, [.. part.Select(said => said.Type)], place, path, name), nullable, @default);
+        return new(made, nullable, @default);
     }
 
-    // Reads each field `written` says into `property`.
-    private async System.Threading.Tasks.Task Fields(item.dict.@this written, property.list.@this property, file.place.@this place)
+    // Reads each field `written` says into `schema`.
+    private async System.Threading.Tasks.Task Fields(item.dict.@this written, schema.@this schema, file.place.@this place)
     {
         foreach (var entry in written.Entries(context))
         {
             var said = await Schema(await entry.Value(), place.Of(entry.Name));
-            var field = new property.@this { Name = entry.Name, Type = said.Type, Nullable = said.Nullable == true };
-            if (said.Default != null) _whole.Default(field, said.Default, place.Of(entry.Name));
-            property.Add(field);
+            schema.Property.Add(new property.@this { Name = entry.Name, Type = said.Type, Nullable = said.Nullable == true });
+            schema.Written[entry.Name] = (said.Nullable, said.Default, place.Of(entry.Name));
         }
     }
 

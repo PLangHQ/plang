@@ -21,9 +21,6 @@ internal sealed class @this(global::app.actor.context.@this context)
     private readonly System.Collections.Generic.Dictionary<System.Collections.Generic.HashSet<schema.@this>, schema.@this> _nullable =
         new(System.Collections.Generic.HashSet<schema.@this>.CreateSetComparer());
 
-    // The default written for a field, until it is made.
-    private readonly System.Collections.Generic.Dictionary<property.@this, (global::app.data.@this Value, file.place.@this Place)> _default = [];
-
     /// <summary>The type a file or a place in one says: a <paramref name="type"/> with the fields
     /// <paramref name="property"/>, which may be added later, and the rules <paramref name="rule"/>, that is every
     /// <paramref name="part"/> too.</summary>
@@ -53,10 +50,6 @@ internal sealed class @this(global::app.actor.context.@this context)
     /// <summary>Whether what is sent for it is a text, which its <c>format</c> may make another type.</summary>
     internal bool IsText(global::app.type.@this type)
         => type.Name == "text" || type.Schema?.Rule.Any(rule => rule.Word == "format") == true;
-
-    /// <summary>The field <paramref name="field"/> is <paramref name="written"/> when it wasn't sent: made at the
-    /// end.</summary>
-    internal void Default(property.@this field, global::app.data.@this written, file.place.@this place) => _default[field] = (written, place);
 
     /// <summary>Every field is read: those of what each schema builds on are put beside its own, and the defaults are
     /// made.</summary>
@@ -90,13 +83,13 @@ internal sealed class @this(global::app.actor.context.@this context)
     private schema.@this? Schema(schema.@this[] all, bool nullable, file.place.@this place)
     {
         // the one that builds on every other is the set
-        var whole = System.Array.Find(all, one => one.All.Length == all.Length);
-        if (!nullable && (whole != null || all.Length == 0)) return whole;
+        var top = System.Array.Find(all, one => one.All.Length == all.Length);
+        if (!nullable && (top != null || all.Length == 0)) return top;
         var kept = nullable ? _nullable : _both;
         var set = all.ToHashSet();
         if (kept.TryGetValue(set, out var known)) return known;
-        if (whole == null && kept.Count >= Most) throw place.Refused($"its schemas combine in too many ways, more than {Most}");
-        var made = new schema.@this(new(), [.. all.SelectMany(one => one.Rule).Distinct()], all, nullable, whole);
+        if (top == null && kept.Count >= Most) throw place.Refused($"its schemas combine in too many ways, more than {Most}");
+        var made = new schema.@this(new(), [.. all.SelectMany(one => one.Rule).Distinct()], all, nullable, top);
         kept[set] = made;
         _made.Add(made);
         _apart[made] = place;
@@ -139,28 +132,29 @@ internal sealed class @this(global::app.actor.context.@this context)
     private global::app.type.@this? Element(global::app.type.@this type)
         => (type.kind as item.list.kind.element.@this)?.Element ?? (type.kind as item.dict.kind.element.@this)?.Element;
 
-    // Puts the fields of what `schema` is made of beside its own: one that several have is all of theirs, its default the
-    // nearest.
+    // Puts the fields of what `schema` is made of beside its own: one that several have is all of theirs, and may be null
+    // when one says so and none says it may not; its default is the nearest, made for what it is here.
     private void Join(schema.@this schema)
     {
         if (!_apart.Remove(schema, out var place)) return;
         foreach (var one in schema.All) Join(one);
-        var fields = schema.Property.Concat(schema.All.Where(one => !ReferenceEquals(one, schema)).SelectMany(one => one.Property))
-            .GroupBy(field => field.Name, System.StringComparer.OrdinalIgnoreCase).Select(named => named.Distinct().ToList()).ToList();
+        var fields = schema.All.Prepend(schema).Distinct().SelectMany(one => one.Property.Select(field => (Field: field, Written: one.Written[field.Name])))
+            .GroupBy(one => one.Field.Name, System.StringComparer.OrdinalIgnoreCase).Select(named => named.DistinctBy(one => one.Field).ToList()).ToList();
         foreach (var named in fields)
         {
-            var nearest = named[0];
+            var (nearest, written) = named[0];
             if (named.Count > 1)
             {
-                var written = named.Find(field => field.Default != null || _default.ContainsKey(field));
+                var says = named.Select(one => one.Written.Nullable).Where(nullable => nullable != null).ToList();
+                written = (says.Count == 0 ? null : says.TrueForAll(nullable => nullable == true),
+                    named.Select(one => one.Written.Default).FirstOrDefault(value => value != null), place.Of(nearest.Name));
                 nearest = new property.@this
                 {
-                    Name = nearest.Name, Type = Both([.. named.Select(field => field.Type)], place.Of(nearest.Name)),
-                    Nullable = named.TrueForAll(field => field.Nullable), Default = written?.Default,
+                    Name = nearest.Name, Type = Both([.. named.Select(one => one.Field.Type)], written.Place), Nullable = written.Nullable == true,
                 };
-                if (written is { Default: null }) _default[nearest] = _default[written];
             }
             schema.Property.Set(nearest);
+            schema.Written[nearest.Name] = written;
         }
     }
 
@@ -173,10 +167,11 @@ internal sealed class @this(global::app.actor.context.@this context)
         {
             for (var type = field.Type; type != null; type = Element(type))
                 if (type.Schema != null) await Default(type.Schema, asked);
-            if (!_default.TryGetValue(field, out var written)) continue;
+            // one with its default was made before
+            if (field.Default != null || !schema.Written.TryGetValue(field.Name, out var written) || written.Default == null) continue;
             schema.Property.Set(new property.@this
             {
-                Name = field.Name, Type = field.Type, Nullable = field.Nullable, Default = await Made(field, written.Value, written.Place),
+                Name = field.Name, Type = field.Type, Nullable = field.Nullable, Default = await Made(field, written.Default, written.Place),
             });
         }
     }

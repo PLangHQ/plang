@@ -23,14 +23,14 @@ public sealed class @this
     }
 
     /// <summary>The schema of a value that is one of <paramref name="all"/> at once, and says nothing of its own; or null
-    /// too, when <paramref name="nullable"/>. It is <paramref name="whole"/> by its name, when that builds on all the
-    /// others.</summary>
-    internal @this(property.list.@this property, global::app.type.rule.@this[] rule, @this[] all, bool nullable, @this? whole)
+    /// too, when <paramref name="nullable"/>. It goes by the name of <paramref name="top"/>, the one of them that builds on
+    /// all the others.</summary>
+    internal @this(property.list.@this property, global::app.type.rule.@this[] rule, @this[] all, bool nullable, @this? top)
     {
         Property = property;
         Rule = rule;
-        Path = whole?.Path;
-        Name = whole?.Name;
+        Path = top?.Path;
+        Name = top?.Name;
         All = all;
         Nullable = nullable;
     }
@@ -87,6 +87,11 @@ public sealed class @this
     /// <summary>The fields, each with its type, whether it may be null, and what it is when it wasn't sent. None for the
     /// schema of a value that has no fields.</summary>
     public property.list.@this Property { get; }
+
+    /// <summary>What a file writes of a field and the field can't tell, for a schema that builds on this one: whether it
+    /// takes a null (null when it doesn't say), and its default as it was written, and where.</summary>
+    internal System.Collections.Generic.Dictionary<string, (bool? Nullable, global::app.data.@this? Default, file.place.@this Place)> Written { get; }
+        = new(System.StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The field <paramref name="name"/> of a value that doesn't hold it (<c>data.IsUnsent</c>); null when it is
     /// no field.</summary>
