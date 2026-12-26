@@ -69,13 +69,16 @@ public class ModulePartTests : System.IAsyncDisposable
             .Select(a => $"Name={a["Name"]?.Value}, Value={a["Value"]?.Value?.RawText ?? a["Value"]?.Value?.ToString()}").SingleOrDefault();
     }
 
-    // a sum after the = is not one variable: the set is the capture of the decider's chosen Name, keeping the step's
-    // answer (%!data%), never a set of the sum's words
+    // a sum after the = is not one variable: the set is never read from the sum's words. It is the capture of the
+    // decider's chosen Name, keeping what the step's own action answers (%!data%); with no action known before it in its
+    // step, what it keeps isn't known
     [Test]
     public async Task ASetOfASum_KnowsTheCapture()
     {
-        await Assert.That(await KnownSet("set %x% = %x% + 1", ("s0_@option.variable.set.Name", Choice("%x%"))))
-            .IsEqualTo("Name=x, Value=%!data%");
+        var name = ("s0_@option.variable.set.Name", (object)Choice("%x%"));
+
+        await Assert.That(await KnownSet("set %x% = %x% + 1", name)).IsEqualTo("Name=x, Value=");
+        await Assert.That(await KnownSet("set %x% = %x% + 1", name, ("s0_math.add", Yes(0.98)))).IsEqualTo("Name=x, Value=%!data%");
     }
 
     // one bare variable after the = is the set's value

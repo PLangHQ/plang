@@ -82,6 +82,60 @@ public class ScopeTests
         await Assert.That(Shown(goal.Step[2])).IsEqualTo("");
     }
 
+    // Each step below follows one that answers a number, and one that sets %x% to a text.
+    [Test]
+    [Arguments("set %x% = [\"x\"]", true, "")]       // what it is set to isn't known: neither the text nor the count before
+    [Arguments("set %x% = [\"x\"]", false, "")]      // the same, the decider choosing no name
+    [Arguments("set %x% = 5", true, "%x% number<long>")]
+    public async Task BeforeTheLlm_ASetWithNothingBeforeIt_TakesNoAnswerOfTheStepBefore(string set, bool named, string shown)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "Build", Make.Step("set %x% = \"a\""),
+            Make.Step("count %list%, write to %n%"), Make.Step(set), Make.Step("write out %x%"));
+        (int, string, string)[] names = [(1, "variable.set.Name", "%n%")];
+        await Picked(goal, app.actor.list.System.Context, named ? [.. names, (2, "variable.set.Name", "%x%")] : names,
+            (0, "variable.set"), (1, "list.count"), (1, "variable.set"), (2, "variable.set"), (3, "output.write"));
+
+        await goal.Step.Scope(app.actor.list.System.Context);
+
+        await Assert.That(Shown(goal.Step[3])).IsEqualTo(shown);
+    }
+
+    // A default may set nothing, so %x% is still the text the step before made it.
+    [Test]
+    [Arguments("set default %x% = 5", true, "%x% text")]
+    [Arguments("set default %x% = [1]", true, "%x% text")]
+    [Arguments("set %x% = 5", false, "%x% number<long>")]
+    public async Task BeforeTheLlm_ASetTheDeciderCallsADefault_LeavesTheTypeKnownBefore(string set, bool isDefault, string shown)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "Build",
+            Make.Step("set %x% = \"a\""), Make.Step(set), Make.Step("write out %x%"));
+        await Picked(goal, app.actor.list.System.Context,
+            isDefault ? [(1, "variable.set.Name", "%x%"), (1, "variable.set.Default", "true")] : [(1, "variable.set.Name", "%x%")],
+            (0, "variable.set"), (1, "variable.set"), (2, "output.write"));
+
+        await goal.Step.Scope(app.actor.list.System.Context);
+
+        await Assert.That(Shown(goal.Step[2])).IsEqualTo(shown);
+    }
+
+    [Test]
+    [Arguments("list.count", "variable.set")]
+    [Arguments("variable.set", "list.count")]
+    public async Task BeforeTheLlm_ACapture_KeepsItsOwnStepsAnswer_WhicheverIsSurer(string first, string second)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "Build",
+            Make.Step("read a.txt"), Make.Step("count %list%, write to %n%"), Make.Step("write out %n%"));
+        await Picked(goal, app.actor.list.System.Context, [(1, "variable.set.Name", "%n%")],
+            (0, "file.read"), (1, first), (1, second), (2, "output.write"));
+
+        await goal.Step.Scope(app.actor.list.System.Context);
+
+        await Assert.That(Shown(goal.Step[2])).StartsWith("%n% number");
+    }
+
     [Test]
     public async Task TheScratchStore_IsSilent_AndNeverTheBuilders()
     {

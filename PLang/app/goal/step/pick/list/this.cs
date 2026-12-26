@@ -362,6 +362,9 @@ public sealed class @this
         var certain = _listed.Where(l => l.Mark == listed.Mark.Certain).Select(l => Catalog(l.Name, context))
             .Where(a => a != null).Select(a => a!).ToList();
         var line = new List<string>();
+        string? kept = null;
+        var option = "";
+        var answers = false;
         // each certain action adds itself (a loop leads: what follows it is its body)
         foreach (var action in certain)
         {
@@ -373,14 +376,24 @@ public sealed class @this
             }
             else if (name == "variable.set")
             {
-                if (Assigned() is { } set) line.Add($"variable.set(Name={set.Name}, Value={set.Value})");
-                // a capture keeps the step's earlier answer: the decider says which variable (Name), its value is %!data%
-                else if ((await Chosen(action, context)).FirstOrDefault(c => c.Property.Name == "Name") is { Written: { } named })
-                    line.Add($"variable.set({named}, Value=%!data%)");
-                // else the words name no variable the decider chose: the writer fills Name from the step
+                var chosen = await Chosen(action, context);
+                // one the decider says is a default may set nothing
+                option = chosen.FirstOrDefault(c => c.Property.Name == "Default").Written is { } said ? $", {said}" : "";
+                if (Assigned() is { } set) line.Add($"variable.set(Name={set.Name}, Value={set.Value}{option})");
+                // else the decider says which variable (Name), or the words do; with neither the writer fills it from the step
+                else kept = chosen.FirstOrDefault(c => c.Property.Name == "Name").Written
+                            ?? (Writes() is { } variable ? $"Name={variable}" : null);
             }
-            else action.Know(line, $"{name}()");
+            else
+            {
+                var count = line.Count;
+                action.Know(line, $"{name}()");
+                answers |= line.Count > count && !action.IsGate;
+            }
         }
+        // it keeps what the step's own actions answer, so it follows them; when none does, %!data% is another step's, and
+        // the variable is set to what isn't known
+        if (kept != null) line.Add($"variable.set({kept}{(answers ? ", Value=%!data%" : "")}{option})");
         if (line.Count == 0) return new(_step.Code.Type);
         var read = await new global::app.goal.step.action.formal.Reader(_step, modules).Read(string.Join("; ", line), context);
         if (read.Success) return (global::app.goal.step.action.list.@this)read.Peek()!;
