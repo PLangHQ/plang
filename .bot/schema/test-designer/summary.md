@@ -15,6 +15,10 @@ the last full namespace run (not run since).
 **Row 41 (163):** `Modules/.../variable/TypedListAsTests`, 55/55 on c0fcec0bd. Wrong rows after the store are not
 asked: the read fails with "Data hash does not match signed hash" (backlog).
 
+**Row 42 (166):** `Modules/.../variable/GoalListVisibilityTests`, 4 of 5 red on 0e2a2af56. The plang test
+`test/plan/schema/app/goal/list/SetVisibilityIsReadBack.test.goal` is not built yet (no TypeSafe key in this
+container; asked plang-builder). A program lists goals by the setting with `%!app.goal.list.all%`.
+
 **A test that keeps a value in the store** needs `[Before(Test)] => AsOneTest()`, or `Another()` opens a different,
 empty store and every read is empty. I left it out of row 41 and reported two faults plang doesn't have.
 
