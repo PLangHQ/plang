@@ -439,10 +439,11 @@ The model is a test's own (no network): it answers what the test says, and keeps
 | 10 | `uniqueItems` on two equal secrets, a list of them and inside rows (66) | the same, so a problem, that shows neither; two different ones fit |
 | 11 | the short form, `{name: text, password: sensitive}`; `list of sensitive` | as 1; each row |
 | 12 | an `if` or an `anyOf` that asks about a secret's field | answered on its characters, and no problem tells which way it went by showing them |
-| 13 | an llm step whose schema has a sensitive field: `%review!RawResponse%`, `%review!Messages%`, debug's response, the kept answer, a query that continues it (168) | none of them shows the secret: the text is `****`, and the turn and debug show the answer with `****` at the field, the rest readable. The kept answer gives the field back (169) |
+| 13 | an llm step whose schema has a sensitive field: `%review!RawResponse%`, `%review!Messages%`, debug's response, the kept answer, a query that continues it (168) | none of them shows the secret: each shows the answer with `****` at the field, the rest readable (178). The kept answer gives the field back (169) |
 | 14 | the same with an answer that has the key twice; the field under a name the schema lacks; its letters as `\u` (169) | nothing of it shows anywhere |
 | 15 | an answer that doesn't fit, or is no json, with a sensitive field in the schema (169) | debug shows `****` whole, and so does the error's detail |
-| 16 | the model answers `****` in the sensitive field (169); a form sent with `****` there | doesn't fit, and it is asked again; the form's is taken |
+| 16 | the model answers `****` in the sensitive field (178); a form sent with `****` there | taken, both, and the model is asked once; `%review.score%` is used; a step that uses the secret (a file, a hash, `==`) stops with `SecretHidden` |
+| 17 | debug on, an answer that is refused and then one that fits (178): with a schema; with a validating goal and no schema | both are shown, each when it comes; a secret in either is masked as in 13 and 15 |
 
 Row 2's last part is new: a file may hold a secret's own value in an `enum` or a `const`, and the message lists what is allowed today.
 
