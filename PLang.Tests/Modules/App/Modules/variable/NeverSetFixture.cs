@@ -36,6 +36,19 @@ public abstract class NeverSetFixture : System.IAsyncDisposable
 
     private global::app.@this? _first;
 
+    /// <summary><paramref name="work"/> run in a sub app of the test's app, which has ended when this answers. Only a weak
+    /// reference to it comes out.</summary>
+    protected async Task<System.WeakReference> InAnEndedSubApp(System.Func<Task> work)
+    {
+        var first = App;
+        var sub = first.actor.list.User.Sub(Dir);
+        App = sub;
+        try { await work(); }
+        finally { App = first; }
+        await sub.DisposeAsync();
+        return new System.WeakReference(sub);
+    }
+
     protected NeverSetFixture()
     {
         System.IO.Directory.CreateDirectory(Dir);

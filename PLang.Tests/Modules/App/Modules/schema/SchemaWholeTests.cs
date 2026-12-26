@@ -1,0 +1,312 @@
+namespace PLang.Tests.App.Modules.schema;
+
+/// <summary>test.md stage 2, rows 12i to 12r (96): which parts apply is settled first, and the value is then made once, by
+/// the one schema of all that apply.</summary>
+public class SchemaWholeTests : SchemaRuleFixture
+{
+    // ── 12i: a field that several parts say is all of theirs ──
+
+    private const string Kind = "\"if\": { \"properties\": { \"k\": { \"const\": \"1\" } } }";
+
+    /// <summary><c>x</c> is what <paramref name="one"/> says it is (an `anyOf` of one) and what <paramref name="other"/>
+    /// says (a `then`); both apply.</summary>
+    private void Two(string one, string other)
+        => File(Rule, $$"""
+            { "type": "object", "properties": { "k": { "type": "string" } },
+              "anyOf": [ { "properties": { "x": {{one}} } } ],
+              {{Kind}}, "then": { "properties": { "x": {{other}} } } }
+            """);
+
+    private static string Object(string fields) => "{ \"type\": \"object\", \"properties\": { " + fields + " } }";
+
+    private const string A = "\"a\": { \"type\": \"string\" }";
+    private const string B = "\"b\": { \"type\": \"string\" }";
+
+    [Test]
+    public async Task S212i_TwoPartsThatSayOneObject_BothFieldsAreThere()
+    {
+        Two(Object(A), Object(B));
+
+        await Made("{k: \"1\", x: {a: \"A\", b: \"B\"}}", Rule);
+
+        await Assert.That(await Text("form.x.a")).IsEqualTo("A");
+        await Assert.That(await Text("form.x.b")).IsEqualTo("B");
+    }
+
+    [Test]
+    public async Task S212i_AndEachRowOfAList()
+    {
+        static string Rows(string fields) => "{ \"type\": \"array\", \"items\": " + Object(fields) + " }";
+        Two(Rows(A), Rows(B));
+
+        await Made("{k: \"1\", x: [{a: \"A\", b: \"B\"}, {a: \"C\", b: \"D\"}]}", Rule);
+
+        await Assert.That(await Text("form.x[0].a")).IsEqualTo("A");
+        await Assert.That(await Text("form.x[0].b")).IsEqualTo("B");
+        await Assert.That(await Text("form.x[1].a")).IsEqualTo("C");
+        await Assert.That(await Text("form.x[1].b")).IsEqualTo("D");
+    }
+
+    [Test] // the date is said first, so a later text lying over it would show
+    public async Task S212i_ADateInOne_AndATextInTheOther_IsADate()
+    {
+        Two(Object("\"a\": { \"type\": \"string\", \"format\": \"date\" }"), Object(A));
+
+        await Made("{k: \"1\", x: {a: \"2026-01-01\"}}", Rule);
+
+        await Assert.That(await Type("form.x.a")).IsEqualTo("date");
+    }
+
+    [Test]
+    [Arguments("Ax", "minLength")]
+    [Arguments("xyz", "pattern")]
+    public async Task S212i_ARuleOfEachPart_IsAsked(string sent, string rule)
+    {
+        Two(Object("\"a\": { \"type\": \"string\", \"minLength\": 3 }"), Object("\"a\": { \"type\": \"string\", \"pattern\": \"^A\" }"));
+
+        await Refused($"{{k: \"1\", x: {{a: \"{sent}\"}}}}", Rule);
+
+        await HasProblem("x.a", rule);
+    }
+
+    // ── 12j: no value can be both ──
+
+    [Test]
+    public async Task S212j_ADateAndASecret_IsOneProblemAtTheField_NamingBoth()
+    {
+        static string Then(string format) => "{ " + Kind + ", \"then\": { \"properties\": { \"x\": { \"type\": \"string\", \"format\": \""
+            + format + "\" } } } }";
+        File(Rule, $$"""
+            { "type": "object", "properties": { "k": { "type": "string" } }, "allOf": [ {{Then("date")}}, {{Then("sensitive")}} ] }
+            """);
+
+        await Refused("{k: \"1\", x: \"2026-01-01\"}", Rule, "2026-01-01");
+
+        var problems = await Problems();
+        await Assert.That(string.Join("; ", problems.Select(p => p.Field))).IsEqualTo("x");
+        await Assert.That(problems[0].Message).Contains("date").And.Contains("sensitive");
+    }
+
+    // ── 12k: a sender's rows use as many sets of parts as they like ──
+
+    [Test]
+    public async Task S212k_RowsThatUseMoreThanAThousandSetsOfParts_AreEachMade()
+    {
+        var names = Enumerable.Range(0, 12).ToArray();
+        var fields = string.Join(", ", names.Select(i => $"\"f{i}\": {{ \"type\": \"boolean\" }}"));
+        var parts = string.Join(", ", names.Select(i =>
+            $"{{ \"if\": {{ \"properties\": {{ \"f{i}\": {{ \"const\": true }} }}, \"required\": [\"f{i}\"] }}, "
+            + $"\"then\": {{ \"properties\": {{ \"g{i}\": {{ \"type\": \"string\" }} }} }} }}"));
+        File(Rule, $$"""
+            { "type": "object", "properties": { "rows": { "type": "array", "items": {
+              "type": "object", "properties": { {{fields}} }, "allOf": [ {{parts}} ] } } } }
+            """);
+        // row n has f<i> true for each bit of n: 2,000 rows, 2,000 sets of parts
+        var rows = Enumerable.Range(0, 2000).Select(row => "{" + string.Join(",", names.Select(i =>
+            $"\"f{i}\":{((row >> i & 1) == 1 ? "true" : "false")},\"g{i}\":\"x\"")) + "}");
+        await Ctx.Variable.Set("big", "{\"rows\":[" + string.Join(",", rows) + "]}");
+
+        await Within(120, () => Made("%big%", Rule));
+
+        await Assert.That(await Text("form.rows.count")).IsEqualTo("2000");
+        await Assert.That(await Text("form.rows[1].g0")).IsEqualTo("x");
+        await Stops(["output.write(Data=%form.rows[1].g1%)"], "g1");
+        // 1999 is every bit below 2048 but 4 and 5
+        await Assert.That(await Text("form.rows[1999].g10")).IsEqualTo("x");
+        await Stops(["output.write(Data=%form.rows[1999].g4%)"], "g4");
+    }
+
+    // ── 12l: what is in a value is read once in a check ──
+
+    private const long Gigabytes = 1L << 30;
+
+    [Test]
+    public async Task S212l_CSharpDictionariesEighteenDeep_AreAsFastAsText()
+        => await Alone<SchemaWholeTests>(nameof(Alone_EighteenDeep), 2 * Gigabytes);
+
+    [Test, Explicit] // red it takes gigabytes: run only through the one above, which limits it
+    public async Task Alone_EighteenDeep()
+    {
+        const string either = """
+            { "type": "object", "additionalProperties": false, "properties": { "next": { "anyOf": [
+                { "$ref": "a.schema.json" }, { "$ref": "b.schema.json" } ] } } }
+            """;
+        File("a.schema.json", either);
+        File("b.schema.json", either);
+        // a leaf neither takes, so both ways are walked at every level
+        object value = new Dictionary<string, object?> { ["x"] = 1 };
+        var text = "{\"x\":1}";
+        for (var i = 1; i < 18; i++)
+        {
+            value = new Dictionary<string, object?> { ["next"] = value };
+            text = "{\"next\":" + text + "}";
+        }
+        await Ctx.Variable.Set("text", text);
+        await Ctx.Variable.Set("n", value);
+
+        // once to warm the code and read the files, then the measure
+        await Refused("%text%", "a.schema.json");
+        var ordinary = await Seconds(() => Refused("%text%", "a.schema.json"));
+        var bound = 20 * Math.Max(ordinary, 0.15);
+        var took = await Seconds(() => Within((int)Math.Ceiling(bound), () => Refused("%n%", "a.schema.json")));
+
+        Console.Out.WriteLine($"12l: dictionaries {took:F2}s; the same as text {ordinary:F2}s");
+        await Assert.That(took).IsLessThan(bound);
+    }
+
+    private static async Task<double> Seconds(Func<Task> work)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        await work();
+        return clock.Elapsed.TotalSeconds;
+    }
+
+    // ── 12m: a sent null is what an `if` asks about, not the default ──
+
+    [Test]
+    public async Task S212m_ANullSent_AppliesTheIfThatAsksForNull_AndStaysNull()
+    {
+        File(Rule, """
+            { "type": "object",
+              "properties": { "x": { "type": ["string", "null"], "default": "d" }, "note": { "type": "string" } },
+              "if": { "properties": { "x": { "anyOf": [ { "type": "null" }, { "type": "integer" } ] } }, "required": ["x"] },
+              "then": { "required": ["note"] } }
+            """);
+
+        await Refused("{x: null}", Rule);
+        await HasProblem("note", "required");
+
+        await Made("{x: null, note: \"n\"}", Rule);
+        await ReadsEmpty("form.x");
+    }
+
+    // ── 12n: a field a part only requires is what another says it is ──
+
+    [Test]
+    [Arguments("""{ "type": "object", "properties": { "x": { "type": "number" } }, "anyOf": [ { "required": ["x"] } ] }""")]
+    [Arguments("""{ "type": "object", "properties": { "x": {} }, "required": ["x"], "anyOf": [ { "properties": { "x": { "type": "number" } } } ] }""")]
+    public async Task S212n_ANumberInOne_AndOnlyRequiredInTheOther_IsANumber(string schema)
+    {
+        File(Rule, schema);
+
+        await Made("{x: \"5\"}", Rule);
+
+        await Assert.That(await Type("form.x")).StartsWith("number");
+    }
+
+    // ── 12o: a problem is told once ──
+
+    private const string One = "\"properties\": { \"x\": { \"const\": 1 } }, \"required\": [\"x\"]";
+    private const string Two_ = "\"properties\": { \"x\": { \"const\": 2 } }, \"required\": [\"x\"]";
+
+    [Test]
+    // wrong in itself, and no option fits
+    [Arguments("\"properties\": { \"x\": { \"type\": \"integer\" } }, \"anyOf\": [ { " + One + " }, { " + Two_ + " } ]",
+        "{x: \"abc\"}")]
+    // every option fails on the same field, and it is wrong whichever it is
+    [Arguments("\"anyOf\": [ { \"properties\": { \"x\": { \"type\": \"integer\" } } }, "
+        + "{ \"properties\": { \"x\": { \"type\": \"integer\" } } } ]", "{x: \"abc\"}")]
+    // needed by another field, and sent wrong
+    [Arguments("\"properties\": { \"a\": { \"type\": \"string\" }, \"x\": { \"type\": \"integer\" } }, "
+        + "\"dependentRequired\": { \"a\": [\"x\"] }", "{a: \"1\", x: \"abc\"}")]
+    public async Task S212o_AWrongField_IsItsOneProblem(string schema, string value)
+    {
+        File(Rule, "{ \"type\": \"object\", " + schema + " }");
+
+        await Refused(value, Rule);
+
+        var problems = await Problems();
+        await Assert.That(string.Join("; ", problems.Select(p => $"{p.Field}/{p.Rule}"))).IsEqualTo("x/type");
+    }
+
+    // ── 12p: one value in two places ──
+
+    [Test]
+    public async Task S212p_OneValueInTwoFields_IsAProblemAtEach()
+    {
+        File(Rule, """
+            { "type": "object", "properties": { "one": { "$ref": "#/$defs/t" }, "two": { "$ref": "#/$defs/t" } },
+              "$defs": { "t": { "type": "object", "properties": { "n": { "type": "integer" } },
+                                "if": { "required": ["n"] }, "then": { "properties": { "n": { "minimum": 1 } } } } } }
+            """);
+        await Succeeds("variable.set(Name=%v%, Value={n: 0})");
+
+        await Refused("{one: %v%, two: %v%}", Rule);
+
+        var problems = await Problems();
+        await Assert.That(string.Join("; ", problems.Select(p => p.Field).OrderBy(f => f))).IsEqualTo("one.n; two.n");
+    }
+
+    // ── 12q: a field only asked for must be said ──
+
+    [Test]
+    public async Task S212q_AnIfThatRequiresAFieldNothingSays_SaysToWriteIt()
+    {
+        File(Rule, """
+            { "type": "object", "properties": { "name": { "type": "string" } },
+              "if": { "required": ["card"] }, "then": { "required": ["name"] } }
+            """);
+
+        await Stops(Make("{name: \"a\"}", Rule), Rule, "\"card\": {}", "properties");
+    }
+
+    [Test]
+    public async Task S212q_SaidInTheIfsProperties_ItAppliesWhenSent()
+    {
+        File(Rule, """
+            { "type": "object", "properties": { "name": { "type": "string" } },
+              "if": { "properties": { "card": {} }, "required": ["card"] },
+              "then": { "properties": { "cvc": { "type": "string" } }, "required": ["cvc"] } }
+            """);
+
+        await Made("{name: \"a\"}", Rule);
+
+        await Refused("{name: \"a\", card: \"4111\"}", Rule);
+        await HasProblem("cvc", "required");
+    }
+
+    // ── 12r: a file every app shares holds nothing of the one that read it first ──
+
+    private static async Task<bool> Collected(System.WeakReference app)
+    {
+        for (var i = 0; i < 40 && app.IsAlive; i++)
+        {
+            System.GC.Collect();
+            System.GC.WaitForPendingFinalizers();
+            await Task.Delay(50);
+        }
+        return !app.IsAlive;
+    }
+
+    [Test] // the measure itself: an ended sub app that read no schema is collected
+    public async Task S212r_ASubAppThatReadNoSchema_IsNotHeld()
+    {
+        var sub = await InAnEndedSubApp(() => Succeeds("variable.set(Name=%x%, Value={a: 1}, Type={name: \"dict\", schema: {a: \"number\"}})"));
+
+        await Assert.That(await Collected(sub)).IsTrue();
+    }
+
+    [Test] // a kept file holds nothing of its reader, default or none
+    public async Task S212r_ASubAppThatReadAFileWithNoDefault_IsNotHeld()
+    {
+        File("place.schema.json", """{ "type": "object", "properties": { "country": { "type": "string" } } }""");
+
+        var sub = await InAnEndedSubApp(() => Made("{}", "place.schema.json"));
+
+        await Assert.That(await Collected(sub)).IsTrue();
+    }
+
+    [Test]
+    public async Task S212r_ASubAppThatReadADefaultFirst_IsNotHeld_AndTheDefaultIsStillGiven()
+    {
+        File("place.schema.json", """{ "type": "object", "properties": { "country": { "type": "string", "default": "IS" } } }""");
+        File("home.schema.json", """{ "type": "object", "allOf": [ { "$ref": "place.schema.json" } ] }""");
+
+        var sub = await InAnEndedSubApp(() => Made("{}", "place.schema.json"));
+
+        await Assert.That(await Collected(sub)).IsTrue().Because("a schema holds its default as a value, not the app that read it");
+
+        await Made("{}", "home.schema.json");
+        await Assert.That(await Text("form.country")).IsEqualTo("IS");
+    }
+}
