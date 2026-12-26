@@ -187,6 +187,39 @@ public class SchemaRefTests : SchemaRuleFixture
         });
     }
 
+    // ── 19a: different numbers with one hash (56) ──
+
+    private const string UniqueNumbers = "{\"type\": \"array\", \"items\": {\"type\": \"number\"}, \"uniqueItems\": true}";
+
+    private async Task Sent(IEnumerable<string> rows)
+    {
+        Field(UniqueNumbers);
+        await Ctx.Variable.Set("big", "{\"v\": [" + string.Join(",", rows) + "]}");
+    }
+
+    [Test] // .NET's hash of a double is its two halves xor each other: the same halves give 0, whatever they are
+    public async Task S219a_DoublesWithOneHash_TakeSeconds()
+    {
+        var doubles = Enumerable.Range(1, 100_000).Select(i =>
+        {
+            var half = 0x3FF0_0000 + i;
+            return System.BitConverter.Int64BitsToDouble(((long)half << 32) | (uint)half);
+        }).ToList();
+        await Assert.That(doubles.Select(number => number.GetHashCode()).Distinct().Count()).IsEqualTo(1);
+        await Sent(doubles.Select(number => number.ToString("R", System.Globalization.CultureInfo.InvariantCulture)));
+
+        await Within(60, () => Made("%big%", Rule));
+    }
+
+    [Test] // a long's hash folds the same way, and these are all 0 by it
+    public async Task S219a_WholeNumbersThatLandTogether_TakeSeconds()
+    {
+        await Sent(Enumerable.Range(1, 100_000)
+            .Select(i => (((long)i << 32) | (uint)i).ToString(System.Globalization.CultureInfo.InvariantCulture)));
+
+        await Within(60, () => Made("%big%", Rule));
+    }
+
     // ── 20 ──
 
     [Test] // by backtracking this takes 2^40 steps

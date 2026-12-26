@@ -114,6 +114,54 @@ public class SchemaRuleTests : SchemaRuleFixture
     public async Task S203_ALookahead_IsAnErrorInTheFile()
         => await FileRefused("{\"type\": \"string\", \"pattern\": \"a(?=b)\"}", Rule, "pattern");
 
+    // ── 3a: a pattern means what json schema says, where .NET takes more (54) ──
+
+    private const string ArabicDigits = "\u0661\u0662";
+
+    private static string Patterned(string pattern)
+        => "{\"type\": \"string\", \"pattern\": " + System.Text.Json.JsonSerializer.Serialize(pattern) + "}";
+
+    [Test]
+    [Arguments(@"^\d+$", "12")]
+    [Arguments(@"^\w+$", "a_B1")]
+    [Arguments(@"^.+$", "a \u00fe")]
+    [Arguments(@"^\D+$", ArabicDigits)]        // no digit of json schema's
+    [Arguments(@"^\W+$", "\u00fe")]
+    [Arguments(@"^[\d-]+$", "1-2")]
+    [Arguments(@"^[^\d]+$", ArabicDigits)]
+    [Arguments(@"^[\D]+$", ArabicDigits)]
+    [Arguments(@"^[\W]+$", "\u00fe")]
+    [Arguments(@"^\p{L}+$", "\u00de\u00f3r")]
+    [Arguments(@"^a\.[.]$", "a..")]            // mine: a dot that is a dot stays one
+    public async Task S203a_WhatJsonSchemaTakes_Fits(string pattern, string text)
+    {
+        // held as sent, never written in a step
+        await Ctx.Variable.Set("s", text);
+
+        await Fits(Patterned(pattern), "%s%");
+    }
+
+    [Test]
+    [Arguments(@"^\d+$", ArabicDigits)]
+    [Arguments(@"^\w+$", "\u00fe")]
+    [Arguments(@"^.+$", "a\rb")]
+    [Arguments(@"^.+$", "a\nb")]
+    [Arguments(@"^.+$", "a\u2028b")]
+    [Arguments(@"^.+$", "a\u2029b")]
+    [Arguments(@"^\D+$", "1")]
+    [Arguments(@"^\W+$", "a")]
+    [Arguments(@"^[\d-]+$", ArabicDigits)]
+    [Arguments(@"^[^\d]+$", "1")]
+    [Arguments(@"^[\w.]+$", "\u00fe")]
+    [Arguments(@"^[^\W]+$", "\u00fe")]
+    [Arguments(@"^a$", "a\n")]                 // mine: `$` is the very end
+    public async Task S203a_WhatJsonSchemaKeepsOut_IsAProblem(string pattern, string text)
+    {
+        await Ctx.Variable.Set("s", text);
+
+        await Breaks(Patterned(pattern), "%s%", "pattern");
+    }
+
     // ── 4: format ──
 
     [Test]
