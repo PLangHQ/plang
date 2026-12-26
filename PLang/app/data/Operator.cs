@@ -159,6 +159,9 @@ public sealed class Operator
         var typeName = (await right.Held()).ToString();
         if (!right.Success) return Failed(right, context);
         if (string.IsNullOrWhiteSpace(typeName)) return Answer(context, false);
+        // the value's own type first: a schema may have the name of one of plang's kinds
+        if (left.Success && await left.Follow(context) is { IsInitialized: true } held && held.Peek().Type.Is(typeName))
+            return Answer(context, true);
         // the word names a type or a kind: the value answers which it is
         var types = context.App.type.list;
         if (!types.Contains(typeName) && !types.HasKind(typeName))

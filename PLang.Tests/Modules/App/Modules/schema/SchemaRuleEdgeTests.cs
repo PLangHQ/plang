@@ -284,4 +284,15 @@ public class SchemaRuleEdgeTests : SchemaRuleFixture
         await Succeeds("variable.set(Name=%a%, Value=%form.rates.kiwi%)");
         await Assert.That(await Text("a")).IsNull();
     }
+
+    [Test] // plang has a kind of this name
+    [Arguments("order")]
+    public async Task ASchemaNamedAsPlangsOwn_IsAskedFirst(string name)
+    {
+        File($"{name}.schema.json", "{\"type\": \"object\", \"properties\": {\"id\": {\"type\": \"integer\"}}}");
+
+        await Made("{id: 1}", $"{name}.schema.json");
+
+        await Is("form", name, true);
+    }
 }
