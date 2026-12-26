@@ -1493,6 +1493,33 @@
       }
     },
     {
+      "id": "fbb6c73d-8ec6-4107-bd07-35e9f5df55fc-5",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-26T19:00:00Z",
+      "timestamp_end": "2026-12-26T21:00:00Z",
+      "intent": "Stage 6, 7 and 8 tests through decision 178; row 35's numbers",
+      "plan": ".bot/schema/architect/plan/test.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/schema/SchemaLlmTests.cs",
+            "PLang.Tests/Modules/App/Modules/schema/SchemaEventTests.cs",
+            "PLang.Tests/Modules/App/Modules/schema/SchemaBuiltGoalTests.cs",
+            "test/plan/schema/start.goal"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "stage 8 row 14 has no test: it needs a real model"
+        }
+      ],
+      "after": {
+        "status": "pushed",
+        "health": "the reds are unbuilt stages",
+        "notes": "plang .pr files asked of the builder"
+      }
+    },
+    {
       "id": "5098f0e3-046d-439f-9e87-ead838dd975a",
       "bot": "codeanalyzer",
       "timestamp_start": "2026-12-26T17:38:00Z",
