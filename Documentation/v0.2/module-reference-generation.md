@@ -418,7 +418,7 @@ Evaluate a condition and execute the then-branch actions; pair with elseif/else 
 | Property | How you say it | Type | Required | Default | What it changes |
 |----------|----------------|------|----------|---------|-----------------|
 | Left | the value right after `if` | item | yes | — | the value tested |
-| Operator | `>`, `is`, `is not`, `contains`, `starts with`, `is empty`, `is in […]`, `is a <type>` (a schema's name is a type too: what `invoice.schema.json` makes is an `invoice`), … | choice<operator> | no | — | the comparison, a choice<operator> |
+| Operator | `>`, `is`, `is not`, `contains`, `starts with`, `is empty`, `is in […]`, `is a <type>`, … | choice<operator> | no | — | the comparison, a choice<operator> |
 | Right | the value after the operator | item | no | — | what Left is compared to |
 
 **Returns:** a `bool`.
