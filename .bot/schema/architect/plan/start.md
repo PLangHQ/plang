@@ -227,5 +227,8 @@ In the code: `type/schema/` (the schema, its reader, `list/`), `type/rule/` (wha
 | ~~an internal member on `variable`: is it there?~~ | not needed: `IsInitialized` (35) |
 | `null` answers its type's fields | `%form.address.street%` when the address wasn't sent |
 | `data.NotFound` with a type, `data.IsUnsent`, both internal (47, Ingi's yes 2026-12-25) | a field the schema has that wasn't sent, told from a name nobody defined |
+| `type` compared with a text, an override (52, Ingi's yes 2026-12-26) | `if %form!type% == "createUser"` |
+| `kind.Coin(type)` instead of `kind.Coin(name)` (60, Ingi's yes 2026-12-26) | a list or a dict of a type is made in one place, which asks the closed list |
+| `item.Retype(type)`, internal (61, Ingi's yes 2026-12-26) | a value holds its schema's type, with no line for it in each type |
 
-The surface golden stops the build until each is pinned. The re-pin names decision 16. Anything more on a locked surface comes to the architect first.
+The surface golden stops the build until each is pinned. The re-pin names the decision: 16, 47, 52, 60 or 61. Anything more on a locked surface comes to the architect first.
