@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "Stage 1: a variable's type gets round the closed list and can overflow the stack (decision 57, not yet in); stage 2 part 1: a uri takes a trailing newline." }

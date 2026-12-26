@@ -389,6 +389,34 @@
         "health": "v2 findings fixed",
         "notes": "list<number> unchecked; root birth +42 KB partly told"
       }
+    },
+    {
+      "id": "d4b8e2a7-6c15-4f93-b0d2-8e5a1c7f3b29",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-25T23:10:00Z",
+      "timestamp_end": "2026-12-26T00:30:00Z",
+      "intent": "Review the rest of stage 1 and stage 2 part 1.",
+      "before": {
+        "assumptions": "coder gates green outside later rows",
+        "risk": "a second door past the closed list; unsent fields read as misses"
+      },
+      "plan": ".bot/schema/codeanalyzer/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v4/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes deleted, sweeps, allocation sampling and first-birth measure in scratch worktrees"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "sweeps green outside later rows",
+        "notes": "closed list bypass and stack overflow taken as decision 57; uri newline open"
+      }
     }
   ]
 }
