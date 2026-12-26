@@ -265,6 +265,8 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 8n | 8f's list with 1,000 rows, nothing lost (112), in bytes a row | close to what it costs when only the file says it (7 KB in Release), never the 21 KB of today |
 | 8o | the rule over random files and values (112), a fixed seed, `anyOf` too: `set %form.x% = v` beside `as` of the whole with v in it | when `as` takes it and keeps all that was sent, the write takes it and keeps the same; when the write takes it, everything `as` keeps is there; else it's refused, naming a place |
 | 8p | over 8o's writes (113): each place sent in v that any part of the file names there, whether the part applies or not | it is in `%form.x%`, or the write is refused naming a place. Never gone with nothing said |
+| 8q | the file holds `k` to "a" while `v` is "x" (114, a mutation that lived): `set %form.k% = "b"`, then `set %form.v% = "y"`, `validate` | all go: only the file alone takes the first write |
+| 8r | a part that doesn't apply says `address.state` as a number (114, a mutation that lived): `set %form.address% = {street, state: "abc"}` | refused, naming `address.state`; `%form%` as it was |
 | 9 | a write that is refused: `%form%`, and a `%y%` set to it before; a secret written to a text field | neither has changed, and the error doesn't hold what was sent; refused as in stage 1's 20a |
 | 10 | two fields that depend on each other, the second never set, then `validate %form% as` its schema (43, with stage 2's rules) | the error, naming the rule |
 
@@ -305,7 +307,7 @@ First a list, before any test: which of our own goals (`os/`) and tests read a f
 | 21 | the decider's service refuses a request as too much (108): 8 questions where it takes 3 in one | every question is answered once, under its own id; the state is whole in each request; `usage` is the sum |
 | 22 | one question alone is too much; another 400 (a wrong key, a question it can't read) (108) | the service's error, and nothing is asked again |
 | 24 | an http request refused with a json body and with a plain text (109): `%!error.details.body%`, and a field of it | the body; the field for json; the message as today |
-| 25 | the ways out for what can't take a name (114): `%form.rows.nope%`, `%form.rows[5].a%`, `%form.k.nope%` with k a text; the same three with no schema; beside them a dict and something empty | the first three, both times: "ask first" alone. A dict and something empty: all three ways, and following each one works |
+| 25 | the ways out for what can't take a name (114): `%form.rows.nope%`, `%form.rows[5].a%`, `%form.k.nope%` with k a text; the same three with no schema; an empty list; beside them a dict, `{}` and null | the first four: "ask first" alone. A dict and `{}`: all three ways. Null: asking first and `set default`, not the schema. Following each one that is offered works |
 | 26 | `$ref` to `sub/addr.schema.json`, with another `addr.schema.json` beside the form (114): a field of it that isn't there, read and written | the error names `sub/addr.schema.json` |
 | 27 | `application/problem+json`, refused and as a good answer; `application/vnd.api+json; charset=utf-8`; `application/geo+json` and `application/x+nosuch` (114) | json for the first three, a field of each is read; the last two are bytes, as today |
 | 28 | a 502 that says json and is an html page (114) | the step fails with the 502, its message with the text; `%!error.message%` in the handler works; `%!error.details.body%` stops there, saying it can't be read as json |
