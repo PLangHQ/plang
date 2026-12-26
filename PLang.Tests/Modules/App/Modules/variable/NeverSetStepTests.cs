@@ -88,16 +88,15 @@ public class NeverSetStepTests : NeverSetFixture
         await Assert.That(await IsSet("nope")).IsFalse();
     }
 
-    // A17: a list that is a missing field stays as it is
+    // A17: a list that is a missing field stops as the field does, before what the action would say of it
     [Test]
     [Arguments("list.first(ListName=%user.items%)")]
     [Arguments("list.remove(ListName=%user.items%, Value=1)")]
-    public async Task A17_AListActionOnAMissingField_AnswersAsForAField(string step)
+    public async Task A17_AListActionOnAMissingField_StopsAsTheFieldDoes(string step)
     {
         var result = await Run("variable.set(Name=%user%, Value={\"name\": \"a\"})", step);
 
-        await Assert.That(result.Error?.Key).IsEqualTo("NotA").Because(Why(result));
-        await Assert.That(result.Error!.Message).Contains("'items'");
+        await Stops(result, "items");
     }
 
     // A18

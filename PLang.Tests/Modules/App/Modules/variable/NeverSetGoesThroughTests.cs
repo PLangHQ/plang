@@ -50,15 +50,16 @@ public class NeverSetGoesThroughTests : NeverSetFixture
         await Assert.That(await Held("asked")).IsEqualTo("true");
     }
 
-    // C3b: %user% is there, so its field is asked, not the variable
+    // C3b: %user% holds nothing, so it has no field to ask: the step stops and says %user% is empty
     [Test]
-    public async Task C3b_AFieldOfOneHoldingNull_IsNull()
+    public async Task C3b_AFieldOfOneHoldingNull_Stops_SayingItIsEmpty()
     {
         var result = await Run("variable.set(Name=%user%, Value=null)",
             "condition.if(Left=%user.phone%, Operator=\"==\", Right=null) { variable.set(Name=%asked%, Value=true) }");
 
-        await Assert.That(result.Success).IsTrue().Because(Why(result));
-        await Assert.That(await Held("asked")).IsEqualTo("true");
+        await Assert.That(result.Success).IsFalse().Because("the step should stop on %user%");
+        await Assert.That(result.Error!.Message).Contains("%user%").And.Contains("empty");
+        await Assert.That(await IsSet("asked")).IsFalse();
     }
 
     // D7b: on.event listens to the moment without reading it, so a variable never set is the event unreached

@@ -297,13 +297,23 @@ public class IfHandlerTests : IDisposable
 
     private async Task Event() => await _app.actor.list.User.Context.Variable.Set("event", new Dictionary<string, object?> { ["mouse"] = 1 });
 
-    // The os bot's report: a property its value hasn't is empty — it said not empty, silently.
+    // A step asking about a property its value hasn't stops, naming it: nothing is answered about what isn't there.
+    private async Task Stops(string op, string right = "")
+    {
+        var result = await RunStep($"if %event.guest% {op}", await _app.actor.list.User.Context.Action(
+            $"condition.if(Left=%event.guest%, Operator=\"{op}\"{(right == "" ? "" : $", Right={right}")}) {{ output.write(Data=\"yes\") }}"));
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("VariableNotFound");
+        await Assert.That(result.Error!.Message).Contains("guest");
+    }
+
     [Test]
-    public async Task IsEmpty_AMissingProperty_IsEmpty()
+    public async Task IsEmpty_AMissingProperty_Stops()
     {
         await Event();
-        await Assert.That(await Holds("%event.guest%", "isempty")).IsTrue();
-        await Assert.That(await Holds("%event.guest%", "isnotempty")).IsFalse();
+        await Stops("isempty");
+        await Stops("isnotempty");
         await Assert.That(await Holds("%event.mouse%", "isempty")).IsFalse();
     }
 
@@ -368,13 +378,13 @@ public class IfHandlerTests : IDisposable
         await Assert.That(await Holds("%x%", "isnotempty")).IsTrue();
     }
 
-    // A reference to nothing is null to equality: `== null` is how a missing property is asked too.
+    // Nor is it null to equality: `== null` asks about what is there.
     [Test]
-    public async Task EqualsNull_AMissingProperty_IsTrue()
+    public async Task EqualsNull_AMissingProperty_Stops()
     {
         await Event();
-        await Assert.That(await Holds("%event.guest%", "==", "null")).IsTrue();
-        await Assert.That(await Holds("%event.guest%", "!=", "null")).IsFalse();
+        await Stops("==", "null");
+        await Stops("!=", "null");
     }
 
     // Other reads of a missing property fail: ordering names what is missing, not a type clash.
@@ -386,7 +396,7 @@ public class IfHandlerTests : IDisposable
             "condition.if(Left=%event.guest%, Operator=\">\", Right=5) { output.write(Data=\"yes\") }"));
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("VariableNotFound");
-        await Assert.That(result.Error!.Message).Contains("%event.guest% is not set");
+        await Assert.That(result.Error!.Message).Contains("%event.guest%");
         await Assert.That(result.Error!.Message).DoesNotContain("%%");
     }
 

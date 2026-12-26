@@ -125,13 +125,13 @@ public class NeverSetOwnNameTests : NeverSetFixture
 
     // F9
     [Test]
-    public async Task F9_AFieldTheLastAnswerDoesNotHave_IsNull()
+    public async Task F9_AFieldTheLastAnswerDoesNotHave_Stops()
     {
         var result = await Run("variable.set(Name=%u%, Value={\"name\": \"a\"})",
             "variable.get(Name=%u%); condition.if(Left=%!data.phone%, Operator=\"==\", Right=null) { variable.set(Name=%r%, Value=true) }");
 
-        await Assert.That(result.Success).IsTrue().Because(Why(result));
-        await Assert.That(await Held("r")).IsEqualTo("true");
+        await Stops(result, "%!data.phone%");
+        await Assert.That(await IsSet("r")).IsFalse();
     }
 
     // F10: the node's own error, as it is today

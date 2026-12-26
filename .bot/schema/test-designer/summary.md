@@ -22,9 +22,11 @@ breaking its line.
 **Can't be written as worded:** a plang test can't see `****` (P31; C# S701 does). The plang tests P22 to P32 aren't
 built: plang-builder builds each stage's when its code is in.
 
+**Stage 4's old answers (80) are changed** (`stage4.md`): E4, E5, E6, E11, E13 moved to a schema's field and are
+green; IfHandler's two, A17, F9, C3b and `MissingIsEmpty` are red until stage 4. Decision 100 waits for Ingi: leave
+12e, 12h, 8d and stage 5's 13.
+
 **Next:**
-- When the architect says stage 4 starts: change the old answers as decision 80 rules, in one commit (`stage4.md`;
-  E4, E5, E6, E11, E13 move to a field a schema defines).
 - When the coder commits a part: check its rows are green for their own reasons; 75's and 45ag stay green.
 
 **Gotchas:**

@@ -45,6 +45,15 @@ public class NeverSetCallTests : NeverSetFixture
         await Stops(result, "%goal%");
     }
 
+    // %user% of a schema that says it has a phone, sent with none: a field a schema defines reads as empty. With no
+    // schema the caller stops on it instead (stage 4 of schema).
+    private string UserWithNoPhone()
+    {
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Dir, "user.schema.json"),
+            """{ "type": "object", "properties": { "name": { "type": "string" }, "phone": { "type": "string" } } }""");
+        return "variable.set(Name=%user%, Value={\"name\": \"a\"}, Type=\"user.schema.json\")";
+    }
+
     // E4: a missing field given is a value given
     [Test]
     public async Task E4_AMissingFieldGivenToACall_IsNullThere()
@@ -52,7 +61,7 @@ public class NeverSetCallTests : NeverSetFixture
         await Foo("condition.if(Left=%phone%, Operator=\"==\", Right=null) { output.write(Data=\"null\") }");
         Listen();
 
-        var result = await Run("variable.set(Name=%user%, Value={\"name\": \"a\"})",
+        var result = await Run(UserWithNoPhone(),
             "goal.call(Name=\"Foo\", Parameter=[{phone: %user.phone%}])");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
@@ -66,7 +75,7 @@ public class NeverSetCallTests : NeverSetFixture
         await Foo("variable.exists(Name=%phone%); output.write(Data=%!data%)");
         Listen();
 
-        var result = await Run("variable.set(Name=%user%, Value={\"name\": \"a\"})",
+        var result = await Run(UserWithNoPhone(),
             "goal.call(Name=\"Foo\", Parameter=[{phone: %user.phone%}])");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
@@ -85,7 +94,7 @@ public class NeverSetCallTests : NeverSetFixture
         await Defaults();
         Listen();
 
-        var result = await Run("variable.set(Name=%user%, Value={\"name\": \"a\"})",
+        var result = await Run(UserWithNoPhone(),
             "goal.call(Name=\"Foo\", Parameter=[{phone: %user.phone%}])");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
@@ -117,18 +126,18 @@ public class NeverSetCallTests : NeverSetFixture
         await Assert.That(Output).IsEqualTo("null\n");
     }
 
-    // E13: used, a missing field given stops as the field itself does
+    // E13: used, a field the schema defines and wasn't sent prints nothing
     [Test]
-    public async Task E13_WritingOutAMissingFieldGiven_Stops()
+    public async Task E13_WritingOutAMissingFieldGiven_PrintsNothing()
     {
         await Foo("output.write(Data=%phone%)");
         Listen();
 
-        var result = await Run("variable.set(Name=%user%, Value={\"name\": \"a\"})",
+        var result = await Run(UserWithNoPhone(),
             "goal.call(Name=\"Foo\", Parameter=[{phone: %user.phone%}])");
 
-        await Stops(result, "%phone%");
-        await Assert.That(Output).IsEqualTo("");
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(Output.Trim()).IsEqualTo("");
     }
 
     // E10: the model leaves out an argument the tool declares with no value
@@ -172,7 +181,7 @@ public class NeverSetCallTests : NeverSetFixture
             + "condition.else() { output.write(Data=%phone%) }");
         Listen();
 
-        var result = await Run("variable.set(Name=%user%, Value={\"name\": \"a\"})", "variable.set(Name=%phone%, Value=\"caller's\")",
+        var result = await Run(UserWithNoPhone(), "variable.set(Name=%phone%, Value=\"caller's\")",
             "goal.call(Name=\"Foo\", Parameter=[{phone: %user.phone%}])");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
