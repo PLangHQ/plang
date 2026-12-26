@@ -196,6 +196,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 16d | an employee `as person.schema.json`; `is` on the same | a person, without `salary`; `%anna%` unchanged |
 | 16e | person says `"additionalProperties": false`, employee builds on it and has `salary` (81): an employee with `salary`, one with a field neither names; the same with `true` in person, and with `{"type": "number"}` | made; refused, naming it; kept as sent; made a number. Two parts that say different types for the others: an error in the file |
 | 17 | a type that names itself in an `anyOf`, data 40 deep | answers in well under a second |
+| 17a | files whose schemas combine each other (86): `P.f` is `allOf [P, Q]` and `Q.f` is `allOf [Q, P]`; three that do it in a ring; `allOf [d, d]` 30 levels deep, then `is` a name it doesn't have | read, and answered, in well under a second; a value of `P.f` is a P and a Q |
 | 18 | data 65 deep | refused |
 | 19 | `uniqueItems` on 100,000 rows | within 60 seconds: every pair compared would be five billion |
 | 19a | `uniqueItems` on 100,000 numbers chosen to have one hash, all different (56): doubles, and whole numbers that land together | as row 19 | red by reading |
