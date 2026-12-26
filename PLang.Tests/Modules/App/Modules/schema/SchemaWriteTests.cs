@@ -193,20 +193,28 @@ public class SchemaWriteTests : SchemaRuleFixture
         await Assert.That(await Text("form.state")).IsEqualTo("ON");
     }
 
-    [Test]
-    public async Task S308d_AFieldAThenRequired_IsEmptied_OnceTheThenNoLongerApplies()
+    [Test] // `state` named by the file itself, and only by the `then`
+    [Arguments("""
+        "properties": { "country": { "type": "string" }, "state": { "type": "string" } },
+        "if": { "properties": { "country": { "const": "US" } }, "required": ["country"] },
+        "then": { "required": ["state"] }
+        """, true)]
+    [Arguments("""
+        "properties": { "country": { "type": "string" } },
+        "if": { "properties": { "country": { "const": "US" } }, "required": ["country"] },
+        "then": { "properties": { "state": { "type": "string" } }, "required": ["state"] }
+        """, false)]
+    public async Task S308d_AFieldAThenRequired_IsEmptied_OnceTheThenNoLongerApplies(string words, bool isOwn)
     {
-        File("place.schema.json", """
-            { "type": "object", "properties": { "country": { "type": "string" }, "state": { "type": "string" } },
-              "if": { "properties": { "country": { "const": "US" } }, "required": ["country"] },
-              "then": { "required": ["state"] } }
-            """);
+        File("place.schema.json", "{ \"type\": \"object\", " + words + " }");
         await Made("{country: \"US\", state: \"NY\"}", "place.schema.json");
 
         await Succeeds("variable.set(Name=%form.country%, Value=\"IS\")", "variable.set(Name=%form.state%, Value=null)",
             "variable.set(Name=%form%, Value=%form%, Type=\"place.schema.json\")");
 
-        await ReadsEmpty("form.state");
+        // the file's own field is there and empty; one only the `then` has isn't the value's any more (12h)
+        if (isOwn) await ReadsEmpty("form.state");
+        else await Stops(["output.write(Data=%form.state%)"], "state");
     }
 
     [Test]
