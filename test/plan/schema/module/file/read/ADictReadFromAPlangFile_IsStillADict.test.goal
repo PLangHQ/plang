@@ -1,8 +1,10 @@
 / plain json written to plang's own format and read again is still the data that came in, though plang wrote it
 ADictReadFromAPlangFile_IsStillADict
 - read file 'unit.json', write to %body%
-- save %body% to 'kept.plang'
-- read file 'kept.plang', write to %back%
-- assert %back.price.type.name% equals "number"
-- assert %back.price.value% equals "42"
-- assert %back.price.value!type% equals "text"
+- set %price% = %body.price%
+- save %price% to 'workspace/kept.plang'
+- read file 'workspace/kept.plang', write to %back%
+- assert %back.type.name% equals "number"
+- assert %back.value% equals "42"
+- assert %back.value!type% equals "text"
+- delete file 'workspace/kept.plang'

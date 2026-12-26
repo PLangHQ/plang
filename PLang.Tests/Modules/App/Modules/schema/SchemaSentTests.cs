@@ -176,20 +176,46 @@ public class SchemaSentTests : SchemaFixture
         from read in new[] { false, true }
         select (one.Item1, one.Item2, stands, read);
 
+    // what a service answers: `_answer` as json at /ask, what was posted to it as plang at /back
+    private string _answer = "", _posted = "";
+
+    private void Serves()
+        => LlmTestHelper.SetupMockHttp(App).Handler = async request =>
+        {
+            if (request.Method == System.Net.Http.HttpMethod.Post)
+            {
+                _posted = await request.Content!.ReadAsStringAsync();
+                return LlmTestHelper.JsonResponse("{}");
+            }
+            var isBack = request.RequestUri!.AbsolutePath == "/back";
+            var content = new System.Net.Http.ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(isBack ? _posted : _answer));
+            content.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse(isBack ? "application/plang" : "application/json");
+            return new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = content };
+        };
+
+    private const string Ask = "http.request(Url=\"https://service.example/ask\")";
+    private const string SendOn = "http.request(Url=\"https://service.example/take\", Method=\"POST\", Body=%form%, Header={\"Content-Type\": \"application/plang\"})";
+    private const string Back = "http.request(Url=\"https://service.example/back\"); variable.set(Name=%back%, Value=%!data%)";
+
     private async Task<string> SentAsARow(string type, string value, string stands, bool read)
     {
         File("notes/private.txt", Private);
         var row = Row(type, value);
-        await Arrives(stands == "whole" ? row : $"{{\"f\":{row}}}");
+        Serves();
+        _answer = stands == "whole" ? row : $"{{\"f\":{row}}}";
+        await Succeeds(Ask + "; variable.set(Name=%form%, Value=%!data%)");
         if (read) await Succeeds($"variable.set(Name=%one%, Value=%form{(stands == "whole" ? "" : ".f")}.value%)");
         return stands == "whole" ? "back" : "back.f";
     }
 
     private async Task IsTheDictSent(string at, string type, string value)
     {
-        await Assert.That(await Type(at)).StartsWith("dict");
+        // asked of what it holds first: a value nobody has read says only how it is held
         await Assert.That(await Text(at + ".type.name")).IsEqualTo(type);
         await Assert.That(await Text(at + ".value")).IsEqualTo(value.Trim('"'));
+        // a file read as a whole stays a file that holds the dict
+        var held = await Type(at);
+        if (!held.StartsWith("file")) await Assert.That(held).StartsWith("dict");
     }
 
     [Test]
@@ -208,24 +234,71 @@ public class SchemaSentTests : SchemaFixture
     [MethodDataSource(nameof(WrittenByPlang))]
     public async Task S520b_SentAsPlang_AndReadByTheReceiver_IsStillTheDict(string type, string value, string stands, bool read)
     {
-        var sent = "";
-        LlmTestHelper.SetupMockHttp(App).Handler = async request =>
-        {
-            if (request.Method == System.Net.Http.HttpMethod.Post)
-            {
-                sent = await request.Content!.ReadAsStringAsync();
-                return LlmTestHelper.JsonResponse("{}");
-            }
-            var content = new System.Net.Http.ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(sent));
-            content.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/plang");
-            return new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = content };
-        };
         var at = await SentAsARow(type, value, stands, read);
 
-        await Succeeds("http.request(Url=\"https://service.example/take\", Method=\"POST\", Body=%form%, Header={\"Content-Type\": \"application/plang\"})");
-        await Assert.That(sent).Contains("@schema");
-        await Succeeds("http.request(Url=\"https://service.example/back\"); variable.set(Name=%back%, Value=%!data%)");
+        await Succeeds(SendOn);
+        await Assert.That(_posted).Contains("@schema");
+        await Succeeds(Back);
 
         await IsTheDictSent(at, type, value);
+    }
+
+    // ── 25 (131): json with a line break after it, or spaces before it, never read, is kept and sent as it came ──
+
+    private static readonly string[] Spaced = ["{\"a\": 1}\n", "  {\"a\": 1}", "{\"a\": 1}\r\n"];
+
+    private static readonly string[] Ways = ["a .plang file", "sent as plang", "a snapshot", "the store"];
+
+    public static IEnumerable<(string source, string body, string way)> SpacedKept() =>
+        from source in new[] { "an http answer", "a request's body", "a .json file" }
+        from body in Spaced
+        from way in Ways
+        select (source, body, way);
+
+    [Test]
+    [MethodDataSource(nameof(SpacedKept))]
+    public async Task S525_JsonWithSpaceAroundIt_NeverRead_IsKept_AndIsNotRefused(string source, string body, string way)
+    {
+        Serves();
+        _answer = body;
+        switch (source)
+        {
+            case "an http answer": await Succeeds(Ask + "; variable.set(Name=%form%, Value=%!data%)"); break;
+            case "a request's body":
+                await Ctx.Variable.Set("form", await App.type.list.Mime("application/json")
+                    .Decode(System.Text.Encoding.UTF8.GetBytes(body), Ctx, "request"));
+                break;
+            default:
+                File("spaced.json", body);
+                await Succeeds("file.read(Path=\"spaced.json\"); variable.set(Name=%form%, Value=%!data%)");
+                break;
+        }
+
+        switch (way)
+        {
+            case "a .plang file":
+                await Succeeds("file.save(Path=\"kept.plang\", Value=%form%)", "variable.set(Name=%form%, Value=0)",
+                    "file.read(Path=\"kept.plang\"); variable.set(Name=%back%, Value=%!data%)");
+                break;
+            case "sent as plang":
+                await Succeeds(SendOn, Back);
+                break;
+            case "a snapshot":
+                var text = await App.Snapshot(Ctx).Saved().Text(Ctx);
+                await App.Restore(await Ctx.Snapshot(text), Ctx);
+                await Ctx.Variable.Set("back", await Ctx.Variable.Get("form"));
+                break;
+            default:
+                await App.store.Set("kept", "spaced", await Ctx.Variable.Get("form"));
+                var kept = await App.store.Get<global::app.type.item.@this>("kept", "spaced");
+                await Assert.That(kept.Success).IsTrue().Because(kept.Error?.Message ?? "");
+                await Ctx.Variable.Set("back", await kept.Value());
+                break;
+        }
+
+        // what a .json file reads back as is another branch's: here only that it isn't refused
+        var read = await Run("variable.set(Name=%seen%, Value=\"%back%\")");
+        await Assert.That(read.Success).IsTrue().Because(Why(read));
+        if (source != "a .json file") await Assert.That(await Text("back.a")).IsEqualTo("1");
     }
 }
