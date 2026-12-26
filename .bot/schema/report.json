@@ -619,6 +619,34 @@
         "health": "parts 2 and 3 not reviewed",
         "notes": "1000 is quick and enough"
       }
+    },
+    {
+      "id": "a4b7e9d2-1c56-4a8f-9e37-5d02c8f6b1a4",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T03:20:00Z",
+      "timestamp_end": "2026-12-26T04:20:00Z",
+      "intent": "Review stage 2 parts 2 and 3, ownership of each decision first.",
+      "before": {
+        "assumptions": "94 ruled, not to be found again",
+        "risk": "data chosen by a sender"
+      },
+      "plan": ".bot/schema/codeanalyzer/v7/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v7/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "files read whole, probes, 16 mutations, A B A B walk cost, C# and plang suites"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "suites green outside later stages",
+        "notes": "parts drop each other nested fields; C# dictionaries exponential under anyOf"
+      }
     }
   ]
 }
