@@ -245,6 +245,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 8b | `payment` is a card or a bank and wasn't sent (95): `set %form.payment.number% = "4111"`, then `validate`; one that is a card already, `set %form.payment.iban%` | it is a card; stops, a card has no `iban` |
 | 8c | `state` is of the US list in one `then` and of the Canadian one in another (97): a US form, `set %form.country% = "CA"`, `set %form.state% = "ON"`, `validate`; the same with `state` a text in the file's own fields | all three go, both |
 | 8d | a `then` that requires `state`, applied, with `state` among the file's own fields, and with it only in the `then`; `set %form.country% = "IS"`, `set %form.state% to empty`, `validate`; a part's field that is an object, written into after another part's took its place | all three go; `%form%` is still of its file |
+| 8e | two of an `anyOf` have the field, and what is written fits both (97): `kind` is "a" with `x` a number, or "b" with `x` a text; %form% made with "a", then `set %form.kind% = "b"`, `set %form.x% = "5"`, `validate`; the file with the two the other way round | `%form.x%` is the text "5", both; never the number |
 | 9 | a write that is refused: `%form%`, and a `%y%` set to it before; a secret written to a text field | neither has changed, and the error doesn't hold what was sent; refused as in stage 1's 20a |
 | 10 | two fields that depend on each other, the second never set, then `validate %form% as` its schema (43, with stage 2's rules) | the error, naming the rule |
 
