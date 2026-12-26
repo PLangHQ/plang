@@ -273,6 +273,7 @@ public class SchemaNameTests : SchemaFixture
         await Assert.That(await Type("form[0]")).IsEqualTo($"{name}.schema.json");
     }
 
+    // stage 5, not 73: the store doesn't give a schema's value its type back yet, whatever the file is named
     [Test]
     [Arguments("event")]
     [Arguments("message")]
@@ -280,7 +281,7 @@ public class SchemaNameTests : SchemaFixture
     [Arguments("image")]
     [Arguments("goal")]
     [Arguments("text")]
-    public async Task S45af_SavedToTheStoreAndReadBack_ItIsTheSame(string name)
+    public async Task Stage5_S45af_SavedToTheStoreAndReadBack_ItIsTheSame(string name)
     {
         await MadeNamed(name);
 
