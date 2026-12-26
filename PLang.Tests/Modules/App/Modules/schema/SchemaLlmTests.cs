@@ -343,19 +343,52 @@ public class SchemaLlmTests : SchemaFixture
         await Assert.That(await Text("review.score")).IsEqualTo("8");
     }
 
+    [Test] // what was kept has no answer's text that reads (169)
+    [Arguments("not an answer {")]
+    [Arguments(null)]
+    public async Task S612_AKeptAnswerWithNoTextThatReads_IsAskedAgain(string? raw)
+    {
+        await Succeeds(Review(rest: Kept));
+        var all = await App.store.GetAll<global::app.type.item.@this>("LlmCache");
+        var keys = ((global::app.type.item.list.@this)(await all.Value())!).Items(Ctx).Select(row => row.Name).ToList();
+        await Assert.That(keys.Count).IsEqualTo(1);
+        var entry = new Dictionary<string, object?> { ["Model"] = "made-up" };
+        if (raw != null) entry["RawResponse"] = raw;
+        await (await App.store.Set("LlmCache", keys[0], new global::app.data.@this("cache", entry, context: Ctx))).IsSuccess();
+
+        await Succeeds(Review(rest: Kept));
+
+        await Assert.That(_model.CallCount).IsEqualTo(2);
+        await Assert.That(await Text("review.score")).IsEqualTo("8");
+    }
+
     // ── 14 ──
 
     [Test]
     public async Task S614_TheValidator_IsAskedOnlyOfAnAnswerThatFits_AndTheySharetheRetries()
     {
-        await Goal("Check", "output.write(Data=%response%)", "error.throw(Message=\"no\")");
+        // the answer is the review, its score a number (169)
+        await Goal("Check", "output.write(Data=\"got %response!type% %response.score!type% %response.why%\")",
+            "error.throw(Message=\"no\")");
         Listen();
         Answers(DoesNotFit, Fits);
 
         await Fails(Review(rest: ", Limit={retry: 1}, OnValidateResponse=goal.call(Name=\"Check\")"), asked: 2);
 
-        await Assert.That(Output).Contains("\"why\": \"good\"");
+        await Assert.That(Output).Contains("got review number").And.Contains("good");
         await Assert.That(Output).DoesNotContain("sent-7731");
+    }
+
+    [Test]
+    public async Task S614_WithNoSchema_TheValidatorGetsTheText()
+    {
+        await Goal("Check", "output.write(Data=\"got %response!type% %response%\")");
+        Listen();
+        Answers("plain words");
+
+        await Succeeds(Query("OnValidateResponse=goal.call(Name=\"Check\")"));
+
+        await Assert.That(Output).Contains("got text plain words");
     }
 
     // ── 15: a continued query ──
@@ -550,6 +583,207 @@ public class SchemaLlmTests : SchemaFixture
         var file = Holds(word, held, named: false);
 
         await Succeeds($"variable.set(Name=%form%, Value={{pin: \"made-up-1111\"}}, Type=\"{file}\")");
+    }
+
+    [Test] // `examples` on the whole, which holds the field; a field sensitive by `$ref`, with a `const` in an `if` (169)
+    [Arguments("""{ "type": "object", "examples": [ { "pin": "made-up-1111" } ], "properties": { "pin": { "type": "string", "format": "sensitive" } } }""")]
+    [Arguments("""{ "type": "object", "properties": { "pin": { "$ref": "secretpin.schema.json" } }, "if": { "properties": { "pin": { "const": "made-up-1111" } } }, "then": { "required": ["pin"] } }""")]
+    public async Task S622_ASecretsOwnValueElsewhereInTheFile_IsRefused(string content)
+    {
+        File("secretpin.schema.json", """{ "type": "string", "format": "sensitive" }""");
+        File("pin.schema.json", content);
+
+        var result = await Run(Review("\"pin.schema.json\""));
+
+        await Assert.That(result.Success).IsFalse().Because("the file says the secret's own value");
+        await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
+        await Assert.That(result.Error.Message).Contains("pin").And.DoesNotContain("made-up");
+        await Assert.That(_model.CallCount).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task S622_ASensitiveFieldsPatternAndDescription_AreSent()
+    {
+        File("pin.schema.json", """
+            { "type": "object", "properties": { "pin": { "type": "string", "format": "sensitive", "pattern": "^made", "description": "the door code" } } }
+            """);
+        Answers("""{"pin": "made-up-1"}""");
+
+        await Succeeds(Review("\"pin.schema.json\""));
+
+        await Assert.That(Said()).Contains("^made").And.Contains("the door code");
+    }
+
+    // ── 26: nothing of the answer is in an error (169) ──
+
+    private static string SeenError(string rest)
+        => Query($"Schema=\"review.schema.json\"{rest}")
+            + "; on.error(Recovery=[variable.set(Name=%seen%, Value=\"%!error% %!error.Message% %!error.Detail%\")])";
+
+    [Test]
+    [Arguments(DoesNotFit)]
+    [Arguments("I liked it, sent-7731, 4411")]
+    public async Task S626_NothingOfTheAnswer_IsInTheError(string answer)
+    {
+        Answers(answer);
+
+        await Succeeds(SeenError(", Limit={retry: 0}"));
+
+        var seen = await Text("seen");
+        await Assert.That(seen).IsNotNull().And.IsNotEqualTo("");
+        await Assert.That(seen!).DoesNotContain("sent-7731").And.DoesNotContain("4411");
+    }
+
+    [Test]
+    public async Task S626_NorInTheToolLimitsError()
+    {
+        await Goal("Echo", "output.write(Data=\"echo\")");
+        _model.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse(
+            LlmTestHelper.MakeToolCallResponse(("call_1", "Echo", """{"said": "sent-7731"}"""))));
+
+        await Succeeds(SeenError(", Tool=[goal.call(Name=\"Echo\")], Limit={tool: 1}"));
+
+        var seen = await Text("seen");
+        await Assert.That(seen).IsNotNull().And.IsNotEqualTo("");
+        await Assert.That(seen!).DoesNotContain("sent-7731");
+    }
+
+    // ── stage 7, 13 to 16 (169): an llm step whose schema has a sensitive field ──
+
+    private const string Pw = "made-up-pw-551";
+    private const string Login = "{\"user\": \"eva\", \"password\": \"" + Pw + "\"}";
+    private System.IO.MemoryStream? _debug;
+
+    private void SecretFile()
+        => File("login.schema.json", """
+            { "type": "object", "properties": { "user": { "type": "string" }, "password": { "type": "string", "format": "sensitive" } },
+              "required": ["user", "password"] }
+            """);
+
+    private static string Ask(string rest = "") => Review("\"login.schema.json\"", rest);
+
+    // debug shows the model's response, into a channel the test reads
+    private async Task Debugging()
+    {
+        _debug = new System.IO.MemoryStream();
+        var system = App.actor.list.System;
+        system.Channel.Register(new global::app.channel.type.stream.@this(system.Channel,
+            global::app.channel.list.@this.Debug, _debug,
+            global::app.channel.ChannelDirection.Output, ownsStream: false) { Mime = "text/plain" });
+        App.debug = new global::app.module.debug.@this(App.type.list[typeof(global::app.module.debug.@this)]);
+        var llm = new Dictionary<string, object?> { ["llm"] = new Dictionary<string, object?> { ["response"] = true } };
+        await system.Setting.Flag("debug.setting", llm, system.Context);
+        await App.actor.list.User.Setting.Flag("debug.setting", llm, Ctx);
+    }
+
+    private string Debugged => System.Text.Encoding.UTF8.GetString(_debug!.ToArray());
+
+    [Test]
+    public async Task S713_TheAnswersTextAndTurns_ShowTheFieldMasked_AndTheRest()
+    {
+        SecretFile();
+        Answers(Login);
+        Listen();
+
+        await Succeeds(Ask(), "output.write(Data=%review!RawResponse%)", "output.write(Data=%review!Messages%)");
+
+        await Assert.That(Output).Contains("eva").And.Contains("****").And.DoesNotContain(Pw);
+    }
+
+    [Test]
+    public async Task S713_DebugsResponse_ShowsTheFieldMasked_AndTheRest()
+    {
+        SecretFile();
+        Answers(Login);
+        await Debugging();
+
+        await Succeeds(Ask());
+
+        await Assert.That(Debugged).Contains("LLM RESPONSE").And.Contains("eva").And.Contains("****").And.DoesNotContain(Pw);
+    }
+
+    [Test]
+    public async Task S713_TheKeptAnswer_GivesTheFieldBack()
+    {
+        SecretFile();
+        Answers(Login);
+
+        await Succeeds(Ask(Kept));
+        await Succeeds(Ask(Kept), "file.save(Path=\"/out.txt\", Value=%review.password%)");
+
+        await Assert.That(_model.CallCount).IsEqualTo(1);
+        await Assert.That(await Type("review.password")).IsEqualTo("sensitive");
+        await Assert.That(System.IO.File.ReadAllText(At("out.txt"))).IsEqualTo(Pw);
+    }
+
+    [Test]
+    public async Task S713_AQueryThatContinuesIt_DoesNotSendTheSecret()
+    {
+        SecretFile();
+        Answers(Login);
+
+        await Succeeds(Ask(), Query("Conversation={continue: %review%}", "and again"));
+
+        await Assert.That(_asked[1]).Contains("eva").And.Contains("****").And.DoesNotContain(Pw);
+    }
+
+    [Test] // the key twice; the field under a name the schema lacks; its letters written as \u
+    [Arguments("{\"user\": \"eva\", \"password\": \"made-up-pw-550\", \"password\": \"made-up-pw-551\"}")]
+    [Arguments("{\"user\": \"eva\", \"pass\": \"made-up-pw-551\", \"password\": \"made-up-pw-550\"}")]
+    [Arguments("{\"user\": \"eva\", \"password\": \"\\u006d\\u0061\\u0064\\u0065-up-pw-551\"}")]
+    public async Task S714_NothingOfItShowsAnywhere(string answer)
+    {
+        SecretFile();
+        Answers(answer);
+        await Debugging();
+        Listen();
+
+        // it may be taken or refused: whichever, what is shown holds none of it
+        var result = await Run(Ask(", Limit={retry: 0}"));
+        if (result.Success)
+            await Succeeds("output.write(Data=%review!RawResponse%)", "output.write(Data=%review!Messages%)",
+                "output.write(Data=%review%)");
+
+        var shown = Debugged + Output + result.Error?.Message;
+        await Assert.That(Debugged).Contains("LLM RESPONSE");
+        await Assert.That(shown).DoesNotContain("-up-pw-55");
+    }
+
+    [Test]
+    [Arguments("{\"password\": \"made-up-pw-551\"}")]
+    [Arguments("the password is made-up-pw-551")]
+    public async Task S715_AnAnswerThatDoesntFit_OrIsNoJson_IsShownMaskedWhole(string answer)
+    {
+        SecretFile();
+        Answers(answer);
+        await Debugging();
+
+        await Succeeds(Query("Schema=\"login.schema.json\", Limit={retry: 0}")
+            + "; on.error(Recovery=[variable.set(Name=%seen%, Value=\"%!error% %!error.Detail%\")])");
+
+        await Assert.That(Debugged).Contains("LLM RESPONSE").And.Contains("****").And.DoesNotContain(Pw);
+        await Assert.That(Debugged).DoesNotContain("password");
+        await Assert.That((await Text("seen"))!).DoesNotContain(Pw);
+    }
+
+    [Test]
+    public async Task S716_TheMaskAsTheModelsAnswer_DoesntFit_AndItIsAskedAgain()
+    {
+        SecretFile();
+        Answers("""{"user": "eva", "password": "****"}""", Login);
+
+        await Succeeds(Ask(), "file.save(Path=\"/out.txt\", Value=%review.password%)");
+
+        await Assert.That(_model.CallCount).IsEqualTo(2);
+        await Assert.That(System.IO.File.ReadAllText(At("out.txt"))).IsEqualTo(Pw);
+    }
+
+    [Test]
+    public async Task S716_AFormSentWithTheMask_IsTaken()
+    {
+        SecretFile();
+
+        await Succeeds("variable.set(Name=%form%, Value={user: \"eva\", password: \"****\"}, Type=\"login.schema.json\")");
     }
 
     // ── 23: what is a schema, and what is free words (168) ──
