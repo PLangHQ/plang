@@ -359,7 +359,103 @@ public class SchemaRuleOverRandomTests : SchemaFixture
     [Test, Explicit]
     public Task S212aa_Asked_Long() => MadeAgain(files: 4000, values: 20, asksNames: true, from: LongSeed);
 
-    // ── 8o: `set %form.x% = v` beside `as` of the whole with v in it. 8p (113): and a write that is taken has each place
+    // ── 31 (143): each type a value may have is written, read and opened, and is the same type with the same fields ──
+
+    // what %name% answers of itself: its type, and of each name a file may say: a type, a value, empty, or a stop
+    private async Task<string> Answers(string name)
+    {
+        var answers = new List<string> { await Type(name) };
+        if (await (await Read(name)).Value() is Dict)
+            foreach (var field in Texts.Concat(Numbers).Concat(Objects).Append("rows").Append("z").Append("nope"))
+            {
+                var read = await Read($"{name}.{field}");
+                var value = read.Success ? await read.Value() : null;
+                answers.Add($"{field}: " + (!read.Success ? "stops" : value is null or { IsNull: true } ? "empty"
+                    : value is Dict or Rows ? await Type($"{name}.{field}") : $"{await Type($"{name}.{field}")} {value}"));
+            }
+        return string.Join(", ", answers);
+    }
+
+    // %form% and each object and list in it, each also held by itself, answer after a snapshot what they answered before:
+    // by itself, a value's type is written as its own address
+    // null when the value is rightly refused, and none was made
+    private async Task<string?> Kept31(string file, JsonNode value)
+    {
+        await Succeeds($"variable.set(Name=%request%, Value=0)");
+        await Ctx.Variable.Set("request", Sends(value));
+        var made = await Run($"variable.set(Name=%form%, Value=%request%, Type=\"{file}\")");
+        if (!made.Success) return Refusal(made) ? null :$"made: {made.Error!.Key}: {made.Error.Message}";
+
+        var names = new List<string> { "form" };
+        foreach (var place in Places((await Holds("form"))!, "").ToList())
+            if (await (await Read("form" + place)).Value() is Dict or Rows)
+            {
+                await Succeeds($"variable.set(Name=%v{names.Count}%, Value=%form{place}%)");
+                names.Add($"v{names.Count}");
+            }
+        var before = new List<string>();
+        foreach (var name in names) before.Add(await Answers(name));
+
+        var text = await App.Snapshot(Ctx).Saved().Text(Ctx);
+        Another();
+        await App.Restore(await Ctx.Snapshot(text), Ctx);
+
+        var wrong = "";
+        for (var at = 0; at < names.Count; at++)
+            if (await Answers(names[at]) is var after && after != before[at])
+                wrong += $"\n  {names[at]} was {before[at]}\n  {names[at]} is  {after}";
+        return wrong;
+    }
+
+    // the places a random file has none of: a field two parts of an `allOf` say and the file doesn't, and a place
+    // through a `$ref`, in this file and in another
+    [Test]
+    public async Task S531_TheTypesOfAFieldPartsSay_AndOfAPlaceThroughARef_AreTheSameReadBack()
+    {
+        await AsOneTest();
+        File("other.schema.json", """{ "type": "object", "properties": { "m": { "type": "string" }, "in": { "$ref": "#/$defs/deep" } }, "$defs": { "deep": { "type": "object", "properties": { "q": { "type": "string" } } } } }""");
+        File("parts.schema.json", """
+            { "type": "object",
+              "properties": { "a": { "$ref": "#/$defs/here" }, "b": { "$ref": "other.schema.json" }, "rows": { "type": "array", "items": { "$ref": "other.schema.json" } } },
+              "allOf": [
+                { "properties": { "k": { "type": "string" }, "d": { "type": "object", "properties": { "n": { "type": "integer" } } } } },
+                { "properties": { "d": { "type": "object", "properties": { "r": { "type": "integer" } } } } } ],
+              "$defs": { "here": { "type": "object", "properties": { "n": { "type": "integer" }, "b": { "$ref": "#/$defs/here" } } } } }
+            """);
+
+        var wrong = await Kept31("parts.schema.json", JsonNode.Parse(
+            """{ "a": { "n": 1, "b": { "n": 2 } }, "b": {}, "rows": [ {}, { "in": { "q": "1" } } ], "d": { "n": 1 } }""")!);
+
+        await Assert.That(wrong).IsNotNull().Because("the value is made");
+        await Assert.That(wrong).IsEqualTo("");
+    }
+
+    [Test]
+    public async Task S531_OverRandomFiles_EachTypeAValueMayHave_IsTheSameReadBack()
+    {
+        await AsOneTest();
+        var wrong = new List<string>();
+        var kept = 0;
+        for (var number = 0; number < 60 && wrong.Count < 3; number++)
+        {
+            var seed = Seed + number;
+            var random = new System.Random(seed);
+            var file = new Files(random, hasAnyOf: true).Top();
+            var name = $"f{number}.schema.json";
+            File(name, file.ToJsonString());
+            for (var at = 0; at < 3 && wrong.Count < 3; at++)
+            {
+                var value = Value(random, 1);
+                var said = await Kept31(name, value);
+                if (said == "") kept++;
+                else if (said != null) wrong.Add(Seen(seed, file, value, said));
+            }
+        }
+        await Assert.That(string.Join("", wrong)).IsEqualTo("");
+        await Assert.That(kept).IsGreaterThan(60);
+    }
+
+    // ── 8o:`set %form.x% = v` beside `as` of the whole with v in it. 8p (113): and a write that is taken has each place
     // sent in v that any part of the file names there ──
 
     private async Task WriteBesideAs(int files, int values, bool asksNames = false, int from = Seed)

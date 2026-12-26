@@ -392,6 +392,57 @@ public class SchemaStoredTests : SchemaRuleFixture
         await Stops(["variable.set(Name=%x%, Value=%old%, Type=\"age.schema.json\")"], "age");
     }
 
+    // ── 23 (143): two values at one place are of one type, also where a `then` gave one a field more ──
+
+    private const string Country = """
+        { "type": "object",
+          "properties": { "country": { "type": "string" }, "address": { "type": "object", "properties": { "street": { "type": "string" } } } },
+          "if": { "properties": { "country": { "const": "US" } }, "required": ["country"] },
+          "then": { "properties": { "address": { "properties": { "state": { "type": "string" } } } } } }
+        """;
+
+    private async Task Country_(string name, string country)
+        => await Succeeds($"variable.set(Name=%{name}%, Value={{country: \"{country}\", address: {{street: \"a\"}}}}, Type=\"country.schema.json\")");
+
+    private async Task SameAddress(string one, string other)
+    {
+        await Succeeds("variable.set(Name=%same%, Value=false)",
+            $"condition.if(Left=%{one}.address!type%, Operator=\"==\", Right=%{other}.address!type%) {{ variable.set(Name=%same%, Value=true) }}");
+        await Assert.That(await Text("same")).IsEqualTo("true").Because($"%{one}.address% and %{other}.address% are at one place");
+    }
+
+    [Test]
+    public async Task S523_TwoAddresses_OneGivenAFieldMore_AreOfOneType_AlsoAfterTheFileIsReadAgain()
+    {
+        File("country.schema.json", Country);
+        await Country_("us", "US");
+        await Country_("is", "IS");
+        await SameAddress("us", "is");
+
+        // a changed file is read again
+        File("country.schema.json", Country.Replace("\"street\": { \"type\": \"string\" }", "\"street\": { \"type\": \"string\", \"maxLength\": 90 }"));
+        await Country_("after", "IS");
+
+        await SameAddress("us", "after");
+        await SameAddress("is", "after");
+    }
+
+    public static IEnumerable<(string place, string kept, string other)> EitherKept() =>
+        from place in Places() from kept in new[] { "US", "IS" } select (place, kept, kept == "US" ? "IS" : "US");
+
+    [Test]
+    [MethodDataSource(nameof(EitherKept))]
+    public async Task S523_TwoAddresses_EitherKept_AreOfOneType(string place, string kept, string other)
+    {
+        File("country.schema.json", Country);
+        await Country_("form", kept);
+
+        await Kept(place);
+        await Country_("fresh", other);
+
+        await SameAddress("back", "fresh");
+    }
+
     // ── 24 (130, 141): a body no reader of plang's can read, never read, is saved as it came ──
 
     public static IEnumerable<(string place, string body)> Unreadable() =>
@@ -568,6 +619,229 @@ public class SchemaStoredTests : SchemaRuleFixture
 
         await Is("back", "order", true);
         await Stops(["variable.set(Name=%back.id%, Value=\"x\")"], "id");
+    }
+
+    // ── 26 (142): what is opened for a value is the type of that value, the option it is with it ──
+
+    private const string CardOption = """{ "required": ["card"], "properties": { "holder": { "type": "string" }, "card": { "type": "object", "properties": { "number": { "type": "string" }, "note": { "type": "string" } } } } }""";
+    private const string IbanOption = """{ "required": ["iban"], "properties": { "iban": { "type": "string" } } }""";
+
+    public static IEnumerable<(string place, bool hasFields)> Options() =>
+        from place in Places() from hasFields in new[] { true, false } select (place, hasFields);
+
+    // what a `pay` of the card option answers, asked of the variable `name`: the same before it is kept and after
+    private async Task ACardAnswers(string name)
+    {
+        await ReadsEmpty(name + ".holder");
+        await Stops([$"output.write(Data=%{name}.iban%)"], "iban");
+        await Succeeds($"variable.set(Name=%{name}.card.note%, Value=\"a\")");
+        await Assert.That(await Text(name + ".card.note")).IsEqualTo("a");
+        await Is(name, "pay", true);
+        await Is(name + ".card", "dict", true);
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Options))]
+    public async Task S526_AKeptOptionsFields_AreStillKnown_AndAWriteInsideKeepsTheType(string place, bool hasFields)
+    {
+        var fields = hasFields ? """ "properties": { "id": { "type": "integer" } }, """ : "";
+        File("pay.schema.json", "{ \"type\": \"object\", " + fields + " \"anyOf\": [ " + CardOption + ", " + IbanOption + " ] }");
+        await Made("{card: {number: \"4\"}}", "pay.schema.json");
+        await Succeeds("variable.set(Name=%fresh%, Value=%form%)");
+        await ACardAnswers("fresh");
+
+        await Kept(place);
+
+        await ACardAnswers("back");
+    }
+
+    // the file says of `address` its street, an option says of it its company (143)
+    private async Task AnAddressAnswers(string name)
+    {
+        await ReadsEmpty(name + ".address.company");
+        await Stops([$"output.write(Data=%{name}.address.nope%)"], "nope");
+        await Succeeds($"variable.set(Name=%{name}.address.company%, Value=\"c\")");
+        await Assert.That(await Text(name + ".address.company")).IsEqualTo("c");
+        await Is(name, "pay", true);
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S526_AFieldTheFileAndAnOptionBothSay_HasWhatTheOptionGives_AfterItIsKept(string place)
+    {
+        File("pay.schema.json", """
+            { "type": "object",
+              "properties": { "address": { "type": "object", "properties": { "street": { "type": "string" } } } },
+              "anyOf": [
+                { "required": ["address"], "properties": { "address": { "type": "object", "properties": { "company": { "type": "string" } } } } },
+                { "required": ["iban"], "properties": { "iban": { "type": "string" } } } ] }
+            """);
+        await Made("{address: {street: \"a\"}}", "pay.schema.json");
+        await Succeeds("variable.set(Name=%fresh%, Value=%form%)");
+        await AnAddressAnswers("fresh");
+
+        await Kept(place);
+
+        await AnAddressAnswers("back");
+    }
+
+    // ── 27 (142): a `$defs` type that a `then` gives one more field keeps its name and the field ──
+
+    private const string Bank = """
+        { "type": "object", "properties": { "kind": { "type": "string" }, "payment": { "$ref": "#/$defs/bank" } },
+          "$defs": { "bank": { "type": "object", "properties": { "iban": { "type": "string" } } } },
+          "if": { "required": ["kind"] }, "then": { "properties": { "payment": { "properties": { "extra": { "type": "string" } } } } } }
+        """;
+
+    private async Task ABankAnswers(string name)
+    {
+        await Assert.That(await Type(name)).IsEqualTo("bank");
+        await Is(name, "bank", true);
+        await ReadsEmpty(name + ".extra");
+        await Stops([$"output.write(Data=%{name}.nope%)"], "nope");
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S527_ADefsTypeAThenAddedTo_KeepsItsNameAndTheField(string place)
+    {
+        File("shop.schema.json", Bank);
+        await Made("{kind: \"b\", payment: {iban: \"x\"}}", "shop.schema.json");
+        await ABankAnswers("form.payment");
+
+        await Kept(place);
+
+        await ABankAnswers("back.payment");
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S527_ThatField_KeptByItself_IsStillWhatItWas(string place)
+    {
+        File("shop.schema.json", Bank);
+        await Made("{kind: \"b\", payment: {iban: \"x\"}}", "shop.schema.json");
+        await Succeeds("variable.set(Name=%one%, Value=%form.payment%)", "variable.set(Name=%form%, Value=%one%)");
+        await ABankAnswers("form");
+
+        await Kept(place);
+
+        await ABankAnswers("back");
+    }
+
+    // ── 28 (142): a word of plang's own opens no file ──
+
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S528_IsAWordOfPlangsOwn_OfAKeptValueWhoseFileIsGone_OpensNothing(string place)
+    {
+        await Made($"{{{Sent}}}");
+
+        await Kept(place, between: () => Delete("createUser.schema.json"));
+
+        await Is("back", "number", false);
+        await Is("back", "list", false);
+        await Is("back", "text", false);
+        await Is("back", "dict", true);
+    }
+
+    // ── 29 (142): a value in memory answers the same when its file changes, and the file is looked at once ──
+
+    [Test]
+    public async Task S529_AValueNeverKept_AnswersTheSame_WhenItsFileChanges()
+    {
+        await Made($"{{{Sent}}}");
+        await ReadsEmpty("form.phone");
+
+        File("createUser.schema.json", """{ "type": "object", "properties": { "name": { "type": "string" }, "email": { "type": "string" } } }""");
+
+        await ReadsEmpty("form.phone");
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S529_AKeptValue_AnswersTheSame_WhenItsFileChanges(string place)
+    {
+        await Made($"{{{Sent}}}");
+        await Kept(place);
+        await ReadsEmpty("back.phone");
+
+        File("createUser.schema.json", """{ "type": "object", "properties": { "name": { "type": "string" }, "email": { "type": "string" } } }""");
+
+        await ReadsEmpty("back.phone");
+    }
+
+    // there is no count of looks to ask: after the first row, the file no longer has the field, so a row that looked
+    // again would stop
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S529_TenThousandKeptOrders_TheFileIsLookedAtOnce(string place)
+    {
+        await Ctx.Variable.Set("big", "[" + string.Join(",", Enumerable.Range(0, Rows).Select(i => $"{{\"id\":{i}}}")) + "]");
+        await Succeeds(Make("%big%", Orders));
+        await Kept(place);
+        await ReadsEmpty("back[0].items");
+
+        File("order.schema.json", """{ "type": "object", "properties": { "id": { "type": "integer" } } }""");
+
+        var stopped = new List<int>();
+        for (var row = 0; row < Rows; row++)
+        {
+            var read = await Read($"back[{row}].items");
+            if (!read.Success || await read.Value() is { IsNull: false }) stopped.Add(row);
+        }
+        await Assert.That(stopped.Count).IsEqualTo(0);
+        // the read above does stop where a name is none
+        await Assert.That((await Read("back[1].nope")).Success).IsFalse();
+    }
+
+    // ── 30 (142): a list that takes null keeps its null; and bytes a row, printed for the coder ──
+
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S530_AKeptListThatTakesNull_KeepsIt(string place)
+    {
+        File("maybe.schema.json", """{ "type": "array", "items": { "type": ["object", "null"], "properties": { "id": { "type": "integer" }, "note": { "type": "string" } } } }""");
+        await Made("[{id: 1}, null, {id: 3}]", "maybe.schema.json");
+        await ReadsEmpty("form[2].note");
+
+        await Kept(place);
+
+        await Assert.That(await Text("back.count")).IsEqualTo("3");
+        await ReadsEmpty("back[1]");
+        await ReadsEmpty("back[2].note");
+        await Assert.That(await Type("back[2].id")).StartsWith("number");
+    }
+
+    // a snapshot of `Rows` rows made as `type`: its length, and what restoring it allocates
+    private async Task<(int saved, long restored)> Cost(Func<int, string> row, string type)
+    {
+        Another();
+        await Ctx.Variable.Set("big", "[" + string.Join(",", Enumerable.Range(0, Rows).Select(row)) + "]");
+        await Succeeds(Make("%big%", type));
+        await Succeeds("variable.set(Name=%request%, Value=0)", "variable.set(Name=%big%, Value=0)");
+        var text = await App.Snapshot(Ctx).Saved().Text(Ctx);
+        Another();
+        var before = System.GC.GetTotalAllocatedBytes(precise: true);
+        await App.Restore(await Ctx.Snapshot(text), Ctx);
+        await (await Ctx.Variable.Get("form")).Value();
+        return (text.Length, System.GC.GetTotalAllocatedBytes(precise: true) - before);
+    }
+
+    [Test, Explicit]
+    public async Task S530_BytesARow_Printed()
+    {
+        File("sends.schema.json", """{ "type": "array", "items": { "type": "object", "properties": { "id": { "type": "integer" }, "shipping": { "$ref": "shipping.schema.json" } } } }""");
+        File("payments.schema.json", "{ \"type\": \"array\", \"items\": { \"type\": \"object\", \"anyOf\": [ " + CardOption + ", " + IbanOption + " ] } }");
+        Func<int, string> order = i => $"{{\"id\":{i},\"shipping\":{{\"name\":\"n\",\"address\":{{\"street\":\"s\"}}}}}}";
+        Func<int, string> payment = i => i % 2 == 0 ? "{\"card\":{\"number\":\"4\"}}" : "{\"iban\":\"x\"}";
+
+        foreach (var (name, row, file) in new[] { ("orders with shipping", order, "sends.schema.json"), ("payments", payment, "payments.schema.json") })
+        {
+            var plain = await Cost(row, "list");
+            var typed = await Cost(row, file);
+            Console.WriteLine($"BYTES {name}: saved {typed.saved / Rows} a row beside {plain.saved / Rows}; " +
+                $"restored {typed.restored / Rows} allocated a row beside {plain.restored / Rows}");
+        }
     }
 
     // ── 17 (122): a type that is a place inside a file is written with the place ──
