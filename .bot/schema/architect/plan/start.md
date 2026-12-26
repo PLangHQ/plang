@@ -233,5 +233,6 @@ In the code: `type/schema/` (the schema, its reader, `list/`), `type/rule/` (wha
 | `type` compared with a text, an override (52, Ingi's yes 2026-12-26) | `if %form!type% == "createUser"` |
 | `kind.Coin(type)` instead of `kind.Coin(name)` (60, Ingi's yes 2026-12-26) | a list or a dict of a type is made in one place, which asks the closed list |
 | `item.Retype(type)`, internal (61, Ingi's yes 2026-12-26) | a value holds its schema's type, with no line for it in each type |
+| `Is(name, context)` instead of `Is(name, types)`, on `data` and `item` (75, Ingi's yes 2026-12-26) | the value itself answers `is <word>`, in one place |
 
-The surface golden stops the build until each is pinned. The re-pin names the decision: 16, 47, 52, 60 or 61. Anything more on a locked surface comes to the architect first.
+The surface golden stops the build until each is pinned. The re-pin names the decision: 16, 47, 52, 60, 61 or 75. Anything more on a locked surface comes to the architect first.
