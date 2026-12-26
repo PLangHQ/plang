@@ -58,7 +58,8 @@ public class NeverSetGoesThroughTests : NeverSetFixture
             "condition.if(Left=%user.phone%, Operator=\"==\", Right=null) { variable.set(Name=%asked%, Value=true) }");
 
         await Assert.That(result.Success).IsFalse().Because("the step should stop on %user%");
-        await Assert.That(result.Error!.Message).Contains("%user%").And.Contains("empty");
+        // the whole words: the ways out name "empty" in every such error
+        await Assert.That(result.Error!.Message).Contains("%user% is empty");
         await Assert.That(await IsSet("asked")).IsFalse();
     }
 

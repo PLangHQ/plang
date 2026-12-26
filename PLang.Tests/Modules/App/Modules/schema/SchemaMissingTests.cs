@@ -220,7 +220,8 @@ public class SchemaMissingTests : SchemaFixture
     {
         await User(user);
 
-        await Stops([If("%user.phone%", "isempty", "null")], "%user%", "empty");
+        // the whole words: the ways out name "empty" in every such error
+        await Stops([If("%user.phone%", "isempty", "null")], "%user% is empty");
     }
 
     [Test]
@@ -230,7 +231,7 @@ public class SchemaMissingTests : SchemaFixture
     {
         await User(user);
 
-        await Stops(["output.write(Data=%user.phone%)"], "%user%", "empty");
+        await Stops(["output.write(Data=%user.phone%)"], "%user% is empty");
     }
 
     // ── 13: a write asks for nothing ──
