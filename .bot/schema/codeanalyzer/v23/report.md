@@ -49,7 +49,8 @@ how a row stays characters (152).
 | read and open the list | 3.7 KB | 16.9 KB | 17.2 KB |
 | ask the row for a field it lacks | 2.4 KB | 27.6 KB | 31.1 KB |
 
-A row's own parts are settled at every ask (`make.Open`, by reading); nothing keeps them on the row.
+**Corrected:** a row's own parts are settled once, at its first ask, not at every ask as first written here. On a read row
+(500 rows), the first missing field costs 15.3 KB a row, a second one or the same again 712 B, a field it holds nothing.
 
 ## 4. Shape
 
