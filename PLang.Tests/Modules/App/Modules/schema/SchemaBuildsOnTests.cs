@@ -103,18 +103,19 @@ public class SchemaBuildsOnTests : SchemaRuleFixture
         await Is("form", "person", false);
     }
 
-    [Test] // not every value keeps it, so no value is it
-    [Arguments("\"anyOf\": [ { \"$ref\": \"person.schema.json\" } ]")]
-    [Arguments("\"oneOf\": [ { \"$ref\": \"person.schema.json\" } ]")]
-    [Arguments("\"if\": { \"required\": [\"name\"] }, \"then\": { \"$ref\": \"person.schema.json\" }")]
-    public async Task S216b_APartThatOnlyApplied_IsNotBuiltOn(string part)
+    [Test] // a `then` is only what more is asked of the value, not what it is (46)
+    [Arguments("\"if\": { \"required\": [\"name\"] }, \"then\": { \"$ref\": \"person.schema.json\" }", false)]
+    // a choice the value fits is one of what it is (9, 97)
+    [Arguments("\"anyOf\": [ { \"$ref\": \"person.schema.json\" } ]", true)]
+    [Arguments("\"oneOf\": [ { \"$ref\": \"person.schema.json\" } ]", true)]
+    public async Task S216b_APartThatOnlyApplied_IsNotBuiltOn(string part, bool isPerson)
     {
         File(Rule, "{ \"type\": \"object\", \"properties\": { \"name\": { \"type\": \"string\" } }, " + part + " }");
 
         await Made("{name: \"Anna\"}", Rule);
 
         await Is("form", "rule", true);
-        await Is("form", "person", false);
+        await Is("form", "person", isPerson);
     }
 
     // ── 16c ──

@@ -3,6 +3,49 @@ namespace PLang.Tests.App.Modules.schema;
 /// <summary>test.md stage 2, rows 12a to 12f (92): what <c>anyOf</c>, <c>if</c> and <c>not</c> have to hold.</summary>
 public class SchemaChoiceTests : SchemaRuleFixture
 {
+    // ── 9b (97): a payment that fits card is a card, however the file is written ──
+
+    private const string Kinds = "\"anyOf\": [ { \"$ref\": \"#/$defs/card\" }, { \"$ref\": \"#/$defs/bank\" } ]";
+    private const string Defs = "\"$defs\": { "
+        + "\"card\": { \"type\": \"object\", \"required\": [\"number\"], \"properties\": { \"number\": { \"type\": \"string\" } } }, "
+        + "\"bank\": { \"type\": \"object\", \"required\": [\"iban\"], \"properties\": { \"iban\": { \"type\": \"string\" } } } }";
+    private const string Amount = "\"properties\": { \"amount\": { \"type\": \"integer\" } }, ";
+
+    [Test]
+    [Arguments("\"type\": \"object\", ")]
+    [Arguments("\"type\": \"object\", " + Amount)]
+    public async Task S209b_APaymentWithAChoiceBesideItsType_IsACard(string beside)
+    {
+        File(Rule, "{ \"type\": \"object\", \"properties\": { \"payment\": { " + beside + Kinds + " } }, " + Defs + " }");
+
+        await Made("{payment: {number: \"4111\"}}", Rule);
+
+        await Is("form.payment", "card", true);
+        await Is("form.payment", "bank", false);
+    }
+
+    [Test] // one that says nothing besides the choice goes by the choice's name
+    public async Task S209b_OneThatSaysNothingBesidesTheChoice_IsNamedCard()
+    {
+        File(Rule, "{ \"type\": \"object\", \"properties\": { \"payment\": { \"type\": \"object\", " + Kinds + " } }, " + Defs + " }");
+
+        await Made("{payment: {number: \"4111\"}}", Rule);
+
+        await Assert.That(await Type("form.payment")).IsEqualTo("card");
+    }
+
+    [Test]
+    public async Task S209b_AFileWithFieldsOfItsOwn_GoesByItsName_AndIsACardToo()
+    {
+        File("payment.schema.json", "{ \"type\": \"object\", " + Amount + Kinds + ", " + Defs + " }");
+
+        await Made("{amount: 1, number: \"4111\"}", "payment.schema.json");
+
+        await Assert.That(await Type("form")).IsEqualTo("payment");
+        await Is("form", "payment", true);
+        await Is("form", "card", true);
+    }
+
     // ── 12a: a word that says nothing is a mistake in the file ──
 
     [Test]

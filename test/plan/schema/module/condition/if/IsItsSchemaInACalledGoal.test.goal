@@ -1,0 +1,11 @@
+/ red until the builder is told the schema's names (stage 8)
+/ a goal that never names the schema asks `is createUser` of what its caller made: true, and built as `is`
+IsItsSchemaInACalledGoal
+- set %request% = {name: "Jon", email: "jon@example.com", age: 20}
+- set %form% = %request% as createUser.schema.json
+- set %is% = false
+- call Ask
+- assert %is% is true
+
+Ask
+- if %form% is createUser, set %is% = true

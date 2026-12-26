@@ -108,6 +108,127 @@ public class SchemaWriteTests : SchemaRuleFixture
         await Assert.That(await Text("form.address.count")).IsEqualTo("3");
     }
 
+    [Test] // a level in: the field's own type and its own `required`
+    [Arguments("variable.set(Name=%form.address.street%, Value={x: \"y\"})", "address.street", "type")]
+    [Arguments("variable.set(Name=%form.address.city%, Value=null)", "address.city", "required")]
+    public async Task S301_AWrongWriteALevelIn_IsTheError_AndTheFormIsAsItWas(string step, string field, string rule)
+    {
+        await Made("{address: {street: \"Main\", city: \"Vik\"}}", Profile);
+
+        await WriteRefused(step, field, rule);
+
+        await Assert.That(await Text("form.address.street")).IsEqualTo("Main");
+        await Assert.That(await Text("form.address.city")).IsEqualTo("Vik");
+    }
+
+    // ── 6a (97): what is added to a plain `list of number` is checked, the rows there are not looked at ──
+
+    private Task Two() => Succeeds("variable.set(Name=%n%, Value=[1, 2], Type={name: \"list\", kind: \"number\"})");
+
+    [Test]
+    [Arguments("3", "3")]
+    [Arguments("\"4\"", "4")]
+    public async Task S306a_ANumberAddedToAListOfNumber_IsInAsANumber(string value, string held)
+    {
+        await Two();
+
+        await Succeeds($"list.add(ListName=%n%, Value={value})");
+
+        await Assert.That(await Text("n[2]")).IsEqualTo(held);
+        await Assert.That(await Type("n[2]")).StartsWith("number");
+        await Assert.That(await Type("n")).IsEqualTo("list<number>");
+    }
+
+    [Test]
+    [Arguments("\"x\"")]
+    [Arguments("[5, \"x\"]")]
+    public async Task S306a_WhatIsNoNumber_Stops_AndNothingIsAdded(string value)
+    {
+        await Two();
+
+        await Stops([$"list.add(ListName=%n%, Value={value})"], "number");
+
+        await Assert.That(await Text("n.count")).IsEqualTo("2");
+    }
+
+    [Test]
+    public async Task S306a_ARowsRefusal_NamesTheRow()
+    {
+        await Two();
+
+        await Stops(["list.add(ListName=%n%, Value=[5, \"x\"])"], "[3]");
+    }
+
+    [Test] // 45: a list of number joins whole, unwalked
+    public async Task S306a_AListOfNumberWithAWrongRow_JoinsUnread_AndTheRowSaysSoWhenRead()
+    {
+        await Two();
+        await Succeeds("variable.set(Name=%m%, Value=[\"x\"], Type={name: \"list\", kind: \"number\"})",
+            "list.add(ListName=%n%, Value=%m%)");
+
+        await Assert.That(await Text("n.count")).IsEqualTo("3");
+        await Stops(["output.write(Data=%n[2]%)"], "number");
+    }
+
+    // ── 8c, 8d (97): a write is asked by what the file says, never by which parts applied ──
+
+    [Test]
+    [Arguments("")]
+    [Arguments(", \"state\": { \"type\": \"string\" }")]
+    public async Task S308c_AUsFormBecomesACanadianOne_ByTwoWrites(string own)
+    {
+        static string When(string country, string one, string other) => $$"""
+            { "if": { "properties": { "country": { "const": "{{country}}" } }, "required": ["country"] },
+              "then": { "properties": { "state": { "type": "string", "enum": ["{{one}}", "{{other}}"] } } } }
+            """;
+        File("address.schema.json", $$"""
+            { "type": "object", "properties": { "country": { "type": "string" }{{own}} },
+              "allOf": [ {{When("US", "NY", "WA")}}, {{When("CA", "ON", "BC")}} ] }
+            """);
+        await Made("{country: \"US\", state: \"NY\"}", "address.schema.json");
+
+        await Succeeds("variable.set(Name=%form.country%, Value=\"CA\")", "variable.set(Name=%form.state%, Value=\"ON\")",
+            "variable.set(Name=%form%, Value=%form%, Type=\"address.schema.json\")");
+
+        await Assert.That(await Text("form.state")).IsEqualTo("ON");
+    }
+
+    [Test]
+    public async Task S308d_AFieldAThenRequired_IsEmptied_OnceTheThenNoLongerApplies()
+    {
+        File("place.schema.json", """
+            { "type": "object", "properties": { "country": { "type": "string" }, "state": { "type": "string" } },
+              "if": { "properties": { "country": { "const": "US" } }, "required": ["country"] },
+              "then": { "required": ["state"] } }
+            """);
+        await Made("{country: \"US\", state: \"NY\"}", "place.schema.json");
+
+        await Succeeds("variable.set(Name=%form.country%, Value=\"IS\")", "variable.set(Name=%form.state%, Value=null)",
+            "variable.set(Name=%form%, Value=%form%, Type=\"place.schema.json\")");
+
+        await ReadsEmpty("form.state");
+    }
+
+    [Test]
+    public async Task S308d_AnObjectOfAnotherPart_TakesThePlace_AndIsWrittenInto()
+    {
+        static string When(string country, string field) => $$"""
+            { "if": { "properties": { "country": { "const": "{{country}}" } }, "required": ["country"] },
+              "then": { "properties": { "x": { "type": "object", "properties": { "{{field}}": { "type": "string" } } } } } }
+            """;
+        File("place.schema.json", $$"""
+            { "type": "object", "properties": { "country": { "type": "string" } },
+              "allOf": [ {{When("US", "a")}}, {{When("CA", "b")}} ] }
+            """);
+        await Made("{country: \"US\", x: {a: \"1\"}}", "place.schema.json");
+
+        await Succeeds("variable.set(Name=%form.country%, Value=\"CA\")", "variable.set(Name=%form.x%, Value={b: \"2\"})",
+            "variable.set(Name=%form.x.b%, Value=\"3\")");
+
+        await Assert.That(await Text("form.x.b")).IsEqualTo("3");
+        await Assert.That(await Type("form")).IsEqualTo("place");
+    }
+
     // ── 3: emptying ──
 
     [Test]

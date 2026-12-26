@@ -69,6 +69,28 @@ public class SchemaWholeTests : SchemaRuleFixture
         await HasProblem("x.a", rule);
     }
 
+    // ── 12s (97): a default only a `then` has ──
+
+    private const string Gives = "{ \"if\": { \"properties\": { \"k\": { \"const\": \"1\" } }, \"required\": [\"k\"] }, "
+        + "\"then\": { \"properties\": { \"d\": { \"type\": \"string\", \"default\": \"x\" } } } }";
+    private const string Asks = "{ \"if\": { \"properties\": { \"d\": {} }, \"required\": [\"d\"] }, "
+        + "\"then\": { \"required\": [\"seen\"] } }";
+
+    [Test]
+    [Arguments(Gives, Asks)]
+    [Arguments(Asks, Gives)]
+    public async Task S212s_AThensDefault_IsFilled_AndAPartBesideItSeesNoSuchField(string first, string second)
+    {
+        File(Rule, $$"""
+            { "type": "object", "properties": { "k": { "type": "string" }, "seen": { "type": "string" } },
+              "allOf": [ {{first}}, {{second}} ] }
+            """);
+
+        await Made("{k: \"1\"}", Rule);
+
+        await Assert.That(await Text("form.d")).IsEqualTo("x");
+    }
+
     // ── 12j: no value can be both ──
 
     [Test]

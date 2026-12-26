@@ -12,12 +12,10 @@ AKeptUserIsStillOne
 - write "here" to file 'workspace/resumed.marker'
 - resume %run%
 - read file 'workspace/seen.txt', write to %seen%
-- assert %seen% equals "yes <>"
+- assert %seen% equals "createUser <>"
 - delete file 'workspace/resumed.marker'
 - delete file 'workspace/seen.txt'
 
 / The resumed run's end: what it saw, written where the asker reads it.
 Resumed
-- set %is% = "no"
-- if %form% is createUser, set %is% = "yes"
-- write "%is% <%form.phone%>" to file 'workspace/seen.txt'
+- write "%form!type% <%form.phone%>" to file 'workspace/seen.txt'
