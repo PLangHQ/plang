@@ -123,7 +123,8 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 45aa | a type held in a variable, `{name: "text", template: "plang"}`, also one level down in a `kind`, and a value with `%secret%` written in it (51) | stops, naming `template`; the value is as it was, nothing filled in | red: dropped unsaid |
 | 45ab | a type held in a variable, `{name: "dict", kind: {name: X}}` with X each of `path`, `file`, `url`, `goal`, `variable`, and a list of such a dict (57) | stops, naming the word; nothing sent is made one, no permission asked | red: `path` is made |
 | 45ac | the same, nested 65 deep and 10,000 deep, by a loop of `set %t% = {name: "list", kind: %t%}` (57) | stops, saying it is too deep; the process lives | red: 10,000 ends it |
-| 45ad | `is order`, `is group`, `is json`, each with a schema file of that name, which plang has as a kind (70): a value of it, a plain dict, a row of a list of them. And `event`, `message`, `task`, `file` as a schema file's name, which plang has as a type (10) | true, false, true; refused, saying it's plang's own name (as row 52) | `order` red, run by the builder in plang; the refused ones green |
+| 45ad | `is order`, `is group`, `is json`, each with a schema file of that name, which plang has as a kind (70): a value of it, a plain dict, a row of a list of them. | true, false, true | `order` red, run by the builder in plang |
+| 45af | `event`, `message`, `file`, `image`, `goal`, `text` as a schema file's name, which plang has as a type (73). A value of it: `is event.schema.json`, `is event`, `is dict`, `%x!type%`, `%x!type% = "event.schema.json"`, a row of a list of them, saved to the store and read back; a value of plang's own (an image, a text) `is image`, `is image.schema.json`; the value of `image.schema.json` set `as text` and written out, as any dict | true, false, true, `event.schema.json`, true, the same, the same; true, false; as any dict, never taken for an image | red: the file is refused |
 | 45ae | a text with a whole value in it, `"row %order% type %order!type%"`, written out in a `foreach` over a list of orders and over plain dicts; two whole values in one text, `"%form[0]% and %form[1]%"`, orders and plain dicts (72) | the value as json inside the text; both values | the first green; two values red, both ways, older than schema (run) |
 | 45z | a type held in a variable, its `kind` a dict: `{name: "list", kind: {name: "dict", kind: "number"}}` (50) | the same type as written in the step, or stops naming `kind`; never a bare list | red by reading |
 | 45v | built by the builder, the same intent in several wordings (44): `set %form% = %request% as createUser.schema.json`, `validate %data% as …`, `check that %data% fits …`, `make sure %data% is a valid …, on error call ShowProblems`, one of them in Icelandic | each the same action, with the file as its `Type` | when the LLM has been taught |
@@ -137,7 +138,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 49 | a word plang doesn't know (`minLenght`), deep inside | stops, naming the word and where it stands | red |
 | 50 | a word on the wrong type (`minLength` on an integer), a `type` that isn't one | the same | red |
 | 51 | a name not ending in `.schema.json` | stops, saying how to name it | check |
-| 52 | `text.schema.json` | refused, saying it's plang's own name | red |
+| 52 | `text.schema.json` (73, a named test change: it was refused) | read as any other; its value goes by `text.schema.json` | red |
 | 53 | a file outside the app | asks for permission, as `read` does; refused, the step stops | red |
 | 54 | the same file in a loop of 100 | read once | red |
 | 55 | the file changed between two sets | the second set uses the new one; a value made before keeps its fields | red |
@@ -275,5 +276,6 @@ One test for each thing `start.md` shows the developer, one behaviour in each, e
 | P18a | `set %p% = %anna% as person.schema.json` (46) | a person's fields only | 2 |
 | P19 | a file with `if`/`then`: `pay` is `card`, so `cardNumber` is required | asked for when it applies, not when it doesn't | 2 |
 | P20 | a `set` that wants the shape, said in three other ways than the one the LLM is shown (`set %x% = %y% as z.schema.json`, which the other tests use) | the same as P1, each time | 1 |
+| P21 | `event.schema.json`: `if %x% is event.schema.json`, `if %x% is event` (73) | true; false | 1 |
 
 `set %form.age% = 12` comes with stage 3, what a missing field does without a schema with stage 4, the llm's schema with stage 6 and a sensitive field with stage 7: each stage writes its own here before its code. Stage 7 also gets `uniqueItems` on two equal secrets (66).

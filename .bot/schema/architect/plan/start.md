@@ -43,6 +43,7 @@ After: a field the schema has and the data doesn't is empty. A field neither has
 | the data has a field the schema doesn't name | left out; kept as it was sent with `"additionalProperties": true`; an error with `false` |
 | `set %form.age% = 12` | the same error as above, `%form%` unchanged |
 | `if %form% is createUser` | true |
+| `if %x% is event.schema.json`, a value of that file; `if %x% is event` | true; false, since `event` alone is plang's own type |
 | `if %anna% is person`, an employee, whose schema builds on person | true |
 | `validate %data% as createUser.schema.json` | the same as `set %data% = %data% as …`: `%data%` becomes a createUser, or the step stops with the problems and it stays as it was |
 | `as list of order.schema.json` | each row is an order |
@@ -97,6 +98,8 @@ A null sent for a field that isn't required is as left out: the dict doesn't hol
 
 A value of any `createUser.schema.json` answers yes. For any other value the word must still be known, or a typo would quietly be false. It is known when the app has a file of that name: one already read, one in the goal's folder, else one anywhere in the app (looked for only then). So the answer never hangs on what ran before. A file found that way is remembered. A word from a variable (`is %kind%`) is never looked for on the disk (48). A path (`is orders/line.schema.json`) names the one file. No such file is today's `UnknownType` error.
 
+**A file with the name of one of plang's own types** (73): `is event` asks for plang's event, `is event.schema.json` for the file's, and `%x!type%` says `event.schema.json`. So a value is never taken for one of plang's own.
+
 **One that builds on another** is that one too (46, stage 2). `employee.schema.json` says `"allOf": [{"$ref": "person.schema.json"}]` and its own fields. An employee has both schemas' fields and keeps both schemas' rules, `if %anna% is person` is true, and `%anna!type%` is `employee`. `set %p% = %anna% as person.schema.json` makes a person, with a person's fields only.
 
 ### The rules
@@ -146,7 +149,7 @@ Plang's own store and a snapshot write the type with its schema's file: `{"name"
 
 ### The file
 
-Its name ends in `.schema.json`, and it is found from the goal's folder, as every file a step names. It is read with the program's own permission. One that is no schema, or has a broken one, is the step's error, with the word and the place, and nothing else of what's in the file. One named as a type of plang's own (`text.schema.json`) is refused.
+Its name ends in `.schema.json`, and it is found from the goal's folder, as every file a step names. It is read with the program's own permission. One that is no schema, or has a broken one, is the step's error, with the word and the place, and nothing else of what's in the file. It may have any name. One named as a type of plang's own (`event.schema.json`) goes by its whole file name, and the word alone stays plang's (73).
 
 ## The stages
 
