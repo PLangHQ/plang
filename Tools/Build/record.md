@@ -605,3 +605,6 @@ of one goal are 5 rows.
 | 2026-12-26 | schema | d48ecb1b5 | version 2 of the line, element question as before, 10 builds | 380 | 16 | 0 | 16 | swapped 5; json array 5; assert 4; "every value" as list 2 |
 | 2026-12-26 | schema | d48ecb1b5 | the same again, 10 builds | 380 | 11 | 0 | 11 | json array 4; swapped 3; "every value" 3; assert 1; no dict or list of a schema lost in either run |
 | 2026-12-26 | schema | d48ecb1b5 | the line as it was again, 10 builds, to compare | 380 | 27 | 0 | 27 | `as decimal` 7; "every value" 6; dict of fields 6; json array 3; assert 3; swapped 2 |
+| 2026-12-26 | schema | 617107033 | "put X into Y" wordings, each alone, 40 builds: settu, put, store, vistaðu, German lege, and settu with no schema | 240 | 0 | 0 | 0 | first answers. The decider picked the source for lege 40/40 and the writer put it right |
+| 2026-12-26 | schema | 617107033 | the long goal, 20 builds, the settu step only | 20 | 7 | 0 | 7 | Name and Value swapped: the decider picks the source, the writer keeps it. 1 build failed on another step |
+| 2026-12-26 | schema | 617107033 | the new Name line: the long goal and a goal of plain sets, 30 builds; Name and Value only | 780 | 9 | 0 | 9 | settu 30/30, plain sets 30/30. All 9 wrong are "must be a list of" as assert, as before. 6 builds had a retry, 1 failed |
