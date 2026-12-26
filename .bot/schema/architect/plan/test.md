@@ -218,7 +218,7 @@ Stage 1's 45t changes a value by writes that this stage refuses. Its change step
 
 | # | Step | Expected |
 |---|---|---|
-| 11 | every way to change a dict or a list that isn't checked, if one is found | the schema is gone from its type, never kept unchecked |
+| 11 | a dict and a list of a schema changed by their own change members, called straight from C# with no step (as a module's own code would): a key set, a row added, set, removed, reversed (43, point 2) | the new value's type is a dict or a list with no schema, and the one it was made from still has it. Every way a step has is in rows 1 to 6 (`list.add`, `set`, `remove`, `reverse`, `variable.set`, `remove`, the test designer's list); the codeanalyzer looks for another on the coder's diff |
 
 ## Stage 4: missing is an error for all data
 
