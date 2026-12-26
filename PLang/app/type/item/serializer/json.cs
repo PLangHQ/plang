@@ -101,6 +101,10 @@ public partial class json
         return IsTypedEntry(doc.RootElement);
     }
 
+    /// <summary>Whether <paramref name="element"/> of plang's own form is a row: a typed value, or a marked Data.</summary>
+    internal bool IsRow(System.Text.Json.JsonElement element)
+        => element.ValueKind == System.Text.Json.JsonValueKind.Object && (IsDataMarked(element) || IsTypedEntry(element));
+
     /// <summary>The container entry <paramref name="utf8"/> is, when it is a typed value (a Data row a
     /// list or dict wrote: <c>{type:{name,…}, value:…}</c>, or <c>@schema:data</c>) — read as that Data, as
     /// every nested entry reads; null for any other value, which the container's element type reads, and for every value
@@ -116,7 +120,7 @@ public partial class json
     // the view of the read that holds it, of its source); null for any other element. Only plang's own form has rows, and
     // a read of it has a source: in plain json the names are the sender's own, and pick no type.
     private global::app.data.@this? Row(System.Text.Json.JsonElement element, global::app.View view, global::app.type.item.source? source)
-        => source != null && element.ValueKind == System.Text.Json.JsonValueKind.Object && (IsDataMarked(element) || IsTypedEntry(element))
+        => source != null && IsRow(element)
             ? new global::app.data.reader.@this().Read(System.Text.Encoding.UTF8.GetBytes(element.GetRawText()), view, _context, source)
             : null;
 

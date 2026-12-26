@@ -534,7 +534,7 @@ public abstract class View
                 if (!key.TryGetProperty(entry.WireName, out var member)) continue;
                 var type = System.Nullable.GetUnderlyingType(entry.Property.PropertyType) ?? entry.Property.PropertyType;
                 // a member written with its own type (a frame below its caller's) is walked by what it says it is
-                var loaded = Row(member, context) != null ? await Walk(member, context)
+                var loaded = context.Json.IsRow(member) ? await Walk(member, context)
                     : Chooses(type) ? await Load(type, member, context)
                     : Chooses(clr) && typeof(global::app.type.item.path.@this).IsAssignableFrom(type)
                       && member.ValueKind == System.Text.Json.JsonValueKind.String
@@ -545,20 +545,30 @@ public abstract class View
             return context.Ok();
         }
 
-        // a saved value by what it says it is: a Data row (the json serializer's own read, its value left unread) by its
-        // type — one whose type chooses what this view shows loaded as its members, any other by what it holds — and any
-        // other by what it holds
+        // a saved value by what it says it is: a row by its type's name, with nothing made of it — one whose type chooses
+        // what this view shows loaded as its members, any other by what it holds — and any other by what it holds
         private async System.Threading.Tasks.Task<global::app.data.@this> Walk(System.Text.Json.JsonElement element,
             global::app.actor.context.@this context)
         {
-            if (Row(element, context) is not { } row) return await Inside(element, context);
-            // only a row whose value is still its json can name a location; a text's characters are no json
-            if (row.Peek() is not global::app.type.item.wire.@this { Raw: string written }) return context.Ok();
-            using var value = System.Text.Json.JsonDocument.Parse(written);
-            if (row.Type?.ClrType is { } clr && Chooses(clr)) return await Load(clr, value.RootElement, context);
+            if (!context.Json.IsRow(element)) return await Inside(element, context);
+            // only an object or an array can name a location: a text's characters are no json
+            if (!element.TryGetProperty("type", out var its) || !element.TryGetProperty("value", out var value)
+                || value.ValueKind is not (System.Text.Json.JsonValueKind.Object or System.Text.Json.JsonValueKind.Array)) return context.Ok();
+            if (Named(its, context.App.type.list) is not { } type) return await Inside(value, context);
+            // what its own reader reads at once is made with the snapshot, and names no location here
+            if (Reader(type, null, context) is { IsEager: true } eager && eager.Reads(value.ValueKind == System.Text.Json.JsonValueKind.Object
+                    ? global::app.type.format.TokenKind.Object : global::app.type.format.TokenKind.Array)) return context.Ok();
+            if (type.ClrType is { } clr && Chooses(clr)) return await Load(clr, value, context);
             // content in a format of its own (json nobody has read) is somebody's data, which names no location here
-            return row.Type?.kind.Mime is { Count: > 0 } ? context.Ok() : await Inside(value.RootElement, context);
+            return type.kind.Mime is { Count: > 0 } ? context.Ok() : await Inside(value, context);
         }
+
+        // The type a row says by its name, and by its kind's when that is a name too; null for one the app doesn't have.
+        private global::app.type.@this? Named(System.Text.Json.JsonElement type, global::app.type.list.@this types)
+            => type.ValueKind != System.Text.Json.JsonValueKind.Object || !type.TryGetProperty("name", out var name)
+               || name.ValueKind != System.Text.Json.JsonValueKind.String || !types.Contains(name.GetString()!) ? null
+                : type.TryGetProperty("kind", out var kind) && kind.ValueKind == System.Text.Json.JsonValueKind.String
+                    ? types[name.GetString()!].Kinded(kind.GetString()) : types[name.GetString()!];
 
         // what an object or an array holds, each walked. The object itself is a value here, never a row, whatever names it has.
         private async System.Threading.Tasks.Task<global::app.data.@this> Inside(System.Text.Json.JsonElement element,
@@ -577,16 +587,6 @@ public abstract class View
                 default:
                     return context.Ok();
             }
-        }
-
-        // The Data row a saved object is (the json serializer's own read, its value left unread); null for one that isn't.
-        // What this view wrote is plang's own form, so what is read is a source.
-        private global::app.data.@this? Row(System.Text.Json.JsonElement element, global::app.actor.context.@this context)
-        {
-            if (element.ValueKind != System.Text.Json.JsonValueKind.Object) return null;
-            var written = element.GetRawText();
-            return context.Json.Typed(System.Text.Encoding.UTF8.GetBytes(written), this,
-                new global::app.type.item.source(written, context.App.type.list["dict"]));
         }
 
         // Whether a type chooses what this view shows of it (any [Snapshot] member): read once per type.

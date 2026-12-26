@@ -170,6 +170,74 @@ public class CallStackFramesTests
         await Assert.That((await place!.Value<Goal>())?.Name).IsEqualTo("KeptGoal");
     }
 
+    // Which goals a restore loads before it reads anything: one kept where the snapshot's own json names it, however deep.
+    // What a type of its own reads at once (an error, a snapshot), and a text or json somebody sent, name none here.
+    [Test]
+    [Arguments("a variable", true)]
+    [Arguments("in a list", true)]
+    [Arguments("in a dict in a list", true)]
+    [Arguments("beside names a row has", true)]
+    [Arguments("a step", true)]
+    [Arguments("of an error", false)]
+    [Arguments("in a snapshot", false)]
+    [Arguments("a text of it", false)]
+    [Arguments("json nobody has read", false)]
+    public async Task AGoalKeptInAVariable_IsLoadedByTheRestore_WhereTheSnapshotNamesIt(string where, bool isLoaded)
+    {
+        var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-named-" + System.Guid.NewGuid().ToString("N")[..8]);
+        await using var src = global::PLang.Tests.Parent.App(folder).Testing();
+        var (frameGoal, _, _) = MakeFrame(src, "FrameGoal");
+        var (kept, step, action) = MakeFrame(src, "KeptGoal");
+        var context = src.actor.list.User.Context;
+        var types = context.App.type.list;
+        // the goal as a snapshot writes it, somebody else's data here
+        var written = (string)(await global::app.type.item.wire.@this.Of(new global::app.type.item.dict.@this(types["dict"]).Set("goal", kept),
+            global::app.View.Snapshot, context)).Raw;
+        global::app.type.item.dict.@this Dict(string name) => new global::app.type.item.dict.@this(types["dict"]).Set(name, kept);
+        object value = where switch
+        {
+            "a variable" => kept,
+            "in a list" => new global::app.type.item.list.@this(types["list"]).Add(kept),
+            "in a dict in a list" => new global::app.type.item.list.@this(types["list"]).Add(Dict("goal")),
+            "beside names a row has" => Dict("value").Set("type", "a type"),
+            "a step" => step,
+            "of an error" => await ErrorIn(context, action),
+            "in a snapshot" => await SnapshotIn(src, context, kept),
+            "a text of it" => written,
+            _ => new global::app.type.item.source(written, types["item"].Kinded("json")),
+        };
+        await (await context.Variable.Set("kept", value)).IsSuccess();
+        string text;
+        await using (context.call.Push(frameGoal, await context.call.Setting()))
+            text = await src.Snapshot(context).Saved().Text(context);
+        // an error writes what it says of itself, and not its goal
+        await Assert.That(text.Contains("KeptGoal")).IsEqualTo(where != "of an error").Because(text);
+        var pr = System.IO.Path.Combine(folder, kept.Pr!.Raw.TrimStart('/'));
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(pr)!);
+        System.IO.File.WriteAllText(pr, await context.Pr(kept));
+
+        await using var dst = global::PLang.Tests.Parent.App(folder).Testing();
+        MakeFrame(dst, "FrameGoal");
+        var into = dst.actor.list.User.Context;
+        await dst.Restore(await into.Snapshot(text), into);
+
+        await Assert.That(dst.goal.list.Items(into).Any(goal => (goal.Peek() as Goal)?.Name == "KeptGoal")).IsEqualTo(isLoaded);
+    }
+
+    private static async Task<object> ErrorIn(global::app.actor.context.@this context, global::app.goal.step.action.@this action)
+    {
+        await using var frame = context.call.Push(action, await context.call.Setting());
+        var error = new global::app.error.@this("it broke", "Broke");
+        frame.Record(error, context);
+        return error;
+    }
+
+    private static async Task<object> SnapshotIn(global::app.@this app, global::app.actor.context.@this context, Goal goal)
+    {
+        await using var frame = context.call.Push(goal, await context.call.Setting());
+        return await app.Snapshot(context).Saved();
+    }
+
     // A frame's parameters are its own variables, not a copy of them: a goal called with order=… that sets %order% reads
     // the new value through %!call.scope.parameter.order%.
     [Test]
