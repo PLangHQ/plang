@@ -1472,6 +1472,34 @@
         "health": "stored rows green",
         "notes": "row 35 waits for a quieter machine"
       }
+    },
+    {
+      "id": "5098f0e3-046d-439f-9e87-ead838dd975a",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T17:38:00Z",
+      "timestamp_end": "2026-12-26T17:51:57Z",
+      "intent": "Review 4bc4823d7 (restore walk) and d7a2e2640 (whole numbers)",
+      "before": {
+        "assumptions": "same goals loaded; IsNested wider",
+        "risk": "a list compared or read differently"
+      },
+      "plan": ".bot/schema/codeanalyzer/v25/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v25/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "before and after probes against 2f800c843; announced mutations of the type and type list files, reverted"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "one regression",
+        "notes": "to coder"
+      }
     }
   ]
 }

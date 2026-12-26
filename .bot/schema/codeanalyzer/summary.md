@@ -89,3 +89,10 @@ reads itself (IDecode), a code.load dll included.
 - A row holds the whole value through a closure in `make.Kept`; `list of order` (a schema file) has a holder, S537 red.
 - Probe note: `store` writes these rows with records, `snapshot` writes them bare; run both.
 - Next: review the fix; `Tools/Bench` for stage 5 when load is under 3 (not run yet). Report: v24/report.md.
+
+## v25 (4bc4823d7 the restore's walk, d7a2e2640 whole numbers): FAIL
+- The whole-numbers commit breaks lists of duration (iso, short) and size (iec, si), at the type list's `Entry`; a one-line
+  fix is confirmed by mutation.
+- The restore's walk: the same goals load as before, restore bytes per row about halved. Nothing found.
+- Older, seen: a single size from a number comes back empty from the store.
+- Next: review the fix; the kinds of schema (156); the bench when load is under 3. Report: v25/report.md.
