@@ -376,6 +376,8 @@ First a list: every place that writes in the store's view (a saved setting, a sn
 | 32 | a kept createUser, its file not read yet, given to what expects something else (148): `foreach` and `sort` over it, `add` it to a `list of text`, `as` list, image, path and url, an action's property of each of those types | the same as a createUser that was never kept, answer or error; never a C# error |
 | 33 | a list inside a value, never kept and kept (150), in a file with a `then`, an `else` or an `anyOf` that says more of its rows: `add`, `insert`, `remove` of one of two equal rows, `reverse`, `sort`, `set` of a row; a row the file refuses; the same on a list in a plain dict; and with a second run that writes the variable in between | each change is made once; refused, nothing added; both writes land, each once |
 | 34 | a value inside a kept one that carries a signature of its own (151): a write in it that a `then` of the whole refuses, and a field only the `then` gives, not sent | the same as in a value never kept, or an error that says why; never taken with nothing said |
+| 35 | 10,000 kept orders (152), in bytes and time: gone through once, and twice; `%orders[0].a%` and then `%orders[0].b%`; sorted by a field; written out as json; each beside a kept `list of dict` of the same rows | numbers to report, no pin; no action opens a row more than once |
+| 36 | what a `foreach` over kept orders does to `%order%` (`set %order.note% = "x"`, `set %order!seen% = true`), and what `%orders[0]%` says after it (152) | the same as for orders that were never kept |
 
 ## Stage 6: the llm
 
