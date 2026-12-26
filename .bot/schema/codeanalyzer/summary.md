@@ -77,3 +77,9 @@ reads itself (IDecode), a code.load dll included.
 - Finding 3 is as ruled, not a finding again (103(1), 106, rows 8h/8q/8t): the file alone takes a whole object, `validate` stops on it.
 - Review the fix, look first at: (a) are a form's parts settled once for 10,000 rows; (b) does a row taken out still hold the whole list after it's opened.
 - Then: `IsAddress` askers, `Put` and `By` in the new shape. 144's cause (restore types every object) is in 150.
+
+## v23 (d15727945, 0ab13c34e, the fix for v22): FAIL, one finding
+- v22's blockers fixed. New: a row taken from a kept list holds the whole list until it is asked for something (`schema/holder`).
+- No holder found that makes a value anew (151, `Change`). Cost per row is high but older than this fix.
+- Probe note: the memory-mode store hands back the same parsed value for a key read again; measure with a key per read.
+- Next: review the fix with stage 5's third commit (152). Report: v23/report.md.

@@ -1367,7 +1367,10 @@
       "timestamp_start": "2026-12-26T13:30:00Z",
       "timestamp_end": "2026-12-26T15:17:00Z",
       "intent": "Stage 5 run on f8deac430; rows 8w, 9, 16a, 26a, 32, 33 and the changed 26, 29, 30.",
-      "before": { "assumptions": "stage 5's second commit is in", "risk": "a test green or red for its own mistake" },
+      "before": {
+        "assumptions": "stage 5's second commit is in",
+        "risk": "a test green or red for its own mistake"
+      },
       "plan": ".bot/schema/architect/plan/test.md",
       "actions": [
         {
@@ -1382,7 +1385,39 @@
           "context": "off-switch checks for rows 26 and 27 done and reverted; Text asks a value's Letters"
         }
       ],
-      "after": { "status": "rows written", "health": "red ones wait for stage 5's third commit", "notes": "to architect" }
+      "after": {
+        "status": "rows written",
+        "health": "red ones wait for stage 5's third commit",
+        "notes": "to architect"
+      }
+    },
+    {
+      "id": "ea72fac0-a5b7-48cf-b4d5-1c931b07c4d1",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T15:40:00Z",
+      "timestamp_end": "2026-12-26T16:05:00Z",
+      "intent": "Review d15727945 and 0ab13c34e (the fix for v22)",
+      "before": {
+        "assumptions": "a kept value now changes as one never kept",
+        "risk": "a row holding its list; a holder Change takes for another writer; nested parts lost"
+      },
+      "plan": ".bot/schema/codeanalyzer/v23/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v23/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes and allocation measurements against 9d850d080; no source changed"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "behaviour fixed, one memory finding",
+        "notes": "to coder"
+      }
     }
   ]
 }
