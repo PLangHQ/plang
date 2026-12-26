@@ -1,22 +1,18 @@
 # security — schema
 
-**Version:** v9. **PASS**, at 316063c7a (stages 1 to 7 and the event on a type).
+**Version:** v10. **FAIL** on a finding older than the branch (the permission gate). Stages 1 to 7 passed at 316063c7a.
 
-**What this is:** types made from `*.schema.json` files, and an llm step whose answer is made such a type. A field marked
-`sensitive` shows as `****`.
-
-**Done:** v7 found a stack overflow in a schema that asks about itself; v8 saw it fixed. v9 ran the llm step's secrets,
-the schema file sent to the model, the model as attacker, and the type event.
+**What this is:** types made from `*.schema.json` files and an llm step that answers in one; then, asked by the architect,
+a map of what can open the permission gate.
 
 **Open**
-- Medium (10): `%!data%` holds the model's raw reply in an error recovery and in an event after `llm.query`.
-- Low (11): a secret written as a `pattern` is sent and printed.
+- HIGH (12): the gate takes an ok from events around `permission.check` and `permission.request`. `v10/result.md`.
+- Medium (10): `%!data%` held the model's raw reply; mended by 197, not yet run again.
 - Low (9): a contrived schema costs 55 KB an object.
 
 **The pattern**
 ```
-on.event(llm.query after) → output.write(%!data%)     shows the raw reply, not the masked answer
-"format": "sensitive", "pattern": "^hunter2$"          sent to the model, printed on refusal
+on.event(permission.check, before) -> goal that runs on.cancel     read, write, delete, execute: all open, nobody asked
 ```
 
-**Next:** the coder on 10; stage 8 when the codeanalyzer has passed it.
+**Next:** run 197 again with stage 8; run v10's cases again when the gate is mended.

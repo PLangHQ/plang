@@ -1857,6 +1857,35 @@
         "health": "one medium, two low open",
         "notes": "Stage 8 is not reviewed"
       }
+    },
+    {
+      "id": "28f944ca-85e8-44cf-bba4-c7a4fc5b6f24",
+      "bot": "security",
+      "timestamp_start": "2026-12-26T23:11:21.342260Z",
+      "timestamp_end": "2026-12-26T23:11:21.342260Z",
+      "intent": "Map what can open the permission gate besides the check",
+      "before": {
+        "assumptions": "Only the check's own ok opens it",
+        "risk": "An app opens it for itself"
+      },
+      "plan": ".bot/schema/security/v10/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v10/result.md",
+            ".bot/schema/security/v10/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Run in plang at 5bdf11332; no production change"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "one high open, older than the branch",
+        "notes": "Stage 8 and 197 still to review"
+      }
     }
   ]
 }
