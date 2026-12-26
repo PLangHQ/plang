@@ -435,7 +435,7 @@ class app.data.this
   HasValue : System.Boolean { get; }
   HasVariable : System.Boolean { get; }
   Held() : System.Threading.Tasks.ValueTask<app.type.item.this>
-  Is(System.String name, app.type.list.this types) : System.Boolean
+  Is(System.String name, app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   Is(app.type.this other) : System.Boolean
   IsInitialized : System.Boolean { get; set; }
   IsVariable : System.Boolean { get; }
@@ -2774,7 +2774,7 @@ class app.type.item.text.this : app.type.item.this, System.IEquatable<app.type.i
 abstract class app.type.item.this : app.data.IBooleanResolvable, app.type.item.ICreate<app.type.item.this> [PlangType]
   Compare(app.type.item.this other, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.Comparison>
   HasVariable : System.Boolean { get; }
-  Is(System.String name, app.type.list.this types) : System.Boolean
+  Is(System.String name, app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   Is(app.type.this other) : System.Boolean
   Output(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   ctor()

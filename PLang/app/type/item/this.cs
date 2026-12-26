@@ -444,12 +444,19 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     internal virtual bool Is(global::app.goal.pattern.@this pattern) => false;
 
     /// <summary>
-    /// Is this value a <paramref name="name"/> — the word a program writes after <c>is</c>? A type's name asks the type
-    /// (<see cref="Is(global::app.type.@this?)"/>), so a type wins over a kind by the same word; any other word is a
-    /// kind, answered by <see cref="IsKind"/>: <c>%n% is int</c>, a read file <c>is json</c>, an archive <c>is gzip</c>.
+    /// Is this value a <paramref name="name"/> — the word a program writes after <c>is</c>? A schema file's name asks for
+    /// the type from that very file. Any other asks its own type first, whose schema may have the name of a kind; then a
+    /// type's name asks what it was before too (<see cref="Is(global::app.type.@this?)"/>), so a type wins over a kind by
+    /// the same word; what is left is a kind, answered by <see cref="IsKind"/>: <c>%n% is int</c>, a read file <c>is
+    /// json</c>, an archive <c>is gzip</c>. Answered as it is now: nothing is read.
     /// </summary>
-    public bool Is(string name, global::app.type.list.@this types)
-        => types.Contains(name) ? Is(types[name]) : IsKind(name);
+    public System.Threading.Tasks.ValueTask<bool> Is(string name, global::app.actor.context.@this context)
+    {
+        if (global::app.type.schema.@this.IsFile(name))
+            return new(Type.Schema?.Is(path.@this.Resolve(name, context)) == true);
+        var types = context.App.type.list;
+        return new(Type.Is(name) || (types.Contains(name) ? Is(types[name]) : IsKind(name)));
+    }
 
     /// <summary>Does this value, as an answer writes it, hold the text a step quoted (<paramref name="quoted"/>)? By its
     /// own written form, by default — the build's check that an answer kept what the step said. A value that stands for

@@ -200,8 +200,17 @@ public partial class @this
     /// type history.</summary>
     public bool Is(type other) => _item.Is(other);
 
-    /// <summary>Is this value the type or the kind <paramref name="name"/> names — the value's own answer.</summary>
-    public bool Is(string name, global::app.type.list.@this types) => _item.Is(name, types);
+    /// <summary>Is this value what <paramref name="name"/> names, a type, a kind or a schema's file — the value's own
+    /// answer. One not yet read (a file) is read when it isn't, as it stands, and the word names a type or a kind: that asks
+    /// about its content. A read that fails is this Data's failure.</summary>
+    public async System.Threading.Tasks.ValueTask<bool> Is(string name, actor.context.@this context)
+    {
+        if (await _item.Is(name, context)) return true;
+        var types = context.App.type.list;
+        if (_item.IsFinal || !types.Contains(name) && !types.HasKind(name)) return false;
+        _ = await Value();
+        return Success && await _item.Is(name, context);
+    }
 
     [JsonIgnore]
     public DateTime Created { get; }

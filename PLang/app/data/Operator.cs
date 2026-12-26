@@ -159,38 +159,24 @@ public sealed class Operator
         var typeName = (await right.Held()).ToString();
         if (!right.Success) return Failed(right, context);
         if (string.IsNullOrWhiteSpace(typeName)) return Answer(context, false);
-        // the value's own type first: a schema may have the name of one of plang's kinds. A file's name is asked by its
-        // path, below: another folder may have one of that name
-        if (left.Success && !global::app.type.schema.@this.IsFile(typeName)
-            && await left.Follow(context) is { IsInitialized: true } held && held.Peek().Type.Is(typeName))
-            return Answer(context, true);
-        // the word names a type or a kind: the value answers which it is
         var types = context.App.type.list;
-        if (!types.Contains(typeName) && !types.HasKind(typeName))
+        var isPlangs = types.Contains(typeName) || types.HasKind(typeName);
+        try
         {
-            // else it names a schema's file, and a value is one only once a step made it so: nothing is read to ask
-            var type = left.Success ? (await left.Follow(context)).Peek().Type : right.Peek().Type;
-            try
+            // followed once: the left may be a call
+            if (left.Success && await left.Follow(context) is var value)
             {
-                if (await types.schema.Is(type, typeName, isStep, context) is not { } answer)
-                    return Refused(context, $"Unknown type '{typeName}'", "UnknownType");
-                return left.Success ? Answer(context, answer) : Failed(left, context);
+                // what isn't set is no type or kind of plang's; a field that wasn't sent still has its schema's name
+                if (isPlangs && !value.IsInitialized) return Answer(context, false);
+                if (await value.Is(typeName, context)) return Answer(context, true);
+                if (isPlangs) return value.Success ? Answer(context, false) : Failed(value, context);
             }
-            catch (global::app.error.AppException unread) { return Failed(context.Error(unread.Error), context); }
+            // no such value: then the word has to name something
+            if (!isPlangs && !await types.schema.Has(typeName, isStep, context))
+                return Refused(context, $"Unknown type '{typeName}'", "UnknownType");
         }
-        if (!left.Success) return Failed(left, context);
-        var value = await left.Follow(context);
-        if (!value.IsInitialized) return Answer(context, false);
-        if (value.Is(typeName, types)) return Answer(context, true);
-        if (value.Peek() is { IsFinal: false })
-        {
-            // `is dict` on a reference not yet read examines its content: its value is read, a json source parsed
-            // once and kept — then the value answers from its retained chain
-            _ = await value.Value();
-            if (!value.Success) return Failed(value, context);
-            return Answer(context, value.Is(typeName, types));
-        }
-        return Answer(context, false);
+        catch (global::app.error.AppException unread) { return Failed(context.Error(unread.Error), context); }
+        return left.Success ? Answer(context, false) : Failed(left, context);
     }
 
     /// <summary>
