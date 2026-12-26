@@ -83,3 +83,5 @@ Start
 - call /plan/schema/module/llm/query/ASecretsAllowedValueIsNotSent
 / stage 6: a misspelt type is an error, free words are sent
 - call /plan/schema/module/llm/query/ATypeMisspeltIsNotFreeWords
+/ stage 6: an event on dict runs for a review, which is one
+- call /plan/schema/app/type/dict/on/create/AReviewIsADict

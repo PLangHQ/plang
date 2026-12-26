@@ -799,7 +799,8 @@ public class SchemaLlmTests : SchemaFixture
         await (await action.Start()).IsSuccess();
 
         var parameters = JsonNode.Parse(_asked[0])!["tools"]![0]!["function"]!["parameters"]!;
-        await Assert.That(parameters["properties"]!["r"]).IsNotNull();
+        // an object, and nothing more of the file
+        await Assert.That(parameters["properties"]!["r"]?["type"]?.GetValue<string>()).IsEqualTo("object");
         await Assert.That(parameters.ToJsonString()).DoesNotContain("$ref");
     }
 

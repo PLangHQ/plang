@@ -31,7 +31,7 @@ public class ItemReaderTests : System.IAsyncDisposable
         await Assert.That(owner.Limit).IsNotNull();
         await Assert.That(owner.Limit!.Token.ToString()).IsEqualTo("500");
         await Assert.That(owner.Limit.Tool.ToString()).IsEqualTo("3");
-        await Assert.That(owner.Limit.Retry.ToString()).IsEqualTo("0");
+        await Assert.That(owner.Limit.Retry.ToString()).IsEqualTo("1");
     }
 
     // a value reads its members from what it is: a file, a kind of path, answers its own class's size

@@ -41,6 +41,6 @@ public class FluidTextTests
         var ctx = app.actor.list.System.Context;
         var limit = app.Module("llm")["query"]!.Property["limit"]!.Default!;
         var holder = global::app.type.item.@this.Create(new Dictionary<string, object?> { ["limit"] = limit }, ctx);
-        await Assert.That(await Render(app, "{{ x.limit | text }}", holder)).IsEqualTo("{\"token\":16000,\"tool\":10,\"retry\":0}");
+        await Assert.That(await Render(app, "{{ x.limit | text }}", holder)).IsEqualTo("{\"token\":16000,\"tool\":10,\"retry\":1}");
     }
 }

@@ -91,7 +91,7 @@ public class SettingReadTests
         await Assert.That(limit.HasDefault).IsTrue();
         using var text = new System.IO.MemoryStream();
         await (await app.type.list.Mime("text/plain").Encode(text, ctx.Ok(limit.Default), ctx)).IsSuccess();
-        await Assert.That(System.Text.Encoding.UTF8.GetString(text.ToArray())).IsEqualTo("{\"token\":16000,\"tool\":10,\"retry\":0}");
+        await Assert.That(System.Text.Encoding.UTF8.GetString(text.ToArray())).IsEqualTo("{\"token\":16000,\"tool\":10,\"retry\":1}");
     }
 
     // %!llm% is the module itself; its settings and its actions' are each one .setting away.
