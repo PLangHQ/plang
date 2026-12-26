@@ -347,6 +347,11 @@ First a list: every place that writes in the store's view (a saved setting, a sn
 | 16 | a `list of order` with 10,000 rows, kept (122), in bytes a row beside a plain list's | the file is named once, on the list. A row taken out (`set %one% = %orders[0]%`) and kept by itself is still an order |
 | 17 | `set %a% = %form.address%`, `%a%` kept: its type is written with the place in the file, `…/createUser.schema.json#/properties/address` (122); the same for a `$defs` name, a folder with `#` in its name, a field with `/` in its name; the file changed so that place is gone | its fields are known; the same; the error names the file and the place |
 | 18 | `as %t%`, with `%t%` = `{name: "dict", schema: "/users/createUser.schema.json"}`, sent and set by a step (34, 122); the same dict sent as data in http and in a file | refused, and the file isn't opened; plain data |
+| 19 | a request's body that looks like plang's own row, held in `%form%`, and a snapshot read back (123): `{"type": {"name": "number"}, "value": "42"}`; the same with a `schema`; with `"@schema": "data"`; with type `goal` and a goal's place as the value; each also as a field and as a list's row | the same dict as before, each time; the run is resumed, and no goal is loaded for it |
+| 20 | the same shapes as a field in somebody else's json (123): an http answer, a request's body, a `.json` file, a `.jsonl` line, an llm's answer. The type `number`, `file`, `url`, `path`, `goal`, `secret`, and a `dict` with a `schema` | a dict with a `type` and a `value`; no file opened, nothing fetched, no permission asked. A plang answer keeps its types, as today |
+| 21 | a kept value whose schema's file the app would have to ask for or fetch: outside the app's folder, or on the web (123). The program has not read it since it started; it has | the missing field's error says that the file hasn't been read, and no permission is asked; known, as any other |
+| 22 | a `list of order` whose row stopped being an order by a change nobody checked, kept and read back (123) | that row isn't an order after it either |
+| 23 | a value made before the file changed beside one made after (123): `==` on their types; the old one `as` its schema | equal; checked by the new file |
 
 ## Stage 6: the llm
 

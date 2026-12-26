@@ -145,7 +145,9 @@ The rules about the whole (`if`, `anyOf`, `dependentRequired`, the counts) are c
 
 ### Kept, and sent
 
-Plang's own store and a snapshot write the type with its schema's file: `{"name": "dict", "schema": "/users/createUser.schema.json"}`. The short form writes its fields, as a step holds them (18); that much is stage 1's, since a `.pr` is written in the store's view. Every other view writes nothing about it. Reading it back checks nothing, and doesn't open the file until somebody asks for a field that isn't there. A file deleted since is an error then.
+Plang's own store and a snapshot write the type with its schema's file: `{"name": "dict", "schema": "/users/createUser.schema.json"}`. The short form writes its fields, as a step holds them (18); that much is stage 1's, since a `.pr` is written in the store's view. Every other view writes nothing about it. Reading it back checks nothing, and doesn't open the file until somebody asks for something that only the file can answer, such as a field that isn't there. It opens a file it has read before or one the app may read without asking, and no other (123). A file deleted since is an error then.
+
+Data from somebody else never says its own type: json that looks like plang's form is plain data (123).
 
 ### The file
 
