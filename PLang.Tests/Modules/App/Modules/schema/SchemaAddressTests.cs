@@ -201,6 +201,62 @@ public class SchemaAddressTests : SchemaStoredTests
         await Stops(["variable.set(Name=%form%, Value=%form%, Type=\"in.schema.json\")"], "a.q");
     }
 
+    private const string Then = $$"""
+        { "type": "object", "properties": { {{Rows}} }, "if": { "properties": { "b": { "const": "1" } } }, "then": {{Asks}} }
+        """;
+
+    // the type `path` is opened to
+    private async Task<Type> Opened(string path)
+    {
+        var item = await (await Read(path)).Value();
+        return await item!.Type.Schema!.Open(item, Ctx);
+    }
+
+    [Test] // each settling puts a new type together
+    [MethodDataSource(nameof(Places))]
+    public async Task S529_WhichPartsApply_IsSettledOnce_WhoeverAsks(string place)
+    {
+        File("in.schema.json", Then);
+        await Made("{b: \"1\", a: {q: \"a\"}, rows: [{q: \"a\"}, {q: \"b\"}]}", "in.schema.json");
+        await Kept(place);
+
+        var whole = await Opened("back");
+
+        await Assert.That(ReferenceEquals(await Opened("back"), whole)).IsTrue();
+        await ReadsEmpty("back.rows[0].p");
+        await Assert.That(ReferenceEquals(await Opened("back"), whole)).IsTrue();
+        await Assert.That(ReferenceEquals(await Opened("back.a"), await Opened("back.a"))).IsTrue();
+    }
+
+    [Test]
+    public async Task S529_WhatWasTakenOut_LetsGoOfTheWhole_OnceItIsOpened()
+    {
+        File("in.schema.json", Then);
+        await Made("{b: \"1\", a: {q: \"a\"}}", "in.schema.json");
+        var (holder, whole) = await Held();
+        await Succeeds("variable.set(Name=%form%, Value=0)");
+
+        for (var at = 0; at < 40 && whole.IsAlive; at++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            await Task.Delay(50);
+        }
+
+        await Assert.That(whole.IsAlive).IsFalse();
+        await Assert.That((await holder.Type(Ctx)).Field("a")).IsNotNull();
+    }
+
+    // a holder that was asked, and the value it had, which nothing else here holds
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private async Task<(global::app.type.schema.holder.@this holder, WeakReference whole)> Held()
+    {
+        var value = (await Read("form")).Peek().Copy();
+        var holder = new global::app.type.schema.holder.@this(value);
+        await holder.Type(Ctx);
+        return (holder, new(value));
+    }
+
     // ── 8w (148): a file that says no field itself ──
 
     [Test] // written so, the `then` doesn't apply, and nothing else says what `n` is

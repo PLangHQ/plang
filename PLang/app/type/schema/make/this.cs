@@ -44,7 +44,7 @@ internal sealed class @this(global::app.actor.context.@this context)
     {
         var type = item.Type;
         var said = await context.App.type.list.schema.Open(type, context);
-        if (type.Schema is not { IsAddress: true }) return said;
+        if (type.Schema is not { IsAddress: true, IsHeld: false }) return said;
         var whole = Of(said, (await Settle(said, Opened(item), [], isMade: true)).Part);
         // the file may say of any value; this one is what it was made
         return whole.Element != null && whole.Name == type.Name ? whole : Typed(type, whole.Schema);
@@ -54,7 +54,10 @@ internal sealed class @this(global::app.actor.context.@this context)
     /// stands knows that it is in this one, whose parts may say more of it. No file is opened.</summary>
     internal item.@this Kept(item.@this value)
     {
+        if (value is not (item.dict.@this or item.list.@this)) return value;
         var holder = new holder.@this(value);
+        // it asks the same one, so which parts apply to it is settled once, whoever asks
+        if (value.Type.Schema is { IsAddress: true } its) value = value.Retype(Typed(value.Type, new(its, holder)));
         switch (value)
         {
             case item.dict.@this dict when dict.KeyNames.Any(key => Address(dict.Stored(key)) != null):
@@ -73,9 +76,9 @@ internal sealed class @this(global::app.actor.context.@this context)
         }
     }
 
-    // The type of what `slot` holds, when it has an address in it. One that was signed is as it was signed.
+    // The type of what `slot` holds, when it has an address in it.
     private global::app.type.@this? Address(object? slot)
-        => slot is global::app.data.@this { Signature: null } data && data.Peek().Type is var type && HasAddress(type) ? type : null;
+        => slot is global::app.data.@this data && data.Peek().Type is var type && HasAddress(type) ? type : null;
 
     private bool HasAddress(global::app.type.@this type)
         => type.Schema is { IsAddress: true } || type.Element is { } element && HasAddress(element);
