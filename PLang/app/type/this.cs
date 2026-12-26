@@ -737,6 +737,25 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
         && string.Equals(kind.Name, other.kind.Name, System.StringComparison.OrdinalIgnoreCase)
         && Strict == other.Strict && SameShape(other);
 
+    /// <summary>Above text: a type says which words it equals.</summary>
+    public override int Rank => 120;
+
+    /// <summary>A type equals the same type, and in a text the word it is written as (<c>createUser</c>,
+    /// <c>list&lt;path&gt;</c>), capitals or not; one whose schema gives it no name also its name without the kind
+    /// (<c>number</c>). It has no order, and no other value is comparable with it.</summary>
+    protected override System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(item.@this other, global::app.actor.context.@this context)
+        => new(other switch
+        {
+            @this type => Equals(type),
+            item.text.@this text => text.AreEqual(Face) || Schema?.Name == null && text.AreEqual(Name),
+            _ => (bool?)null,
+        } switch
+        {
+            true => global::app.data.Comparison.Equal,
+            false => global::app.data.Comparison.NotEqual,
+            null => global::app.data.Comparison.Incomparable,
+        });
+
     // a type's name and its kind's are lowercase from birth
     public override int GetHashCode() => System.HashCode.Combine(Name, kind.Name, Strict);
 

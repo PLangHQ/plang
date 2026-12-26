@@ -3327,7 +3327,9 @@ class app.type.this : app.type.item.this, app.type.item.ICreate<app.type.this>, 
   override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   override GetHashCode() : System.Int32
   override IsNull : System.Boolean { get; }
+  override Rank : System.Int32 { get; }
   override ToString() : System.String
+  protected override Order(app.type.item.this other, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.Comparison>
   protected override Setting(app.data.this parent) : System.Threading.Tasks.ValueTask<app.data.this>
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   protected override Write(app.type.item.text.Writer writer) : System.Threading.Tasks.ValueTask
