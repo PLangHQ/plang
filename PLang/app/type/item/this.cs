@@ -457,7 +457,7 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
         if (global::app.type.schema.@this.IsFile(name))
             return new(Type.Schema?.Is(path.@this.Resolve(name, context)) == true);
         var types = context.App.type.list;
-        return new(Type.Is(name) || (types.Contains(name) ? Is(types[name]) : IsKind(name)));
+        return new(Type.Is(name) || Type.Schema?.Is(name) == true || (types.Contains(name) ? Is(types[name]) : IsKind(name)));
     }
 
     // The same of a value that was kept: its schema's `address` says what it goes by, and is opened for any other schema.

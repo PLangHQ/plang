@@ -838,8 +838,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// <see cref="item.@this.Is"/>. No CLR-inheritance lattice, no reflection. One with a schema asks for that very
     /// schema, or one that builds on it, and what a list or a dict is of is asked the same.</summary>
     public bool Is(@this? other)
-        // a type's name is no schema's, so its schema isn't asked by it
-        => other != null && (other.Name == "item" || Name == other.Name)
+        => other != null && Is(other.Name)
            && (!other.IsNested || (other.Schema == null || Schema?.Is(other.Schema) == true)
                                   && (other.Element == null || Element?.Is(other.Element) == true))
            && (other.kind.IsEmpty || string.Equals(kind.Name, other.kind.Name, System.StringComparison.OrdinalIgnoreCase));
@@ -854,8 +853,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     {
         if (string.IsNullOrWhiteSpace(typeName)) return false;
         if (string.Equals(typeName, "item", System.StringComparison.OrdinalIgnoreCase)) return true;
-        return string.Equals(Name, typeName, System.StringComparison.OrdinalIgnoreCase)
-            || Schema?.Is(typeName) == true;
+        return string.Equals(Name, typeName, System.StringComparison.OrdinalIgnoreCase);
     }
 
     // --- The facts ---

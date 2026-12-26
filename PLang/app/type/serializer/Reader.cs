@@ -39,10 +39,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         global::app.type.item.@this? filled = null, filledKind = null;
         global::app.type.item.@this? nested = null;
         object? schema = null;
-        // in what plang itself kept, a schema is the one the value was made by: no step wrote it, and nobody sent it
         global::app.type.schema.@this? kept = null;
-        var isKept = reader.Source is not { IsBuilt: true }
-            && reader.View.Shows(typeof(global::app.type.@this).GetProperty(nameof(global::app.type.@this.Schema))!, tagged: true);
         while (reader.NextName(out var field))
         {
             switch (field)
@@ -61,7 +58,10 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                 case "kind":     typeKind = reader.String(); break;
                 case "strict":   strict = reader.Bool(); break;
                 case "template": template = reader.String(); break;
-                case "schema" when isKept: kept = Kept(ref reader); break;
+                // in what plang itself kept, it is the one the value was made by: no step wrote it, and nobody sent it
+                case "schema" when reader.Source is not { IsBuilt: true }
+                    && reader.View.Shows(typeof(global::app.type.@this).GetProperty(nameof(global::app.type.@this.Schema))!, tagged: true):
+                                 kept = Kept(ref reader); break;
                 case "schema":   schema = reader.Context.Json.Entry(ref reader); break;
                 default:
                     throw new global::app.error.DeclinedException(new global::app.error.@this(

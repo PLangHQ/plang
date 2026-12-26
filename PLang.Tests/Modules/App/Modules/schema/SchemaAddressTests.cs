@@ -80,6 +80,59 @@ public class SchemaAddressTests : SchemaStoredTests
         await Stops(["output.write(Data=%back.y%)"], "y");
     }
 
+    // ── 32 (148): given to what takes another type, it answers as one never kept, and never with a C# error ──
+
+    private static readonly string[] Takers =
+    [
+        "variable.set(Name=%out%, Value=%it%, Type=\"list\")",
+        "variable.set(Name=%out%, Value=%it%, Type=\"path\")",
+        "variable.set(Name=%out%, Value=%it%, Type=\"image\")",
+        "variable.set(Name=%out%, Value=%it%, Type=\"url\")",
+        "variable.set(Name=%out%, Value=%it%, Type=\"file\")",
+        "variable.set(Name=%out%, Value=%it%, Type=\"directory\")",
+        "variable.set(Name=%out%, Value=%it%, Type=\"base64\")",
+        "variable.set(Name=%out%, Value=%it%, Type={name: \"list\", kind: \"text\"})",
+        "variable.set(Name=%out%, Value=[\"a\"], Type={name: \"list\", kind: \"text\"}) | list.add(ListName=%out%, Value=%it%)",
+        "list.count(ListName=%it%)",
+        "list.first(ListName=%it%)",
+        "list.query(List=%it%, Query={order: {field: \"name\"}})",
+        "loop.foreach(Collection=%it%, Item=%i%); variable.set(Name=%out%, Value=%i%)",
+        "file.read(Path=%it%)",
+        "file.exists(Path=%it%)",
+    ];
+
+    public static IEnumerable<(string place, string step)> Taken() => from place in Places() from step in Takers select (place, step);
+
+    [Test]
+    [MethodDataSource(nameof(Taken))]
+    public async Task S532_GivenToWhatTakesAnotherType_ItAnswersAsOneNeverKept(string place, string step)
+    {
+        File("user.schema.json", """{ "type": "object", "properties": { "name": { "type": "string" }, "phone": { "type": "string" } } }""");
+        await Made("{name: \"a\"}", "user.schema.json");
+        var plain = await Run(step.Replace("%it%", "%form%").Split(" | "));
+
+        await Kept(place);
+        var kept = await Run(step.Replace("%it%", "%back%").Split(" | "));
+
+        await Assert.That(kept.Success.ToString()).IsEqualTo(plain.Success.ToString()).Because($"{plain.Error?.Message} | {kept.Error?.Message}");
+        await Assert.That(kept.Error?.Key).IsEqualTo(plain.Error?.Key).Because($"{plain.Error?.Message} | {kept.Error?.Message}");
+        await Assert.That(kept.Error?.Message ?? "").DoesNotContain("before it is opened");
+        await Assert.That(kept.Error?.Message ?? "").DoesNotContain("InvalidOperation");
+    }
+
+    // ── 8w (148): a file that says no field itself ──
+
+    [Test] // written so, the `then` doesn't apply, and nothing else says what `n` is
+    public async Task S308w_AThenThatDoesNotApply_TakesAny()
+    {
+        File("then.schema.json", """
+            { "type": "object", "if": { "properties": { "n": { "const": 1 } }, "required": ["n"] }, "then": { "properties": { "n": { "type": "integer" } } } }
+            """);
+        await Made("{n: 1}", "then.schema.json");
+
+        await Succeeds("variable.set(Name=%form.n%, Value=\"x\")");
+    }
+
     // ── 27 (142): a `$defs` type that a `then` says more of ──
 
     [Test]

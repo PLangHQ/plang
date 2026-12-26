@@ -141,12 +141,13 @@ internal sealed class @this(global::app.actor.context.@this context)
     // first of these says that takes it and loses nothing the file or a part of it names, or the first of them keeps: the
     // file with every part that applies to the value with this in it; with one that may apply later, since this may be
     // written before what makes it apply; alone. What nothing names or keeps is left out: a part that takes any name names
-    // none. A file with no fields, and no part that applies, takes it as it is.
+    // none. A file with no fields, and no part that applies or has to, takes it as it is.
     private async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(item.dict.@this dict, global::app.type.@this said, string name,
         global::app.data.@this value, item.@this item, bool isEmpty, System.Collections.Generic.List<global::app.type.@this> parts)
     {
-        var (applies, _) = await Settle(said, Opened(dict.Set(name, value)), [], isMade: said.Schema?.IsAsked(name) != true);
-        if (IsAny(Of(said, applies))) return AsSent(dict, name, value);
+        var (applies, wrong) = await Settle(said, Opened(dict.Set(name, value)), [], isMade: said.Schema?.IsAsked(name) != true);
+        // with something wrong it is none of several it has to be one of, and what they say of the field is asked
+        if (wrong.Count == 0 && IsAny(Of(said, applies))) return AsSent(dict, name, value);
         System.Collections.Generic.List<(property.@this Field, Answer Answer)> asked = [];
         // what the parts that apply answer, asked first
         var applied = new Answer(null, []);

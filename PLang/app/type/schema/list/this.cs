@@ -95,7 +95,8 @@ internal sealed class @this
         if (path.Location(context.Filesystem)?.Standing(item.path.verb.read, context.Filesystem) == true) file = await Read(path, path.Raw, context);
         else if (!_read.TryGetValue(path, out file))
             throw new global::app.error.AppException(new global::app.error.@this(
-                $"the schema {path.Raw} hasn't been read since the app started, and a kept value doesn't have it read", "SchemaUnread", 403));
+                $"the schema {path.Raw} hasn't been read since the app started, and a kept value doesn't have it read: "
+                    + $"a step has to use it first (set %x% = %y% as {path.Raw})", "SchemaUnread", 403));
         return file.At(place.Pointer)
             ?? throw new global::app.error.AppException(new global::app.error.@this($"the schema {path.Raw} has no {place.Pointer} any more", "NotFound", 404));
     }
