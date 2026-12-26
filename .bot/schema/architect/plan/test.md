@@ -168,7 +168,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 6 | `enum` with another capital letter | refused |
 | 6a | `const` and `enum` of a list and of a dict: one that is shorter, one that has more, the same (a mutation survived) | refused, refused, fits | green |
 | 6b | a rule with no `type` beside it (67), as `additionalProperties` and as `items`: `{"enum": ["a", "b"]}`, `{"const": 1}`; sent one that fits and one that doesn't | fits; a problem, rule `enum` or `const`, at its name or its row | `additionalProperties` red since 0dad07ab7, by reading; `items` green |
-| 6c | `"additionalProperties": {}` beside `properties` (67), sent a field the file doesn't name | kept as it was sent | red since 0dad07ab7, by reading |
+| 6c | `"additionalProperties": true` and `{}` beside `properties` (67, 69): sent a field the file doesn't name; then a name neither the file nor the data has is read; the file without the word, sent the same | kept as it was sent, both; stops, naming it; left out | `{}` red since 0dad07ab7, `true` red, both by reading; the last green |
 | 6d | `"items": {"type": ["string", "null"]}` and `"additionalProperties"` the same (68), sent a null; then without the "null" | held as a null row and a null value; a problem for the row, as not sent for the value (45u) | the first two red by reading |
 | 7 | `if`/`then`/`else`: each way; two conditions in `allOf` | both |
 | 8 | fields only a `then` names are kept when it applies, left out when it doesn't | both |
@@ -267,6 +267,7 @@ One test for each thing `start.md` shows the developer, one behaviour in each, e
 | P15 | `write out %form%`, and save it to a file and read it | the plain data, nothing about createUser. What was written out is looked at too, not only what was saved | 1 |
 | P16 | a file with a `default` | filled in when not sent | 1 |
 | P16a | a file with `"additionalProperties": false` | stops, naming the extra field | 1 |
+| P16b | a file with `"additionalProperties": true` (69) | a field the file doesn't name is there, as it was sent | 1 |
 | P17 | a rule of each kind in one file (`minLength`, `pattern`, `enum`, `minimum`, `format: email`) | each told by its field and what is allowed | 2, rewritten from the one with `adult` |
 | P18 | `if %anna% is person`, an employee (46) | true | 2 |
 | P18a | `set %p% = %anna% as person.schema.json` (46) | a person's fields only | 2 |

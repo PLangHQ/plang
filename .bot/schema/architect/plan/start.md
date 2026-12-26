@@ -40,7 +40,7 @@ After: a field the schema has and the data doesn't is empty. A field neither has
 | `write out %form.phnoe%` | an error: a createUser has no `phnoe` |
 | `if variable %form.phone% exists`, not sent | false |
 | `set default %form.phone% = "none"`, not sent | written |
-| the data has a field the schema doesn't name | left out; an error with `"additionalProperties": false` |
+| the data has a field the schema doesn't name | left out; kept as it was sent with `"additionalProperties": true`; an error with `false` |
 | `set %form.age% = 12` | the same error as above, `%form%` unchanged |
 | `if %form% is createUser` | true |
 | `if %anna% is person`, an employee, whose schema builds on person | true |
