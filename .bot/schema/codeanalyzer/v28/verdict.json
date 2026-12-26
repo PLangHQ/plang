@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "stage 5's last round behaves as before but for the mended list; births and requests allocate less than at the branch's start" }

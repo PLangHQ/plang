@@ -107,7 +107,14 @@ reads itself (IDecode), a code.load dll included.
 - Also: `Lower` (49ae60442) leaves a raw string row a string. Everything else holds, old saves included.
 - Next: review the fix; the bench when load is under 3. Report: v27/report.md.
 
-## For the next round (when the payments are in): 277537b69, 5390a365d (165), payments (164), a sub app
+## v28 (stage 5's last round, e1eff7661): PASS, to security
+- Same behaviour as 70999e672 but for the mended list; no new red test. Births and requests allocate 12-23% less than at
+  the branch's start, no slower. Report: v28/report.md.
+- **Next:** stage 6 (53e95b1fa, 13f5b0775, 2327a58c6, 710ecbb6e); then decision 174 (the architect, Ingi's yes): read and
+  measure work done at birth that nobody asked for, in the core types, variable, call, context, goal/step/action; a table
+  biggest first (place, what is made, who asks, bytes, births per request and per root start, commit). No fix.
+
+## Notes taken before v28: 277537b69, 5390a365d (165), payments (164), a sub app
 - 277537b69 probed early: v27's finding 1 is mended. The empty default's `choice<visibility>` name fails nothing through
   `list.add`, a row set, or the store and a snapshot; same output as before c0fcec0bd.
 - Seen there, older: `list.add` puts a `text` row in a choice list, so `"nope"` is taken and read back as itself; a kept
