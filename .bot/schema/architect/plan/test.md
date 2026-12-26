@@ -286,10 +286,10 @@ The model is a test's own (no network): it answers what the test says, and keeps
 | 14 | `OnValidateResponse` beside a schema | asked only when the answer fits, with what it gets today; the two share `Limit.retry` |
 | 15 | a query that continues one, with no schema of its own | the one it continues is sent, as today, and checked too |
 | 16 | the answer handed straight to a call | the callee gets a review |
-| 17 | a tool's parameters | the same as today for each plain type; a `list of text` says its rows are strings |
+| 17 | a tool's parameters | the same as today for each plain type, but a `dict` is an "object" (82; "string" today); a `list of text` says its rows are strings |
 | 18 | a schema with a `sensitive` field (stage 7) | the answer's field is a secret; what the model is sent says it's a text |
 | 19 | at build: a query with a schema, then a set with no `as` | the set gets the type: the file's name as written, the short form, `list of` |
-| 20 | another `Format` than json beside a schema | probe it, and tell the architect what happens today |
+| 20 | `Format=md` beside a schema's file and beside the short form; beside free words (82) | refused, at the build too, and the model isn't asked; the words are sent, and the answer is text of kind md. Today the schema and the words are dropped unsaid |
 
 ## Stage 7: a sensitive field
 
