@@ -333,7 +333,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 4 uses condition.if, which the decider was not sure of (0.81)"
+          "message": "step 4 uses condition.if, which the decider was not sure of (0.87)"
         }
       ]
     },
@@ -485,7 +485,7 @@
     },
     {
       "index": 10,
-      "text": "assert %seen% equals \"yes <>\"",
+      "text": "assert %seen% equals \"createUser <>\"",
       "line": {
         "number": 15,
         "indent": 0
@@ -500,7 +500,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "yes <>"
+              "value": "createUser <>"
             },
             {
               "name": "Actual",
@@ -596,158 +596,9 @@
       "step": [
         {
           "index": 0,
-          "text": "set %is% = \"no\"",
+          "text": "write \"%form!type% <%form.phone%>\" to file 'workspace/seen.txt'",
           "line": {
             "number": 21,
-            "indent": 0
-          },
-          "code": [
-            {
-              "module": "variable",
-              "name": "set",
-              "property": [
-                {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%is%",
-                  "variable": [
-                    {
-                      "text": "%is%",
-                      "code": [
-                        {
-                          "variable": "is"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "name": "Value",
-                  "type": {
-                    "name": "text"
-                  },
-                  "value": "no"
-                }
-              ],
-              "default": [
-                {
-                  "name": "default",
-                  "type": {
-                    "name": "bool"
-                  },
-                  "value": false
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "index": 1,
-          "text": "if %form% is createUser, set %is% = \"yes\"",
-          "line": {
-            "number": 22,
-            "indent": 0
-          },
-          "code": [
-            {
-              "module": "condition",
-              "name": "if",
-              "property": [
-                {
-                  "name": "Left",
-                  "type": {
-                    "name": "item",
-                    "template": "plang"
-                  },
-                  "value": "%form%",
-                  "variable": [
-                    {
-                      "text": "%form%",
-                      "code": [
-                        {
-                          "variable": "form"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "name": "Operator",
-                  "type": {
-                    "name": "choice",
-                    "kind": "operator"
-                  },
-                  "value": "=="
-                },
-                {
-                  "name": "Right",
-                  "type": {
-                    "name": "text"
-                  },
-                  "value": "createUser"
-                }
-              ],
-              "child": [
-                {
-                  "index": 0,
-                  "text": "variable.set(Name=%is%, Value=\"yes\")",
-                  "line": {
-                    "number": 22,
-                    "indent": 0
-                  },
-                  "code": [
-                    {
-                      "module": "variable",
-                      "name": "set",
-                      "property": [
-                        {
-                          "name": "Name",
-                          "type": {
-                            "name": "variable"
-                          },
-                          "value": "%is%",
-                          "variable": [
-                            {
-                              "text": "%is%",
-                              "code": [
-                                {
-                                  "variable": "is"
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "name": "Value",
-                          "type": {
-                            "name": "text"
-                          },
-                          "value": "yes"
-                        }
-                      ],
-                      "default": [
-                        {
-                          "name": "default",
-                          "type": {
-                            "name": "bool"
-                          },
-                          "value": false
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "index": 2,
-          "text": "write \"%is% <%form.phone%>\" to file 'workspace/seen.txt'",
-          "line": {
-            "number": 23,
             "indent": 0
           },
           "code": [
@@ -768,13 +619,16 @@
                     "name": "text",
                     "template": "plang"
                   },
-                  "value": "%is% <%form.phone%>",
+                  "value": "%form!type% <%form.phone%>",
                   "variable": [
                     {
-                      "text": "%is%",
+                      "text": "%form!type%",
                       "code": [
                         {
-                          "variable": "is"
+                          "variable": "form"
+                        },
+                        {
+                          "property": "!type"
                         }
                       ]
                     },
@@ -797,10 +651,10 @@
         }
       ],
       "visibility": "Private",
-      "hash": "6992f6ef30751a79bc0d8d5b561345e56e7371b68c745e5733ae9d5ae5c8948f"
+      "hash": "09ed6b1ed23cd887415a6c4d57f8ef9ead7afdbee5e963929ca2cc3d1097ce31"
     }
   ],
   "visibility": "Public",
   "file": "AKeptUserIsStillOne.test.goal",
-  "hash": "d00ec83bd10dde6be445782f73cd842d0ce4bfef2376014b839715341d56aef1"
+  "hash": "b64ec7106539a68cf9145a3bedfded4a476764def42f9f6ad23f2de189577c65"
 }
