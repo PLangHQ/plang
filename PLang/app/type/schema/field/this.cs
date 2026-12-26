@@ -22,6 +22,7 @@ internal sealed class @this(item.@this written, global::app.type.list.@this type
             ["duration"] = "a duration, like PT5M",
             ["guid"] = "a guid",
             ["binary"] = "bytes",
+            ["image"] = "an image, its bytes as base64",
             ["sensitive"] = "a secret",
             ["dict"] = "an object of fields",
             ["list"] = "a list",
@@ -39,7 +40,9 @@ internal sealed class @this(item.@this written, global::app.type.list.@this type
     /// <summary>What a value of <paramref name="type"/> must be, for one who sent something else
     /// (<c>a whole number</c>).</summary>
     internal static string Must(global::app.type.@this type)
-        => type.Name == "number" && type.kind.Name == "long" ? "a whole number" : _must[type.Name];
+        => type.Name == "number" && type.kind.Name == "long" ? "a whole number"
+            : type.Name == "image" && !type.kind.IsEmpty ? $"a {type.kind.Name} image, its bytes as base64"
+            : _must[type.Name];
 
     /// <summary>The type that was written: a name, a schema's file, or a type with its kind or its fields
     /// (<c>{name: "dict", schema: {street: "text"}}</c>). Anything else declines, naming the word and the field.</summary>

@@ -54,7 +54,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// on <paramref name="data"/> (a bad ISO string vs a wrong type).</summary>
     public static @this? Create(object? value, global::app.type.@this? type, global::app.data.@this data)
     {
-        if (value is @this self) return self;
+        // held as it is, unless a schema's type asks: then born again holding that
+        if (value is @this self) return type?.Schema == null || self.Is(type) ? self : new @this(self.Value, type);
         if (type is not null && Create(value, type) is { } datetime) return datetime;
         data.Fail((((value as global::app.type.item.@this)?.Clr<object>() ?? value) is string s)
             ? new global::app.error.@this($"Cannot parse '{s}' as datetime — expected ISO-8601 (e.g. 2024-03-15T10:30:00+00:00).", "DateTimeParseFailed", 400)

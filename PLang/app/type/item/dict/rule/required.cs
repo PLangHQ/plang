@@ -5,10 +5,11 @@ internal sealed class @required(IReadOnlyList<string> field) : global::app.type.
 {
     internal override string Word => "required";
 
-    internal override void Check(dict.@this sent, dict.@this made, IReadOnlySet<string>? refused,
-        global::app.type.schema.make.@this make)
+    internal override void Check(item.@this sent, item.@this made, global::app.type.schema.make.@this make)
     {
+        if (made is not dict.@this dict) return;
+        // one that was sent and refused isn't there either, and is told of already
         foreach (var name in field)
-            if (!made.Has(name) && refused?.Contains(name) != true) make.Tell(name, this, "is required");
+            if (!dict.Has(name) && !make.IsTold(name)) make.Tell(name, this, "is required");
     }
 }

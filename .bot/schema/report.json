@@ -269,6 +269,21 @@
           "category": "code",
           "confidence": "high",
           "context": "decision 50: an unsent field asked of the read data, a method on an empty value, a kind that is a type"
+        },
+        {
+          "paths": [
+            "PLang/app/type/rule",
+            "PLang/app/type/item/rule",
+            "PLang/app/type/item/text/rule",
+            "PLang/app/type/item/number/rule",
+            "PLang/app/type/item/list/rule",
+            "PLang/app/type/item/dict/rule",
+            "PLang/app/type/schema"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 2 part 1: the words about one value, a class for each (51 before it: no template from a variable)"
         }
       ],
       "after": {}

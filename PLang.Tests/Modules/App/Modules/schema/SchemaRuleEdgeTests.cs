@@ -1,0 +1,170 @@
+namespace PLang.Tests.App.Modules.schema;
+
+/// <summary>What the rules of one value do at their edges, where a wrong answer would let a value through or end the
+/// program.</summary>
+public class SchemaRuleEdgeTests : SchemaRuleFixture
+{
+    private const string Big = "9999999999999999999999999999999999999999";
+
+    [Test] // a character is one, also one C# holds as two
+    public async Task ACharacterOutsideTheFirstPlane_IsOne()
+    {
+        await Fits("{\"type\": \"string\", \"maxLength\": 1}", "\"😀\"");
+        await Breaks("{\"type\": \"string\", \"minLength\": 2}", "\"😀\"", "minLength", "2");
+    }
+
+    [Test] // `$` is the end of the text, not a line break before it
+    public async Task APatternsEnd_IsTheTextsEnd()
+    {
+        const string three = "{\"type\": \"string\", \"pattern\": \"^[0-9]{3}$\"}";
+        await Breaks(three, "\"123\\n\"", "pattern");
+        await Fits(three, "\"123\"");
+        await Fits("{\"type\": \"string\", \"pattern\": \"^[$]5\\\\$$\"}", "\"$5$\"");
+    }
+
+    [Test] // an integer larger than any decimal is compared, and doesn't overflow
+    [Arguments("{\"type\": \"number\", \"minimum\": 1.5}", null)]
+    [Arguments("{\"type\": \"number\", \"maximum\": 1.5}", "maximum")]
+    [Arguments("{\"type\": \"number\", \"multipleOf\": 0.5}", null)]
+    [Arguments("{\"type\": \"number\", \"multipleOf\": 0.7}", "multipleOf")]
+    [Arguments("{\"type\": \"number\", \"enum\": [1.5]}", "enum")]
+    public async Task ANumberLargerThanAnyDecimal_IsAsked(string field, string? word)
+    {
+        File("sent.json", $"{{\"v\": {Big}}}");
+        Field(field);
+        await Succeeds("file.read(Path=\"sent.json\"); variable.set(Name=%request%, Value=%!data%)");
+
+        var result = await Run($"variable.set(Name=%form%, Value=%request%, Type=\"{Rule}\")");
+
+        if (word == null) await Assert.That(result.Success).IsTrue().Because(result.Error?.Message ?? "");
+        else await Assert.That(result.Error!.Message).Contains(word == "maximum" ? "at most 1.5" : word == "enum" ? "1.5" : "multiple of 0.7");
+    }
+
+    [Test] // what is the same: the values in them, letters as written, whatever the order of an object's names
+    [Arguments("[{\"a\": 1, \"b\": \"x\"}, {\"b\": \"x\", \"a\": 1}]", true)]
+    [Arguments("[{\"a\": \"x\"}, {\"a\": \"X\"}]", false)]
+    [Arguments("[1, 1.0]", true)]
+    [Arguments("[1, \"1\"]", false)]
+    [Arguments("[[1, [2]], [1, [2]]]", true)]
+    [Arguments("[[1, 2], [2, 1]]", false)]
+    [Arguments("[null, null]", true)]
+    [Arguments("[true, true]", true)]
+    public async Task UniqueItems_OfAnything_AsRead(string sent, bool same)
+    {
+        File("sent.json", $"{{\"v\": {sent}}}");
+        Field("{\"type\": \"array\", \"uniqueItems\": true}");
+
+        await Succeeds("file.read(Path=\"sent.json\"); variable.set(Name=%request%, Value=%!data%)");
+        var result = await Run($"variable.set(Name=%form%, Value=%request%, Type=\"{Rule}\")");
+
+        await Assert.That(result.Success).IsEqualTo(!same).Because(result.Error?.Message ?? "taken");
+    }
+
+    [Test]
+    public async Task AnEnum_OfObjects_AndNull()
+    {
+        const string field = "{\"enum\": [{\"a\": 1}, null]}";
+        await Fits(field, "{a: 1}");
+        await Fits(field, "null");
+        await Breaks(field, "{a: 2}", "enum");
+    }
+
+    [Test] // the fields the schema names by their own, any other by what additionalProperties says
+    public async Task AdditionalProperties_BesideTheFields()
+    {
+        const string field = "{\"type\": \"object\", \"properties\": {\"name\": {\"type\": \"string\"}}, \"additionalProperties\": {\"type\": \"integer\", \"minimum\": 1}}";
+        await Fits(field, "{name: \"a\", x: \"2\"}");
+        await Assert.That(await Type("form.v.x")).StartsWith("number");
+        await Breaks(field, "{name: \"a\", x: 0}", "minimum", at: "v.x");
+        await Breaks("{\"type\": \"object\", \"additionalProperties\": false}", "{x: 0}", "additionalProperties", at: "v.x");
+    }
+
+    [Test] // a date is said in a text
+    public async Task AFormat_SentANumber_IsAProblem()
+        => await Breaks("{\"type\": \"string\", \"format\": \"date-time\"}", "42", "format");
+
+    [Test]
+    [Arguments("/etc/passwd")]
+    [Arguments("example.com")]
+    [Arguments("http://a b")]
+    public async Task APath_IsNoUri(string sent)
+        => await Breaks("{\"type\": \"string\", \"format\": \"uri\"}", $"\"{sent}\"", "format");
+
+    [Test]
+    [Arguments("Jon <jon@example.com>")]
+    [Arguments("jon@example.com, b@example.com")]
+    public async Task MoreThanAnAddress_IsNoEmail(string sent)
+        => await Breaks("{\"type\": \"string\", \"format\": \"email\"}", $"\"{sent}\"", "format");
+
+    [Test] // a secret's length is asked, and nothing of it is told
+    public async Task ASecret_IsAskedItsLength()
+        => await Breaks("{\"type\": \"string\", \"format\": \"sensitive\", \"minLength\": 12}", "\"sent-7731\"", "minLength", "12", sent: ["sent-7731"]);
+
+    [Test] // a value that was made, then set anew with what breaks a rule
+    public async Task AValueAlreadyMade_IsAskedAgain()
+    {
+        await Fits("{\"type\": \"string\", \"format\": \"date-time\", \"minLength\": 5}", "\"2026-12-24T10:00:00Z\"");
+        await Succeeds($"variable.set(Name=%again%, Value=%form%, Type=\"{Rule}\")");
+
+        await Fits("{\"type\": \"string\", \"format\": \"image/gif\"}", "\"R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7\"");
+        await Succeeds($"variable.set(Name=%again%, Value=%form%, Type=\"{Rule}\")");
+        await Assert.That(await Type("again.v")).IsEqualTo("image<gif>");
+    }
+
+    [Test] // a file of one value keeps its rules and its name
+    public async Task AFileOfOneValue_HasItsRules()
+    {
+        File("age.schema.json", "{\"type\": \"integer\", \"minimum\": 18}");
+        File("born.schema.json", "{\"type\": \"string\", \"format\": \"date\"}");
+
+        await Stops(["variable.set(Name=%a%, Value=12, Type=\"age.schema.json\")"], "at least 18");
+        await Succeeds("variable.set(Name=%a%, Value=\"18\", Type=\"age.schema.json\")",
+            "variable.set(Name=%b%, Value=\"2026-12-24\", Type=\"born.schema.json\")");
+        await Is("a", "age", true);
+        await Is("b", "born", true);
+        await Is("b", "date", true);
+    }
+
+    [Test] // whatever type its format makes, made of a text or of a value that is the type already
+    [Arguments("date", "2026-12-24", "date")]
+    [Arguments("date-time", "2026-12-24T10:00:00Z", "datetime")]
+    [Arguments("time", "12:30:00", "time")]
+    [Arguments("duration", "P1D", "duration")]
+    [Arguments("uuid", "9b2e3c1a-1f0e-4d7a-9c3b-2a1f0e4d7a9c", "guid")]
+    [Arguments("sensitive", "made-up-4471", "sensitive")]
+    [Arguments("email", "jon@example.com", "text")]
+    [Arguments("image/gif", "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "image")]
+    public async Task AFileOfOneFormat_HasItsName(string format, string value, string type)
+    {
+        File("one.schema.json", $"{{\"type\": \"string\", \"format\": \"{format}\"}}");
+        File("other.schema.json", $"{{\"type\": \"string\", \"format\": \"{format}\"}}");
+        File("sent.json", $"{{\"v\": \"{value}\"}}");
+
+        await Succeeds("file.read(Path=\"sent.json\"); variable.set(Name=%sent%, Value=%!data%)",
+            "variable.set(Name=%a%, Value=%sent.v%, Type=\"one.schema.json\")",
+            "variable.set(Name=%b%, Value=%a%, Type=\"other.schema.json\")");
+
+        await Is("a", "one", true);
+        await Is("a", type, true);
+        await Is("b", "other", true);
+        await Is("b", "one", false);
+    }
+
+    [Test] // a rule that is written wrong is the file's error
+    [Arguments("{\"type\": \"string\", \"minLength\": -1}", "minLength")]
+    [Arguments("{\"type\": \"string\", \"minLength\": 1.5}", "minLength")]
+    [Arguments("{\"type\": \"string\", \"minLength\": \"1\"}", "minLength")]
+    [Arguments("{\"type\": \"string\", \"minLength\": 99999999999}", "minLength")]
+    [Arguments("{\"type\": \"number\", \"multipleOf\": 0}", "multipleOf")]
+    [Arguments("{\"type\": \"number\", \"minimum\": \"a\"}", "minimum")]
+    [Arguments("{\"type\": \"string\", \"pattern\": \"(\"}", "pattern")]
+    [Arguments("{\"type\": \"string\", \"pattern\": \"(a)\\\\1\"}", "pattern")]
+    [Arguments("{\"type\": \"array\", \"uniqueItems\": 1}", "uniqueItems")]
+    [Arguments("{\"enum\": []}", "enum")]
+    [Arguments("{\"type\": \"integer\", \"enum\": [\"a\"]}", "enum")]
+    [Arguments("{\"type\": \"integer\", \"format\": \"date\"}", "format")]
+    [Arguments("{\"type\": \"string\", \"format\": \"application/json\"}", "format")]
+    [Arguments("{\"type\": \"string\", \"minLength\": 3, \"default\": \"a\"}", "default")]
+    public async Task ARuleWrittenWrong_IsAnErrorInTheFile(string field, string word)
+        => await FileRefused(field, Rule, word);
+}

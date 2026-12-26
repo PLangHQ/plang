@@ -14,12 +14,26 @@ internal sealed class @this(global::app.actor.context.@this context)
     // Where the walk stands, from the root: a field's name, or a row's number. Written out only when a problem is told.
     private readonly System.Collections.Generic.List<(string? Name, int At)> _place = [];
 
+    /// <summary>Who asks: what a rule reads the values with.</summary>
+    internal global::app.actor.context.@this Context => context;
+
     /// <summary><paramref name="value"/> made a <paramref name="type"/>; null when it doesn't fit, said in
     /// <see cref="Problem"/>.</summary>
     internal async System.Threading.Tasks.ValueTask<item.@this?> Start(global::app.type.@this type, global::app.data.@this value)
         => await Start(type, await Read(value));
 
+    // Made, then asked each rule its type has.
     private async System.Threading.Tasks.ValueTask<item.@this?> Start(global::app.type.@this type, item.@this item)
+    {
+        // the whole may come as json's text; what is inside it is what it is
+        if (_place.Count == 0 && type.Name is "dict" or "list" && item is item.text.@this text) item = Json(text) ?? item;
+        var made = await Made(type, item);
+        if (made != null && type.Schema != null)
+            foreach (var rule in type.Schema.Rule) rule.Check(item, made, this);
+        return made;
+    }
+
+    private async System.Threading.Tasks.ValueTask<item.@this?> Made(global::app.type.@this type, item.@this item)
     {
         if (type.Polymorphic) return item;
         if (item is item.sensitive.@this && type.Name != "sensitive")
@@ -27,15 +41,19 @@ internal sealed class @this(global::app.actor.context.@this context)
             Problem.Add(Place(), "type", $"is a secret, and must be {field.@this.Must(type)}");
             return null;
         }
-        // the whole may come as json's text; what is inside it is what it is
-        if (_place.Count == 0 && type.Name is "dict" or "list" && item is item.text.@this text) item = Json(text) ?? item;
-
         // a dict and a list tell what is wrong inside them, and are made of the rest
         if (type.Name == "dict" && item is item.dict.@this dict) return await Dict(type, dict);
         if (type.Name == "list" && item is item.list.@this list) return await List(type, list);
 
-        var made = type.Name is "dict" or "list" || !item.IsLeaf || item.IsNull ? null
-            : type.Make(item, _refusal ??= new global::app.data.@this("", context: context));
+        var isFormat = type.Name == "image" || type.Schema?.Rule.Any(rule => rule.Word == "format") == true;
+        var content = type.Name == "image" ? Image(item)
+            : type.Name is "dict" or "list" || !item.IsLeaf || item.IsNull ? null
+            // a format is said in a text; a value that is the type already was made of one
+            : isFormat && type.Name != "text" && item.Type.Name != "text" && item.Type.Name != type.Name ? null
+            : item;
+        var made = content == null ? null : type.Make(content, _refusal ??= new global::app.data.@this("", context: context));
+        // the bytes say which kind of image it is
+        if (made is item.image.@this image && !type.kind.IsEmpty && image.Type.kind.Name != type.kind.Name) made = null;
         // json has no word for NaN, or for a number with no end
         var isWritable = (made as item.number.@this)?.BoxedValue switch
         {
@@ -46,8 +64,18 @@ internal sealed class @this(global::app.actor.context.@this context)
         };
         if (made != null && isWritable) return made;
         _refusal = null;
-        Problem.Add(Place(), "type", $"must be {field.@this.Must(type)}");
+        Problem.Add(Place(), isFormat ? "format" : "type", $"must be {field.@this.Must(type)}");
         return null;
+    }
+
+    // What an image is made of: its own bytes, a text's read as base64 or a data url. A text is never a file's name here:
+    // whoever sent it would have the app's own file. Null for a value that holds no bytes.
+    private item.@this? Image(item.@this item)
+    {
+        if (item is global::app.type.item.image.@this or global::app.type.item.base64.@this or global::app.type.item.binary.@this) return item;
+        if (item is not item.text.@this { RawText: { } text }) return null;
+        try { return global::app.type.item.base64.@this.Parse(text, context.App.type.list["base64"], context); }
+        catch (System.FormatException) { return null; }
     }
 
     // Where a type says why it refuses a value; one for the walk until a type has.
@@ -66,23 +94,15 @@ internal sealed class @this(global::app.actor.context.@this context)
     {
         // filled whole before the dict is made of it: a dict changed is a new dict
         var entries = new System.Collections.Generic.Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase);
-        if (type.kind is item.dict.kind.element.@this { Element: var element })
-        {
-            foreach (var entry in dict.Entries(context))
-                if (await Read(entry) is { IsNull: false } item && await Inside(element, item, entry.Name) is { } value)
-                    entries[entry.Name] = value;
-            return new item.dict.@this(entries, type);
-        }
-        // a dict that says no fields takes any
-        if (type.Schema is not { } schema || schema.Property.Count == 0 && schema.Rule.Count == 0)
+        var element = (type.kind as item.dict.kind.element.@this)?.Element;
+        // a dict that says neither its fields nor what each is takes any
+        if (element == null && type.Schema is not { Property.Count: > 0 })
         {
             foreach (var entry in dict.Entries(context)) entries[entry.Name] = entry;
             return new item.dict.@this(entries, type);
         }
 
-        // the fields already told of
-        System.Collections.Generic.HashSet<string>? refused = null;
-        foreach (var property in schema.Property)
+        foreach (var property in type.Schema?.Property ?? [])
         {
             var item = dict.Get(property.Name, context) is { } sent ? await Read(sent) : null;
             // a null the schema doesn't take is as a field not sent
@@ -92,11 +112,14 @@ internal sealed class @this(global::app.actor.context.@this context)
                 if (property.Default != null) entries[property.Name] = property.Default;
             }
             else if (await Inside(property.Type, item, property.Name) is { } value) entries[property.Name] = value;
-            else (refused ??= new(System.StringComparer.OrdinalIgnoreCase)).Add(property.Name);
         }
-        var made = new item.dict.@this(entries, type);
-        foreach (var rule in schema.Rule) rule.Check(dict, made, refused, this);
-        return made;
+        // a dict of one type takes any name, beside the fields its schema has
+        if (element != null)
+            foreach (var entry in dict.Entries(context))
+                if (type.Schema?.Property[entry.Name] == null && await Read(entry) is { IsNull: false } item
+                    && await Inside(element, item, entry.Name) is { } value)
+                    entries[entry.Name] = value;
+        return new item.dict.@this(entries, type);
     }
 
     private async System.Threading.Tasks.ValueTask<item.@this> List(global::app.type.@this type, item.list.@this list)
@@ -111,9 +134,21 @@ internal sealed class @this(global::app.actor.context.@this context)
         return new item.list.@this(rows, type);
     }
 
+    /// <summary>The value the walk stands at breaks <paramref name="rule"/>.</summary>
+    internal void Tell(global::app.type.rule.@this rule, string message) => Problem.Add(Place(), rule.Word, message);
+
     /// <summary>The field <paramref name="name"/>, of the dict the walk stands in, breaks <paramref name="rule"/>.</summary>
     internal void Tell(string name, global::app.type.rule.@this rule, string message)
-        => Problem.Add(_place.Count == 0 ? name : $"{Place()}.{name}", rule.Word, message);
+        => Problem.Add(Place(name), rule.Word, message);
+
+    /// <summary>Whether something is told of the field <paramref name="name"/> already.</summary>
+    internal bool IsTold(string name)
+    {
+        var place = Place(name);
+        return Problem.Items().Any(problem => problem.Field == place);
+    }
+
+    private string Place(string name) => _place.Count == 0 ? name : $"{Place()}.{name}";
 
     // Where the walk stands, as a problem says it: `items[2].count`, `[1].id`, empty for the value itself.
     private string Place()

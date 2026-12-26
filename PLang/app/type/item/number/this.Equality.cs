@@ -59,7 +59,7 @@ public sealed partial class @this
 
         // No binary float involved (integer/decimal mix) → exact decimal compare.
         if (Cat != Category.BinaryFloat && other.Cat != Category.BinaryFloat)
-            return AsDecimal() == other.AsDecimal();
+            return Exact(other) == 0;
 
         // Binary float involved — compare in double (lossy but never throws).
         return AsDouble() == other.AsDouble();
@@ -81,8 +81,20 @@ public sealed partial class @this
         if (Cat == Category.Integer && other.Cat == Category.Integer)
             return AsBigInteger().CompareTo(other.AsBigInteger());
         if (Cat != Category.BinaryFloat && other.Cat != Category.BinaryFloat)
-            return AsDecimal().CompareTo(other.AsDecimal());
+            return Exact(other);
         return AsDouble().CompareTo(other.AsDouble());
+    }
+
+    // An integer and a decimal, or two decimals: their whole parts, then what is after the point. An integer may be larger
+    // than any decimal.
+    private int Exact(@this other)
+    {
+        if (Cat == Category.Decimal && other.Cat == Category.Decimal) return AsDecimal().CompareTo(other.AsDecimal());
+        if (Cat == Category.Decimal) return -other.Exact(this);
+        var point = other.AsDecimal();
+        var whole = System.Math.Truncate(point);
+        var order = AsBigInteger().CompareTo((BigInteger)whole);
+        return order != 0 ? order : whole.CompareTo(point);
     }
 
     public int CompareTo(object? obj) => obj switch

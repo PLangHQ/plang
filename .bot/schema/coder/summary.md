@@ -78,4 +78,15 @@
 - A method on an empty value says the value is empty.
 - A type held in a variable keeps a `kind` that is itself a type (`type.Create`); a kind that is neither a name nor a type stops the step.
 
-**Next:** stage 2: the words about one value, then `$ref`, `$defs` and `allOf` (46), then `if`, `anyOf`, `oneOf`, `not`, `dependentRequired`.
+
+**Stage 2, part 1: the words about one value**
+- A rule is a class under the type it is about (`type/item/{text,number,list,dict}/rule/`, `type/item/rule/` for any value), made when the file is read. `Check(sent, made, make)` tells the walk; the walk (`schema/make`) asks each rule of a value's type after the value is made.
+- The reader (`schema/serializer/Reader.cs`) knows whose each word is, so a schema with no `type` gets it from its words, and a word of another type is refused.
+- `format` makes the field's type; the text rules look at the text as sent. An image is made of its own bytes, never of a file's name.
+- `enum`, `const` and `uniqueItems` compare by `type/rule/same.cs`: letters as written. `multipleOf` divides the digits as written, not the double.
+- `pattern` runs with `NonBacktracking`, and its `$` is the text's end.
+- `additionalProperties` that is a schema is the dict's element kind, beside its fields.
+- A value that is the type already is born again holding a schema's type (date, time, datetime, guid, duration, sensitive, image), so a file of one value keeps its name.
+- An integer larger than any decimal compares with a decimal, where it overflowed (`number/this.Equality.cs`).
+
+**Next:** stage 2 part 2: `$ref`, `$defs` and `allOf` (46), with one place that makes a list or a dict of a type (51); then part 3: `if`, `anyOf`, `oneOf`, `not`, `dependentRequired`.
