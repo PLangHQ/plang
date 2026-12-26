@@ -28,13 +28,44 @@ internal sealed class @this(global::app.actor.context.@this context)
         System.Collections.Generic.IReadOnlyList<global::app.type.rule.@this> rule, System.Collections.Generic.IReadOnlyList<global::app.type.@this> part,
         file.place.@this place, item.path.@this? path = null, string? name = null)
     {
-        var narrower = Narrower([Typed(type, new(property, [.. rule])), .. part], place);
+        var narrower = Narrower(type, rule, part, place);
         var on = All(part);
-        var made = new schema.@this(property, [.. rule.Concat(on.SelectMany(one => one.Rule)).Distinct()], path, name, on);
+        var made = new schema.@this(property, Rule(rule.Concat(on.SelectMany(one => one.Rule))), path, name, on);
         _made.Add(made);
         _apart[made] = place;
+        _of[property] = made;
         return Typed(narrower, made);
     }
+
+    // The schema that has each list of fields.
+    private readonly System.Collections.Generic.Dictionary<property.list.@this, schema.@this> _of = [];
+
+    // Of the schemas that are asked of a value beside its own: the fields its own has, and whether it is only asked.
+    private readonly System.Collections.Generic.Dictionary<schema.@this, (property.list.@this Of, bool IsAsked)> _beside = [];
+
+    /// <summary>The type that a value of <paramref name="type"/>, with the fields <paramref name="of"/>, is besides when
+    /// <paramref name="part"/> applies to it (<c>anyOf</c>, <c>then</c>); or is asked whether it fits, when
+    /// <paramref name="isAsked"/> (<c>if</c>, <c>not</c>), which may ask for what the value can't be. Its fields go in
+    /// <paramref name="property"/>.</summary>
+    internal global::app.type.@this Beside(global::app.type.@this type, global::app.type.@this part, property.list.@this property,
+        property.list.@this of, bool isAsked, file.place.@this place)
+    {
+        // what the value is made of is the type's own to say (an image is made of its bytes)
+        var made = isAsked ? Type(context.App.type.list["item"], property, [], [part], place)
+            : Type(type, property, [.. type.Schema?.Rule.Where(rule => rule.Word == "format") ?? []], [part], place);
+        _beside[made.Schema!] = (of, isAsked);
+        return made;
+    }
+
+    // Each rule once, in its turn.
+    private global::app.type.rule.@this[] Rule(System.Collections.Generic.IEnumerable<global::app.type.rule.@this> rule)
+        => [.. rule.Distinct().OrderBy(one => one.Turn)];
+
+    /// <summary>The type of a value that is a <paramref name="type"/> with the rules <paramref name="rule"/>, and every
+    /// <paramref name="part"/> too: the one that says most.</summary>
+    internal global::app.type.@this Narrower(global::app.type.@this type, System.Collections.Generic.IReadOnlyList<global::app.type.rule.@this> rule,
+        System.Collections.Generic.IReadOnlyList<global::app.type.@this> part, file.place.@this place)
+        => Narrower([Typed(type, new(new(), [.. rule])), .. part], place);
 
     /// <summary>The type of a value that is a <paramref name="type"/> or null.</summary>
     internal global::app.type.@this Nullable(global::app.type.@this type, file.place.@this place)
@@ -89,7 +120,7 @@ internal sealed class @this(global::app.actor.context.@this context)
         var set = all.ToHashSet();
         if (kept.TryGetValue(set, out var known)) return known;
         if (top == null && kept.Count >= Most) throw place.Refused($"its schemas combine in too many ways, more than {Most}");
-        var made = new schema.@this(new(), [.. all.SelectMany(one => one.Rule).Distinct()], all, nullable, top);
+        var made = new schema.@this(new(), Rule(all.SelectMany(one => one.Rule)), all, nullable, top);
         kept[set] = made;
         _made.Add(made);
         _apart[made] = place;
@@ -110,6 +141,10 @@ internal sealed class @this(global::app.actor.context.@this context)
     }
 
     private global::app.type.@this Narrower(global::app.type.@this one, global::app.type.@this other, file.place.@this place)
+        => Common(one, other) ?? throw place.Refused($"no value is both {one.Face} and {other.Face}");
+
+    // Of two types, the one that says more; null when no value is both.
+    private global::app.type.@this? Common(global::app.type.@this one, global::app.type.@this other)
     {
         if (one.Polymorphic) return other;
         if (other.Polymorphic) return one;
@@ -125,7 +160,7 @@ internal sealed class @this(global::app.actor.context.@this context)
             // what each is of is put together beside this
             if (other.kind.IsEmpty || one.kind.Name == other.kind.Name || Element(one) != null) return one;
         }
-        throw place.Refused($"no value is both {one.Face} and {other.Face}");
+        return null;
     }
 
     // What a list or a dict of one type is of; null for any other type.
@@ -145,8 +180,7 @@ internal sealed class @this(global::app.actor.context.@this context)
             var (nearest, written) = named[0];
             if (named.Count > 1)
             {
-                var says = named.Select(one => one.Written.Nullable).Where(nullable => nullable != null).ToList();
-                written = (says.Count == 0 ? null : says.TrueForAll(nullable => nullable == true),
+                written = (Nullable(named.Select(one => one.Written.Nullable)),
                     named.Select(one => one.Written.Default).FirstOrDefault(value => value != null), place.Of(nearest.Name));
                 nearest = new property.@this
                 {
@@ -156,7 +190,36 @@ internal sealed class @this(global::app.actor.context.@this context)
             schema.Property.Set(nearest);
             schema.Written[nearest.Name] = written;
         }
+        if (_beside.TryGetValue(schema, out var beside)) Join(schema, _of[beside.Of], beside.IsAsked, place);
     }
+
+    // Puts the fields of `of`, a value's own schema, in `schema`, which is asked of the value beside it. One that only the
+    // value's own says is there or not, and what it must be is asked there; one that both say is both. The defaults are
+    // filled before this is asked, so none comes along.
+    private void Join(schema.@this schema, schema.@this of, bool isAsked, file.place.@this place)
+    {
+        Join(of);
+        foreach (var field in of.Property)
+        {
+            var written = of.Written[field.Name];
+            if (schema.Property[field.Name] is not { } named)
+            {
+                schema.Property.Set(new property.@this { Name = field.Name, Type = context.App.type.list["item"], Nullable = field.Nullable });
+                schema.Written[field.Name] = (written.Nullable, null, written.Place);
+                continue;
+            }
+            var its = schema.Written[named.Name];
+            var nullable = Nullable([its.Nullable, written.Nullable]);
+            // what is only asked may ask for what the value never is
+            var type = isAsked && Common(named.Type, field.Type) == null ? named.Type : Both([named.Type, field.Type], place.Of(named.Name));
+            schema.Property.Set(new property.@this { Name = named.Name, Type = type, Nullable = nullable == true });
+            schema.Written[named.Name] = (nullable, its.Default, its.Place);
+        }
+    }
+
+    // Whether a null is taken by all of these: when one says so and none says not; null when none says.
+    private bool? Nullable(System.Collections.Generic.IEnumerable<bool?> each)
+        => each.Aggregate((bool?)null, (all, one) => all == null ? one : all & (one ?? true));
 
     // Makes the defaults of the fields `schema` has. Those inside a field come first: a default that is a dict is filled
     // from them.

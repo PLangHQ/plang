@@ -29,10 +29,141 @@ internal sealed class @this(global::app.actor.context.@this context)
         if (_place.Count == 0 && type.Name is "dict" or "list" && item is item.text.@this text) item = Json(text) ?? item;
         if (item.IsNull && type.Schema?.Nullable == true) return new item.@null.@this(type);
         var made = await Made(type, item);
-        if (made != null && type.Schema != null)
-            foreach (var rule in type.Schema.Rule) rule.Check(item, made, this);
-        return made;
+        if (made == null || type.Schema == null) return made;
+        // what the value is with the parts of the schema that apply to it; one of no type is only what those say
+        var whole = type.Polymorphic ? null : made;
+        item.@this? filled = null;
+        foreach (var rule in type.Schema.Rule)
+        {
+            rule.Check(item, whole ?? made, this);
+            if (rule.Turn != 1 || await rule.Part(filled ??= Filled(type, item), this) is not { } part) continue;
+            whole = whole == null ? Named(type, part) : With(whole, part);
+        }
+        return whole ?? made;
     }
+
+    // --- the parts of a schema that apply to a value ---
+
+    /// <summary>What a type answers for the value the walk stands at: what it made of it, and what is wrong with it.</summary>
+    internal readonly record struct Answer(item.@this? Made, System.Collections.Generic.IReadOnlyList<global::app.error.validation.@this> Problem);
+
+    // The walk the value came to: it keeps, while the check lasts, what each type answered for a value at its place, and
+    // the schema made for each two that were put together. A type that names itself is asked once at each level.
+    private readonly @this? _root;
+    private System.Collections.Generic.Dictionary<(object Type, object Value, string Place), Answer>? _answer;
+    private System.Collections.Generic.Dictionary<(schema.@this, schema.@this), schema.@this>? _with;
+
+    // A walk of its own that stands where `asker` stands: as deep, and not at the whole when that isn't.
+    private @this(@this asker) : this(asker.Context)
+    {
+        _root = asker._root ?? asker;
+        _place.AddRange(asker._place);
+    }
+
+    /// <summary>What <paramref name="type"/> answers for <paramref name="item"/>, the value the walk stands at. Nothing is
+    /// told.</summary>
+    internal async System.Threading.Tasks.ValueTask<Answer> Fit(global::app.type.@this type, item.@this item)
+    {
+        var kept = (_root ?? this)._answer ??= new(new Same());
+        var key = (type, item, Place());
+        if (kept.TryGetValue(key, out var known)) return known;
+        var walk = new @this(this);
+        var made = await walk.Start(type, item);
+        return kept[key] = new(made, walk.Problem.Items().ToList());
+    }
+
+    // One type and one value are the very same objects.
+    private sealed class Same : System.Collections.Generic.IEqualityComparer<(object Type, object Value, string Place)>
+    {
+        public bool Equals((object Type, object Value, string Place) one, (object Type, object Value, string Place) other)
+            => ReferenceEquals(one.Type, other.Type) && ReferenceEquals(one.Value, other.Value) && one.Place == other.Place;
+
+        public int GetHashCode((object Type, object Value, string Place) key)
+            => System.HashCode.Combine(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(key.Type),
+                System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(key.Value), key.Place);
+    }
+
+    /// <summary>What <paramref name="answer"/> says is wrong at a place where nothing is told yet.</summary>
+    internal System.Collections.Generic.List<global::app.error.validation.@this> Untold(Answer answer)
+    {
+        if (answer.Problem.Count == 0 || Problem.Count == 0) return [.. answer.Problem];
+        var told = Problem.Items().Select(problem => problem.Field).ToHashSet();
+        return answer.Problem.Where(problem => !told.Contains(problem.Field)).ToList();
+    }
+
+    /// <summary>These are wrong with the value the walk stands at.</summary>
+    internal void Tell(System.Collections.Generic.List<global::app.error.validation.@this> problem)
+    {
+        foreach (var one in problem) Problem.Add(one.Field, one.Rule, one.Message);
+    }
+
+    /// <summary>What the value the walk stands at lacks, in words that name its fields from here
+    /// (<c>email is required</c>).</summary>
+    internal string Lack(System.Collections.Generic.List<global::app.error.validation.@this> problem)
+    {
+        var place = Place();
+        // a few are enough to see which it is, and one that lists others itself would grow at each level
+        return string.Join(" and ", problem.Take(3).Select(one =>
+            (one.Field == place ? "it" : one.Field[place.Length..].TrimStart('.')) + " " + (one.Message.Length > 100 ? "doesn't fit" : one.Message)));
+    }
+
+    // `item` with the fields of `type` that weren't sent as they are then.
+    private item.@this Filled(global::app.type.@this type, item.@this item)
+    {
+        if (item is not item.dict.@this dict || !type.Schema!.Property.Any(field => field.Default != null)) return item;
+        var entries = new System.Collections.Generic.Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in dict.Entries(context)) entries[entry.Name] = entry;
+        foreach (var field in type.Schema.Property)
+            if (field.Default != null && (dict.Get(field.Name, context)?.Peek() is null or { IsNull: true } && !(dict.Has(field.Name) && field.Nullable)))
+                entries[field.Name] = field.Default;
+        return new item.dict.@this(entries, dict.Type);
+    }
+
+    // `part`, what a value that `type` says nothing of is. It is one of `type` too, when that has a name.
+    private item.@this Named(global::app.type.@this type, item.@this part)
+    {
+        if (type.Schema!.Name == null || part.IsNull) return part;
+        var schema = part.Type.Schema;
+        return part.Retype(Typed(part.Type, With(schema ?? type.Schema, type.Schema,
+            () => new(schema?.Name == null ? type.Schema : schema, schema?.Property ?? new(), [.. (schema?.All ?? []).Union(type.Schema.All)]))));
+    }
+
+    // `whole` with what `part` says it is too: its fields, each as the one that says more made it. A value with no fields
+    // stays as it is, but a list has the rows the part made.
+    private item.@this With(item.@this whole, item.@this part)
+    {
+        if (whole is item.list.@this && part is item.list.@this rows) return new item.list.@this(rows.Items(context), whole.Type);
+        if (whole is not item.dict.@this dict || part is not item.dict.@this other || other.Type.Schema is not { } schema) return whole;
+        var isElement = other.Type.kind is item.dict.kind.element.@this;
+        if (schema.Property.Count == 0 && !isElement) return whole;
+        if (dict.Type.Schema is not { } its) return part;
+        // one that said nothing of its fields has those the part says
+        var isOpen = its.Property.Count == 0 && dict.Type.kind is not item.dict.kind.element.@this;
+        var entries = new System.Collections.Generic.Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase);
+        if (!isOpen)
+            foreach (var entry in dict.Entries(context)) entries[entry.Name] = entry;
+        foreach (var entry in other.Entries(context))
+            // one the part only knows is there is as it was made
+            if (!entries.ContainsKey(entry.Name) || schema.Property[entry.Name] is not { Type: { Polymorphic: true, Schema: null } })
+                entries[entry.Name] = entry;
+        if (schema.Property.All(field => its.Property[field.Name] != null)) return new item.dict.@this(entries, dict.Type);
+        return new item.dict.@this(entries, Typed(dict.Type, With(its, schema, () =>
+        {
+            var property = new property.list.@this();
+            foreach (var field in its.Property.Concat(schema.Property.Where(field => its.Property[field.Name] == null))) property.Add(field);
+            return new(its, property, its.All);
+        })));
+    }
+
+    // The schema of one value, made once for each two in a check: every row that the same parts apply to has the one.
+    private schema.@this With(schema.@this one, schema.@this other, System.Func<schema.@this> make)
+    {
+        var kept = (_root ?? this)._with ??= [];
+        return kept.TryGetValue((one, other), out var known) ? known : kept[(one, other)] = make();
+    }
+
+    private global::app.type.@this Typed(global::app.type.@this type, schema.@this schema)
+        => new(type.Family, type.kind.IsEmpty ? null : type.kind, false, type.Template) { Schema = schema };
 
     private async System.Threading.Tasks.ValueTask<item.@this?> Made(global::app.type.@this type, item.@this item)
     {
@@ -90,7 +221,15 @@ internal sealed class @this(global::app.actor.context.@this context)
         // counted before it is walked: what is sent could be nested deeper than the stack is
         var isDeeper = _place.Count >= field.@this.Deepest && !item.IsLeaf;
         if (isDeeper) Problem.Add(Place(), "type", $"is nested deeper than {field.@this.Deepest}");
-        var made = isDeeper ? null : await Start(type, item);
+        item.@this? made = null;
+        if (!isDeeper && (_root == null || item.IsLeaf)) made = await Start(type, item);
+        // inside a part, what is there may be asked by each part and at each level: it is answered once
+        else if (!isDeeper)
+        {
+            var answer = await Fit(type, item);
+            Tell([.. answer.Problem]);
+            made = answer.Made;
+        }
         _place.RemoveAt(_place.Count - 1);
         return made;
     }

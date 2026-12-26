@@ -15,4 +15,13 @@ internal abstract class @this
     /// <paramref name="sent"/> is the value as it came, <paramref name="made"/> what was made of it. A rule that is only
     /// about what a value is made of has nothing to tell.</summary>
     internal virtual void Check(item.@this sent, item.@this made, schema.make.@this make) { }
+
+    /// <summary>When it is asked: 0 with what the value is by itself, 1 for one that has parts of the schema apply to it, 2
+    /// once those are known.</summary>
+    internal virtual int Turn => 0;
+
+    /// <summary>What <paramref name="item"/>, the value as it came with its defaults filled, is besides: made by the part of
+    /// the schema that this rule has apply to it; null for none. It is asked once the value is made, and may read what is
+    /// in it, so it is waited for.</summary>
+    internal virtual System.Threading.Tasks.ValueTask<item.@this?> Part(item.@this item, schema.make.@this make) => default;
 }

@@ -6,6 +6,9 @@ internal sealed class additionalProperties : global::app.type.rule.@this
 {
     internal override string Word => "additionalProperties";
 
+    // a part that applies to the value may name it
+    internal override int Turn => 2;
+
     internal override void Check(item.@this sent, item.@this made, global::app.type.schema.make.@this make)
     {
         if (sent is not dict.@this dict || made.Type.kind is kind.element.@this) return;

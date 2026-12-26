@@ -15,7 +15,7 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
             ["multipleOf"] = "number",
             ["items"] = "list", ["minItems"] = "list", ["maxItems"] = "list", ["uniqueItems"] = "list",
             ["properties"] = "dict", ["required"] = "dict", ["additionalProperties"] = "dict", ["minProperties"] = "dict",
-            ["maxProperties"] = "dict",
+            ["maxProperties"] = "dict", ["dependentRequired"] = "dict",
         });
 
     /// <summary>The files this read opened, for the list to keep.</summary>
@@ -35,8 +35,8 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
     // The schemas this read makes, and what is several of them at once.
     private readonly whole.@this _whole = new(context);
 
-    // The names each `required` says, and the fields that must have them.
-    private readonly System.Collections.Generic.List<(System.Collections.Generic.List<string> Name, property.list.@this Of, file.place.@this Place)> _required = [];
+    // The names each `required` and `dependentRequired` says, and the fields that must have them.
+    private readonly System.Collections.Generic.List<(string Word, System.Collections.Generic.List<string> Name, property.list.@this Of, file.place.@this Place)> _required = [];
 
     /// <summary>The file <paramref name="path"/> is, its types read, with every file it names; null when there is
     /// none.</summary>
@@ -45,9 +45,9 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         var file = await Open(path);
         while (_unread.TryDequeue(out var read)) await read();
         await _whole.End();
-        foreach (var (names, field, place) in _required)
+        foreach (var (word, names, field, place) in _required)
             if (names.Find(name => field[name] is null) is { } unknown)
-                throw place.Refused($"`required` names '{unknown}', which `properties` doesn't have");
+                throw place.Refused($"`{word}` names '{unknown}', which `properties` doesn't have");
         return file;
     }
 
@@ -132,6 +132,8 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         // the words about values of one type, and the ones about any value
         var about = new System.Collections.Generic.Dictionary<string, item.@this>();
         var any = new System.Collections.Generic.Dictionary<string, item.@this>();
+        // and the ones that have other schemas apply to it
+        var choice = new System.Collections.Generic.Dictionary<string, item.@this>();
         foreach (var word in dict.Entries(context))
         {
             var value = await word.Value();
@@ -146,6 +148,7 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
                 case "allOf":
                     all = value is item.list.@this { CountRaw: > 0 } list ? list : throw place.Refused("`allOf` is a list of schemas");
                     break;
+                case "anyOf" or "oneOf" or "not" or "if" or "then" or "else": choice[word.Name] = value; break;
                 case "$schema" or "$id" or "$comment" or "title" or "description" or "examples" or "deprecated"
                     or "readOnly" or "writeOnly": break;
                 default:
@@ -156,8 +159,14 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         }
 
         // a file, or a name in it, that is only another is still a type by its own name
-        if (named is { } only && !isNamed && all == null && type == null && about.Count == 0 && any.Count == 0)
-            return only with { Default = @default };
+        if (!isNamed && all == null && type == null && about.Count == 0 && any.Count == 0)
+        {
+            if (named is { } only && choice.Count == 0) return only with { Default = @default };
+            // one type or null is that type
+            if (named == null && of == null && choice.Count == 1 && choice.First() is { Key: "anyOf" or "oneOf" } pick
+                && Options(pick.Key, pick.Value, place) is ([var option], true))
+                return (await Schema(option, place)) with { Nullable = true, Default = @default };
+        }
 
         var property = new property.list.@this();
         var part = new System.Collections.Generic.List<Said>();
@@ -176,7 +185,9 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         foreach (var (word, value) in about)
         {
             if (Rule(word, value, place) is { } one) rule.Add(one);
-            if (word == "required") _required.Add((Names(value, place), of ?? property, place));
+            if (word == "required") _required.Add((word, Names(word, value, place), of ?? property, place));
+            if (word == "dependentRequired")
+                foreach (var (has, needs) in Dependent(value, place)) _required.Add((word, [has, .. needs], of ?? property, place));
         }
         // the values it may be are made as what is sent is: one with a `format` is compared as its text
         var sent = part.Select(said => said.Type).Prepend(type).FirstOrDefault(said => !said.Polymorphic) ?? type;
@@ -214,6 +225,43 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
             nullable = nullable == null ? said.Nullable : nullable & (said.Nullable ?? true);
             @default ??= said.Default;
         }
+        if (choice.Count > 0)
+        {
+            var narrower = _whole.Narrower(type, rule, [.. part.Select(said => said.Type)], place);
+            var beside = new global::app.type.@this(narrower.Family, narrower.kind.IsEmpty ? null : narrower.kind, false, null)
+                { Schema = new(new(), [.. rule, .. part.SelectMany(said => said.Type.Schema?.Rule ?? [])]) };
+            // a value that nothing else is said of is what it fits, and that is all it is
+            var isAll = narrower.Polymorphic && of == null;
+            foreach (var word in new[] { "anyOf", "oneOf" })
+            {
+                if (!choice.TryGetValue(word, out var list)) continue;
+                var (options, isNull) = Options(word, list, place);
+                var said = new System.Collections.Generic.List<Said>();
+                foreach (var option in options) said.Add(await Beside(option, false));
+                // a null is taken by one that takes it; one that says no type says nothing of it
+                nullable ??= isNull || said.Exists(one => one.Nullable == true) ? true : said.TrueForAll(one => one.Nullable == false) ? false : null;
+                var fits = said.ConvertAll(one => one.Type);
+                rule.Add(word == "anyOf" ? new item.rule.anyOf(fits) : new item.rule.oneOf(fits));
+            }
+            if (choice.TryGetValue("not", out var never)) rule.Add(new item.rule.not((await Beside(never, true)).Type));
+            choice.TryGetValue("then", out var then);
+            choice.TryGetValue("else", out var @else);
+            if (choice.TryGetValue("if", out var @if))
+            {
+                if (then == null && @else == null) throw place.Refused("`if` goes with a `then` or an `else`");
+                rule.Add(new item.rule.@if((await Beside(@if, true)).Type, then == null ? null : (await Beside(then, false)).Type,
+                    @else == null ? null : (await Beside(@else, false)).Type));
+            }
+            else if (then != null || @else != null) throw place.Refused($"`{(then != null ? "then" : "else")}` goes with an `if`");
+
+            async System.Threading.Tasks.Task<Said> Beside(item.@this other, bool isAsked)
+            {
+                var fields = isAll && !isAsked ? null : new property.list.@this();
+                var said = await Schema(other, place, fields);
+                if (said.Default != null) throw place.Refused("`default` is for a field");
+                return fields == null ? said : said with { Type = _whole.Beside(beside, said.Type, fields, of ?? property, isAsked, place) };
+            }
+        }
         if (!isNamed && part.Count == 0 && rule.Count == 0 && !about.ContainsKey("properties")) return new(type, nullable, @default);
 
         var made = _whole.Type(type, property, rule, [.. part.Select(said => said.Type)], place, path, name);
@@ -223,6 +271,15 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
             _unread.Enqueue(() => Fields(fields, made.Schema!, place));
         }
         return new(made, nullable, @default);
+    }
+
+    // The schemas `word` lists, and whether null is one of them.
+    private (System.Collections.Generic.List<item.@this> Option, bool IsNull) Options(string word, item.@this written, file.place.@this place)
+    {
+        var all = written is item.list.@this list ? list.Items(context).Select(row => row.Peek()).ToList() : [];
+        var option = all.FindAll(one => (one as item.dict.@this)?.Get("type", context)?.Peek() is not item.text.@this type || type.ToString() != "null");
+        return option.Count > 0 ? (option, option.Count < all.Count)
+            : throw place.Refused($"`{word}` is a list of schemas, one or more of them not null");
     }
 
     // Reads each field `written` says into `schema`.
@@ -303,16 +360,23 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
             case "uniqueItems": return Truth(word, value, place) ? new item.list.rule.uniqueItems() : null;
             case "minProperties": return new item.dict.rule.minProperties(Count(word, value, place));
             case "maxProperties": return new item.dict.rule.maxProperties(Count(word, value, place));
-            case "required": return new item.dict.rule.@required(Names(value, place));
+            case "required": return new item.dict.rule.@required(Names(word, value, place));
+            case "dependentRequired": return new item.dict.rule.dependentRequired(Dependent(value, place));
             // a schema says what each of them is, which is the dict's kind
             case "additionalProperties": return value is item.dict.@this || Truth(word, value, place) ? null : new item.dict.rule.additionalProperties();
             default: return null;
         }
     }
 
-    private System.Collections.Generic.List<string> Names(item.@this written, file.place.@this place)
+    private System.Collections.Generic.List<string> Names(string word, item.@this written, file.place.@this place)
         => written is item.list.@this list ? list.Items(context).Select(row => row.Peek().ToString()!).ToList()
-            : throw place.Refused("`required` is a list of the fields' names");
+            : throw place.Refused(word == "required" ? "`required` is a list of the fields' names"
+                : $"`{word}` is an object, a field's name and the list of those it needs");
+
+    // The fields each field needs beside it.
+    private System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<string>> Dependent(item.@this written, file.place.@this place)
+        => (written as item.dict.@this)?.Entries(context).ToDictionary(entry => entry.Name, entry => Names("dependentRequired", entry.Peek(), place))
+            ?? throw place.Refused("`dependentRequired` is an object, a field's name and the list of those it needs");
 
     private int Count(string word, item.@this value, file.place.@this place)
     {

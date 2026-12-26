@@ -20,6 +20,7 @@ public sealed class @this
         Path = path;
         Name = name;
         All = [this, .. on ?? []];
+        Said = this;
     }
 
     /// <summary>The schema of a value that is one of <paramref name="all"/> at once, and says nothing of its own; or null
@@ -33,7 +34,16 @@ public sealed class @this
         Name = top?.Name;
         All = all;
         Nullable = nullable;
+        Said = this;
     }
+
+    /// <summary>The schema of one value of <paramref name="said"/>, which has the fields <paramref name="property"/>: those
+    /// of the parts that applied to the value too. The value is one of <paramref name="all"/>.</summary>
+    internal @this(@this said, property.list.@this property, @this[] all) : this(property, said.Rule, all, false, said) => Said = said.Said;
+
+    /// <summary>What was written: this very one, or for one value's, with the fields of the parts that applied to it, the one
+    /// the value was made by. Two values of one schema have one type, whichever parts applied.</summary>
+    internal @this Said { get; }
 
     /// <summary>What a schema file's name ends with.</summary>
     internal const string Extension = ".schema.json";

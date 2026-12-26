@@ -315,6 +315,37 @@
           "category": "code",
           "confidence": "high",
           "context": "stage 2 part 1: the words about one value, a class for each (51 before it: no template from a variable)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 2 part 2: $ref, $defs, allOf; schemas put together are one for each set, a type of its own (46, 81, 85-87, 90, 91)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/dict/kind",
+            "PLang/app/type/list",
+            "PLang/app/type/item/list"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a dict refuses a type it can't be of (84, 88); a list of lists keeps its whole type (89)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/rule",
+            "PLang/app/type/item/dict/rule",
+            "PLang/app/type/schema"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "medium",
+          "context": "stage 2 part 3: anyOf, oneOf, not, if, dependentRequired (92)"
         }
       ],
       "after": {}

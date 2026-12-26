@@ -89,4 +89,25 @@
 - A value that is the type already is born again holding a schema's type (date, time, datetime, guid, duration, sensitive, image), so a file of one value keeps its name.
 - An integer larger than any decimal compares with a decimal, where it overflowed (`number/this.Equality.cs`).
 
-**Next:** stage 2 part 2: `$ref`, `$defs` and `allOf` (46), with one place that makes a list or a dict of a type (51); then part 3: `if`, `anyOf`, `oneOf`, `not`, `dependentRequired`.
+**Stage 2, part 2: `$ref`, `$defs`, `allOf`, and how schemas are put together (46, 81, 84 to 91)**
+- `schema/file` is one file as read, with the types it says and the files it names; `schema/file/place` is where in a file something is said, and refuses there.
+- `schema/whole` puts schemas together: one schema for each set of them (`_both`), so reading ends; more than 1,000 sets is an error in the file.
+- `schema.All`: every written schema a value of it is one of, each once. `Is` asks that list. `schema.Nullable` says a row may be null.
+- `schema.Written` holds what a file wrote of a field and the field can't tell (whether it said anything of null, its default as written), for a schema that builds on it, read now or later.
+- A dict refuses a type it can't be of in its kind's `Coin`, in every spelling and from outside. A C# dictionary of a class plang has no dict of is `dict` alone.
+- `type.IsNested`: a list of lists is known by all of itself, and is still not walked when it is set (`IsShaped` is only "making one looks inside").
+
+**Stage 2, part 3: `anyOf`, `oneOf`, `not`, `if`, `dependentRequired` (92)**
+- `type/item/rule/choice.cs`: a rule that asks other types about the value. `rule.Part` is what the value is besides, `rule.Turn` when a rule is asked (the value itself, the parts, all of them together).
+- `make.Fit` answers in a walk of its own that stands where the asker stands, and keeps each answer for a type, a value and a place while the check lasts.
+- `whole.Beside` makes the type a part is asked as: it knows the value's own fields, so `then: {required: [state]}` works. For `if` and `not` two types that clash are no error, since they only ask.
+- A value that parts with fields applied to has a schema with those fields; its `Said` is the file's, so two values of one file have one type.
+
+```
+"if": {"properties": {"country": {"const": "US"}}}, "then": {"required": ["state"]}
+{country: "US"}   → state is required
+"anyOf": [{"$ref": "card.schema.json"}, {"$ref": "bank.schema.json"}]
+{iban: "IS14"}    → is bank, and %x!type% is bank
+```
+
+**Next:** stage 3, a later write (12, 43). Waits for Ingi: `if %form!type% is createUser` unquoted (52), and the surface golden's `.details` line under `type error` (88).
