@@ -5,11 +5,19 @@ namespace app.type.schema.file;
 /// since its type is made of theirs. Every app under the one that keeps it shares it, so it holds nothing of the app that
 /// read it.
 /// </summary>
-/// <remarks>One with no <paramref name="stat"/> is only named, by the address of a kept type.</remarks>
-internal sealed class @this(item.path.@this path, item.path.@this.StatInfo? stat = null)
+/// <remarks>One with no <paramref name="stat"/> is only named, by the address of a kept type, and has no
+/// <paramref name="text"/>.</remarks>
+internal sealed class @this(item.path.@this path, item.path.@this.StatInfo? stat = null, string? text = null)
 {
     /// <summary>Where it is.</summary>
     internal item.path.@this Path => path;
+
+    /// <summary>Its characters, as they were when its types were read.</summary>
+    internal string Text => text ?? throw new System.InvalidOperationException($"the schema {path.Raw} is only named, and its text is asked");
+
+    /// <summary>Where it writes out values something may have, and by which word: each <c>enum</c>, <c>const</c>,
+    /// <c>default</c> and <c>examples</c>.</summary>
+    internal System.Collections.Generic.List<(string Word, place.@this Place)> Value { get; } = [];
 
     /// <summary>The types it says, each with whether a null is taken too (null when it doesn't say): the file's own under
     /// the empty name, the others under theirs in <c>$defs</c>. One with no type yet is being read.</summary>

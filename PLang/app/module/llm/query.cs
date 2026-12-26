@@ -87,16 +87,47 @@ public partial class query : IContext
     /// <summary>Whether this ask streams: it names a call for each chunk.</summary>
     internal async Task<bool> IsStreamed() => OnStream != null && await OnStream.Value() != null;
 
-    /// <summary>JSON schema string the LLM must conform to. When set, format defaults to "json".</summary>
-    /// <summary>
-    /// Optional schema describing the expected response shape. Accepts any value the
-    /// developer wrote in .goal source — the builder LLM normalizes it into a
-    /// structured form (typically a JSON object Dictionary), but free-form strings,
-    /// YAML/XML descriptions, etc. are also valid. The provider serializes to text
-    /// before sending to the LLM (JSON via System.Text.Json for structured shapes,
-    /// pass-through for strings).
-    /// </summary>
+    /// <summary>What the answer is to be: a type that says what is in a value, as a step writes one (a schema's file,
+    /// <c>{name: "dict", schema: {score: "number"}}</c>, <c>{name: "list", kind: "review.schema.json"}</c>), and the answer
+    /// is made one; or free words, any value, sent to the model as they are and not checked.</summary>
     public partial data.@this? Schema { get; init; }
+
+    /// <summary>What <see cref="Schema"/> says: the type, each file it names read, or the free words as they were given;
+    /// nothing when there is none. A file is named by the step itself, never by a variable. A type's answer is json, so one
+    /// beside another <see cref="Format"/> is refused.</summary>
+    internal async Task<data.@this> Shape()
+    {
+        if (Schema == null) return Context.Ok();
+        var isStep = !Schema.HasVariable;
+        var written = await Schema.Held();
+        if (!Schema.Success) return Schema;
+        if (!await Schema.ToBooleanAsync()) return Context.Ok();
+        if (!IsType(written)) return Schema;
+        if (await Named() is { } format && !IsJson(format)) return Refused(format);
+        var types = Context.App.type.list;
+        return await types.schema.Type(isStep ? written.Retype(types["type"]) : written, Context);
+    }
+
+    // Whether `written` says a type with something in it: a file, as a text or as an object's name, or an object named a
+    // list or a dict, with its `kind` or its `schema`. Any other is free words; a word too many in one that is a type is
+    // its error.
+    private bool IsType(global::app.type.item.@this written)
+    {
+        var type = written as global::app.type.item.dict.@this;
+        if ((type == null ? written : type.Get("name", Context)?.Peek()) is not global::app.type.item.text.@this said) return false;
+        var name = said.ToString();
+        return global::app.type.schema.@this.IsFile(name) || type != null && name is "list" or "dict" && (type.Has("kind") || type.Has("schema"));
+    }
+
+    /// <summary>The format the step names (json, md); null for none.</summary>
+    internal async Task<string?> Named()
+        => Format != null && await Format.ToBooleanAsync() ? (await Format.Value())?.ToString() : null;
+
+    /// <summary>Whether an answer in <paramref name="format"/> is json.</summary>
+    internal bool IsJson(string format) => string.Equals(format, "json", System.StringComparison.OrdinalIgnoreCase);
+
+    private data.@this Refused(string format) => Context.Error(new global::app.error.ActionError(
+        $"the answer to a schema is json, and the step asks for {format}: leave out the format, or say the schema in words", "FormatInvalid", 400));
 
     /// <summary>Response format: "json", "python", "md", etc. Non-json formats extract from code blocks.</summary>
     public partial data.@this<global::app.type.item.text.@this>? Format { get; init; }
@@ -127,29 +158,23 @@ public partial class query : IContext
     [Code]
     public partial ILlm Llm { get; }
 
-    // Polymorphic: response shape depends on Schema (raw string, structured
-    // object, tool-call object). The provider declares Data<object>; the
-    // action forwards cleanly.
+    // The answer is of the type the schema says, json for free words, else text: the provider makes it, and it is
+    // answered as it came.
     public async Task<data.@this> Start() => await Llm.Query(this);
 
     /// <summary>
-    /// Compile-time hint: Schema set ⇒ "json" (the LLM is asked to fit a
-    /// structured response). Format set without Schema ⇒ what it holds. Neither
-    /// ⇒ bare Ok() (defer to runtime / explicit user hint).
+    /// What the build knows of the answer: the format the step names, json for free words that name none. Nothing for a
+    /// schema that is a type: the answer is made that type here, so the step after it makes it nothing. Nothing for what a
+    /// variable holds.
     /// </summary>
     public async Task<data.@this> Build()
     {
-        // A row marked a template holds a variable with no binding at build — the marker says so,
-        // never the characters in it.
-        var schemaRow = __action?["Schema"];
-        var schema = schemaRow?.Value;
-        if (schema is not (null or global::app.type.item.@null.@this)
-            && schemaRow!.Type?.Template == null
-            && !(schema is global::app.type.item.text.@this st && st.Clr<string>() is "" or null))
-            return Context.Ok("json");
-
-        if (__action?["Format"] is not { } formatRow || formatRow.Type?.Template != null) return Context.Ok();
-        var format = await formatRow.Data(Context).Value();
-        return format.IsNull || format.ToString() is not { Length: > 0 } ? Context.Ok() : Context.Ok(format);
+        var format = Format is { HasVariable: false } ? await Named() : null;
+        if (Schema is { HasVariable: false } && await Schema.ToBooleanAsync())
+        {
+            if (IsType(await Schema.Held())) return format == null || IsJson(format) ? Context.Ok() : Refused(format);
+            if (Format is not { HasVariable: true }) format ??= "json";
+        }
+        return format == null ? Context.Ok() : Context.Ok(format);
     }
 }
