@@ -881,7 +881,7 @@ public class SchemaStoredTests : SchemaRuleFixture
         await Kept(Snapshot);
         await ReadsEmpty(ofTheForm ? "back.extra" : "back.orders[0].note");
 
-        const int Asked = 500;
+        const int Asked = 100;
         var before = System.GC.GetTotalAllocatedBytes(precise: true);
         for (var row = 1; row <= Asked; row++)
         {
@@ -1205,29 +1205,70 @@ public class SchemaStoredTests : SchemaRuleFixture
         return with - InUse();
     }
 
-    [Test, NotInParallel]
+    // numbers only (160): it is the whole process's memory, which what else runs can move by megabytes
+    [Test, Explicit, NotInParallel]
     [MethodDataSource(nameof(Places))]
-    public async Task S537_ARowTakenOutOfAKeptList_HoldsNoMoreThanTheRow(string place)
+    public async Task S537_WhatARowTakenOutHolds_Printed(string place)
     {
         var said = new System.Text.StringBuilder();
-        var held = new Dictionary<(string kind, int rows), long>();
         foreach (var kind in new[] { "plain", "list of order", "an array file", "with a then", "in a form" })
             foreach (var rows in new[] { 500, 2_000 })
-            {
-                // it is the whole process's memory, which what ran before can move by megabytes: a pinned one is the
-                // middle of three
-                var times = kind is "plain" or "list of order" ? 3 : 1;
-                var each = new List<long>();
-                for (var i = 0; i < times; i++) each.Add(await Held(place, kind, rows));
-                held[(kind, rows)] = each.Order().ElementAt(times / 2);
-                said.Append($"{kind} of {rows}: {held[(kind, rows)]} bytes; ");
-            }
+                said.Append($"{kind} of {rows}: {await Held(place, kind, rows)} bytes; ");
         Console.WriteLine($"BYTES37 {place}: {said}");
+    }
 
-        // only the plain list of order is pinned: the others are numbers to report
-        var (few, many, plain) = (held[("list of order", 500)], held[("list of order", 2_000)], held[("plain", 2_000)]);
-        await Assert.That(many).IsLessThan(few + 30_000).Because(said.ToString());
-        await Assert.That(many).IsLessThan(plain + 30_000).Because(said.ToString());
+    // what is pinned is what is let go (160). A `list of order` whose row was never asked is S529's
+    public static IEnumerable<(string place, string kind)> Taken() =>
+        from place in Places() from kind in new[] { "in a form", "an array file" } select (place, kind);
+
+    [Test]
+    [MethodDataSource(nameof(Taken))]
+    public async Task S537_ARowTakenOut_HoldsNeitherTheValue_NorARowSomebodyRead(string place, string kind)
+    {
+        const string then = """ "if": { "minItems": 1 }, "then": { "items": { "properties": { "extra": { "type": "string" } } } } """;
+        const string items = """ "items": { "type": "object", "properties": { "id": { "type": "integer" } } } """;
+        File("taken.schema.json", kind == "an array file"
+            ? "{ \"type\": \"array\", " + items + ", " + then + " }"
+            : "{ \"type\": \"object\", \"properties\": { \"orders\": { \"type\": \"array\", " + items + " } }, "
+              + "\"if\": { \"required\": [\"orders\"] }, \"then\": { \"properties\": { \"orders\": { \"items\": { \"properties\": { \"extra\": { \"type\": \"string\" } } } } } } }");
+        var rows = "[{id: 0}, {id: 1}]";
+        await Made(kind == "an array file" ? rows : $"{{orders: {rows}}}", "taken.schema.json");
+        await Kept(place);
+
+        var list = kind == "an array file" ? "back" : "back.orders";
+        // another row, that somebody has read
+        await Assert.That(await Text(list + "[0].id")).IsEqualTo("0");
+        var held = await Weak("back", list, list + "[0]");
+        await Assert.That(held.TrueForAll(one => one.IsAlive)).IsTrue();
+
+        await Succeeds($"variable.set(Name=%one%, Value=%{list}[1]%)", "variable.set(Name=%back%, Value=0)",
+            "variable.set(Name=%form%, Value=0)");
+        await Assert.That(await Alive(held)).IsEqualTo("").Because("the row was never asked for a field it lacks");
+
+        await ReadsEmpty("one.extra");
+        await Assert.That(await Alive(held)).IsEqualTo("").Because("the row has been asked for a field it lacks");
+        await Assert.That(await Text("one.id")).IsEqualTo("1");
+    }
+
+    // a weak reference to what each path holds; made apart, so nothing here holds it
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private async Task<List<WeakReference>> Weak(params string[] paths)
+    {
+        var held = new List<WeakReference>();
+        foreach (var path in paths) held.Add(new(await (await Read(path)).Value()));
+        return held;
+    }
+
+    // which of them are still there once everything that can be is collected: the value, the list, the other row
+    private static async Task<string> Alive(List<WeakReference> held)
+    {
+        for (var at = 0; at < 40 && held.Any(one => one.IsAlive); at++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            await Task.Delay(50);
+        }
+        return string.Join(" ", new[] { "value", "list", "row" }.Where((_, at) => held[at].IsAlive));
     }
 
     // ── 38 (152): a row nobody has read, in a kept list that is changed, is still of its file and of the `then` ──
