@@ -131,6 +131,11 @@ internal sealed class @this
                 { Schema = schema };
     }
 
+    /// <summary>What each row of a list, or each value of a dict, of <paramref name="type"/> is, when that says what is in one
+    /// and <paramref name="view"/> keeps it: the whole says it then, and not each row. Null when each says its own.</summary>
+    internal global::app.type.@this? Row(global::app.type.@this type, global::app.View view)
+        => type.Element is { IsShaped: true } row && view.Shows(schema.@this.Member, tagged: true) ? row : null;
+
     /// <summary>A <paramref name="File"/> opened, and while its types are read: the <paramref name="Root"/> written in it,
     /// and the one that was kept <paramref name="Before"/> it, if any.</summary>
     internal readonly record struct Opened(file.@this File, item.dict.@this Root, file.@this? Before);

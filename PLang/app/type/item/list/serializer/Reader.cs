@@ -39,8 +39,8 @@ public sealed class Reader : global::app.type.reader.ITypeReader
             return new global::app.type.item.list.@this(rows.ToImmutable(), type);
         }
         // rows whose type says what is in one are of the very type the list was kept with
-        var make = reader.Source?.Type.IsShaped == true ? new global::app.type.schema.make.@this(context) : null;
-        var row = make?.Row(reader.Source!.Type, reader.View);
+        var row = reader.Source?.Type is { IsShaped: true } kept ? context.App.type.list.schema.Row(kept, reader.View) : null;
+        var make = row == null ? null : new global::app.type.schema.make.@this(context);
         reader.BeginArray();
         while (reader.NextElement())
         {

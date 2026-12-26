@@ -23,8 +23,8 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         // leaves on read — dict.@this.Value → Resolve. A runtime-ingest read (no source template) stays literal.
         var dict = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)].Kinded(null, reader.Source?.Type.Template));
         // entries whose type says what is in one are of the very type the dict was kept with
-        var make = reader.Source?.Type.IsShaped == true ? new global::app.type.schema.make.@this(context) : null;
-        var row = make?.Row(reader.Source!.Type, reader.View);
+        var row = reader.Source?.Type is { IsShaped: true } type ? context.App.type.list.schema.Row(type, reader.View) : null;
+        var make = row == null ? null : new global::app.type.schema.make.@this(context);
         while (reader.NextName(out var name))
             dict = dict.Set(name, row != null ? make!.Entry(row, ref reader) : parser.Entry(ref reader));
         reader.EndObject();

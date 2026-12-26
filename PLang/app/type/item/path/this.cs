@@ -139,13 +139,17 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     [LlmBuilder] public virtual @this Relative(actor.context.@this context) => this;
 
     /// <summary>The location's extension, without its dot (<c>json</c>) — <c>%p.extension%</c>; empty for a folder.</summary>
-    [LlmBuilder] public virtual global::app.type.item.text.@this Extension => _extension ??= PathHelper.GetExtension(_location);
+    [LlmBuilder] public virtual global::app.type.item.text.@this Extension => Text(_extension ??= PathHelper.GetExtension(_location));
 
     /// <summary>The location's last name, its extension with it (<c>report.json</c>) — <c>%p.name%</c>.</summary>
-    [LlmBuilder] public global::app.type.item.text.@this Name => _name ??= PathHelper.GetFileName(_location);
+    [LlmBuilder] public global::app.type.item.text.@this Name => Text(_name ??= PathHelper.GetFileName(_location));
 
     /// <summary>The location's last name without its extension (<c>report</c>) — <c>%p.stem%</c>.</summary>
-    [LlmBuilder] public global::app.type.item.text.@this Stem => _stem ??= PathHelper.GetFileNameWithoutExtension(_location);
+    [LlmBuilder] public global::app.type.item.text.@this Stem => Text(_stem ??= PathHelper.GetFileNameWithoutExtension(_location));
+
+    // `part` of the location as a text of the app this path is in; one in no app is a text of none.
+    private global::app.type.item.text.@this Text(string part)
+        => Type.Types is { } types ? new global::app.type.item.text.@this(part, types["text"]) : part;
 
     /// <summary>The MIME of this location's extension — the format with that extension says it; a format with
     /// no MIME of its own arrives as its type's (<c>.ini</c> is text/plain); opaque bytes when neither does.</summary>

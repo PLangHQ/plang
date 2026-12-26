@@ -61,14 +61,14 @@ internal sealed class @this(global::app.actor.context.@this context)
         var type = slice.Type;
         if (type.Schema is not { IsAddress: true } address) return Read(slice, type);
         // the value asks the same one, so which parts apply to it is settled once, whoever asks
-        var whole = new address.value.@this(address, slice);
-        type = Typed(Told(type, whole), whole);
-        var value = Read(slice, type);
-        if (value is not item.dict.@this dict || !dict.KeyNames.Any(IsTold)) return value;
+        var value = new address.value.@this(address, slice);
+        type = Typed(Told(type, value), value);
+        var item = Read(slice, type);
+        if (item is not item.dict.@this dict || !dict.KeyNames.Any(IsTold)) return item;
 
         var entries = new System.Collections.Generic.Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase);
         foreach (var key in dict.KeyNames)
-            entries[key] = IsTold(key) ? As((global::app.data.@this)dict.Stored(key)!, its => Told(its, whole, key)) : dict.Stored(key);
+            entries[key] = IsTold(key) ? As((global::app.data.@this)dict.Stored(key)!, its => Told(its, value, key)) : dict.Stored(key);
         return new item.dict.@this(entries, type);
 
         // the entries of a dict of one type were born so, with its type
@@ -90,19 +90,14 @@ internal sealed class @this(global::app.actor.context.@this context)
         return data;
     }
 
-    // `type`, of the field `name` of the value `whole` is of (of the value itself with no name) or a row in it, `depth` deep,
+    // `type`, of the field `name` of the value `value` is of (of the value itself with no name) or a row in it, `depth` deep,
     // each address in it told so.
-    private global::app.type.@this Told(global::app.type.@this type, address.value.@this whole, string? name = null, int depth = 0)
+    private global::app.type.@this Told(global::app.type.@this type, address.value.@this value, string? name = null, int depth = 0)
     {
-        var row = type.Element is { } element && HasAddress(element) ? Told(element, whole, name, depth + 1) : null;
+        var row = type.Element is { } element && HasAddress(element) ? Told(element, value, name, depth + 1) : null;
         return new(type.Family, row != null ? type.Family.kind.Coin(row) : type.kind.IsEmpty ? null : type.kind, type.Strict, type.Template)
-            { Schema = type.Schema is { IsAddress: true } address ? new address.value.entry.@this(address, whole, name, depth) : type.Schema };
+            { Schema = type.Schema is { IsAddress: true } address ? new address.value.entry.@this(address, value, name, depth) : type.Schema };
     }
-
-    /// <summary>What each row of a list, or each value of a dict, of <paramref name="type"/> is, when that says what is in one
-    /// and <paramref name="view"/> keeps it: the whole says it then, and not each row. Null when each says its own.</summary>
-    internal global::app.type.@this? Row(global::app.type.@this type, global::app.View view)
-        => type.Element is { IsShaped: true } row && view.Shows(schema.@this.Member, tagged: true) ? row : null;
 
     /// <summary>The next value of <paramref name="reader"/> as a slot of a list or a dict whose rows are each a
     /// <paramref name="row"/>: its characters, read when somebody asks for what is in it. What <see cref="Bare"/> wrote is of
