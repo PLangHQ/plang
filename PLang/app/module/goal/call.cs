@@ -98,23 +98,24 @@ public partial class Call : IContext
         // The parameters are named rows: the written list's, or a dict's entries when they are given as one value
         // at run (`Parameter=%asked.parameters%`) — read as what the reference names, never converted to a list.
         // a null holds no parameters: it binds nothing, as none written does
-        var given = Parameter == null ? null : await Parameter.Follow(Context);
-        if (given != null && await given.Value() is { IsNull: false } parameters && given.Success)
+        if (Parameter == null) return null;
+        var given = await Parameter.Follow(Context);
+        var parameters = await given.Value();
+        if (!given.Success) return given;
+        if (parameters is null or { IsNull: true }) return null;
+        if (Unnamed(parameters) is { } unnamed) return Context.Error(unnamed);
+        foreach (var parameter in parameters.Rows(Context)!)
         {
-            if (Unnamed(parameters) is { } unnamed) return Context.Error(unnamed);
-            foreach (var parameter in parameters.Rows(Context)!)
-            {
-                if (execContext.Variable.Supplies(__action, parameter.Name)) continue;
-                // A parameter is read where it is written, in the caller, as a set reads its value: a reference
-                // (`goal=%goal%`) binds what it names now, unread; a template (`name="%first% %last%"`) renders
-                // here, with the caller's variables. A field a schema has that wasn't sent gives the callee the name
-                // with its type and no value; a value that can't be read (a field that isn't there, a template naming
-                // an unset variable, a variable holding a failure) fails the call, in the caller.
-                var settled = await parameter.Settle();
-                if (!settled.Success) return settled;
-                bound.Add(settled.Copy(parameter.Name));
-            }
+            if (execContext.Variable.Supplies(__action, parameter.Name)) continue;
+            // A parameter is read where it is written, in the caller, as a set reads its value: a reference
+            // (`goal=%goal%`) binds what it names now, unread; a template (`name="%first% %last%"`) renders
+            // here, with the caller's variables. A field a schema has that wasn't sent gives the callee the name
+            // with its type and no value; a value that can't be read (a field that isn't there, a template naming
+            // an unset variable, a variable holding a failure) fails the call, in the caller.
+            var settled = await parameter.Settle();
+            if (!settled.Success) return settled;
+            bound.Add(settled.Copy(parameter.Name));
         }
-        return given is { Success: false } ? given : null;
+        return null;
     }
 }
