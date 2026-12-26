@@ -196,6 +196,21 @@ public class SchemaMissingTests : SchemaFixture
         await Assert.That(item.Calls).IsEqualTo(1);
     }
 
+    [Test] // 11a (102): asked by a condition
+    public async Task S411a_IsEmpty_OfAFieldAfterAMethod_Stops_AndTheMethodIsCalledOnce()
+    {
+        var item = new CountingItem(App.type.list["item"]);
+        await Ctx.Variable.Set("probe", item);
+
+        var result = await Run(If("%probe.next().phone%", "isempty", "null"));
+
+        await Assert.That(result.Success).IsFalse().Because("the step should stop");
+        await Assert.That(result.Error!.Key).IsEqualTo("VariableNotFound").Because(result.Error.Message);
+        await Assert.That(result.Error.Message).Contains("phone");
+        await Assert.That(item.Calls).IsEqualTo(1);
+        await Assert.That(await Ran()).IsFalse();
+    }
+
     // ── 12: the parent holds nothing (23) ──
 
     [Test]

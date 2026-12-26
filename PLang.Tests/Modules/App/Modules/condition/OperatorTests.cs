@@ -6,8 +6,20 @@ namespace PLang.Tests.App.Modules.condition;
 
 public class OperatorTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/optests-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
-    public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
+    private readonly string _root;
+    private readonly global::app.@this _app;
+
+    public OperatorTests()
+    {
+        _root = "/tmp/optests-" + System.Guid.NewGuid().ToString("N")[..6];
+        _app = global::PLang.Tests.Parent.App(_root).Testing();
+    }
+
+    public async System.Threading.Tasks.ValueTask DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        if (System.IO.Directory.Exists(_root)) System.IO.Directory.Delete(_root, true);
+    }
 
     private Data D(object? value) => value == null ? new Data("", context: _app.actor.list.User.Context) : _app.actor.list.User.Context.Ok(value);
 
@@ -196,7 +208,8 @@ public class OperatorTests : System.IAsyncDisposable
         }
     }
 
-    // a variable that isn't set holds nothing: it contains, starts with and ends with nothing, with no error
+    // a field a schema has and that wasn't sent holds nothing: it contains, starts with and ends with nothing, with no
+    // error. A variable never set can't reach an operator from a step (it stops first); this field can.
     [Test]
     [Arguments("contains", false)]
     [Arguments("notcontains", true)]
@@ -209,7 +222,12 @@ public class OperatorTests : System.IAsyncDisposable
     public async Task AVariableThatIsntSet_HoldsNothing(string op, bool expected)
     {
         var context = _app.actor.list.User.Context;
-        async Task<Data> Unset() => (await context.Action("variable.set(Name=%y%, Value=%unset%)"))["Value"]!.Data(context);
+        System.IO.Directory.CreateDirectory(_root);
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_root, "user.schema.json"),
+            """{ "type": "object", "properties": { "name": { "type": "string" }, "phone": { "type": "string" } } }""");
+        var made = await (await context.Action("variable.set(Name=%form%, Value={\"name\": \"a\"}, Type=\"user.schema.json\")")).Start(context);
+        await made.IsSuccess();
+        async Task<Data> Unset() => (await context.Action("variable.set(Name=%y%, Value=%form.phone%)"))["Value"]!.Data(context);
 
         // the letters of "null" too: nothing is no word
         foreach (var letters in new[] { "a", "null" })
