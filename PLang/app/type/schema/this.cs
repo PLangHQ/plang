@@ -77,16 +77,32 @@ public sealed class @this
         Said = this;
     }
 
+    /// <summary>The <paramref name="address"/> of what is in the value that <paramref name="holder"/> has: what it is there is
+    /// said by <paramref name="part"/> of the type of that one.</summary>
+    internal @this(@this address, holder.@this holder, System.Func<global::app.type.@this, global::app.type.@this?> part)
+        : this(address.Place!.Value, address.By, address.Name)
+    {
+        _holder = holder;
+        _part = part;
+    }
+
+    private readonly holder.@this? _holder;
+    private readonly System.Func<global::app.type.@this, global::app.type.@this?>? _part;
+
     /// <summary>Whether it is only the address of one, whose file may not have been read.</summary>
     internal bool IsAddress { get; }
 
-    /// <summary>The type the file says at this address. The first who asks has it opened, and it is kept, so a value in
-    /// memory has the fields it was opened with though the file changes. One that can't be opened is the error, and is asked
-    /// again.</summary>
+    /// <summary>The type at this address, as the file says it; in a value that was kept, with what the parts that apply to
+    /// that one say of it too. The first who asks has it opened, and it is kept, so a value in memory has the fields it was
+    /// opened with though the file changes. One that can't be opened is the error, and is asked again.</summary>
     internal async System.Threading.Tasks.ValueTask<global::app.type.@this> Open(global::app.actor.context.@this context)
-        => _opened ??= await context.App.type.list.schema.At(Place!.Value, context);
+        => _opened ??= await Inside(context) ?? await context.App.type.list.schema.At(Place!.Value, context);
 
     private global::app.type.@this? _opened;
+
+    // What the value it is in says it is; null for one in no other, and for one that is of another type than is said there.
+    private async System.Threading.Tasks.ValueTask<global::app.type.@this?> Inside(global::app.actor.context.@this context)
+        => _holder != null && _part!(await _holder.Type(context)) is { Schema: { } schema } type && schema.IsSame(this) ? type : null;
 
     /// <summary>The type of <paramref name="item"/>, which has this schema: its own, or when this is an address, the one the
     /// file says it has, with the fields of the parts that apply to it.</summary>

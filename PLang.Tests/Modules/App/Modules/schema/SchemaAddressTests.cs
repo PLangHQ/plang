@@ -91,6 +91,9 @@ public class SchemaAddressTests : SchemaStoredTests
         "variable.set(Name=%out%, Value=%it%, Type=\"file\")",
         "variable.set(Name=%out%, Value=%it%, Type=\"directory\")",
         "variable.set(Name=%out%, Value=%it%, Type=\"base64\")",
+        "variable.set(Name=%out%, Value=%it%, Type=\"text\")",
+        "variable.set(Name=%out%, Value=%it%, Type=\"dict\")",
+        "variable.set(Name=%out%, Value=%it%, Type=\"number\")",
         "variable.set(Name=%out%, Value=%it%, Type={name: \"list\", kind: \"text\"})",
         "variable.set(Name=%out%, Value=[\"a\"], Type={name: \"list\", kind: \"text\"}) | list.add(ListName=%out%, Value=%it%)",
         "list.count(ListName=%it%)",
@@ -118,6 +121,84 @@ public class SchemaAddressTests : SchemaStoredTests
         await Assert.That(kept.Error?.Key).IsEqualTo(plain.Error?.Key).Because($"{plain.Error?.Message} | {kept.Error?.Message}");
         await Assert.That(kept.Error?.Message ?? "").DoesNotContain("before it is opened");
         await Assert.That(kept.Error?.Message ?? "").DoesNotContain("InvalidOperation");
+    }
+
+    // ── what is inside a kept value answers as it does in one never kept, the first thing done with it ──
+
+    private const string Rows = """
+        "b": { "type": "string" }, "a": { "type": "object", "properties": { "q": { "type": "string" } } },
+        "rows": { "type": "array", "items": { "type": "object", "properties": { "q": { "type": "string" }, "p": { "type": "string" } } } }
+        """;
+    private const string Asks = """
+        { "properties": { "a": { "type": "object", "properties": { "q": { "type": "string", "maxLength": 2 } } },
+                          "rows": { "type": "array", "items": { "type": "object", "properties": { "p": { "type": "string", "maxLength": 2 } } } } } }
+        """;
+
+    private static readonly string[] Changes =
+    [
+        "list.add(ListName=%it.rows%, Value={q: \"z\"})",
+        "list.add(ListName=%it.rows%, Value={p: \"long\"})",
+        "list.reverse(ListName=%it.rows%)",
+        "list.remove(ListName=%it.rows%, Value={q: \"a\"})",
+        "variable.set(Name=%it.a.q%, Value=\"long\")",
+        "variable.set(Name=%it.a.q%, Value=\"ok\")",
+        "variable.set(Name=%it.rows[0].p%, Value=\"long\")",
+        "variable.set(Name=%it.rows[1].p%, Value=\"ok\")",
+        "variable.set(Name=%x%, Value=%it.a%) | variable.set(Name=%x.q%, Value=\"long\")",
+        "variable.set(Name=%x%, Value=%it.rows%) | list.add(ListName=%x%, Value={p: \"long\"})",
+        "loop.foreach(Collection=%it.rows%, Item=%i%); variable.set(Name=%i.p%, Value=\"long\")",
+    ];
+
+    public static IEnumerable<(string place, string file, string step)> Inside() =>
+        from place in Places()
+        from file in new[]
+        {
+            $$"""{ "type": "object", "properties": { {{Rows}} } }""",
+            $$"""{ "type": "object", "properties": { {{Rows}} }, "if": { "properties": { "b": { "const": "1" } } }, "then": {{Asks}} }""",
+            $$"""{ "type": "object", "properties": { {{Rows}} }, "if": { "properties": { "b": { "const": "2" } } }, "else": {{Asks}} }""",
+            $$"""{ "type": "object", "properties": { {{Rows}} }, "anyOf": [ {{Asks}}, { "properties": { "c": { "type": "string" } }, "required": ["c"] } ] }""",
+            $$"""{ "type": "object", "properties": { {{Rows}} }, "allOf": [ {{Asks}} ] }""",
+        }
+        from step in Changes
+        select (place, file, step);
+
+    [Test]
+    [MethodDataSource(nameof(Inside))]
+    public async Task S533_AChangeInsideAKeptValue_IsAsInOneNeverKept(string place, string file, string step)
+    {
+        File("in.schema.json", file);
+        await Made("{b: \"1\", a: {q: \"a\"}, rows: [{q: \"a\"}, {q: \"a\"}, {q: \"b\"}]}", "in.schema.json");
+        await Kept(place);
+        var kept = await Run(step.Replace("%it.", "%back.").Split(" | "));
+        var left = await Text("back.rows") + await Text("back.a");
+
+        // made again: the snapshot's %form% is a kept one too
+        await Made("{b: \"1\", a: {q: \"a\"}, rows: [{q: \"a\"}, {q: \"a\"}, {q: \"b\"}]}", "in.schema.json");
+        var plain = await Run(step.Replace("%it.", "%form.").Split(" | "));
+
+        await Assert.That(kept.Success.ToString()).IsEqualTo(plain.Success.ToString()).Because($"{plain.Error?.Message} | {kept.Error?.Message}");
+        await Assert.That(kept.Error?.Message).IsEqualTo(plain.Error?.Message?.Replace("%form", "%back"));
+        await Assert.That(left).IsEqualTo(await Text("form.rows") + await Text("form.a"));
+        await Is("back", "in", true);
+    }
+
+    [Test] // by itself it is what the file says at its place; the form asks when it's written into one again
+    [MethodDataSource(nameof(Places))]
+    public async Task S533_TakenOut_AndKeptByItself_ItIsWhatTheFileSaysThere(string place)
+    {
+        File("in.schema.json", $$"""{ "type": "object", "properties": { {{Rows}} }, "if": { "properties": { "b": { "const": "1" } } }, "then": {{Asks}} }""");
+        await Made("{b: \"1\", a: {q: \"a\"}}", "in.schema.json");
+        await Kept(place);
+        await Succeeds("variable.set(Name=%form%, Value=%back.a%)");
+
+        await Kept(place);
+
+        await Succeeds("variable.set(Name=%back.q%, Value=\"long\")");
+        await Assert.That(await Text("back.q")).IsEqualTo("long");
+        await Stops(["variable.set(Name=%back.nope%, Value=\"a\")"], "nope");
+        await Made("{b: \"1\", a: {q: \"a\"}}", "in.schema.json");
+        await Succeeds("variable.set(Name=%form.a%, Value=%back%)");
+        await Stops(["variable.set(Name=%form%, Value=%form%, Type=\"in.schema.json\")"], "a.q");
     }
 
     // ── 8w (148): a file that says no field itself ──

@@ -301,10 +301,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             if ((type.Field(key)?.Type ?? type.Schema?.Of(key)) is not { } field)
                 return context.Ok(type.Schema?.IsSilent == true ? changed.Retype(type) : changed);
             if (((value as Data)?.Peek() ?? value as global::app.type.item.@this) is not { } item) return context.Ok(changed);
-            if (await make.Is(item, field)) return context.Ok(changed.Retype(type));
-            // of the field's very type as the file says it, and a part that applies to this one asks more: it is asked here
-            return item.Type.Equals(field) && await make.Write(context.Ok(this), key, false, value as Data ?? context.Ok(item), false) is { } written
-                ? written : context.Ok(changed);
+            return context.Ok(await make.Is(item, field) ? changed.Retype(type) : changed);
         }
         catch (global::app.error.AppException unread) { return context.Error(unread.Error); }
     }

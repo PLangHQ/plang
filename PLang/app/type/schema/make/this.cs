@@ -50,6 +50,53 @@ internal sealed class @this(global::app.actor.context.@this context)
         return whole.Element != null && whole.Name == type.Name ? whole : Typed(type, whole.Schema);
     }
 
+    /// <summary><paramref name="value"/>, that was kept, as it is read back: each value in it that says only where its type
+    /// stands knows that it is in this one, whose parts may say more of it. No file is opened.</summary>
+    internal item.@this Kept(item.@this value)
+    {
+        var holder = new holder.@this(value);
+        switch (value)
+        {
+            case item.dict.@this dict when dict.KeyNames.Any(key => Address(dict.Stored(key)) != null):
+                var entries = new System.Collections.Generic.Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase);
+                foreach (var key in dict.KeyNames)
+                    entries[key] = Address(dict.Stored(key)) is { } type
+                        ? In((global::app.data.@this)dict.Stored(key)!, In(type, holder, whole => whole.Field(key)?.Type ?? whole.Schema?.Of(key)))
+                        : dict.Stored(key);
+                return new item.dict.@this(entries, dict.Type);
+            case item.list.@this list when list.Type.Element is { } element && HasAddress(element):
+                // the rows have one type, so it is opened once for them all
+                var row = In(element, holder, whole => whole.Element);
+                return new item.list.@this(System.Collections.Immutable.ImmutableList.CreateRange(list.Slots().Select(slot =>
+                    Address(slot)?.Equals(element) == true ? In((global::app.data.@this)slot!, row) : slot)), list.Type);
+            default: return value;
+        }
+    }
+
+    // The type of what `slot` holds, when it has an address in it. One that was signed is as it was signed.
+    private global::app.type.@this? Address(object? slot)
+        => slot is global::app.data.@this { Signature: null } data && data.Peek().Type is var type && HasAddress(type) ? type : null;
+
+    private bool HasAddress(global::app.type.@this type)
+        => type.Schema is { IsAddress: true } || type.Element is { } element && HasAddress(element);
+
+    // `slot` holding what it does as a `type`.
+    private global::app.data.@this In(global::app.data.@this slot, global::app.type.@this type)
+    {
+        var data = slot.Copy();
+        data.SetValue(slot.Peek().Retype(type));
+        return data;
+    }
+
+    // `type`, which `part` of the type of what `holder` has says, each address in it told so.
+    private global::app.type.@this In(global::app.type.@this type, holder.@this holder,
+        System.Func<global::app.type.@this, global::app.type.@this?> part)
+    {
+        var row = type.Element is { } element && HasAddress(element) ? In(element, holder, one => part(one)?.Element) : null;
+        return new(type.Family, row != null ? type.Family.kind.Coin(row) : type.kind.IsEmpty ? null : type.kind, type.Strict, type.Template)
+            { Schema = type.Schema is { IsAddress: true } address ? new(address, holder, part) : type.Schema };
+    }
+
     /// <summary>Whether <paramref name="item"/> is of <paramref name="type"/>, each opened to know.</summary>
     internal async System.Threading.Tasks.ValueTask<bool> Is(item.@this item, global::app.type.@this type)
         => (await Open(item)).Is(await context.App.type.list.schema.Open(type, context));

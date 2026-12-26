@@ -60,7 +60,8 @@ public class @this : global::app.type.item.source
     // slice (a goal call's parameters) is the build's too, and one in a snapshot is read as a snapshot's. A value's class
     // knows no schema: the row's type says it.
     internal override global::app.type.item.@this Read(actor.context.@this context)
-        => _kind.Read(this, _view, context) is var value && Type.IsShaped ? value.Retype(Type) : value;
+        => _kind.Read(this, _view, context) is var value && Type.IsShaped
+            ? new global::app.type.schema.make.@this(context).Kept(value.Retype(Type)) : value;
 
     // What the slice's view needs loaded before it is read (a goal's .pr, in a snapshot).
     private protected override System.Threading.Tasks.Task<global::app.data.@this> Load(actor.context.@this context)
