@@ -18,4 +18,8 @@ public sealed class @this : action.@this
 
     internal override global::app.call.@this Frame(global::app.call.list.@this stack, global::app.call.setting.@this setting, Variables? variables)
         => stack.Compose(this, setting, variables);
+
+    /// <summary>Its answer is for the owner that composed it: <c>%!data%</c> is the last one returned to the goal, and this
+    /// returns nothing to it.</summary>
+    internal override System.Threading.Tasks.ValueTask Leave(global::app.data.@this data, actor.context.@this context) => default;
 }

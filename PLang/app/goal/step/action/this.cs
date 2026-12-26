@@ -218,11 +218,14 @@ public partial class @this
         // the actor's after events last, on the result as it stands
         data = await on.after.Start(this, data, context);
 
-        // %!data% is the last action's result, as its attempt settled it.
-        if (data.Success)
-            await context.Variable.Set("!data", data);
+        if (data.Success) await Leave(data, context);
         return data;
     }
+
+    /// <summary>What a run of this action leaves for the ones after it: <c>%!data%</c> is <paramref name="data"/>, its
+    /// answer as its attempt settled it.</summary>
+    internal virtual async System.Threading.Tasks.ValueTask Leave(global::app.data.@this data, actor.context.@this context)
+        => await context.Variable.Set("!data", data);
 
     /// <summary>
     /// One attempt of this action, inside the frame <see cref="Start"/> pushed for it: the actor's before events (a
