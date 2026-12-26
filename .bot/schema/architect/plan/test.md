@@ -291,12 +291,13 @@ First a list, before any test: which of our own goals (`os/`) and tests read a f
 | 14 | `%form.phone%`, which a schema has and wasn't sent, handed to `contains`, `in`, `starts with` and `ends with` and their opposites, on either side (102) | it contains nothing and is in nothing, no error | green |
 | 15 | an option that is `%user.nope%` (104): `Clean` and `WorkingDirectory` of a start and an open, `set default %x% = 1` with its `Default`, `ask` with its `Sensitive`, a call's `Parameter` as a whole | stops, naming it, with nothing started, written, asked or called |
 | 16 | `if variable … exists` (105): `%form.phnoe%`, `%form[%k%]%` with no such field, `%form.who.nope%`, `%name.nope%` on a text, `%name[0]%`, `%!data.nope%` | false, all of them |
-| 17 | the same for `%text.a%` where the text is json that doesn't parse, `%form[%empty%]%`, `%name.nomethod()%` (105) | the step stops with that failure; never true, never false |
+| 17 | the same for `%text.a%` where the text is json that doesn't parse, `%form[%empty%]%` with `%empty%` set to empty, `%name.nomethod()%` (105; `""` is a name like any other, so there it's false, 109) | the step stops with that failure; never true, never false |
 | 18 | `%form[%k%]%` read, written, in a condition and in a text, `%k%` holding a made-up key and no such field (105) | the error says `%form[%k%]%` and the ways out, never the key |
 | 19 | `%d.nope.replace("a", "b")%`; `get %d.nope%`; `set default %form.who.nope% = 1` (105) | names `nope` and what lacks it; stops there, not in the next step; names the whole path |
 | 20 | a missing field handed to a goal channel, and to a window's argument (105, two of v12's mutations live) | the step stops, naming it; nothing is written or opened |
 | 21 | the decider's service refuses a request as too much (108): 8 questions where it takes 3 in one | every question is answered once, under its own id; the state is whole in each request; `usage` is the sum |
 | 22 | one question alone is too much; another 400 (a wrong key, a question it can't read) (108) | the service's error, and nothing is asked again |
+| 24 | an http request refused with a json body and with a plain text (109): `%!error.details.body%`, and a field of it | the body; the field for json; the message as today |
 | 23 | what fits is asked as today (108) | one request, the same body |
 
 The list is `.bot/schema/test-designer/stage4.md`: nothing in `os/` breaks, two goals in `test/`, nine C# tests. Those that pin the old answer are changed by 22 to 24, each named and ruled in 80.
