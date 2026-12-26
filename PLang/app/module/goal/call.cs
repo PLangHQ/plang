@@ -98,7 +98,8 @@ public partial class Call : IContext
         // The parameters are named rows: the written list's, or a dict's entries when they are given as one value
         // at run (`Parameter=%asked.parameters%`) — read as what the reference names, never converted to a list.
         // a null holds no parameters: it binds nothing, as none written does
-        if (Parameter != null && await (await Parameter.Follow(Context)).Value() is { IsNull: false } parameters)
+        var given = Parameter == null ? null : await Parameter.Follow(Context);
+        if (given != null && await given.Value() is { IsNull: false } parameters && given.Success)
         {
             if (Unnamed(parameters) is { } unnamed) return Context.Error(unnamed);
             foreach (var parameter in parameters.Rows(Context)!)
@@ -114,6 +115,6 @@ public partial class Call : IContext
                 bound.Add(settled.Copy(parameter.Name));
             }
         }
-        return null;
+        return given is { Success: false } ? given : null;
     }
 }

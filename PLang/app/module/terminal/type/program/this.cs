@@ -68,7 +68,11 @@ public sealed partial class @this(IProgram asked)
             => given?.Peek() is not { } item || item.Variable.All(global::app.type.item.path.@this.IsAnchor);
         var named = Written(app) && Written(parameter) && Written(environment) && Written(workingDirectory)
             && Written(clean) && Written(keep);
+        // one that can't be read stops here: left out, the program would run with plang's own environment, or elsewhere
         var cleanStart = clean != null && await clean.ToBooleanAsync();
+        if (clean is { Success: false }) return clean;
+        var folder = workingDirectory == null ? null : await workingDirectory.Value();
+        if (workingDirectory is { Success: false }) return workingDirectory;
         // an option the step doesn't write is read from the actor's settings (terminal.start.setting.<option>, then
         // terminal.setting.<option>): for a start that would be trusted, that is the actor choosing what runs — the
         // folder, the arguments, the environment — so a start is the step's own only when no setting gives it an option
@@ -108,7 +112,6 @@ public sealed partial class @this(IProgram asked)
         var allowed = await program.Authorize(Verb.execute, context, named);
         if (allowed.Exits || !allowed.Success) return allowed;
 
-        var folder = workingDirectory == null ? null : await workingDirectory.Value();
         if (folder != null)
         {
             var readable = await folder.Authorize(Verb.read, context);
