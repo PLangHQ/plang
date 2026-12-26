@@ -1416,6 +1416,130 @@ public class SchemaStoredTests : SchemaRuleFixture
         await Assert.That(await Out(way, "back")).IsEqualTo(plain);
     }
 
+    // ── 39 (158): rows that are texts with a rule come back letter for letter ──
+
+    // texts that look like something else: a number, a bool, a null, a container, a record of plang's own
+    private static readonly string[] Alike =
+    [
+        "a", "5", "true", "null", "{}", "[1]", "", "a \"b\"\nc",
+        "{\"type\":\"number\",\"value\":1}", "{\"@schema\":\"signature\",\"type\":\"text\",\"value\":\"x\"}",
+    ];
+
+    public static IEnumerable<(string place, string shape, string rule)> Ruled() =>
+        from place in Places()
+        from shape in new[] { "an array file", "a list of", "a dict", "a field" }
+        from rule in new[] { "maxLength", "enum", "pattern", "minimum", "text", "number" }
+        select (place, shape, rule);
+
+    [Test]
+    [MethodDataSource(nameof(Ruled))]
+    public async Task S539_RowsWithARule_ComeBackLetterForLetter(string place, string shape, string rule)
+    {
+        var row = rule switch
+        {
+            "maxLength" => """{ "type": "string", "maxLength": 100 }""",
+            "enum" => "{ \"type\": \"string\", \"enum\": " + System.Text.Json.JsonSerializer.Serialize(Alike) + " }",
+            "pattern" => """{ "type": "string", "pattern": "^[^#]*$" }""",
+            "minimum" => """{ "type": "number", "minimum": 0 }""",
+            "text" => """{ "type": "string" }""",
+            _ => """{ "type": "number" }""",
+        };
+        object[] sent = rule is "minimum" or "number" ? [0, 5, 1.5] : [.. Alike];
+        // a plain text or number takes anything of its kind: what it refuses is a container, or a word
+        object bad = rule switch { "minimum" => -1, "number" => "two", "enum" => "zzz", "pattern" => "#", _ => new string('x', 101) };
+
+        var rows = System.Text.Json.JsonSerializer.Serialize(sent);
+        var type = "\"r.schema.json\"";
+        Func<string, int, string> at = (of, i) => $"{of}[{i}]";
+        switch (shape)
+        {
+            case "an array file": File("r.schema.json", "{ \"type\": \"array\", \"items\": " + row + " }"); break;
+            case "a list of": File("r.schema.json", row); type = "{name: \"list\", kind: \"r.schema.json\"}"; break;
+            case "a dict":
+                File("r.schema.json", "{ \"type\": \"object\", \"additionalProperties\": " + row + " }");
+                rows = System.Text.Json.JsonSerializer.Serialize(sent.Select((one, i) => (one, i)).ToDictionary(each => "r" + each.i, each => each.one));
+                at = (of, i) => $"{of}.r{i}";
+                break;
+            default:
+                File("r.schema.json", "{ \"type\": \"object\", \"properties\": { \"rows\": { \"type\": \"array\", \"items\": " + row + " } } }");
+                rows = "{\"rows\":" + rows + "}";
+                at = (of, i) => $"{of}.rows[{i}]";
+                break;
+        }
+        File("body.json", rows);
+        await Succeeds("file.read(Path=\"body.json\"); variable.set(Name=%request%, Value=%!data%)",
+            $"variable.set(Name=%form%, Value=%request%, Type={type})");
+        var types = new List<string>();
+        for (var i = 0; i < sent.Length; i++) types.Add(await Type(at("form", i)));
+
+        await Kept(place);
+
+        var wrong = new List<string>();
+        for (var i = 0; i < sent.Length; i++)
+        {
+            var expected = System.Convert.ToString(sent[i], System.Globalization.CultureInfo.InvariantCulture)!;
+            var read = await Read(at("back", i));
+            await read.Value();
+            if (!read.Success) { wrong.Add($"row {i} [{expected}]: {read.Error!.Key}: {read.Error.Message}"); continue; }
+            var (text, its) = (await Text(at("back", i)), await Type(at("back", i)));
+            if (text != expected || its != types[i]) wrong.Add($"row {i} [{expected}] ({types[i]}) came back [{text}] ({its})");
+        }
+        await Assert.That(string.Join("\n", wrong)).IsEqualTo("");
+
+        // a plain text takes any text: there is nothing for it to refuse
+        if (rule == "text") return;
+        await Ctx.Variable.Set("bad", bad);
+        await Stops([$"variable.set(Name=%{at("back", 0)}%, Value=%bad%)"]);
+    }
+
+    // ── 40 (158): a kept list of whole numbers refuses what one never kept does ──
+
+    public static IEnumerable<(string place, string shape)> WholeRows() =>
+        from place in Places()
+        from shape in new[] { "an array file", "a list of", "a field", "a list of int" }
+        select (place, shape);
+
+    [Test]
+    [MethodDataSource(nameof(WholeRows))]
+    public async Task S540_AKeptListOfWholeNumbers_RefusesWhatOneNeverKeptDoes(string place, string shape)
+    {
+        var (file, type, value, rows) = shape switch
+        {
+            "an array file" => ("""{ "type": "array", "items": { "type": "integer" } }""", "\"n.schema.json\"", "[1]", ""),
+            "a list of" => ("""{ "type": "integer" }""", "{name: \"list\", kind: \"n.schema.json\"}", "[1]", ""),
+            "a field" => ("""{ "type": "object", "properties": { "rows": { "type": "array", "items": { "type": "integer" } } } }""",
+                "\"n.schema.json\"", "{rows: [1]}", ".rows"),
+            _ => ("{}", "{name: \"list\", kind: \"number<int>\"}", "[1]", ""),
+        };
+        File("n.schema.json", file);
+        await Made(value, type.Trim('"'));
+
+        // what each add is answered, and the rows it leaves
+        async Task<string> Changes(string of)
+        {
+            var said = "";
+            foreach (var added in new[] { "1.5", "\"two\"", "2" })
+            {
+                var result = await Run($"list.add(ListName=%{of}{rows}%, Value={added})");
+                if (!result.Success) await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
+                said += $"{added} {(result.Success ? "taken" : "refused")}; ";
+            }
+            var count = int.Parse((await Text($"{of}{rows}.count"))!);
+            for (var i = 0; i < count; i++) said += $"[{await Text($"{of}{rows}[{i}]")} {await Type($"{of}{rows}[{i}]")}]";
+            return said;
+        }
+
+        // a copy of the variable is changed: %form% is kept as made
+        await Succeeds("variable.set(Name=%fresh%, Value=%form%)");
+        var fresh = await Changes("fresh");
+        // `number<int>` takes a fraction as it takes any number; a file's whole number doesn't
+        if (shape != "a list of int") await Assert.That(fresh).StartsWith("1.5 refused; \"two\" refused; 2 taken; ");
+
+        await Kept(place);
+
+        await Assert.That(await Changes("back")).IsEqualTo(fresh);
+    }
+
     // ── 17 (122): a type that is a place inside a file is written with the place ──
 
     private const string Inside = """{ "type": "object", "properties": { "street": { "type": "string" }, "zip": { "type": "string" } } }""";
