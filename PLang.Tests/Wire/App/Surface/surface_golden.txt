@@ -334,9 +334,6 @@ interface app.data.IStrictKindEnforcer
 class app.data.IncomparableException : System.ArgumentException
   ctor(System.String message)
 
-static class app.data.JsonString
-  static ToJson(System.String str) : System.ValueTuple<System.Text.Json.Nodes.JsonNode, app.error.this>
-
 class app.data.NormalizeException : app.error.AppException
   ctor(System.String message, System.String key, System.Exception inner = …)
 
