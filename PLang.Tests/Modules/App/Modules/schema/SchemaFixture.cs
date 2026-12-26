@@ -77,6 +77,39 @@ public abstract class SchemaFixture : variable.NeverSetFixture
         await Assert.That(child.ExitCode).IsEqualTo(0).Because(said.Length > 1500 ? said[^1500..] : said);
     }
 
+    protected const string Store = "store", Snapshot = "snapshot";
+
+    public static IEnumerable<string> Places() => [Store, Snapshot];
+
+    /// <summary><c>%back%</c> is <c>%form%</c> kept in <paramref name="place"/> and read back, by an app that has read
+    /// and held nothing. <paramref name="between"/> happens while it is kept. Handed on as it was read back, its content
+    /// unread, when <paramref name="isUnread"/>.</summary>
+    protected async Task Kept(string place, Action? between = null, bool isUnread = false)
+    {
+        if (place == Store)
+        {
+            var saved = await App.store.Set("kept", "value", await Ctx.Variable.Get("form"));
+            await Assert.That(saved.Success).IsTrue().Because(saved.Error?.Message ?? "");
+            between?.Invoke();
+            Another();
+            var back = await App.store.Get<global::app.type.item.@this>("kept", "value");
+            await Assert.That(back.Success).IsTrue().Because(back.Error?.Message ?? "");
+            await Ctx.Variable.Set("back", isUnread ? Unread(back) : await back.Value());
+            return;
+        }
+
+        var text = await App.Snapshot(Ctx).Saved().Text(Ctx);
+        between?.Invoke();
+        Another();
+        await App.Restore(await Ctx.Snapshot(text), Ctx);
+        var form = await Ctx.Variable.Get("form");
+        await Ctx.Variable.Set("back", isUnread ? Unread(form) : await form.Value());
+    }
+
+    // the error of reading it says the name it is asked by
+    private global::app.data.@this Unread(global::app.data.@this data)
+        => new("back", data.Peek() as global::app.type.item.@this, context: Ctx);
+
     protected string At(string name) => System.IO.Path.Combine(Dir, name);
 
     protected void File(string name, string content)
