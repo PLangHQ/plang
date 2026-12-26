@@ -270,14 +270,20 @@ public class SchemaLlmTests : SchemaFixture
         var said = Said();
         var sent = said[said.IndexOf('{')..(said.LastIndexOf('}') + 1)];
 
-        await Assert.That(JsonNode.Parse(sent)!["properties"]).IsNotNull();
+        var properties = JsonNode.Parse(sent)!["properties"]!;
+        // bytes don't come back through json: each is a string that says what it holds (168)
+        foreach (var bytes in new[] { "bin", "img" })
+        {
+            await Assert.That($"{bytes}: {properties[bytes]?["type"]}").IsEqualTo($"{bytes}: string");
+            await Assert.That(properties[bytes]!.ToJsonString()).Contains("base64");
+        }
         File("back.schema.json", sent);
 
         var value = $"Value={Sent9.ReplaceLineEndings(" ")}";
         await Succeeds($"variable.set(Name=%a%, {value}, Type={Short.ReplaceLineEndings(" ")})",
             $"variable.set(Name=%b%, {value}, Type=\"back.schema.json\")");
 
-        foreach (var field in new[] { "t", "n", "b", "d", "dt", "ti", "du", "g", "bin", "s", "l", "o", "o.street" })
+        foreach (var field in new[] { "t", "n", "b", "d", "dt", "ti", "du", "g", "s", "l", "o", "o.street" })
             await Assert.That($"{field}: {await Type("b." + field)}").IsEqualTo($"{field}: {await Type("a." + field)}");
     }
 
@@ -394,7 +400,7 @@ public class SchemaLlmTests : SchemaFixture
                 global::PLang.Tests.Shared.Make.Tool(Ctx, "Echo", parameter:
                 [
                     Row("t", "text"), Row("i", "number", "int"), Row("n", "number", "decimal"), Row("b", "bool"),
-                    Row("l", "list"), Row("o", "dict"), Row("lt", "list", "text"),
+                    Row("l", "list"), Row("o", "dict"), Row("lt", "list", "text"), Row("d", "date"), Row("ti", "time"),
                 ]),
             }.ToListData(Ctx),
         };
@@ -403,9 +409,11 @@ public class SchemaLlmTests : SchemaFixture
         await (await action.Start()).IsSuccess();
 
         var parameters = JsonNode.Parse(_asked[0])!["tools"]![0]!["function"]!["parameters"]!["properties"]!;
-        foreach (var (name, type) in new[] { ("t", "string"), ("i", "integer"), ("n", "number"), ("b", "boolean"), ("l", "array"), ("o", "object"), ("lt", "array") })
+        foreach (var (name, type) in new[] { ("t", "string"), ("i", "integer"), ("n", "number"), ("b", "boolean"), ("l", "array"), ("o", "object"), ("lt", "array"), ("d", "string"), ("ti", "string") })
             await Assert.That($"{name}: {parameters[name]!["type"]}").IsEqualTo($"{name}: {type}");
         await Assert.That(parameters["lt"]!["items"]?["type"]?.GetValue<string>()).IsEqualTo("string");
+        await Assert.That(parameters["d"]!["format"]?.GetValue<string>()).IsEqualTo("date");
+        await Assert.That(parameters["ti"]!["format"]?.GetValue<string>()).IsEqualTo("time");
     }
 
     // ── 20: a schema beside another format (82) ──
@@ -448,7 +456,169 @@ public class SchemaLlmTests : SchemaFixture
 
         await Succeeds(Review("{name: \"dict\", schema: {key: \"sensitive\"}}"), "output.write(Data=%review.key%)");
 
-        await Assert.That(Said()).Contains("\"string\"").And.DoesNotContain("sensitive");
+        var said = Said();
+        var key = JsonNode.Parse(said[said.IndexOf('{')..(said.LastIndexOf('}') + 1)])!["properties"]!["key"]!;
+        await Assert.That(key["type"]?.GetValue<string>()).IsEqualTo("string");
+        await Assert.That(key["format"]?.GetValue<string>()).IsEqualTo("sensitive");
         await Assert.That(Output).IsEqualTo("****\n");
+    }
+
+    // ── 19: the set takes its type from the answer, which is born once (168) ──
+
+    [Test]
+    public async Task S619_TheAnswerSetWithNoAs_IsAReview_BornOnce()
+    {
+        await Goal("Born", "output.write(Data=\"born\")");
+        Listen();
+
+        await Succeeds("on.event(Event=%!app.type[\"review\"].on.create%, When=after, Action=goal.call(Name=\"Born\"))",
+            Review());
+
+        await Assert.That(await Type("review")).IsEqualTo("review");
+        await Assert.That(Times(Output, "born")).IsEqualTo(1);
+    }
+
+    // ── 21: an empty schema is none (101) ──
+
+    [Test]
+    public async Task S621_AnEmptySchema_IsNone_AtTheRun()
+    {
+        Answers("""{"score": 1}""");
+
+        await Succeeds(Review("\"\""));
+
+        await Assert.That(await Type("review")).StartsWith("text");
+        await Assert.That(Messages(0).Count).IsEqualTo(1).Because(Said());
+        await Assert.That(Said()).IsEqualTo("review this");
+    }
+
+    [Test]
+    public async Task S621_AnEmptySchema_IsNone_AtTheBuild()
+    {
+        var (handler, error) = await global::PLang.Tests.Shared.Make.Action(Ctx, "llm", "query",
+            ("Message", "review this"), ("Schema", "")).Bind(Ctx);
+        await Assert.That(error).IsNull();
+
+        var built = await ((global::app.module.IClass)handler!).Build();
+
+        await built.IsSuccess();
+        await Assert.That((await built.Value())?.ToString()).IsNotEqualTo("json");
+    }
+
+    // ── 22: a file that would send a secret's own value is refused (168) ──
+
+    public static IEnumerable<(string word, string held)> Holding() =>
+    [
+        ("enum", "[\"made-up-1111\", \"made-up-2222\"]"),
+        ("const", "\"made-up-1111\""),
+        ("default", "\"made-up-1111\""),
+        ("examples", "[\"made-up-1111\"]"),
+    ];
+
+    public static IEnumerable<(string word, string held, bool named)> HoldingHereOrInANamedFile() =>
+        from holding in Holding() from named in new[] { false, true } select (holding.word, holding.held, named);
+
+    // `pin.schema.json` holds it; the file asked for is that one, or one that names it
+    private string Holds(string word, string held, bool named)
+    {
+        File("pin.schema.json", $$"""
+            { "type": "object", "properties": { "pin": { "type": "string", "format": "sensitive", "{{word}}": {{held}} } } }
+            """);
+        if (!named) return "pin.schema.json";
+        File("door.schema.json", """{ "type": "object", "properties": { "lock": { "$ref": "pin.schema.json" } } }""");
+        return "door.schema.json";
+    }
+
+    [Test]
+    [MethodDataSource(nameof(HoldingHereOrInANamedFile))]
+    public async Task S622_ASecretsOwnValueInTheFile_IsRefused_AndTheModelIsNotAsked(string word, string held, bool named)
+    {
+        var file = Holds(word, held, named);
+
+        var result = await Run(Review($"\"{file}\""));
+
+        await Assert.That(result.Success).IsFalse().Because($"the file says the secret's {word}");
+        await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
+        await Assert.That(result.Error.Message).Contains("pin").And.DoesNotContain("made-up");
+        await Assert.That(_model.CallCount).IsEqualTo(0);
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Holding))]
+    public async Task S622_TheSameFileInASet_IsAsBefore(string word, string held)
+    {
+        var file = Holds(word, held, named: false);
+
+        await Succeeds($"variable.set(Name=%form%, Value={{pin: \"made-up-1111\"}}, Type=\"{file}\")");
+    }
+
+    // ── 23: what is a schema, and what is free words (168) ──
+
+    [Test]
+    public async Task S623_ADictThatOnlyLooksLikeAType_IsFreeWords()
+    {
+        Answers("""{"anything": "goes"}""");
+
+        await Succeeds(Review("{name: \"the person's name\", kind: \"adult or child\"}"));
+
+        await Assert.That(Said()).IsEqualTo(Said3 + """{"name":"the person\u0027s name","kind":"adult or child"}""");
+    }
+
+    [Test]
+    [Arguments("{name: \"dict\", schema: {score: \"nmber\"}}")]
+    [Arguments("{name: \"dict\", kind: \"nmber\"}")]
+    public async Task S623_ATypeThatIsMeant_AndMisspelt_IsAnError_AndTheModelIsNotAsked(string schema)
+    {
+        var result = await Run(Review(schema));
+
+        await Assert.That(result.Success).IsFalse().Because("nmber is no type");
+        await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
+        await Assert.That(result.Error.Message).Contains("nmber");
+        await Assert.That(_model.CallCount).IsEqualTo(0);
+    }
+
+    // ── 24: the tool limit (168) ──
+
+    private void AsksForAToolForEver()
+        => _model.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse(
+            LlmTestHelper.MakeToolCallResponse(("call_1", "Echo", "{}"))));
+
+    private static string Limited(string rest = "")
+        => Query($"Tool=[goal.call(Name=\"Echo\")], Limit={{tool: 1}}{rest}");
+
+    [Test]
+    public async Task S624_TheToolLimit_WithASchema_IsAnError_AndNothingIsSet()
+    {
+        await Goal("Echo", "output.write(Data=\"echo\")");
+        AsksForAToolForEver();
+
+        var result = await Run(Limited(", Schema=\"review.schema.json\"") + "; variable.set(Name=%review%, Value=%!data%)");
+
+        await Assert.That(result.Success).IsFalse().Because("there is no answer that fits");
+        await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
+        await Assert.That(await IsSet("review")).IsFalse();
+    }
+
+    [Test]
+    public async Task S624_TheToolLimit_WithNoSchema_IsTruncated_AsBefore()
+    {
+        await Goal("Echo", "output.write(Data=\"echo\")");
+        AsksForAToolForEver();
+
+        await Succeeds(Limited() + "; variable.set(Name=%cut%, Value=%!data!Truncated%)");
+
+        await Assert.That(await Text("cut")).IsEqualTo("true");
+    }
+
+    // ── 25: the answer says which schema it was asked with (168) ──
+
+    [Test]
+    [Arguments("\"review.schema.json\"", "review")]
+    [Arguments("\"a score and why\"", "a score and why")]
+    public async Task S625_TheAnswersSchema_IsItsName_OrTheWords(string schema, string said)
+    {
+        await Succeeds(Review(schema));
+
+        await Assert.That(await Text("review!Schema")).IsEqualTo(said);
     }
 }

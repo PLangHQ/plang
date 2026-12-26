@@ -79,3 +79,7 @@ Start
 - call /plan/schema/module/variable/set/AFieldRequiredWhenItApplies
 / stage 5: the goal listing's visibility, set and read back (166)
 - call /plan/schema/app/goal/list/SetVisibilityIsReadBack
+/ stage 6: a secret's own value in a schema file is not sent
+- call /plan/schema/module/llm/query/ASecretsAllowedValueIsNotSent
+/ stage 6: a misspelt type is an error, free words are sent
+- call /plan/schema/module/llm/query/ATypeMisspeltIsNotFreeWords

@@ -1,0 +1,1 @@
+{ "type": "object", "properties": { "pin": { "type": "string", "format": "sensitive", "enum": ["made-up-1111", "made-up-2222"] } } }

@@ -60,12 +60,13 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
             ?LlmTestHelper.JsonResponse("""{"error":{"message":"asked too often"}}""", System.Net.HttpStatusCode.BadRequest)
             : LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse(_answer[System.Math.Min(_written, _answer.Length) - 1]));
 
-    // schema test.md stage 6, row 19: a query with a schema, then a set with no `as`: the set gets the schema's type
+    // schema test.md stage 6, row 19 (168): a query with a schema, then a set with no `as`: the set gets no type, the
+    // answer being made its schema's type when it comes
     [Test]
-    [Arguments("review.schema.json", "\"review.schema.json\"", "review.schema.json", "review.schema.json")]
-    [Arguments("list of review.schema.json", "{name: \"list\", kind: \"review.schema.json\"}", "list", "review.schema.json")]
-    [Arguments("{score: number}", "{name: \"dict\", schema: {score: \"number\"}}", "dict", "score")]
-    public async Task AQuerysSchema_IsTheTypeOfTheSetAfterIt(string said, string schema, string name, string holds)
+    [Arguments("review.schema.json", "\"review.schema.json\"")]
+    [Arguments("list of review.schema.json", "{name: \"list\", kind: \"review.schema.json\"}")]
+    [Arguments("{score: number}", "{name: \"dict\", schema: {score: \"number\"}}")]
+    public async Task AQuerysSchema_GivesTheSetAfterItNoType(string said, string schema)
     {
         System.IO.File.WriteAllText(System.IO.Path.Combine(_root, "review.schema.json"),
             """{"title": "review", "type": "object", "properties": {"score": {"type": "number"}}}""");
@@ -76,7 +77,7 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
 
         var set = Steps()![0]!["code"]!.AsArray().Single(a => a!["name"]!.GetValue<string>() == "set")!;
         var type = set["property"]!.AsArray().SingleOrDefault(p => p!["name"]!.GetValue<string>() == "Type")?.ToJsonString() ?? "no Type";
-        await Assert.That(type).Contains(name).And.Contains(holds);
+        await Assert.That(type).IsEqualTo("no Type");
     }
 
     protected async Task<global::app.data.@this> Build(string source)
