@@ -300,9 +300,14 @@ public class SchemaRuleOverRandomTests : SchemaFixture
             {
                 var value = namesItself ? Deep(random) : Value(random, 1);
                 if (namesItself) value = new JsonObject { ["f"] = value };
-                var result = await type.Create(Sends(value), Ctx);
-                if (!result.Success && result.Error!.Key != "ValidationError")
-                    wrong.Add(Seen(seed, file, value, $"{result.Error.Key}: {result.Error.Message}"));
+                // a check that throws is still looked after: what it wrote before is what is asked about
+                try
+                {
+                    var result = await type.Create(Sends(value), Ctx);
+                    if (!result.Success && result.Error!.Key != "ValidationError")
+                        wrong.Add(Seen(seed, file, value, $"{result.Error.Key}: {result.Error.Message}"));
+                }
+                catch (System.Exception ex) { wrong.Add(Seen(seed, file, value, $"{ex.GetType().Name}: {ex.Message}")); }
                 checks++;
                 var after = SchemaSharedTests.Said(type);
                 if (after == before) continue;
