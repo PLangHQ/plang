@@ -228,8 +228,8 @@ First a list, before any test: which of our own goals (`os/`) and tests read a f
 |---|---|---|---|
 | 1 | `if %user.phone% is empty`, no phone | stops, with the ways out | red: true |
 | 2 | `if %user.phone% is "x"`, `is text`, `contains` | stops | red: false |
-| 3 | `%price[product]%`, `%items[5]%` past the end | stops, naming what isn't there | check |
-| 4 | an option: `git push %user.branch%` | stops, git didn't start | red |
+| 3 | `%price[product]%`, `%items[5]%` past the end | stops, naming the path as the step writes it, not the key (80) | green |
+| 4 | an option in a list, `git push %user.branch%`; an option by itself, `read %user.file%`, a timeout of `%user.wait%` | stops, nothing started | the first green, the others to be run |
 | 5 | a call's parameter `phone=%user.phone%` | stops in the caller | red |
 | 6 | `foreach %user.orders%`, none | stops | red: runs zero times |
 | 7 | `if variable %user.phone% exists`; `set default %user.phone% to empty`, then read | false; empty | green |
@@ -240,7 +240,7 @@ First a list, before any test: which of our own goals (`os/`) and tests read a f
 | 12 | `%user%` empty (null, and `{}`): `if %user.phone% is empty`, `write out %user.phone%` | stops, saying that `%user%` is empty (23) | red for `if` |
 | 13 | `add "x" to %user.tags%`, `set %user.phone% = "x"`, no such field | written: a write asks for nothing | green |
 
-The list is `.bot/schema/test-designer/stage4.md`: nothing in `os/` breaks, two goals in `test/`, nine C# tests. Those that pin the old answer are changed by 22 to 24, each named.
+The list is `.bot/schema/test-designer/stage4.md`: nothing in `os/` breaks, two goals in `test/`, nine C# tests. Those that pin the old answer are changed by 22 to 24, each named and ruled in 80.
 
 ## Stage 5: kept and sent
 
