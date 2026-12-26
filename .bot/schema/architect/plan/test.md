@@ -223,11 +223,13 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 1 | `set %form.age% = 12`; `= "42"`; `= "abc"` | the error; 42; the error. `%form%` as it was after each error |
 | 2 | `set %form.phnoe% = "x"` | stops |
 | 3 | `set %form.email% to empty`; the same on `phone` | the error; `phone` is then not sent |
-| 4 | `set %form.address.street%`, no address yet | the address is made, its other fields empty; its required ones are not asked for |
+| 4 | `set %form.address.street%`, no address yet | the address is made, its other fields empty, one with a default filled (95); its required ones are not asked for |
 | 5 | `add %line% to %order.items%`, right and wrong; `set %order.items[0].count% = 0` | made; the error, naming the row |
-| 6 | every other way to change a list or a dict (insert, set at, sort, reverse, remove) | the type stays, a new row is checked |
+| 6 | every other way to change a list or a dict (insert, set at, sort, reverse, a row removed, a field emptied) | the type stays, a new row is checked |
 | 7 | `set %y% = %form%`, then a write through `%y%` | checked; `%form%` untouched |
 | 8 | two fields that depend on each other, set one after the other | both writes land |
+| 8a | `state` named only by the `then` for `country` "US" (95): %form% made with "IS", then `set %form.country% = "US"`, `set %form.state% = "NY"`, `validate`; `state` set to a dict; a name no part has | all three go, and `%form.state%` is NY; refused, its type; stops |
+| 8b | `payment` is a card or a bank and wasn't sent (95): `set %form.payment.number% = "4111"`, then `validate`; one that is a card already, `set %form.payment.iban%` | it is a card; stops, a card has no `iban` |
 | 9 | a write that is refused: `%form%`, and a `%y%` set to it before; a secret written to a text field | neither has changed, and the error doesn't hold what was sent; refused as in stage 1's 20a |
 | 10 | two fields that depend on each other, the second never set, then `validate %form% as` its schema (43, with stage 2's rules) | the error, naming the rule |
 
@@ -235,7 +237,7 @@ Stage 1's 45t changes a value by writes that this stage refuses. Its change step
 
 | # | Step | Expected |
 |---|---|---|
-| 11 | a dict and a list of a schema changed by their own change members, called straight from C# with no step (as a module's own code would): a key set, a row added, set, removed, reversed (43, point 2) | the new value's type is a dict or a list with no schema, and the one it was made from still has it. Every way a step has is in rows 1 to 6 (`list.add`, `set`, `remove`, `reverse`, `variable.set`, `remove`, the test designer's list); the codeanalyzer looks for another on the coder's diff |
+| 11 | a dict and a list of a schema changed by their own change members, called straight from C# with no step (as a module's own code would): a key set, a row added, set, removed (43, point 2); reversed, which keeps the type (95) | the new value's type is a dict or a list with no schema, and the one it was made from still has it. Every way a step has is in rows 1 to 6 (`list.add`, `set`, `remove`, `reverse`, `variable.set`, `remove`, the test designer's list); the codeanalyzer looks for another on the coder's diff |
 
 ## Stage 4: missing is an error for all data
 
