@@ -1283,6 +1283,36 @@
         "health": "no own finding",
         "notes": "Tools/Bench not run, load 27"
       }
+    },
+    {
+      "id": "2844df56-8673-4a10-8a67-81f5e6f4a9e4",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T13:47:00Z",
+      "timestamp_end": "2026-12-26T14:06:33Z",
+      "intent": "Review cbef1e44b, the fix of v19 findings",
+      "before": {
+        "assumptions": "the fix closes both",
+        "risk": "skipInputValidation lets invalid json into a file"
+      },
+      "plan": ".bot/schema/codeanalyzer/v21/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/type/item/kind/json/source.cs",
+            "PLang/app/type/item/kind/json/writer.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "random files, depth sweep, hostile bodies, cost, gate"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "both findings fixed",
+        "notes": "stage 5 rows not built yet"
+      }
     }
   ]
 }

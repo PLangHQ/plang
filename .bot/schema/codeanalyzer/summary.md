@@ -60,3 +60,7 @@ reads itself (IDecode), a code.load dll included.
 ## v20 (f91328532, stage 5 first commit): PASS
 - No own finding. Per-row Is on equal short forms: 20 fields 21 us, 100 fields 167 us. A 100-part file read again: 130 KB per Is.
 - Next: rerun the 19 seeds on the coder's fix for v19 finding 1, and the depth sweep for finding 2.
+
+## v21 (cbef1e44b): PASS
+- Both v19 findings fixed. Nothing gets past Raw with skipInputValidation.
+- Next: stage 5 second and third commits when the coder sends them.
