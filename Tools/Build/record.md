@@ -583,3 +583,6 @@ of one goal are 5 rows.
 | 2026-12-25 | schema | e1133a1fe | test/plan/schema, 7 test goals and start.goal | 44 | 0 | 0 | 0 | formal; all first answers. 5 of 7 tests pass |
 | 2026-12-25 | schema | f5bc30f7d | as json / type=json / as yaml, one goal of 4 steps built 10 times, before the change | 40 | 9 | 0 | 9 | json 30/30 right; `as yaml`: {item, yaml} (8) and bare item (1), yaml being a format of text; 1 gave {text, yaml} |
 | 2026-12-25 | schema | f5bc30f7d | the same, with json and the other text formats taught one way | 40 | 0 | 0 | 0 | 10 builds, no retry; `as yaml` {text, yml} 10/10 |
+| 2026-12-25 | schema | f5bc30f7d | correction of the row two above: `as yaml` is {item, yaml} (Ingi, decision 25) | 40 | 2 | 0 | 2 | the 8 {item, yaml} were right; wrong were bare item (1) and {text, yaml} (1) |
+| 2026-12-25 | schema | c2386b624 | correction of the row two above: the same 40 with the other formats taught as text | 40 | 10 | 0 | 10 | `as yaml` {text, yml} 10/10, wrong by decision 25 |
+| 2026-12-26 | schema | c2386b624 | 5 steps (the four and `as md`) 10 times, json and yaml taught as item with that kind | 50 | 0 | 0 | 0 | first answers, no retry; `as md` {text, md} |
