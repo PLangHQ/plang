@@ -665,3 +665,8 @@ of one goal are 5 rows.
 | 2026-12-26 | schema | d0d4f77b7 | baseline: the nine-step wording goal, 20 builds, decider's description as it was | 180 | 4 | 0 | 4 | silent: the Icelandic step built as llm.decider 4 of 20 (alone in its goal: 0 of 20). The other steps' actions not counted for values |
 | 2026-12-26 | schema | d0d4f77b7+ | the same with "no language model…" in llm.decider's description, 20 builds | 180 | 0 | 0 | 0 | actions only; the Icelandic step is llm.query 20 of 20 |
 | 2026-12-26 | schema | d0d4f77b7+ | three steps that want the decision service (one Icelandic), 10 builds | 30 | 0 | 0 | 0 | llm.decider 30 of 30, actions only |
+| 2026-12-26 | schema | 386baf137 | decision 189, first try at a base: 30 steps with something between, 20 builds (replaced by the goal below; "add 2 days" has no action) | 600 | ? | 7 | ? | 7 builds with a broken step (the date step). Not judged step by step |
+| 2026-12-26 | schema | 386baf137 | 189 base: 40 steps, every read after its own barrier, 20 builds (same build as 5cca67a0d) | 800 | 33 | 0 | 33 | math.add written with no set after it, so the sum is lost (run: 10 + 5 stays 10): 33 of 100 add steps. Every other read's action the same 20 of 20 |
+| 2026-12-26 | schema | 386baf137 | 189 base: 8 steps with nothing between, 20 builds | 160 | 2 | 0 | 2 | the same lone math.add |
+| 2026-12-26 | schema | d23203af7 | 189 after: the 40 steps, 20 builds | 800 | 49 | 0 | 49 | lone math.add 49 of 100; it rose as much on steps whose type line did not change. Every other read's action unchanged |
+| 2026-12-26 | schema | d23203af7 | 189 after: the 8 steps, 20 builds | 160 | 0 | 0 | 0 | |
