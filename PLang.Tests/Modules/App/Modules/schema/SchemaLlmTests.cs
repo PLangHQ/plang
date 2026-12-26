@@ -693,6 +693,53 @@ public class SchemaLlmTests : SchemaFixture
         await Assert.That((await Text("seen"))!).DoesNotContain("sent-7731");
     }
 
+    // ── 29: with no retry named, a step asks once more (172) ──
+
+    private const string Checked = "OnValidateResponse=goal.call(Name=\"Check\")";
+
+    [Test]
+    [Arguments("", 2)]
+    [Arguments(", Limit={token: 4000}", 2)]
+    [Arguments(", Limit={retry: 0}", 1)]
+    public async Task S629_ASchemaAndAnAnswerThatNeverFits(string limit, int asked)
+    {
+        Answers(DoesNotFit);
+        Listen();
+
+        await Fails(Review(rest: limit), asked);
+
+        await Assert.That(Output).DoesNotContain("retry");
+    }
+
+    [Test]
+    [Arguments("", 2)]
+    [Arguments(", Limit={token: 4000}", 2)]
+    [Arguments(", Limit={retry: 0}", 1)]
+    public async Task S629_AValidatingGoalThatAlwaysSaysNo_WithNoSchema(string limit, int asked)
+    {
+        await Goal("Check", "error.throw(Message=\"no\")");
+        Answers("plain words");
+        Listen();
+
+        await Fails(Query(Checked + limit), asked);
+
+        await Assert.That(Output).DoesNotContain("retry");
+    }
+
+    [Test]
+    public async Task S629_DebugHasTheRetry()
+    {
+        await Goal("Check", "error.throw(Message=\"no\")");
+        Answers("plain words");
+        await Debugging();
+        Listen();
+
+        await Fails(Query(Checked), asked: 2);
+
+        await Assert.That(Output).DoesNotContain("retry");
+        await Assert.That(Debugged).Contains("retry");
+    }
+
     // ── 27: a continued query that names its own format (170) ──
 
     [Test]
