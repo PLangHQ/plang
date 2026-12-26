@@ -1,0 +1,44 @@
+namespace PLang.Tests.App.Modules.schema;
+
+/// <summary>A `not` or an `if` inside a field that a part says.</summary>
+public class ZzAskTests : SchemaRuleFixture
+{
+    [Test]
+    public async Task Probe()
+    {
+        var said = new List<string>();
+        const string Not = "\"not\": { \"properties\": { \"q\": { \"const\": \"1\" } }, \"required\": [\"q\"] }";
+        const string Inner = "{ \"type\": \"object\", " + Not + " }";
+        const string If = "{ \"type\": \"object\", \"if\": { \"properties\": { \"q\": { \"const\": \"1\" } }, \"required\": [\"q\"] }, \"then\": { \"properties\": { \"r\": { \"type\": \"integer\" } }, \"required\": [\"r\"] } }";
+        const string K = "\"if\": { \"properties\": { \"k\": { \"const\": \"1\" } }, \"required\": [\"k\"] }";
+        const string Top = "{ \"type\": \"object\", \"properties\": { \"k\": { \"type\": \"string\" }, \"a\": { \"type\": \"object\", \"properties\": { \"r\": { \"type\": \"integer\" } } } }";
+        var files = new (string, string)[]
+        {
+            ("not on the file's own a", "{ \"type\": \"object\", \"properties\": { \"k\": { \"type\": \"string\" }, \"a\": { \"type\": \"object\", \"properties\": { \"r\": { \"type\": \"integer\" } }, " + Not + " } } }"),
+            ("not on a, in then", Top + ", " + K + ", \"then\": { \"properties\": { \"a\": " + Inner + " } } }"),
+            ("not on a, in anyOf", Top + ", \"anyOf\": [ { \"properties\": { \"a\": " + Inner + " } } ] }"),
+            ("if on a, in then", Top + ", " + K + ", \"then\": { \"properties\": { \"a\": " + If + " } } }"),
+        };
+        var n = 0;
+        foreach (var (label, file) in files)
+        {
+            var name = $"q{n++}.schema.json";
+            File(name, file);
+            foreach (var value in new[] { "{k: \"1\", a: {r: 7, q: \"2\"}}", "{k: \"1\", a: {r: 7, q: \"1\"}}", "{k: \"1\", a: {q: \"1\"}}" })
+            {
+                var made = await Run($"variable.set(Name=%request%, Value={value})", $"variable.set(Name=%form%, Value=%request%, Type=\"{name}\")");
+                var line = $"{label} | {value} -> " + (made.Success ? await Text("form") : "refused");
+                if (made.Success)
+                {
+                    var again = await Run("variable.set(Name=%request%, Value=%form%)", $"variable.set(Name=%form%, Value=%request%, Type=\"{name}\")");
+                    line += " | again " + (again.Success ? await Text("form") : "refused");
+                    var write = await Run($"variable.set(Name=%request%, Value={value})", $"variable.set(Name=%form%, Value=%request%, Type=\"{name}\")",
+                        "variable.set(Name=%w%, Value={r: 8, q: \"2\"})", "variable.set(Name=%form.a%, Value=%w%)");
+                    line += " | write a={r:8,q:2} " + (write.Success ? await Text("form.a") : "refused " + write.Error!.Message);
+                }
+                said.Add(line);
+            }
+        }
+        System.IO.File.WriteAllLines("/tmp/claude-0/s/428729234350/scratchpad/ask.txt", said);
+    }
+}
