@@ -22,7 +22,8 @@ public class SchemaSelfAskingTests : SchemaFixture
 
     private static readonly int[] Levels = [1, 2, 5, 60];
 
-    // what the file makes of the data, as saved; null when it is refused, which a problem or the file may be
+    // what the file makes of the data, as saved; null when the data is refused with a problem. A refused file is red:
+    // no case here expects one
     private async Task<string?> Made(string file, string data)
     {
         await Ctx.Variable.Set("request", Ctx.Json.Parse(System.Text.Json.JsonDocument.Parse(data,
@@ -30,8 +31,7 @@ public class SchemaSelfAskingTests : SchemaFixture
         var result = await Run($"variable.set(Name=%form%, Value=%request%, Type=\"{file}\")");
         if (!result.Success)
         {
-            await Assert.That(result.Error!.Key is "ValidationError" or "SchemaInvalid").IsTrue()
-                .Because($"{result.Error.Key}: {result.Error.Message}");
+            await Assert.That(result.Error!.Key).IsEqualTo("ValidationError").Because(result.Error.Message);
             return null;
         }
         await Succeeds("file.save(Path=\"/made.json\", Value=%form%)");
@@ -57,15 +57,32 @@ public class SchemaSelfAskingTests : SchemaFixture
     [Test]
     public Task S543_AnIfThatAsksItsOwnNode() => Alone<SchemaSelfAskingTests>(nameof(S543_SecuritysFile_Inside), memory: 1L << 30);
 
+    // a field that is a list of the same file; a type that is directly a list of itself is refused (81)
+    private static string Listing(string l) => Of("{\"type\":\"object\",\"properties\":{\"l\":" + l + "}}");
+
+    private const string Rows = """{"type":"array","items":{"$ref":"#/$defs/a"}}""";
+
+    // {"f": {"l": [{"l": […]}]}} with `levels` of rows
+    private static string Listed(int levels)
+        => "{\"f\":" + string.Concat(Enumerable.Repeat("{\"l\":[", levels)) + "{}" + string.Concat(Enumerable.Repeat("]}", levels)) + "}";
+
     [Test, Explicit]
-    public Task S543_ListOfItself_Inside()
-        => AsWithout(
-            Of("""{"type":"array","items":{"$ref":"#/$defs/a","if":{"$ref":"#/$defs/a"},"then":{}}}"""),
-            Of("""{"type":"array","items":{"$ref":"#/$defs/a"}}"""),
-            levels => "{\"f\":" + new string('[', levels) + new string(']', levels) + "}");
+    public Task S543_ListIfBesideItems_Inside()
+        => AsWithout(Listing("""{"type":"array","items":{"$ref":"#/$defs/a"},"if":{"type":"array","items":{"$ref":"#/$defs/a"}},"then":{}}"""),
+            Listing(Rows), Listed);
 
     [Test]
-    public Task S543_AListOfItself_WithTheIfInItsRows() => Alone<SchemaSelfAskingTests>(nameof(S543_ListOfItself_Inside), memory: 1L << 30);
+    public Task S543_AListOfTheFile_WithTheIfBesideItsItems()
+        => Alone<SchemaSelfAskingTests>(nameof(S543_ListIfBesideItems_Inside), memory: 1L << 30);
+
+    [Test, Explicit]
+    public Task S543_ListIfInRows_Inside()
+        => AsWithout(Listing("""{"type":"array","items":{"$ref":"#/$defs/a","if":{"$ref":"#/$defs/a"},"then":{}}}"""),
+            Listing(Rows), Listed);
+
+    [Test]
+    public Task S543_AListOfTheFile_WithTheIfInItsRows()
+        => Alone<SchemaSelfAskingTests>(nameof(S543_ListIfInRows_Inside), memory: 1L << 30);
 
     // security's list, as it sent it: the `if` asks inside a field that is the file's own type, naming no type of the
     // file's. A node whose items are all groups needs a `kind`
@@ -110,17 +127,6 @@ public class SchemaSelfAskingTests : SchemaFixture
 
     [Test]
     public Task S543_SecuritysList() => Alone<SchemaSelfAskingTests>(nameof(S543_SecuritysList_Inside), memory: 1L << 30);
-
-    [Test, Explicit] // the list's own `if` asks about its rows
-    public Task S543_AListThatAsksAboutItsRows_Inside()
-        => AsWithout(
-            Of("""{"type":"array","items":{"$ref":"#/$defs/a"},"if":{"type":"array","items":{"$ref":"#/$defs/a"}},"then":{}}"""),
-            Of("""{"type":"array","items":{"$ref":"#/$defs/a"}}"""),
-            levels => "{\"f\":" + new string('[', levels + 1) + new string(']', levels + 1) + "}");
-
-    [Test]
-    public Task S543_AListWhoseOwnIfAsksAboutItsRows()
-        => Alone<SchemaSelfAskingTests>(nameof(S543_AListThatAsksAboutItsRows_Inside), memory: 1L << 30);
 
     [Test, Explicit]
     public Task S543_IfThenElse_Inside()

@@ -35,12 +35,14 @@ public class SchemaSharedTests : SchemaFixture
     private async Task<string> Checked(Type type, string json)
     {
         var result = await type.Create(Sends(json), Ctx);
+        // a refused file is no answer: every case here has a file plang can use
+        if (!result.Success) await Assert.That(result.Error!.Key).IsNotEqualTo("SchemaInvalid").Because(result.Error.Message);
         return result.Success ? Json((Item)(await result.Value())!)!.ToJsonString() : $"{result.Error!.Key}: {result.Error.Message}";
     }
 
     // everything `type` says, all the way in: each field, each question a rule asks, each part. A schema already written
     // is named by its number, so one that reaches itself ends
-    private static string Said(Type type)
+    internal static string Said(Type type)
     {
         var said = new StringBuilder();
         var seen = new Dictionary<FileSchema, int>(ReferenceEqualityComparer.Instance);
@@ -109,8 +111,13 @@ public class SchemaSharedTests : SchemaFixture
             => "{\"f\":" + string.Concat(Enumerable.Repeat("{\"n\":", levels)) + "{}" + new string('}', levels + 1);
         static string Grouped(int levels) => "{\"f\":" + string.Concat(Enumerable.Repeat("{\"kind\":\"group\",\"items\":[", levels))
             + "{\"kind\":\"leaf\"}" + string.Concat(Enumerable.Repeat("]}", levels)) + "}";
+        static string Listing(string l) => Of("{\"type\":\"object\",\"properties\":{\"l\":" + l + "}}");
+        static string Listed(int levels)
+            => "{\"f\":" + string.Concat(Enumerable.Repeat("{\"l\":[", levels)) + "{}" + string.Concat(Enumerable.Repeat("]}", levels)) + "}";
         return new()
         {
+            ["list, if beside items"] = (Listing("""{"type":"array","items":{"$ref":"#/$defs/a"},"if":{"type":"array","items":{"$ref":"#/$defs/a"}},"then":{}}"""), Listed),
+            ["list, if in its rows"] = (Listing("""{"type":"array","items":{"$ref":"#/$defs/a","if":{"$ref":"#/$defs/a"},"then":{}}}"""), Listed),
             ["no if"] = (Of(A("")), Nested),
             ["security's file"] = (Of(A(",\"if\":" + node + ",\"then\":{}")), Nested),
             ["if, then and else"] = (Of(A(",\"if\":" + node + ",\"then\":" + node + ",\"else\":" + node)), Nested),
@@ -169,6 +176,8 @@ public class SchemaSharedTests : SchemaFixture
     [Test, Explicit] public Task SameAfter_Not() => SameAfter("not");
     [Test, Explicit] public Task SameAfter_SecuritysList() => SameAfter("security's list");
     [Test, Explicit] public Task SameAfter_TwoFiles() => SameAfter("two files");
+    [Test, Explicit] public Task SameAfter_ListIfBesideItems() => SameAfter("list, if beside items");
+    [Test, Explicit] public Task SameAfter_ListIfInRows() => SameAfter("list, if in its rows");
 
     [Test]
     [Arguments(nameof(SameAfter_NoIf))]
@@ -177,6 +186,8 @@ public class SchemaSharedTests : SchemaFixture
     [Arguments(nameof(SameAfter_Not))]
     [Arguments(nameof(SameAfter_SecuritysList))]
     [Arguments(nameof(SameAfter_TwoFiles))]
+    [Arguments(nameof(SameAfter_ListIfBesideItems))]
+    [Arguments(nameof(SameAfter_ListIfInRows))]
     public Task S546_WhatAFileSays_IsTheSameAfterAValueWasChecked(string inside) => Alone<SchemaSharedTests>(inside, memory: 1L << 30);
 
     [Test, Explicit] public Task AtOnce_NoIf() => AtOnce("no if");
@@ -197,7 +208,7 @@ public class SchemaSharedTests : SchemaFixture
 
     // ── 47: a tree too deep says so ──
 
-    private async Task TooDeep(bool hasIf)
+    private async Task TooDeep(bool hasIf, bool asText = false)
     {
         var group = """
             {"type":"object","properties":{"kind":{},"items":{"type":"array","items":{"$ref":"#/$defs/a"}}}
@@ -206,18 +217,87 @@ public class SchemaSharedTests : SchemaFixture
             """ : "") + "}";
         File("deep.schema.json", "{\"$defs\":{\"a\":" + group + "},\"type\":\"object\",\"properties\":{\"f\":{\"$ref\":\"#/$defs/a\"}}}");
 
-        var result = await (await Loaded("deep.schema.json")).Create(Sends(Shapes["security's list"].Data(55)), Ctx);
+        var json = Shapes["security's list"].Data(55);
+        global::app.data.@this result;
+        if (asText)
+        {
+            // as a request brings it: the json text, not yet read
+            await Ctx.Variable.Set("request", json);
+            result = await Run("variable.set(Name=%form%, Value=%request%, Type=\"deep.schema.json\")");
+        }
+        else result = await (await Loaded("deep.schema.json")).Create(Sends(json), Ctx);
 
         await Assert.That(result.Success).IsFalse().Because("55 groups is deeper than a value may be");
         await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
         await Assert.That(result.Error.Message).Contains("deep").And.DoesNotContain("must be an object of fields");
     }
 
+    // json of exactly `levels` objects and arrays in one another: {"f": …} of groups, the innermost a leaf, with an
+    // empty list of its own when the count is odd
+    private static string Levels(int levels)
+    {
+        var groups = (levels - 2) / 2;
+        return "{\"f\":" + string.Concat(Enumerable.Repeat("{\"kind\":\"group\",\"items\":[", groups))
+            + (levels % 2 == 0 ? "{\"kind\":\"leaf\"}" : "{\"kind\":\"leaf\",\"items\":[]}")
+            + string.Concat(Enumerable.Repeat("]}", groups)) + "}";
+    }
+
+    private const string Tree = """
+        {"$defs":{"a":{"type":"object","properties":{"kind":{},"items":{"type":"array","items":{"$ref":"#/$defs/a"}}}}},
+         "type":"object","properties":{"f":{"$ref":"#/$defs/a"}}}
+        """;
+
+    // the set of `value` as the tree: the value as it is handed in, or as the text a request brings
+    private async Task<global::app.data.@this> Set(string value, bool asText)
+    {
+        File("tree.schema.json", Tree);
+        await Ctx.Variable.Set("request", asText ? value : (object)Sends(value));
+        return await Run("variable.set(Name=%form%, Value=%request%, Type=\"tree.schema.json\")");
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task S547_64Levels_AreRead(bool asText)
+    {
+        var result = await Set(Levels(64), asText);
+
+        await Assert.That(result.Success).IsTrue().Because($"{result.Error?.Key}: {result.Error?.Message}");
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task S547_65Levels_AreTooDeep(bool asText)
+    {
+        var result = await Set(Levels(65), asText);
+
+        await Assert.That(result.Success).IsFalse().Because("65 levels is one too many");
+        await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
+        await Assert.That(result.Error.Message).Contains("deep").And.DoesNotContain("must be an object of fields");
+    }
+
+    [Test] // only what is json can be too deep
+    [Arguments("a group of groups")]
+    [Arguments("{\"f\": {\"kind\": \"group\",")]
+    public async Task S547_ATextThatIsNoJson_IsNoObject(string text)
+    {
+        var result = await Set(text, asText: true);
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Message).Contains("must be an object of fields").And.DoesNotContain("deep");
+    }
+
     [Test, Explicit] public Task TooDeep_WithoutAnIf() => TooDeep(false);
     [Test, Explicit] public Task TooDeep_WithAnIf() => TooDeep(true);
+
+    [Test, Explicit] public Task TooDeep_AsText_WithoutAnIf() => TooDeep(false, asText: true);
+    [Test, Explicit] public Task TooDeep_AsText_WithAnIf() => TooDeep(true, asText: true);
 
     [Test]
     [Arguments(nameof(TooDeep_WithoutAnIf))]
     [Arguments(nameof(TooDeep_WithAnIf))]
+    [Arguments(nameof(TooDeep_AsText_WithoutAnIf))]
+    [Arguments(nameof(TooDeep_AsText_WithAnIf))]
     public Task S547_ATreeTooDeep_IsRefusedAsTooDeep(string inside) => Alone<SchemaSharedTests>(inside, memory: 1L << 30);
 }

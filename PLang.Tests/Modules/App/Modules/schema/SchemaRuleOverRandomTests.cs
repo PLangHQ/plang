@@ -177,8 +177,9 @@ public class SchemaRuleOverRandomTests : SchemaFixture
 
     private void NamesItself(JsonObject file, System.Random random, string name)
     {
-        var back = "back_" + name;
-        File(back, random.Next(2) == 0 ? new JsonObject { ["$ref"] = name }.ToJsonString()
+        // a place in the file (`#/…`) has no other file to name it back
+        var back = name.StartsWith('#') ? name : "back_" + name;
+        if (back != name) File(back, random.Next(2) == 0 ? new JsonObject { ["$ref"] = name }.ToJsonString()
             : new JsonObject { ["type"] = "object", ["properties"] = new JsonObject { [Objects[0]] = new JsonObject { ["$ref"] = name } } }.ToJsonString());
 
         JsonObject Named() => new() { ["$ref"] = random.Next(2) == 0 ? name : back };
@@ -227,8 +228,11 @@ public class SchemaRuleOverRandomTests : SchemaFixture
         var at = random.Next(2) == 0 ? "rows" : Objects[random.Next(Objects.Length)];
         fields[at] = at == "rows" ? new JsonObject { ["type"] = "array", ["items"] = own } : own;
         fields[needed] ??= new JsonObject { ["type"] = "string" };
+        // or, as security's file, the question names the type the field already is
+        if (random.Next(2) == 0) asked = new JsonObject { ["$ref"] = name };
         file["if"] = new JsonObject
         {
+            ["type"] = "object",
             ["properties"] = new JsonObject { [at] = at == "rows" ? new JsonObject { ["type"] = "array", ["items"] = asked } : asked }
         };
         file["then"] = random.Next(2) == 0 ? new JsonObject { ["required"] = new JsonArray(needed) } : new JsonObject();
@@ -264,6 +268,75 @@ public class SchemaRuleOverRandomTests : SchemaFixture
     [Test]
     public Task S544_FilesThatNameThemselves_AWriteKeepsWhatAsWouldKeep()
         => Alone<SchemaRuleOverRandomTests>(nameof(S544_Write_Inside), memory: 1L << 31);
+
+    // ── row 46 (185): what a file says is the same after its values were checked ──
+
+    private async Task SaidAfter(int files, int values, bool namesItself)
+    {
+        var wrong = new List<string>();
+        var (checks, refused) = (0, 0);
+        for (var number = 0; number < files && wrong.Count < 3; number++)
+        {
+            var seed = Seed + number;
+            var random = new System.Random(seed);
+            var file = new Files(random, hasAnyOf: true).Top();
+            var name = $"f{number}.schema.json";
+            // as security's: the node stands under `$defs` and names itself there, and the file has a field of it
+            if (namesItself)
+            {
+                NamesItself(file, random, "#/$defs/a");
+                file = new JsonObject
+                {
+                    ["$defs"] = new JsonObject { ["a"] = file }, ["type"] = "object",
+                    ["properties"] = new JsonObject { ["f"] = new JsonObject { ["$ref"] = "#/$defs/a" } }
+                };
+            }
+            File(name, file.ToJsonString());
+            // only a file that names itself may be one plang refuses
+            if (namesItself && await IsRefused(name)) { refused++; continue; }
+            var type = await App.type.list.schema.Load(name, Ctx);
+            var before = SchemaSharedTests.Said(type);
+            for (var at = 0; at < values; at++)
+            {
+                var value = namesItself ? Deep(random) : Value(random, 1);
+                if (namesItself) value = new JsonObject { ["f"] = value };
+                var result = await type.Create(Sends(value), Ctx);
+                if (!result.Success && result.Error!.Key != "ValidationError")
+                    wrong.Add(Seen(seed, file, value, $"{result.Error.Key}: {result.Error.Message}"));
+                checks++;
+                var after = SchemaSharedTests.Said(type);
+                if (after == before) continue;
+                wrong.Add(Seen(seed, file, value, $"the file said\n  {before}\n  and says\n  {after}"));
+                break;
+            }
+        }
+        await Assert.That(string.Join("", wrong)).IsEqualTo("");
+        await Checked(refused, files);
+        await Assert.That(checks).IsGreaterThan(files * values / 2);
+    }
+
+    private async Task<bool> IsRefused(string name)
+    {
+        try { await App.type.list.schema.Load(name, Ctx); return false; }
+        catch (global::app.error.AppException) { return true; }
+    }
+
+    // how many files were refused as files, said; a run that mostly checks nothing is red
+    private static async Task Checked(int refused, int files)
+    {
+        Console.WriteLine($"refused as files: {refused} of {files}");
+        await Assert.That(refused).IsLessThan(files / 2).Because($"{refused} of {files} files were refused, so the run checks little");
+    }
+
+    [Test]
+    public Task S546_OverRandomFiles_WhatAFileSays_IsTheSameAfterItsValuesWereChecked() => SaidAfter(files: 150, values: 8, namesItself: false);
+
+    [Test, Explicit]
+    public Task S546_Said_Inside() => SaidAfter(files: 60, values: 4, namesItself: true);
+
+    [Test]
+    public Task S546_OverFilesThatNameThemselves_WhatAFileSays_IsTheSame()
+        => Alone<SchemaRuleOverRandomTests>(nameof(S546_Said_Inside), memory: 1L << 31);
 
     // ── the values ──
 
@@ -422,6 +495,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
         // the losses of names, one example of each shape, so one cause can't hide another
         var shapes = new HashSet<string>();
         var losing = 0;
+        var refused = 0;
         for (var number = 0; number < files; number++)
         {
             var seed = from + number;
@@ -430,6 +504,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
             var name = $"f{number}.schema.json";
             if (namesItself) NamesItself(file, random, name);
             File(name, file.ToJsonString());
+            if (namesItself && await IsRefused(name)) { refused++; continue; }
             var make = await Goal($"Make{number}", $"variable.set(Name=%form%, Value=%request%, Type=\"{name}\")");
             var again = await Goal($"Again{number}", $"variable.set(Name=%again%, Value=%form%, Type=\"{name}\")");
             for (var at = 0; at < values && (asksNames || wrong.Count < 3); at++)
@@ -439,7 +514,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
                 var first = await make.Start(Ctx);
                 if (!first.Success)
                 {
-                    if (namesItself ? !Refusal(first) : first.Error!.Key != "ValidationError") wrong.Add(Seen(seed, file, value, $"{first.Error.Key}: {first.Error.Message}"));
+                    if (first.Error!.Key != "ValidationError") wrong.Add(Seen(seed, file, value, $"{first.Error.Key}: {first.Error.Message}"));
                     continue;
                 }
                 made++;
@@ -468,6 +543,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
         if (losing > 0) wrong.Insert(0, $"{losing} values lost a name, in {shapes.Count} shapes");
         await Assert.That(string.Join("", wrong)).IsEqualTo("");
         // files that refuse everything would say nothing
+        if (namesItself) await Checked(refused, files);
         await Assert.That(made).IsGreaterThan(namesItself ? 0 : files * values / 4);
         if (asksNames) await Assert.That(asked).IsGreaterThan(files);
     }
@@ -637,6 +713,9 @@ public class SchemaRuleOverRandomTests : SchemaFixture
         var wrong = new List<string>();
         var held = 0;
         var named = 0;
+        var refused = 0;
+        // data refused is an answer; a file that names itself is loaded first, so here a refused file is never one
+        bool Answers(global::app.data.@this result) => namesItself ? result.Error!.Key == "ValidationError" : Refusal(result);
         for (var number = 0; number < files; number++)
         {
             var seed = from + number;
@@ -645,6 +724,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
             var name = $"f{number}.schema.json";
             if (namesItself) NamesItself(file, random, name);
             File(name, file.ToJsonString());
+            if (namesItself && await IsRefused(name)) { refused++; continue; }
             var make = await Goal($"Make{number}", $"variable.set(Name=%form%, Value=%request%, Type=\"{name}\")");
             var whole = await Goal($"Whole{number}", $"variable.set(Name=%whole%, Value=%request%, Type=\"{name}\")");
             var writes = new Dictionary<string, global::app.goal.@this>();
@@ -660,7 +740,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
                 var first = await make.Start(Ctx);
                 if (!first.Success)
                 {
-                    if (!Refusal(first)) wrong.Add(Seen(seed, file, value, $"made: {first.Error!.Key}: {first.Error.Message}"));
+                    if (!Answers(first)) wrong.Add(Seen(seed, file, value, $"made: {first.Error!.Key}: {first.Error.Message}"));
                     continue;
                 }
 
@@ -670,7 +750,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
                 with[x] = v.DeepClone();
                 await Ctx.Variable.Set("request", Sends(with));
                 var taken = await whole.Start(Ctx);
-                if (!taken.Success && !Refusal(taken))
+                if (!taken.Success && !Answers(taken))
                     wrong.Add(Seen(seed, file, with, $"`as` of the whole: {taken.Error!.Key}: {taken.Error.Message}"));
                 var kept = taken.Success ? await Holds("whole", x) : null;
                 var keeps = kept == null ? [] : Places(kept, x).Prepend(x).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
@@ -683,7 +763,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
                     ? (object)long.Parse(leaf) : v.ToString());
                 var wrote = await write.Start(Ctx);
                 // a write alone may also be refused for a name the value doesn't have; whether it should have it is asked below
-                if (!wrote.Success && !Refusal(wrote) && wrote.Error!.Key != "VariableNotFound")
+                if (!wrote.Success && !Answers(wrote) && wrote.Error!.Key != "VariableNotFound")
                 {
                     wrong.Add(Seen(seed, file, value, $"set %form.{x}% = {v.ToJsonString()}: {wrote.Error!.Key}: {wrote.Error.Message}"));
                     continue;
@@ -727,6 +807,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
             }
         }
         await Assert.That(string.Join("", wrong)).IsEqualTo("");
+        if (namesItself) await Checked(refused, files);
         // files that say nothing of what is written would say nothing here
         await Assert.That(asksNames ? named : held).IsGreaterThan(namesItself ? 0 : files * values / 8);
     }
