@@ -193,6 +193,16 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 12f | what the problem says when none fits (92): `card` and `bank`; two parts with only a `required` each; one sent a secret-looking value | the two names; each name that is missing; never what was sent |
 | 12g | a `not`, and an `if` with an `else`, whose type has itself in a field, on a value that is any (`{}`) besides; sent data 1,000 deep, made in a loop (94) | refused, "nested deeper than 64", both; today the `not` lets it through |
 | 12h | `%a%` of a file whose `then` has a field and applied to it; `set %b% = %c% as %a!type%`, where the `then` doesn't apply to %c% and its field is sent (94) | %b% as if made by the file: the field is left out, and reading it stops the step |
+| 12i | two parts that both apply (an `anyOf`, a `then`), each saying `x` is an object, one with `a` and one with `b`, both sent; the same as rows of a list; `x.a` a date in one and a text in the other; a `minLength` in one and a `pattern` in the other (96) | `a` and `b` both there, each row too; a date; each rule asked | red: `a` is gone |
+| 12j | two `then`s that both apply, one says `x` has the format `date`, the other `sensitive`, sent `"2026-01-01"` (96) | one problem, at `x`, naming both types, never what was sent |
+| 12k | 12 `if`s that each add a field, 2,000 rows, so that more than 1,000 sets of them are used (96) | every row made, each with the fields of its own `then`s |
+| 12l | the type of 17 on a value of C# dictionaries, 18 deep (96) | as fast as 17 | red: 34 s |
+| 12m | a nullable field with a default, sent null, and an `if` that asks whether it is null (96, a mutation nothing caught) | the `if` applies; the field is null, not its default |
+| 12n | `x` is a number in the value's own fields and only `required` in a part, and the other way round (the same) | a number, both |
+| 12o | a field that is wrong in itself, and an `anyOf` where no option fits; an `anyOf` where every option fails on the same field; a `dependentRequired` that needs a field sent wrong (the same) | that field's one problem, each time, and nothing about the options |
+| 12p | one value held in two fields, wrong for the same part in both (the same) | two problems, each at its own place |
+| 12q | `if` with `required: ["card"]`, and no field `card` anywhere; the same with `"card": {}` in the `if`'s own `properties` (96) | an error in the file that says to write that; applies when `card` was sent |
+| 12r | a file with a default, first read by a sub app that has ended (96) | the sub app isn't held; another file that builds on it gets the default |
 | 13 | `$ref` to a file beside the schema (not the goal), to `#/$defs/line`; its name | green |
 | 14 | two files that name each other; a type that names itself | works |
 | 14a | a file that is directly a list of itself, a dict of itself (81); a tree, `children` a list of the same file, data three deep | an error in the file, naming the word and the place, both; made, each child of the type |

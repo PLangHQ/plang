@@ -2,7 +2,7 @@
 
 A schema says which fields data has and what each may hold. It is a plang type, read from a json schema file. The branch is cut from runtime2 d200c5ae4, and takes in a9fe0e380 (`sensitive`) before stage 1's code.
 
-**Status, 2026-12-26:** stage 1 is done and stage 2 is half built (every rule but `$ref`, `allOf`, `if`, `anyOf`, `oneOf`, `not` and `dependentRequired`). Every decision is in `../summary.md`, and the tests of all eight stages are in `test.md`. Ingi has said yes to the additions to the locked core, at the bottom. Nothing is added to `View` (26).
+**Status, 2026-12-26:** stage 1 is done. Stage 2 has every rule built, and its last part failed review (96) and is being reworked. Every decision is in `../summary.md`, and the tests of all eight stages are in `test.md`. Ingi has said yes to the additions to the locked core, at the bottom. Nothing is added to `View` (26).
 
 ## Why
 
