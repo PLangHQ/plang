@@ -1801,6 +1801,33 @@
         "status": "pushed",
         "notes": "stage 8 rows red until built; row 46 random half sees the old fault only by the exception"
       }
+    },
+    {
+      "id": "8809b8bb-4404-45f9-a8b0-6ad456cd289c",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T21:41:45+00:00",
+      "timestamp_end": "2026-12-26T22:25:09Z",
+      "intent": "Review stage 7, the fix for 180 and the small shapes with 77",
+      "before": {
+        "assumptions": "Three commits, coder-gated",
+        "risk": "A write in shared types that no test sees"
+      },
+      "plan": ".bot/schema/codeanalyzer/v31/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v31/report.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "context": "Probes and counters in throwaway copies, removed, nothing committed"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "notes": "Two small shape points; rebuilt sets ruled as 191"
+      }
     }
   ]
 }

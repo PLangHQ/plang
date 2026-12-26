@@ -137,3 +137,8 @@ reads itself (IDecode), a code.load dll included.
 - An ordinary file with one `if` must not cost more than before.
 - Try to find anything that still writes in a type a file's values share (row 46).
 - Also: does `raw.ToString()` behave otherwise once stage 7 is in (181).
+
+## v31: stage 7, 180, 77 — PASS (`v31/report.md`)
+- Next: the small commit for 191 (a set found by schemas with name and kind; what an asker asks gathered once). Run the count
+  again with scratchpad `ZzPerTests.cs` (counters in a throwaway worktree): 249 of 249, ordinary file no dearer.
+- Open small: `whole/this.cs:71-78` naming, `make.IsDeeper` second read.
