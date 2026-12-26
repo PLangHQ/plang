@@ -580,9 +580,14 @@ public abstract class View
         }
 
         // The Data row a saved object is (the json serializer's own read, its value left unread); null for one that isn't.
+        // What this view wrote is plang's own form, so what is read is a source.
         private global::app.data.@this? Row(System.Text.Json.JsonElement element, global::app.actor.context.@this context)
-            => element.ValueKind != System.Text.Json.JsonValueKind.Object ? null
-                : context.Json.Typed(System.Text.Encoding.UTF8.GetBytes(element.GetRawText()), this);
+        {
+            if (element.ValueKind != System.Text.Json.JsonValueKind.Object) return null;
+            var written = element.GetRawText();
+            return context.Json.Typed(System.Text.Encoding.UTF8.GetBytes(written), this,
+                new global::app.type.item.source(written, context.App.type.list["dict"]));
+        }
 
         // Whether a type chooses what this view shows of it (any [Snapshot] member): read once per type.
         private readonly System.Collections.Concurrent.ConcurrentDictionary<System.Type, bool> _chooses = new();

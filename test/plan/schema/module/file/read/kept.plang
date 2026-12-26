@@ -1,0 +1,2 @@
+{"@schema":"signature","type":"ed25519","nonce":"cae8dc66-4055-45d6-9402-91548dea3d08","created":"2026-12-26T10:51:50.2941024\u002B00:00","identity":"IUh8J8yxkwaDI6y7PT8A2QE9PCncxauTOsJ0lARnWnI","hash":{"type":"keccak256","value":"IDZE0z4wzuLO7WBmovGwsMXwyKD2pXeqbohbpQGnxhM="},"signature":"1biOjl94GGRvJat8r5OgsqYqjKcvtlWHR49ATghvFcI0UPoJlhqs7R2ui/LrcCGJJwDh9Eam32fcL8oY7dw5DQ==","value":{"@schema":"data","type":{"name":"file","kind":"json"},"value":{ "price": { "type": { "name": "number" }, "value": "42" } }
+}}

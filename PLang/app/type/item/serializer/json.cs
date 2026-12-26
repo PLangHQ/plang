@@ -36,9 +36,9 @@ public partial class json
 
     /// <summary>
     /// Reads ONE container entry off an <see cref="app.type.format.IReader"/> into a raw
-    /// slot (store raw, type on read) — a dict's / list's / snapshot's entries. An entry that is a
+    /// slot (store raw, type on read) — a dict's / list's / snapshot's entries. In plang's own form an entry that is a
     /// typed value (<c>{type:{name,…}, value:…}</c>) or a <c>@schema:data</c> element IS a Data;
-    /// any other object/array is a native container. A scalar streams directly off the pass — no
+    /// any other object/array, and every one in plain json, is a native container. A scalar streams directly off the pass — no
     /// DOM. Cursor lands on the value's last token, per the reader contract.
     /// </summary>
     internal object? Entry<TReader>(ref TReader reader)
@@ -73,9 +73,8 @@ public partial class json
     // A typed value WITHOUT the @schema layer marker — a dict/list entry's {type:{name,…}, value:…}
     // shape (a goal-call argument row, a config entry). The container knows its entries are typed
     // values, so this rides as a Data (the data reader reads type+value), no @schema needed.
-    // Distinguished from a plain object by a structured `type` + a `value` sibling — a user object
-    // literally shaped {type:{name:…}, value:…} is the accepted rare collision (entries carry type,
-    // not @schema, by design). Both the eager (Parse) and lazy (Slot) paths honour it — a nested
+    // Distinguished from a plain object by a structured `type` + a `value` sibling; a program's own dict with those
+    // names is written with its row around it. Both the eager (Parse) and lazy (Slot) paths honour it — a nested
     // typed value materialises as a Data either way.
     private static bool IsTypedEntry(System.Text.Json.JsonElement element)
         => element.TryGetProperty("type", out var t)
@@ -104,18 +103,20 @@ public partial class json
 
     /// <summary>The container entry <paramref name="utf8"/> is, when it is a typed value (a Data row a
     /// list or dict wrote: <c>{type:{name,…}, value:…}</c>, or <c>@schema:data</c>) — read as that Data, as
-    /// every nested entry reads; null for any other value, which the container's element type reads. A row
-    /// nested in the build's own bytes (<paramref name="source"/>) is the build's too.</summary>
-    internal global::app.data.@this? Typed(byte[] utf8, global::app.View view, global::app.type.item.source? source = null)
+    /// every nested entry reads; null for any other value, which the container's element type reads, and for every value
+    /// of plain json, which has no <paramref name="source"/>. A row nested in the build's own bytes is the build's
+    /// too.</summary>
+    internal global::app.data.@this? Typed(byte[] utf8, global::app.View view, global::app.type.item.source? source)
     {
         using var doc = System.Text.Json.JsonDocument.Parse(utf8);
         return Row(doc.RootElement, view, source);
     }
 
     // The Data an object element is when it is a typed value or a marked Data — read as every nested entry reads (in
-    // the view of the read that holds it, of its source); null for any other element.
+    // the view of the read that holds it, of its source); null for any other element. Only plang's own form has rows, and
+    // a read of it has a source: in plain json the names are the sender's own, and pick no type.
     private global::app.data.@this? Row(System.Text.Json.JsonElement element, global::app.View view, global::app.type.item.source? source)
-        => element.ValueKind == System.Text.Json.JsonValueKind.Object && (IsDataMarked(element) || IsTypedEntry(element))
+        => source != null && element.ValueKind == System.Text.Json.JsonValueKind.Object && (IsDataMarked(element) || IsTypedEntry(element))
             ? new global::app.data.reader.@this().Read(System.Text.Encoding.UTF8.GetBytes(element.GetRawText()), view, _context, source)
             : null;
 

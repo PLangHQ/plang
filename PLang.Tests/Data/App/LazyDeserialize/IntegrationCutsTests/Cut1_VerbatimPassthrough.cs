@@ -95,9 +95,9 @@ public class Cut1_VerbatimPassthrough : System.IAsyncDisposable
         await written.IsFailure();
     }
 
-    // Markers inside json content stay content: relayed through the plang wire and read back, an object that
-    // looks like a Data layer is still json content, and relays unchanged.
-    [Test] public async Task Cut1_MarkersInsideJsonContent_StayContent()
+    // plang's marker inside json content makes no Data: relayed through the plang wire and read back it is json content
+    // still, and since no dict can hold that name, passing it on, which reads it, is refused.
+    [Test] public async Task Cut1_AMarkerInsideJsonContent_IsNoData_AndIsRefusedWhereItIsRead()
     {
         const string marked = "{\"d\":{\"@schema\":\"data\",\"type\":{\"name\":\"text\"},\"value\":\"x\"}}";
         var d = global::PLang.Tests.Shared.Make.FromRaw(marked, Json, Ctx);
@@ -109,8 +109,11 @@ public class Cut1_VerbatimPassthrough : System.IAsyncDisposable
         await back.IsSuccess();
         await Assert.That(back.Type.Name).IsEqualTo("item");
         await Assert.That(back.Type.kind.Name).IsEqualTo("json");
-        var wire2 = (await Plang.Serialize(back, Ctx).Value())!.Clr<string>()!;
-        await Assert.That(wire2).IsEqualTo(wire1);
+        using var passed = new System.IO.MemoryStream();
+        var written = await Plang.Encode(passed, back, Ctx, global::app.View.Out);
+        await written.IsFailure();
+        await Assert.That(written.Error!.Key).IsEqualTo("ReservedKey");
+        await Assert.That(passed.Length).IsEqualTo(0);
     }
 
     // Received content that can't be read can't be looked into for a secret: passed on, it is refused, and none of
