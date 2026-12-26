@@ -139,11 +139,17 @@ public sealed partial class @this
     /// <summary>
     /// The format content of this MIME is — a kind of the type that reads it: <c>image/png</c> → image's png,
     /// <c>text/plain</c> → text's own, <c>application/json; charset=utf-8</c> → item's json, <c>video/mp4</c> →
-    /// binary's mp4. A MIME no format answers to is opaque bytes: binary's own. The format decodes and encodes
-    /// its content.
+    /// binary's mp4. One no format answers to is of the format it says it is written in, after its <c>+</c>:
+    /// <c>application/problem+json</c> → item's json. Any other is opaque bytes: binary's own. The format decodes and
+    /// encodes its content.
     /// </summary>
     public global::app.type.kind.@this Mime(string mime)
-        => !string.IsNullOrEmpty(mime) && Find(mime) is { } kind ? kind : this["binary"].kind;
+    {
+        if (string.IsNullOrEmpty(mime)) return this["binary"].kind;
+        if (Find(mime) is { } kind) return kind;
+        var name = mime.Split(';')[0];
+        return name.LastIndexOf('+') is var plus and > 0 && Format(name[(plus + 1)..]) is { } its ? its : this["binary"].kind;
+    }
 
     /// <summary>
     /// The format <paramref name="named"/> names — by MIME (<c>application/plang</c>), name or alias (<c>json</c>), or
