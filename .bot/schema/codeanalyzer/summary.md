@@ -44,3 +44,6 @@ Trial (`data<T>.Fail` throws): `v15/trial-read-throws.md`. Reverted, nothing kep
 ## v16 — fixes of 118 with 115, 119, 120 (b0f7bc916): FAIL
 Report `v16/report.md`. For the coder: a limit for `Sided` (15 files stack-overflow), `anyOf` name under an applying `then`,
 one rest of the false refusal. My three v15 findings: 2 and 3 fixed (but for that rest), 1 fixed for a condition only.
+
+## v17 — 0869c5200, a row-shaped dict in a snapshot (123.1): PASS
+Report `v17/report.md`. Outside it: S431 (4 rows) red since 115 (`exists` says yes for a null `%!error.detail%`), for the v16-fixes review.

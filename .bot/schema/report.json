@@ -1098,6 +1098,33 @@
         "health": "a sent goal runs on call; variables and app files leave through ordinary steps",
         "notes": "ruled a closed list for rows from another actor"
       }
+    },
+    {
+      "id": "97734435-e45d-4df7-a96e-c295952aaaed",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T10:18:00Z",
+      "timestamp_end": "2026-12-26T10:52:25Z",
+      "intent": "Review 0869c5200: a row-shaped dict in a snapshot (v17)",
+      "before": {
+        "assumptions": "v16 fixes not in yet",
+        "risk": "a shape that gets past the guard"
+      },
+      "plan": ".bot/schema/codeanalyzer/v17/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v17/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes at head and parent, save costs, three reverted mutations, gate"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "notes": "S431 red from 115, outside this commit"
+      }
     }
   ]
 }
