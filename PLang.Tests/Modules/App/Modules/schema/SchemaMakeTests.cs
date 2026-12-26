@@ -250,6 +250,19 @@ public class SchemaMakeTests : SchemaFixture
         await Assert.That(await Text("message")).Contains("more");
     }
 
+    [Test] // 4b: it was sent, so it isn't also "is required": refused by its type, or by a rule of its own
+    [Arguments("{\"type\": \"integer\"}", "\"sent-7731\"", "type")]
+    [Arguments("{\"type\": \"integer\", \"minimum\": 18}", "5", "minimum")]
+    public async Task S04b_ARequiredFieldSentAndRefused_IsOneProblem(string field, string value, string rule)
+    {
+        File("aged.schema.json", "{ \"type\": \"object\", \"required\": [\"age\"], \"properties\": { \"age\": " + field + " } }");
+
+        await Refused($"{{age: {value}}}", "aged.schema.json");
+
+        await HasProblem("age", rule);
+        await Assert.That((await Problems()).Count).IsEqualTo(1);
+    }
+
     [Test] // mine: a value already of one schema is checked again for another
     public async Task Mine_ASchemaValueSetAsAnotherSchema_IsCheckedByIt()
     {

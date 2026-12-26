@@ -374,4 +374,31 @@ public class SchemaRuleTests : SchemaRuleFixture
     [Arguments("{\"type\": \"string\", \"const\": \"Yes\"}", "\"yes\"", "const")]
     public async Task S206_AnotherCapitalLetter_IsRefused(string field, string value, string word)
         => await Breaks(field, value, word);
+
+    // ── 6a: a list and a dict are the same only with as many of each ──
+
+    private const string ListConst = "{\"const\": [1, 2]}";
+    private const string ListEnum = "{\"enum\": [[1, 2], [3]]}";
+    private const string DictConst = "{\"const\": {\"a\": 1, \"b\": 2}}";
+    private const string DictEnum = "{\"enum\": [{\"a\": 1, \"b\": 2}, {\"c\": 3}]}";
+
+    [Test]
+    [Arguments(ListConst, "[1, 2]")]
+    [Arguments(ListEnum, "[1, 2]")]
+    [Arguments(DictConst, "{b: 2, a: 1}")]
+    [Arguments(DictEnum, "{a: 1, b: 2}")]
+    public async Task S206a_TheSameListOrDict_Fits(string field, string value)
+        => await Fits(field, value);
+
+    [Test]
+    [Arguments(ListConst, "[1]", "const")]
+    [Arguments(ListConst, "[1, 2, 3]", "const")]
+    [Arguments(ListEnum, "[1]", "enum")]
+    [Arguments(ListEnum, "[1, 2, 3]", "enum")]
+    [Arguments(DictConst, "{a: 1}", "const")]
+    [Arguments(DictConst, "{a: 1, b: 2, c: 3}", "const")]
+    [Arguments(DictEnum, "{a: 1}", "enum")]
+    [Arguments(DictEnum, "{a: 1, b: 2, c: 3}", "enum")]
+    public async Task S206a_OneThatIsShorterOrHasMore_IsRefused(string field, string value, string word)
+        => await Breaks(field, value, word);
 }
