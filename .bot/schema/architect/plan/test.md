@@ -323,6 +323,7 @@ The model is a test's own (no network): it answers what the test says, and keeps
 | 18 | a schema with a `sensitive` field (stage 7) | the answer's field is a secret; what the model is sent says it's a text |
 | 19 | at build: a query with a schema, then a set with no `as` | the set gets the type: the file's name as written, the short form, `list of` |
 | 20 | `Format=md` beside a schema's file and beside the short form; beside free words (82) | refused, at the build too, and the model isn't asked; the words are sent, and the answer is text of kind md. Today the schema and the words are dropped unsaid |
+| 18 | `Schema=""`, when the step is built and when it runs (101) | no schema: the build doesn't answer json, and the model is asked as with none |
 
 ## Stage 7: a sensitive field
 
