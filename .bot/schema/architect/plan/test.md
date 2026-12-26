@@ -485,7 +485,7 @@ The build says no only when it is sure. A stop that is wrong is worse than one l
 | 25 | `read a.txt`, then a save of `%!data%` to a place outside the app that it has a permission for; the same through a signed http request with `%!data%` as its body (197) | the file, and the body, hold what `a.txt` holds |
 | 26 | `read prompt.txt`, then a query whose message is `%!data%`, with `on error, retry 1 time`, the first answer one that doesn't fit and `limit.retry` 0 (197) | the second request says what `prompt.txt` says |
 | 27 | an event before `file.save` that calls a goal which writes something out, and a save of `%!data%` after a read (197) | the file holds what was read. Seen red: it is empty. Not mended here (199), waits for its own branch |
-| 28 | `read prompt.txt`, then a query whose message is `%!data%`, with `on error call Fix`, then a retry, where `Fix` writes something out (199) | the second request says what `prompt.txt` says. To be seen; waits with 27 |
+| 28 | `read prompt.txt`, then a query whose message is `%!data%`, with `on error call Fix`, then a retry, where `Fix` writes something out (199) | the second request says what `prompt.txt` says. Seen red: its message is empty. Skipped with 27 |
 
 
 ## The plang tests, in words (62)
