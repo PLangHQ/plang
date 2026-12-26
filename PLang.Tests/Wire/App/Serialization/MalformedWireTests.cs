@@ -19,4 +19,21 @@ public class MalformedWireTests : System.IAsyncDisposable
         await decoded.IsFailure();
         await Assert.That(decoded.Error!.Key).IsEqualTo("PlangDeserializeError");
     }
+
+    [Test] // a dict of what no dict can be of would hold values nobody checks
+    [Arguments("{\"name\":\"dict\",\"kind\":\"path\"}")]
+    [Arguments("{\"name\":\"dict\",\"kind\":\"pathh\"}")]
+    [Arguments("{\"name\":\"dict\",\"kind\":{\"name\":\"path\"}}")]
+    [Arguments("{\"name\":\"list\",\"kind\":{\"name\":\"dict\",\"kind\":\"path\"}}")]
+    public async Task ADictOfATypeItCantBeOf_IsTheDecodesError_NotAThrow(string type)
+    {
+        var ctx = app.actor.list.User.Context;
+        var value = type.StartsWith("{\"name\":\"list\"") ? "[{\"a\":\"/a.txt\"}]" : "{\"a\":\"/a.txt\"}";
+        var json = "{\"name\":\"x\",\"type\":" + type + ",\"value\":" + value + "}";
+
+        var decoded = await app.type.list.Mime("application/plang").Decode(System.Text.Encoding.UTF8.GetBytes(json), ctx, "x");
+
+        await decoded.IsFailure();
+        await Assert.That(decoded.Error!.Message).Contains("a dict can't be of");
+    }
 }

@@ -328,15 +328,22 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
             }
             var strict = dict.Get<item.@bool.@this>("strict", context)?.Value == true;
             var types = context.App.type.list;
-            if (held is null or { IsNull: true } || kind != null) return types[new @this(described, kind, strict), context];
-            // a kind may be a type itself, of what a list or a dict holds: {name: "list", kind: {name: "dict", kind: "number"}}
-            var family = types[new @this(described), context];
             @this? element = null;
-            if (held is @this or item.dict.@this && (element = Create(held, type, data)) == null) return null;
-            if (element != null && family.kind.Coin(element) is { } coined) return new @this(family, coined, strict, null);
-            while (element?.Element is { } inner) element = inner;
+            try
+            {
+                if (held is null or { IsNull: true } || kind != null) return types[new @this(described, kind, strict), context];
+                // a kind may be a type itself, of what a list or a dict holds: {name: "list", kind: {name: "dict", kind: "number"}}
+                var family = types[new @this(described), context];
+                if (held is @this or item.dict.@this && (element = Create(held, type, data)) == null) return null;
+                if (element != null && family.kind.Coin(element) is { } coined) return new @this(family, coined, strict, null);
+            }
+            catch (global::app.error.AppException refused)
+            {
+                data.Fail(refused.Error);
+                return null;
+            }
             data.Fail(new global::app.error.@this("the kind of a type is its name; a list's or a dict's may be a type itself, written "
-                + $"{{name, kind?}}. The kind of '{described}' " + (element == null ? "is neither" : $"can't be '{element.Name}'"), "TypeInvalid", 400));
+                + $"{{name, kind?}}. The kind of '{described}' " + (element == null ? "is neither" : $"can't be '{element.Face}'"), "TypeInvalid", 400));
             return null;
         }
         // a schema's file is no name: the type it says is selected, its file read (Select)

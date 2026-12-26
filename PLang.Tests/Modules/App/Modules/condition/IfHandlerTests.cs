@@ -415,7 +415,7 @@ public class IfHandlerTests : IDisposable
     {
         var ctx = _app.actor.list.User.Context;
         await ctx.Variable.Set("broken", new global::app.data.@this("broken", "{not json",
-            ctx.App.type.list[new global::app.type.@this("dict", "json"), ctx], context: ctx));
+            ctx.App.type.list[new global::app.type.@this("item", "json"), ctx], context: ctx));
         var result = await RunStep("if %broken.a% is empty", await ctx.Action(
             "condition.if(Left=%broken.a%, Operator=\"isempty\") { output.write(Data=\"yes\") }"));
         await result.IsFailure();

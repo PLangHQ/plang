@@ -87,6 +87,9 @@ public class SchemaRuleEdgeTests : SchemaRuleFixture
     [Arguments("/etc/passwd")]
     [Arguments("example.com")]
     [Arguments("http://a b")]
+    [Arguments("http://a.test/ ")]
+    [Arguments("http://a.test/\u2028")]
+    [Arguments("http://a.test/\u0090")]
     public async Task APath_IsNoUri(string sent)
         => await Breaks("{\"type\": \"string\", \"format\": \"uri\"}", $"\"{sent}\"", "format");
 
@@ -367,6 +370,31 @@ public class SchemaRuleEdgeTests : SchemaRuleFixture
         await Assert.That(other.Equals(one)).IsTrue();
         await Assert.That(ReferenceEquals(other, one)).IsFalse();
     }
+
+    // a dict of a type it can't be of says so: made a plain dict, its values would be checked by nobody
+    [Test]
+    [Arguments("{name: \"dict\", kind: \"path\"}")]
+    [Arguments("{name: \"dict\", kind: \"variable\"}", "variable")]
+    [Arguments("{name: \"dict\", kind: \"pathh\"}", "pathh")]
+    [Arguments("{name: \"dict\", kind: {name: \"path\"}}")]
+    [Arguments("{name: \"dict\", kind: {name: \"pathh\"}}", "pathh")]
+    [Arguments("{name: \"dict\", kind: {name: \"dict\", kind: \"path\"}}")]
+    [Arguments("{name: \"dict\", kind: {name: \"list\", kind: \"path\"}}")]
+    [Arguments("{name: \"list\", kind: {name: \"dict\", kind: \"path\"}}")]
+    [Arguments("{name: \"list\", kind: {name: \"dict\", kind: {name: \"path\"}}}")]
+    public async Task ADictOfATypeItCantBeOf_Stops_HoweverItIsWritten(string type, string word = "path")
+    {
+        var value = type.StartsWith("{name: \"list\"") ? "[{a: \"/a.txt\"}]" : "{a: \"/a.txt\"}";
+
+        await Stops([$"variable.set(Name=%v%, Value={value}, Type={type})"], "a dict can't be of", word);
+        await Stops([$"variable.set(Name=%t%, Value={type})", $"variable.set(Name=%v%, Value={value}, Type=%t%)"], "a dict can't be of", word);
+    }
+
+    [Test] // whatever the value was: a text of json, and an empty one, are made dicts too
+    [Arguments("\"{\\\"a\\\": 1}\"")]
+    [Arguments("\"\"")]
+    public async Task ADictOfATypeItCantBeOf_Stops_MadeOfAText(string value)
+        => await Stops([$"variable.set(Name=%v%, Value={value}, Type={{name: \"dict\", kind: \"path\"}})"], "a dict can't be of", "path");
 
     [Test] // what is in a dict is made by the walk: a dict it didn't make holds no schema
     public async Task ADictNobodyWalked_DoesntHoldTheSchema()
