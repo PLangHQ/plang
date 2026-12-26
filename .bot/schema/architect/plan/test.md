@@ -399,7 +399,7 @@ The model is a test's own (no network): it answers what the test says, and keeps
 | 6 | an answer that is no json, with a schema; with `Format=json` alone | asked again, as 4; today's `JsonParseError`, asked once |
 | 7 | what the model is sent for a file | the file's content as it was written, its `title`, `description` and `examples` with it |
 | 8 | a file that names others (`$ref`, `allOf`), two that name each other | each file's content once, under the name it is called by |
-| 9 | what the model is sent for the short form | json schema. Read by the file's own reader it gives the same type, for each type a field may have |
+| 9 | what the model is sent for the short form | json schema. Read by the file's own reader it gives the same type, for each type a file has a word for; `binary` and `image` are a string that says it is bytes in base64, and a number's precision is `integer` or `number` (168) |
 | 10 | the file is missing, or no schema | the step's error, and the model isn't asked |
 | 11 | the file's name from a variable (34, 48) | refused, and the model isn't asked |
 | 12 | an answer kept from before (the cache) | the same value as a fresh one, its type with it. The file changed since: asked again |
@@ -407,11 +407,15 @@ The model is a test's own (no network): it answers what the test says, and keeps
 | 14 | `OnValidateResponse` beside a schema | asked only when the answer fits, with what it gets today; the two share `Limit.retry` |
 | 15 | a query that continues one, with no schema of its own | the one it continues is sent, as today, and checked too |
 | 16 | the answer handed straight to a call | the callee gets a review |
-| 17 | a tool's parameters | the same as today for each plain type, but a `dict` is an "object" (82; "string" today); a `list of text` says its rows are strings |
-| 18 | a schema with a `sensitive` field (stage 7) | the answer's field is a secret; what the model is sent says it's a text |
-| 19 | at build: a query with a schema, then a set with no `as` | the set gets the type: the file's name as written, the short form, `list of` |
+| 17 | a tool's parameters | the same as today for each plain type, but a `dict` is an "object" (82; "string" today), and a date or a time says its `format` too (168); a `list of text` says its rows are strings |
+| 18 | a schema with a `sensitive` field (stage 7) | the answer's field is a secret; what the model is sent says it's a string, of the format `sensitive`, as a file would (168) |
+| 19 | at build: a query with a schema (a file, the short form, `list of`), then a set with no `as`; then run, with a goal on review's `on.create` | the set gets no type (168); `%review%` is a review, and the goal ran once |
 | 20 | `Format=md` beside a schema's file and beside the short form; beside free words (82) | refused, at the build too, and the model isn't asked; the words are sent, and the answer is text of kind md. Today the schema and the words are dropped unsaid |
-| 18 | `Schema=""`, when the step is built and when it runs (101) | no schema: the build doesn't answer json, and the model is asked as with none |
+| 21 | `Schema=""`, when the step is built and when it runs (101) | no schema: the build doesn't answer json, and the model is asked as with none |
+| 22 | a file whose sensitive field has an `enum`; a `const`; a `default`; `examples`; the same in a file it names (168) | refused, naming the field and nothing of what it holds, and the model isn't asked. The same file in a set is as before |
+| 23 | what is a schema (168): `{name: "the person's name", kind: "adult or child"}`; `{name: "dict", schema: {score: "nmber"}}`; `{name: "dict", kind: "nmber"}` | free words, sent and not checked; an error that names `nmber`, and the model isn't asked; the same |
+| 24 | `Limit={tool: 1}`, the model asks for a tool again, with a schema and without (168) | an error, `%review%` isn't set; as today, `!Truncated` |
+| 25 | `%review!Schema%` with a file, and with free words (168) | `review`; the words |
 
 ## Stage 7: a sensitive field
 
@@ -429,6 +433,7 @@ The model is a test's own (no network): it answers what the test says, and keeps
 | 10 | `uniqueItems` on two equal secrets, a list of them and inside rows (66) | the same, so a problem, that shows neither; two different ones fit |
 | 11 | the short form, `{name: text, password: sensitive}`; `list of sensitive` | as 1; each row |
 | 12 | an `if` or an `anyOf` that asks about a secret's field | answered on its characters, and no problem tells which way it went by showing them |
+| 13 | an llm step whose schema has a sensitive field: `%review!RawResponse%`, `%review!Messages%`, debug's response, the kept answer, a query that continues it (168) | waits for security's word before it gets its answers: none of them shows the secret, and the kept answer gives the field back |
 
 Row 2's last part is new: a file may hold a secret's own value in an `enum` or a `const`, and the message lists what is allowed today.
 
@@ -442,7 +447,7 @@ The build says no only when it is sure. A stop that is wrong is worse than one l
 | 2 | the same in an `if`'s body, in an option, in a text with more in it, in a call's parameter, on the left of a `set` | stops, each |
 | 3 | `%form.address.stret%`; `%form.count%`, a dict's own member; `%form.items.count%` | stops; builds; builds |
 | 4 | a `foreach` over a `list of order`, the row's field misspelt in its own steps | stops |
-| 5 | an llm step with a schema, then `%review.scroe%` | stops |
+| 5 | an llm step with a schema, then `%review.scroe%`; the set after it says no type, so the query is asked (168) | stops |
 | 6 | no schema; a goal handed the variable; after a `call`; in an `on error` goal; in an event's goal | builds |
 | 7 | `%form%` set again to something else, before; in one side of an `if` only | asks the last one; builds, since either may have run |
 | 8 | a field only one part of an `anyOf`, an `if` or a `dependentRequired` has | builds |
