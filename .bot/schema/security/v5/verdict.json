@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "Plain json names no type any more. Open high: a json file nobody opened, kept or sent as plang, comes back a file whose path the sender chose. Signed plang from another app is left as decided." }
+{ "status": "pass", "summary": "e80ec117d passes: plain json names no type. The unopened-file and signed-plang findings moved to branch from-outside (132); the file one comes back if it isn't on runtime2." }

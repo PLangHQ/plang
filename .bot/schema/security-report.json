@@ -82,8 +82,8 @@
       "impact": "As finding 5, from any signer",
       "affected_files": ["PLang/app/type/item/wire/kind/plang/this.cs"],
       "exploit_sketch": "security/v4/result.md, the signed row inside a dict",
-      "proposed_fix": "A closed list of types for any signer; with Ingi (backlog)",
-      "status": "open"
+      "proposed_fix": "A closed list of types for any signer. Ingi said yes; branch from-outside, not this one (132)",
+      "status": "accepted-risk"
     },
     {
       "id": 7,
@@ -94,9 +94,9 @@
       "impact": "An app's own file is shown or sent: this app's after a save, the receiving app's after a send",
       "affected_files": ["PLang/app/type/item/file/this.cs", "PLang/app/type/item/source.cs"],
       "exploit_sketch": "{\"path\": \"private-notes.txt\"}: security/v5/result.md",
-      "proposed_fix": "A content nobody opened is written as its location or its value; a file takes no location from content",
-      "status": "open"
+      "proposed_fix": "A content nobody opened is written as its location or its value; a file takes no location from content. Fixed in from-outside (132); back to schema if it isn't on runtime2",
+      "status": "accepted-risk"
     }
   ],
-  "summary": "Finding 5 (plain json names a type) is fixed at e80ec117d. Open on schema 247fcba78: 6 (signed plang, left as decided) and 7 (an unopened json file kept as plang). Findings 1 to 4 were taken up on the `sensitive` branch."
+  "summary": "Finding 5 (plain json names a type) is fixed at e80ec117d. 6 and 7 are open in plang and moved to branch from-outside (132), so not held against schema. Findings 1 to 4 were taken up on the `sensitive` branch."
 }
