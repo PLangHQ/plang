@@ -71,8 +71,32 @@
       "affected_files": ["PLang/app/type/item/serializer/json.cs", "PLang/app/data/reader/this.cs"],
       "exploit_sketch": "body {a:{type:{name:'goal'}, value:{name, step:[...]}}}; call %form.a%",
       "proposed_fix": "Decision 123 (plain json holds no rows), and a closed list of types for a row from another actor: security/v4/result.md",
+      "status": "fixed"
+    },
+    {
+      "id": 6,
+      "severity": "critical",
+      "category": "code-execution",
+      "vector": "A plang answer signed by another app names any type, a goal too",
+      "preconditions": "A program takes a plang answer from another app and calls, sends or shows a field",
+      "impact": "As finding 5, from any signer",
+      "affected_files": ["PLang/app/type/item/wire/kind/plang/this.cs"],
+      "exploit_sketch": "security/v4/result.md, the signed row inside a dict",
+      "proposed_fix": "A closed list of types for any signer; with Ingi (backlog)",
+      "status": "open"
+    },
+    {
+      "id": 7,
+      "severity": "high",
+      "category": "info-disclosure",
+      "vector": "A json file nobody opened is kept or sent as plang as a `file` row holding the sender's object, whose path the file then takes",
+      "preconditions": "A program saves as .plang, or sends as application/plang, a sender's json it never looked into",
+      "impact": "An app's own file is shown or sent: this app's after a save, the receiving app's after a send",
+      "affected_files": ["PLang/app/type/item/file/this.cs", "PLang/app/type/item/source.cs"],
+      "exploit_sketch": "{\"path\": \"private-notes.txt\"}: security/v5/result.md",
+      "proposed_fix": "A content nobody opened is written as its location or its value; a file takes no location from content",
       "status": "open"
     }
   ],
-  "summary": "Findings 1 to 4 (sensitive values, on runtime2 d200c5ae4) were taken up on the `sensitive` branch. Open on schema 4755e88b4: finding 5, critical."
+  "summary": "Finding 5 (plain json names a type) is fixed at e80ec117d. Open on schema 247fcba78: 6 (signed plang, left as decided) and 7 (an unopened json file kept as plang). Findings 1 to 4 were taken up on the `sensitive` branch."
 }

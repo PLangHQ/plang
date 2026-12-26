@@ -1125,6 +1125,37 @@
         "status": "PASS",
         "notes": "S431 red from 115, outside this commit"
       }
+    },
+    {
+      "id": "3237c23f-f23d-4b9f-bb05-700b0dd0d4f3",
+      "bot": "security",
+      "timestamp_start": "2026-12-26T10:54:00Z",
+      "timestamp_end": "2026-12-26T11:02:00Z",
+      "intent": "Go past the plain json fix (e80ec117d) once more.",
+      "before": {
+        "assumptions": "only a read with a source takes a row",
+        "risk": "another read is given a source, or a kept form names the type"
+      },
+      "plan": ".bot/schema/security/v5/result.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v5/result.md",
+            ".bot/schema/security/v5/verdict.json",
+            ".bot/schema/security-report.json",
+            ".bot/schema/security/summary.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "earlier probes rerun at 247fcba78, plus conversions and kept forms"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "plain json names no type; an unopened json file kept as plang picks what is opened",
+        "notes": "finding 7 to coder"
+      }
     }
   ]
 }

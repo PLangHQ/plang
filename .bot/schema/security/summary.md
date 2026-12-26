@@ -1,23 +1,26 @@
 # security — schema
 
-**Version:** v4. **FAIL** (one critical open), at 4755e88b4.
+**Version:** v5. **FAIL**, at 247fcba78.
 
 **What this is:** the `schema` branch gives types made from json schema files. Security answers the architect's narrow
 questions; the full pass comes when stage 2 is built.
 
 **What was done**
 - v1: `sensitive` values used as their mask. Taken up on the `sensitive` branch.
-- v2: which types may be a field. Taken as decision 31 (the schema's own closed list).
-- v3: values chosen to share a hash in `uniqueItems`. Taken as decisions 65 and 66.
-- v4: a sender naming a plang type inside json. **Open, critical:** a sent goal runs on `call %form.a%`; a sent
-  `variable` or `file` row sends the program's variables and files. Plain json is decision 123; a plang answer signed by
-  another needs a closed list of types too (`v4/result.md`, with rows for tests).
+- v2: which types may be a field. Decision 31.
+- v3: values chosen to share a hash in `uniqueItems`. Decisions 65, 66.
+- v4: a sender naming a plang type in json; a sent goal ran. Decision 126.
+- v5: the fix (e80ec117d) holds: plain json names no type.
+
+**Open**
+- High: a json file nobody opened, saved or sent as plang, comes back a `file` whose path the sender chose (`v5/result.md`).
+- A plang answer signed by another app names any type. Left as decided; Ingi's, in the backlog.
 
 **The pattern**
 ```
-{"a": {"type": {"name": "goal"}, "value": {"name": "x", "step": [ … ]}}}
-- call %form.a%        / runs the sender's steps
+{"path": "private-notes.txt"}      / a .json file, never looked into
+- save %upload% to "kept.plang"    / kept as a `file` row around the sender's object
 ```
 
-**Next:** after 123 is built, run the rows of `v4/result.md` again. After stage 2, the full pass against the plan's last
-two "What must hold" points.
+**Next:** coder fixes v5's hole, security re-runs it. After stage 2, the full pass against the plan's last two "What must
+hold" points.
