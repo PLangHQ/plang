@@ -69,3 +69,13 @@ known without opening (kept in what is written, or decided later); that is the a
 - Shape: `IsKept` and the repeated row-type lines are known (155). Nothing else to add.
 
 ## Verdict: FAIL (1, 2, 3), to the coder
+
+## After c60575f54 (findings 1 and 2)
+
+- **1 closed:** text rows read as sent from store and snapshot, a record-like text stays a text. Rows with a property read the same
+  kept as fresh (object, text, number, `text|number`, `object|null`; list and dict). A row with an error: not tried.
+- **2 closed:** no row holds the `dict` any more. `list of order` and `dict of order` hold nothing extra; a form, an array file, a
+  dict file and a dict in a form hold the one slice until asked.
+- **A list in an object in a form holds two** until asked: the object's slice (its own holder) and the form's (194,110 and
+  194,207 chars, 2,000 rows, store). One per level of nesting. Both go at the first ask.
+- `SchemaAddressTests` 211/211; `SchemaStoredTests` 339/341, the two S540 "a field" (finding 4, the coder's next commit).
