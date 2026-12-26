@@ -477,24 +477,28 @@ public abstract class View
 
         // a row whose token already says its type is that token alone, read back as the same value; one that says more than its token (a kind, a template,
         // properties, a signature, an error, a typed null) and the signed layer keep their record
-        // — whatever holds it (the value itself, or the value as it was written, unread)
+        // — whatever holds it (the value itself, or the value as it was written, unread). A dict that has a row's names
+        // keeps its own around it: bare, it would read back as the value it seems to be.
         private protected override System.Threading.Tasks.ValueTask Record(global::app.data.@this data, global::app.type.format.IWriter writer, bool layer)
             => !layer && data.Error == null && data.Signature == null && !data.HasProperty && !data.HasProperties
                && data.Type is { Template: null, IsToken: true } type && type.kind.IsEmpty
                && data.Peek() is { IsNull: false } value && value.Type.Name == type.Name && value.Type.kind.IsEmpty
+               && !writer.Context.Json.IsRow(value)
                 ? value.Output(writer)
                 : base.Record(data, writer, layer);
 
         // a [Snapshot] member is where its value lives: the value is written whole there, never its key; one whose class
         // isn't the member's type carries its type, as a list's row does, so it reads back as what it is (a frame below
         // its caller) — unless the type's own reader makes what it is from what it wrote (an action from its key, a path
-        // from its location). A CLR member (a step's index) holds a value lifted to plang, of no class of its own.
+        // from its location). So does a dict that has a row's names (variables named type and value). A CLR member (a
+        // step's index) holds a value lifted to plang, of no class of its own.
         internal override async System.Threading.Tasks.ValueTask Member(global::app.type.item.kind.reflection.Tagged.Entry member,
             global::app.type.item.@this value, global::app.type.format.IWriter writer)
         {
             var type = System.Nullable.GetUnderlyingType(member.Property.PropertyType) ?? member.Property.PropertyType;
             if (!Is<SnapshotAttribute>(member.Property)) await value.Output(writer);
-            else if (type != value.GetType() && type.IsInstanceOfType(value)
+            else if (writer.Context.Json.IsRow(value)
+                     || type != value.GetType() && type.IsInstanceOfType(value)
                      && Registered(writer.Context.App.type.list[type], null, writer.Context) == null)
                 await new global::app.data.@this("", value, context: writer.Context).Output(writer);
             else
@@ -542,23 +546,27 @@ public abstract class View
         }
 
         // a saved value by what it says it is: a Data row (the json serializer's own read, its value left unread) by its
-        // type — one whose type chooses what this view shows loaded as its members, any other walked into — and any
-        // other object or array walked into
+        // type — one whose type chooses what this view shows loaded as its members, any other by what it holds — and any
+        // other by what it holds
         private async System.Threading.Tasks.Task<global::app.data.@this> Walk(System.Text.Json.JsonElement element,
+            global::app.actor.context.@this context)
+        {
+            if (Row(element, context) is not { } row) return await Inside(element, context);
+            // only a row whose value is still its json can name a location; a text's characters are no json
+            if (row.Peek() is not global::app.type.item.wire.@this { Raw: string written }) return context.Ok();
+            using var value = System.Text.Json.JsonDocument.Parse(written);
+            if (row.Type?.ClrType is { } clr && Chooses(clr)) return await Load(clr, value.RootElement, context);
+            // content in a format of its own (json nobody has read) is somebody's data, which names no location here
+            return row.Type?.kind.Mime is { Count: > 0 } ? context.Ok() : await Inside(value.RootElement, context);
+        }
+
+        // what an object or an array holds, each walked. The object itself is a value here, never a row, whatever names it has.
+        private async System.Threading.Tasks.Task<global::app.data.@this> Inside(System.Text.Json.JsonElement element,
             global::app.actor.context.@this context)
         {
             switch (element.ValueKind)
             {
                 case System.Text.Json.JsonValueKind.Object:
-                    if (Row(element, context) is { } row)
-                    {
-                        // only a row whose value is still its json can name a location; a text's characters are no json
-                        if (row.Peek() is not global::app.type.item.wire.@this { Raw: string written }) return context.Ok();
-                        using var value = System.Text.Json.JsonDocument.Parse(written);
-                        return row.Type?.ClrType is { } clr && Chooses(clr)
-                            ? await Load(clr, value.RootElement, context)
-                            : await Walk(value.RootElement, context);
-                    }
                     foreach (var member in element.EnumerateObject())
                         if (await Walk(member.Value, context) is { Success: false } failed) return failed;
                     return context.Ok();

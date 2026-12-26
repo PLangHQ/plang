@@ -90,6 +90,18 @@ public partial class json
            && s.ValueKind == System.Text.Json.JsonValueKind.String
            && s.GetString() == global::app.data.@this.WireSchemaData;
 
+    /// <summary>Whether <paramref name="value"/>, written as it stands, could be read back as a typed entry: a dict that
+    /// has a row's names, whatever they hold, or bytes nobody has read that are one. The one that writes it keeps its row
+    /// around it.</summary>
+    internal bool IsRow(global::app.type.item.@this value)
+    {
+        if (value is not global::app.type.item.wire.@this { Raw: string raw })
+            return value.Fields.Contains("type") && value.Fields.Contains("value");
+        if (!raw.StartsWith('{')) return false;
+        using var doc = System.Text.Json.JsonDocument.Parse(raw);
+        return IsDataMarked(doc.RootElement) || IsTypedEntry(doc.RootElement);
+    }
+
     /// <summary>The container entry <paramref name="utf8"/> is, when it is a typed value (a Data row a
     /// list or dict wrote: <c>{type:{name,…}, value:…}</c>, or <c>@schema:data</c>) — read as that Data, as
     /// every nested entry reads; null for any other value, which the container's element type reads. A row
