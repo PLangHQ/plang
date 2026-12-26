@@ -416,6 +416,55 @@ public class SchemaWriteTests : SchemaRuleFixture
         await Assert.That(await Text("form.address.count")).IsEqualTo("1");
     }
 
+    // ── 8l (107): a field is found whatever its letters' case, so a write loses none by it ──
+
+    private const string OtherLetters = "variable.set(Name=%form.address%, Value={Street: \"b\", State: \"NY\"})";
+
+    [Test]
+    [Arguments("if")]
+    [Arguments("anyOf")]
+    public async Task S308l_OtherLetters_WhileThePartApplies_IsKept(string part)
+    {
+        More(part);
+        await Made("{country: \"US\", address: {street: \"a\", state: \"CA\"}}", "more.schema.json");
+
+        await Succeeds(OtherLetters, Again);
+
+        await Assert.That(await Text("form.address.street")).IsEqualTo("b");
+        await Assert.That(await Text("form.address.state")).IsEqualTo("NY");
+    }
+
+    [Test]
+    [Arguments("if")]
+    [Arguments("anyOf")]
+    public async Task S308l_OtherLetters_BeforeThePartApplies_IsKept(string part)
+    {
+        More(part);
+        await Made("{country: \"IS\", address: {street: \"a\"}}", "more.schema.json");
+
+        await Succeeds(OtherLetters, "variable.set(Name=%form.country%, Value=\"US\")", Again);
+
+        await Assert.That(await Text("form.address.street")).IsEqualTo("b");
+        await Assert.That(await Text("form.address.state")).IsEqualTo("NY");
+    }
+
+    [Test]
+    [Arguments("if")]
+    [Arguments("anyOf")]
+    public async Task S308l_OtherLetters_AValueNoPartTakes_IsRefused(string part)
+    {
+        More(part);
+        await Made("{country: \"IS\", address: {street: \"a\"}}", "more.schema.json");
+
+        var result = await Run("variable.set(Name=%form.address%, Value={Street: \"b\", State: \"New York\"})");
+
+        await Assert.That(result.Success).IsFalse().Because("`State` would be lost, and the part that says it refuses it");
+        await Assert.That(result.Error!.Key).IsEqualTo("ValidationError").Because(result.Error.Message);
+        // named as it was sent or as the file writes it
+        await Assert.That(result.Error.Message.ToLowerInvariant()).Contains("address.state");
+        await Assert.That(await Text("form.address.street")).IsEqualTo("a");
+    }
+
     // ── 8h (12, 103): two fields that depend on each other both ways can still be set, one and then the other ──
 
     [Test]
