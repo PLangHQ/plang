@@ -46,6 +46,8 @@ Measured on `schema` at e0f89d5fa. Read and measured only; nothing in PLang chan
 
 **Row 10** is what is left of 79b1c3747: the kind became lazy, but `Alias`, `Internal` and `IsNested` read it to find an own value, so naming every type at start still makes their kinds.
 
+**Row 5, the rest of a walk.** Of the 6,440 B for 8 parts, two shares are measured: the path objects (8 × 120 = 960) and asking each for its link (8 × 192 = 1,536, a `FileInfo` each). The other **about 3,900 B is not broken down**. By reading, `Reach` makes two texts for each part (`string.Join` of all parts so far, then the root put before it), so they grow with the depth; it also makes the split of the path, a stack, a list and an `Append` iterator for each part.
+
 **Row 4.** Asking the `kind` of a type born this way also reads the class's `[Format]` attributes each time: about 4.9 KB. It happened twice in a root start and not in a request.
 
 ## Looked at and not worth a row
