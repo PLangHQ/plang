@@ -3738,7 +3738,7 @@ type error
   .helpfulLinks : text
   .createdUtc : datetime
   .trace : text
-  .details : dict<clr>
+  .detail : dict
   .params : list<clr>
   .data : list
   .list : list<error>

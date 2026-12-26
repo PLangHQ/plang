@@ -71,7 +71,7 @@ public partial class decider
         }
 
         private async Task<bool> IsTooMuch(data.@this refused)
-            => refused.Error!.Details?.GetValueOrDefault("body") is data.@this body
+            => refused.Error!.Detail?.Get("body", context) is { } body
                && await body.Get("detail.error_type") is { Success: true, IsInitialized: true } type
                && await (await type.Value()).Letters(context) == TooMuch;
 

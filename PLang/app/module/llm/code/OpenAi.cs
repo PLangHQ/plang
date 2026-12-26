@@ -280,7 +280,7 @@ public sealed class OpenAi : ILlm
                     : $"LLM response ended abnormally (finish_reason={finishReason}).";
                 return context.Error(new ActionError(msg, key, 400)
                 {
-                    Details = new Dictionary<string, object?>
+                    Detail = (global::app.type.item.dict.@this)item.Create(new Dictionary<string, object?>
                     {
                         ["FinishReason"] = finishReason,
                         ["RawResponse"] = content,
@@ -288,7 +288,7 @@ public sealed class OpenAi : ILlm
                         ["PromptTokens"] = totalPromptTokens,
                         ["CompletionTokens"] = totalCompletionTokens,
                         ["Limit"] = limit
-                    }
+                    }, context)
                 });
             }
 
@@ -371,12 +371,12 @@ public sealed class OpenAi : ILlm
                     return context.Error(new ActionError(
                         "Response is not valid JSON", "JsonParseError", 400)
                     {
-                        Details = new Dictionary<string, object?>
+                        Detail = (global::app.type.item.dict.@this)item.Create(new Dictionary<string, object?>
                         {
                             ["RawResponse"] = rawResponse,
                             ["Model"] = model,
                             ["Schema"] = schema
-                        }
+                        }, context)
                     });
             }
 

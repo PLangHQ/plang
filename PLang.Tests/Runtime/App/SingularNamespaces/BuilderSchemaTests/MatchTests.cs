@@ -374,7 +374,7 @@ public class MatchTests
 
         var result = await Match(goal, "[0] list.query(List=%people%, Query={order: {}})", app.actor.list.System.Context);   // step 1 has no line
 
-        await Assert.That(result.Error!.Details!["steps"]?.ToString()).IsEqualTo("1");
+        await Assert.That(result.Error!.Detail!.Get("steps", app.actor.list.System.Context)?.Peek().ToString()).IsEqualTo("1");
         await Assert.That(goal.Step[0].Code.Own).IsEquivalentTo(new[] { "list.query", "variable.set" });
     }
 
@@ -431,7 +431,7 @@ public class MatchTests
         await Assert.That(confirmed.Error.Message).Contains("step 1 (\"write out \"b\"\") — has no entry");
         await Assert.That(confirmed.Error.Message).DoesNotContain("your answer writes 1");
         await Assert.That(goal.Step[0].Code.Count).IsGreaterThan(0);
-        await Assert.That(confirmed.Error.Details!["steps"]?.ToString()).IsEqualTo("1");
+        await Assert.That(confirmed.Error.Detail!.Get("steps", app.actor.list.System.Context)?.Peek().ToString()).IsEqualTo("1");
     }
 
     // A quoted text carrying \n (BuildGoal/Start's SourceError message): the answer that writes it holds
@@ -497,7 +497,7 @@ public class MatchTests
 
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("StepsRefused");
-        await Assert.That(result.Error.Details!["steps"]?.ToString()).IsEqualTo("0");
+        await Assert.That(result.Error.Detail!.Get("steps", app.actor.list.System.Context)?.Peek().ToString()).IsEqualTo("0");
         await Assert.That(result.Error.Message).Contains("step 0 (");
         await Assert.That(goal.Step[1].Code.Count).IsGreaterThan(0);
         await Assert.That(goal.Step[2].Code.Count).IsGreaterThan(0);

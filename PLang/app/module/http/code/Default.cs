@@ -489,7 +489,7 @@ public sealed class Default : IHttp
 
     /// <summary>
     /// Reads an error HTTP response and builds a Data error with properties. The body the service sent is kept under the
-    /// error's details (<c>%!error.details.body%</c>), of its content type and unread, as a good answer's is; one a good
+    /// error's detail (<c>%!error.detail.body%</c>), of its content type and unread, as a good answer's is; one a good
     /// answer couldn't have isn't read.
     /// </summary>
     private static async Task<data.@this> ReadErrorResponse(
@@ -523,7 +523,8 @@ public sealed class Default : IHttp
             $"{(int)response.StatusCode} {response.ReasonPhrase}: {errorBody}".Trim(),
             "HttpError", (int)response.StatusCode)
         {
-            Details = unread != null ? null : new() { ["body"] = body },
+            Detail = unread != null ? null
+                : new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]).Set("body", body),
         });
         if (unread != null) err.Error!.list.Add(unread);
         BuildProperties(err, request, response);

@@ -119,7 +119,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
     /// (<c>step.Pick.Agree</c>). Their steps stay open, and nothing is refused before they are answered; none left is
     /// an empty list. Read again with the decider's <paramref name="confirmed"/> answers, each question refuses its
     /// step or lets the code stand, and none is left. An error means refused: it holds each refused step's
-    /// problems, every one at once, and the steps under Details["steps"].</para>
+    /// problems, every one at once, and the steps under Detail["steps"].</para>
     /// </summary>
     public async System.Threading.Tasks.Task<data.@this<global::app.type.item.list.@this>> Read(string answer, actor.context.@this context,
         global::app.type.item.dict.@this? confirmed = null)
@@ -251,7 +251,8 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
         {
             // the goal whose steps these are: a build that ends on it names the goal by its path
             Goal = CountRaw > 0 ? this[0].Goal : null,
-            Details = new() { ["steps"] = string.Join(", ", refused.Keys) },
+            Detail = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)])
+                .Set("steps", string.Join(", ", refused.Keys)),
         });
     }
 
