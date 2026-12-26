@@ -781,9 +781,12 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// <c>is item</c> is every value, but <c>is {item, json}</c> asks the kind (a text is an item, not
     /// <c>{item, json}</c>). Composition ("an image is-a path") is NOT answered here — it
     /// lives on the VALUE's type history (a value born from a path carries a "path" entry), asked via
-    /// <see cref="item.@this.Is"/>. No CLR-inheritance lattice, no reflection.</summary>
+    /// <see cref="item.@this.Is"/>. No CLR-inheritance lattice, no reflection. One with a schema asks for that very
+    /// schema, or one that builds on it, and what a list or a dict is of is asked the same.</summary>
     public bool Is(@this? other)
-        => other != null && Is(other.Name) && (!other.IsShaped || SameShape(other))
+        => other != null && Is(other.Name)
+           && (!other.IsShaped || (other.Schema == null || Schema?.Is(other.Schema) == true)
+                                  && (other.Element == null || Element?.Is(other.Element) == true))
            && (other.kind.IsEmpty || string.Equals(kind.Name, other.kind.Name, System.StringComparison.OrdinalIgnoreCase));
 
     /// <summary>

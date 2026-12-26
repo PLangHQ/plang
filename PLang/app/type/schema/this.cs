@@ -9,13 +9,16 @@ namespace app.type.schema;
 public sealed class @this
 {
     /// <summary>A schema of the fields <paramref name="property"/> and the rules <paramref name="rule"/>, read from
-    /// <paramref name="path"/>, going by <paramref name="name"/>; one with no path is written where it is used.</summary>
-    internal @this(property.list.@this property, global::app.type.rule.@this[] rule, item.path.@this? path = null, string? name = null)
+    /// <paramref name="path"/>, going by <paramref name="name"/>; one with no path is written where it is used. The fields
+    /// and the rules are all of them, those of each <paramref name="part"/> it builds on too.</summary>
+    internal @this(property.list.@this property, global::app.type.rule.@this[] rule, item.path.@this? path = null, string? name = null,
+        @this[]? part = null)
     {
         Property = property;
         Rule = rule;
         Path = path;
         Name = name;
+        Part = part ?? [];
     }
 
     /// <summary>What a schema file's name ends with.</summary>
@@ -42,15 +45,25 @@ public sealed class @this
     public item.path.@this? Path { get; }
 
     /// <summary>The name a value of it goes by, its file's (<c>createUser.schema.json</c> is createUser); the whole file
-    /// name when the short one is a type of plang's (<c>event.schema.json</c>), whose word stays plang's. Null with no
-    /// file.</summary>
+    /// name when the short one is a type of plang's (<c>event.schema.json</c>), whose word stays plang's. One a file has
+    /// under <c>$defs</c> goes by its name there, and by none when that is a type of plang's. Null for one written where it
+    /// is used.</summary>
     public string? Name { get; }
 
-    /// <summary>Whether a value of it is one of <paramref name="word"/>, the name of a schema's file.</summary>
-    internal bool Is(string word) => string.Equals(Name, word, System.StringComparison.OrdinalIgnoreCase);
+    /// <summary>The schemas it builds on, all of whose fields and rules every value of it has (<c>allOf</c>): an employee
+    /// that builds on person is a person. They are named, never found by having the same fields.</summary>
+    internal @this[] Part { get; }
+
+    /// <summary>Whether a value of it is one of <paramref name="word"/>, the name of a schema: this one's, or of one it
+    /// builds on.</summary>
+    internal bool Is(string word)
+        => string.Equals(Name, word, System.StringComparison.OrdinalIgnoreCase) || System.Array.Exists(Part, part => part.Is(word));
 
     /// <summary>Whether a value of it is one of the schema the file <paramref name="path"/> is.</summary>
-    internal bool Is(item.path.@this path) => path.Equals(Path);
+    internal bool Is(item.path.@this path) => path.Equals(Path) || System.Array.Exists(Part, part => part.Is(path));
+
+    /// <summary>Whether a value of it is one of <paramref name="schema"/>: this very one, or one it builds on.</summary>
+    internal bool Is(@this schema) => ReferenceEquals(this, schema) || System.Array.Exists(Part, part => part.Is(schema));
 
     /// <summary>The fields, each with its type, whether it may be null, and what it is when it wasn't sent. None for the
     /// schema of a value that has no fields.</summary>

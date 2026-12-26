@@ -87,7 +87,10 @@ internal sealed class @this(global::app.actor.context.@this context)
     private async System.Threading.Tasks.ValueTask<item.@this?> Inside(global::app.type.@this type, item.@this item, string? name, int at = 0)
     {
         _place.Add((name, at));
-        var made = await Start(type, item);
+        // counted before it is walked: what is sent could be nested deeper than the stack is
+        var isDeeper = _place.Count >= field.@this.Deepest && !item.IsLeaf;
+        if (isDeeper) Problem.Add(Place(), "type", $"is nested deeper than {field.@this.Deepest}");
+        var made = isDeeper ? null : await Start(type, item);
         _place.RemoveAt(_place.Count - 1);
         return made;
     }

@@ -8,9 +8,8 @@ internal sealed class @this
 {
     private readonly global::app.type.list.@this _types;
 
-    // The type each file was read into, and the file as it was before the read.
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<item.path.@this,
-        (global::app.type.@this Type, item.path.@this.StatInfo Stat)> _read = new();
+    // Each file that was read, by where it is.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<item.path.@this, file.@this> _read = new();
 
     /// <summary>The schemas of the app <paramref name="types"/> are the types of.</summary>
     internal @this(global::app.type.list.@this types) => _types = types;
@@ -50,20 +49,44 @@ internal sealed class @this
         if (!name.EndsWith(schema.@this.Extension, System.StringComparison.OrdinalIgnoreCase))
             throw Refused($"'{name}' is no schema's file: its name ends in {schema.@this.Extension} ({name[..^".json".Length]}{schema.@this.Extension})");
         var path = item.path.@this.Resolve(name, context);
+        while (true)
+        {
+            var reader = new serializer.Reader(this, _types, context);
+            var file = await reader.Read(path)
+                ?? throw new global::app.error.AppException(new global::app.error.@this($"there is no schema {name}: {path.Raw} was not found", "NotFound", 404));
+            // two first asks at once both read it, and the later reads again, from what the first kept: a file is one type
+            if (Keep(reader.File)) return file.Says[""].Type!;
+        }
+    }
+
+    // Keeps the files one read opened, together, since their types are made of each other's; false when another read has
+    // kept one of them since.
+    private bool Keep(System.Collections.Generic.IReadOnlyList<file.@this> files)
+    {
+        if (files.Count == 0) return true;
+        lock (_read)
+        {
+            foreach (var file in files)
+                if (!ReferenceEquals(_read.GetValueOrDefault(file.Path), file.Before)) return false;
+            foreach (var file in files) _read[file.Path] = file;
+            return true;
+        }
+    }
+
+    /// <summary>The file <paramref name="path"/> is: the one kept, whose types are read, while it and what it names are as
+    /// they were; else opened now, none of its types read yet. Null when there is none.</summary>
+    internal async System.Threading.Tasks.Task<file.@this?> File(item.path.@this path, global::app.actor.context.@this context)
+    {
+        if (_read.TryGetValue(path, out var kept) && await kept.IsCurrent(context)) return kept;
 
         // the file as it is before the read: a change during it is read again on the next use
         var stat = await path.Stat(context);
         if (!stat.Success) throw new global::app.error.AppException(stat.Error!);
-        if (await stat.Value() is not { Exists: true } now)
-            throw new global::app.error.AppException(new global::app.error.@this($"there is no schema {name}: {path.Raw} was not found", "NotFound", 404));
-        if (_read.TryGetValue(path, out var read) && read.Stat.Same(now)) return read.Type;
-
-        var file = await path.Read(context);
-        if (!file.Success) throw new global::app.error.AppException(file.Error!);
-        if (await file.Value() is not item.dict.@this root) throw Refused($"{path.Raw} is no schema plang can use: it isn't a json object");
-        var type = await new serializer.Reader(path, _types, context).Read(root);
-        // two first asks at once both read it, and both answer the one that is kept
-        return _read.AddOrUpdate(path, (type, now), (_, kept) => kept.Stat.Same(now) ? kept : (type, now)).Type;
+        if (await stat.Value() is not { Exists: true } now) return null;
+        var content = await path.Read(context);
+        if (!content.Success) throw new global::app.error.AppException(content.Error!);
+        return await content.Value() is item.dict.@this root ? new(path, root, now, kept)
+            : throw Refused($"{path.Raw} is no schema plang can use: it isn't a json object");
     }
 
     // Where a file that is somewhere in the app was found, by its name.
@@ -71,9 +94,9 @@ internal sealed class @this
         new(System.StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether <paramref name="word"/> names a schema's file: one by its path (<c>orders/line.schema.json</c>), or
-    /// any of that name in the app (<c>line</c>). One is looked for on the disk only for a word
-    /// <paramref name="isStep"/>, the step itself, wrote: any other could come from outside, and names only a file that was
-    /// read.</summary>
+    /// any of that name in the app (<c>line</c>), or a type that a file which was read has under <c>$defs</c>. One is
+    /// looked for on the disk only for a word <paramref name="isStep"/>, the step itself, wrote: any other could come from
+    /// outside, and names only a file that was read.</summary>
     internal async System.Threading.Tasks.Task<bool> Has(string word, bool isStep, global::app.actor.context.@this context)
     {
         if (schema.@this.IsFile(word))
@@ -81,7 +104,8 @@ internal sealed class @this
         // a word that is no file's name would be read as a pattern or a folder
         if (word.IndexOfAny(['*', '?', '/', '\\']) >= 0) return false;
         var file = word + schema.@this.Extension;
-        if (_read.Keys.Any(read => string.Equals(read.Name.ToString(), file, System.StringComparison.OrdinalIgnoreCase))) return true;
+        foreach (var (path, read) in _read)
+            if (string.Equals(path.Name.ToString(), file, System.StringComparison.OrdinalIgnoreCase) || read.Has(word)) return true;
         if (!isStep) return false;
         if (await Exists(item.path.@this.Resolve(file, context), context)) return true;
         // looked at again, not searched for again
