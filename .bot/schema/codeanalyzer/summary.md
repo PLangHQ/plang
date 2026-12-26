@@ -51,3 +51,8 @@ Report `v17/report.md`. Outside it: S431 (4 rows) red since 115 (`exists` says y
 ## v18 — e80ec117d, plain json holds no rows: PASS
 Report `v18/report.md`. Next: the coder's v16 four plus the `application/plang-goal` door (133, row 33): check every format whose type
 reads itself (IDecode), a code.load dll included.
+
+## v19 (c2efe27f0, f757c8f17, aa0319bf2, 49c209039): FAIL
+- A write can drop a nested field silently where the parent refused it (c2efe27f0, make.Set).
+- A body nested 63 deep saves to a .plang file that reads back DataHashMismatch (49c209039).
+- Next: coder fixes both; v20 is stage 5 first commit (f91328532). Probe sources are in the session scratchpad only.

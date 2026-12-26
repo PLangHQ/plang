@@ -1,0 +1,4 @@
+{
+  "status": "fail",
+  "summary": "v19: a write drops a nested field silently (c2efe27f0, the parent refuses); a body nested 63 deep saves to a file that cannot be read (49c209039). The rest of c2efe27f0, f757c8f17 and aa0319bf2 hold."
+}
